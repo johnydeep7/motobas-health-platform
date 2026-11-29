@@ -1,0 +1,17 @@
+# Caddy obtains and renews Let's Encrypt certificates automatically for {$DOMAIN}.
+# DNS A/AAAA record for the domain must point at this server, and ports 80 and 443 must be open.
+{$DOMAIN} {
+	encode gzip zstd
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

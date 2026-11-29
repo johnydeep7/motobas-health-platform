@@ -1,0 +1,1658 @@
+{
+  "retrievedAt": "2026-11-26",
+  "policy": "Every entry is UNVERIFIED on import. Names, addresses and phones are copied exactly as the source shows them. Nothing is public until an admin verifies it after the user or the provider confirms.",
+  "entries": [
+    {
+      "key": "hospital-metoubes-general",
+      "kind": "HOSPITAL",
+      "nameAr": "مستشفى مطوبس العام",
+      "specialtyAr": "مستشفى",
+      "villageNameAr": "مطوبس",
+      "addressText": "داير الناحيه",
+      "phone": null,
+      "notes": "Probably the same hospital as مستشفى مطوبس المركزى (same street). The phone 01101888720 on egmaps differs from the 0472710821 shown elsewhere, so it is not stored.",
+      "sources": [
+        {
+          "url": "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://www.elwatannews.com/news/details/8109388",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://vymaps.com/EG/Metoubs-Central-Hospital-67778/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8",
+          "https://vymaps.com/EG/Metoubs-Central-Hospital-67778/"
+        ],
+        "phone": []
+      },
+      "conflicts": [
+        {
+          "field": "phone",
+          "note": "01101888720 on egmaps vs 0472710821 on three other listings"
+        }
+      ]
+    },
+    {
+      "key": "hospital-metoubes-central",
+      "kind": "HOSPITAL",
+      "nameAr": "مستشفى مطوبس المركزى",
+      "specialtyAr": "مستشفى",
+      "villageNameAr": "مطوبس",
+      "addressText": "ش داير الناحية",
+      "phone": "0472710821",
+      "notes": "Phone and street agree across aldoctorz, vymaps and egmaps (listing sites may copy each other). Shewaya alone gives a different street. Very likely the same facility as مستشفى مطوبس العام (same street, same area).",
+      "sources": [
+        {
+          "url": "https://eg.shewaya.com/state/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/city/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://aldoctorz.com/%D9%85%D8%B3%D8%AA%D8%B4%D9%81%D9%89/%d9%85%d8%b3%d8%aa%d8%b4%d9%81%d9%89-%d9%85%d8%b7%d9%88%d8%a8%d8%b3-%d8%a7%d9%84%d9%85%d8%b1%d9%83%d8%b2%d9%89/",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://vymaps.com/EG/Metoubs-Central-Hospital-67778/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://aldoctorz.com/%D9%85%D8%B3%D8%AA%D8%B4%D9%81%D9%89/%d9%85%d8%b3%d8%aa%d8%b4%d9%81%d9%89-%d9%85%d8%b7%d9%88%d8%a8%d8%b3-%d8%a7%d9%84%d9%85%d8%b1%d9%83%d8%b2%d9%89/",
+          "https://vymaps.com/EG/Metoubs-Central-Hospital-67778/",
+          "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8"
+        ],
+        "phone": [
+          "https://aldoctorz.com/%D9%85%D8%B3%D8%AA%D8%B4%D9%81%D9%89/%d9%85%d8%b3%d8%aa%d8%b4%d9%81%d9%89-%d9%85%d8%b7%d9%88%d8%a8%d8%b3-%d8%a7%d9%84%d9%85%d8%b1%d9%83%d8%b2%d9%89/",
+          "https://vymaps.com/EG/Metoubs-Central-Hospital-67778/",
+          "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "hospital-dr-elsayed-elawady",
+      "kind": "HOSPITAL",
+      "nameAr": "د السيد العوضي",
+      "specialtyAr": "مستشفى",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": null,
+      "notes": "Only a name and category on the egmaps nearby list (about 160 m from the general hospital). No address or phone seen.",
+      "sources": [
+        {
+          "url": "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "hospital-dr-abu-elnadr-abu-hilal",
+      "kind": "HOSPITAL",
+      "nameAr": "مستشفى د / أبو النضر أبو هلال التخصصى",
+      "specialtyAr": "مستشفى",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": null,
+      "notes": "Only a name and category on the egmaps nearby list. No address or phone seen.",
+      "sources": [
+        {
+          "url": "https://egmaps.com/place?id=22e3b7b8-fc4f-4033-b457-d1b6f4c6742d",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "pharmacy-dr-assem-elmanfi",
+      "kind": "PHARMACY",
+      "nameAr": "صيدليات د. عاصم المنفى",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "مطوبس",
+      "addressText": "الموقف الجديد، خلف موقف القاهرة",
+      "phone": null,
+      "notes": "Address on shewaya and yellowpages. No phone on the fetched pages.",
+      "sources": [
+        {
+          "url": "https://eg.shewaya.com/state/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/city/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://yellowpages.com.eg/ar/profile/%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A7%D8%AA-%D8%AF.-%D8%B9%D8%A7%D8%B5%D9%85-%D8%A7%D9%84%D9%85%D9%86%D9%81%D9%89/685394",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://eg.shewaya.com/state/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/city/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "https://yellowpages.com.eg/ar/profile/%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A7%D8%AA-%D8%AF.-%D8%B9%D8%A7%D8%B5%D9%85-%D8%A7%D9%84%D9%85%D9%86%D9%81%D9%89/685394"
+        ],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "pharmacy-dr-bassem-sami",
+      "kind": "PHARMACY",
+      "nameAr": "صيدليات دكتور باسم سامي",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "مطوبس",
+      "addressText": "Abu Ghanima",
+      "phone": "01111669556",
+      "notes": "Address is written in English on the source and not clear. Needs confirmation.",
+      "sources": [
+        {
+          "url": "https://egmaps.com/place?id=22e3b7b8-fc4f-4033-b457-d1b6f4c6742d",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "pharmacy-dr-fayez",
+      "kind": "PHARMACY",
+      "nameAr": "صيدلية د. فايز",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "مطوبس",
+      "addressText": "بجوار الموقف والسوق، ميدان مسجد سيدي غزال",
+      "phone": null,
+      "notes": "Address from a search snippet of the findglocal page (not re-fetched). egmaps lists it about 140 m from the general hospital.",
+      "sources": [
+        {
+          "url": "https://www.findglocal.com/EG/Kafr-el-Sheikh/148233991920899/Dr.fayez-pharmacy",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.findglocal.com/EG/Kafr-el-Sheikh/148233991920899/Dr.fayez-pharmacy"
+        ],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "pharmacy-dr-gehan-saber",
+      "kind": "PHARMACY",
+      "nameAr": "صيدلية دكتوره جيهان صابر",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "إبيانة",
+      "addressText": "بجوار موقف كفرالشيخ",
+      "phone": null,
+      "notes": "From the title of a yellowmega page (search result, page not fetched). Village spelled Ibyanah on the source.",
+      "sources": [
+        {
+          "url": "https://www.yellowmega.com/EG/Ibyanah/969253209612576/Gehan-pharmacy---%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9-%D8%AF%D9%83%D8%AA%D9%88%D8%B1%D9%87-%D8%AC%D9%8A%D9%87%D8%A7%D9%86-%D8%B5%D8%A7%D8%A8%D8%B1",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "doctor-reda-elqady",
+      "kind": "DOCTOR",
+      "nameAr": "دكتور رضا القاضي",
+      "specialtyAr": "جراحة أطفال",
+      "villageNameAr": "مطوبس",
+      "addressText": "بجوار هايبر مروان، أمام محكمة مطوبس (بداية شارع المحكمة والمستشفى)",
+      "phone": "01044437797",
+      "notes": "CONFLICT RESOLVED: his own website lists several clinics (Desouk, Metoubes, Dokki, others), so Metoubes and Desouk are both real branches. The Metoubes address is on his own site and four listings. The official site lists two phones (01144821789, 01004438929) without saying which branch. 01044437797 is the Metoubes branch number on clinido only, so the phone stays single-source.",
+      "sources": [
+        {
+          "url": "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://www.dalilimedical.com/0-0-11-131/%D8%A3%D9%81%D8%B6%D9%84-%D8%A3%D8%B7%D8%A8%D8%A7%D8%A1-%D9%81%D9%8A-%D9%85%D8%B7%D9%88%D8%A8%D8%B3-%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://dr-redaelkady.com/%d8%aa%d9%88%d8%a7%d8%b5%d9%84-%d9%85%d8%b9%d9%86%d8%a7/",
+          "tier": "OFFICIAL"
+        },
+        {
+          "url": "https://www.clinido.com/ar/drprofile/1032591/29574",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://infoeg.com/kafrelshaikh/page/819821",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D8%B1%D8%B6%D8%A7-%D8%A7%D9%84%D9%82%D8%A7%D8%B6%D9%89/704297",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://ekshef.com/dr-46955/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B1%D8%B6%D8%A7-%D8%A7%D9%84%D9%82%D8%A7%D8%B6%D9%8A-%D8%AA%D8%AE%D8%B5%D8%B5-%D8%AC%D8%B1%D8%A7%D8%AD%D8%A9-%D8%A7%D8%B7%D9%81%D8%A7%D9%84",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://dr-redaelkady.com/%d8%aa%d9%88%d8%a7%d8%b5%d9%84-%d9%85%d8%b9%d9%86%d8%a7/",
+          "https://www.clinido.com/ar/drprofile/1032591/29574",
+          "https://infoeg.com/kafrelshaikh/page/819821",
+          "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D8%B1%D8%B6%D8%A7-%D8%A7%D9%84%D9%82%D8%A7%D8%B6%D9%89/704297",
+          "https://ekshef.com/dr-46955/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B1%D8%B6%D8%A7-%D8%A7%D9%84%D9%82%D8%A7%D8%B6%D9%8A-%D8%AA%D8%AE%D8%B5%D8%B5-%D8%AC%D8%B1%D8%A7%D8%AD%D8%A9-%D8%A7%D8%B7%D9%81%D8%A7%D9%84"
+        ],
+        "phone": [
+          "https://www.clinido.com/ar/drprofile/1032591/29574"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "doctor-mohamed-elsayed-morei",
+      "kind": "DOCTOR",
+      "nameAr": "د. محمد السيد مرعى",
+      "specialtyAr": "علاج طبيعي",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": null,
+      "notes": "Exists on 6 listings as physiotherapy in Metoubes, but none gives a street address, and two phones conflict (01119795970 vs 01063121091), so no phone is stored.",
+      "sources": [
+        {
+          "url": "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://eg.shewaya.com/state/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/city/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D9%85%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B3%D9%8A%D8%AF-%D9%85%D8%B1%D8%B9%D9%89/343987",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://healtheg.com/ar/Item/21508/%D8%AF-%D9%85%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B3%D9%8A%D8%AF-%D9%85%D8%B1%D8%B9%D9%89",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://doctorak.com/eg/doctor/31969",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://ekshef.com/dr-17826/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%85%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B3%D9%8A%D8%AF-%D9%85%D8%B1%D8%B9%D9%89-%D8%AA%D8%AE%D8%B5%D8%B5-%D8%B9%D9%84%D8%A7%D8%AC-%D8%B7%D8%A8%D9%8A%D8%B9%D9%8A-%D9%88%D8%A7%D8%B5%D8%A7%D8%A8%D8%A7%D8%AA-%D9%85%D9%84%D8%A7%D8%B9%D8%A8",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [
+        {
+          "field": "phone",
+          "note": "healtheg shows 01119795970, doctorak shows 01063121091"
+        }
+      ]
+    },
+    {
+      "key": "doctor-emad-eid",
+      "kind": "DOCTOR",
+      "nameAr": "دكتور عماد عيد",
+      "specialtyAr": "ممارس عام",
+      "villageNameAr": "مطوبس",
+      "addressText": "ش بور سعيد",
+      "phone": null,
+      "notes": "Street from two listings. No phone seen. Not linked to the 2020 and 2026 news items about fake doctors in Metoubes (his name does not appear in them). His licence cannot be checked from public pages.",
+      "sources": [
+        {
+          "url": "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D8%B9%D9%85%D8%A7%D8%AF-%D8%B9%D9%8A%D8%AF/343989",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://ekshef.com/dr-9936/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B9%D9%85%D8%A7%D8%AF-%D8%B9%D9%8A%D8%AF-%D8%AA%D8%AE%D8%B5%D8%B5-%D9%85%D9%85%D8%A7%D8%B1%D8%B3%D8%A9-%D8%B9%D8%A7%D9%85%D8%A9",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D8%B9%D9%85%D8%A7%D8%AF-%D8%B9%D9%8A%D8%AF/343989"
+        ],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "doctor-mohamed-awad-abdelaziz",
+      "kind": "DOCTOR",
+      "nameAr": "دكتور محمد عوض عبد العزيز",
+      "specialtyAr": "أطفال وحديثي الولادة",
+      "villageNameAr": "مطوبس",
+      "addressText": "ش ميدان الغزال",
+      "phone": "0472711297",
+      "notes": "Street on ekshef, shewaya and yellowpages. Phone only on 3enwany.",
+      "sources": [
+        {
+          "url": "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://eg.shewaya.com/state/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/city/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D9%85%D8%AD%D9%85%D8%AF-%D8%B9%D9%88%D8%B6-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2/277259",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://3enwany.com/item/110030/%D8%AF-%D9%85%D8%AD%D9%85%D8%AF-%D8%B9%D9%88%D8%B6-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://ekshef.com/dr-8988/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%85%D8%AD%D9%85%D8%AF-%D8%B9%D9%88%D8%B6-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2-%D8%AA%D8%AE%D8%B5%D8%B5-%D8%A7%D8%B7%D9%81%D8%A7%D9%84-%D9%88%D8%AD%D8%AF%D9%8A%D8%AB%D9%8A-%D8%A7%D9%84%D9%88%D9%84%D8%A7%D8%AF%D8%A9",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D9%85%D8%AD%D9%85%D8%AF-%D8%B9%D9%88%D8%B6-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2/277259"
+        ],
+        "phone": [
+          "https://3enwany.com/item/110030/%D8%AF-%D9%85%D8%AD%D9%85%D8%AF-%D8%B9%D9%88%D8%B6-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "doctor-menna-elkhatib",
+      "kind": "DOCTOR",
+      "nameAr": "دكتورة منة الخطيب",
+      "specialtyAr": "روماتيزم ومفاصل",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس أمام موقف فوة",
+      "phone": null,
+      "notes": "Metoubes address on ekshef only. Other listings put a clinic of the same name in Alexandria (Mahattet El Raml). Unclear whether she also sits in Metoubes. No phone stored.",
+      "sources": [
+        {
+          "url": "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://www.tabibarabi.com/doctor/201093641005",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://ekshef.com/dr-48747/%D8%AF%D9%83%D8%AA%D9%88%D8%B1%D8%A9-%D9%85%D9%86%D8%A9-%D8%A7%D9%84%D8%AE%D8%B7%D9%8A%D8%A8-%D8%AA%D8%AE%D8%B5%D8%B5-%D8%B1%D9%88%D9%85%D8%A7%D8%AA%D9%8A%D8%B2%D9%85",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3"
+        ],
+        "phone": []
+      },
+      "conflicts": [
+        {
+          "field": "village",
+          "note": "only ekshef places her in Metoubes, other listings say Alexandria"
+        },
+        {
+          "field": "phone",
+          "note": "the number tabibarabi shows for her (Alexandria) is the one dalilimedical shows for Dr. Ghaida's Metoubes clinic"
+        }
+      ]
+    },
+    {
+      "key": "doctor-ahmed-ghaida",
+      "kind": "DOCTOR",
+      "nameAr": "الأستاذ الدكتور أحمد غيضه",
+      "specialtyAr": "جراحة أورام الثدي والغدد",
+      "villageNameAr": "مطوبس",
+      "addressText": "برج الأطباء، أمام موقف فوه، الدور الثاني",
+      "phone": null,
+      "notes": "Address agrees on egmaps and dalilimedical. Phones conflict, none stored. He also has clinics in Alexandria (Mahattet El Raml, Smouha) and Kafr El Sheikh city.",
+      "sources": [
+        {
+          "url": "https://www.dalilimedical.com/0-0-11-131/%D8%A3%D9%81%D8%B6%D9%84-%D8%A3%D8%B7%D8%A8%D8%A7%D8%A1-%D9%81%D9%8A-%D9%85%D8%B7%D9%88%D8%A8%D8%B3-%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://egmaps.com/place?id=1eb83bf9-ba48-473e-9a04-f79084530151",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://www.dalilimedical.com/doctor-17409/%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%A7%D8%B0-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%A7%D8%AD%D9%85%D8%AF-%D8%BA%D9%8A%D8%B6%D8%A9-%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D9%8A-%D9%88%D9%85%D8%AF%D8%B1%D8%B3-%D8%AC%D8%B1%D8%A7%D8%AD%D8%A7%D8%AA-%D8%A7%D9%88%D8%B1%D8%A7%D9%85-%D8%A7%D9%84%D8%AB%D8%AF%D9%8A-%D9%88%D8%A7%D9%84%D8%BA%D8%AF%D8%AF",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://egmaps.com/place?id=1eb83bf9-ba48-473e-9a04-f79084530151",
+          "https://www.dalilimedical.com/doctor-17409/%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%A7%D8%B0-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%A7%D8%AD%D9%85%D8%AF-%D8%BA%D9%8A%D8%B6%D8%A9-%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D9%8A-%D9%88%D9%85%D8%AF%D8%B1%D8%B3-%D8%AC%D8%B1%D8%A7%D8%AD%D8%A7%D8%AA-%D8%A7%D9%88%D8%B1%D8%A7%D9%85-%D8%A7%D9%84%D8%AB%D8%AF%D9%8A-%D9%88%D8%A7%D9%84%D8%BA%D8%AF%D8%AF"
+        ],
+        "phone": []
+      },
+      "conflicts": [
+        {
+          "field": "phone",
+          "note": "egmaps 01003729626 vs dalilimedical 01093641005 for the Metoubes clinic (dalilimedical gives 01003729626 to the Kafr El Sheikh branch)"
+        }
+      ]
+    },
+    {
+      "key": "clinic-dr-abdelhamid-elsanhoury",
+      "kind": "CLINIC",
+      "nameAr": "عيادات د. عبد الحميد السنهورى للخصوبة والحقن المجهرى وحقن البلازما للمبيضين",
+      "specialtyAr": "نساء وتوليد وخصوبة",
+      "villageNameAr": "مطوبس",
+      "addressText": "برج الاطباء",
+      "phone": null,
+      "notes": "LIKELY NOT IN METOUBES: other listings put his clinics in Alexandria (Rushdy, Mahattet El Raml, Asafra). The برج الأطباء address on shewaya may be a mix-up. Keep hidden unless the user or the provider confirms.",
+      "sources": [
+        {
+          "url": "https://eg.shewaya.com/state/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/city/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://yellowpages.com.eg/ar/profile/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A7%D8%AA-%D8%AF.-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%AD%D9%85%D9%8A%D8%AF-%D8%A7%D9%84%D8%B3%D9%86%D9%87%D9%88%D8%B1%D9%89-%D9%84%D9%84%D8%AE%D8%B5%D9%88%D8%A8%D8%A9-%D9%88%D8%A7%D9%84%D8%AD%D9%82%D9%86-%D8%A7%D9%84%D9%85%D8%AC%D9%87%D8%B1%D9%89-%D9%88%D8%AD%D9%82%D9%86-%D8%A7%D9%84%D8%A8%D9%84%D8%A7%D8%B2%D9%85%D8%A7-%D9%84%D9%84%D9%85%D8%A8%D9%8A%D8%B6%D9%8A%D9%86/708447",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://www.dalilimedical.com/doctor-578/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%AD%D9%85%D9%8A%D8%AF-%D8%A7%D9%84%D8%B3%D9%86%D9%87%D9%88%D8%B1%D9%8A-%D8%A3%D8%AE%D8%B5%D8%A7%D8%A6%D9%8A-%D8%A3%D9%85%D8%B1%D8%A7%D8%B6-%D8%A7%D9%84%D9%86%D8%B3%D8%A7%D8%A1-%D9%88%D8%A7%D9%84%D8%AA%D9%88%D9%84%D9%8A%D8%AF",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [
+        {
+          "field": "village",
+          "note": "Only shewaya places a clinic in Metoubes. yellowpages, dalilimedical and others place him in Alexandria"
+        }
+      ]
+    },
+    {
+      "key": "fhu-gazira-khadra",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "مركز طب الأسرة بالجزيرة الخضراء",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "الجزيرة الخضراء",
+      "addressText": null,
+      "phone": null,
+      "notes": "Government unit reported in several news items. Opening hours and services not confirmed.",
+      "sources": [
+        {
+          "url": "https://gate.ahram.org.eg/News/4904830.aspx",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://www.almasryalyoum.com/news/details/4357917",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-waqf-bahri",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب الأسرة بقرية وقف بحري",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "وقف بحري",
+      "addressText": null,
+      "phone": null,
+      "notes": "Government unit reported in a news item.",
+      "sources": [
+        {
+          "url": "https://gate.ahram.org.eg/News/5535736.aspx",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-menyet-elmorshed",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "مركز طب أسرة منية المرشد",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "منية المرشد",
+      "addressText": null,
+      "phone": null,
+      "notes": "Government unit reported in a news item.",
+      "sources": [
+        {
+          "url": "https://www.almasryalyoum.com/news/details/3385255",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-mujahid",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب الأسرة بقرية مجاهد",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "مجاهد",
+      "addressText": null,
+      "phone": null,
+      "notes": "Also named in the governor's 2022 statement.",
+      "sources": [
+        {
+          "url": "https://alkhabaralfawriu.com/%d8%b1%d8%a6%d9%8a%d8%b3-%d9%85%d8%b1%d9%83%d8%b2-%d9%88%d9%85%d8%af%d9%8a%d9%86%d8%a9-%d9%85%d8%b7%d9%88%d8%a8%d8%b3-%d9%8a%d8%aa%d9%81%d9%82%d8%af-%d9%88%d8%ad%d8%af%d8%a9-%d8%b7%d8%a8-%d8%a7/",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-ibyana",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - أبيانه",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "أبيانه",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed. A physiotherapy clinic opening inside the Ibyana unit is reported by Rosa El Youssef.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://www.rosaelyoussef.com/1181389",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-sheikh-bisar",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - الشيخ بيصار",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "الشيخ بيصار",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-qamsion-gharb",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - قمسيون غرب (الدوايدة)",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "قمسيون غرب (الدوايدة)",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-elsaada",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - السعادة",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "السعادة",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-elqan",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - القن",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "القن",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-buraidaa",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - بريدعة",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "بريدعة",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-kom-dumays",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - كوم دميس",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "كوم دميس",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-arab-elmahdar",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - عرب المحضر",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "عرب المحضر",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-elsayed-elbadawi",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة طب أسرة / وحدة صحية - السيد البدوي",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "السيد البدوي",
+      "addressText": null,
+      "phone": null,
+      "notes": "Named in the governor's September 2022 statement as a unit whose building was upgraded. Exact unit name, hours and services are not confirmed.",
+      "sources": [
+        {
+          "url": "https://www.elwatannews.com/news/details/6286265",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-hossam-dental",
+      "kind": "CLINIC",
+      "nameAr": "د. حسام دينتال كلينيك",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "الروس",
+      "addressText": "قرية الروس",
+      "phone": "01090585528",
+      "notes": "Village from shewaya and yellowpages. Phone on shewaya only.",
+      "sources": [
+        {
+          "url": "https://eg.shewaya.com/listing/%D8%AF.-%D8%AD%D8%B3%D8%A7%D9%85-%D8%AF%D9%8A%D9%86%D8%AA%D8%A7%D9%84-%D9%83%D9%84%D9%8A%D9%86%D9%8A%D9%83",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D8%AD%D8%B3%D8%A7%D9%85-%D8%AF%D9%8A%D9%86%D8%AA%D8%A7%D9%84-%D9%83%D9%84%D9%8A%D9%86%D9%8A%D9%83/620797",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://eg.shewaya.com/listing/%D8%AF.-%D8%AD%D8%B3%D8%A7%D9%85-%D8%AF%D9%8A%D9%86%D8%AA%D8%A7%D9%84-%D9%83%D9%84%D9%8A%D9%86%D9%8A%D9%83",
+          "https://yellowpages.com.eg/ar/profile/%D8%AF.-%D8%AD%D8%B3%D8%A7%D9%85-%D8%AF%D9%8A%D9%86%D8%AA%D8%A7%D9%84-%D9%83%D9%84%D9%8A%D9%86%D9%8A%D9%83/620797"
+        ],
+        "phone": [
+          "https://eg.shewaya.com/listing/%D8%AF.-%D8%AD%D8%B3%D8%A7%D9%85-%D8%AF%D9%8A%D9%86%D8%AA%D8%A7%D9%84-%D9%83%D9%84%D9%8A%D9%86%D9%8A%D9%83"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-ehab-helaly-dental",
+      "kind": "CLINIC",
+      "nameAr": "عيادة دكتور إيهاب محمد هلالى لطب الأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "أبو دنيا",
+      "addressText": "مطوبس/أبودنيا بجوار البنزينه",
+      "phone": null,
+      "notes": "Single listing (Facebook-sourced directory).",
+      "sources": [
+        {
+          "url": "https://www.dentists10.com/EG/Kafr-el-Sheikh/666762919864149/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%A5%D9%8A%D9%87%D8%A7%D8%A8-%D9%85%D8%AD%D9%85%D8%AF-%D9%87%D9%84%D8%A7%D9%84%D9%89-%D9%84%D8%B7%D8%A8-%D8%A7%D9%84%D8%A3%D8%B3%D9%86%D8%A7%D9%86",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-elmezain-dental",
+      "kind": "CLINIC",
+      "nameAr": "مركز المزين لطب وتجميل الأسنان (د. ثروت حسن المزين)",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "addressText": "بجوار صيدلية بلال",
+      "phone": null,
+      "notes": "Single listing. Opened about a year before the page's September post.",
+      "sources": [
+        {
+          "url": "https://www.dentists10.com/EG/Kafr-el-Sheikh/620326804502917/%D9%85%D8%B1%D9%83%D8%B2-%D8%A7%D9%84%D9%85%D8%B2%D9%8A%D9%86-%D9%84%D8%B7%D8%A8-%D9%88%D8%AA%D8%AC%D9%85%D9%8A%D9%84-%D8%A7%D9%84%D8%A3%D8%B3%D9%86%D8%A7%D9%86-Dr-Tharwat-Hassan-elmezain",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-hassan-hatet-cardiology",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. حسن حتحت للقلب والأوعية الدموية",
+      "specialtyAr": "قلب وأوعية دموية",
+      "villageNameAr": "مطوبس",
+      "addressText": "عمارة البنك الأهلي الدور الثاني علوي، مركز مطوبس",
+      "phone": null,
+      "notes": "Single listing. The directory file it sits under mentions Abyanah. Hours on the page: Sat and Mon 2-5pm, Thu 6-10pm (not stored as fact).",
+      "sources": [
+        {
+          "url": "https://www.healthandbeauty1.com/EG/Mutubis/379389271915293/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF-%D8%AD%D8%B3%D9%86-%D8%AD%D8%AA%D8%AD%D8%AA-%D9%84%D9%84%D9%82%D9%84%D8%A8-%D9%88%D8%A7%D9%84%D8%A7%D9%88%D8%B9%D9%8A%D8%A9-%D8%A7%D9%84%D8%AF%D9%85%D9%88%D9%8A%D8%A9",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-mohamed-abedin-pediatrics",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. محمد عابدين لطب الأطفال",
+      "specialtyAr": "أطفال وحديثي الولادة",
+      "villageNameAr": "مطوبس",
+      "addressText": "شارع المستشفى العام أمام المستشفى، برج الأطباء، أعلى البحيري للدهانات",
+      "phone": "0472718720",
+      "notes": "Single listing (egmaps).",
+      "sources": [
+        {
+          "url": "https://egmaps.com/place?id=096192ae-8289-46a3-91aa-60dd2b1b5476",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "radiology-motobs-scan",
+      "kind": "RADIOLOGY",
+      "nameAr": "مركز مطوبس للأشعة المقطعية (Motobs Scan Center)",
+      "specialtyAr": "أشعة",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": "0472712833",
+      "notes": "Exists on two listing sites. No street address on the fetched page.",
+      "sources": [
+        {
+          "url": "https://medical-swift.com/ad/%d9%85%d8%b1%d9%83%d8%b2-%d9%85%d8%b7%d9%88%d8%a8%d8%b3-%d9%84%d9%84%d8%a3%d8%b4%d8%b9%d9%87-%d8%a7%d9%84%d9%85%d9%82%d8%b7%d8%b9%d9%8a%d9%87-motobs-scan-center/",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://labs.medrara.app/%D9%85%D8%B1%D9%83%D8%B2-%D9%85%D8%B7%D9%88%D8%A8%D8%B3-%D9%84%D9%84%D8%A3%D8%B4%D8%B9%D9%87-%D8%A7%D9%84%D9%85%D9%82%D8%B7%D8%B9%D9%8A%D9%87-motobs-scan-center-5129",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": [
+          "https://medical-swift.com/ad/%d9%85%d8%b1%d9%83%d8%b2-%d9%85%d8%b7%d9%88%d8%a8%d8%b3-%d9%84%d9%84%d8%a3%d8%b4%d8%b9%d9%87-%d8%a7%d9%84%d9%85%d9%82%d8%b7%d8%b9%d9%8a%d9%87-motobs-scan-center/"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "lab-alfanar-1",
+      "kind": "LAB",
+      "nameAr": "معامل الفنار للتحاليل الطبية (فرع 1)",
+      "specialtyAr": "معمل تحاليل",
+      "villageNameAr": "مطوبس",
+      "addressText": "أمام حديقة العائلات أعلى الجمعية الشرعية",
+      "phone": null,
+      "notes": "One of two branches on healthtag. Single source.",
+      "sources": [
+        {
+          "url": "https://healthtag.me/ar/providers/%D9%85%D8%B9%D8%A7%D9%85%D9%84-%D8%A7%D9%84%D9%81%D9%86%D8%A7%D8%B1-%D9%84%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "lab-alfanar-2",
+      "kind": "LAB",
+      "nameAr": "معامل الفنار للتحاليل الطبية (فرع 2)",
+      "specialtyAr": "معمل تحاليل",
+      "villageNameAr": "مطوبس",
+      "addressText": "أمام المحكمة، بجوار هايبر مروان",
+      "phone": null,
+      "notes": "One of two branches on healthtag. Single source.",
+      "sources": [
+        {
+          "url": "https://healthtag.me/ar/providers/%D9%85%D8%B9%D8%A7%D9%85%D9%84-%D8%A7%D9%84%D9%81%D9%86%D8%A7%D8%B1-%D9%84%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-dinky-metoubes",
+      "kind": "CLINIC",
+      "nameAr": "دينكي كلينك مطوبس (تجميل وليزر)",
+      "specialtyAr": "جلدية وتجميل وليزر",
+      "villageNameAr": "مطوبس",
+      "addressText": "أمام مستشفى مطوبس المركزي العام، فوق مطعم هنا دمشق، الدور الثاني علوي",
+      "phone": "0472714671",
+      "notes": "From the chain's own website (OFFICIAL, but self-published). Another number 01505405480 is also shown.",
+      "sources": [
+        {
+          "url": "https://dinkyclinic.com/branches/motobas/",
+          "tier": "OFFICIAL"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://dinkyclinic.com/branches/motobas/"
+        ],
+        "phone": [
+          "https://dinkyclinic.com/branches/motobas/"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "pharmacy-ehab-neanaa",
+      "kind": "PHARMACY",
+      "nameAr": "صيدلية د. إيهاب نعينع",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": "0472716015",
+      "notes": "Listed on Sabalist from Overture Maps data. No street address.",
+      "sources": [
+        {
+          "url": "https://www.sabalist.com/business/2mZGWmmGcLq42aAR8IA7",
+          "tier": "OVERTURE_MAPS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": [
+          "https://www.sabalist.com/business/2mZGWmmGcLq42aAR8IA7"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "hospital-hemiyat-metoubes",
+      "kind": "HOSPITAL",
+      "nameAr": "مستشفى حميات مطوبس",
+      "specialtyAr": "مستشفى",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": null,
+      "notes": "Government fever hospital. News items report a dental department and a digital X-ray developer. No address or phone found.",
+      "sources": [
+        {
+          "url": "https://www.alwafd.news/5354983",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://www.elwatannews.com/news/details/8150092",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://www.rosaelyoussef.com/1181384",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-emad-elmoslamany-internal",
+      "kind": "CLINIC",
+      "nameAr": "عيادة الدكتور عماد المسلماني أخصائي الباطنة والقلب والحالات الحرجة",
+      "specialtyAr": "باطنة وقلب وحالات حرجة",
+      "villageNameAr": "مطوبس",
+      "addressText": "مستشفي دار الطب . بجوار قسم شرطة مطوبس",
+      "phone": null,
+      "notes": "Details read via the public mirror of the Facebook page facebook.com/emad.abdelhalim.1272 (single source, no phone published there).",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/emad.abdelhalim.1272",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/100880965863709/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B9%D9%85%D8%A7%D8%AF-%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D8%A7%D9%86%D9%8A",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/100880965863709/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B9%D9%85%D8%A7%D8%AF-%D8%A7%D9%84%D9%85%D8%B3%D9%84%D9%85%D8%A7%D9%86%D9%8A"
+        ],
+        "phone": []
+      }
+    },
+    {
+      "key": "clinic-yousri-oun-obgyn",
+      "kind": "CLINIC",
+      "nameAr": "عيادة الدكتور يسري عون",
+      "specialtyAr": "نساء وتوليد وعقم وحقن مجهري",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع المستشفي العام بجوار مطعم وكافيه كازابلانكا القديم",
+      "phone": "01009053477",
+      "notes": "Details read via the public mirror of the Facebook page facebook.com/yousri.oun (single source).",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/yousri.oun",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/108668455028401/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%8A%D8%B3%D8%B1%D9%8A-%D8%B9%D9%88%D9%86",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/108668455028401/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%8A%D8%B3%D8%B1%D9%8A-%D8%B9%D9%88%D9%86"
+        ],
+        "phone": [
+          "https://www.yellowmega.com/EG/Mutubis/108668455028401/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%8A%D8%B3%D8%B1%D9%8A-%D8%B9%D9%88%D9%86"
+        ]
+      }
+    },
+    {
+      "key": "clinic-ahmed-elagamy-pediatrics",
+      "kind": "CLINIC",
+      "nameAr": "عيادة دكتور أحمد العجمي لطب الأطفال وأمراض الجهاز العصبي للأطفال",
+      "specialtyAr": "أطفال وحديثي ولادة",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": "01017171043",
+      "notes": "Phone from the public mirror of the Facebook page (facebook id 129502270752119); egmaps lists the clinic without a detailed street address.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/129502270752119",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/129502270752119/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%A3%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B9%D8%AC%D9%85%D9%8A",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://egmaps.com/place?id=149078ed-04dd-4943-b805-339b7774e09d",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": [
+          "https://www.yellowmega.com/EG/Mutubis/129502270752119/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%A3%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B9%D8%AC%D9%85%D9%8A"
+        ]
+      }
+    },
+    {
+      "key": "clinic-ali-ghanem-pediatrics",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. علي غانم أطفال وحديثي الولادة",
+      "specialtyAr": "أطفال وحديثي ولادة",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بور سعيد بجوار مجلس المدينة",
+      "phone": "01002686096",
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 728643530855020); the published number is the clinic contact number.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/728643530855020",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/728643530855020/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF.-%D8%B9%D9%84%D9%8A-%D8%BA%D8%A7%D9%86%D9%85",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/728643530855020/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF.-%D8%B9%D9%84%D9%8A-%D8%BA%D8%A7%D9%86%D9%85"
+        ],
+        "phone": [
+          "https://www.yellowmega.com/EG/Mutubis/728643530855020/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF.-%D8%B9%D9%84%D9%8A-%D8%BA%D8%A7%D9%86%D9%85"
+        ]
+      }
+    },
+    {
+      "key": "clinic-mohamed-fayed-cardiology",
+      "kind": "CLINIC",
+      "nameAr": "عيادة القلب والحالات الحرجة د/ محمد أحمد رفعت فايد",
+      "specialtyAr": "قلب وحالات حرجة",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس أمام موقف دسوق خلف حلواني السلام",
+      "phone": "01101231247",
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 105877275470927); the doctor also runs a Desouk branch with a different number.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/105877275470927",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.findglocal.com/EG/Mutubis/105877275470927/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D9%82%D9%84%D8%A8-%D9%88-%D8%A7%D9%84%D8%AD%D8%A7%D9%84%D8%A7%D8%AA-%D8%A7%D9%84%D8%AD%D8%B1%D8%AC%D9%87",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.findglocal.com/EG/Mutubis/105877275470927/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D9%82%D9%84%D8%A8-%D9%88-%D8%A7%D9%84%D8%AD%D8%A7%D9%84%D8%A7%D8%AA-%D8%A7%D9%84%D8%AD%D8%B1%D8%AC%D9%87"
+        ],
+        "phone": [
+          "https://www.findglocal.com/EG/Mutubis/105877275470927/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D9%82%D9%84%D8%A8-%D9%88-%D8%A7%D9%84%D8%AD%D8%A7%D9%84%D8%A7%D8%AA-%D8%A7%D9%84%D8%AD%D8%B1%D8%AC%D9%87"
+        ]
+      }
+    },
+    {
+      "key": "clinic-ghada-hamdy-gastro",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د/ غادة حمدي عاشور للجهاز الهضمي والكبد والمناظير",
+      "specialtyAr": "باطنة وجهاز هضمي وكبد ومناظير",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بورسعيد أمام فرع ڤودافون أعلى معرض لمبادير",
+      "phone": "01018208161",
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 100429269721793); clinic number stored, the doctor personal WhatsApp 01283829850 noted only here.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/100429269721793",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/100429269721793/Dr.Ghada-Hamdy",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/100429269721793/Dr.Ghada-Hamdy"
+        ],
+        "phone": [
+          "https://www.yellowmega.com/EG/Mutubis/100429269721793/Dr.Ghada-Hamdy"
+        ]
+      }
+    },
+    {
+      "key": "clinic-bassem-elkhamsiny-dental",
+      "kind": "CLINIC",
+      "nameAr": "عيادة الدكتور باسم الخمسيني لطب الأسنان (Bassem dental clinic)",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس بجوار المعدية",
+      "phone": "01148599810",
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 102438198284373).",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/102438198284373",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/102438198284373/Bassem-dental-clinic",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/102438198284373/Bassem-dental-clinic"
+        ],
+        "phone": [
+          "https://www.yellowmega.com/EG/Mutubis/102438198284373/Bassem-dental-clinic"
+        ]
+      }
+    },
+    {
+      "key": "clinic-ramy-abdelrafa-dental",
+      "kind": "CLINIC",
+      "nameAr": "مركز الدكتور رامي عبدالرافع لطب وجراحة الفم والأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "addressText": "شارع الموقف بجوار استوديو حسين أعلى مطعم أبو أحمد",
+      "phone": null,
+      "notes": "Details read via the yellowmega dentists listing mirroring the Facebook page (facebook id 527216687146036); no phone published there.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/527216687146036",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/67825-13",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/67825-13"
+        ],
+        "phone": []
+      }
+    },
+    {
+      "key": "clinic-ahmed-aref-dental",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. أحمد عارف عون لطب وجراحة الفم وتجميل الأسنان (Dr.AhMed Aref Dental Clinic)",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بورسعيد بجوار معدية ادفينا خلف استوديو اوسكار",
+      "phone": null,
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 137243019468041); no phone published there.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/137243019468041",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.dentists10.com/EG/Mutubis/137243019468041/Dr.AhMed-Aref-Dental-Clinic",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.dentists10.com/EG/Mutubis/137243019468041/Dr.AhMed-Aref-Dental-Clinic"
+        ],
+        "phone": []
+      }
+    },
+    {
+      "key": "clinic-pretty-smile-dental",
+      "kind": "CLINIC",
+      "nameAr": "مركز Pretty Smile لتجميل وزراعة الأسنان د. إبراهيم الشماع",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بورسعيد بجوار مسجد سيدى عامر",
+      "phone": "01065659359",
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 220466695159777).",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/220466695159777",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.dentists10.com/EG/Mutubis/220466695159777/Pretty-Smile-dental-center",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.dentists10.com/EG/Mutubis/220466695159777/Pretty-Smile-dental-center"
+        ],
+        "phone": [
+          "https://www.dentists10.com/EG/Mutubis/220466695159777/Pretty-Smile-dental-center"
+        ]
+      }
+    },
+    {
+      "key": "clinic-safy-darwish-dental",
+      "kind": "CLINIC",
+      "nameAr": "عيادة دكتور صافي درويش لطب الأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بورسعيد بجوار مركز فودافون",
+      "phone": null,
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 136568506719662); no phone published there.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/136568506719662",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.dentists10.com/EG/Mutubis/136568506719662/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B5%D8%A7%D9%81%D9%8A-%D8%AF%D8%B1%D9%88%D9%8A%D8%B4",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.dentists10.com/EG/Mutubis/136568506719662/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D8%B5%D8%A7%D9%81%D9%8A-%D8%AF%D8%B1%D9%88%D9%8A%D8%B4"
+        ],
+        "phone": []
+      }
+    },
+    {
+      "key": "clinic-elhassan-hosny-orthopedics",
+      "kind": "CLINIC",
+      "nameAr": "د الحسن حسنى لجراحة العظام",
+      "specialtyAr": "عظام",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس أمام مركز الشرطة",
+      "phone": null,
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 491151537425199); no phone published there.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/491151537425199",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.gleauty.com/EG/Fowa/491151537425199/%D8%AF-%D8%A7%D9%84%D8%AD%D8%B3%D9%86-%D8%AD%D8%B3%D9%86%D9%89-%D9%84%D8%AC%D8%B1%D8%A7%D8%AD%D8%A9-%D8%A7%D9%84%D8%B9%D8%B8%D8%A7%D9%85",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.gleauty.com/EG/Fowa/491151537425199/%D8%AF-%D8%A7%D9%84%D8%AD%D8%B3%D9%86-%D8%AD%D8%B3%D9%86%D9%89-%D9%84%D8%AC%D8%B1%D8%A7%D8%AD%D8%A9-%D8%A7%D9%84%D8%B9%D8%B8%D8%A7%D9%85"
+        ],
+        "phone": []
+      }
+    },
+    {
+      "key": "lab-elfayrouz",
+      "kind": "LAB",
+      "nameAr": "معمل الفيروز للتحاليل الطبية (El Fayrouz Lab)",
+      "specialtyAr": "معمل تحاليل",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بورسعيد بجوار معرض البانوبي للسيارات أعلى مطعم أبو جابر",
+      "phone": "01019194290",
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 938580059640234); also publishes 0472716766 and 01553017331.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/938580059640234",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/938580059640234/El-Fayrouz-Lab",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/938580059640234/El-Fayrouz-Lab"
+        ],
+        "phone": [
+          "https://www.yellowmega.com/EG/Mutubis/938580059640234/El-Fayrouz-Lab"
+        ]
+      }
+    },
+    {
+      "key": "radiology-dr-scan",
+      "kind": "RADIOLOGY",
+      "nameAr": "مركز DR Scan لأشعة الديجيتال وخدمات الأشعة المنزلية",
+      "specialtyAr": "أشعة",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بورسعيد أسفل صيدلية رانيا عمارة د محمد باشا",
+      "phone": "01033314462",
+      "notes": "Details read via the public mirror of the Facebook page (facebook id 105046441671275); also publishes 01004129822 and 0472716003.",
+      "sources": [
+        {
+          "url": "https://www.facebook.com/105046441671275",
+          "tier": "SOCIAL_MEDIA"
+        },
+        {
+          "url": "https://www.findhealthclinics.org/EG/Kafr-el-Sheikh/105046441671275/DR-Scan",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.findhealthclinics.org/EG/Kafr-el-Sheikh/105046441671275/DR-Scan"
+        ],
+        "phone": [
+          "https://www.findhealthclinics.org/EG/Kafr-el-Sheikh/105046441671275/DR-Scan"
+        ]
+      }
+    },
+    {
+      "key": "hospital-waly-elahd",
+      "kind": "HOSPITAL",
+      "nameAr": "مركز ولى العهد",
+      "specialtyAr": "مستشفى",
+      "villageNameAr": "مطوبس",
+      "addressText": "كفرالشيخ أول طريق فوه مطوبس",
+      "phone": "01018335501",
+      "notes": "egmaps classifies it under Metoubes on the Fowa-Metoubes road and mentions a Facebook page; single listing source.",
+      "sources": [
+        {
+          "url": "https://egmaps.com/place?id=32d5d816-9e50-44df-8e14-c3940c48d986",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://egmaps.com/place?id=32d5d816-9e50-44df-8e14-c3940c48d986"
+        ],
+        "phone": [
+          "https://egmaps.com/place?id=32d5d816-9e50-44df-8e14-c3940c48d986"
+        ]
+      }
+    },
+    {
+      "key": "clinic-saad-sharaf-neuro-psych",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. سعد شرف للأمراض العصبية والطب النفسي",
+      "specialtyAr": "مخ وأعصاب وطب نفسي",
+      "villageNameAr": "مطوبس",
+      "addressText": "أرض طليس، أمام مجلس المدينة، شارع المحكمة",
+      "phone": "01001545191",
+      "notes": "الصفحة المصدر من دليل ميديكال سويفت (مصدر تالت) وبتقول إن بياناتها من سجل وزارة الصحة، لكن ده كلامهم مش تأكيد من الوزارة نفسها.",
+      "sources": [
+        {
+          "url": "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d9%87-%d8%a7%d9%84%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d8%b3%d8%b9%d8%af-%d8%b4%d8%b1%d9%81-%d9%84%d9%84%d8%a7%d9%85%d8%b1%d8%a7%d8%b6-%d8%a7%d9%84%d8%b9%d8%b5%d8%a8%d9%8a%d9%87/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d9%87-%d8%a7%d9%84%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d8%b3%d8%b9%d8%af-%d8%b4%d8%b1%d9%81-%d9%84%d9%84%d8%a7%d9%85%d8%b1%d8%a7%d8%b6-%d8%a7%d9%84%d8%b9%d8%b5%d8%a8%d9%8a%d9%87/"
+        ],
+        "phone": [
+          "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d9%87-%d8%a7%d9%84%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d8%b3%d8%b9%d8%af-%d8%b4%d8%b1%d9%81-%d9%84%d9%84%d8%a7%d9%85%d8%b1%d8%a7%d8%b6-%d8%a7%d9%84%d8%b9%d8%b5%d8%a8%d9%8a%d9%87/"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-elhoushy-ent",
+      "kind": "CLINIC",
+      "nameAr": "مركز الحوشي لجراحة الأنف والأذن والحنجرة",
+      "specialtyAr": "أنف وأذن وحنجرة",
+      "villageNameAr": "مطوبس",
+      "addressText": "شارع تقسيم طليس، بجوار هايبر مروان",
+      "phone": "01006259551",
+      "notes": "من دليل ميديكال سويفت. المنشأة مسجلة كمركز طبي.",
+      "sources": [
+        {
+          "url": "https://medical-swift.com/ad/%d9%85%d8%b1%d9%83%d8%b2-%d8%a7%d9%84%d8%ad%d9%88%d8%b4%d9%8a-%d9%84%d8%ac%d8%b1%d8%a7%d8%ad%d8%a9-%d8%a7%d9%84%d8%a3%d9%86%d9%81-%d9%88%d8%a7%d9%84%d8%a3%d8%b0%d9%86-%d9%88%d8%a7%d9%84%d8%ad%d9%86/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://medical-swift.com/ad/%d9%85%d8%b1%d9%83%d8%b2-%d8%a7%d9%84%d8%ad%d9%88%d8%b4%d9%8a-%d9%84%d8%ac%d8%b1%d8%a7%d8%ad%d8%a9-%d8%a7%d9%84%d8%a3%d9%86%d9%81-%d9%88%d8%a7%d9%84%d8%a3%d8%b0%d9%86-%d9%88%d8%a7%d9%84%d8%ad%d9%86/"
+        ],
+        "phone": [
+          "https://medical-swift.com/ad/%d9%85%d8%b1%d9%83%d8%b2-%d8%a7%d9%84%d8%ad%d9%88%d8%b4%d9%8a-%d9%84%d8%ac%d8%b1%d8%a7%d8%ad%d8%a9-%d8%a7%d9%84%d8%a3%d9%86%d9%81-%d9%88%d8%a7%d9%84%d8%a3%d8%b0%d9%86-%d9%88%d8%a7%d9%84%d8%ad%d9%86/"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-elhayah-speech",
+      "kind": "CLINIC",
+      "nameAr": "مركز الحياة للتخاطب وتنمية المهارات (د. دينا أحمد عطية)",
+      "specialtyAr": "تخاطب وتنمية مهارات",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": "01038489262",
+      "notes": "من دليل ميديكال سويفت. الصفحة ما ذكرتش عنوان.",
+      "sources": [
+        {
+          "url": "https://medical-swift.com/ad/%d9%85%d8%b1%d9%83%d8%b2-%d8%a7%d9%84%d8%ad%d9%8a%d8%a7%d9%87-%d9%84%d9%84%d8%aa%d8%ae%d8%a7%d8%b7%d8%a8-%d9%88%d8%aa%d9%86%d9%85%d9%8a%d9%87-%d8%a7%d9%84%d9%85%d9%87%d8%a7%d8%b1%d8%a7%d8%aa-%d9%85/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": [
+          "https://medical-swift.com/ad/%d9%85%d8%b1%d9%83%d8%b2-%d8%a7%d9%84%d8%ad%d9%8a%d8%a7%d9%87-%d9%84%d9%84%d8%aa%d8%ae%d8%a7%d8%b7%d8%a8-%d9%88%d8%aa%d9%86%d9%85%d9%8a%d9%87-%d8%a7%d9%84%d9%85%d9%87%d8%a7%d8%b1%d8%a7%d8%aa-%d9%85/"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-bassem-refaey-ortho",
+      "kind": "CLINIC",
+      "nameAr": "عيادة العظام د. باسم رفاعي",
+      "specialtyAr": "عظام",
+      "villageNameAr": "مطوبس",
+      "addressText": "شارع المحكمة، بجوار مسجد شوشان",
+      "phone": "01012000656",
+      "notes": "الصفحة بتذكر كمان 0472716454 وواتساب 01030058072. مصدرها صفحة العيادة على فيسبوك منسوخة على دليل عام.",
+      "sources": [
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/346432940054684/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%B9%D8%B8%D8%A7%D9%85-%D8%AF.%D8%A8%D8%A7%D8%B3%D9%85-%D8%B1%D9%81%D8%A7%D8%B9%D9%8A",
+          "tier": "SOCIAL_MEDIA"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://www.yellowmega.com/EG/Mutubis/346432940054684/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%B9%D8%B8%D8%A7%D9%85-%D8%AF.%D8%A8%D8%A7%D8%B3%D9%85-%D8%B1%D9%81%D8%A7%D8%B9%D9%8A"
+        ],
+        "phone": [
+          "https://www.yellowmega.com/EG/Mutubis/346432940054684/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%B9%D8%B8%D8%A7%D9%85-%D8%AF.%D8%A8%D8%A7%D8%B3%D9%85-%D8%B1%D9%81%D8%A7%D8%B9%D9%8A"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-ahmed-maher-pediatrics",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. أحمد ماهر لطب الأطفال",
+      "specialtyAr": "أطفال وحديثي الولادة",
+      "villageNameAr": "مطوبس",
+      "addressText": null,
+      "phone": null,
+      "notes": "من صفحة العيادة على فيسبوك منسوخة على دليل عام. مفيش عنوان ولا تليفون في الصفحة.",
+      "sources": [
+        {
+          "url": "https://eg.locale.online/--------dr-ahmed-maher---pediatric-clinic-1721163286.html",
+          "tier": "SOCIAL_MEDIA"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-mohamed-talees",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. محمد طليس",
+      "specialtyAr": "تخصص غير محدد",
+      "villageNameAr": "مطوبس",
+      "addressText": "شارع المستشفى، أمام مستشفى مطوبس، أعلى صيدلية شعت",
+      "phone": "01211331447",
+      "notes": "من دليل ميديكال سويفت. الصفحة ما ذكرتش التخصص، فمسجل كغير محدد لحد ما يتأكد.",
+      "sources": [
+        {
+          "url": "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d8%a9-%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d9%85%d8%ad%d9%85%d8%af-%d8%b7%d9%84%d9%8a%d8%b3/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d8%a9-%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d9%85%d8%ad%d9%85%d8%af-%d8%b7%d9%84%d9%8a%d8%b3/"
+        ],
+        "phone": [
+          "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d8%a9-%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d9%85%d8%ad%d9%85%d8%af-%d8%b7%d9%84%d9%8a%d8%b3/"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-mona-fouad-elsayes",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. منى فؤاد السايس",
+      "specialtyAr": "تخصص غير محدد",
+      "villageNameAr": "مطوبس",
+      "addressText": "شارع المستشفى، عمارة البنك الأهلي، الدور الرابع",
+      "phone": "01507636366",
+      "notes": "من دليل ميديكال سويفت. الصفحة ما ذكرتش التخصص.",
+      "sources": [
+        {
+          "url": "https://medical-swift.com/ad/%d9%85%d9%86%d9%89-%d9%81%d8%a4%d8%a7%d8%af-%d9%85%d8%ad%d9%85%d8%af-%d9%81%d8%aa%d8%ad-%d8%a7%d9%84%d9%84%d9%87-%d8%a7%d9%84%d8%b3%d8%a7%d9%8a%d8%b3/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://medical-swift.com/ad/%d9%85%d9%86%d9%89-%d9%81%d8%a4%d8%a7%d8%af-%d9%85%d8%ad%d9%85%d8%af-%d9%81%d8%aa%d8%ad-%d8%a7%d9%84%d9%84%d9%87-%d8%a7%d9%84%d8%b3%d8%a7%d9%8a%d8%b3/"
+        ],
+        "phone": [
+          "https://medical-swift.com/ad/%d9%85%d9%86%d9%89-%d9%81%d8%a4%d8%a7%d8%af-%d9%85%d8%ad%d9%85%d8%af-%d9%81%d8%aa%d8%ad-%d8%a7%d9%84%d9%84%d9%87-%d8%a7%d9%84%d8%b3%d8%a7%d9%8a%d8%b3/"
+        ]
+      },
+      "conflicts": []
+    },
+    {
+      "key": "clinic-ehab-gaafar-ortho",
+      "kind": "CLINIC",
+      "nameAr": "عيادة العظام د. إيهاب جعفر",
+      "specialtyAr": "عظام",
+      "villageNameAr": "مطوبس",
+      "addressText": "شارع بور سعيد، عمارة محمد عثمان، الدور الأرضي",
+      "phone": "01091421567",
+      "notes": "من دليل ميديكال سويفت. الصفحة بتقول إن البيانات من سجل وزارة الصحة، وده كلام المصدر مش تأكيد من الوزارة.",
+      "sources": [
+        {
+          "url": "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d8%a9-%d8%a7%d9%84%d8%b9%d8%b8%d8%a7%d9%85-%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d8%a7%d9%8a%d9%87%d8%a7%d8%a8-%d8%ac%d8%b9%d9%81%d8%b1/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d8%a9-%d8%a7%d9%84%d8%b9%d8%b8%d8%a7%d9%85-%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d8%a7%d9%8a%d9%87%d8%a7%d8%a8-%d8%ac%d8%b9%d9%81%d8%b1/"
+        ],
+        "phone": [
+          "https://medical-swift.com/ad/%d8%b9%d9%8a%d8%a7%d8%af%d8%a9-%d8%a7%d9%84%d8%b9%d8%b8%d8%a7%d9%85-%d8%af%d9%83%d8%aa%d9%88%d8%b1-%d8%a7%d9%8a%d9%87%d8%a7%d8%a8-%d8%ac%d8%b9%d9%81%d8%b1/"
+        ]
+      },
+      "conflicts": []
+    }
+  ]
+}

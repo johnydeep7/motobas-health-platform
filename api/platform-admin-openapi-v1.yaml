@@ -1,0 +1,144 @@
+openapi: 3.1.0
+info:
+  title: Motobas Platform Administration API
+  version: 0.3.2-scaffold
+  description: Separate platform-admin session and review endpoints. Not a production security certification.
+servers:
+  - url: http://localhost:4000/api/v1
+tags:
+  - name: PlatformAdmin
+paths:
+  /platform-admin/login:
+    post:
+      tags: [PlatformAdmin]
+      summary: Create a platform administrator session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 12, maxLength: 200 }
+      responses:
+        '201': { description: Session cookie set; administrator profile returned }
+        '401': { description: Invalid credentials }
+  /platform-admin/dashboard:
+    get:
+      tags: [PlatformAdmin]
+      security: [{ adminCookie: [] }]
+      responses:
+        '200': { description: Review and activation counts }
+        '401': { description: Administrator session required }
+  /platform-admin/review-queues:
+    get:
+      tags: [PlatformAdmin]
+      security: [{ adminCookie: [] }]
+      responses:
+        '200': { description: Organizations and doctors awaiting review }
+  /platform-admin/organizations/{organizationId}/review:
+    post:
+      tags: [PlatformAdmin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - in: path
+          name: organizationId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision: { type: string, enum: [VERIFIED, REJECTED] }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '201': { description: Review recorded and audited }
+        '400': { description: Invalid review transition }
+        '404': { description: Organization not found }
+  /platform-admin/doctors/{doctorId}/review:
+    post:
+      tags: [PlatformAdmin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - in: path
+          name: doctorId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision: { type: string, enum: [VERIFIED, REJECTED] }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '201': { description: Review recorded and audited }
+  /platform-admin/organizations/{organizationId}/branches/{branchId}/activation:
+    post:
+      tags: [PlatformAdmin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - in: path
+          name: organizationId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: branchId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active, reason]
+              properties:
+                active: { type: boolean }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '201': { description: Branch activation state changed }
+  /platform-admin/organizations/{organizationId}/branches/{branchId}/services/{serviceId}/activation:
+    post:
+      tags: [PlatformAdmin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - in: path
+          name: organizationId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: branchId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: serviceId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active, reason]
+              properties:
+                active: { type: boolean }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '201': { description: Service activation state changed }
+components:
+  securitySchemes:
+    adminCookie:
+      type: apiKey
+      in: cookie
+      name: motobas_admin_session

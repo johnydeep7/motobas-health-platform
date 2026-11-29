@@ -1,0 +1,112 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import type { FormEvent } from 'react';
+import ReportsPanel from '../_components/ReportsPanel';
+import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
+
+const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+type Org = { id: string; name: string; type: string; verificationStatus: string; branches: Array<{ id: string; name: string; addressLine: string; village: { nameAr: string } }> };
+type Doctor = { id: string; fullName: string; verification: string; credentialRef: string | null; specialties: Array<{ specialty: { nameAr: string } }> };
+type Branch = { id: string; name: string; isActive: boolean; canActivate: boolean; village: { nameAr: string }; organization: { id: string; name: string; verificationStatus: string }; services: Array<{ id: string; isActive: boolean; canActivate: boolean; medicalService: { nameAr: string }; doctor: { fullName: string } | null }> };
+type Dash = { organizationsPending: number; organizationsVerified: number; doctorsPending: number; branchesInactive: number; servicesInactive: number };
+let csrfToken = ''; // returned by the login response; the cookie is scoped to the admin API path
+
+async function api(path: string, method = 'GET', body?: unknown) {
+  const res = await fetch(`${apiBase}/platform-admin${path}`, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+export default function AdminPage() {
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
+  const [authed, setAuthed] = useState(false); const [msg, setMsg] = useState('');
+  const [dash, setDash] = useState<Dash | null>(null);
+  const [orgs, setOrgs] = useState<Org[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [showExtras, setShowExtras] = useState(false);
+  const [showReports, setShowReports] = useState(false); const [repOrg, setRepOrg] = useState('');
+  const loadRep = useCallback(async (path: string) => { const r = await api(path); return { ok: r.ok, data: r.data }; }, []);
+  const loadExtra = useCallback((path: string, method = 'GET', body?: unknown) => api(path, method, body), []);
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+
+  const load = useCallback(async () => {
+    const [d, q, bq] = await Promise.all([api('/dashboard'), api('/review-queues'), api('/branches')]);
+    if (bq.ok) setBranches((bq.data as { branches: Branch[] }).branches);
+    if (d.status === 401 || q.status === 401) { setAuthed(false); setMsg('انتهت الجلسة. سجل دخول تاني.'); return; }
+    if (d.ok) setDash(d.data as Dash);
+    if (q.ok) { setOrgs((q.data as { organizations: Org[] }).organizations); setDoctors((q.data as { doctors: Doctor[] }).doctors); }
+  }, []);
+
+  async function login(e: FormEvent) {
+    e.preventDefault(); setMsg('');
+    const r = await api('/login', 'POST', { email, password });
+    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'بيانات الدخول غلط.'); return; }
+    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? ''; setPassword(''); setAuthed(true); void load();
+  }
+  async function review(kind: 'organizations' | 'doctors', id: string, decision: 'VERIFIED' | 'REJECTED') {
+    const reason = (reasons[id] ?? '').trim();
+    if (reason.length < 5) { setMsg('اكتب سبب القرار (5 حروف على الأقل).'); return; }
+    const r = await api(`/${kind}/${id}/review`, 'POST', { decision, reason });
+    setMsg(r.ok ? (decision === 'VERIFIED' ? 'تم التوثيق.' : 'تم الرفض.') : 'العملية فشلت.');
+    if (r.ok) { setReasons((x) => ({ ...x, [id]: '' })); void load(); }
+  }
+  async function activate(b: Branch, serviceId: string | null, active: boolean) {
+    const key = serviceId ?? b.id;
+    const reason = (reasons[key] ?? '').trim();
+    if (reason.length < 5) { setMsg('اكتب سبب القرار (5 حروف على الأقل).'); return; }
+    const r = await api(`/organizations/${b.organization.id}/branches/${b.id}${serviceId ? `/services/${serviceId}` : ''}/activation`, 'POST', { active, reason });
+    setMsg(r.ok ? (active ? 'تم التفعيل.' : 'تم الإيقاف.') : 'العملية رفضت. تأكد إن المنشأة والطبيب موثقين.');
+    if (r.ok) { setReasons((x) => ({ ...x, [key]: '' })); void load(); }
+  }
+  async function logout() { await api('/logout', 'DELETE'); csrfToken = ''; setAuthed(false); setDash(null); setOrgs([]); setDoctors([]); setBranches([]); }
+
+  return <main className="shell manage-page">
+    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الإدارة</span></nav></header>
+    {!authed ? <section className="manage-panel"><h1>دخول الإدارة</h1>
+      <form className="manage-form" onSubmit={login}>
+        <label htmlFor="em">البريد</label><input id="em" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
+        <label htmlFor="pw">كلمة المرور</label><input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+        <button type="submit">دخول</button></form>{msg && <p className="manage-message">{msg}</p>}</section>
+    : <section className="results-head">
+      <h1>مراجعة التوثيق</h1>
+      {dash && <p>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified} · أطباء ينتظرون: {dash.doctorsPending}</p>}
+      <button type="button" onClick={() => setShowReports(!showReports)}>{showReports ? 'إخفاء التقارير' : 'تقارير الحجوزات والإحصائيات'}</button>
+      <button type="button" onClick={() => setShowExtras(!showExtras)}>{showExtras ? 'إخفاء الدفع والدليل' : 'الدفع ودليل الأماكن'}</button>
+      <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
+      {msg && <p className="manage-message">{msg}</p>}
+      {showExtras && <AdminPaymentsDirectory call={loadExtra} />}
+      {showReports && <>
+        <label htmlFor="rep-org">العيادة</label>
+        <select id="rep-org" value={repOrg} onChange={(e) => setRepOrg(e.target.value)}><option value="">كل العيادات</option>{[...new Map(branches.map((b) => [b.organization.id, b.organization.name])).entries()].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+        <ReportsPanel load={loadRep} base="/reports" extra={repOrg ? `organizationId=${repOrg}` : undefined} />
+      </>}
+      <h2>المنشآت</h2>
+      <div className="results-list">{orgs.length ? orgs.map((o) => <article className="result-card" key={o.id}>
+        <h2>{o.name} <span className="result-type">{o.type}</span></h2>
+        {o.branches.map((b) => <p key={b.id}>{b.name} · {b.village.nameAr} · {b.addressLine}</p>)}
+        <input aria-label="سبب القرار" placeholder="سبب القرار" value={reasons[o.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [o.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
+        <div className="result-meta"><button type="button" onClick={() => void review('organizations', o.id, 'VERIFIED')}>توثيق</button><button type="button" className="danger-button" onClick={() => void review('organizations', o.id, 'REJECTED')}>رفض</button></div>
+      </article>) : <div className="empty-state"><p>مفيش منشآت في قائمة المراجعة.</p></div>}</div>
+      <h2>الأطباء</h2>
+      <div className="results-list">{doctors.length ? doctors.map((d) => <article className="result-card" key={d.id}>
+        <h2>د. {d.fullName}</h2>
+        <p>{d.specialties.map((s) => s.specialty.nameAr).join('، ')}</p><p>{d.credentialRef ? `المرجع: ${d.credentialRef}` : 'بدون مرجع ترخيص'}</p>
+        <input aria-label="سبب القرار" placeholder="سبب القرار" value={reasons[d.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [d.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
+        <div className="result-meta"><button type="button" onClick={() => void review('doctors', d.id, 'VERIFIED')}>توثيق</button><button type="button" className="danger-button" onClick={() => void review('doctors', d.id, 'REJECTED')}>رفض</button></div>
+      </article>) : <div className="empty-state"><p>مفيش أطباء في قائمة المراجعة.</p></div>}</div>
+      <h2>الفروع والخدمات</h2>
+      <div className="results-list">{branches.length ? branches.map((b) => <article className="result-card" key={b.id}>
+        <h2>{b.name} · {b.organization.name} <span className="result-type">{b.isActive ? 'مفعّل' : 'غير مفعّل'}</span></h2>
+        <p>{b.village.nameAr} · المنشأة: {b.organization.verificationStatus === 'VERIFIED' ? 'موثقة' : 'غير موثقة'}</p>
+        <input aria-label={`سبب قرار الفرع ${b.name}`} placeholder="سبب القرار" value={reasons[b.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [b.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
+        <div className="result-meta">{b.isActive ? <button type="button" className="danger-button" onClick={() => void activate(b, null, false)}>إيقاف الفرع</button> : b.canActivate ? <button type="button" onClick={() => void activate(b, null, true)}>تفعيل الفرع</button> : <span>لا يمكن التفعيل قبل توثيق المنشأة</span>}</div>
+        {b.services.map((sv) => <div key={sv.id} style={{ borderTop: '1px solid #dce5e9', marginTop: 8, paddingTop: 8 }}>
+          <p>{sv.medicalService.nameAr}{sv.doctor ? ` · د. ${sv.doctor.fullName}` : ''} · {sv.isActive ? 'مفعّلة' : 'غير مفعّلة'}</p>
+          <input aria-label={`سبب قرار الخدمة ${sv.medicalService.nameAr}`} placeholder="سبب القرار" value={reasons[sv.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [sv.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
+          <div className="result-meta">{sv.isActive ? <button type="button" className="danger-button" onClick={() => void activate(b, sv.id, false)}>إيقاف الخدمة</button> : sv.canActivate ? <button type="button" onClick={() => void activate(b, sv.id, true)}>تفعيل الخدمة</button> : <span>{b.isActive ? 'الطبيب غير موثق' : 'فعّل الفرع أولاً'}</span>}</div>
+        </div>)}
+      </article>) : <div className="empty-state"><p>مفيش فروع.</p></div>}</div>
+    </section>}
+  </main>;
+}

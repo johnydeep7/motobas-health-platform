@@ -1,0 +1,128 @@
+'use client';
+
+import { Suspense, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
+
+const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
+type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
+const cairoDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() + i * 86400_000)); // computed in the browser, never at build time
+const dayLabel = (d: string, i: number) => (i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : new Date(`${d}T12:00:00+02:00`).toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' }));
+const timeFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+
+async function post(path: string, body: unknown, headers: Record<string, string> = {}) {
+  const res = await fetch(`${apiBase}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), cache: 'no-store' });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+function BookForm() {
+  const params = useSearchParams();
+  const serviceId = params.get('service') ?? '';
+  const mode: 'DIRECT' | 'REQUEST' = params.get('mode') === 'REQUEST' ? 'REQUEST' : 'DIRECT';
+  const [days, setDays] = useState<string[]>([]);
+  const [date, setDate] = useState('');
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [slotId, setSlotId] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [vtoken, setVtoken] = useState('');
+  const [msg, setMsg] = useState('');
+  const [botUrl, setBotUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
+
+  const [payMethod, setPayMethod] = useState<'CASH_AT_CLINIC' | 'ONLINE'>('CASH_AT_CLINIC');
+  const [canOnline, setCanOnline] = useState(false);
+  const [priceText, setPriceText] = useState('');
+  useEffect(() => {
+    if (!serviceId) return;
+    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as { onlinePaymentAvailable?: boolean; price: string | number | null }; setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } }).catch(() => undefined);
+  }, [serviceId]);
+  useEffect(() => { const d = makeDays(); setDays(d); setDate(d[1]); }, []);
+  useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
+  useEffect(() => {
+    if (mode !== 'DIRECT' || !serviceId || !date) return;
+    let live = true; setSlots([]); setSlotId(''); setSlotsLoading(true);
+    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}/slots?date=${date}`, { cache: 'no-store' })
+      .then(async (res) => { if (live && res.ok) { const items = ((await res.json()) as { items: Slot[] }).items; setSlots(items); if (items[0]) setSlotId(items[0].id); } })
+      .catch(() => undefined).finally(() => { if (live) setSlotsLoading(false); });
+    return () => { live = false; };
+  }, [date, mode, serviceId]);
+  async function sendCode() {
+    setBusy(true); setMsg(''); setBotUrl('');
+    const r = await post('/bookings/otp/request', { phone });
+    setBusy(false);
+    if (r.ok) { setCodeSent(true); setMsg('أرسلنا رمز التحقق على رقمك. أدخله هنا.'); }
+    else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') { setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? '')); setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، وبعدين ارجع واطلب الرمز.'); }
+    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرب تاني.' : 'تعذر إرسال الرمز. راجع الرقم وجرب تاني.');
+  }
+  async function verify(c: string = code) {
+    setBusy(true); setMsg('');
+    const r = await post('/bookings/otp/verify', { phone, code: c });
+    setBusy(false);
+    if (r.ok) { setVtoken((r.data as { verificationToken: string }).verificationToken); setMsg('تم التحقق من الرقم.'); }
+    else setMsg('الرمز غلط أو منتهي.');
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setMsg('');
+    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: phone, verificationToken: vtoken, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
+    if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
+    const r = await post('/bookings', body, { 'Idempotency-Key': idemKey });
+    setBusy(false);
+    if (r.ok) { try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ } setResult(r.data as Result); return; }
+    setVtoken('');
+    setMsg(r.status === 409 ? 'الموعد ده اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : 'تعذر إتمام الحجز. راجع البيانات.');
+  }
+
+  if (!serviceId) return <p className="manage-message">اختار الخدمة من صفحة البحث الأول.</p>;
+  if (result) return <div className="booking-summary"><h2>{result.status === 'CONFIRMED' ? 'الحجز اتأكد' : 'استلمنا طلب الحجز'}</h2>
+    <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
+    <p>رمز الإدارة: <strong dir="ltr">{result.manageToken}</strong></p>
+    <p><a className="chip" href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}>افتح صفحة إدارة الحجز (غيّر الميعاد أو الغي)</a></p>
+    <p><a className="chip" href={`https://wa.me/?text=${encodeURIComponent(`حجزي في دليل مطوبس الطبي. رقم الحجز: ${result.publicReference}`)}`} target="_blank" rel="noopener noreferrer">ابعت رقم الحجز على واتساب</a></p>
+    {result.payment && <p><a className="chip on" href={result.payment.checkoutUrl} rel="noopener noreferrer">ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي</a><br /><span className="security-note">الحجز بيتلغي لو الدفع ما اتمش خلال {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</span></p>}
+    {!result.payment && <p className="security-note">الدفع كاش في العيادة.</p>}
+    <p className="security-note">رسالة واتساب فيها رقم الحجز بس. رمز الإدارة سري ومش بيتبعت فيها.</p>
+    <p className="security-note">احفظ الرقم والرمز دلوقتي. الرمز بيظهر مرة واحدة وبه تقدر تلغي أو تتابع الحجز من صفحة إدارة الحجز. لو ضاع كلم العيادة.</p></div>;
+  const needsCode = !vtoken;
+  return <form className="manage-form" onSubmit={submit}>
+    <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختار يوم وميعاد وخلاص.' : 'طلب حجز: اختار اليوم المناسب والعيادة هتتصل بيك لتأكيد الوقت.'}</p>
+    <span className="field-label" id="days-l">اختار اليوم</span>
+    <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d, i) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d, i)}</button>)}</div>
+    {mode === 'DIRECT' && <>
+      <span className="field-label" id="slots-l">المواعيد المتاحة</span>
+      {slotsLoading ? <p className="manage-message">جاري تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">مفيش مواعيد متاحة في اليوم ده. جرب يوم تاني.</p>}
+    </>}
+    <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الكشف ${priceText})` : ''}</span>
+    <div className="chips" role="radiogroup" aria-labelledby="pay-l">
+      <button type="button" role="radio" aria-checked={payMethod === 'CASH_AT_CLINIC' || !canOnline} className={`chip${payMethod === 'CASH_AT_CLINIC' || !canOnline ? ' on' : ''}`} onClick={() => setPayMethod('CASH_AT_CLINIC')}>كاش في العيادة</button>
+      {canOnline && <button type="button" role="radio" aria-checked={payMethod === 'ONLINE'} className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`} onClick={() => setPayMethod('ONLINE')}>دفع أونلاين</button>}
+    </div>
+    <label htmlFor="name">الاسم</label><input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required />
+    <label htmlFor="phone">رقم الموبايل</label><input id="phone" autoComplete="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(e.target.value); setVtoken(''); setCodeSent(false); }} pattern="\+?[0-9]{8,15}" required />
+    {needsCode && <>
+      {!codeSent ? <button type="button" disabled={busy || !phone} onClick={() => void sendCode()}>ابعتلي رمز التحقق</button> : <>
+        <label htmlFor="code">رمز التحقق (6 أرقام)</label><input id="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => { const c = e.target.value.replace(/\D/g, ""); setCode(c); if (c.length === 6) void verify(c); }} maxLength={6} />
+        <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>تحقق</button></>}
+    </>}
+    {(needsCode || (mode === 'DIRECT' && !slotId)) && !busy && <p className="hint">{needsCode ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : 'اختار ميعاد.'}</p>}
+    <button type="submit" disabled={busy || needsCode || (mode === 'DIRECT' && !slotId)}>تأكيد الحجز</button>
+    {msg && <p className="manage-message" role="alert">{msg}</p>}
+    {botUrl.startsWith('https://t.me/') && <p><a href={botUrl} target="_blank" rel="noreferrer">افتح بوت تليجرام</a></p>}
+  </form>;
+}
+
+export default function BookPage() {
+  return <main className="shell manage-page">
+    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a><a href="/manage-booking">إدارة الحجز</a></nav></header>
+    <section className="manage-panel"><p className="eyebrow">حجز موعد</p><h1>احجز موعدك</h1>
+      <Suspense fallback={<p>جاري التحميل...</p>}><BookForm /></Suspense></section>
+  </main>;
+}

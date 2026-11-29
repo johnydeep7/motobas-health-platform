@@ -1,0 +1,164 @@
+// Refresh tokens, push groundwork, Redis rate limit, state machine, concurrency and admin bearer auth.
+// Needs PostgreSQL + `npm run build:api`. The Redis test runs only when TEST_REDIS_URL is set.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import pg from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../dist/generated/prisma/client.js';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import * as argon2 from 'argon2';
+
+const PORT = 4114; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const children = []; const ctx = {};
+const J = { 'content-type': 'application/json' };
+const start = async (port, env = {}) => {
+  const c = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(port), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', TRUST_PROXY: 'true', ...env }, stdio: 'inherit' });
+  children.push(c);
+  for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${port}/api/v1/health`); return; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+};
+const mobileLogin = (identifier, password = 'Correct-Horse-9') => fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier, password }) });
+const refresh = (refreshToken) => fetch(API + '/auth/refresh', { method: 'POST', headers: J, body: JSON.stringify({ refreshToken }) });
+const me = (t) => fetch(API + '/auth/me', { headers: { authorization: `Bearer ${t}` } });
+
+before(async () => {
+  await start(PORT);
+  const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
+  const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
+  const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
+  const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });
+  const org = await prisma.organization.create({ data: { name: 'Org H', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'H', addressLine: 'x' } });
+  const hash = await argon2.hash('Correct-Horse-9');
+  const rec = await prisma.user.create({ data: { email: `rec-${randomUUID().slice(0, 6)}@h.test`, displayName: 'rec', passwordHash: hash, status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({ data: { userId: rec.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
+  const svc = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', durationMinutes: 30 } });
+  Object.assign(ctx, { rec, org, branch, svc, hash });
+});
+after(async () => { children.forEach((c) => c.kill()); await prisma.$disconnect(); });
+
+test('booking state machine: terminal states stay terminal, illegal edges rejected', async () => {
+  const { canTransition, assertTransition } = await import(path.join(root, 'dist/booking/booking.state.js'));
+  assert.ok(canTransition('PENDING', 'CONFIRMED') && canTransition('CONFIRMED', 'CANCELLED'));
+  for (const t of ['CANCELLED', 'EXPIRED', 'COMPLETED', 'NO_SHOW', 'REJECTED']) for (const to of ['PENDING', 'CONFIRMED', 'CANCELLED']) assert.equal(canTransition(t, to), false, `${t}->${to}`);
+  assert.equal(canTransition('PENDING', 'COMPLETED'), false);
+  assert.throws(() => assertTransition('CANCELLED', 'CONFIRMED'), /Illegal booking transition/);
+});
+
+test('mobile login returns access + refresh; web login never returns a refresh token', async () => {
+  const email = ctx.rec.email;
+  const m = await (await mobileLogin(email)).json();
+  assert.ok(m.accessToken && m.refreshToken && m.refreshToken !== m.accessToken);
+  assert.equal((await me(m.accessToken)).status, 200);
+  const web = await (await fetch(API + '/auth/login', { method: 'POST', headers: J, body: JSON.stringify({ identifier: email, password: 'Correct-Horse-9' }) })).json();
+  assert.equal(web.refreshToken, undefined); assert.equal(web.accessToken, undefined);
+});
+
+test('refresh rotates tokens; reuse of an old refresh token revokes the whole family', async () => {
+  const a = await (await mobileLogin(ctx.rec.email)).json();
+  const r1 = await refresh(a.refreshToken); assert.equal(r1.status, 201);
+  const b = await r1.json();
+  assert.notEqual(b.refreshToken, a.refreshToken);
+  assert.equal((await me(a.accessToken)).status, 401, 'old access session is revoked on rotation');
+  assert.equal((await me(b.accessToken)).status, 200);
+  const replay = await refresh(a.refreshToken); assert.equal(replay.status, 401);
+  assert.equal((await me(b.accessToken)).status, 401, 'family revoked after replay');
+  assert.equal((await refresh(b.refreshToken)).status, 401);
+});
+
+test('concurrent refresh with the same token: exactly one succeeds', async () => {
+  const a = await (await mobileLogin(ctx.rec.email)).json();
+  const rs = await Promise.all([refresh(a.refreshToken), refresh(a.refreshToken), refresh(a.refreshToken)]);
+  assert.equal(rs.filter((r) => r.status === 201).length, 1);
+});
+
+test('logout with bearer revokes the refresh family; expired/unknown refresh tokens are refused', async () => {
+  const a = await (await mobileLogin(ctx.rec.email)).json();
+  const out = await fetch(API + '/auth/logout', { method: 'POST', headers: { ...J, authorization: `Bearer ${a.accessToken}` }, body: '{}' });
+  assert.equal(out.status, 201);
+  assert.equal((await refresh(a.refreshToken)).status, 401);
+  assert.equal((await refresh('x'.repeat(64))).status, 401);
+  const c = await (await mobileLogin(ctx.rec.email)).json();
+  await prisma.refreshToken.updateMany({ where: { userId: ctx.rec.id, revokedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  assert.equal((await refresh(c.refreshToken)).status, 401);
+});
+
+test('disabled user cannot refresh', async () => {
+  const u = await prisma.user.create({ data: { email: `d-${randomUUID().slice(0, 6)}@h.test`, displayName: 'd', passwordHash: ctx.hash, status: 'ACTIVE' } });
+  const a = await (await mobileLogin(u.email)).json();
+  await prisma.user.update({ where: { id: u.id }, data: { status: 'SUSPENDED' } });
+  assert.equal((await refresh(a.refreshToken)).status, 401);
+});
+
+test('device registration validates the token format and requires auth', async () => {
+  const a = await (await mobileLogin(ctx.rec.email)).json();
+  const reg = (token, auth = true) => fetch(API + '/devices', { method: 'POST', headers: { ...J, ...(auth ? { authorization: `Bearer ${a.accessToken}` } : {}) }, body: JSON.stringify({ token, platform: 'android' }) });
+  assert.equal((await reg('ExponentPushToken[abcDEF123_-x]', false)).status, 401);
+  assert.equal((await reg('not-a-token-at-all')).status, 400);
+  assert.equal((await reg('ExponentPushToken[abcDEF123_-x]')).status, 204);
+  assert.equal((await reg('ExponentPushToken[abcDEF123_-x]')).status, 204, 'idempotent');
+  assert.equal(await prisma.deviceToken.count({ where: { token: 'ExponentPushToken[abcDEF123_-x]' } }), 1);
+});
+
+test('new booking pushes to staff devices without patient data', async () => {
+  const token = `ExponentPushToken[${randomUUID().replace(/-/g, '')}]`;
+  await prisma.deviceToken.create({ data: { userId: ctx.rec.id, token, platform: 'android' } });
+  const b = await (await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', preferredStartAt: new Date(Date.now() + 72 * 3600_000).toISOString(), patientName: 'مريض سري', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0') }) })).json();
+  assert.ok(b.id, JSON.stringify(b));
+  const { PrismaService } = await import(path.join(root, 'dist/prisma/prisma.service.js'));
+  const { MessagingProvider } = await import(path.join(root, 'dist/messaging/messaging.provider.js'));
+  const { PushProvider } = await import(path.join(root, 'dist/messaging/push.provider.js'));
+  const { OutboxDispatcher } = await import(path.join(root, 'dist/messaging/outbox.dispatcher.js'));
+  const ps = new PrismaService(); const prov = new MessagingProvider(); const push = new PushProvider();
+  const pushed = []; prov.send = async () => {}; Object.defineProperty(push, 'enabled', { get: () => true });
+  push.send = async (m) => { pushed.push(...m); return m.some((x) => x.to === token) ? [] : []; };
+  await new OutboxDispatcher(ps, prov, push).dispatchBatch(50);
+  const mine = pushed.filter((m) => m.to === token);
+  assert.equal(mine.length, 1);
+  assert.ok(!JSON.stringify(mine[0]).includes('مريض سري') && !JSON.stringify(mine[0]).includes('0555'));
+  await ps.$disconnect();
+});
+
+test('two staff members confirming one pending request into different slots: exactly one wins, one slot used', async () => {
+  const r = await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', preferredStartAt: new Date(Date.now() + 72 * 3600_000).toISOString(), patientName: 'Pat Test', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0') }) });
+  const created = await r.json(); assert.ok(created.id, r.status + JSON.stringify(created)); const row = await prisma.booking.findUnique({ where: { id: created.id } });
+  const mk = (h) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.svc.id, slotKey: randomUUID(), startsAt: new Date(Date.now() + h * 3600_000), endsAt: new Date(Date.now() + (h + 0.5) * 3600_000), capacity: 1 } });
+  const [s1, s2] = [await mk(60), await mk(61)];
+  const login = async () => { const x = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: ctx.rec.email, password: 'Correct-Horse-9' }) }); return (await x.json()).accessToken; };
+  const [t1, t2] = [await login(), await login()];
+  const url = `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${row.id}/confirm`;
+  const go = (t, s) => fetch(API + url, { method: 'POST', headers: { ...J, authorization: `Bearer ${t}` }, body: JSON.stringify({ slotId: s.id }) });
+  const rs = await Promise.all([go(t1, s1), go(t2, s2)]);
+  assert.deepEqual(rs.map((x) => x.status).sort(), [201, 409]);
+  const used = (await prisma.availabilitySlot.findMany({ where: { id: { in: [s1.id, s2.id] } } })).reduce((n, s) => n + s.bookedCount, 0);
+  assert.equal(used, 1);
+});
+
+test('platform admin: mobile login returns a bearer token and a CSRF token; bearer reads the dashboard', async () => {
+  const email = `admin-${randomUUID().slice(0, 6)}@h.test`;
+  await prisma.platformAdmin.create({ data: { email, displayName: 'A', passwordHash: ctx.hash, status: 'ACTIVE' } });
+  const l = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email, password: 'Correct-Horse-9' }) });
+  const body = await l.json(); assert.ok(body.accessToken && body.csrfToken);
+  assert.equal((await fetch(API + '/platform-admin/dashboard', { headers: { authorization: `Bearer ${body.accessToken}` } })).status, 200);
+  assert.equal((await fetch(API + '/platform-admin/dashboard', { headers: { authorization: 'Bearer ' + 'z'.repeat(43) } })).status, 401);
+  const web = await (await fetch(API + '/platform-admin/login', { method: 'POST', headers: J, body: JSON.stringify({ email, password: 'Correct-Horse-9' }) })).json();
+  assert.equal(web.accessToken, undefined, 'browser clients never receive the token in the body');
+});
+
+test('Redis rate limit is shared across API instances', { skip: !process.env.TEST_REDIS_URL }, async () => {
+  const env = { REDIS_URL: process.env.TEST_REDIS_URL, RATE_LIMIT_MULTIPLIER: '1' };
+  await start(4115, env); await start(4116, env);
+  const ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.7`;
+  const hit = (port) => fetch(`http://127.0.0.1:${port}/api/v1/auth/login`, { method: 'POST', headers: { ...J, 'x-forwarded-for': ip }, body: JSON.stringify({ identifier: 'nobody@h.test', password: 'wrong-password-123' }) });
+  const codes = [];
+  for (let i = 0; i < 4; i++) codes.push((await hit(4115)).status);
+  for (let i = 0; i < 4; i++) codes.push((await hit(4116)).status);
+  assert.ok(codes.every((c) => c === 401), codes.join());
+  const ninth = await hit(4115); assert.equal(ninth.status, 429);
+  assert.ok(Number(ninth.headers.get('retry-after')) > 0);
+  assert.equal((await hit(4116)).status, 429, 'other instance sees the same counter');
+});

@@ -1,0 +1,57 @@
+import { Body, Controller, Get, Header, Post, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { randomBytes } from 'node:crypto';
+import { LoginDto, RefreshDto } from './dto/login.dto';
+import { AuthService } from './auth.service';
+import { SessionAuthGuard, AuthenticatedRequest } from './guards/session-auth.guard';
+
+const COOKIE_NAME = 'motobas_session';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Post('login')
+  async login(@Body() body: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const session = await this.auth.login(body.identifier, body.password, req.get('x-client-type') === 'mobile');
+    const mobile = req.get('x-client-type') === 'mobile';
+    const csrfToken = randomBytes(32).toString('base64url');
+    res.cookie('motobas_csrf', csrfToken, { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1', expires: session.expiresAt });
+    res.cookie(COOKIE_NAME, session.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1',
+      expires: session.expiresAt,
+    });
+    // The CSRF token is also returned in the body: a SPA on another origin/path cannot read the API-scoped cookie.
+    return { user: session.user, expiresAt: session.expiresAt.toISOString(), csrfToken, // Native apps send `X-Client-Type: mobile` and get the session token to use as `Authorization: Bearer`. Browsers never get it (stays HttpOnly).
+      ...(mobile ? { accessToken: session.token, refreshToken: (session as { refreshToken?: string }).refreshToken } : {}) };
+  }
+
+  /** Native clients only (body token, no cookies). Rotates the refresh token. */
+  @Post('refresh')
+  @Header('Cache-Control', 'no-store')
+  async refresh(@Body() body: RefreshDto) {
+    const s = await this.auth.refresh(body.refreshToken);
+    return { accessToken: s.token, refreshToken: s.refreshToken, expiresAt: s.expiresAt.toISOString() };
+  }
+
+  @UseGuards(SessionAuthGuard)
+  @Get('me')
+  me(@Req() req: AuthenticatedRequest) {
+    return { user: req.authUser };
+  }
+
+  @Post('logout')
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const bearer = /^Bearer (.+)$/.exec(req.get('authorization') ?? '')?.[1];
+    const token = (req.cookies?.[COOKIE_NAME] as string | undefined) ?? bearer;
+    const bodyRefresh = typeof (req.body as { refreshToken?: unknown } | undefined)?.refreshToken === 'string' ? (req.body as { refreshToken: string }).refreshToken : undefined;
+    if (token) await this.auth.logout(token, bodyRefresh);
+    else if (bodyRefresh) await this.auth.logoutByRefresh(bodyRefresh);
+    res.clearCookie(COOKIE_NAME, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1' });
+    res.clearCookie('motobas_csrf', { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1' });
+    return { success: true };
+  }
+}

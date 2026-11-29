@@ -1,0 +1,227 @@
+openapi: 3.1.0
+info:
+  title: Motobas Healthcare Platform API
+  version: 0.6.0
+  description: Contract snapshot for public booking and provider booking lifecycle endpoints. v0.6.0 adds Origin and CSRF requirements for cookie-authenticated mutations; production readiness gates remain documented separately.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local development only.
+tags:
+  - name: Health
+  - name: Directory
+  - name: Bookings
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check API and PostgreSQL connectivity
+      responses:
+        '200':
+          description: API and database are reachable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database, timestamp]
+                properties:
+                  status: { const: ok }
+                  database: { const: reachable }
+                  timestamp: { type: string, format: date-time }
+        '503': { description: Database is unavailable }
+  /directory/services:
+    get:
+      tags: [Directory]
+      summary: List public services from active verified providers
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 120 }
+        - in: query
+          name: villageId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: category
+          schema: { type: string, enum: [CONSULTATION, LAB_TEST, RADIOLOGY_EXAM, OTHER] }
+      responses:
+        '200':
+          description: Up to 50 currently published service offerings
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, count, limit]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, bookingMode, medicalService, branch]
+                      properties:
+                        id: { type: string, format: uuid }
+                        bookingMode: { type: string, enum: [DIRECT, REQUEST, CONTACT_ONLY] }
+                        durationMinutes: { type: [integer, 'null'] }
+                        price: { type: [number, 'null'] }
+                        currency: { type: string }
+                        medicalService: { type: object }
+                        branch: { type: object }
+                        doctor: { type: [object, 'null'] }
+                  count: { type: integer }
+                  limit: { const: 50 }
+  /bookings:
+    post:
+      tags: [Bookings]
+      summary: Create a direct booking or a provider-confirmation request
+      description: Direct booking atomically reserves one future open slot. Request booking creates PENDING and consumes no slot. Provider service bookingMode must match the submitted mode. This endpoint is a development scaffold and is not approved for public production traffic.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          description: Recommended. If omitted, the body idempotencyKey is used.
+          schema: { type: string, minLength: 16, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [branchServiceId, mode, patientName, patientPhone, idempotencyKey]
+              properties:
+                branchServiceId: { type: string, format: uuid }
+                mode: { type: string, enum: [DIRECT, REQUEST] }
+                patientName: { type: string, minLength: 2, maxLength: 120 }
+                patientPhone: { type: string, pattern: '^\\+?[0-9]{8,15}$' }
+                idempotencyKey: { type: string, minLength: 16, maxLength: 128 }
+                slotId: { type: string, format: uuid }
+                preferredStartAt: { type: string, format: date-time }
+                operationalNote: { type: string, maxLength: 500 }
+      responses:
+        '201':
+          description: Booking created or existing idempotent result returned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, publicReference, status, mode, replayed]
+                properties:
+                  id: { type: string, format: uuid }
+                  publicReference: { type: string }
+                  status: { type: string, enum: [PENDING, CONFIRMED] }
+                  mode: { type: string, enum: [DIRECT, REQUEST] }
+                  replayed: { type: boolean }
+                  manageToken: { type: string, description: Returned only once on initial creation; never persisted in plaintext }
+                  manageTokenExpiresAt: { type: string, format: date-time }
+        '400': { description: Invalid mode/slot combination or unsupported booking mode }
+        '404': { description: Service is not publicly bookable }
+        '409': { description: Slot capacity is exhausted or slot is unavailable }
+        '422': { description: Request validation failed }
+  /bookings/manage/lookup:
+    post:
+      tags: [Bookings]
+      summary: Retrieve a restricted booking view using the one-time-issued management token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [publicReference, manageToken]
+              properties:
+                publicReference: { type: string, minLength: 10, maxLength: 20 }
+                manageToken: { type: string, minLength: 32, maxLength: 100 }
+      responses:
+        '200': { description: Restricted booking status and appointment times; no patient PII returned }
+        '401': { description: Invalid or expired management token }
+  /bookings/manage/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel a booking using its management token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [publicReference, manageToken]
+              properties:
+                publicReference: { type: string, minLength: 10, maxLength: 20 }
+                manageToken: { type: string, minLength: 32, maxLength: 100 }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Booking cancelled and slot capacity released atomically }
+        '401': { description: Invalid or expired management token }
+        '409': { description: Booking is already terminal or changed concurrently }
+  /bookings/organizations/{organizationId}/branches/{branchId}/{bookingId}/confirm:
+    post:
+      tags: [Bookings]
+      summary: Confirm a pending request booking and atomically allocate a slot
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: bookingId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotId]
+              properties:
+                slotId: { type: string, format: uuid }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Booking confirmed; capacity reserved; audit and outbox records written }
+        '401': { description: Authentication required }
+        '403': { description: User lacks an allowed organization role }
+        '409': { description: Booking is not pending or slot has no remaining capacity }
+  /bookings/organizations/{organizationId}/branches/{branchId}/{bookingId}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel an active booking from the provider portal
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: bookingId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Booking cancelled and capacity released exactly once }
+        '401': { description: Authentication required }
+        '403': { description: User lacks an allowed organization role }
+        '409': { description: Booking is already terminal or changed concurrently }
+  /bookings/organizations/{organizationId}/branches/{branchId}/{bookingId}/reschedule:
+    post:
+      tags: [Bookings]
+      summary: Atomically move a confirmed booking to another available slot
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: bookingId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotId]
+              properties:
+                slotId: { type: string, format: uuid }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: New slot allocated and old slot released in one transaction }
+        '401': { description: Authentication required }
+        '403': { description: User lacks an allowed organization role }
+        '409': { description: Booking is not confirmed or destination slot is unavailable }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: motobas_session

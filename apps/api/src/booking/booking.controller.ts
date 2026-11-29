@@ -1,0 +1,123 @@
+import { BadRequestException, Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { CreateBookingDto } from './create-booking.dto';
+import { BookingService } from './booking.service';
+import { CancelBookingDto, ConfirmBookingDto, PublicCancelBookingDto, PublicManageBookingDto, PublicRescheduleBookingDto, RescheduleBookingDto } from './booking-lifecycle.dto';
+import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
+import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
+import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
+import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
+
+@Controller('bookings')
+export class BookingController {
+  constructor(private readonly bookings: BookingService) {}
+
+  @Post()
+  @Header('Cache-Control', 'no-store')
+  create(@Body() body: CreateBookingDto, @Headers('idempotency-key') headerKey?: string) {
+    const idempotencyKey = headerKey ?? body.idempotencyKey;
+    if (!idempotencyKey || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('Idempotency-Key must contain 16–128 safe characters');
+    return this.bookings.create({ ...body, idempotencyKey });
+  }
+
+  @Post('manage/lookup')
+  @Header('Cache-Control', 'no-store')
+  manageLookup(@Body() body: PublicManageBookingDto) {
+    return this.bookings.lookupPublic(body.publicReference, body.manageToken);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Post('organizations/:organizationId/branches/:branchId/services/:serviceId/online-payment')
+  setOnlinePayment(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Body() body: { enabled?: boolean }) {
+    return this.bookings.setOnlinePayment(organizationId, branchId, serviceId, body?.enabled === true, req.authUser!.id);
+  }
+
+  @Post('manage/reschedule')
+  @Header('Cache-Control', 'no-store')
+  manageReschedule(@Body() body: PublicRescheduleBookingDto) {
+    return this.bookings.reschedulePublic(body.publicReference, body.manageToken, body.slotId);
+  }
+
+  @Post('manage/cancel')
+  @Header('Cache-Control', 'no-store')
+  manageCancel(@Body() body: PublicCancelBookingDto) {
+    return this.bookings.cancelPublic(body.publicReference, body.manageToken, body.reason);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/confirm')
+  confirm(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string, @Body() body: ConfirmBookingDto) {
+    return this.bookings.confirm(organizationId, branchId, bookingId, body.slotId, req.authUser!.id, body.reason);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/cancel')
+  cancel(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string, @Body() body: CancelBookingDto) {
+    return this.bookings.cancelForStaff(organizationId, branchId, bookingId, req.authUser!.id, body.reason);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/reschedule')
+  reschedule(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string, @Body() body: RescheduleBookingDto) {
+    return this.bookings.reschedule(organizationId, branchId, bookingId, body.slotId, req.authUser!.id, body.reason);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
+  @Header('Cache-Control', 'no-store')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/reissue-token')
+  reissueToken(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+    return this.bookings.reissueManageToken(organizationId, branchId, bookingId, req.authUser!.id);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/branches/:branchId')
+  list(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Query('status') status?: string, @Query('from') from?: string, @Query('to') to?: string, @Query('limit') limit?: string) {
+    return this.bookings.listForStaff(organizationId, branchId, req.authUser!, { status, from, to, limit: limit ? Number(limit) : undefined });
+  }
+
+  /** A clinic branch: one day, counts and full details. A doctor-only member sees only their own patients. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/branches/:branchId/day')
+  dayBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('date') date: string) {
+    const roles = req.authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
+    const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
+    return this.bookings.dayReport({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, date, { type: 'USER', id: req.authUser!.id });
+  }
+
+  /** The whole clinic (all branches). Needs a clinic-wide OWNER or MANAGER membership. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/day')
+  dayClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('date') date: string) {
+    return this.bookings.dayReport({ organizationId }, date, { type: 'USER', id: req.authUser!.id });
+  }
+
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/branches/:branchId/analytics')
+  analyticsBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('days') days?: string) {
+    const roles = req.authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
+    const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
+    return this.bookings.analytics({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id });
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/analytics')
+  analyticsClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('days') days?: string) {
+    return this.bookings.analytics({ organizationId }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id });
+  }
+
+}

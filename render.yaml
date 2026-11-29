@@ -1,0 +1,44 @@
+# Render Blueprint for the Motobas platform (free plan).
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo. Then fill the
+# secrets marked sync:false (DATABASE_URL from Neon, and later Telegram/Paymob keys).
+services:
+  - type: web
+    name: motobas-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DIRECTORY_SHOW_UNVERIFIED
+        value: "true"
+      - key: OTP_REQUIRED
+        value: "true"
+      - key: MESSAGING_PROVIDER
+        value: console
+
+  - type: web
+    name: motobas-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build:web
+    startCommand: npm run start --workspace @motobas/web
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_BASE_URL
+        sync: false
+      - key: PUBLIC_DIRECTORY_ENABLED
+        value: "true"
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false

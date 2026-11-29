@@ -1,0 +1,154 @@
+openapi: 3.1.0
+info:
+  title: Motobas Scheduling API
+  version: 0.4.0-scaffold
+  description: Organization schedule management and public daily availability. Times are interpreted in Africa/Cairo.
+servers:
+  - url: http://localhost:4000/api/v1
+tags:
+  - name: Scheduling
+  - name: PublicAvailability
+paths:
+  /organizations/{organizationId}/branches/{branchId}/services/{serviceId}/schedule/rules:
+    get:
+      tags: [Scheduling]
+      summary: List weekly schedule rules
+      security: [{ userSession: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: serviceId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Schedule rules }
+        '401': { description: User session required }
+        '403': { description: Organization manager role required }
+    post:
+      tags: [Scheduling]
+      summary: Create a weekly working-hours rule
+      security: [{ userSession: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: serviceId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weekday, startTime, endTime, effectiveFrom]
+              properties:
+                weekday: { type: integer, minimum: 0, maximum: 6, description: '0 Sunday through 6 Saturday' }
+                startTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+                endTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+                effectiveFrom: { type: string, format: date }
+                effectiveTo: { type: [string, 'null'], format: date }
+                isActive: { type: boolean, default: true }
+      responses:
+        '201': { description: Rule created }
+        '409': { description: Rule overlaps another active rule }
+  /organizations/{organizationId}/branches/{branchId}/services/{serviceId}/schedule/rules/{ruleId}:
+    delete:
+      tags: [Scheduling]
+      summary: Deactivate a weekly rule and close its future unbooked slots
+      security: [{ userSession: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: serviceId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: ruleId, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Rule deactivated }
+  /organizations/{organizationId}/branches/{branchId}/services/{serviceId}/schedule/exceptions:
+    post:
+      tags: [Scheduling]
+      summary: Set a date-specific closure or replacement working window
+      security: [{ userSession: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: serviceId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, isClosed]
+              properties:
+                date: { type: string, format: date }
+                isClosed: { type: boolean }
+                startTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+                endTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$' }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        '201': { description: Exception saved; future slots for the date reconciled }
+  /organizations/{organizationId}/branches/{branchId}/services/{serviceId}/schedule/slots/generate:
+    post:
+      tags: [Scheduling]
+      summary: Generate availability slots from rules for up to 60 days
+      security: [{ userSession: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: serviceId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromDate, toDate]
+              properties:
+                fromDate: { type: string, format: date }
+                toDate: { type: string, format: date }
+      responses:
+        '201': { description: Counts for attempted, inserted, and existing slots }
+        '409': { description: Doctor has an overlapping slot in another service }
+  /organizations/{organizationId}/branches/{branchId}/services/{serviceId}/schedule/slots:
+    get:
+      tags: [Scheduling]
+      summary: List generated slots for managers
+      security: [{ userSession: [] }]
+      parameters:
+        - { in: path, name: organizationId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: branchId, required: true, schema: { type: string, format: uuid } }
+        - { in: path, name: serviceId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Slots with capacity and booking counts }
+  /directory/services/{serviceId}/slots:
+    get:
+      tags: [PublicAvailability]
+      summary: List currently bookable slots for a service on a local date
+      parameters:
+        - { in: path, name: serviceId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: date, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Public slot availability; unavailable services return an empty list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [serviceId, date, items]
+                properties:
+                  serviceId: { type: string, format: uuid }
+                  date: { type: string, format: date }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, startsAt, endsAt, remainingCapacity]
+                      properties:
+                        id: { type: string, format: uuid }
+                        startsAt: { type: string, format: date-time }
+                        endsAt: { type: string, format: date-time }
+                        remainingCapacity: { type: integer, minimum: 1 }
+components:
+  securitySchemes:
+    userSession:
+      type: apiKey
+      in: cookie
+      name: motobas_session

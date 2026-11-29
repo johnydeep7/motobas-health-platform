@@ -1,0 +1,131 @@
+// Directory seed: unverified entries never public, import is idempotent, admin verify flow, counts.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import pg from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../dist/generated/prisma/client.js';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import * as argon2 from 'argon2';
+
+const PORT = 4140; const API = `http://127.0.0.1:${PORT}/api/v1`;
+const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const repo = path.resolve(root, '../..');
+const { importDirectory, validateEntries, computeFieldStatus, canonicalLabels } = await import(pathToFileURL(path.join(repo, 'scripts/lib/directory-import.mjs')).href);
+const seed = JSON.parse(readFileSync(path.join(repo, 'prisma/seed/directory-metoubes.json'), 'utf8'));
+const J = { 'content-type': 'application/json' };
+let child; const tag = randomUUID().slice(0, 6);
+// Isolate this test's rows with a unique key prefix and specialty.
+const data = { retrievedAt: '2026-11-26', entries: seed.entries.slice(0, 6).map((e) => ({ ...e, key: `${tag}-${e.key}`, specialtyAr: `ت${tag}-${e.specialtyAr}` })) };
+
+before(async () => {
+  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '100', OTP_REQUIRED: 'false', DIRECTORY_SHOW_UNVERIFIED: 'false' }, stdio: 'ignore' });
+  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  await prisma.platformAdmin.create({ data: { email: `dir-${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash('Correct-Horse-9'), status: 'ACTIVE' } });
+});
+after(async () => { child?.kill(); await prisma.directoryListing.deleteMany({ where: { OR: [{ key: { startsWith: tag } }, { key: `variant-${tag}` }] } }); await prisma.$disconnect(); });
+
+test('seed file is valid, sourced, never pre-verified', () => {
+  validateEntries(seed.entries);
+  assert.ok(seed.entries.length >= 20);
+  for (const e of seed.entries) assert.ok(e.sources.length >= 1);
+  assert.throws(() => validateEntries([{ ...seed.entries[0], sources: [] }]));
+  assert.throws(() => validateEntries([{ ...seed.entries[0], verificationStatus: 'VERIFIED' }]));
+});
+
+test('corroboration rules: two different publishers needed, conflicts never corroborate', () => {
+  const base = { sources: [{ url: 'https://a.example/x' }, { url: 'https://b.example/y' }, { url: 'https://www.a.example/z' }], addressText: 'x', phone: '1', fieldEvidence: { addressText: ['https://a.example/x', 'https://www.a.example/z'], phone: ['https://a.example/x', 'https://b.example/y'] }, conflicts: [] };
+  const s = computeFieldStatus(base);
+  assert.equal(s.addressText, 'SINGLE', 'same publisher twice is one source');
+  assert.equal(s.phone, 'CORROBORATED'); assert.equal(s.existence, 'CORROBORATED');
+  assert.equal(computeFieldStatus({ ...base, conflicts: [{ field: 'phone', note: 'n' }] }).phone, 'CONFLICT');
+  assert.equal(computeFieldStatus({ ...base, phone: null }).phone, 'MISSING');
+  assert.equal(computeFieldStatus({ ...base, conflicts: [{ field: 'village', note: 'n' }] }).existence, 'CONFLICT');
+  assert.throws(() => validateEntries([{ ...seed.entries[0], fieldEvidence: { addressText: ['https://z.example/'], phone: [] } }]), /not among its sources/);
+  // the real seed: the Reda Elqady conflict is resolved by the official site, and a phone conflict is never stored as a phone
+  const reda = seed.entries.find((e) => e.key === 'doctor-reda-elqady');
+  assert.equal(computeFieldStatus(reda).addressText, 'CORROBORATED');
+  for (const e of seed.entries) for (const c of e.conflicts ?? []) if (c.field === 'phone') assert.equal(e.phone, null, `${e.key} stores a conflicted phone`);
+});
+
+test('import is idempotent and lands UNVERIFIED', async () => {
+  const a = await importDirectory(prisma, data);
+  assert.equal(a.created, 6);
+  const b = await importDirectory(prisma, data);
+  assert.deepEqual([b.created, b.updated], [0, 6]);
+  const rows = await prisma.directoryListing.findMany({ where: { key: { startsWith: tag } } });
+  assert.equal(rows.length, 6);
+  assert.ok(rows.every((r) => r.verificationStatus === 'UNVERIFIED'));
+  assert.ok(rows.every((r) => r.fieldStatus && typeof r.fieldStatus.existence === 'string'));
+});
+
+test('label variants collapse to one canonical specialty and village, and only labels are touched', async () => {
+  assert.deepEqual(canonicalLabels({ specialtyAr: 'أطفال وحديثي ولادة', villageNameAr: 'أبيانه' }), { specialtyAr: 'أطفال وحديثي الولادة', villageNameAr: 'إبيانة' });
+  const plain = { specialtyAr: 'أسنان', villageNameAr: 'مطوبس' };
+  assert.deepEqual(canonicalLabels(plain), plain);
+  assert.deepEqual(canonicalLabels(canonicalLabels({ specialtyAr: 'أطفال وحديثي ولادة', villageNameAr: 'أبيانه' })), canonicalLabels({ specialtyAr: 'أطفال وحديثي ولادة', villageNameAr: 'أبيانه' }));
+  const variant = { ...seed.entries[0], key: `variant-${tag}`, specialtyAr: 'أطفال وحديثي ولادة', villageNameAr: 'أبيانه' };
+  await importDirectory(prisma, { retrievedAt: '2026-11-29', entries: [variant] });
+  const row = await prisma.directoryListing.findUnique({ where: { key: `variant-${tag}` } });
+  assert.equal(row.specialtyAr, 'أطفال وحديثي الولادة');
+  assert.equal(row.villageNameAr, 'إبيانة');
+  assert.equal(row.nameAr, variant.nameAr, 'name is stored as the source gave it');
+});
+
+test('unverified entries are not public', async () => {
+  const r = await (await fetch(API + '/directory/listings')).json();
+  const all = Object.values(r.bySpecialty).flat();
+  assert.ok(!all.some((x) => x.nameAr && data.entries.some((e) => e.nameAr === x.nameAr && e.key.startsWith(tag))));
+  assert.ok(!JSON.stringify(r).includes('retrievedAt'));
+});
+
+test('with the default setting, unverified places are public but marked and still leak nothing', async () => {
+  const port = 4141; const api = `http://127.0.0.1:${port}/api/v1`;
+  const child2 = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(port), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '100', OTP_REQUIRED: 'false', DIRECTORY_SHOW_UNVERIFIED: '' }, stdio: 'ignore' });
+  try {
+    for (let i = 0; i < 40; i++) { try { await fetch(api + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+    const spec = data.entries[1].specialtyAr;
+    const r = await (await fetch(api + '/directory/listings?specialty=' + encodeURIComponent(spec))).json();
+    const rows = r.bySpecialty[spec] ?? [];
+    assert.ok(rows.length >= 1, 'unverified row is listed by default');
+    assert.equal(rows[0].verification, 'UNVERIFIED');
+    assert.equal(rows[0].sources, undefined);
+    assert.equal(rows[0].notes, undefined);
+    assert.equal(r.unverified >= 1, true);
+    const rejected = await prisma.directoryListing.findFirst({ where: { key: { startsWith: tag }, verificationStatus: 'REJECTED' } });
+    assert.ok(!rejected, 'no rejected rows in this fixture');
+  } finally { child2.kill(); }
+});
+
+test('admin only: list, counts, verify -> public, re-import keeps the decision', async () => {
+  assert.equal((await fetch(API + '/platform-admin/directory-listings')).status, 401);
+  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
+  assert.ok(lr.ok, 'admin login ' + lr.status);
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
+  const list = await (await fetch(API + '/platform-admin/directory-listings', { headers: H })).json();
+  const mine = list.items.filter((i) => i.key.startsWith(tag));
+  assert.equal(mine.length, 6);
+  assert.ok(mine[0].sources[0].url.startsWith('http'));
+  const spec = data.entries[0].specialtyAr;
+  assert.ok(list.countsBySpecialty[spec].UNVERIFIED >= 1);
+  const target = mine.find((i) => i.specialtyAr === spec);
+  const rv = await fetch(API + `/platform-admin/directory-listings/${target.id}/review`, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'VERIFIED', reason: 'confirmed by phone with the provider' }) });
+  assert.ok(rv.ok, 'review ' + rv.status);
+  const pub = await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(spec))).json();
+  assert.equal(pub.count, 1);
+  assert.equal(pub.bySpecialty[spec][0].nameAr, target.nameAr);
+  assert.equal(pub.bySpecialty[spec][0].sources, undefined);
+  assert.equal(pub.bySpecialty[spec][0].notes, undefined);
+  const again = await importDirectory(prisma, data);
+  assert.equal(again.skippedDecided, 1);
+  assert.equal((await prisma.directoryListing.findUnique({ where: { id: target.id } })).verificationStatus, 'VERIFIED');
+  const audit = await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: target.id, action: 'DIRECTORY_LISTING_VERIFIED' } });
+  assert.equal(audit, 1);
+  const rj = await fetch(API + `/platform-admin/directory-listings/${target.id}/review`, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'REJECTED', reason: 'closed down' }) });
+  assert.ok(rj.ok);
+  assert.equal((await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(spec))).json()).count, 0);
+});

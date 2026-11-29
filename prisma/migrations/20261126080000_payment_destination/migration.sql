@@ -1,0 +1,2 @@
+ALTER TABLE "organizations" ADD COLUMN "payment_destination" VARCHAR(10) NOT NULL DEFAULT 'CLINIC';
+ALTER TABLE "payments" ADD COLUMN "destination" VARCHAR(10) NOT NULL DEFAULT 'CLINIC';

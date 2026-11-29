@@ -1,0 +1,104 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { MessagingProvider } from './messaging.provider';
+import { PushProvider } from './push.provider';
+import { TelegramNotLinkedError } from './telegram.service';
+
+const TEXT: Record<string, string> = {
+  BOOKING_CREATED: 'تم استلام حجزك في مطوبس. رقم الحجز: {ref}.',
+  BOOKING_CONFIRMED: 'تم تأكيد حجزك {ref}. {when}',
+  BOOKING_RESCHEDULED: 'تم تغيير موعد حجزك {ref}. الموعد الجديد: {when}',
+  BOOKING_CANCELLED: 'تم إلغاء الحجز {ref}.',
+  BOOKING_REMINDER: 'تذكير بموعدك في مطوبس. رقم الحجز: {ref}. {when}',
+  BOOKING_EXPIRED: 'انتهت صلاحية طلب الحجز {ref} لأنه لم يتم الرد عليه. يمكنك إرسال طلب جديد.',
+};
+const MAX_ATTEMPTS = 6;
+
+@Injectable()
+export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(OutboxDispatcher.name);
+  private timer?: NodeJS.Timeout;
+  constructor(private readonly prisma: PrismaService, private readonly provider: MessagingProvider, private readonly push: PushProvider) {}
+
+  onModuleInit() {
+    if (process.env.DISABLE_OUTBOX_DISPATCHER === 'true') return;
+    this.timer = setInterval(() => { this.enqueueReminders().then(() => this.dispatchBatch()).catch((e) => this.logger.error(e)); }, Number(process.env.OUTBOX_INTERVAL_MS) || 30_000);
+    this.timer.unref();
+  }
+  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+
+  /**
+   * Queues one reminder for each confirmed booking that starts within REMINDER_HOURS (default 24).
+   * The event key includes the start time, so a rescheduled booking gets a fresh reminder and a booking never gets two for the same time.
+   */
+  async enqueueReminders(): Promise<number> {
+    const hours = Number(process.env.REMINDER_HOURS) || 24;
+    const now = new Date();
+    const due = await this.prisma.booking.findMany({
+      where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: new Date(now.getTime() + hours * 3_600_000) } },
+      select: { id: true, confirmedStartAt: true }, take: 200,
+    });
+    let n = 0;
+    for (const b of due) {
+      const r = await this.prisma.notificationOutbox.createMany({
+        data: [{ eventKey: `BOOKING_REMINDER:${b.id}:${b.confirmedStartAt!.getTime()}`, eventType: 'BOOKING_REMINDER', aggregateType: 'BOOKING', aggregateId: b.id, payload: {} }],
+        skipDuplicates: true,
+      });
+      n += r.count;
+    }
+    return n;
+  }
+
+  /** Claims rows with SKIP LOCKED so several API instances never double-send. Returns number sent. */
+  async dispatchBatch(limit = 20): Promise<number> {
+    let sent = 0;
+    const rows = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT id FROM notification_outbox
+        WHERE processed_at IS NULL AND available_at <= NOW() AND attempt_count < ${MAX_ATTEMPTS}
+        ORDER BY created_at LIMIT ${limit} FOR UPDATE SKIP LOCKED`);
+      const ids = claimed.map((r) => r.id);
+      // Push availability forward so concurrent dispatchers skip these rows while we send.
+      if (ids.length) await tx.notificationOutbox.updateMany({ where: { id: { in: ids } }, data: { availableAt: new Date(Date.now() + 2 * 60_000) } });
+      return ids;
+    });
+    for (const id of rows) {
+      const item = await this.prisma.notificationOutbox.findUnique({ where: { id } });
+      if (!item) continue;
+      try {
+        if (item.aggregateType === 'BOOKING' && TEXT[item.eventType]) {
+          const b = await this.prisma.booking.findUnique({ where: { id: item.aggregateId }, select: { publicReference: true, patientPhoneSnapshot: true, confirmedStartAt: true } });
+          if (b) {
+            const when = b.confirmedStartAt ? `الموعد: ${b.confirmedStartAt.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}.` : '';
+            await this.provider.send({ to: b.patientPhoneSnapshot, channel: 'WHATSAPP', kind: 'NOTIFICATION', text: TEXT[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim() });
+          }
+        }
+        if (item.eventType === 'BOOKING_CREATED' && item.aggregateType === 'BOOKING') await this.pushToStaff(item.aggregateId).catch((e) => this.logger.warn(`push failed: ${(e as Error).message}`));
+        await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: null } });
+        sent += 1;
+      } catch (e) {
+        if (e instanceof TelegramNotLinkedError) { await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: 'patient not linked to Telegram' } }); continue; }
+        const attempts = item.attemptCount + 1;
+        await this.prisma.notificationOutbox.update({ where: { id }, data: { attemptCount: attempts, lastError: String((e as Error).message).slice(0, 500), availableAt: new Date(Date.now() + Math.min(2 ** attempts, 60) * 60_000) } });
+      }
+    }
+    return sent;
+  }
+
+  /** Best-effort: never blocks or retries the patient message. */
+  private async pushToStaff(bookingId: string) {
+    if (!this.push.enabled) return;
+    const b = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, mode: true, branchId: true, branchService: { select: { doctor: { select: { userId: true } }, branch: { select: { organizationId: true } } } } } });
+    if (!b) return;
+    const members = await this.prisma.organizationMembership.findMany({
+      where: { organizationId: b.branchService.branch.organizationId, status: 'ACTIVE', OR: [{ branchId: null }, { branchId: b.branchId }], role: { in: ['OWNER', 'MANAGER', 'RECEPTION'] } },
+      select: { userId: true },
+    });
+    const userIds = new Set(members.map((m) => m.userId));
+    if (b.branchService.doctor?.userId) userIds.add(b.branchService.doctor.userId);
+    const devices = await this.prisma.deviceToken.findMany({ where: { userId: { in: [...userIds] } }, select: { token: true } });
+    const dead = await this.push.send(devices.map((d) => ({ to: d.token, title: b.mode === 'REQUEST' ? 'طلب حجز جديد' : 'حجز جديد', body: 'افتح التطبيق لمراجعة التفاصيل.', data: { type: 'booking', bookingId: b.id } })));
+    if (dead.length) await this.prisma.deviceToken.deleteMany({ where: { token: { in: dead } } });
+  }
+}

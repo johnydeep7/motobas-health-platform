@@ -1,0 +1,138 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+
+type ManagedBooking = {
+  publicReference: string;
+  status: string;
+  mode: string;
+  createdAt: string;
+  confirmedStartAt: string | null;
+  confirmedEndAt: string | null;
+  preferredStartAt: string | null;
+  cancellationReason: string | null;
+  paymentMethod?: string; payment?: { status: string; amountCents: number } | null;
+  service?: { id: string; name: string; doctorName: string | null; clinicName: string; clinicPhone: string | null; address: string } | null;
+};
+type Slot = { id: string; startsAt: string };
+const payLabels: Record<string, string> = { PENDING: 'في انتظار الدفع', PAID: 'مدفوع أونلاين', FAILED: 'الدفع فشل', EXPIRED: 'انتهت مهلة الدفع', REFUND_DUE: 'مستحق رد المبلغ (العيادة هتتواصل معاك)', REFUNDED: 'تم رد المبلغ' };
+
+const statusLabels: Record<string, string> = {
+  PENDING: 'طلب الحجز قيد المراجعة', CONFIRMED: 'الحجز مؤكد', CHECKED_IN: 'تم تسجيل الوصول',
+  COMPLETED: 'اكتملت الزيارة', CANCELLED: 'تم إلغاء الحجز', NO_SHOW: 'لم يتم الحضور',
+  EXPIRED: 'انتهت صلاحية الطلب', REJECTED: 'تم رفض الطلب',
+};
+const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+
+export default function ManageBookingPage() {
+  const [reference, setReference] = useState('');
+  const [token, setToken] = useState('');
+  const [booking, setBooking] = useState<ManagedBooking | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [moving, setMoving] = useState(false);
+
+  const lookup = useCallback(async (ref: string, tok: string) => {
+    setBusy(true); setMessage(''); setBooking(null);
+    try {
+      const response = await fetch(`${apiBase}/bookings/manage/lookup`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ publicReference: ref.trim(), manageToken: tok.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error('تعذر العثور على الحجز. راجع رقم الحجز ورمز الإدارة.');
+      setBooking(data as ManagedBooking);
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
+    finally { setBusy(false); }
+  }, []);
+
+  // The link written on the confirmation page keeps the secret after "#", which browsers never send to the server.
+  useEffect(() => {
+    const h = new URLSearchParams(window.location.hash.slice(1)); const r = h.get('r'); const t = h.get('t');
+    if (r && t) { setReference(r); setToken(t); void lookup(r, t); }
+  }, [lookup]);
+
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void lookup(reference, token); }
+
+  async function openMove() {
+    if (!booking?.service) return; setMoving(true); setSlots([]); setMessage('');
+    try {
+      const out: Slot[] = [];
+      for (let i = 1; i <= 5 && out.length < 12; i++) {
+        const d = new Date(Date.now() + i * 86_400_000);
+        const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
+        const res = await fetch(`${apiBase}/directory/services/${booking.service.id}/slots?date=${iso}`, { cache: 'no-store' });
+        if (res.ok) out.push(...((await res.json()) as { items: Slot[] }).items);
+      }
+      setSlots(out.slice(0, 12)); if (!out.length) setMessage('مفيش مواعيد فاضية في الأيام الجاية. كلم العيادة.');
+    } catch { setMessage('حدث خطأ في الاتصال بالخدمة.'); }
+  }
+
+  async function moveTo(slotId: string) {
+    setBusy(true); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/bookings/manage/reschedule`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), slotId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.code === 'TOO_LATE_TO_CHANGE' ? `ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.` : response.status === 409 ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'تعذر تغيير الميعاد.');
+      setMoving(false); await lookup(reference, token); setMessage('تم تغيير الميعاد.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
+    finally { setBusy(false); }
+  }
+
+  async function cancel() {
+    if (!booking || !window.confirm('تأكيد إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.')) return;
+    setBusy(true); setMessage('');
+    try {
+      const response = await fetch(`${apiBase}/bookings/manage/cancel`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), reason: 'Cancelled by patient from self-service page' }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'تعذر إلغاء الحجز.');
+      setBooking(null); setMessage('تم إرسال طلب الإلغاء بنجاح. أعد الاستعلام لعرض الحالة الحالية.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
+    finally { setBusy(false); }
+  }
+
+  const date = (value: string | null) => value ? new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(new Date(value)) : 'غير محدد';
+  const cancellable = booking && ['PENDING', 'CONFIRMED'].includes(booking.status);
+
+  return <main className="shell manage-page">
+    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><span>إدارة الحجز</span></header>
+    <section className="manage-panel">
+      <p className="eyebrow">الخدمات الذاتية للمريض</p>
+      <h1>متابعة الحجز</h1>
+      <p className="intro">أدخل رقم الحجز ورمز الإدارة الذي ظهر لك عند إنشاء الحجز. لا ترسل الرمز لأي شخص ولا تضعه في رابط أو رسالة عامة.</p>
+      <form className="manage-form" onSubmit={submit}>
+        <label htmlFor="reference">رقم الحجز</label>
+        <input id="reference" value={reference} onChange={e => setReference(e.target.value)} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" />
+        <label htmlFor="token">رمز إدارة الحجز</label>
+        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" />
+        <button type="submit" disabled={busy}>{busy ? 'جارٍ التحقق...' : 'عرض حالة الحجز'}</button>
+      </form>
+      {message && <p className="manage-message" role="status">{message}</p>}
+      {booking && <section className="booking-summary" aria-live="polite">
+        <h2>تفاصيل الحجز</h2>
+        <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi></p>
+        <p><strong>الحالة:</strong> {statusLabels[booking.status] ?? booking.status}</p>
+        <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${(booking.payment.amountCents / 100).toFixed(2)} جنيه)` : 'كاش في العيادة'}</p>
+        <p><strong>نوع الحجز:</strong> {booking.mode === 'DIRECT' ? 'حجز مباشر' : 'طلب حجز'}</p>
+        <p><strong>موعد الزيارة:</strong> {date(booking.confirmedStartAt)}</p>
+        {booking.status === 'PENDING' && <p><strong>الموعد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
+        {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
+        {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
+        {booking.status === 'CONFIRMED' && booking.service && <button className="chip" type="button" disabled={busy} onClick={openMove}>غيّر الميعاد</button>}
+        {moving && <div className="chips" role="group" aria-label="مواعيد متاحة">{slots.map((s) => <button type="button" className="chip" key={s.id} disabled={busy} onClick={() => moveTo(s.id)}>{date(s.startsAt)}</button>)}</div>}
+        {cancellable && <button className="danger-button" type="button" disabled={busy} onClick={cancel}>إلغاء الحجز</button>}
+        <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
+      </section>}
+    </section>
+    <footer>حالة الطلب المعلق لا تعني تأكيد الموعد. لا تعتبر الزيارة مؤكدة إلا عند ظهور حالة «الحجز مؤكد».</footer>
+  </main>;
+}

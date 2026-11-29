@@ -1,0 +1,26 @@
+# Building a mobile app (or any other client) on this API
+
+Base URL: `/api/v1`. Everything is JSON. Public endpoints need no login.
+
+## Patient flows (no account)
+- Search: `GET /directory/services?q=&villageId=&category=`
+- Free slots: `GET /directory/services/:serviceId/slots?date=YYYY-MM-DD` (Cairo local date)
+- Phone check: `POST /bookings/otp/request {phone}` then `POST /bookings/otp/verify {phone, code}` -> `verificationToken` (15 min, single use)
+- Book: `POST /bookings` with header `Idempotency-Key` (16-128 chars, generate once per attempt and reuse on retry) and body `{branchServiceId, mode: DIRECT|REQUEST, patientName, patientPhone, slotId | preferredStartAt, verificationToken}`. The response has `publicReference` and a one-time `manageToken`: store both in the device keychain.
+- Manage: `POST /bookings/manage/lookup` and `/bookings/manage/cancel` with `{publicReference, manageToken}`.
+- Errors worth handling: 409 slot taken, 429 limits (per phone / per IP / OTP), 401 bad or expired token or OTP, 503 messaging provider down.
+
+## Staff flows
+- Login: `POST /auth/login` with header `X-Client-Type: mobile` -> `accessToken` (30 minutes) and `refreshToken` (30 days, rotating). Send `Authorization: Bearer <accessToken>` on every call. No cookies and no CSRF header are needed for bearer calls.
+- Refresh: `POST /auth/refresh {refreshToken}` -> new `accessToken` + new `refreshToken`. The old refresh token dies on use. Presenting an already-used refresh token revokes the whole login (theft/replay protection), so the app must store the newest refresh token before using the new access token, and never retry a refresh with the old one. Refresh on a 401, once, then retry the request.
+- Logout: `POST /auth/logout` with the bearer token (optionally `{refreshToken}`) revokes the access session and the refresh family.
+- Push (staff): `POST /devices {token: ExponentPushToken[...], platform}` and `DELETE /devices {token}`. Pushes say only "new booking"; they never contain patient data.
+- Platform admin: `POST /platform-admin/login` with `X-Client-Type: mobile` -> `accessToken` (4 hours, no refresh). Use it as a bearer on `/platform-admin/*`.
+- Bookings: `GET /bookings/organizations/:org/branches/:branch`, then `.../:bookingId/confirm | cancel | reschedule | reissue-token`.
+- Slots: `GET /organizations/:org/branches/:branch/services/:serviceId/schedule/slots?from=&to=`
+
+## Web (browser) clients
+Cookie session (HttpOnly) plus CSRF: send the `csrfToken` from the login response in `X-CSRF-Token` on writes, and run the web app on an origin listed in `WEB_ORIGIN`.
+
+## Push notifications
+Not built. Booking messages go out through the messaging provider (WhatsApp/SMS adapter). For push, add a provider that sends to FCM/APNs from `outbox.dispatcher.ts`.

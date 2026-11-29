@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: motobas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: motobas
+      POSTGRES_PASSWORD: motobas_local_only
+      POSTGRES_DB: motobas
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - motobas_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motobas -d motobas"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    container_name: motobas-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - motobas_redis_data:/data
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "motobas_redis_local_only"]
+volumes:
+  motobas_postgres_data:
+  motobas_redis_data:

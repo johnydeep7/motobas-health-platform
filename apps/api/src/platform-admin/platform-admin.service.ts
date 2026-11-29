@@ -1,0 +1,194 @@
+import { Injectable, UnauthorizedException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { createHash, randomBytes } from 'node:crypto';
+import * as argon2 from 'argon2';
+import { AuditActorType, VerificationStatus } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { PaymentsService } from '../payments/payments.service';
+
+const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+const SESSION_HOURS = 4;
+
+@Injectable()
+export class PlatformAdminService {
+  constructor(private readonly prisma: PrismaService, private readonly payments: PaymentsService) {}
+
+  async login(email: string, password: string) {
+    const admin = await this.prisma.platformAdmin.findUnique({ where: { email: email.trim().toLowerCase() } });
+    if (!admin || admin.status !== 'ACTIVE' || !(await argon2.verify(admin.passwordHash, password).catch(() => false))) {
+      throw new UnauthorizedException('Invalid administrator credentials');
+    }
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
+    await this.prisma.platformAdminSession.create({ data: { adminId: admin.id, tokenHash: digest(token), expiresAt } });
+    return { token, expiresAt, admin: { id: admin.id, email: admin.email, displayName: admin.displayName } };
+  }
+
+  async logout(token?: string) {
+    if (token) await this.prisma.platformAdminSession.updateMany({
+      where: { tokenHash: digest(token), revokedAt: null }, data: { revokedAt: new Date() },
+    });
+  }
+
+  async dashboard() {
+    const [organizationsPending, organizationsVerified, doctorsPending, branchesInactive, servicesInactive] = await Promise.all([
+      this.prisma.organization.count({ where: { verificationStatus: { in: ['UNVERIFIED', 'PENDING'] } } }),
+      this.prisma.organization.count({ where: { verificationStatus: 'VERIFIED' } }),
+      this.prisma.doctorProfile.count({ where: { verification: { in: ['UNVERIFIED', 'PENDING'] } } }),
+      this.prisma.branch.count({ where: { isActive: false } }),
+      this.prisma.branchService.count({ where: { isActive: false } }),
+    ]);
+    return { organizationsPending, organizationsVerified, doctorsPending, branchesInactive, servicesInactive };
+  }
+
+  async reviewQueues() {
+    const [organizations, doctors] = await Promise.all([
+      this.prisma.organization.findMany({
+        where: { verificationStatus: { in: ['UNVERIFIED', 'PENDING'] } },
+        orderBy: { createdAt: 'asc' }, take: 100,
+        select: { id: true, name: true, type: true, verificationStatus: true, createdAt: true,
+          branches: { select: { id: true, name: true, addressLine: true, village: { select: { nameAr: true } } } } },
+      }),
+      this.prisma.doctorProfile.findMany({
+        where: { verification: { in: ['UNVERIFIED', 'PENDING'] } },
+        orderBy: { fullName: 'asc' }, take: 100,
+        select: { id: true, fullName: true, professionalBio: true, credentialRef: true, verification: true,
+          specialties: { select: { specialty: { select: { nameAr: true } } } },
+          organizationLinks: { where: { isActive: true }, select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true, verificationStatus: true } } } } } } },
+      }),
+    ]);
+    return { organizations, doctors };
+  }
+
+  /** Branches with their services so an admin can activate or deactivate them. Inactive first. */
+  async branchCatalog(filter: 'all' | 'inactive') {
+    const where = filter === 'inactive' ? { OR: [{ isActive: false }, { services: { some: { isActive: false } } }] } : {};
+    const branches = await this.prisma.branch.findMany({
+      where, orderBy: [{ isActive: 'asc' }, { name: 'asc' }], take: 100,
+      select: { id: true, name: true, addressLine: true, isActive: true, village: { select: { nameAr: true } },
+        organization: { select: { id: true, name: true, verificationStatus: true } },
+        services: { orderBy: { isActive: 'asc' }, select: { id: true, isActive: true, bookingMode: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true, verification: true } } } } },
+    });
+    return { branches: branches.map((b) => ({
+      ...b,
+      canActivate: b.organization.verificationStatus === 'VERIFIED',
+      services: b.services.map((sv) => ({ ...sv, canActivate: b.isActive && b.organization.verificationStatus === 'VERIFIED' && (!sv.doctor || sv.doctor.verification === 'VERIFIED') })),
+    })) };
+  }
+
+  async reviewOrganization(adminId: string, organizationId: string, decision: 'VERIFIED' | 'REJECTED', reason: string) {
+    const current = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, verificationStatus: true } });
+    if (!current) throw new NotFoundException('Organization not found');
+    if (!['UNVERIFIED', 'PENDING', 'REJECTED'].includes(current.verificationStatus)) {
+      throw new BadRequestException('Organization is not in a reviewable state');
+    }
+    return this.prisma.$transaction(async tx => {
+      const updated = await tx.organization.update({ where: { id: organizationId }, data: {
+        verificationStatus: decision as VerificationStatus,
+        verifiedAt: decision === 'VERIFIED' ? new Date() : null,
+        lastReviewedAt: new Date(),
+      } });
+      await tx.auditLog.create({ data: {
+        actorType: AuditActorType.ADMIN, action: `ORGANIZATION_${decision}`,
+        entityType: 'Organization', entityId: organizationId, reason,
+        metadata: { platformAdminId: adminId, previousStatus: current.verificationStatus, newStatus: decision },
+      } });
+      return updated;
+    });
+  }
+
+  /** Verified clinics with where their online payments go. Only an admin can set PLATFORM. No keys are returned. */
+  async paymentDestinations() {
+    const orgs = await this.prisma.organization.findMany({
+      where: { verificationStatus: 'VERIFIED' }, orderBy: { name: 'asc' }, take: 200,
+      select: { id: true, name: true, paymentDestination: true, paymentAccount: { select: { id: true } } },
+    });
+    return {
+      platformAccountAvailable: this.payments.platformDestinationAvailable(),
+      organizations: orgs.map((o) => ({ id: o.id, name: o.name, destination: o.paymentDestination, hasOwnAccount: !!o.paymentAccount })),
+    };
+  }
+
+  setPaymentDestination(adminId: string, organizationId: string, destination: 'CLINIC' | 'PLATFORM') {
+    return this.payments.setDestination(organizationId, destination, { type: 'ADMIN', id: adminId });
+  }
+
+  async directoryListings(status?: string) {
+    const where = status && ['UNVERIFIED', 'VERIFIED', 'REJECTED'].includes(status) ? { verificationStatus: status as VerificationStatus } : {};
+    const [items, groups] = await Promise.all([
+      this.prisma.directoryListing.findMany({ where, orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }] }),
+      this.prisma.directoryListing.groupBy({ by: ['specialtyAr', 'verificationStatus'], _count: { _all: true } }),
+    ]);
+    const counts: Record<string, Record<string, number>> = {};
+    for (const g of groups) (counts[g.specialtyAr] ??= {})[g.verificationStatus] = g._count._all;
+    return { items, countsBySpecialty: counts };
+  }
+
+  async reviewDirectoryListing(adminId: string, id: string, decision: 'VERIFIED' | 'REJECTED', reason: string) {
+    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, verificationStatus: true } });
+    if (!current) throw new NotFoundException('Listing not found');
+    return this.prisma.$transaction(async tx => {
+      const updated = await tx.directoryListing.update({ where: { id }, data: {
+        verificationStatus: decision as VerificationStatus,
+        verifiedAt: decision === 'VERIFIED' ? new Date() : null,
+        verifiedBy: decision === 'VERIFIED' ? adminId : null,
+      } });
+      await tx.auditLog.create({ data: {
+        actorType: AuditActorType.ADMIN, action: `DIRECTORY_LISTING_${decision}`,
+        entityType: 'DirectoryListing', entityId: id, reason,
+        metadata: { platformAdminId: adminId, previousStatus: current.verificationStatus, newStatus: decision },
+      } });
+      return updated;
+    });
+  }
+
+  async reviewDoctor(adminId: string, doctorId: string, decision: 'VERIFIED' | 'REJECTED', reason: string) {
+    const current = await this.prisma.doctorProfile.findUnique({ where: { id: doctorId }, select: { id: true, verification: true } });
+    if (!current) throw new NotFoundException('Doctor profile not found');
+    if (!['UNVERIFIED', 'PENDING', 'REJECTED'].includes(current.verification)) {
+      throw new BadRequestException('Doctor profile is not in a reviewable state');
+    }
+    return this.prisma.$transaction(async tx => {
+      const updated = await tx.doctorProfile.update({ where: { id: doctorId }, data: { verification: decision as VerificationStatus } });
+      await tx.auditLog.create({ data: {
+        actorType: AuditActorType.ADMIN, action: `DOCTOR_${decision}`,
+        entityType: 'DoctorProfile', entityId: doctorId, reason,
+        metadata: { platformAdminId: adminId, previousStatus: current.verification, newStatus: decision },
+      } });
+      return updated;
+    });
+  }
+
+  async setBranchActive(adminId: string, organizationId: string, branchId: string, active: boolean, reason: string) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId, ...(active ? { organization: { verificationStatus: 'VERIFIED' } } : {}) },
+      select: { id: true, isActive: true },
+    });
+    if (!branch) throw new BadRequestException('Branch not found or organization is not verified');
+    return this.prisma.$transaction(async tx => {
+      const updated = await tx.branch.update({ where: { id: branchId }, data: { isActive: active } });
+      if (!active) await tx.branchService.updateMany({ where: { branchId }, data: { isActive: false } });
+      await tx.auditLog.create({ data: {
+        actorType: AuditActorType.ADMIN, action: active ? 'BRANCH_ACTIVATED' : 'BRANCH_DEACTIVATED',
+        entityType: 'Branch', entityId: branchId, reason, metadata: { platformAdminId: adminId },
+      } });
+      return updated;
+    });
+  }
+
+  async setServiceActive(adminId: string, organizationId: string, branchId: string, serviceId: string, active: boolean, reason: string) {
+    const offering = await this.prisma.branchService.findFirst({
+      where: { id: serviceId, branchId, branch: { organizationId, isActive: true, organization: { verificationStatus: 'VERIFIED' } },
+        ...(active ? { OR: [{ doctorId: null }, { doctor: { verification: 'VERIFIED' } }] } : {}) },
+      select: { id: true },
+    });
+    if (!offering) throw new BadRequestException('Service cannot be activated until its branch, organization, and linked doctor are verified');
+    return this.prisma.$transaction(async tx => {
+      const updated = await tx.branchService.update({ where: { id: serviceId }, data: { isActive: active } });
+      await tx.auditLog.create({ data: {
+        actorType: AuditActorType.ADMIN, action: active ? 'BRANCH_SERVICE_ACTIVATED' : 'BRANCH_SERVICE_DEACTIVATED',
+        entityType: 'BranchService', entityId: serviceId, reason, metadata: { platformAdminId: adminId },
+      } });
+      return updated;
+    });
+  }
+}

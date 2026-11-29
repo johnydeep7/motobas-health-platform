@@ -1,0 +1,27 @@
+# Build from the repository root:
+# docker build -f infra/Dockerfile.web --build-arg NEXT_PUBLIC_API_BASE_URL=https://YOUR_DOMAIN/api/v1 -t motobas-web .
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages packages
+RUN npm ci --workspace @motobas/web --include-workspace-root
+COPY apps/web apps/web
+ARG NEXT_PUBLIC_API_BASE_URL
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_SITE_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+# Optional build-time default. The web server reads PUBLIC_DIRECTORY_ENABLED at request time, so a runtime
+# env value on the container decides; set both to keep them equal.
+ARG PUBLIC_DIRECTORY_ENABLED=false
+ENV PUBLIC_DIRECTORY_ENABLED=$PUBLIC_DIRECTORY_ENABLED
+RUN npm run build:web
+
+FROM node:22-bookworm-slim
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /app /app
+USER node
+EXPOSE 3000
+CMD ["npm", "start", "--workspace", "@motobas/web"]

@@ -1,0 +1,32 @@
+{
+  "name": "motobas-health-platform",
+  "version": "0.27.1",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @motobas/web",
+    "dev:api": "npm run start:dev --workspace @motobas/api",
+    "build:web": "npm run build --workspace @motobas/web",
+    "build:api": "npm run build --workspace @motobas/api",
+    "db:generate": "npm run prisma:generate --workspace @motobas/api",
+    "db:validate": "npm run prisma:validate --workspace @motobas/api",
+    "db:migrate": "npm run prisma:migrate --workspace @motobas/api",
+    "typecheck": "npm run typecheck --workspace @motobas/contracts && npm run typecheck --workspace @motobas/api && npm run typecheck --workspace @motobas/web",
+    "admin:create": "node scripts/create-platform-admin.mjs",
+    "directory:import": "node scripts/import-directory.mjs",
+    "db:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
+    "test:integration": "node --test --test-concurrency=1 apps/api/test/booking.integration.test.mjs apps/api/test/staff.integration.test.mjs apps/api/test/hardening.integration.test.mjs apps/api/test/telegram.integration.test.mjs apps/api/test/screens.integration.test.mjs apps/api/test/discovery.integration.test.mjs apps/api/test/payments.integration.test.mjs apps/api/test/clinic-payments.integration.test.mjs apps/api/test/reports.integration.test.mjs apps/api/test/directory-listings.integration.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.11 <25"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.5"
+    }
+  }
+}

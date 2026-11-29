@@ -1,0 +1,72 @@
+import dotenv from 'dotenv';
+dotenv.config({ path: '../../.env' });
+import 'reflect-metadata';
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { AppModule } from './app.module';
+import { createRateStore } from './common/rate-limit';
+
+async function bootstrap() {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Behind a reverse proxy set TRUST_PROXY (e.g. 1) so req.ip is the real client IP for rate limiting.
+  const trustProxy = process.env.TRUST_PROXY;
+  if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === 'true' ? true : trustProxy);
+  app.disable('x-powered-by');
+  app.setGlobalPrefix('api/v1');
+  app.use(cookieParser());
+  const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',').map((origin) => origin.trim()).filter(Boolean);
+  if (allowedOrigins.includes('*')) throw new Error('WEB_ORIGIN must be an explicit origin allow-list when credentials are enabled');
+  const rateMultiplier = Math.max(1, Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) || 1); // test environments only
+  const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+  const rateStore = createRateStore((m) => console.warn(m));
+  const csrfDigest = (value: string) => createHash('sha256').update(value).digest();
+  app.use(async (req: any, res: any, next: () => void) => {
+    if (req.method === 'OPTIONS') return next();
+    const path = String(req.path ?? '');
+    const now = Date.now();
+    const policy = path === '/api/v1/auth/login' ? { limit: 8, window: 15 * 60_000 }
+      : path === '/api/v1/auth/refresh' ? { limit: 30, window: 15 * 60_000 }
+      : path === '/api/v1/platform-admin/login' ? { limit: 5, window: 15 * 60_000 }
+      : path === '/api/v1/bookings/otp/request' ? { limit: 6, window: 15 * 60_000 }
+      : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
+      : path === '/api/v1/bookings' ? { limit: 12, window: 15 * 60_000 }
+      : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 } : null;
+    if (policy) {
+      const key = `${req.ip ?? req.socket?.remoteAddress ?? 'unknown'}:${path}`;
+      const { count, resetInMs } = await rateStore.hit(key, policy.window);
+      if (count > policy.limit * rateMultiplier) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil(resetInMs / 1000))));
+        return res.status(429).json({ statusCode: 429, message: 'Too many requests; retry later' });
+      }
+    }
+    const hasSession = Boolean(req.cookies?.motobas_session);
+    const hasAdminSession = Boolean(req.cookies?.motobas_admin_session);
+    // Login endpoints carry the password in the body and set fresh cookies, so a stale session cookie (for example a staff session while opening the admin page) must not block them.
+    const isLogin = path === '/api/v1/auth/login' || path === '/api/v1/platform-admin/login';
+    if (unsafeMethods.has(req.method) && !isLogin && (hasSession || hasAdminSession)) {
+      const origin = req.get('origin');
+      if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ statusCode: 403, message: 'Untrusted request origin' });
+      const cookieToken = req.cookies?.motobas_csrf as string | undefined;
+      const headerToken = req.get('x-csrf-token') as string | undefined;
+      if (!cookieToken || !headerToken || cookieToken.length !== headerToken.length || cookieToken.length < 32 || !timingSafeEqual(csrfDigest(cookieToken), csrfDigest(headerToken))) {
+        return res.status(403).json({ statusCode: 403, message: 'CSRF validation failed' });
+      }
+    }
+    next();
+  });
+  app.use((req: any, res: any, next: () => void) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('X-Frame-Options', 'DENY');
+    next();
+  });
+  app.enableCors({ origin: allowedOrigins, credentials: true });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  // Render and most hosts inject PORT; API_PORT stays supported for local and Docker runs.
+  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
+  await app.listen(port);
+}
+void bootstrap();
