@@ -1,0 +1,129 @@
+// Thin client for the Motobas API (docs/MOBILE-CLIENT.md). Set EXPO_PUBLIC_API_BASE_URL for your server.
+export const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+
+export type ApiResult<T> = { ok: true; status: number; data: T } | { ok: false; status: number; data: { message?: string | string[] } };
+
+async function call<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<ApiResult<T>> {
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: init.method ?? (init.body ? 'POST' : 'GET'),
+      headers: { 'Content-Type': 'application/json', ...init.headers },
+      body: init.body ? JSON.stringify(init.body) : init.method === 'POST' ? '{}' : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true, status: res.status, data: data as T } : { ok: false, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: { message: 'network' } };
+  }
+}
+
+export type Service = {
+  id: string; bookingMode: 'DIRECT' | 'REQUEST' | 'CONTACT_ONLY';
+  medicalService: { nameAr: string; category: string };
+  branch: { name: string; phone: string | null; village: { nameAr: string }; organization: { name: string } };
+  doctor: { fullName: string } | null;
+  nextSlotAt?: string | null; onlinePaymentAvailable?: boolean; price?: string | number | null;
+};
+export type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
+export type Created = { id: string; publicReference: string; status: string; mode: string; manageToken?: string; replayed: boolean; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
+export type Managed = { publicReference: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; cancellationReason: string | null };
+
+export type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
+export const searchServices = (q: string, villageId?: string) => call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`);
+export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
+export const listSlots = (serviceId: string, date: string) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`);
+export const otpRequest = (phone: string) => call<{ sent: boolean }>('/bookings/otp/request', { body: { phone } });
+export const otpVerify = (phone: string, code: string) => call<{ verificationToken: string }>('/bookings/otp/verify', { body: { phone, code } });
+export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey } });
+export const lookupBooking = (publicReference: string, manageToken: string) => call<Managed>('/bookings/manage/lookup', { body: { publicReference, manageToken } });
+export const cancelBooking = (publicReference: string, manageToken: string) => call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
+
+// ---- staff (bearer token, no cookies, no CSRF) ----
+export type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
+export type StaffBooking = { paymentMethod?: string; payment?: { status: string; amountCents: number } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; branchServiceId: string };
+export type StaffSlot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
+export type Tokens = { access: string; refresh?: string };
+let tokens: Tokens | null = null;
+let onRotate: ((t: Tokens) => void) | null = null;
+let refreshing: Promise<boolean> | null = null;
+/** Current bearer tokens. `rotate` is called when a refresh succeeds so the caller can persist the new pair. */
+export function setTokens(t: Tokens | null, rotate?: (t: Tokens) => void) { tokens = t; onRotate = rotate ?? null; }
+
+async function doRefresh(): Promise<boolean> {
+  if (!tokens?.refresh) return false;
+  const r = await call<{ accessToken: string; refreshToken: string }>('/auth/refresh', { body: { refreshToken: tokens.refresh } });
+  if (!r.ok) return false;
+  tokens = { access: r.data.accessToken, refresh: r.data.refreshToken };
+  onRotate?.(tokens);
+  return true;
+}
+/** Authenticated call: on 401 it refreshes once (single flight) and retries. */
+async function authed<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
+  const go = () => call<T>(path, { ...init, headers: { Authorization: `Bearer ${tokens?.access ?? ''}` } });
+  let r = await go();
+  if (!r.ok && r.status === 401 && tokens?.refresh) {
+    refreshing ??= doRefresh().finally(() => { refreshing = null; });
+    if (await refreshing) r = await go();
+  }
+  return r;
+}
+
+export const staffLogin = (identifier: string, password: string) =>
+  call<{ accessToken: string; refreshToken?: string; user: { displayName: string; memberships: Membership[] } }>('/auth/login', { body: { identifier, password }, headers: { 'X-Client-Type': 'mobile' } });
+export const staffLogout = (refreshToken?: string) => authed('/auth/logout', { method: 'POST', body: refreshToken ? { refreshToken } : undefined });
+const scope = (org: string, branch: string) => `/bookings/organizations/${org}/branches/${branch}`;
+export const staffList = (_t: string, org: string, branch: string, status?: string) => authed<{ bookings: StaffBooking[] }>(`${scope(org, branch)}${status ? `?status=${status}` : ''}`);
+export const staffReport = (path: string) => authed<unknown>(path);
+export const staffAction = (_t: string, org: string, branch: string, id: string, action: 'cancel' | 'reissue-token' | 'confirm' | 'reschedule', body?: unknown) =>
+  authed<{ manageToken?: string; publicReference?: string }>(`${scope(org, branch)}/${id}/${action}`, { method: 'POST', body });
+export const staffSlots = (_t: string, org: string, branch: string, serviceId: string, date: string) =>
+  authed<StaffSlot[]>(`/organizations/${org}/branches/${branch}/services/${serviceId}/schedule/slots?from=${date}&to=${date}`);
+
+// ---- push registration (staff devices) ----
+export const registerDevice = (token: string, platform: 'android' | 'ios') => authed('/devices', { method: 'POST', body: { token, platform } });
+
+// ---- platform admin (bearer, 4h session, no refresh) ----
+export type AdminOrg = { id: string; name: string; type: string; verificationStatus: string; branches: Array<{ id: string; name: string; addressLine: string; village: { nameAr: string } }> };
+export type AdminDoctor = { id: string; fullName: string; verification: string; credentialRef: string | null; specialties: Array<{ specialty: { nameAr: string } }> };
+export type AdminDashboard = { organizationsPending: number; organizationsVerified: number; doctorsPending: number; branchesInactive: number; servicesInactive: number };
+let adminToken = '';
+export const setAdminToken = (t: string) => { adminToken = t; };
+const adminCall = <T,>(path: string, init: { method?: string; body?: unknown } = {}) => call<T>(`/platform-admin${path}`, { ...init, headers: { Authorization: `Bearer ${adminToken}` } });
+export const adminLogin = (email: string, password: string) => call<{ accessToken: string; admin: { displayName: string } }>('/platform-admin/login', { body: { email, password }, headers: { 'X-Client-Type': 'mobile' } });
+export const adminReport = (path: string) => adminCall<unknown>(path);
+export const adminLogout = () => adminCall('/logout', { method: 'DELETE' });
+export const adminDashboard = () => adminCall<AdminDashboard>('/dashboard');
+export const adminQueues = () => adminCall<{ organizations: AdminOrg[]; doctors: AdminDoctor[] }>('/review-queues');
+export const adminReview = (kind: 'organizations' | 'doctors', id: string, decision: 'VERIFIED' | 'REJECTED', reason: string) => adminCall(`/${kind}/${id}/review`, { method: 'POST', body: { decision, reason } });
+
+// ---- doctor self-service (staff login with a doctor account) ----
+export type DoctorMe = {
+  id: string; fullName: string; professionalBio: string | null; verification: string;
+  specialties: Array<{ specialty: { nameAr: string } }>;
+  services: Array<{ id: string; isActive: boolean; bookingMode: string; durationMinutes: number | null; capacity: number; medicalService: { nameAr: string }; branch: { id: string; name: string; isActive: boolean; organization: { name: string } }; schedules: Array<{ id: string; weekday: number; startTime: string; endTime: string }> }>;
+  upcomingSlots: Array<{ id: string; branchServiceId: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number }>;
+};
+export const doctorMe = () => authed<DoctorMe>('/me/doctor');
+export const doctorUpdateBio = (professionalBio: string) => authed<{ ok: boolean }>('/me/doctor', { method: 'PATCH', body: { professionalBio } });
+
+// ---- admin: branches and services activation ----
+export type AdminBranch = { id: string; name: string; addressLine: string; isActive: boolean; canActivate: boolean; village: { nameAr: string }; organization: { id: string; name: string; verificationStatus: string };
+  services: Array<{ id: string; isActive: boolean; canActivate: boolean; bookingMode: string; medicalService: { nameAr: string }; doctor: { fullName: string; verification: string } | null }> };
+export const adminBranches = (filter: 'all' | 'inactive') => adminCall<{ branches: AdminBranch[] }>(`/branches?filter=${filter}`);
+export const adminActivation = (orgId: string, branchId: string, serviceId: string | null, active: boolean, reason: string) =>
+  adminCall(`/organizations/${orgId}/branches/${branchId}${serviceId ? `/services/${serviceId}` : ''}/activation`, { method: 'POST', body: { active, reason } });
+
+// ---- online payments: clinic owner (bearer) and platform admin ----
+export type PaymentOverview = { providerMode: string; destination: 'CLINIC' | 'PLATFORM'; platformAccountAvailable: boolean; configured: boolean; canTakeOnline: boolean;
+  account: { publicKeyHint: string } | null;
+  services: Array<{ id: string; branchId: string; branch: string; name: string; price: string | number | null; priceVerified: boolean; acceptsOnlinePayment: boolean }> };
+export const ownerPaymentOverview = (org: string) => authed<PaymentOverview>(`/payments/organizations/${org}/overview`);
+export const ownerSaveAccount = (org: string, b: { publicKey: string; secretKey: string; hmacSecret: string; integrationIds: Array<number | string> }) =>
+  authed(`/payments/organizations/${org}/account`, { method: 'PUT', body: b });
+export const ownerDeleteAccount = (org: string) => authed(`/payments/organizations/${org}/account`, { method: 'DELETE' });
+export const ownerBackToClinic = (org: string) => authed(`/payments/organizations/${org}/destination`, { method: 'PUT', body: { destination: 'CLINIC' } });
+export const ownerTogglePayment = (org: string, branch: string, service: string, enabled: boolean) =>
+  authed(`/bookings/organizations/${org}/branches/${branch}/services/${service}/online-payment`, { method: 'POST', body: { enabled } });
+export type AdminDestinations = { platformAccountAvailable: boolean; organizations: Array<{ id: string; name: string; destination: 'CLINIC' | 'PLATFORM'; hasOwnAccount: boolean }> };
+export const adminPaymentDestinations = () => adminCall<AdminDestinations>('/payment-destinations');
+export const adminSetDestination = (org: string, destination: 'CLINIC' | 'PLATFORM') => adminCall(`/organizations/${org}/payment-destination`, { method: 'PUT', body: { destination } });

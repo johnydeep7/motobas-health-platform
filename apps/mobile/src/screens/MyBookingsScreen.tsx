@@ -1,0 +1,41 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, FlatList } from 'react-native';
+import { cancelBooking, lookupBooking, Managed } from '../api';
+import { loadBookings, removeBooking, SavedBooking } from '../storage';
+import { Btn, Card, fmtDateTime, Notice, statusAr, T } from '../ui';
+
+type Row = SavedBooking & { info?: Managed; error?: boolean };
+
+export default function MyBookingsScreen() {
+  const [rows, setRows] = useState<Row[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const refresh = useCallback(async () => {
+    setBusy(true);
+    const saved = await loadBookings();
+    const out = await Promise.all(saved.map(async (b): Promise<Row> => { const r = await lookupBooking(b.ref, b.token); return r.ok ? { ...b, info: r.data } : { ...b, error: true }; }));
+    setRows(out); setBusy(false);
+  }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  function cancel(b: Row) {
+    Alert.alert('إلغاء الحجز', `إلغاء الحجز ${b.ref}؟`, [{ text: 'لا' }, { text: 'نعم، إلغاء', style: 'destructive', onPress: async () => {
+      const r = await cancelBooking(b.ref, b.token);
+      setMsg(r.ok ? 'تم الإلغاء.' : 'تعذر الإلغاء.'); void refresh();
+    } }]);
+  }
+  return <FlatList data={rows} keyExtractor={(r) => r.ref} refreshing={busy} onRefresh={() => void refresh()} contentContainerStyle={{ padding: 16, gap: 12 }}
+    ListHeaderComponent={<Notice text={msg} />}
+    ListEmptyComponent={busy ? undefined : <Notice text="مفيش حجوزات محفوظة على الموبايل ده." />}
+    renderItem={({ item }) => <Card>
+      <T bold>{item.ref}</T>
+      {item.info ? <>
+        <T>{statusAr[item.info.status] ?? item.info.status}</T>
+        <T muted>{item.info.confirmedStartAt ? `الموعد: ${fmtDateTime(item.info.confirmedStartAt)}` : item.info.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(item.info.preferredStartAt)}` : ''}</T>
+        {['PENDING', 'CONFIRMED'].includes(item.info.status) && <Btn label="إلغاء الحجز" kind="danger" onPress={() => cancel(item)} />}
+      </> : <>
+        <T muted>الرمز انتهت صلاحيته أو الحجز مش موجود. لو محتاج رمز جديد كلم العيادة.</T>
+        <Btn label="شيل من القائمة" kind="ghost" onPress={() => void removeBooking(item.ref).then(refresh)} />
+      </>}
+    </Card>} />;
+}

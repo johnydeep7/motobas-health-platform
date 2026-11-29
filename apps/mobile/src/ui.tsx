@@ -1,0 +1,50 @@
+import { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+
+export const colors = { ink: '#172b3a', muted: '#4a5b68', line: '#dce5e9', brand: '#176b68', wash: '#f3f7f7', danger: '#a83232', white: '#fff' };
+export const rtl = { writingDirection: 'rtl' as const, textAlign: 'right' as const };
+
+export const T = ({ children, style, bold, muted, size }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number }) =>
+  <Text style={[rtl, { color: muted ? colors.muted : colors.ink, fontWeight: bold ? '700' : '400', fontSize: size ?? 16 }, style]}>{children}</Text>;
+
+export function Btn({ label, onPress, kind = 'primary', disabled, busy }: { label: string; onPress: () => void; kind?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean }) {
+  const bg = kind === 'danger' ? colors.danger : kind === 'ghost' ? colors.white : colors.brand;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} onPress={onPress} disabled={disabled || busy} style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled || busy ? 0.5 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: colors.line }]}>
+    {busy ? <ActivityIndicator color={colors.white} /> : <Text style={{ color: kind === 'ghost' ? colors.brand : colors.white, fontWeight: '700', fontSize: 17 }}>{label}</Text>}
+  </Pressable>;
+}
+
+export const Field = (p: TextInputProps & { label: string }) => <View style={{ gap: 6 }}>
+  <T bold size={15}>{p.label}</T>
+  <TextInput accessibilityLabel={p.label} {...p} placeholderTextColor={colors.muted} style={[s.input, rtl, p.style]} />
+</View>;
+
+export const Card = ({ children }: { children: ReactNode }) => <View style={s.card}>{children}</View>;
+export const Notice = ({ text }: { text: string }) => text ? <View style={s.notice} accessibilityRole="alert" accessibilityLiveRegion="polite"><T>{text}</T></View> : null;
+export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: 16 }}>{label}</Text></Pressable>;
+
+export const fmtDateTime = (iso: string | null) => iso ? new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) : '';
+export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+/** Next n Cairo calendar days as YYYY-MM-DD. */
+export function nextDays(n: number): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) out.push(new Date(Date.now() + i * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));
+  return out;
+}
+/** "اليوم" / "بكرة" for the next two days, otherwise weekday + date. */
+export function dayLabel(d: string): string {
+  const days = nextDays(2);
+  if (d === days[0]) return 'اليوم';
+  if (d === days[1]) return 'بكرة';
+  return new Date(`${d}T12:00:00+02:00`).toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+export const statusAr: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CANCELLED: 'ملغي', EXPIRED: 'منتهي', REJECTED: 'مرفوض', COMPLETED: 'اكتمل', CHECKED_IN: 'وصل', NO_SHOW: 'لم يحضر' };
+
+const s = StyleSheet.create({
+  btn: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 14, minHeight: 50, fontSize: 18, backgroundColor: colors.white, color: colors.ink },
+  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 8 },
+  notice: { backgroundColor: '#e9f3f2', borderRadius: 10, padding: 12 },
+  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, minHeight: 46, justifyContent: 'center', backgroundColor: colors.white },
+});

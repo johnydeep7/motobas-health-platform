@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, FlatList, Linking, ScrollView, View } from 'react-native';
+import { Membership, setTokens, staffAction, staffList, staffLogin, staffReport, staffLogout, staffSlots, StaffBooking, StaffSlot } from '../api';
+import { clearStaff, loadStaff, saveStaff, StaffSession } from '../storage';
+import { registerForPush } from '../push';
+import DoctorScreen from './DoctorScreen';
+import ReportsView from './ReportsView';
+import OwnerPaymentsScreen from './OwnerPaymentsScreen';
+import { Btn, Card, Chip, Field, fmtDateTime, fmtTime, nextDays, Notice, statusAr, T } from '../ui';
+
+const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
+export default function StaffScreen() {
+  const [session, setSession] = useState<StaffSession | null>(null);
+  const [ready, setReady] = useState(false);
+  const [profile, setProfile] = useState(false);
+  const [reports, setReports] = useState(false);
+  const [payments, setPayments] = useState(false);
+  useEffect(() => { void loadStaff().then((s) => { if (s) { setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); } setSession(s); setReady(true); }); }, []);
+  if (!ready) return null;
+  if (!session) return <Login onDone={setSession} />;
+  const expire = async () => { setTokens(null); await clearStaff(); setSession(null); };
+  const ownerOrg = session.memberships.find((x) => x.role === 'OWNER' && !x.branchId)?.organizationId;
+  const isDoctor = session.memberships.some((x) => x.role === 'DOCTOR');
+  return <View style={{ flex: 1 }}>
+    <View style={{ flexDirection: 'row-reverse', gap: 8, padding: 12, paddingBottom: 0 }}><Chip label="الحجوزات" active={!profile && !reports && !payments} onPress={() => { setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setProfile(false); setPayments(false); setReports(true); }} />{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setReports(false); setPayments(false); setProfile(true); }} />}</View>
+    <View style={{ flex: 1 }}>{payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${session.memberships[0].organizationId}/branches/${session.memberships[0].branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
+  </View>;
+}
+
+function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
+  const [id, setId] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setMsg('');
+    const r = await staffLogin(id.trim(), pw);
+    setBusy(false);
+    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى شوية.' : r.status === 0 ? 'مفيش اتصال.' : 'بيانات الدخول غلط.'); return; }
+    const ms = r.data.user.memberships.filter((m) => m.branchId);
+    if (!ms.length) { setMsg('الحساب مش مربوط بفرع.'); setTokens({ access: r.data.accessToken }); await staffLogout(r.data.refreshToken); setTokens(null); return; }
+    const s = { token: r.data.accessToken, refreshToken: r.data.refreshToken, name: r.data.user.displayName, memberships: ms };
+    await saveStaff(s); setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); onDone(s);
+  }
+  return <View style={{ padding: 16, gap: 12 }}>
+    <T bold size={20}>دخول الموظفين</T>
+    <Field label="البريد أو الموبايل" value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
+    <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" />
+    <Notice text={msg} /><Btn label="دخول" onPress={() => void go()} busy={busy} disabled={!id || !pw} />
+  </View>;
+}
+
+function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onLogout: () => void; onExpired: () => void }) {
+  const [m, setM] = useState<Membership>(session.memberships[0]);
+  const isDoc = session.memberships[0]?.role === 'DOCTOR';
+  // Reception opens on what needs action (pending requests); doctors open on today's confirmed visits.
+  const [status, setStatus] = useState(isDoc ? 'CONFIRMED' : 'PENDING');
+  const [today, setToday] = useState(isDoc);
+  const [rows, setRows] = useState<StaffBooking[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [picker, setPicker] = useState<{ b: StaffBooking; date: string; slots: StaffSlot[] } | null>(null);
+  const canManage = ['OWNER', 'MANAGER', 'RECEPTION'].includes(m.role);
+  const org = m.organizationId; const branch = m.branchId as string;
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    const r = await staffList(session.token, org, branch, status || undefined);
+    setBusy(false);
+    if (r.ok) setRows(r.data.bookings); else if (r.status === 401) onExpired(); else setMsg('تعذر تحميل الحجوزات.');
+  }, [session.token, org, branch, status, onExpired]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function act(b: StaffBooking, action: 'cancel' | 'reissue-token') {
+    const run = async () => {
+      const r = await staffAction(session.token, org, branch, b.id, action);
+      if (!r.ok) { setMsg(r.status === 403 ? 'دورك مش بيسمح بالعملية دي.' : 'العملية فشلت.'); return; }
+      setMsg(action === 'reissue-token' ? `رمز جديد للحجز ${b.publicReference}: ${r.data.manageToken} (يظهر مرة واحدة، ابعته للمريض)` : 'تم الإلغاء.');
+      void load();
+    };
+    if (action === 'cancel') Alert.alert('إلغاء', `إلغاء ${b.publicReference}؟`, [{ text: 'لا' }, { text: 'نعم', style: 'destructive', onPress: () => void run() }]); else await run();
+  }
+  async function openPicker(b: StaffBooking, date: string) {
+    setPicker({ b, date, slots: [] });
+    const r = await staffSlots(session.token, org, branch, b.branchServiceId, date);
+    if (r.ok) setPicker({ b, date, slots: r.data.filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) });
+    else setMsg('تعذر تحميل المواعيد.');
+  }
+  async function assign(slotId: string) {
+    if (!picker) return;
+    const action = picker.b.status === 'PENDING' ? 'confirm' : 'reschedule';
+    const r = await staffAction(session.token, org, branch, picker.b.id, action, { slotId });
+    if (!r.ok) { setMsg(r.status === 409 ? 'الموعد مبقاش متاح أو الحجز اتغير. اختار تاني.' : 'العملية فشلت.'); return; }
+    setMsg(action === 'confirm' ? 'تم تأكيد الحجز.' : 'تم تغيير الموعد.'); setPicker(null); void load();
+  }
+
+  return <FlatList data={today ? rows.filter((r) => r.confirmedStartAt && cairoDay(r.confirmedStartAt) === cairoDay(new Date().toISOString())) : rows} keyExtractor={(r) => r.id} refreshing={busy} onRefresh={() => void load()} contentContainerStyle={{ padding: 16, gap: 12 }}
+    ListHeaderComponent={<View style={{ gap: 10 }}>
+      <T bold size={20}>الحجوزات</T>
+      {session.memberships.length > 1 && <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{session.memberships.map((x) => <Chip key={`${x.organizationId}${x.branchId}${x.role}`} label={`${x.organization.name} (${x.role})`} active={x === m} onPress={() => setM(x)} />)}</View>}
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{[['PENDING', 'محتاج رد'], ['CONFIRMED', 'مؤكد'], ['', 'الكل']].map(([v, l]) => <Chip key={v} label={l} active={!today && status === v} onPress={() => { setToday(false); setStatus(v); }} />)}<Chip label="النهارده" active={today} onPress={() => { setStatus('CONFIRMED'); setToday(true); }} /></View>
+      <Notice text={msg} />
+      {picker && <Card>
+        <T bold>اختار موعد لـ {picker.b.patientNameSnapshot}</T>
+        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{nextDays(7).map((d) => <Chip key={d} label={d.slice(5)} active={d === picker.date} onPress={() => void openPicker(picker.b, d)} />)}</View>
+        {picker.slots.length ? (() => { const pref = picker.b.preferredStartAt ? new Date(picker.b.preferredStartAt).getTime() : Date.now(); const best = [...picker.slots].sort((a, b) => Math.abs(new Date(a.startsAt).getTime() - pref) - Math.abs(new Date(b.startsAt).getTime() - pref))[0]; return <Btn label={`${picker.b.status === 'PENDING' ? 'تأكيد' : 'نقل'} على ${fmtTime(best.startsAt)} (أقرب ميعاد)`} onPress={() => void assign(best.id)} />; })() : null}
+        {picker.date ? (picker.slots.length ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{picker.slots.map((sl) => <Chip key={sl.id} label={fmtTime(sl.startsAt)} onPress={() => void assign(sl.id)} />)}</View> : <T muted>مفيش مواعيد فاضية.</T>) : null}
+        <Btn label="إغلاق" kind="ghost" onPress={() => setPicker(null)} />
+      </Card>}
+    </View>}
+    ListEmptyComponent={busy ? undefined : <Notice text={today ? 'مفيش مواعيد مؤكدة النهارده.' : status === 'PENDING' ? 'مفيش طلبات محتاجة رد. تمام!' : 'مفيش حجوزات.'} />}
+    ListFooterComponent={<View style={{ marginTop: 8 }}><Btn label={`خروج (${session.name})`} kind="ghost" onPress={onLogout} /></View>}
+    renderItem={({ item: b }) => <Card>
+      <T bold>{b.patientNameSnapshot} · {statusAr[b.status] ?? b.status}</T>
+      <T muted>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</T>
+      <T muted>{b.patientPhoneSnapshot} · {b.publicReference}</T>
+      <T muted>{b.confirmedStartAt ? `الموعد: ${fmtDateTime(b.confirmedStartAt)}` : b.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(b.preferredStartAt)}` : ''}</T>
+      <Btn label={`اتصال بالمريض ${b.patientPhoneSnapshot}`} kind="ghost" onPress={() => void Linking.openURL(`tel:${b.patientPhoneSnapshot}`)} />
+      {['PENDING', 'CONFIRMED'].includes(b.status) && <View style={{ gap: 8 }}>
+        {(b.status === 'CONFIRMED' || b.mode === 'REQUEST') && <Btn label={b.status === 'PENDING' ? 'تأكيد' : 'تغيير الموعد'} onPress={() => void openPicker(b, b.preferredStartAt && cairoDay(b.preferredStartAt) >= nextDays(1)[0] ? cairoDay(b.preferredStartAt) : nextDays(2)[1])} />}
+        {canManage && <Btn label="رمز إدارة جديد" kind="ghost" onPress={() => void act(b, 'reissue-token')} />}
+        <Btn label="إلغاء" kind="danger" onPress={() => void act(b, 'cancel')} />
+      </View>}
+    </Card>} />;
+}

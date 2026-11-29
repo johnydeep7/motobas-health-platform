@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react';
+import { Linking, ScrollView, View } from 'react-native';
+import { createBooking, Created, listSlots, otpRequest, otpVerify, Service, Slot } from '../api';
+import { loadPatient, saveBooking, savePatient } from '../storage';
+import { Btn, Card, Chip, dayLabel, Field, fmtTime, nextDays, Notice, T } from '../ui';
+
+const newKey = () => Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('');
+
+export default function BookScreen({ service, onDone, onBack }: { service: Service; onDone: () => void; onBack: () => void }) {
+  const days = nextDays(10);
+  const [date, setDate] = useState(days[1]);
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [slotId, setSlotId] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [vtoken, setVtoken] = useState('');
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const [botUrl, setBotUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [showNote, setShowNote] = useState(false);
+  const [done, setDone] = useState<Created | null>(null);
+  const [online, setOnline] = useState(false);
+  const idem = useRef(newKey()); // one key per attempt: retries never double-book
+  const direct = service.bookingMode === 'DIRECT';
+
+  useEffect(() => { void loadPatient().then((p) => { if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } }); }, []);
+  useEffect(() => {
+    if (!direct) return;
+    setSlots([]); setSlotId('');
+    void listSlots(service.id, date).then((r) => { if (r.ok) { setSlots(r.data.items); if (r.data.items.length) setSlotId(r.data.items[0].id); } });
+  }, [date, direct, service.id]);
+
+  const phoneOk = /^\+?[0-9]{8,15}$/.test(phone.replace(/[\s()-]/g, ''));
+  async function sendCode() {
+    setBusy(true); setMsg(''); setBotUrl('');
+    const r = await otpRequest(phone.replace(/[\s()-]/g, ''));
+    setBusy(false);
+    if (r.ok) { setCodeSent(true); setMsg('بعتنا رمز التحقق على رقمك.'); }
+    else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') { setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? '')); setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، وبعدين ارجع واطلب الرمز.'); }
+    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرب تاني.' : r.status === 0 ? 'مفيش اتصال.' : 'تعذر إرسال الرمز.');
+  }
+  async function verify(c: string = code) {
+    setBusy(true); setMsg('');
+    const r = await otpVerify(phone.replace(/[\s()-]/g, ''), c);
+    setBusy(false);
+    if (r.ok) { setVtoken(r.data.verificationToken); setMsg('تم التحقق من الرقم.'); } else setMsg('الرمز غلط أو منتهي.');
+  }
+  async function submit() {
+    setBusy(true); setMsg('');
+    const body: Record<string, unknown> = { branchServiceId: service.id, mode: service.bookingMode, patientName: name.trim(), patientPhone: phone.replace(/[\s()-]/g, ''), verificationToken: vtoken, paymentMethod: service.onlinePaymentAvailable && online ? 'ONLINE' : 'CASH_AT_CLINIC', operationalNote: note.trim() || undefined };
+    if (direct) body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
+    const r = await createBooking(body, idem.current);
+    setBusy(false);
+    if (r.ok) {
+      void savePatient({ name: name.trim(), phone: phone.replace(/[\s()-]/g, '') });
+      if (r.data.manageToken) await saveBooking({ ref: r.data.publicReference, token: r.data.manageToken, savedAt: new Date().toISOString() });
+      setDone(r.data); return;
+    }
+    setVtoken(''); setCodeSent(false); setCode('');
+    setMsg(r.status === 409 ? 'الموعد اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : r.status === 0 ? 'مفيش اتصال.' : 'تعذر إتمام الحجز. راجع البيانات.');
+  }
+
+  if (done) return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}><Card>
+    <T bold size={20}>{done.status === 'CONFIRMED' ? 'الحجز اتأكد' : 'استلمنا طلب الحجز'}</T>
+    <T>رقم الحجز: {done.publicReference}</T>
+    {done.payment ? <><Btn label={`ادفع ${(done.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي`} onPress={() => void Linking.openURL(done.payment!.checkoutUrl)} /><T muted>الحجز بيتلغي لو الدفع ما اتمش في المهلة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</T></> : <T muted>الدفع كاش في العيادة.</T>}
+    <T muted>اتحفظ في "حجوزاتي" على الموبايل، ومنها تقدر تتابعه أو تلغيه.</T>
+    <Btn label="حجوزاتي" onPress={onDone} />
+  </Card></ScrollView>;
+
+  const ready = name.trim().length >= 2 && phoneOk && !!vtoken && (!direct || !!slotId);
+  return <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+    <Btn label="رجوع" kind="ghost" onPress={onBack} />
+    <Card><T bold size={18}>{service.medicalService.nameAr}</T><T muted>{service.branch.organization.name} · {service.branch.name}</T></Card>
+    <T bold>اختار اليوم</T>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      {days.map((d) => <Chip key={d} label={dayLabel(d)} active={d === date} onPress={() => setDate(d)} />)}
+    </ScrollView>
+    {direct ? (slots.length
+      ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{slots.map((sl) => <Chip key={sl.id} label={fmtTime(sl.startsAt)} active={sl.id === slotId} onPress={() => setSlotId(sl.id)} />)}</View>
+      : <Notice text="مفيش مواعيد متاحة في اليوم ده." />)
+      : <Notice text="ده طلب حجز: المنشأة هتأكد معاك الوقت المناسب بعد ما تبعت الطلب." />}
+    <T bold>طريقة الدفع{service.price != null ? ` (سعر الكشف ${service.price} جنيه)` : ''}</T>
+    <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Chip label="كاش في العيادة" active={!online || !service.onlinePaymentAvailable} onPress={() => setOnline(false)} />{service.onlinePaymentAvailable ? <Chip label="دفع أونلاين" active={online} onPress={() => setOnline(true)} /> : null}</View>
+    <Field label="الاسم" value={name} onChangeText={setName} maxLength={120} />
+    <Field label="رقم الموبايل" value={phone} onChangeText={(v) => { setPhone(v); setVtoken(''); setCodeSent(false); }} keyboardType="phone-pad" />
+    {!vtoken && (!codeSent
+      ? <Btn label="ابعتلي رمز التحقق" onPress={() => void sendCode()} disabled={!phoneOk} busy={busy} />
+      : <><Field label="رمز التحقق (6 أرقام)" value={code} onChangeText={(v) => { const c = v.replace(/\D/g, ''); setCode(c); if (c.length === 6) void verify(c); }} keyboardType="number-pad" maxLength={6} autoComplete="sms-otp" textContentType="oneTimeCode" /><Btn label="تحقق" onPress={() => void verify(code)} disabled={code.length !== 6} busy={busy} /></>)}
+    {showNote ? <Field label="ملاحظة (اختياري)" value={note} onChangeText={setNote} maxLength={300} /> : <Btn label="إضافة ملاحظة" kind="ghost" onPress={() => setShowNote(true)} />}
+    <Notice text={msg} />
+    {botUrl ? <Btn label="افتح بوت تليجرام" onPress={() => void Linking.openURL(botUrl)} /> : null}
+    {!ready && !busy ? <T muted>{!vtoken ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : !slotId && direct ? 'اختار ميعاد.' : 'اكتب اسمك.'}</T> : null}
+    <Btn label="تأكيد الحجز" onPress={() => void submit()} disabled={!ready} busy={busy} />
+  </ScrollView>;
+}
