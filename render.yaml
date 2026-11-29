@@ -17,6 +17,8 @@ services:
         sync: false
       - key: WEB_ORIGIN
         sync: false
+      - key: OTP_SECRET
+        generateValue: true
       - key: TRUST_PROXY
         value: "1"
       - key: DIRECTORY_SHOW_UNVERIFIED
