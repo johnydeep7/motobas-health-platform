@@ -4,6 +4,14 @@ import { useEffect, useState } from 'react';
 
 type Ov = { days: number; daily: Array<{ date: string; bookings: number }>; clinicsByStatus: Record<string, number>; activeBranches: number; directoryListings: number; newClinics: number; newAccounts: number;
   bookings: { total: number; today: number; byStatus: Record<string, number>; bySource: Record<string, number> }; rates: { noShowPct: number | null; cancelPct: number | null }; topServices: Array<{ name: string; bookings: number }> };
+const AUDIT_AR: Record<string, string> = {
+  ORGANIZATION_VERIFIED: 'اعتماد منشأة', ORGANIZATION_SUSPENDED: 'إيقاف منشأة', ORGANIZATION_REJECTED: 'رفض منشأة', ORGANIZATION_CREATED: 'إنشاء منشأة', CLINIC_SELF_SIGNUP: 'تسجيل عيادة جديدة',
+  DOCTOR_PROFILE_CREATED: 'إضافة طبيب', DOCTOR_BIO_UPDATED: 'تعديل نبذة طبيب', DOCTOR_VERIFIED: 'اعتماد طبيب', DOCTOR_SUSPENDED: 'إيقاف طبيب', DOCTOR_REJECTED: 'رفض طبيب',
+  BRANCH_CREATED: 'إضافة فرع', BRANCH_SERVICE_CREATED_INACTIVE: 'إضافة خدمة (غير مفعلة)', BRANCH_SERVICE_UPDATED: 'تعديل خدمة',
+  BOOKING_CREATED: 'حجز جديد', BOOKINGS_DAY_VIEWED: 'عرض حجوزات يوم', ANALYTICS_VIEWED: 'عرض الإحصائيات',
+  AVAILABILITY_SLOTS_GENERATED: 'توليد مواعيد', SCHEDULE_RULE_CREATED: 'إضافة جدول عمل', SCHEDULE_RULE_DEACTIVATED: 'إيقاف جدول عمل', SCHEDULE_EXCEPTION_SET: 'تسجيل إجازة أو استثناء',
+  ONLINE_PAYMENT_SETTING_CHANGED: 'تغيير إعداد الدفع الأونلاين', PAYMENT_ACCOUNT_SET: 'ضبط حساب دفع', PAYMENT_ACCOUNT_REMOVED: 'إزالة حساب دفع', PAYMENT_DESTINATION_SET: 'ضبط جهة تحويل',
+};
 type Audit = { entries: Array<{ id: string; action: string; actorType: string; entityType: string; reason: string | null; createdAt: string }> };
 const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'اكتمل', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض', VERIFIED: 'موثقة', UNVERIFIED: 'غير موثقة' };
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' });
@@ -48,6 +56,6 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
     <HBars label="أكتر الخدمات حجزًا" rows={ov.topServices.map((t) => ({ k: t.name, name: t.name, v: t.bookings }))} />
     <HBars label="العيادات حسب التوثيق" rows={Object.entries(ov.clinicsByStatus).map(([k, v]) => ({ k, name: STATUS_AR[k] ?? k, v }))} />
     <h3>آخر العمليات في سجل المراجعة</h3>
-    <ul>{audit?.entries.length ? audit.entries.map((e) => <li key={e.id}>{fmt.format(new Date(e.createdAt))} · {e.action} · {e.entityType}{e.reason ? ` · ${e.reason}` : ''}</li>) : <li>لا توجد عمليات</li>}</ul>
+    <ul>{audit?.entries.length ? audit.entries.map((e) => <li key={e.id}>{fmt.format(new Date(e.createdAt))} · {AUDIT_AR[e.action] ?? e.action}{e.reason ? ` · ${e.reason}` : ''}</li>) : <li>لا توجد عمليات</li>}</ul>
   </section>;
 }

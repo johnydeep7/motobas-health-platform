@@ -10,7 +10,7 @@ import Script from 'next/script';
  * The website ID is a public identifier, not a secret.
  */
 const WEBSITE_ID = '51f302ea-e6e0-49fe-86e6-7c9500bf775b';
-const PUBLIC = [/^\/$/, /^\/search(\/|$)/, /^\/directory(\/|$)/, /^\/trust(\/|$)/];
+const PUBLIC = [/^\/$/, /^\/search(\/|$)/, /^\/directory(\/|$)/, /^\/trust(\/|$)/, /^\/privacy(\/|$)/];
 const FILTER = "window.motobasUmamiFilter=function(type,payload){var p;try{p=new URL(String((payload&&payload.url)||location.href),location.href).pathname;}catch(e){return false;}return (p==='/'||/^\\/(search|directory|trust)(\\/|$)/.test(p))?payload:false;};";
 export const isPublicPath = (p: string) => PUBLIC.some((r) => r.test(p));
 
