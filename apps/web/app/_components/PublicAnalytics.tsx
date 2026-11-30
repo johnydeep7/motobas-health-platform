@@ -11,7 +11,7 @@ import Script from 'next/script';
  */
 const WEBSITE_ID = '51f302ea-e6e0-49fe-86e6-7c9500bf775b';
 const PUBLIC = [/^\/$/, /^\/search(\/|$)/, /^\/directory(\/|$)/, /^\/trust(\/|$)/];
-const FILTER = "window.motobasUmamiFilter=function(type,payload){var p=String((payload&&payload.url)||location.pathname).split('?')[0];return (p==='/'||/^\\/(search|directory|trust)(\\/|$)/.test(p))?payload:false;};";
+const FILTER = "window.motobasUmamiFilter=function(type,payload){var p;try{p=new URL(String((payload&&payload.url)||location.href),location.href).pathname;}catch(e){return false;}return (p==='/'||/^\\/(search|directory|trust)(\\/|$)/.test(p))?payload:false;};";
 export const isPublicPath = (p: string) => PUBLIC.some((r) => r.test(p));
 
 export default function PublicAnalytics() {
