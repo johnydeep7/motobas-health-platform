@@ -13,7 +13,8 @@ export const OTP_RESEND_GAP_MS = 60_000;
 export const OTP_MAX_PER_WINDOW = 4; // per phone per 30 minutes
 
 export const otpRequired = () => (process.env.OTP_REQUIRED ?? 'true') !== 'false';
-const codeHash = (phone: string, code: string) => sha(`${process.env.OTP_SECRET ?? 'dev-only-secret'}:${phone}:${code}`);
+const otpSecret = () => { const v = process.env.OTP_SECRET; if (v) return v; if (process.env.NODE_ENV === 'production') throw new Error('OTP_SECRET is required in production'); return 'dev-only-secret'; };
+const codeHash = (phone: string, code: string) => sha(`${otpSecret()}:${phone}:${code}`);
 
 @Injectable()
 export class OtpService {

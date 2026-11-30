@@ -20,7 +20,7 @@ services:
       - key: OTP_SECRET
         generateValue: true
       - key: TRUST_PROXY
-        value: "1"
+        value: "3"
       - key: DIRECTORY_SHOW_UNVERIFIED
         value: "true"
       - key: OTP_REQUIRED
