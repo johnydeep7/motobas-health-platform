@@ -1,7 +1,12 @@
+const icons: Record<string, React.ReactNode> = {
+  doc: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a4 4 0 0 0 8 0v-1"/><circle cx="18" cy="12" r="2"/></svg>' }} />,
+  lab: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/></svg>' }} />,
+  xray: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 8v8M9 10h6M9 13h6"/></svg>' }} />,
+};
 const categories = [
-  { title: 'الأطباء والعيادات', description: 'ابحث حسب التخصص والطبيب ومكان العيادة.' },
-  { title: 'معامل التحاليل', description: 'اعرف الخدمات المتاحة ومواعيد استقبال الطلبات.' },
-  { title: 'مراكز الأشعة', description: 'استعرض مراكز الأشعة والخدمات المقدمة.' },
+  { icon: 'doc', q: 'طبيب', title: 'الأطباء والعيادات', description: 'ابحث حسب التخصص والطبيب ومكان العيادة.' },
+  { icon: 'lab', q: 'تحاليل', title: 'معامل التحاليل', description: 'اعرف الخدمات المتاحة ومواعيد استقبال الطلبات.' },
+  { icon: 'xray', q: 'أشعة', title: 'مراكز الأشعة', description: 'استعرض مراكز الأشعة والخدمات المقدمة.' },
 ];
 
 const steps = [
@@ -39,10 +44,12 @@ export default function HomePage() {
           <button type="submit">بحث</button>
         </form>
         <p className="note">لا يتطلب البحث إنشاء حساب.</p>
+        <div className="quick" aria-label="بحث سريع">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((x) => <a key={x} href={`/search?q=${encodeURIComponent(x)}`}>{x}</a>)}</div>
       </section>
+      <section className="trust-strip" aria-label="مميزات"><div><b>بدون حساب</b><span>ابحث واحجز برقم موبايلك بس</span></div><div><b>مجاني للمرضى</b><span>مفيش رسوم على الحجز</span></div><div><b>من مطوبس لأهل مطوبس</b><span>عيادات ومعامل المدينة والقرى</span></div></section>
       <section className="categories" aria-labelledby="categories-title">
         <div className="section-heading"><h2 id="categories-title">استكشف الخدمات</h2><span>دليل محلي موحد</span></div>
-        <div className="cards">{categories.map((item) => <article className="category" key={item.title}><h3>{item.title}</h3><p>{item.description}</p><span className="arrow" aria-hidden="true">←</span></article>)}</div>
+        <div className="cards">{categories.map((item) => <a className="category" href={`/search?q=${encodeURIComponent(item.q)}`} key={item.title}>{icons[item.icon]}<h3>{item.title}</h3><p>{item.description}</p><span className="arrow" aria-hidden="true">←</span></a>)}</div>
       </section>
       <section className="landing" aria-labelledby="how-title">
         <div className="section-heading"><h2 id="how-title">الحجز في ٣ خطوات</h2></div>
