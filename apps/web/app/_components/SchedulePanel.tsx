@@ -1,0 +1,51 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null };
+type Rule = { id: string; weekday: number; startTime: string; endTime: string; isActive: boolean };
+const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const todayCairo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+const plusDays = (iso: string, n: number) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
+
+/** Clinic manager: set the weekly working hours of a service and publish bookable slots for the next 4 weeks. */
+export default function SchedulePanel({ call, organizationId, branchId }: { call: Call; organizationId: string; branchId: string }) {
+  const [svcs, setSvcs] = useState<Svc[]>([]); const [sid, setSid] = useState(''); const [rules, setRules] = useState<Rule[]>([]);
+  const [day, setDay] = useState(0); const [from, setFrom] = useState('10:00'); const [to, setTo] = useState('14:00'); const [msg, setMsg] = useState('');
+  const base = `/organizations/${organizationId}/branches/${branchId}`;
+  const loadRules = useCallback(async (id: string) => { if (!id) return; const r = await call(`${base}/services/${id}/schedule/rules`); if (r.ok) setRules((r.data as Rule[]).filter((x) => x.isActive)); }, [call, base]);
+  useEffect(() => { void (async () => { const r = await call(`${base}/services`); if (r.ok) { const l = r.data as Svc[]; setSvcs(l); if (l[0]) { setSid(l[0].id); void loadRules(l[0].id); } } else setMsg('اختار فرع معين الأول.'); })(); }, [call, base, loadRules]);
+  const svc = svcs.find((s) => s.id === sid);
+
+  async function publish() {
+    const t = todayCairo(); const r = await call(`${base}/services/${sid}/schedule/slots/generate`, 'POST', { fromDate: t, toDate: plusDays(t, 27) });
+    setMsg(r.ok ? 'المواعيد اتحدثت لـ 4 أسابيع قدام.' : 'تعذر تحديث المواعيد.'); return r.ok;
+  }
+  async function add() {
+    setMsg(''); if (to <= from) { setMsg('وقت النهاية لازم يكون بعد البداية.'); return; }
+    const r = await call(`${base}/services/${sid}/schedule/rules`, 'POST', { weekday: day, startTime: from, endTime: to, effectiveFrom: todayCairo() });
+    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده متسجل قبل كده.' : 'تعذر الحفظ. اتأكد إن مدة الخدمة متحددة.'); return; }
+    await publish(); void loadRules(sid);
+  }
+  async function remove(id: string) {
+    if (!window.confirm('حذف اليوم ده من مواعيد العمل؟ الحجوزات الموجودة مش هتتأثر.')) return;
+    const r = await call(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE'); if (r.ok) { void loadRules(sid); setMsg('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.'); } else setMsg('تعذر الحذف.');
+  }
+
+  return <div className="manage-message">
+    <h2>مواعيد العمل</h2>
+    {!svcs.length ? <p>{msg || 'مفيش خدمات في الفرع ده.'}</p> : <>
+      <select aria-label="الخدمة" value={sid} onChange={(e) => { setSid(e.target.value); void loadRules(e.target.value); }}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${s.doctor}` : ''}</option>)}</select>
+      {svc && <p>مدة الكشف: {svc.durationMinutes ? `${svc.durationMinutes} دقيقة` : 'غير محددة (لازم تتحدد قبل ما تفتح مواعيد)'}</p>}
+      {rules.length ? <ul>{rules.map((r) => <li key={r.id}>{DAYS[r.weekday]}: من {r.startTime} إلى {r.endTime} <button type="button" onClick={() => void remove(r.id)}>حذف</button></li>)}</ul> : <p>لسه مفيش مواعيد عمل. ضيف أول يوم تحت.</p>}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <select aria-label="اليوم" value={day} onChange={(e) => setDay(Number(e.target.value))}>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
+        <label>من <input type="time" aria-label="من" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label>إلى <input type="time" aria-label="إلى" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <button type="button" onClick={() => void add()}>إضافة يوم</button>
+        <button type="button" onClick={() => void publish()}>تحديث المواعيد</button>
+      </div>
+      {msg && <p>{msg}</p>}</>}
+  </div>;
+}

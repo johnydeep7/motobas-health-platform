@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { CreateBookingDto } from './create-booking.dto';
+import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
 import { BookingService } from './booking.service';
 import { CancelBookingDto, ConfirmBookingDto, PublicCancelBookingDto, PublicManageBookingDto, PublicRescheduleBookingDto, RescheduleBookingDto } from './booking-lifecycle.dto';
 import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
@@ -45,10 +45,33 @@ export class BookingController {
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/phone-booking')
+  phoneBooking(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: StaffCreateBookingDto, @Headers('idempotency-key') headerKey?: string) {
+    const idempotencyKey = headerKey ?? body.idempotencyKey;
+    if (!idempotencyKey || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('Idempotency-Key must contain 16–128 safe characters');
+    return this.bookings.createForStaff(organizationId, branchId, { ...body, idempotencyKey });
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/confirm')
   confirm(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string, @Body() body: ConfirmBookingDto) {
     return this.bookings.confirm(organizationId, branchId, bookingId, body.slotId, req.authUser!.id, body.reason);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/complete')
+  complete(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+    return this.bookings.closeVisit(organizationId, branchId, bookingId, 'COMPLETED', req.authUser!.id);
+  }
+
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/no-show')
+  noShow(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+    return this.bookings.closeVisit(organizationId, branchId, bookingId, 'NO_SHOW', req.authUser!.id);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)

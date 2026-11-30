@@ -19,3 +19,11 @@ export class CreateBookingDto {
   @IsOptional() @IsDateString() preferredStartAt?: string;
   @IsOptional() @IsString() @MaxLength(300) operationalNote?: string;
 }
+
+export class StaffCreateBookingDto {
+  @IsUUID() branchServiceId!: string;
+  @IsUUID() slotId!: string;
+  @IsString() @Length(2, 120) @Matches(/\S/) patientName!: string;
+  @IsString() @Matches(/^\+?[0-9]{8,15}$/) patientPhone!: string;
+  @IsOptional() @IsString() @Length(16, 128) idempotencyKey?: string;
+}

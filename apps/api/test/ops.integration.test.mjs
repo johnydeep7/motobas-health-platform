@@ -1,0 +1,90 @@
+// Clinic operations: weekly schedule, phone/walk-in booking, closing visits (attended / no-show). Needs PostgreSQL + `npm run build:api`.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import pg from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../dist/generated/prisma/client.js';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import * as argon2 from 'argon2';
+
+const PORT = 4140; const API = `http://127.0.0.1:${PORT}/api/v1`;
+const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const J = { 'content-type': 'application/json' };
+let child; const c = {};
+const call = (method, p, t, body, h = {}) => fetch(API + p, { method, headers: { ...J, 'x-client-type': 'mobile', ...(t ? { authorization: `Bearer ${t}` } : {}), ...h }, body: body ? JSON.stringify(body) : undefined });
+const login = async (identifier) => (await (await call('POST', '/auth/login', null, { identifier, password: 'Correct-Horse-9' })).json()).accessToken;
+const hrs = (h) => new Date(Date.now() + h * 3600_000);
+
+before(async () => {
+  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
+  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  const tag = randomUUID().slice(0, 6); const hash = await argon2.hash('Correct-Horse-9');
+  const gov = await prisma.governorate.create({ data: { nameAr: 'ك' + tag } }); const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
+  const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ق' } });
+  const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف ' + tag, category: 'CONSULTATION' } });
+  const user = (n) => prisma.user.create({ data: { email: `${n}-${tag}@o.test`, displayName: n, passwordHash: hash, status: 'ACTIVE' } });
+  const mkOrg = async (n) => {
+    const org = await prisma.organization.create({ data: { name: `Org ${n} ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+    const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'فرع ' + n, addressLine: 'x' } });
+    const svc = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 30 } });
+    return { org, branch, svc };
+  };
+  const role = async (n, o, r, withBranch = true) => { const u = await user(n); await prisma.organizationMembership.create({ data: { userId: u.id, organizationId: o.org.id, branchId: withBranch ? o.branch.id : null, role: r, status: 'ACTIVE' } }); return u; };
+  const A = await mkOrg('A'), B = await mkOrg('B');
+  const mgrA = await role('mgrA', A, 'MANAGER'), recA = await role('recA', A, 'RECEPTION'), docA = await role('docA', A, 'DOCTOR'), recB = await role('recB', B, 'RECEPTION');
+  Object.assign(c, { tag, A, B, tok: { mgrA: await login(mgrA.email), recA: await login(recA.email), docA: await login(docA.email), recB: await login(recB.email) } });
+  c.slots = []; for (const h of [24, 25, 26]) c.slots.push(await prisma.availabilitySlot.create({ data: { branchServiceId: A.svc.id, slotKey: randomUUID(), startsAt: hrs(h), endsAt: hrs(h + 0.5), capacity: 1 } }));
+});
+after(async () => { child.kill(); await prisma.$disconnect(); });
+
+const base = () => `/organizations/${c.A.org.id}/branches/${c.A.branch.id}`;
+
+test('service list: manager and reception of the clinic only', async () => {
+  const ok = await call('GET', `${base()}/services`, c.tok.mgrA); assert.equal(ok.status, 200);
+  const list = await ok.json(); assert.equal(list.length, 1); assert.equal(list[0].id, c.A.svc.id); assert.equal(list[0].durationMinutes, 30);
+  assert.equal((await call('GET', `${base()}/services`, c.tok.recA)).status, 200);
+  assert.equal((await call('GET', `${base()}/services`, c.tok.docA)).status, 403);
+  assert.equal((await call('GET', `${base()}/services`, c.tok.recB)).status, 403);
+});
+
+test('weekly schedule: manager adds hours, slots are generated; reception cannot', async () => {
+  const today = new Date().toISOString().slice(0, 10); const end = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  for (let wd = 0; wd < 7; wd++) {
+    const r = await call('POST', `${base()}/services/${c.A.svc.id}/schedule/rules`, c.tok.mgrA, { weekday: wd, startTime: '08:00', endTime: '12:00', effectiveFrom: today }); assert.ok(r.status < 300, 'rule ' + r.status);
+  }
+  assert.equal((await call('POST', `${base()}/services/${c.A.svc.id}/schedule/rules`, c.tok.recA, { weekday: 1, startTime: '08:00', endTime: '12:00', effectiveFrom: today })).status, 403);
+  const g = await call('POST', `${base()}/services/${c.A.svc.id}/schedule/slots/generate`, c.tok.mgrA, { fromDate: today, toDate: end }); assert.ok(g.status < 300);
+  const rules = await (await call('GET', `${base()}/services/${c.A.svc.id}/schedule/rules`, c.tok.mgrA)).json(); assert.equal(rules.length, 7);
+  const n = await prisma.availabilitySlot.count({ where: { branchServiceId: c.A.svc.id } }); assert.ok(n > 3);
+});
+
+test('phone booking: staff books a slot, cannot use another clinic service, replay is safe', async () => {
+  const body = { branchServiceId: c.A.svc.id, slotId: c.slots[0].id, patientName: 'مريض تليفون', patientPhone: '+201011110001' };
+  const key = 'phone-' + randomUUID();
+  const r = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, body, { 'idempotency-key': key }); assert.equal(r.status, 201); const b = await r.json();
+  assert.equal(b.status, 'CONFIRMED'); assert.ok(b.manageToken);
+  const row = await prisma.booking.findFirst({ where: { publicReference: b.publicReference } }); assert.equal(row.source, 'PHONE'); assert.equal(row.slotId, c.slots[0].id);
+  const again = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, body, { 'idempotency-key': key }); const a = await again.json(); assert.equal(a.publicReference, b.publicReference);
+  const taken = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { ...body, patientPhone: '+201011110002' }, { 'idempotency-key': 'phone-' + randomUUID() }); assert.equal(taken.status, 409);
+  const cross = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { ...body, branchServiceId: c.B.svc.id, slotId: c.slots[1].id, patientPhone: '+201011110003' }, { 'idempotency-key': 'phone-' + randomUUID() }); assert.equal(cross.status, 404);
+  assert.equal((await call('POST', `/bookings${base()}/phone-booking`, c.tok.recB, { ...body, slotId: c.slots[1].id, patientPhone: '+201011110004' }, { 'idempotency-key': 'phone-' + randomUUID() })).status, 403);
+  assert.equal((await call('POST', `/bookings${base()}/phone-booking`, c.tok.docA, { ...body, slotId: c.slots[1].id, patientPhone: '+201011110005' }, { 'idempotency-key': 'phone-' + randomUUID() })).status, 403);
+  c.phoneBooking = row;
+});
+
+test('close visit: not before the visit, then attended or no-show once, never across clinics', async () => {
+  const early = await call('POST', `/bookings${base()}/${c.phoneBooking.id}/complete`, c.tok.recA); assert.equal(early.status, 409);
+  await prisma.booking.update({ where: { id: c.phoneBooking.id }, data: { confirmedStartAt: hrs(-2), confirmedEndAt: hrs(-1.5) } });
+  assert.equal((await call('POST', `/bookings${base()}/${c.phoneBooking.id}/complete`, c.tok.recB)).status, 403);
+  const ok = await call('POST', `/bookings${base()}/${c.phoneBooking.id}/complete`, c.tok.docA); assert.equal(ok.status, 201); assert.equal((await ok.json()).status, 'COMPLETED');
+  assert.equal((await call('POST', `/bookings${base()}/${c.phoneBooking.id}/no-show`, c.tok.recA)).status, 409);
+  const r2 = await (await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId: c.slots[2].id, patientName: 'مريض تاني', patientPhone: '+201011110006' }, { 'idempotency-key': 'phone-' + randomUUID() })).json();
+  await prisma.booking.update({ where: { publicReference: r2.publicReference }, data: { confirmedStartAt: hrs(-3), confirmedEndAt: hrs(-2.5) } });
+  const row2 = await prisma.booking.findFirst({ where: { publicReference: r2.publicReference } });
+  const ns = await call('POST', `/bookings${base()}/${row2.id}/no-show`, c.tok.recA); assert.equal((await ns.json()).status, 'NO_SHOW');
+  const ev = await prisma.bookingEvent.findMany({ where: { bookingId: row2.id }, select: { eventType: true } }); assert.ok(ev.some((e) => e.eventType === 'BOOKING_NO_SHOW'));
+});

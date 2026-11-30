@@ -41,6 +41,13 @@ export class OrganizationsController {
     return this.organizations.createDoctor(req.authUser!.id, organizationId, branchId, body);
   }
 
+  @Get(':organizationId/branches/:branchId/services')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
+  listBranchServices(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
+    return this.organizations.listBranchServices(organizationId, branchId);
+  }
+
   @Post(':organizationId/branches/:branchId/services')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)

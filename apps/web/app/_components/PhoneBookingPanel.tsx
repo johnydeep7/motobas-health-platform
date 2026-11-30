@@ -1,0 +1,47 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
+type Svc = { id: string; name: string; doctor: string | null; bookingMode: string };
+type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
+const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+const todayCairo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+
+/** Reception: book a patient who phoned or walked in. Same slots as the public site, no phone code. */
+export default function PhoneBookingPanel({ call, organizationId, branchId, onDone }: { call: Call; organizationId: string; branchId: string; onDone: () => void }) {
+  const [svcs, setSvcs] = useState<Svc[]>([]); const [sid, setSid] = useState(''); const [date, setDate] = useState(todayCairo());
+  const [slots, setSlots] = useState<Slot[]>([]); const [slot, setSlot] = useState(''); const [name, setName] = useState(''); const [phone, setPhone] = useState('');
+  const [msg, setMsg] = useState(''); const [done, setDone] = useState<{ ref: string; token: string } | null>(null);
+  const base = `/organizations/${organizationId}/branches/${branchId}`;
+  useEffect(() => { void (async () => { const r = await call(`${base}/services`); if (r.ok) { const l = (r.data as Svc[]).filter((s) => s.bookingMode === 'DIRECT'); setSvcs(l); if (l[0]) setSid(l[0].id); } })(); }, [call, base]);
+  useEffect(() => { setSlot(''); if (!sid || !date) { setSlots([]); return; } void (async () => {
+    const r = await call(`${base}/services/${sid}/schedule/slots?from=${date}&to=${date}`);
+    setSlots(r.ok ? (r.data as Slot[]).filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) : []);
+  })(); }, [call, base, sid, date]);
+
+  async function submit() {
+    setMsg(''); const p = phone.replace(/[\s-]/g, '');
+    if (name.trim().length < 2) { setMsg('اكتب اسم المريض.'); return; }
+    if (!/^\+?[0-9]{8,15}$/.test(p)) { setMsg('اكتب رقم موبايل صحيح.'); return; }
+    if (!slot) { setMsg('اختار ميعاد.'); return; }
+    const key = `phone-${crypto.randomUUID()}`;
+    const r = await call(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: sid, slotId: slot, patientName: name.trim(), patientPhone: p, idempotencyKey: key });
+    if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone({ ref: d.publicReference, token: d.manageToken ?? '' }); setName(''); setPhone(''); onDone(); }
+    else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'تعذر الحجز. راجع البيانات.');
+  }
+
+  return <div className="manage-message">
+    <h2>حجز تليفون / حضور مباشر</h2>
+    {!svcs.length ? <p>مفيش خدمات بحجز مباشر في الفرع ده.</p> : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <select aria-label="الخدمة" value={sid} onChange={(e) => setSid(e.target.value)}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${s.doctor}` : ''}</option>)}</select>
+      <input type="date" aria-label="اليوم" value={date} onChange={(e) => setDate(e.target.value)} />
+      {slots.length ? slots.map((s) => <button key={s.id} type="button" aria-pressed={slot === s.id} style={{ fontWeight: slot === s.id ? 700 : 400 }} onClick={() => setSlot(s.id)}>{timeOnly.format(new Date(s.startsAt))}</button>) : <span>مفيش مواعيد فاضية في اليوم ده.</span>}
+      <input aria-label="اسم المريض" placeholder="اسم المريض" value={name} onChange={(e) => setName(e.target.value)} />
+      <input aria-label="موبايل المريض" placeholder="موبايل المريض" inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <button type="button" onClick={() => void submit()}>تأكيد الحجز</button>
+    </div>}
+    {msg && <p>{msg}</p>}
+    {done && <p>الحجز اتأكد. رقم الحجز: <strong dir="ltr">{done.ref}</strong>{done.token && <> · رمز المتابعة للمريض: <strong dir="ltr">{done.token}</strong> (يظهر مرة واحدة)</>}</p>}
+  </div>;
+}

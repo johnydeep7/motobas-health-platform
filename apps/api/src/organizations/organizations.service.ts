@@ -24,6 +24,16 @@ export class OrganizationsService {
     });
   }
 
+  /** Services of one branch for the clinic manager's schedule screen. */
+  async listBranchServices(organizationId: string, branchId: string) {
+    const rows = await this.prisma.branchService.findMany({
+      where: { branchId, isActive: true, branch: { organizationId } },
+      orderBy: { id: 'asc' },
+      select: { id: true, bookingMode: true, durationMinutes: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } },
+    });
+    return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes }));
+  }
+
   async getOrganization(organizationId: string) {
     const organization = await this.prisma.organization.findUnique({
       where: { id: organizationId },
