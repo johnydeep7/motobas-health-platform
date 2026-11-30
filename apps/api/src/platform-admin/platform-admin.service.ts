@@ -57,13 +57,16 @@ export class PlatformAdminService {
       this.prisma.branch.count({ where: { isActive: true } }),
       this.prisma.booking.groupBy({ by: ['branchServiceId'], where: { createdAt: { gte: since } }, _count: { _all: true }, orderBy: { _count: { branchServiceId: 'desc' } }, take: 5 }),
     ]);
+    const perDayRows = await this.prisma.$queryRaw<Array<{ day: string; n: number }>>`SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, count(*)::int AS n FROM bookings WHERE created_at >= ${since} GROUP BY 1`;
+    const perDay = new Map(perDayRows.map((r) => [r.day, Number(r.n)]));
+    const daily = Array.from({ length: d }, (_, i) => { const date = new Date(Date.now() - (d - 1 - i) * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); return { date, bookings: perDay.get(date) ?? 0 }; });
     const names = await this.prisma.branchService.findMany({ where: { id: { in: topServices.map((t) => t.branchServiceId) } }, select: { id: true, medicalService: { select: { nameAr: true } } } });
     const nm = new Map(names.map((n) => [n.id, n.medicalService.nameAr]));
     const st = Object.fromEntries(bookingByStatus.map((b) => [b.status, b._count._all])) as Record<string, number>;
     const total = Object.values(st).reduce((a, b) => a + b, 0);
     const closed = (st.COMPLETED ?? 0) + (st.NO_SHOW ?? 0);
     return {
-      days: d,
+      days: d, daily,
       clinicsByStatus: Object.fromEntries(orgByStatus.map((o) => [o.verificationStatus, o._count._all])),
       activeBranches, directoryListings: listings, newClinics: newOrgs, newAccounts: users,
       bookings: { total, today: todayCount, byStatus: st, bySource: Object.fromEntries(bySource.map((b) => [b.source, b._count._all])) },

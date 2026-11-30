@@ -2,11 +2,28 @@
 
 import { useEffect, useState } from 'react';
 
-type Ov = { days: number; clinicsByStatus: Record<string, number>; activeBranches: number; directoryListings: number; newClinics: number; newAccounts: number;
+type Ov = { days: number; daily: Array<{ date: string; bookings: number }>; clinicsByStatus: Record<string, number>; activeBranches: number; directoryListings: number; newClinics: number; newAccounts: number;
   bookings: { total: number; today: number; byStatus: Record<string, number>; bySource: Record<string, number> }; rates: { noShowPct: number | null; cancelPct: number | null }; topServices: Array<{ name: string; bookings: number }> };
 type Audit = { entries: Array<{ id: string; action: string; actorType: string; entityType: string; reason: string | null; createdAt: string }> };
 const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'اكتمل', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض', VERIFIED: 'موثقة', UNVERIFIED: 'غير موثقة' };
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' });
+
+/** Dependency-free SVG charts: no chart library, no third party, nothing extra to download on mobile. */
+function Bars({ data, label, color = '#0f766e' }: { data: Array<{ k: string; v: number }>; label: string; color?: string }) {
+  const max = Math.max(1, ...data.map((d) => d.v)); const w = 300, h = 110, bw = w / Math.max(1, data.length);
+  return <figure style={{ margin: '12px 0' }}><svg viewBox={`0 0 ${w} ${h + 18}`} role="img" aria-label={label} style={{ width: '100%', maxWidth: 560 }}>
+    {data.map((d, i) => <g key={d.k}><rect x={i * bw + 1} y={h - (d.v / max) * h} width={Math.max(1, bw - 2)} height={(d.v / max) * h} fill={color} rx="2"><title>{`${d.k}: ${d.v}`}</title></rect>
+      {i % Math.ceil(data.length / 6) === 0 && <text x={i * bw} y={h + 13} fontSize="9" fill="#475569">{d.k.slice(-5)}</text>}</g>)}
+    <line x1="0" y1={h} x2={w} y2={h} stroke="#cbd5e1" /></svg><figcaption style={{ fontSize: 13 }}>{label} (أعلى قيمة {max})</figcaption></figure>;
+}
+const COLORS: Record<string, string> = { COMPLETED: '#15803d', CONFIRMED: '#0f766e', CHECKED_IN: '#0369a1', PENDING: '#b45309', CANCELLED: '#64748b', NO_SHOW: '#b91c1c', EXPIRED: '#94a3b8', REJECTED: '#7f1d1d', VERIFIED: '#15803d', UNVERIFIED: '#94a3b8' };
+function HBars({ rows, label }: { rows: Array<{ k: string; name: string; v: number }>; label: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  return <figure style={{ margin: '12px 0' }} aria-label={label}><figcaption style={{ fontSize: 13, fontWeight: 700 }}>{label}</figcaption>
+    {rows.length ? rows.map((r) => <div key={r.k} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0', fontSize: 13 }}>
+      <span style={{ width: 96, flexShrink: 0 }}>{r.name}</span><div style={{ flex: 1, background: '#e2e8f0', borderRadius: 4, height: 14 }}><div style={{ width: `${(r.v / max) * 100}%`, background: COLORS[r.k] ?? '#0f766e', height: 14, borderRadius: 4 }} /></div><span style={{ width: 32 }}>{r.v}</span></div>) : <p>لا يوجد</p>}
+  </figure>;
+}
 
 /** Platform owner's key numbers (counts only) and the recent audit trail. No patient data is shown or sent anywhere. */
 export default function AdminOverview({ call }: { call: (path: string) => Promise<{ ok: boolean; data: unknown }> }) {
@@ -17,18 +34,19 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
   })(); return () => { alive = false; }; }, [call, days]);
   if (err) return <p className="manage-message">تعذر تحميل الأرقام.</p>;
   if (!ov) return <p>جاري التحميل...</p>;
-  const stat = (label: string, v: string | number) => <div className="result-card" key={label}><strong>{v}</strong><br />{label}</div>;
+  const stat = (label: string, v: string | number) => <div className="result-card" key={label} style={{ padding: 12, margin: 0 }}><strong style={{ fontSize: 20 }}>{v}</strong><br /><span style={{ fontSize: 13 }}>{label}</span></div>;
   return <section aria-label="ملخص المنصة">
     <label htmlFor="ov-days">الفترة</label>
     <select id="ov-days" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>آخر 7 أيام</option><option value={30}>آخر 30 يوم</option><option value={90}>آخر 90 يوم</option></select>
-    <div className="results-list">
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: '12px 0' }}>
       {stat('حجوزات النهاردة', ov.bookings.today)}{stat(`حجوزات آخر ${ov.days} يوم`, ov.bookings.total)}
       {stat('نسبة عدم الحضور', ov.rates.noShowPct === null ? 'لا بيانات' : `${ov.rates.noShowPct}%`)}{stat('نسبة الإلغاء', ov.rates.cancelPct === null ? 'لا بيانات' : `${ov.rates.cancelPct}%`)}
       {stat('عيادات جديدة', ov.newClinics)}{stat('حسابات جديدة', ov.newAccounts)}{stat('فروع مفعلة', ov.activeBranches)}{stat('أماكن في الدليل', ov.directoryListings)}
     </div>
-    <p>العيادات: {Object.entries(ov.clinicsByStatus).map(([k, v]) => `${STATUS_AR[k] ?? k} ${v}`).join(' · ') || 'لا يوجد'}</p>
-    <p>الحجوزات حسب الحالة: {Object.entries(ov.bookings.byStatus).map(([k, v]) => `${STATUS_AR[k] ?? k} ${v}`).join(' · ') || 'لا يوجد'}</p>
-    {ov.topServices.length > 0 && <p>أكتر الخدمات حجزًا: {ov.topServices.map((t) => `${t.name} (${t.bookings})`).join(' · ')}</p>}
+    <Bars data={ov.daily.map((d) => ({ k: d.date, v: d.bookings }))} label={`الحجوزات كل يوم (آخر ${ov.days} يوم)`} />
+    <HBars label="الحجوزات حسب الحالة" rows={Object.entries(ov.bookings.byStatus).map(([k, v]) => ({ k, name: STATUS_AR[k] ?? k, v }))} />
+    <HBars label="أكتر الخدمات حجزًا" rows={ov.topServices.map((t) => ({ k: t.name, name: t.name, v: t.bookings }))} />
+    <HBars label="العيادات حسب التوثيق" rows={Object.entries(ov.clinicsByStatus).map(([k, v]) => ({ k, name: STATUS_AR[k] ?? k, v }))} />
     <h3>آخر العمليات في سجل المراجعة</h3>
     <ul>{audit?.entries.length ? audit.entries.map((e) => <li key={e.id}>{fmt.format(new Date(e.createdAt))} · {e.action} · {e.entityType}{e.reason ? ` · ${e.reason}` : ''}</li>) : <li>لا توجد عمليات</li>}</ul>
   </section>;
