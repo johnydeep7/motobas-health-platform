@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
-import { CreateBranchServiceDto } from './dto/create-branch-service.dto';
+import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-branch-service.dto';
 
 @Injectable()
 export class OrganizationsService {
@@ -24,14 +24,29 @@ export class OrganizationsService {
     });
   }
 
+  /** Clinic manager edits price, visit length and booking mode of one of the branch's services. Activation stays with the platform admin. */
+  async updateBranchService(userId: string, organizationId: string, branchId: string, serviceId: string, dto: UpdateBranchServiceDto) {
+    const svc = await this.prisma.branchService.findFirst({ where: { id: serviceId, branchId, branch: { organizationId } }, select: { id: true } });
+    if (!svc) throw new NotFoundException('Service not found in this branch');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.branchService.update({ where: { id: serviceId }, data: {
+        bookingMode: dto.bookingMode, durationMinutes: dto.durationMinutes,
+        price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
+        ...(dto.price === undefined ? {} : { priceVerifiedAt: null }),
+      } });
+      await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_SERVICE_UPDATED', entityType: 'BranchService', entityId: serviceId, metadata: { fields: Object.keys(dto) } } });
+    });
+    return { id: serviceId, updated: true };
+  }
+
   /** Services of one branch for the clinic manager's schedule screen. */
   async listBranchServices(organizationId: string, branchId: string) {
     const rows = await this.prisma.branchService.findMany({
-      where: { branchId, isActive: true, branch: { organizationId } },
+      where: { branchId, branch: { organizationId } },
       orderBy: { id: 'asc' },
-      select: { id: true, bookingMode: true, durationMinutes: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } },
+      select: { id: true, isActive: true, price: true, bookingMode: true, durationMinutes: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } },
     });
-    return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes }));
+    return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes, isActive: r.isActive, price: r.price === null ? null : Number(r.price) }));
   }
 
   async getOrganization(organizationId: string) {
@@ -104,7 +119,14 @@ export class OrganizationsService {
   async createBranchService(userId: string, organizationId: string, branchId: string, dto: CreateBranchServiceDto) {
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
     if (!branch) throw new NotFoundException('Branch not found in this organization');
-    const service = await this.prisma.medicalService.findUnique({ where: { id: dto.medicalServiceId }, select: { id: true, isActive: true } });
+    let medicalServiceId = dto.medicalServiceId;
+    if (!medicalServiceId) {
+      const name = dto.serviceName?.trim().replace(/\s+/g, ' ');
+      if (!name) throw new BadRequestException('Choose a service or type its name');
+      const found = await this.prisma.medicalService.findFirst({ where: { nameAr: name, isActive: true }, select: { id: true } });
+      medicalServiceId = found?.id ?? (await this.prisma.medicalService.create({ data: { nameAr: name, category: 'CONSULTATION' }, select: { id: true } })).id;
+    }
+    const service = await this.prisma.medicalService.findUnique({ where: { id: medicalServiceId }, select: { id: true, isActive: true } });
     if (!service || !service.isActive) throw new BadRequestException('Medical service is unavailable');
     if (dto.doctorId) {
       const link = await this.prisma.doctorOrganizationLink.findFirst({
@@ -114,7 +136,7 @@ export class OrganizationsService {
     }
     const created = await this.prisma.$transaction(async tx => {
       const offering = await tx.branchService.create({ data: {
-        branchId, medicalServiceId: dto.medicalServiceId, doctorId: dto.doctorId,
+        branchId, medicalServiceId, doctorId: dto.doctorId,
         bookingMode: dto.bookingMode, durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
         capacity: dto.capacity ?? 1, homeCollectionAvailable: dto.homeCollectionAvailable ?? false,
         preparationInstructions: dto.preparationInstructions?.trim(),

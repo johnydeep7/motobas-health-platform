@@ -75,7 +75,7 @@ export const staffLogout = (refreshToken?: string) => authed('/auth/logout', { m
 const scope = (org: string, branch: string) => `/bookings/organizations/${org}/branches/${branch}`;
 export const staffList = (_t: string, org: string, branch: string, status?: string) => authed<{ bookings: StaffBooking[] }>(`${scope(org, branch)}${status ? `?status=${status}` : ''}`);
 export const staffReport = (path: string) => authed<unknown>(path);
-export const staffAction = (_t: string, org: string, branch: string, id: string, action: 'cancel' | 'reissue-token' | 'confirm' | 'reschedule', body?: unknown) =>
+export const staffAction = (_t: string, org: string, branch: string, id: string, action: 'cancel' | 'reissue-token' | 'confirm' | 'reschedule' | 'complete' | 'no-show', body?: unknown) =>
   authed<{ manageToken?: string; publicReference?: string }>(`${scope(org, branch)}/${id}/${action}`, { method: 'POST', body });
 export const staffSlots = (_t: string, org: string, branch: string, serviceId: string, date: string) =>
   authed<StaffSlot[]>(`/organizations/${org}/branches/${branch}/services/${serviceId}/schedule/slots?from=${date}&to=${date}`);
@@ -128,3 +128,6 @@ export const ownerTogglePayment = (org: string, branch: string, service: string,
 export type AdminDestinations = { platformAccountAvailable: boolean; organizations: Array<{ id: string; name: string; destination: 'CLINIC' | 'PLATFORM'; hasOwnAccount: boolean }> };
 export const adminPaymentDestinations = () => adminCall<AdminDestinations>('/payment-destinations');
 export const adminSetDestination = (org: string, destination: 'CLINIC' | 'PLATFORM') => adminCall(`/organizations/${org}/payment-destination`, { method: 'PUT', body: { destination } });
+
+// ---- generic authenticated call for staff management screens (schedule, phone booking, services) ----
+export const staffCall = (path: string, method = 'GET', body?: unknown) => authed<unknown>(path, { method, body });

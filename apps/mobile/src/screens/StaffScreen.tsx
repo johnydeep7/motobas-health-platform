@@ -5,6 +5,7 @@ import { clearStaff, loadStaff, saveStaff, StaffSession } from '../storage';
 import { registerForPush } from '../push';
 import DoctorScreen from './DoctorScreen';
 import ReportsView from './ReportsView';
+import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
 import { Btn, Card, Chip, Field, fmtDateTime, fmtTime, nextDays, Notice, statusAr, T } from '../ui';
 
@@ -16,15 +17,18 @@ export default function StaffScreen() {
   const [profile, setProfile] = useState(false);
   const [reports, setReports] = useState(false);
   const [payments, setPayments] = useState(false);
+  const [tab, setTab] = useState<'' | 'phone' | 'schedule'>('');
   useEffect(() => { void loadStaff().then((s) => { if (s) { setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); } setSession(s); setReady(true); }); }, []);
   if (!ready) return null;
   if (!session) return <Login onDone={setSession} />;
   const expire = async () => { setTokens(null); await clearStaff(); setSession(null); };
   const ownerOrg = session.memberships.find((x) => x.role === 'OWNER' && !x.branchId)?.organizationId;
+  const first = session.memberships[0];
+  const canRun = ['OWNER', 'MANAGER', 'RECEPTION'].includes(first.role); const canManageHours = ['OWNER', 'MANAGER'].includes(first.role);
   const isDoctor = session.memberships.some((x) => x.role === 'DOCTOR');
   return <View style={{ flex: 1 }}>
-    <View style={{ flexDirection: 'row-reverse', gap: 8, padding: 12, paddingBottom: 0 }}><Chip label="الحجوزات" active={!profile && !reports && !payments} onPress={() => { setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setProfile(false); setPayments(false); setReports(true); }} />{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setReports(false); setPayments(false); setProfile(true); }} />}</View>
-    <View style={{ flex: 1 }}>{payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${session.memberships[0].organizationId}/branches/${session.memberships[0].branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
+    <View style={{ flexDirection: 'row-reverse', gap: 8, padding: 12, paddingBottom: 0 }}><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}</View>
+    <View style={{ flex: 1 }}>{tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${session.memberships[0].organizationId}/branches/${session.memberships[0].branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
   </View>;
 }
 
@@ -71,14 +75,14 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
   }, [session.token, org, branch, status, onExpired]);
   useEffect(() => { void load(); }, [load]);
 
-  async function act(b: StaffBooking, action: 'cancel' | 'reissue-token') {
+  async function act(b: StaffBooking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
     const run = async () => {
       const r = await staffAction(session.token, org, branch, b.id, action);
-      if (!r.ok) { setMsg(r.status === 403 ? 'دورك مش بيسمح بالعملية دي.' : 'العملية فشلت.'); return; }
-      setMsg(action === 'reissue-token' ? `رمز جديد للحجز ${b.publicReference}: ${r.data.manageToken} (يظهر مرة واحدة، ابعته للمريض)` : 'تم الإلغاء.');
+      if (!r.ok) { setMsg(action === 'complete' || action === 'no-show' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : r.status === 403 ? 'دورك مش بيسمح بالعملية دي.' : 'العملية فشلت.'); return; }
+      setMsg(action === 'complete' ? 'اتسجلت: تمت الزيارة.' : action === 'no-show' ? 'اتسجل: لم يحضر.' : action === 'reissue-token' ? `رمز جديد للحجز ${b.publicReference}: ${r.data.manageToken} (يظهر مرة واحدة، ابعته للمريض)` : 'تم الإلغاء.');
       void load();
     };
-    if (action === 'cancel') Alert.alert('إلغاء', `إلغاء ${b.publicReference}؟`, [{ text: 'لا' }, { text: 'نعم', style: 'destructive', onPress: () => void run() }]); else await run();
+    if (action === 'no-show') Alert.alert('لم يحضر', `تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`, [{ text: 'لا' }, { text: 'نعم', onPress: () => void run() }]); else if (action === 'cancel') Alert.alert('إلغاء', `إلغاء ${b.publicReference}؟`, [{ text: 'لا' }, { text: 'نعم', style: 'destructive', onPress: () => void run() }]); else await run();
   }
   async function openPicker(b: StaffBooking, date: string) {
     setPicker({ b, date, slots: [] });
@@ -118,6 +122,7 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
       <Btn label={`اتصال بالمريض ${b.patientPhoneSnapshot}`} kind="ghost" onPress={() => void Linking.openURL(`tel:${b.patientPhoneSnapshot}`)} />
       {['PENDING', 'CONFIRMED'].includes(b.status) && <View style={{ gap: 8 }}>
         {(b.status === 'CONFIRMED' || b.mode === 'REQUEST') && <Btn label={b.status === 'PENDING' ? 'تأكيد' : 'تغيير الموعد'} onPress={() => void openPicker(b, b.preferredStartAt && cairoDay(b.preferredStartAt) >= nextDays(1)[0] ? cairoDay(b.preferredStartAt) : nextDays(2)[1])} />}
+        {b.status === 'CONFIRMED' && <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Btn label="تمت الزيارة" onPress={() => void act(b, 'complete')} /><Btn label="لم يحضر" kind="ghost" onPress={() => void act(b, 'no-show')} /></View>}
         {canManage && <Btn label="رمز إدارة جديد" kind="ghost" onPress={() => void act(b, 'reissue-token')} />}
         <Btn label="إلغاء" kind="danger" onPress={() => void act(b, 'cancel')} />
       </View>}

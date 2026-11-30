@@ -28,7 +28,7 @@ const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 export default function HomePage() {
   return (
     <main className="shell">
-      <header className="topbar"><strong>دليل مطوبس الطبي</strong><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/staff">دخول الموظفين</a><span>مطوبس · كفر الشيخ</span></nav></header>
+      <header className="topbar"><strong>دليل مطوبس الطبي</strong><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/register-clinic">سجّل عيادتك</a><a href="/staff">دخول الموظفين</a><span>مطوبس · كفر الشيخ</span></nav></header>
       <section className="hero">
         <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
         <h1>الخدمة الطبية المناسبة<br />أقرب وأسهل في الوصول</h1>

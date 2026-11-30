@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
-type Svc = { id: string; name: string; doctor: string | null; bookingMode: string };
+type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; isActive: boolean };
 type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const todayCairo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
@@ -14,7 +14,7 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
   const [slots, setSlots] = useState<Slot[]>([]); const [slot, setSlot] = useState(''); const [name, setName] = useState(''); const [phone, setPhone] = useState('');
   const [msg, setMsg] = useState(''); const [done, setDone] = useState<{ ref: string; token: string } | null>(null);
   const base = `/organizations/${organizationId}/branches/${branchId}`;
-  useEffect(() => { void (async () => { const r = await call(`${base}/services`); if (r.ok) { const l = (r.data as Svc[]).filter((s) => s.bookingMode === 'DIRECT'); setSvcs(l); if (l[0]) setSid(l[0].id); } })(); }, [call, base]);
+  useEffect(() => { void (async () => { const r = await call(`${base}/services`); if (r.ok) { const l = (r.data as Svc[]).filter((s) => s.bookingMode === 'DIRECT' && s.isActive); setSvcs(l); if (l[0]) setSid(l[0].id); } })(); }, [call, base]);
   useEffect(() => { setSlot(''); if (!sid || !date) { setSlots([]); return; } void (async () => {
     const r = await call(`${base}/services/${sid}/schedule/slots?from=${date}&to=${date}`);
     setSlots(r.ok ? (r.data as Slot[]).filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) : []);

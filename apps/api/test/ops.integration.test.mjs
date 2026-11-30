@@ -88,3 +88,25 @@ test('close visit: not before the visit, then attended or no-show once, never ac
   const ns = await call('POST', `/bookings${base()}/${row2.id}/no-show`, c.tok.recA); assert.equal((await ns.json()).status, 'NO_SHOW');
   const ev = await prisma.bookingEvent.findMany({ where: { bookingId: row2.id }, select: { eventType: true } }); assert.ok(ev.some((e) => e.eventType === 'BOOKING_NO_SHOW'));
 });
+
+test('clinic self sign-up: pending and invisible, owner logs in, adds a service that stays inactive, edits price', async () => {
+  const village = await prisma.village.findFirst();
+  const tag2 = randomUUID().slice(0, 6);
+  const body = { ownerName: 'د. تجربة', identifier: `owner-${tag2}@o.test`, password: 'Strong-Pass-1234', clinicName: 'عيادة جديدة ' + tag2, type: 'CLINIC', villageId: village.id, addressLine: 'شارع الاختبار' };
+  assert.equal((await call('POST', '/public/clinic-signup', null, { ...body, password: 'short1' })).status, 400);
+  assert.equal((await call('POST', '/public/clinic-signup', null, { ...body, password: 'onlyletterspassword' })).status, 400);
+  const ok = await call('POST', '/public/clinic-signup', null, body); assert.equal(ok.status, 201); const r = await ok.json(); assert.equal(r.status, 'PENDING_REVIEW');
+  assert.equal((await call('POST', '/public/clinic-signup', null, body)).status, 409);
+  const org = await prisma.organization.findUnique({ where: { id: r.organizationId } }); assert.equal(org.verificationStatus, 'PENDING');
+  const pub = await (await call('GET', `/directory/services?q=${encodeURIComponent('عيادة جديدة ' + tag2)}`)).json(); assert.equal(pub.items.length, 0);
+  const tok = (await (await call('POST', '/auth/login', null, { identifier: body.identifier, password: body.password })).json()).accessToken; assert.ok(tok);
+  const branch = await prisma.branch.findFirst({ where: { organizationId: org.id } });
+  const b = `/organizations/${org.id}/branches/${branch.id}`;
+  const add = await call('POST', `${b}/services`, tok, { serviceName: 'كشف باطنة ' + tag2, bookingMode: 'DIRECT', durationMinutes: 20, price: 150 }); assert.equal(add.status, 201);
+  const list = await (await call('GET', `${b}/services`, tok)).json(); assert.equal(list.length, 1); assert.equal(list[0].isActive, false); assert.equal(list[0].price, 150);
+  const up = await call('PATCH', `${b}/services/${list[0].id}`, tok, { price: 200, durationMinutes: 25 }); assert.equal(up.status, 200);
+  const list2 = await (await call('GET', `${b}/services`, tok)).json(); assert.equal(list2[0].price, 200); assert.equal(list2[0].durationMinutes, 25);
+  assert.equal((await call('PATCH', `${b}/services/${list[0].id}`, tok, { price: -1 })).status, 400);
+  assert.equal((await call('PATCH', `/organizations/${c.A.org.id}/branches/${c.A.branch.id}/services/${c.A.svc.id}`, tok, { price: 1 })).status, 403);
+  const pub2 = await (await call('GET', `/directory/services?q=${encodeURIComponent('كشف باطنة ' + tag2)}`)).json(); assert.equal(pub2.items.length, 0);
+});

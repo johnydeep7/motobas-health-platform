@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -6,7 +6,7 @@ import { OrganizationsService } from './organizations.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
-import { CreateBranchServiceDto } from './dto/create-branch-service.dto';
+import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-branch-service.dto';
 
 const MANAGEMENT_ROLES = ['OWNER', 'MANAGER'];
 
@@ -46,6 +46,13 @@ export class OrganizationsController {
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   listBranchServices(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
     return this.organizations.listBranchServices(organizationId, branchId);
+  }
+
+  @Patch(':organizationId/branches/:branchId/services/:serviceId')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  updateBranchService(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('serviceId') serviceId: string, @Body() body: UpdateBranchServiceDto) {
+    return this.organizations.updateBranchService(req.authUser!.id, organizationId, branchId, serviceId, body);
   }
 
   @Post(':organizationId/branches/:branchId/services')

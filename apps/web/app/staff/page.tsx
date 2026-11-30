@@ -7,9 +7,10 @@ import ReportsPanel from '../_components/ReportsPanel';
 import PaymentsPanel from '../_components/PaymentsPanel';
 import SchedulePanel from '../_components/SchedulePanel';
 import PhoneBookingPanel from '../_components/PhoneBookingPanel';
+import ServicesPanel from '../_components/ServicesPanel';
 import { apiBase } from '../_lib/api-base';
 
-type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
+type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string }; branchName?: string };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string };
 type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
@@ -32,7 +33,7 @@ export default function StaffPage() {
   const [status, setStatus] = useState('');
   const [msg, setMsg] = useState('');
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
-  const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone'>('list');
+  const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services'>('list');
   const [issued, setIssued] = useState<{ ref: string; token: string } | null>(null);
 
   const load = useCallback(async (s: string, st: string) => {
@@ -45,6 +46,15 @@ export default function StaffPage() {
   const enter = useCallback((user: { memberships: Membership[] }) => {
     const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
     setMemberships(ms);
+    // Owners and managers of a whole clinic also get one entry per branch, so they can run schedules, phone bookings and services there.
+    void (async () => {
+      const extra: Membership[] = [];
+      for (const m of ms.filter((x) => !x.branchId)) {
+        const r = await api(`/organizations/${m.organizationId}`);
+        if (r.ok) for (const b of (r.data as { branches: { id: string; name: string }[] }).branches) extra.push({ ...m, branchId: b.id, branchName: b.name });
+      }
+      if (extra.length) setMemberships((cur) => [...(cur ?? ms).filter((x) => !x.branchName), ...extra]);
+    })();
     if (ms[0]) { const sc = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`; setScope(sc); void load(sc, ''); }
     else setMsg('الحساب مش مربوط بفرع. اطلب من المدير يضيفك على فرع.');
   }, [load]);
@@ -108,18 +118,19 @@ export default function StaffPage() {
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav></header>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="للعيادات والمعامل: ادخل بالحساب اللي المدير عملهولك."
-      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p>{msg && <p className="manage-message">{msg}</p>}</>} />
+      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>{msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head">
       <h1>الحجوزات</h1>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <select value={scope} onChange={(e) => { setScope(e.target.value); void load(e.target.value, status); }}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{m.organization.name} ({m.role}){m.branchId ? '' : ' - كل الفروع'}</option>)}</select>
+        <select value={scope} onChange={(e) => { setScope(e.target.value); void load(e.target.value, status); }}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{m.organization.name} ({m.role}){m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}</option>)}</select>
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
-        <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && !clinicWide && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}<button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
+        <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && !clinicWide && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}<button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
       {msg && <p className="manage-message">{msg}</p>}
       {picker && <div className="manage-message"><strong>اختار موعد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
         {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" style={{ margin: 4 }} onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
         <button type="button" style={{ margin: 4 }} onClick={() => setPicker(null)}>إغلاق</button></div>}
       {issued && <p className="manage-message">رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).</p>}
+      {view === 'services' && canManage && !clinicWide ? <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={scope.split('|')[1]} /> : null}
       {view === 'phone' && canBook && !clinicWide ? <PhoneBookingPanel call={api3} organizationId={scope.split('|')[0]} branchId={scope.split('|')[1]} onDone={() => void load(scope, status)} /> : null}
       {view === 'schedule' && canManage && !clinicWide ? <SchedulePanel call={api3} organizationId={scope.split('|')[0]} branchId={scope.split('|')[1]} /> : null}
       {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
