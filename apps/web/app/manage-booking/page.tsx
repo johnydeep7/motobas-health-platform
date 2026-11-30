@@ -42,7 +42,7 @@ export default function ManageBookingPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
         body: JSON.stringify({ publicReference: ref.trim(), manageToken: tok.trim() }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error('تعذر العثور على الحجز. راجع رقم الحجز ورمز الإدارة.');
       setBooking(data as ManagedBooking);
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
@@ -78,7 +78,7 @@ export default function ManageBookingPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
         body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), slotId }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.code === 'TOO_LATE_TO_CHANGE' ? `ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.` : response.status === 409 ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'تعذر تغيير الميعاد.');
       setMoving(false); await lookup(reference, token); setMessage('تم تغيير الميعاد.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
@@ -93,7 +93,7 @@ export default function ManageBookingPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
         body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), reason: 'Cancelled by patient from self-service page' }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message ?? 'تعذر إلغاء الحجز.');
       setBooking(null); setMessage('تم إرسال طلب الإلغاء بنجاح. أعد الاستعلام لعرض الحالة الحالية.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
