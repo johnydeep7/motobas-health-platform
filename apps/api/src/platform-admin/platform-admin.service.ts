@@ -40,6 +40,45 @@ export class PlatformAdminService {
     return { organizationsPending, organizationsVerified, doctorsPending, branchesInactive, servicesInactive };
   }
 
+
+  /** Key numbers for the owner of the platform. Counts only: no patient names, phones or booking details. */
+  async overview(days = 30) {
+    const d = Math.min(Math.max(Math.floor(days) || 30, 1), 90);
+    const since = new Date(Date.now() - d * 86400_000);
+    const todayStart = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) + 'T00:00:00+02:00');
+    const [orgByStatus, bookingByStatus, bySource, todayCount, newOrgs, users, listings, activeBranches, topServices] = await Promise.all([
+      this.prisma.organization.groupBy({ by: ['verificationStatus'], _count: { _all: true } }),
+      this.prisma.booking.groupBy({ by: ['status'], where: { createdAt: { gte: since } }, _count: { _all: true } }),
+      this.prisma.booking.groupBy({ by: ['source'], where: { createdAt: { gte: since } }, _count: { _all: true } }),
+      this.prisma.booking.count({ where: { createdAt: { gte: todayStart } } }),
+      this.prisma.organization.count({ where: { createdAt: { gte: since } } }),
+      this.prisma.user.count({ where: { createdAt: { gte: since } } }),
+      this.prisma.directoryListing.count(),
+      this.prisma.branch.count({ where: { isActive: true } }),
+      this.prisma.booking.groupBy({ by: ['branchServiceId'], where: { createdAt: { gte: since } }, _count: { _all: true }, orderBy: { _count: { branchServiceId: 'desc' } }, take: 5 }),
+    ]);
+    const names = await this.prisma.branchService.findMany({ where: { id: { in: topServices.map((t) => t.branchServiceId) } }, select: { id: true, medicalService: { select: { nameAr: true } } } });
+    const nm = new Map(names.map((n) => [n.id, n.medicalService.nameAr]));
+    const st = Object.fromEntries(bookingByStatus.map((b) => [b.status, b._count._all])) as Record<string, number>;
+    const total = Object.values(st).reduce((a, b) => a + b, 0);
+    const closed = (st.COMPLETED ?? 0) + (st.NO_SHOW ?? 0);
+    return {
+      days: d,
+      clinicsByStatus: Object.fromEntries(orgByStatus.map((o) => [o.verificationStatus, o._count._all])),
+      activeBranches, directoryListings: listings, newClinics: newOrgs, newAccounts: users,
+      bookings: { total, today: todayCount, byStatus: st, bySource: Object.fromEntries(bySource.map((b) => [b.source, b._count._all])) },
+      rates: { noShowPct: closed ? Math.round(((st.NO_SHOW ?? 0) / closed) * 100) : null, cancelPct: total ? Math.round(((st.CANCELLED ?? 0) / total) * 100) : null },
+      topServices: topServices.map((t) => ({ name: nm.get(t.branchServiceId) ?? '', bookings: t._count._all })),
+    };
+  }
+
+  /** Recent audit entries. Metadata is not returned (it may hold contact details); action, entity and reason are enough to review. */
+  async auditLog(limit = 50) {
+    const rows = await this.prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: Math.min(Math.max(Math.floor(limit) || 50, 1), 200),
+      select: { id: true, action: true, actorType: true, entityType: true, entityId: true, reason: true, createdAt: true } });
+    return { entries: rows };
+  }
+
   async reviewQueues() {
     const [organizations, doctors] = await Promise.all([
       this.prisma.organization.findMany({

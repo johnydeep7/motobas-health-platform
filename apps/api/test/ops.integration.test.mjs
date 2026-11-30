@@ -110,3 +110,18 @@ test('clinic self sign-up: pending and invisible, owner logs in, adds a service 
   assert.equal((await call('PATCH', `/organizations/${c.A.org.id}/branches/${c.A.branch.id}/services/${c.A.svc.id}`, tok, { price: 1 })).status, 403);
   const pub2 = await (await call('GET', `/directory/services?q=${encodeURIComponent('كشف باطنة ' + tag2)}`)).json(); assert.equal(pub2.items.length, 0);
 });
+
+test('admin overview and audit log: counts only, admin-only, no patient data', async () => {
+  const hash = await argon2.hash('Correct-Horse-9'); const email = `adm-${c.tag}@o.test`;
+  await prisma.platformAdmin.create({ data: { email, displayName: 'A', passwordHash: hash, status: 'ACTIVE' } });
+  const l = await (await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email, password: 'Correct-Horse-9' }) })).json();
+  const H = { headers: { 'x-client-type': 'mobile', authorization: `Bearer ${l.accessToken}` } };
+  assert.equal((await fetch(API + '/platform-admin/overview')).status, 401);
+  assert.equal((await fetch(API + '/platform-admin/audit-log')).status, 401);
+  assert.equal((await fetch(API + '/platform-admin/overview', { headers: { 'x-client-type': 'mobile', authorization: `Bearer ${c.tok.mgrA}` } })).status, 401);
+  const ov = await (await fetch(API + '/platform-admin/overview?days=7', H)).json();
+  assert.equal(ov.days, 7); assert.ok(ov.clinicsByStatus.VERIFIED >= 2); assert.equal(typeof ov.bookings.total, 'number');
+  const txt = JSON.stringify(ov); assert.ok(!/patientName|patientPhone|\+20|@/.test(txt));
+  const au = await (await fetch(API + '/platform-admin/audit-log?limit=5', H)).json();
+  assert.ok(Array.isArray(au.entries) && au.entries.length <= 5); assert.ok(au.entries.every((e) => !('metadata' in e)));
+});

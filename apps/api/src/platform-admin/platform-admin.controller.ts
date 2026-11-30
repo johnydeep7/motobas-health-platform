@@ -57,6 +57,14 @@ export class PlatformAdminController {
   @UseGuards(PlatformAdminGuard)
   health(@Req() req: PlatformAdminRequest) { return { authenticated: true, admin: req.platformAdmin, csrfToken: (req.cookies as Record<string, string> | undefined)?.motobas_csrf ?? null }; }
 
+  @Get('overview')
+  @UseGuards(PlatformAdminGuard)
+  overview(@Query('days') days?: string) { return this.service.overview(days ? Number(days) : 30); }
+
+  @Get('audit-log')
+  @UseGuards(PlatformAdminGuard)
+  audit(@Query('limit') limit?: string) { return this.service.auditLog(limit ? Number(limit) : 50); }
+
   @Get('dashboard')
   @UseGuards(PlatformAdminGuard)
   dashboard() { return this.service.dashboard(); }

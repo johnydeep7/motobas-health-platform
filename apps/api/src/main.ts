@@ -1,3 +1,4 @@
+import { ErrorLogFilter } from './common/error-log.filter';
 import dotenv from 'dotenv';
 dotenv.config({ path: '../../.env' });
 import 'reflect-metadata';
@@ -74,6 +75,7 @@ async function bootstrap() {
     next();
   });
   app.enableCors({ origin: allowedOrigins, credentials: true });
+  app.useGlobalFilters(new ErrorLogFilter());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   // Render and most hosts inject PORT; API_PORT stays supported for local and Docker runs.
   const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);

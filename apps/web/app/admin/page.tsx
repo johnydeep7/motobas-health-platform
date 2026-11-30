@@ -1,5 +1,6 @@
 'use client';
 
+import AdminOverview from '../_components/AdminOverview';
 import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
@@ -25,7 +26,7 @@ export default function AdminPage() {
   const [dash, setDash] = useState<Dash | null>(null);
   const [orgs, setOrgs] = useState<Org[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [showExtras, setShowExtras] = useState(false);
+  const [showExtras, setShowExtras] = useState(false); const [showOv, setShowOv] = useState(false);
   const [showReports, setShowReports] = useState(false); const [repOrg, setRepOrg] = useState('');
   const loadRep = useCallback(async (path: string) => { const r = await api(path); return { ok: r.ok, data: r.data }; }, []);
   const loadExtra = useCallback((path: string, method = 'GET', body?: unknown) => api(path, method, body), []);
@@ -84,10 +85,12 @@ export default function AdminPage() {
     : <section className="results-head">
       <h1>مراجعة التوثيق</h1>
       {dash && <p>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified} · أطباء ينتظرون: {dash.doctorsPending}</p>}
+      <button type="button" onClick={() => setShowOv(!showOv)}>{showOv ? 'إخفاء الملخص' : 'ملخص المنصة وسجل المراجعة'}</button>
       <button type="button" onClick={() => setShowReports(!showReports)}>{showReports ? 'إخفاء التقارير' : 'تقارير الحجوزات والإحصائيات'}</button>
       <button type="button" onClick={() => setShowExtras(!showExtras)}>{showExtras ? 'إخفاء الدفع والدليل' : 'الدفع ودليل الأماكن'}</button>
       <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
       {msg && <p className="manage-message">{msg}</p>}
+      {showOv && <AdminOverview call={loadRep} />}
       {showExtras && <AdminPaymentsDirectory call={loadExtra} />}
       {showReports && <>
         <label htmlFor="rep-org">العيادة</label>
