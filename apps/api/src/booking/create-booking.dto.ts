@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import { IsDateString, IsEnum, IsOptional, IsString, Length, Matches, MaxLength, IsUUID } from 'class-validator';
 
 export enum PublicBookingMode { DIRECT = 'DIRECT', REQUEST = 'REQUEST' }
@@ -11,6 +12,8 @@ export class CreateBookingDto {
   @IsString() @Length(2, 120) @Matches(/\S/) patientName!: string;
   @IsString() @Matches(/^\+?[0-9]{8,15}$/) patientPhone!: string;
   @IsOptional() @IsString() @Length(16, 128) idempotencyKey?: string;
+  // Apps send an empty string when phone verification is switched off; treat it as "not provided".
+  @Transform(({ value }) => (value === '' || value === null ? undefined : value))
   @IsOptional() @IsString() @Length(32, 100) verificationToken?: string;
   @IsOptional() @IsUUID() slotId?: string;
   @IsOptional() @IsDateString() preferredStartAt?: string;

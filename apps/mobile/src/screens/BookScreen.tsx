@@ -52,7 +52,7 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
   }
   async function submit() {
     setBusy(true); setMsg('');
-    const body: Record<string, unknown> = { branchServiceId: service.id, mode: service.bookingMode, patientName: name.trim(), patientPhone: phone.replace(/[\s()-]/g, ''), verificationToken: vtoken, paymentMethod: service.onlinePaymentAvailable && online ? 'ONLINE' : 'CASH_AT_CLINIC', operationalNote: note.trim() || undefined };
+    const body: Record<string, unknown> = { branchServiceId: service.id, mode: service.bookingMode, patientName: name.trim(), patientPhone: phone.replace(/[\s()-]/g, ''), verificationToken: vtoken || undefined, paymentMethod: service.onlinePaymentAvailable && online ? 'ONLINE' : 'CASH_AT_CLINIC', operationalNote: note.trim() || undefined };
     if (direct) body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
     const r = await createBooking(body, idem.current);
     setBusy(false);

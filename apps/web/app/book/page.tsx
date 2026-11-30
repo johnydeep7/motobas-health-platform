@@ -74,7 +74,7 @@ function BookForm() {
   }
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setMsg('');
-    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: phone, verificationToken: vtoken, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
+    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: phone, verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
     if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
     const r = await post('/bookings', body, { 'Idempotency-Key': idemKey });
     setBusy(false);
