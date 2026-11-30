@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import { createBooking, Created, listSlots, otpRequest, otpVerify, Service, Slot } from '../api';
+import { createBooking, Created, listSlots, otpConfig, otpRequest, otpVerify, Service, Slot } from '../api';
 import { loadPatient, saveBooking, savePatient } from '../storage';
 import { Btn, Card, Chip, dayLabel, Field, fmtTime, nextDays, Notice, T } from '../ui';
 
@@ -16,6 +16,8 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [vtoken, setVtoken] = useState('');
+  const [otpOn, setOtpOn] = useState(true); // stays on (safe) until the server says verification is off
+  useEffect(() => { void otpConfig().then((r) => { if (r.ok) setOtpOn(r.data.required !== false); }); }, []);
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');
   const [botUrl, setBotUrl] = useState('');
@@ -71,7 +73,7 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
     <Btn label="حجوزاتي" onPress={onDone} />
   </Card></ScrollView>;
 
-  const ready = name.trim().length >= 2 && phoneOk && !!vtoken && (!direct || !!slotId);
+  const ready = name.trim().length >= 2 && phoneOk && (!otpOn || !!vtoken) && (!direct || !!slotId);
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
     <Card><T bold size={18}>{service.medicalService.nameAr}</T><T muted>{service.branch.organization.name} · {service.branch.name}</T></Card>
@@ -87,13 +89,13 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
     <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Chip label="كاش في العيادة" active={!online || !service.onlinePaymentAvailable} onPress={() => setOnline(false)} />{service.onlinePaymentAvailable ? <Chip label="دفع أونلاين" active={online} onPress={() => setOnline(true)} /> : null}</View>
     <Field label="الاسم" value={name} onChangeText={setName} maxLength={120} />
     <Field label="رقم الموبايل" value={phone} onChangeText={(v) => { setPhone(v); setVtoken(''); setCodeSent(false); }} keyboardType="phone-pad" />
-    {!vtoken && (!codeSent
+    {otpOn && !vtoken && (!codeSent
       ? <Btn label="ابعتلي رمز التحقق" onPress={() => void sendCode()} disabled={!phoneOk} busy={busy} />
       : <><Field label="رمز التحقق (6 أرقام)" value={code} onChangeText={(v) => { const c = v.replace(/\D/g, ''); setCode(c); if (c.length === 6) void verify(c); }} keyboardType="number-pad" maxLength={6} autoComplete="sms-otp" textContentType="oneTimeCode" /><Btn label="تحقق" onPress={() => void verify(code)} disabled={code.length !== 6} busy={busy} /></>)}
     {showNote ? <Field label="ملاحظة (اختياري)" value={note} onChangeText={setNote} maxLength={300} /> : <Btn label="إضافة ملاحظة" kind="ghost" onPress={() => setShowNote(true)} />}
     <Notice text={msg} />
     {botUrl ? <Btn label="افتح بوت تليجرام" onPress={() => void Linking.openURL(botUrl)} /> : null}
-    {!ready && !busy ? <T muted>{!vtoken ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : !slotId && direct ? 'اختار ميعاد.' : 'اكتب اسمك.'}</T> : null}
+    {!ready && !busy ? <T muted>{otpOn && !vtoken ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : !phoneOk ? 'اكتب رقم موبايل صحيح.' : !slotId && direct ? 'اختار ميعاد.' : 'اكتب اسمك.'}</T> : null}
     <Btn label="تأكيد الحجز" onPress={() => void submit()} disabled={!ready} busy={busy} />
   </ScrollView>;
 }

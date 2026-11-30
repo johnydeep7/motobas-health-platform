@@ -32,6 +32,7 @@ export type Village = { id: string; nameAr: string; districtNameAr: string; serv
 export const searchServices = (q: string, villageId?: string) => call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`);
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
 export const listSlots = (serviceId: string, date: string) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`);
+export const otpConfig = () => call<{ required: boolean }>('/bookings/otp/config');
 export const otpRequest = (phone: string) => call<{ sent: boolean }>('/bookings/otp/request', { body: { phone } });
 export const otpVerify = (phone: string, code: string) => call<{ verificationToken: string }>('/bookings/otp/verify', { body: { phone, code } });
 export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey } });

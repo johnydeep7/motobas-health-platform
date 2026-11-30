@@ -32,6 +32,8 @@ function BookForm() {
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [vtoken, setVtoken] = useState('');
+  const [otpOn, setOtpOn] = useState(true); // stays on (safe) until the server says verification is off
+  useEffect(() => { void fetch(`${apiBase}/bookings/otp/config`, { cache: 'no-store' }).then(async (r) => { if (r.ok) setOtpOn(((await r.json()) as { required?: boolean }).required !== false); }).catch(() => undefined); }, []);
   const [msg, setMsg] = useState('');
   const [botUrl, setBotUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -91,7 +93,7 @@ function BookForm() {
     {!result.payment && <p className="security-note">الدفع كاش في العيادة.</p>}
     <p className="security-note">رسالة واتساب فيها رقم الحجز بس. رمز الإدارة سري ومش بيتبعت فيها.</p>
     <p className="security-note">احفظ الرقم والرمز دلوقتي. الرمز بيظهر مرة واحدة وبه تقدر تلغي أو تتابع الحجز من صفحة إدارة الحجز. لو ضاع كلم العيادة.</p></div>;
-  const needsCode = !vtoken;
+  const needsCode = otpOn && !vtoken;
   return <form className="manage-form" onSubmit={submit}>
     <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختار يوم وميعاد وخلاص.' : 'طلب حجز: اختار اليوم المناسب والعيادة هتتصل بيك لتأكيد الوقت.'}</p>
     <span className="field-label" id="days-l">اختار اليوم</span>
