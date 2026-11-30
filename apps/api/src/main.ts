@@ -21,6 +21,15 @@ async function bootstrap() {
   if (allowedOrigins.includes('*')) throw new Error('WEB_ORIGIN must be an explicit origin allow-list when credentials are enabled');
   const rateMultiplier = Math.max(1, Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) || 1); // test environments only
   const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+  // Visitor address: the web proxy forwards it with a shared secret (the API is reached through two load balancers).
+  const proxySecret = process.env.INTERNAL_PROXY_SECRET ?? '';
+  const secretDigest = (v: string) => createHash('sha256').update(v).digest();
+  const clientIp = (req: any): string => {
+    const supplied = req.get('x-motobas-proxy-secret');
+    const fwd = req.get('x-motobas-client-ip');
+    if (proxySecret.length >= 16 && supplied && fwd && timingSafeEqual(secretDigest(supplied), secretDigest(proxySecret))) return String(fwd).slice(0, 64);
+    return req.ip ?? req.socket?.remoteAddress ?? 'unknown';
+  };
   const rateStore = createRateStore((m) => console.warn(m));
   const csrfDigest = (value: string) => createHash('sha256').update(value).digest();
   app.use(async (req: any, res: any, next: () => void) => {
@@ -35,7 +44,7 @@ async function bootstrap() {
       : path === '/api/v1/bookings' ? { limit: 12, window: 15 * 60_000 }
       : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 } : null;
     if (policy) {
-      const key = `${req.ip ?? req.socket?.remoteAddress ?? 'unknown'}:${path}`;
+      const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);
       if (count > policy.limit * rateMultiplier) {
         res.setHeader('Retry-After', String(Math.max(1, Math.ceil(resetInMs / 1000))));

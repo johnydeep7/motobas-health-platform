@@ -19,8 +19,10 @@ services:
         sync: false
       - key: OTP_SECRET
         generateValue: true
+      - key: INTERNAL_PROXY_SECRET
+        sync: false
       - key: TRUST_PROXY
-        value: "3"
+        value: "1"
       - key: DIRECTORY_SHOW_UNVERIFIED
         value: "true"
       - key: OTP_REQUIRED
@@ -38,6 +40,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: INTERNAL_PROXY_SECRET
+        sync: false
       - key: API_INTERNAL_URL
         value: https://motobas-api.onrender.com
       - key: PUBLIC_DIRECTORY_ENABLED
