@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { apiBase } from '../_lib/api-base';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function getListings(): Promise<Listings> {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+  const base = apiBase;
   try {
     const response = await fetch(`${base}/directory/listings`, { cache: 'no-store' });
     if (!response.ok) return { items: [], verified: 0, unverified: 0 };

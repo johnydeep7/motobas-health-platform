@@ -3,8 +3,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { apiBase } from '../_lib/api-base';
 
-const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
 const cairoDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });

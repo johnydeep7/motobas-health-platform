@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { apiBase } from '../_lib/api-base';
 
 type Detail = {
   id: string; bookingMode: string; durationMinutes: number | null; homeCollectionAvailable: boolean; preparationInstructions: string | null;
@@ -9,7 +10,6 @@ type Detail = {
   branch: { name: string; addressLine: string; phone: string | null; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
   doctor: { fullName: string; professionalBio: string | null; specialties: { specialty: { nameAr: string } }[] } | null;
 };
-const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 const fmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 export default function ProviderPage() {

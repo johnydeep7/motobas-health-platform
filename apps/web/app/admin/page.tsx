@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import LoginForm from '../_components/LoginForm';
+import type { LoginResult } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
 import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
+import { apiBase } from '../_lib/api-base';
 
-const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 type Org = { id: string; name: string; type: string; verificationStatus: string; branches: Array<{ id: string; name: string; addressLine: string; village: { nameAr: string } }> };
 type Doctor = { id: string; fullName: string; verification: string; credentialRef: string | null; specialties: Array<{ specialty: { nameAr: string } }> };
 type Branch = { id: string; name: string; isActive: boolean; canActivate: boolean; village: { nameAr: string }; organization: { id: string; name: string; verificationStatus: string }; services: Array<{ id: string; isActive: boolean; canActivate: boolean; medicalService: { nameAr: string }; doctor: { fullName: string } | null }> };
@@ -19,7 +20,7 @@ async function api(path: string, method = 'GET', body?: unknown) {
 }
 
 export default function AdminPage() {
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
+  const [checking, setChecking] = useState(true);
   const [authed, setAuthed] = useState(false); const [msg, setMsg] = useState('');
   const [dash, setDash] = useState<Dash | null>(null);
   const [orgs, setOrgs] = useState<Org[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -38,11 +39,26 @@ export default function AdminPage() {
     if (q.ok) { setOrgs((q.data as { organizations: Org[] }).organizations); setDoctors((q.data as { doctors: Doctor[] }).doctors); }
   }, []);
 
-  async function login(e: FormEvent) {
-    e.preventDefault(); setMsg('');
-    const r = await api('/login', 'POST', { email, password });
-    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'بيانات الدخول غلط.'); return; }
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? ''; setPassword(''); setAuthed(true); void load();
+  // Reload or reopen the page: pick the session up again instead of asking for the password.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await api('/health');
+        if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); void load(); }
+      } catch { /* not signed in */ }
+      if (alive) setChecking(false);
+    })();
+    return () => { alive = false; };
+  }, [load]);
+
+  async function login(email: string, password: string): Promise<LoginResult> {
+    setMsg('');
+    let r: Awaited<ReturnType<typeof api>>;
+    try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
+    if (!r.ok) return { ok: false, status: r.status };
+    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? ''; setAuthed(true); void load();
+    return { ok: true, status: r.status };
   }
   async function review(kind: 'organizations' | 'doctors', id: string, decision: 'VERIFIED' | 'REJECTED') {
     const reason = (reasons[id] ?? '').trim();
@@ -63,11 +79,8 @@ export default function AdminPage() {
 
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الإدارة</span></nav></header>
-    {!authed ? <section className="manage-panel"><h1>دخول الإدارة</h1>
-      <form className="manage-form" onSubmit={login}>
-        <label htmlFor="em">البريد</label><input id="em" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
-        <label htmlFor="pw">كلمة المرور</label><input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-        <button type="submit">دخول</button></form>{msg && <p className="manage-message">{msg}</p>}</section>
+    {!authed ? <LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} checking={checking}
+      footer={msg ? <p className="manage-message">{msg}</p> : undefined} />
     : <section className="results-head">
       <h1>مراجعة التوثيق</h1>
       {dash && <p>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified} · أطباء ينتظرون: {dash.doctorsPending}</p>}

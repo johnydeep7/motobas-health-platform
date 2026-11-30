@@ -55,7 +55,7 @@ export class PlatformAdminController {
 
   @Get('health')
   @UseGuards(PlatformAdminGuard)
-  health() { return { authenticated: true }; }
+  health(@Req() req: PlatformAdminRequest) { return { authenticated: true, admin: req.platformAdmin, csrfToken: (req.cookies as Record<string, string> | undefined)?.motobas_csrf ?? null }; }
 
   @Get('dashboard')
   @UseGuards(PlatformAdminGuard)

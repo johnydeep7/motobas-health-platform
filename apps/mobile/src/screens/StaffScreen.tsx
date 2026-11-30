@@ -29,12 +29,13 @@ export default function StaffScreen() {
 }
 
 function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
-  const [id, setId] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  const [id, setId] = useState(''); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [show, setShow] = useState(false);
   async function go() {
     setBusy(true); setMsg('');
-    const r = await staffLogin(id.trim(), pw);
+    const clean = id.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    const r = await staffLogin(clean.includes('@') ? clean : clean.replace(/\s/g, ''), pw);
     setBusy(false);
-    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى شوية.' : r.status === 0 ? 'مفيش اتصال.' : 'بيانات الدخول غلط.'); return; }
+    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت أو السيرفر لسه بيصحى. جرب تاني بعد دقيقة.' : r.status >= 500 ? 'في مشكلة عندنا. جرب تاني بعد شوية.' : 'البريد/الموبايل أو كلمة المرور غلط. لو نسيتها كلم المدير.'); return; }
     const ms = r.data.user.memberships.filter((m) => m.branchId);
     if (!ms.length) { setMsg('الحساب مش مربوط بفرع.'); setTokens({ access: r.data.accessToken }); await staffLogout(r.data.refreshToken); setTokens(null); return; }
     const s = { token: r.data.accessToken, refreshToken: r.data.refreshToken, name: r.data.user.displayName, memberships: ms };
@@ -43,7 +44,8 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
   return <View style={{ padding: 16, gap: 12 }}>
     <T bold size={20}>دخول الموظفين</T>
     <Field label="البريد أو الموبايل" value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
-    <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" />
+    <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} textContentType="password" returnKeyType="go" onSubmitEditing={() => { if (id && pw && !busy) void go(); }} />
+    <Chip label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} active={show} onPress={() => setShow(!show)} />
     <Notice text={msg} /><Btn label="دخول" onPress={() => void go()} busy={busy} disabled={!id || !pw} />
   </View>;
 }

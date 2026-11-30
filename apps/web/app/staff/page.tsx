@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import LoginForm from '../_components/LoginForm';
+import type { LoginResult } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
 import PaymentsPanel from '../_components/PaymentsPanel';
+import { apiBase } from '../_lib/api-base';
 
-const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string };
 type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
@@ -21,8 +22,7 @@ async function api(path: string, method = 'GET', body?: unknown) {
 }
 
 export default function StaffPage() {
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const [checking, setChecking] = useState(true);
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
   const [scope, setScope] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -39,15 +39,34 @@ export default function StaffPage() {
     if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings); else setMsg('تعذر تحميل الحجوزات.');
   }, []);
 
-  async function login(e: FormEvent) {
-    e.preventDefault(); setMsg('');
-    const r = await api('/auth/login', 'POST', { identifier, password });
-    if (!r.ok) { setMsg('بيانات الدخول غلط.'); return; }
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? '';
-    const ms = ((r.data as { user: { memberships: Membership[] } }).user.memberships).filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
-    setMemberships(ms); setPassword('');
-    if (ms[0]) { const s = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`; setScope(s); void load(s, ''); }
+  const enter = useCallback((user: { memberships: Membership[] }) => {
+    const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+    setMemberships(ms);
+    if (ms[0]) { const sc = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`; setScope(sc); void load(sc, ''); }
     else setMsg('الحساب مش مربوط بفرع. اطلب من المدير يضيفك على فرع.');
+  }, [load]);
+
+  // Reload or reopen the page: pick the session up again instead of asking for the password.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await api('/auth/me');
+        if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; enter((r.data as { user: { memberships: Membership[] } }).user); }
+      } catch { /* not signed in */ }
+      if (alive) setChecking(false);
+    })();
+    return () => { alive = false; };
+  }, [enter]);
+
+  async function login(identifier: string, password: string): Promise<LoginResult> {
+    setMsg('');
+    let r: Awaited<ReturnType<typeof api>>;
+    try { r = await api('/auth/login', 'POST', { identifier, password }); } catch { return { ok: false, status: 0, networkError: true }; }
+    if (!r.ok) return { ok: false, status: r.status };
+    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? '';
+    enter((r.data as { user: { memberships: Membership[] } }).user);
+    return { ok: true, status: r.status };
   }
   async function act(b: Booking, action: 'cancel' | 'reissue-token') {
     const [org, branch] = scope.split('|'); setMsg('');
@@ -77,15 +96,13 @@ export default function StaffPage() {
   const isOwner = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && m.role === 'OWNER' && !m.branchId);
   const api3 = useCallback((path: string, method?: string, body?: unknown) => api(path, method, body), []);
   const clinicWide = scope.endsWith('|ALL');
-  async function logout() { await api('/auth/logout', 'POST'); setMemberships(null); setBookings([]); setIssued(null); }
+  async function logout() { await api('/auth/logout', 'POST'); csrfToken = ''; setMemberships(null); setBookings([]); setIssued(null); }
 
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav></header>
-    {!memberships ? <section className="manage-panel"><h1>دخول الموظفين</h1>
-      <form className="manage-form" onSubmit={login}>
-        <label htmlFor="id">البريد أو الموبايل</label><input id="id" dir="ltr" value={identifier} onChange={(e) => setIdentifier(e.target.value)} required autoComplete="username" />
-        <label htmlFor="pw">كلمة المرور</label><input id="pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-        <button type="submit">دخول</button></form>{msg && <p className="manage-message">{msg}</p>}</section>
+    {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
+      intro="للعيادات والمعامل: ادخل بالحساب اللي المدير عملهولك."
+      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p>{msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head">
       <h1>الحجوزات</h1>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

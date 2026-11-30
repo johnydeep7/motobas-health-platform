@@ -1,3 +1,4 @@
+import { apiBase } from '../_lib/api-base';
 type SearchParams = Promise<{ q?: string; villageId?: string; category?: string }>;
 type DirectoryItem = {
   id: string;
@@ -10,13 +11,13 @@ type DirectoryItem = {
 
 type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
 async function getVillages() {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+  const base = apiBase;
   try { const r = await fetch(`${base}/directory/villages`, { cache: 'no-store' }); return r.ok ? ((await r.json()) as { items: Village[] }).items : []; } catch { return [] as Village[]; }
 }
 const nextFmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
 async function getResults(params: { q?: string; villageId?: string; category?: string }) {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+  const base = apiBase;
   const url = new URL(`${base}/directory/services`);
   if (params.q) url.searchParams.set('q', params.q);
   if (params.villageId) url.searchParams.set('villageId', params.villageId);

@@ -40,7 +40,8 @@ export class AuthController {
   @UseGuards(SessionAuthGuard)
   @Get('me')
   me(@Req() req: AuthenticatedRequest) {
-    return { user: req.authUser };
+    // csrfToken lets a page reload restore the session: the cookie is HttpOnly-free but API-path scoped, so the SPA cannot read it itself.
+    return { user: req.authUser, csrfToken: (req as unknown as { cookies?: Record<string, string> }).cookies?.motobas_csrf ?? null };
   }
 
   @Post('logout')

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { apiBase } from '../_lib/api-base';
 
 type ManagedBooking = {
   publicReference: string;
@@ -23,7 +24,6 @@ const statusLabels: Record<string, string> = {
   COMPLETED: 'اكتملت الزيارة', CANCELLED: 'تم إلغاء الحجز', NO_SHOW: 'لم يتم الحضور',
   EXPIRED: 'انتهت صلاحية الطلب', REJECTED: 'تم رفض الطلب',
 };
-const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 
 export default function ManageBookingPage() {
   const [reference, setReference] = useState('');
