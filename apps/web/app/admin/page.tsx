@@ -120,7 +120,7 @@ export default function AdminPage() {
         {b.services.map((sv) => <div key={sv.id} style={{ borderTop: '1px solid #dce5e9', marginTop: 8, paddingTop: 8 }}>
           <p>{sv.medicalService.nameAr}{sv.doctor ? ` · د. ${sv.doctor.fullName}` : ''} · {sv.isActive ? 'مفعّلة' : 'غير مفعّلة'}</p>
           <input aria-label={`سبب قرار الخدمة ${sv.medicalService.nameAr}`} placeholder="سبب القرار" value={reasons[sv.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [sv.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
-          <div className="result-meta">{sv.isActive ? <button type="button" className="danger-button" onClick={() => void activate(b, sv.id, false)}>إيقاف الخدمة</button> : sv.canActivate ? <button type="button" onClick={() => void activate(b, sv.id, true)}>تفعيل الخدمة</button> : <span>{b.isActive ? 'الطبيب غير موثق' : 'فعّل الفرع أولاً'}</span>}</div>
+          <div className="result-meta">{sv.isActive ? <button type="button" className="danger-button" onClick={() => void activate(b, sv.id, false)}>إيقاف الخدمة</button> : sv.canActivate ? <button type="button" onClick={() => void activate(b, sv.id, true)}>تفعيل الخدمة</button> : <span>{!b.isActive ? 'فعّل الفرع أولاً' : b.organization.verificationStatus !== 'VERIFIED' ? 'وثّق المنشأة الأول' : 'الطبيب غير موثق'}</span>}</div>
         </div>)}
       </article>) : <div className="empty-state"><p>مفيش فروع.</p></div>}</div>
     </section>}

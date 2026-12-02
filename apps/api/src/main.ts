@@ -57,7 +57,9 @@ async function bootstrap() {
     const hasAdminSession = Boolean(req.cookies?.motobas_admin_session);
     // Login endpoints carry the password in the body and set fresh cookies, so a stale session cookie (for example a staff session while opening the admin page) must not block them.
     const isLogin = path === '/api/v1/auth/login' || path === '/api/v1/platform-admin/login';
-    if (unsafeMethods.has(req.method) && !isLogin && (hasSession || hasAdminSession)) {
+    // Public endpoints never read the session cookie, so a staff/admin cookie left in the same browser must not block a patient booking.
+    const isPublicWrite = path === '/api/v1/bookings' || path.startsWith('/api/v1/bookings/manage/') || path.startsWith('/api/v1/bookings/otp/') || path.startsWith('/api/v1/public/');
+    if (unsafeMethods.has(req.method) && !isLogin && !isPublicWrite && (hasSession || hasAdminSession)) {
       const origin = req.get('origin');
       if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ statusCode: 403, message: 'Untrusted request origin' });
       const cookieToken = req.cookies?.motobas_csrf as string | undefined;
