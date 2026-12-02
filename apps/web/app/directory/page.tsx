@@ -93,7 +93,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         ? 'مفيش أماكن منشورة لحد الآن'
         : (params.specialty || params.village || params.kind)
           ? `${shown.length} مكان بالفلتر ده من ${all.items.length} مكان`
-          : `${all.items.length} مكان في مطوبس وقراها${all.unverified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ''}`}</p>
+          : `${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
       <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>
       {specialties.length > 0 && <nav className="chips" aria-label="التخصص">
         <a className={`chip${!params.specialty ? ' on' : ''}`} href={keep({ specialty: '' })}>كل التخصصات</a>
