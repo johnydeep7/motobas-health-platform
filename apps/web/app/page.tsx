@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from './_lib/support';
 const icons: Record<string, React.ReactNode> = {
   doc: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a4 4 0 0 0 8 0v-1"/><circle cx="18" cy="12" r="2"/></svg>' }} />,
   lab: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/></svg>' }} />,
@@ -68,7 +69,7 @@ export default function HomePage() {
         <div className="section-heading"><h2 id="faq-title">أسئلة شائعة</h2></div>
         <div className="faq">{faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
       </section>
-      <footer><a href="/privacy">الخصوصية وبياناتك</a> · <a href="/trust">التوثيق والتقييمات</a><br />المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</footer>
+      <footer><a href="/privacy">الخصوصية وبياناتك</a> · <a href="/trust">التوثيق والتقييمات</a> · <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">تواصل معانا</a><br />المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</footer>
     </main>
   );
 }

@@ -1,3 +1,5 @@
+import { SUPPORT_EMAIL } from '../_lib/support';
+
 export const metadata = { title: 'الخصوصية وبياناتك | دليل مطوبس الطبي' };
 
 export default function PrivacyPage() {
@@ -15,7 +17,7 @@ export default function PrivacyPage() {
       <h2>إحصائيات الزيارات</h2>
       <p>بنعد زيارات الصفحات العامة بأداة بدون كوكيز وبدون أي بيانات حجز أو بيانات شخصية.</p>
       <h2>حذف بياناتك</h2>
-      <p>كلم العيادة أو إدارة الدليل وهنمسح أو نعدل بياناتك على طلبك.</p>
+      <p>كلم العيادة، أو راسل إدارة الدليل على <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">{SUPPORT_EMAIL}</a> وهنمسح أو نعدل بياناتك على طلبك.</p>
       <p className="hint">نص مبدئي وبيتراجع قانونيًا قبل الإطلاق الرسمي.</p>
     </section>
   </main>;
