@@ -21,6 +21,7 @@ before(async () => {
   const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' + tag } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' + tag } });
   const v1 = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ضواحي-قرية-' + tag } });
+  const v2 = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'قرية-بدون-خدمة-' + tag } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف ' + tag, category: 'CONSULTATION' } });
   const org = await prisma.organization.create({ data: { name: 'Org D ' + tag, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: v1.id, name: 'Br D ' + tag, addressLine: 'x', phone: '+201000000000' } });
@@ -29,7 +30,7 @@ before(async () => {
   await prisma.availabilitySlot.create({ data: { branchServiceId: svc.id, slotKey: 'd-' + tag, startsAt: soon, endsAt: new Date(soon.getTime() + 1800_000), capacity: 1, bookedCount: 0 } });
   const full = new Date(Date.now() + 2 * 3_600_000);
   await prisma.availabilitySlot.create({ data: { branchServiceId: svc.id, slotKey: 'f-' + tag, startsAt: full, endsAt: new Date(full.getTime() + 1800_000), capacity: 1, bookedCount: 1 } });
-  Object.assign(ctx, { tag, v1, svc, branch, soon });
+  Object.assign(ctx, { tag, v1, v2, svc, branch, soon });
 });
 after(async () => { child.kill(); await prisma.$disconnect(); });
 
@@ -39,6 +40,15 @@ test('villages list includes the village; search by village name finds the servi
   const s = await (await fetch(API + '/directory/services?q=' + encodeURIComponent('ضواحي-قرية-' + ctx.tag))).json();
   const item = s.items.find((x) => x.id === ctx.svc.id); assert.ok(item);
   assert.equal(new Date(item.nextSlotAt).getTime(), ctx.soon.getTime());
+});
+
+test('clinic sign-up can pick any village: /directory/areas offers villages that have no bookable service yet', async () => {
+  const all = await (await fetch(API + '/directory/areas')).json();
+  const row = all.items.find((x) => x.id === ctx.v2.id);
+  assert.ok(row, 'a village with no branch is still offered for sign-up');
+  assert.equal(row.districtNameAr, 'مطوبس' + ctx.tag);
+  const bookable = await (await fetch(API + '/directory/villages')).json();
+  assert.ok(!bookable.items.some((x) => x.id === ctx.v2.id), 'and it stays out of the bookable area filter until it has a service');
 });
 
 test('public service profile hides unverified price and rejects unknown ids', async () => {

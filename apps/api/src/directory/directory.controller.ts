@@ -19,6 +19,9 @@ export class DirectoryController {
   @Get('villages')
   villages() { return this.directory.listVillages(); }
 
+  @Get('areas')
+  areas() { return this.directory.listAreas(); }
+
   @Get('services/:serviceId')
   getService(@Param('serviceId', new ParseUUIDPipe()) serviceId: string) { return this.directory.getPublicService(serviceId); }
 

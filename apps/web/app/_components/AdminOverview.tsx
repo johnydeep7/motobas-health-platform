@@ -11,6 +11,11 @@ const AUDIT_AR: Record<string, string> = {
   BOOKING_CREATED: 'حجز جديد', BOOKINGS_DAY_VIEWED: 'عرض حجوزات يوم', ANALYTICS_VIEWED: 'عرض الإحصائيات',
   AVAILABILITY_SLOTS_GENERATED: 'توليد مواعيد', SCHEDULE_RULE_CREATED: 'إضافة جدول عمل', SCHEDULE_RULE_DEACTIVATED: 'إيقاف جدول عمل', SCHEDULE_EXCEPTION_SET: 'تسجيل إجازة أو استثناء',
   ONLINE_PAYMENT_SETTING_CHANGED: 'تغيير إعداد الدفع الأونلاين', PAYMENT_ACCOUNT_SET: 'ضبط حساب دفع', PAYMENT_ACCOUNT_REMOVED: 'إزالة حساب دفع', PAYMENT_DESTINATION_SET: 'ضبط جهة تحويل',
+  BOOKING_CONFIRMED: 'تأكيد حجز', BOOKING_CANCELLED: 'إلغاء حجز', BOOKING_COMPLETED: 'إتمام زيارة', BOOKING_NO_SHOW: 'عدم حضور',
+  BOOKING_RESCHEDULED: 'تغيير ميعاد حجز', BOOKING_EXPIRED: 'انتهاء حجز غير مؤكد', MANAGE_TOKEN_REISSUED: 'إعادة إصدار رمز إدارة الحجز',
+  BRANCH_ACTIVATED: 'تفعيل فرع', BRANCH_DEACTIVATED: 'إيقاف فرع', BRANCH_SERVICE_ACTIVATED: 'تفعيل خدمة', BRANCH_SERVICE_DEACTIVATED: 'إيقاف خدمة',
+  DIRECTORY_LISTING_VERIFIED: 'توثيق مكان في الدليل', DIRECTORY_LISTING_SUSPENDED: 'إيقاف مكان في الدليل', DIRECTORY_LISTING_REJECTED: 'رفض مكان في الدليل',
+  PAYMENT_PAID: 'دفع أونلاين مكتمل', PAYMENT_REFUND_DUE: 'دفع محتاج استرداد',
 };
 type Audit = { entries: Array<{ id: string; action: string; actorType: string; entityType: string; reason: string | null; createdAt: string }> };
 const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'اكتمل', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض', VERIFIED: 'موثقة', UNVERIFIED: 'غير موثقة' };

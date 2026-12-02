@@ -82,6 +82,15 @@ export class DirectoryService {
     return { count: items.length, verified, unverified: items.length - verified, bySpecialty };
   }
 
+  /** Every village in the platform's districts. Used by forms (clinic sign-up) that must offer a place even before it has a bookable service. */
+  async listAreas() {
+    const rows = await this.prisma.village.findMany({
+      orderBy: [{ district: { nameAr: 'asc' } }, { nameAr: 'asc' }],
+      select: { id: true, nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } },
+    });
+    return { items: rows.map((v) => ({ id: v.id, nameAr: v.nameAr, districtNameAr: v.district.nameAr, governorateNameAr: v.district.governorate.nameAr })) };
+  }
+
   async listVillages() {
     const branches = await this.prisma.branch.findMany({
       where: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED }, services: { some: { isActive: true, medicalService: { isActive: true } } } },
