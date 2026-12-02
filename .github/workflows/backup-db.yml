@@ -11,6 +11,8 @@ jobs:
   backup:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      PGBIN: /usr/lib/postgresql/18/bin
     steps:
       - name: Install the PostgreSQL 18 client
         run: |
@@ -19,7 +21,7 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client-18
-          pg_dump --version
+          "$PGBIN/pg_dump" --version
       - name: Dump the database
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -28,8 +30,8 @@ jobs:
           mkdir -p out
           STAMP="$(date -u +%Y%m%d-%H%M%S)"
           FILE="out/motobas-$STAMP.dump"
-          pg_dump --no-owner --no-privileges --format=custom --file "$FILE" "$DATABASE_URL"
-          pg_restore --list "$FILE" > out/contents.txt
+          "$PGBIN/pg_dump" --no-owner --no-privileges --format=custom --file "$FILE" "$DATABASE_URL"
+          "$PGBIN/pg_restore" --list "$FILE" > out/contents.txt
           echo "dump size: $(du -h "$FILE" | cut -f1)"
           echo "table data sections: $(grep -c 'TABLE DATA' out/contents.txt)"
           grep -q 'TABLE DATA public users' out/contents.txt || { echo 'dump is missing the users table'; exit 1; }
