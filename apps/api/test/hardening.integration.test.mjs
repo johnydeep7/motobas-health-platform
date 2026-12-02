@@ -162,3 +162,15 @@ test('Redis rate limit is shared across API instances', { skip: !process.env.TES
   assert.ok(Number(ninth.headers.get('retry-after')) > 0);
   assert.equal((await hit(4116)).status, 429, 'other instance sees the same counter');
 });
+
+test('every API response carries the browser security headers', async () => {
+  const res = await fetch(API + '/health');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'DENY');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(res.headers.get('content-security-policy') || '', /default-src 'none'/);
+  assert.match(res.headers.get('permissions-policy') || '', /camera=\(\)/);
+  assert.match(res.headers.get('strict-transport-security') || '', /max-age=31536000/);
+  const missing = await fetch(API + '/nope-' + randomUUID());
+  assert.equal(missing.headers.get('x-frame-options'), 'DENY', 'error responses carry them too');
+});
