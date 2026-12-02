@@ -1,5 +1,7 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AuditActorType, MembershipRole, MembershipStatus, Prisma } from '../generated/prisma/client';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import * as argon2 from 'argon2';
+import { AuditActorType, MembershipRole, MembershipStatus, Prisma, UserStatus } from '../generated/prisma/client';
+import { CreateMemberDto } from './dto/create-member.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
@@ -151,5 +153,92 @@ export class OrganizationsService {
       return offering;
     });
     return created;
+  }
+
+  /** Everyone with access to this clinic, revoked people included, so an owner can see the history. */
+  async listMembers(organizationId: string) {
+    const rows = await this.prisma.organizationMembership.findMany({
+      where: { organizationId },
+      orderBy: [{ createdAt: 'asc' }],
+      select: {
+        id: true, role: true, status: true, createdAt: true, revokedAt: true, branchId: true,
+        branch: { select: { name: true } },
+        user: { select: { id: true, displayName: true, email: true, phone: true, status: true } },
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id, role: r.role, status: r.status, createdAt: r.createdAt, revokedAt: r.revokedAt,
+      branchId: r.branchId, branchName: r.branch?.name ?? null,
+      userId: r.user.id, displayName: r.user.displayName, email: r.user.email, phone: r.user.phone, userStatus: r.user.status,
+    }));
+  }
+
+  /**
+   * Adds one person to the clinic by email. An existing account is linked as it is; an email with no
+   * account needs a name and a temporary password that the owner hands over in person.
+   */
+  async addMember(actorUserId: string, actorRole: MembershipRole, organizationId: string, dto: CreateMemberDto) {
+    const email = dto.email.trim().toLowerCase();
+    // The DTO already refuses OWNER, so ownership never moves through this screen.
+    if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can add a manager');
+    if (dto.branchId) {
+      const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, organizationId }, select: { id: true } });
+      if (!branch) throw new BadRequestException('Unknown branch');
+    }
+    const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, status: true } });
+    if (!existing && (!dto.displayName || !dto.temporaryPassword)) throw new BadRequestException('A new account needs a name and a temporary password');
+    const passwordHash = existing ? null : await argon2.hash(dto.temporaryPassword!);
+    return this.prisma.$transaction(async (tx) => {
+      const user = existing ?? await tx.user.create({ data: {
+        email, displayName: dto.displayName!.trim(), passwordHash: passwordHash!, status: UserStatus.ACTIVE,
+      }, select: { id: true, displayName: true, status: true } });
+      const current = await tx.organizationMembership.findFirst({ where: { userId: user.id, organizationId }, select: { id: true, status: true } });
+      if (current && current.status !== MembershipStatus.REVOKED) throw new ConflictException('Already a member of this clinic');
+      const data = { role: dto.role as MembershipRole, branchId: dto.branchId ?? null, status: MembershipStatus.ACTIVE, revokedAt: null };
+      const membership = current
+        ? await tx.organizationMembership.update({ where: { id: current.id }, data })
+        : await tx.organizationMembership.create({ data: { ...data, userId: user.id, organizationId } });
+      await tx.auditLog.create({ data: {
+        actorUserId, actorType: AuditActorType.USER, action: current ? 'MEMBER_REACTIVATED' : 'MEMBER_ADDED',
+        entityType: 'OrganizationMembership', entityId: membership.id, metadata: { role: dto.role, newAccount: !existing },
+      } });
+      return { id: membership.id, userId: user.id, displayName: user.displayName, role: membership.role, status: membership.status, createdAccount: !existing };
+    });
+  }
+
+  /** Suspends (REVOKED) or restores (ACTIVE) one person's access. Suspending signs them out everywhere. */
+  async setMemberStatus(actorUserId: string, actorRole: MembershipRole, organizationId: string, membershipId: string, status: 'ACTIVE' | 'REVOKED') {
+    const membership = await this.prisma.organizationMembership.findFirst({
+      where: { id: membershipId, organizationId },
+      select: { id: true, userId: true, role: true, status: true },
+    });
+    if (!membership) throw new NotFoundException('Member not found in this clinic');
+    if (membership.userId === actorUserId) throw new BadRequestException('You cannot change your own access');
+    if (membership.role === MembershipRole.MANAGER && actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can change a manager access');
+    if (membership.role === MembershipRole.OWNER) {
+      if (actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can change the owner access');
+      if (status === 'REVOKED') {
+        const owners = await this.prisma.organizationMembership.count({ where: { organizationId, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
+        if (owners <= 1) throw new BadRequestException('The clinic needs at least one active owner');
+      }
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.organizationMembership.update({ where: { id: membership.id }, data: {
+        status: status === 'ACTIVE' ? MembershipStatus.ACTIVE : MembershipStatus.REVOKED,
+        revokedAt: status === 'REVOKED' ? new Date() : null,
+      }, select: { id: true, role: true, status: true, userId: true } });
+      if (status === 'REVOKED') {
+        // A suspended person must lose the sessions they already hold, not only future logins.
+        const now = new Date();
+        await tx.authSession.updateMany({ where: { userId: membership.userId, revokedAt: null }, data: { revokedAt: now } });
+        await tx.refreshToken.updateMany({ where: { userId: membership.userId, revokedAt: null }, data: { revokedAt: now } });
+      }
+      await tx.auditLog.create({ data: {
+        actorUserId, actorType: AuditActorType.USER,
+        action: status === 'REVOKED' ? 'MEMBER_ACCESS_REVOKED' : 'MEMBER_ACCESS_RESTORED',
+        entityType: 'OrganizationMembership', entityId: membership.id, metadata: { role: membership.role },
+      } });
+      return updated;
+    });
   }
 }

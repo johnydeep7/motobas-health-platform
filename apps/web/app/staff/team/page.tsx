@@ -1,0 +1,156 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import LoginForm from '../../_components/LoginForm';
+import type { LoginResult } from '../../_components/LoginForm';
+import { apiBase } from '../../_lib/api-base';
+
+type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
+type Member = { id: string; userId: string; displayName: string; email: string | null; phone: string | null; role: string; status: string; branchId: string | null; branchName: string | null; createdAt: string };
+type Branch = { id: string; name: string };
+
+const ROLE_AR: Record<string, string> = { OWNER: 'صاحب المنشأة', MANAGER: 'مدير', DOCTOR: 'دكتور', RECEPTION: 'استقبال', STAFF: 'موظف' };
+const STATUS_AR: Record<string, string> = { ACTIVE: 'شغال', REVOKED: 'موقوف', INVITED: 'مدعو' };
+let csrfToken = '';
+
+async function api(path: string, method = 'GET', body?: unknown) {
+  const res = await fetch(`${apiBase}${path}`, {
+    method, credentials: 'include', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) },
+    body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+export default function TeamPage() {
+  const [checking, setChecking] = useState(true);
+  const [memberships, setMemberships] = useState<Membership[] | null>(null);
+  const [orgId, setOrgId] = useState('');
+  const [orgName, setOrgName] = useState('');
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ email: '', displayName: '', role: 'RECEPTION', branchId: '', temporaryPassword: '' });
+
+  const loadMembers = useCallback(async (id: string) => {
+    const r = await api(`/organizations/${id}/members`);
+    if (r.ok) setMembers(r.data as Member[]); else setMsg('تعذر تحميل الفريق. جرّب تحديث الصفحة.');
+  }, []);
+
+  const enter = useCallback(async (user: { memberships: Membership[] }) => {
+    const managed = user.memberships.filter((m) => !m.branchId && ['OWNER', 'MANAGER'].includes(m.role));
+    setMemberships(managed);
+    if (!managed.length) { setMsg('الشاشة دي لصاحب المنشأة أو المدير بس.'); return; }
+    const first = managed[0];
+    setOrgId(first.organizationId); setOrgName(first.organization.name);
+    const org = await api(`/organizations/${first.organizationId}`);
+    if (org.ok) setBranches(((org.data as { branches: Branch[] }).branches) ?? []);
+    await loadMembers(first.organizationId);
+  }, [loadMembers]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const r = await api('/auth/me');
+        if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; await enter((r.data as { user: { memberships: Membership[] } }).user); }
+      } catch { /* not signed in */ }
+      if (alive) setChecking(false);
+    })();
+    return () => { alive = false; };
+  }, [enter]);
+
+  async function login(identifier: string, password: string): Promise<LoginResult> {
+    setMsg('');
+    let r: Awaited<ReturnType<typeof api>>;
+    try { r = await api('/auth/login', 'POST', { identifier, password }); } catch { return { ok: false, status: 0, networkError: true }; }
+    if (!r.ok) return { ok: false, status: r.status };
+    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? '';
+    await enter((r.data as { user: { memberships: Membership[] } }).user);
+    return { ok: true, status: r.status };
+  }
+
+  async function logout() { await api('/auth/logout', 'POST'); csrfToken = ''; setMemberships(null); setMembers([]); }
+
+  async function addMember() {
+    setMsg(''); setBusy(true);
+    const body: Record<string, string> = { email: form.email.trim(), role: form.role };
+    if (form.branchId) body.branchId = form.branchId;
+    if (form.displayName.trim()) body.displayName = form.displayName.trim();
+    if (form.temporaryPassword) body.temporaryPassword = form.temporaryPassword;
+    const r = await api(`/organizations/${orgId}/members`, 'POST', body);
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(r.status === 409 ? 'الشخص ده عضو في المنشأة بالفعل.' : r.status === 403 ? 'مش مسموح لك تضيف الدور ده.' : 'مقدرناش نضيف العضو. اتأكد من البريد، والاسم وكلمة المرور المؤقتة لو الحساب جديد.');
+      return;
+    }
+    const added = r.data as { displayName: string; createdAccount: boolean };
+    setMsg(added.createdAccount ? `تم إنشاء حساب لـ ${added.displayName} وإضافته للفريق. سلّمه كلمة المرور المؤقتة بنفسك.` : `تمت إضافة ${added.displayName} للفريق.`);
+    setForm({ email: '', displayName: '', role: 'RECEPTION', branchId: '', temporaryPassword: '' });
+    await loadMembers(orgId);
+  }
+
+  async function setStatus(m: Member, status: 'ACTIVE' | 'REVOKED') {
+    if (status === 'REVOKED' && !window.confirm(`إيقاف وصول ${m.displayName}؟ هيخرج من أي جلسة مفتوحة حالاً.`)) return;
+    setMsg(''); setBusy(true);
+    const r = await api(`/organizations/${orgId}/members/${m.id}`, 'PATCH', { status });
+    setBusy(false);
+    if (!r.ok) { setMsg('مقدرناش نغيّر الوصول. جرّب تاني أو كلّم إدارة المنصة.'); return; }
+    setMsg(status === 'REVOKED' ? `تم إيقاف وصول ${m.displayName}.` : `تم رجوع وصول ${m.displayName}.`);
+    await loadMembers(orgId);
+  }
+
+  const active = members.filter((m) => m.status === 'ACTIVE');
+  const stopped = members.filter((m) => m.status !== 'ACTIVE');
+
+  return <main className="shell manage-page">
+    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/staff">لوحة الاستقبال</a></nav></header>
+    {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
+      intro="فريق العمل متاح لصاحب المنشأة أو المدير."
+      footer={<>{msg && <p className="manage-message">{msg}</p>}</>} />
+    : <section className="results-head">
+      <h1>فريق العمل{orgName ? ` - ${orgName}` : ''}</h1>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {memberships && memberships.length > 1 && <select value={orgId} onChange={(e) => { setOrgId(e.target.value); void loadMembers(e.target.value); }}>{memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organization.name}</option>)}</select>}
+        <a href="/staff">رجوع للحجوزات</a>
+        <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
+      </div>
+      {msg && <p className="manage-message">{msg}</p>}
+
+      <h2>إضافة عضو</h2>
+      <p className="security-note">لو الشخص عنده حساب على المنصة، اكتب بريده وبس. لو حساب جديد، اكتب اسمه وكلمة مرور مؤقتة وسلّمها له بنفسك، ويقدر يغيّرها بعد كده.</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <input type="text" placeholder="الاسم (لو حساب جديد)" aria-label="الاسم" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
+        <select value={form.role} aria-label="الدور" onChange={(e) => setForm({ ...form, role: e.target.value })}>
+          <option value="RECEPTION">استقبال</option><option value="DOCTOR">دكتور</option><option value="STAFF">موظف</option>
+          {memberships?.some((m) => m.role === 'OWNER') && <option value="MANAGER">مدير</option>}
+        </select>
+        <select value={form.branchId} aria-label="الفرع" onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
+          <option value="">كل الفروع</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        <input type="password" placeholder="كلمة مرور مؤقتة (لو حساب جديد)" aria-label="كلمة مرور مؤقتة" value={form.temporaryPassword} onChange={(e) => setForm({ ...form, temporaryPassword: e.target.value })} />
+        <button type="button" disabled={busy || !form.email.trim()} onClick={() => void addMember()}>إضافة للفريق</button>
+      </div>
+
+      <h2>الأعضاء الحاليين ({active.length})</h2>
+      {active.length === 0 && <p className="security-note">مفيش أعضاء تانيين لسه.</p>}
+      {active.map((m) => <div key={m.id} className="result-card">
+        <div><strong>{m.displayName}</strong> <span className="result-meta">{ROLE_AR[m.role] ?? m.role} - {m.branchName ?? 'كل الفروع'}</span></div>
+        <div className="result-meta">{m.email ?? m.phone ?? ''} - {STATUS_AR[m.status] ?? m.status}</div>
+        <div className="result-meta">{m.role === 'OWNER' ? 'صاحب المنشأة' : <button type="button" className="danger-button" disabled={busy} onClick={() => void setStatus(m, 'REVOKED')}>إيقاف الوصول</button>}</div>
+      </div>)}
+
+      {stopped.length > 0 && <>
+        <h2>موقوفين ({stopped.length})</h2>
+        {stopped.map((m) => <div key={m.id} className="result-card">
+          <div><strong>{m.displayName}</strong> <span className="result-meta">{ROLE_AR[m.role] ?? m.role} - {STATUS_AR[m.status] ?? m.status}</span></div>
+          <div className="result-meta">{m.email ?? m.phone ?? ''}</div>
+          <div className="result-meta"><button type="button" disabled={busy} onClick={() => void setStatus(m, 'ACTIVE')}>رجوع الوصول</button></div>
+        </div>)}
+      </>}
+    </section>}
+  </main>;
+}

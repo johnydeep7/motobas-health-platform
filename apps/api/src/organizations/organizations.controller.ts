@@ -7,6 +7,9 @@ import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
 import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-branch-service.dto';
+import { CreateMemberDto } from './dto/create-member.dto';
+import { UpdateMemberDto } from './dto/update-member.dto';
+import type { MembershipRole } from '../generated/prisma/client';
 
 const MANAGEMENT_ROLES = ['OWNER', 'MANAGER'];
 
@@ -65,5 +68,32 @@ export class OrganizationsController {
     @Body() body: CreateBranchServiceDto,
   ) {
     return this.organizations.createBranchService(req.authUser!.id, organizationId, branchId, body);
+  }
+
+  @Get(':organizationId/members')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  listMembers(@Param('organizationId') organizationId: string) {
+    return this.organizations.listMembers(organizationId);
+  }
+
+  @Post(':organizationId/members')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  addMember(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Body() body: CreateMemberDto) {
+    return this.organizations.addMember(req.authUser!.id, this.actorRole(req, organizationId), organizationId, body);
+  }
+
+  @Patch(':organizationId/members/:membershipId')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  setMemberStatus(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('membershipId') membershipId: string, @Body() body: UpdateMemberDto) {
+    return this.organizations.setMemberStatus(req.authUser!.id, this.actorRole(req, organizationId), organizationId, membershipId, body.status);
+  }
+
+  /** The guard already allowed the call; this names which clinic-wide role the caller holds for the service rules. */
+  private actorRole(req: AuthenticatedRequest, organizationId: string): MembershipRole {
+    const m = req.authUser!.memberships.find((x) => x.organizationId === organizationId && x.branchId === null && (x.role === 'OWNER' || x.role === 'MANAGER'));
+    return (m?.role ?? 'MANAGER') as MembershipRole;
   }
 }
