@@ -1,14 +1,17 @@
 import { Module } from '@nestjs/common';
 import { PlatformAdminController } from './platform-admin.controller';
 import { PlatformAdminService } from './platform-admin.service';
+import { AdminManageController } from './admin-manage.controller';
+import { AdminManageService } from './admin-manage.service';
 import { PlatformAdminGuard } from './platform-admin.guard';
 
 import { BookingModule } from '../booking/booking.module';
+import { AnalyticsModule } from '../analytics/analytics.module';
 import { PaymentsModule } from '../payments/payments.module';
 
 @Module({
-  imports: [BookingModule, PaymentsModule],
-  controllers: [PlatformAdminController],
-  providers: [PlatformAdminService, PlatformAdminGuard],
+  imports: [BookingModule, PaymentsModule, AnalyticsModule],
+  controllers: [PlatformAdminController, AdminManageController],
+  providers: [PlatformAdminService, AdminManageService, PlatformAdminGuard],
 })
 export class PlatformAdminModule {}

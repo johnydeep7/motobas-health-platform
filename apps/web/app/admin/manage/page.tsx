@@ -1,0 +1,388 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { apiBase } from '../../_lib/api-base';
+
+type Json = Record<string, unknown>;
+type Village = { id: string; nameAr: string; _count?: { branches: number } };
+type District = { id: string; nameAr: string; villages: Village[] };
+type Gov = { id: string; nameAr: string; districts: District[] };
+type BranchSvc = { id: string; isActive: boolean; bookingMode: string; price: string | number | null; currency: string; durationMinutes: number | null; capacity: number; bufferMinutes: number; homeCollectionAvailable: boolean; acceptsOnlinePayment: boolean; preparationInstructions: string | null; medicalService: { id: string; nameAr: string }; doctor: { id: string; fullName: string; verification: string } | null; _count: { bookings: number } };
+type Branch = { id: string; name: string; addressLine: string; isActive: boolean; phone: string | null; directions: string | null; village: { id: string; nameAr: string; district: { id: string; nameAr: string } }; services: BranchSvc[] };
+type Org = { id: string; name: string; type: string; verificationStatus: string; paymentDestination: string; paymentAccount: { id: string } | null; branches: Branch[]; _count: { memberships: number } };
+type MedSvc = { id: string; nameAr: string; nameEn: string | null; category: string; description: string | null; isActive: boolean; _count: { offerings: number } };
+type Doctor = { id: string; fullName: string; professionalBio: string | null; credentialRef: string | null; verification: string; specialties: { specialty: { id: string; nameAr: string } }[]; organizationLinks: { isActive: boolean; branch: { id: string; name: string; organization: { id: string; name: string } } }[]; _count: { services: number } };
+type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
+type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string };
+type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
+type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
+type Payment = { id: string; status: string; amountCents: number; currency: string; provider: string; destination: string; paidAt: string | null; createdAt: string; bookingReference: string; bookingStatus: string; serviceName: string; branchName: string; organizationName: string };
+type Analytics = { days: number; totals: { pageViews: Record<string, number>; providerViews: Record<string, number>; contactTaps: Record<string, number>; bookings: { bySourceStatus: { source: string; status: string; count: number }[] } }; perOrganization: { organizationId: string; name: string; views: number; contactTaps: Record<string, number> }[]; perListing: { directoryListingId: string; name: string; events: number }[]; bookingsPerOrganization: { organizationId: string; name: string; bookings: number; confirmed: number }[] };
+
+const ORG_TYPES: Record<string, string> = { CLINIC: 'عيادة', LABORATORY: 'معمل', RADIOLOGY: 'أشعة', INDIVIDUAL_PRACTICE: 'عيادة فردية' };
+const ORG_STATUS: Record<string, string> = { UNVERIFIED: 'غير موثقة', PENDING: 'قيد المراجعة', VERIFIED: 'موثقة', REJECTED: 'مرفوضة', SUSPENDED: 'موقوفة' };
+const CATEGORIES: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
+const ROLES: Record<string, string> = { OWNER: 'مالك', MANAGER: 'مدير', DOCTOR: 'طبيب', RECEPTION: 'استقبال', STAFF: 'موظف' };
+const KINDS: Record<string, string> = { hospital: 'مستشفى', clinic: 'عيادة', pharmacy: 'صيدلية', doctor: 'طبيب', lab: 'معمل', radiology: 'أشعة', family_health_unit: 'وحدة صحية', other: 'أخرى' };
+let csrfToken = '';
+
+async function api(path: string, method = 'GET', body?: unknown) {
+  const res = await fetch(`${apiBase}/platform-admin${path}`, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, data };
+}
+
+function DeleteBtn({ name, onDelete, small }: { name: string; onDelete: (reason: string) => Promise<string>; small?: boolean }) {
+  const [open, setOpen] = useState(false); const [confirm, setConfirm] = useState(''); const [reason, setReason] = useState(''); const [err, setErr] = useState('');
+  if (!open) return <button type="button" className="danger-button" style={small ? { fontSize: 12, padding: '4px 8px' } : undefined} onClick={() => setOpen(true)}>حذف</button>;
+  return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 4, border: '1px solid #d33', borderRadius: 8, padding: 8, margin: 4 }}>
+    <input aria-label="سبب الحذف" placeholder="سبب الحذف (5 حروف على الأقل)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ padding: 6 }} />
+    <input aria-label="تأكيد الاسم" placeholder={`اكتب الاسم للتأكيد: ${name}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ padding: 6 }} />
+    {err && <span style={{ color: '#b00', fontSize: 12 }}>{err}</span>}
+    <span><button type="button" className="danger-button" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } if (confirm.trim() !== name.trim()) { setErr('الاسم غير مطابق.'); return; } void onDelete(reason.trim()).then((m) => { if (m) setErr(m); else setOpen(false); }); }}>تأكيد الحذف</button>
+    <button type="button" onClick={() => setOpen(false)}>إلغاء</button></span>
+  </span>;
+}
+
+function ReasonBtn({ label, danger, onRun }: { label: string; danger?: boolean; onRun: (reason: string) => Promise<string> }) {
+  const [open, setOpen] = useState(false); const [reason, setReason] = useState(''); const [err, setErr] = useState('');
+  if (!open) return <button type="button" className={danger ? 'danger-button' : undefined} onClick={() => setOpen(true)}>{label}</button>;
+  return <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+    <input aria-label="سبب القرار" placeholder="سبب القرار (5 حروف+)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ padding: 6 }} />
+    {err && <span style={{ color: '#b00', fontSize: 12 }}>{err}</span>}
+    <button type="button" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } void onRun(reason.trim()).then((m) => { if (m) setErr(m); else { setOpen(false); setReason(''); } }); }}>تنفيذ</button>
+    <button type="button" onClick={() => setOpen(false)}>إلغاء</button>
+  </span>;
+}
+
+const errOf = (data: Json) => (typeof data.message === 'string' ? data.message : Array.isArray(data.message) ? String(data.message[0]) : '') || 'العملية فشلت.';
+
+export default function ManagePage() {
+  const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
+  const [tab, setTab] = useState<'orgs' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'users' | 'payments' | 'analytics'>('orgs');
+  const [msg, setMsg] = useState('');
+  useEffect(() => { (async () => { const r = await api('/health'); if (r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); } setChecking(false); })(); }, []);
+  if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
+  if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><p className="manage-message">سجل دخول من <a href="/admin">صفحة الإدارة</a> الأول.</p></main>;
+  const TABS: [typeof tab, string][] = [['orgs', 'المنشآت والفروع'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات'], ['listings', 'الدليل'], ['places', 'القرى والمراكز'], ['users', 'المستخدمين'], ['payments', 'المدفوعات'], ['analytics', 'الزيارات']];
+  return <main className="shell manage-page">
+    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin">مراجعة التوثيق</a><span>لوحة التحكم الكاملة</span></nav></header>
+    <section className="results-head">
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{TABS.map(([k, l]) => <button key={k} type="button" onClick={() => { setTab(k); setMsg(''); }} style={tab === k ? { fontWeight: 700, textDecoration: 'underline' } : undefined}>{l}</button>)}</div>
+      {msg && <p className="manage-message">{msg}</p>}
+      {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
+      {tab === 'services' && <ServicesTab setMsg={setMsg} />}
+      {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
+      {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
+      {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
+      {tab === 'places' && <PlacesTab setMsg={setMsg} />}
+      {tab === 'users' && <UsersTab setMsg={setMsg} />}
+      {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
+      {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+    </section>
+  </main>;
+}
+
+function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [orgs, setOrgs] = useState<Org[]>([]); const [places, setPlaces] = useState<Gov[]>([]); const [medSvcs, setMedSvcs] = useState<MedSvc[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [form, setForm] = useState({ name: '', type: 'CLINIC', status: 'UNVERIFIED', withBranch: false, villageId: '', branchName: '', addressLine: '', phone: '', withOwner: false, ownerEmail: '', ownerName: '', ownerPassword: '' });
+  const [expanded, setExpanded] = useState(''); const [members, setMembers] = useState<Member[]>([]); const [memberForm, setMemberForm] = useState({ email: '', displayName: '', role: 'RECEPTION', branchId: '', reason: '' });
+  const load = useCallback(async () => {
+    const [o, p, ms, dc] = await Promise.all([api('/manage/organizations'), api('/manage/places'), api('/manage/medical-services'), api('/manage/doctors')]);
+    if (o.ok) setOrgs(o.data as Org[]);
+    if (p.ok) setPlaces(p.data as Gov[]);
+    if (ms.ok) setMedSvcs(ms.data as MedSvc[]);
+    if (dc.ok) setDoctors(dc.data as Doctor[]);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const allVillages = places.flatMap((g) => g.districts.flatMap((d) => d.villages.map((v) => ({ ...v, district: d.nameAr }))));
+  async function createOrg() {
+    const body: Json = { name: form.name, type: form.type, status: form.status };
+    if (form.withBranch) body.branch = { villageId: form.villageId, name: form.branchName, addressLine: form.addressLine, phone: form.phone || undefined };
+    if (form.withOwner) body.owner = { email: form.ownerEmail, displayName: form.ownerName || undefined, temporaryPassword: form.ownerPassword || undefined };
+    const r = await api('/manage/organizations', 'POST', body);
+    if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+    const d = r.data as { owner?: { temporaryPassword?: string } | null };
+    setMsg(`تم إنشاء المنشأة.${d.owner?.temporaryPassword ? ` باسورد مؤقت للمالك: ${d.owner.temporaryPassword} (يظهر مرة واحدة)` : ''}`);
+    setForm({ ...form, name: '', ownerEmail: '', ownerPassword: '' }); void load();
+  }
+  async function loadMembers(orgId: string) { const r = await api(`/manage/organizations/${orgId}/members`); if (r.ok) setMembers(r.data as Member[]); }
+  return <>
+    <h2>إضافة منشأة جديدة</h2>
+    <div className="manage-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <input aria-label="اسم المنشأة" placeholder="اسم المنشأة" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={{ padding: 8 }} />
+      <select aria-label="النوع" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>{Object.entries(ORG_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <select aria-label="الحالة" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}><option value="UNVERIFIED">غير موثقة (تحتاج مراجعة)</option><option value="VERIFIED">موثقة</option></select>
+      <label><input type="checkbox" checked={form.withBranch} onChange={(e) => setForm({ ...form, withBranch: e.target.checked })} /> إضافة فرع</label>
+      {form.withBranch && <>
+        <select aria-label="القرية" value={form.villageId} onChange={(e) => setForm({ ...form, villageId: e.target.value })}><option value="">اختار القرية</option>{allVillages.map((v) => <option key={v.id} value={v.id}>{v.nameAr} (مركز {v.district})</option>)}</select>
+        <input aria-label="اسم الفرع" placeholder="اسم الفرع" value={form.branchName} onChange={(e) => setForm({ ...form, branchName: e.target.value })} style={{ padding: 8 }} />
+        <input aria-label="العنوان" placeholder="العنوان" value={form.addressLine} onChange={(e) => setForm({ ...form, addressLine: e.target.value })} style={{ padding: 8 }} />
+        <input aria-label="تليفون الفرع" placeholder="تليفون الفرع (اختياري)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ padding: 8 }} />
+      </>}
+      <label><input type="checkbox" checked={form.withOwner} onChange={(e) => setForm({ ...form, withOwner: e.target.checked })} /> إضافة حساب مالك</label>
+      {form.withOwner && <>
+        <input aria-label="إيميل المالك" placeholder="إيميل المالك" value={form.ownerEmail} onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })} style={{ padding: 8 }} />
+        <input aria-label="اسم المالك" placeholder="اسم المالك (اختياري)" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} style={{ padding: 8 }} />
+        <input aria-label="باسورد مؤقت" placeholder="باسورد مؤقت (اختياري، 12 حرف+؛ لو سيبته فاضي النظام يولد واحد)" value={form.ownerPassword} onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })} style={{ padding: 8 }} />
+      </>}
+      <button type="button" onClick={() => void createOrg()}>إنشاء المنشأة</button>
+    </div>
+    <h2>المنشآت ({orgs.length})</h2>
+    <div className="results-list">{orgs.map((o) => <article className="result-card" key={o.id}>
+      <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
+      <p>الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'} · الأعضاء: {o._count.memberships}</p>
+      <div className="result-meta" style={{ flexWrap: 'wrap' }}>
+        <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق.'); void load(); return ''; }} />
+        <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الإيقاف (الفروع والخدمات اتوقفت).'); void load(); return ''; }} />
+        <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الرفض.'); void load(); return ''; }} />
+        <DeleteBtn name={o.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت المنشأة.'); void load(); return ''; }} />
+        <button type="button" onClick={() => { setExpanded(expanded === o.id ? '' : o.id); void loadMembers(o.id); }}>{expanded === o.id ? 'إخفاء التفاصيل' : 'الفروع والأعضاء'}</button>
+      </div>
+      {expanded === o.id && <div style={{ borderTop: '1px solid #dce5e9', marginTop: 8, paddingTop: 8 }}>
+        <h3>الفروع</h3>
+        {o.branches.map((b) => <div key={b.id} style={{ border: '1px solid #e3e9ec', borderRadius: 8, padding: 8, marginBottom: 8 }}>
+          <p><strong>{b.name}</strong> · {b.village.nameAr} · {b.addressLine} · {b.isActive ? 'مفعّل' : 'غير مفعّل'}</p>
+          <div className="result-meta"><DeleteBtn small name={b.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}/branches/${b.id}`, 'DELETE', { reason, confirmName: b.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الفرع.'); void load(); return ''; }} /></div>
+          <BranchServices branch={b} medSvcs={medSvcs} doctors={doctors} reload={load} setMsg={setMsg} />
+        </div>)}
+        <AddBranch orgId={o.id} villages={allVillages} reload={load} setMsg={setMsg} />
+        <h3>الأعضاء</h3>
+        {members.map((m) => <p key={m.id}>{m.displayName} ({m.email ?? m.userId}) · {ROLES[m.role] ?? m.role}{m.branchName ? ` · ${m.branchName}` : ''} · {m.status === 'ACTIVE' ? 'نشط' : m.status === 'REVOKED' ? 'موقوف' : 'مدعو'}
+          {' '}<ReasonBtn label={m.status === 'ACTIVE' ? 'إيقاف العضو' : 'تفعيل العضو'} danger={m.status === 'ACTIVE'} onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/members/${m.id}/status`, 'POST', { status: m.status === 'ACTIVE' ? 'REVOKED' : 'ACTIVE', reason }); if (!r.ok) return errOf(r.data as Json); void loadMembers(o.id); return ''; }} /></p>)}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <input aria-label="إيميل العضو" placeholder="إيميل العضو" value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} style={{ padding: 6 }} />
+          <input aria-label="اسم العضو" placeholder="الاسم (لحساب جديد)" value={memberForm.displayName} onChange={(e) => setMemberForm({ ...memberForm, displayName: e.target.value })} style={{ padding: 6 }} />
+          <select aria-label="الدور" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <select aria-label="الفرع" value={memberForm.branchId} onChange={(e) => setMemberForm({ ...memberForm, branchId: e.target.value })}><option value="">كل الفروع</option>{o.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+          <input aria-label="سبب الإضافة" placeholder="سبب الإضافة (5 حروف+)" value={memberForm.reason} onChange={(e) => setMemberForm({ ...memberForm, reason: e.target.value })} style={{ padding: 6 }} />
+          <button type="button" onClick={async () => { const r = await api(`/manage/organizations/${o.id}/members`, 'POST', { email: memberForm.email, displayName: memberForm.displayName || undefined, role: memberForm.role, branchId: memberForm.branchId || undefined, reason: memberForm.reason }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } const d = r.data as { temporaryPassword?: string }; setMsg(`اتضاف العضو.${d.temporaryPassword ? ` باسورد مؤقت: ${d.temporaryPassword} (يظهر مرة واحدة)` : ''}`); setMemberForm({ email: '', displayName: '', role: 'RECEPTION', branchId: '', reason: '' }); void loadMembers(o.id); }}>إضافة عضو</button>
+        </div>
+      </div>}
+    </article>)}</div>
+  </>;
+}
+
+function AddBranch({ orgId, villages, reload, setMsg }: { orgId: string; villages: { id: string; nameAr: string; district: string }[]; reload: () => void; setMsg: (m: string) => void }) {
+  const [f, setF] = useState({ villageId: '', name: '', addressLine: '', phone: '' });
+  return <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+    <select aria-label="قرية الفرع الجديد" value={f.villageId} onChange={(e) => setF({ ...f, villageId: e.target.value })}><option value="">قرية الفرع الجديد</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.nameAr} (مركز {v.district})</option>)}</select>
+    <input aria-label="اسم الفرع الجديد" placeholder="اسم الفرع" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} style={{ padding: 6 }} />
+    <input aria-label="عنوان الفرع الجديد" placeholder="العنوان" value={f.addressLine} onChange={(e) => setF({ ...f, addressLine: e.target.value })} style={{ padding: 6 }} />
+    <input aria-label="تليفون الفرع الجديد" placeholder="تليفون (اختياري)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} style={{ padding: 6 }} />
+    <button type="button" onClick={async () => { const r = await api(`/manage/organizations/${orgId}/branches`, 'POST', { villageId: f.villageId, name: f.name, addressLine: f.addressLine, phone: f.phone || undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف الفرع.'); setF({ villageId: '', name: '', addressLine: '', phone: '' }); reload(); }}>إضافة فرع</button>
+  </div>;
+}
+
+function BranchServices({ branch, medSvcs, doctors, reload, setMsg }: { branch: Branch; medSvcs: MedSvc[]; doctors: Doctor[]; reload: () => void; setMsg: (m: string) => void }) {
+  const [f, setF] = useState({ medicalServiceId: '', doctorId: '', bookingMode: 'REQUEST', price: '', durationMinutes: '' });
+  return <div style={{ marginRight: 8 }}>
+    <p><strong>الخدمات المعروضة:</strong></p>
+    {branch.services.map((s) => <p key={s.id}>· {s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''} · {s.price !== null ? `${s.price} ${s.currency}` : 'بدون سعر'} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
+      {' '}<DeleteBtn small name={s.medicalService.nameAr} onDelete={async (reason) => { const r = await api(`/manage/branches/${branch.id}/services/${s.id}`, 'DELETE', { reason, confirmName: s.medicalService.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت الخدمة من الفرع.'); reload(); return ''; }} /></p>)}
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      <select aria-label="الخدمة" value={f.medicalServiceId} onChange={(e) => setF({ ...f, medicalServiceId: e.target.value })}><option value="">اختار خدمة</option>{medSvcs.filter((m) => m.isActive).map((m) => <option key={m.id} value={m.id}>{m.nameAr}</option>)}</select>
+      <select aria-label="الطبيب" value={f.doctorId} onChange={(e) => setF({ ...f, doctorId: e.target.value })}><option value="">بدون طبيب محدد</option>{doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}</select>
+      <select aria-label="طريقة الحجز" value={f.bookingMode} onChange={(e) => setF({ ...f, bookingMode: e.target.value })}><option value="REQUEST">طلب يحتاج تأكيد</option><option value="DIRECT">حجز مباشر</option><option value="CONTACT_ONLY">تواصل فقط</option></select>
+      <input aria-label="السعر" placeholder="السعر" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} style={{ padding: 6, width: 80 }} />
+      <input aria-label="المدة بالدقائق" placeholder="المدة (دقيقة)" value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: e.target.value })} style={{ padding: 6, width: 100 }} />
+      <button type="button" onClick={async () => { const r = await api(`/manage/branches/${branch.id}/services`, 'POST', { medicalServiceId: f.medicalServiceId, doctorId: f.doctorId || undefined, bookingMode: f.bookingMode, price: f.price ? Number(f.price) : undefined, durationMinutes: f.durationMinutes ? Number(f.durationMinutes) : undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضافت الخدمة للفرع.'); reload(); }}>إضافة خدمة</button>
+    </div>
+  </div>;
+}
+
+function ServicesTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<MedSvc[]>([]); const [f, setF] = useState({ nameAr: '', nameEn: '', category: 'CONSULTATION', description: '' });
+  const load = useCallback(async () => { const r = await api('/manage/medical-services'); if (r.ok) setItems(r.data as MedSvc[]); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <h2>إضافة خدمة للكتالوج</h2>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <input aria-label="اسم الخدمة بالعربي" placeholder="اسم الخدمة بالعربي" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="الاسم بالإنجليزي" placeholder="الاسم بالإنجليزي (اختياري)" value={f.nameEn} onChange={(e) => setF({ ...f, nameEn: e.target.value })} style={{ padding: 8 }} />
+      <select aria-label="الفئة" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <input aria-label="الوصف" placeholder="الوصف (اختياري)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} style={{ padding: 8 }} />
+      <button type="button" onClick={async () => { const r = await api('/manage/medical-services', 'POST', { nameAr: f.nameAr, nameEn: f.nameEn || undefined, category: f.category, description: f.description || undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضافت الخدمة.'); setF({ nameAr: '', nameEn: '', category: 'CONSULTATION', description: '' }); void load(); }}>إضافة</button>
+    </div>
+    <h2>الخدمات ({items.length})</h2>
+    <div className="results-list">{items.map((s) => <article className="result-card" key={s.id}>
+      <h2>{s.nameAr} <span className="result-type">{CATEGORIES[s.category] ?? s.category} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · معروضة في {s._count.offerings} فرع</span></h2>
+      <div className="result-meta">
+        <button type="button" onClick={async () => { const r = await api(`/manage/medical-services/${s.id}`, 'PATCH', { isActive: !s.isActive }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } void load(); }}>{s.isActive ? 'إيقاف' : 'تفعيل'}</button>
+        <DeleteBtn name={s.nameAr} onDelete={async (reason) => { const r = await api(`/manage/medical-services/${s.id}`, 'DELETE', { reason, confirmName: s.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت الخدمة.'); void load(); return ''; }} />
+      </div>
+    </article>)}</div>
+  </>;
+}
+
+function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<Doctor[]>([]); const [orgs, setOrgs] = useState<Org[]>([]); const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [f, setF] = useState({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED' });
+  const load = useCallback(async () => { const [d, o, s] = await Promise.all([api('/manage/doctors'), api('/manage/organizations'), api('/manage/specialties')]); if (d.ok) setItems(d.data as Doctor[]); if (o.ok) setOrgs(o.data as Org[]); if (s.ok) setSpecialties(s.data as Specialty[]); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <h2>إضافة طبيب</h2>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <input aria-label="اسم الطبيب" placeholder="اسم الطبيب" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="مرجع الترخيص" placeholder="مرجع الترخيص (اختياري)" value={f.credentialRef} onChange={(e) => setF({ ...f, credentialRef: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="نبذة" placeholder="نبذة (اختياري)" value={f.professionalBio} onChange={(e) => setF({ ...f, professionalBio: e.target.value })} style={{ padding: 8 }} />
+      <select aria-label="التوثيق" value={f.verification} onChange={(e) => setF({ ...f, verification: e.target.value })}><option value="UNVERIFIED">غير موثق</option><option value="VERIFIED">موثق</option></select>
+      <button type="button" onClick={async () => { const r = await api('/manage/doctors', 'POST', { fullName: f.fullName, credentialRef: f.credentialRef || undefined, professionalBio: f.professionalBio || undefined, verification: f.verification }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف الطبيب.'); setF({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED' }); void load(); }}>إضافة</button>
+    </div>
+    <h2>الأطباء ({items.length})</h2>
+    <div className="results-list">{items.map((d) => <article className="result-card" key={d.id}>
+      <h2>د. {d.fullName} <span className="result-type">{d.verification === 'VERIFIED' ? 'موثق' : d.verification === 'REJECTED' ? 'مرفوض' : 'غير موثق'} · {d._count.services} خدمة</span></h2>
+      <p>{d.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص'} · الفروع: {d.organizationLinks.filter((l) => l.isActive).map((l) => `${l.branch.organization.name} - ${l.branch.name}`).join('، ') || 'لا يوجد'}</p>
+      <div className="result-meta" style={{ flexWrap: 'wrap' }}>
+        <ReasonBtn label={d.verification === 'VERIFIED' ? 'إلغاء التوثيق' : 'توثيق'} onRun={async (reason) => { const r = await api(`/doctors/${d.id}/review`, 'POST', { decision: d.verification === 'VERIFIED' ? 'REJECTED' : 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); void load(); return ''; }} />
+        <select aria-label="ربط بفرع" value="" onChange={async (e) => { if (!e.target.value) return; const r = await api(`/manage/doctors/${d.id}/link`, 'POST', { branchId: e.target.value }); setMsg(r.ok ? 'تم الربط بالفرع.' : errOf(r.data as Json)); void load(); }}><option value="">ربط بفرع...</option>{orgs.flatMap((o) => o.branches.map((b) => <option key={b.id} value={b.id}>{o.name} - {b.name}</option>))}</select>
+        <DeleteBtn name={d.fullName} onDelete={async (reason) => { const r = await api(`/manage/doctors/${d.id}`, 'DELETE', { reason, confirmName: d.fullName }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الطبيب.'); void load(); return ''; }} />
+      </div>
+    </article>)}</div>
+  </>;
+}
+
+function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<Specialty[]>([]); const [name, setName] = useState('');
+  const load = useCallback(async () => { const r = await api('/manage/specialties'); if (r.ok) setItems(r.data as Specialty[]); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <h2>إضافة تخصص</h2>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
+      <input aria-label="اسم التخصص" placeholder="اسم التخصص" value={name} onChange={(e) => setName(e.target.value)} style={{ padding: 8 }} />
+      <button type="button" onClick={async () => { const r = await api('/manage/specialties', 'POST', { nameAr: name }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف التخصص.'); setName(''); void load(); }}>إضافة</button>
+    </div>
+    <div className="results-list">{items.map((s) => <article className="result-card" key={s.id}>
+      <h2>{s.nameAr} <span className="result-type">{s._count.doctors} طبيب</span></h2>
+      <div className="result-meta"><DeleteBtn name={s.nameAr} onDelete={async (reason) => { const r = await api(`/manage/specialties/${s.id}`, 'DELETE', { reason, confirmName: s.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف التخصص.'); void load(); return ''; }} /></div>
+    </article>)}</div>
+  </>;
+}
+
+function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<Listing[]>([]);
+  const [f, setF] = useState({ kind: 'clinic', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' });
+  const load = useCallback(async () => { const r = await api('/directory-listings'); if (r.ok) setItems((r.data as { items: Listing[] }).items); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <h2>إضافة مكان للدليل</h2>
+    <p>القاعدة: مصدر عام لكل مكان (لينك أو اسم المصدر). الأماكن الجديدة تبدأ غير موثقة.</p>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <select aria-label="النوع" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <input aria-label="الاسم" placeholder="الاسم" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="التخصص" placeholder="التخصص" value={f.specialtyAr} onChange={(e) => setF({ ...f, specialtyAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="القرية" placeholder="القرية" value={f.villageNameAr} onChange={(e) => setF({ ...f, villageNameAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="العنوان" placeholder="العنوان (اختياري)" value={f.addressText} onChange={(e) => setF({ ...f, addressText: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="التليفون" placeholder="التليفون (اختياري)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="لينك المصدر" placeholder="لينك المصدر العام" value={f.sourceUrl} onChange={(e) => setF({ ...f, sourceUrl: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="اسم المصدر" placeholder="اسم المصدر" value={f.sourceLabel} onChange={(e) => setF({ ...f, sourceLabel: e.target.value })} style={{ padding: 8 }} />
+      <button type="button" onClick={async () => { const r = await api('/manage/directory-listings', 'POST', { kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'clinic', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' }); void load(); }}>إضافة</button>
+    </div>
+    <h2>الدليل ({items.length})</h2>
+    <div className="results-list">{items.map((l) => <article className="result-card" key={l.id}>
+      <h2>{l.nameAr} <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {l.verificationStatus === 'VERIFIED' ? 'موثق' : l.verificationStatus === 'REJECTED' ? 'مرفوض' : 'غير موثق'}</span></h2>
+      <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
+      <div className="result-meta">
+        <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
+      </div>
+    </article>)}</div>
+  </>;
+}
+
+function PlacesTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [places, setPlaces] = useState<Gov[]>([]); const [df, setDf] = useState({ governorateId: '', nameAr: '' }); const [vf, setVf] = useState({ districtId: '', nameAr: '' });
+  const load = useCallback(async () => { const r = await api('/manage/places'); if (r.ok) setPlaces(r.data as Gov[]); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <h2>إضافة مركز</h2>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
+      <select aria-label="المحافظة" value={df.governorateId} onChange={(e) => setDf({ ...df, governorateId: e.target.value })}><option value="">اختار المحافظة</option>{places.map((g) => <option key={g.id} value={g.id}>{g.nameAr}</option>)}</select>
+      <input aria-label="اسم المركز" placeholder="اسم المركز" value={df.nameAr} onChange={(e) => setDf({ ...df, nameAr: e.target.value })} style={{ padding: 8 }} />
+      <button type="button" onClick={async () => { const r = await api('/manage/districts', 'POST', df); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المركز.'); setDf({ governorateId: '', nameAr: '' }); void load(); }}>إضافة</button>
+    </div>
+    <h2>إضافة قرية</h2>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
+      <select aria-label="المركز" value={vf.districtId} onChange={(e) => setVf({ ...vf, districtId: e.target.value })}><option value="">اختار المركز</option>{places.flatMap((g) => g.districts.map((d) => <option key={d.id} value={d.id}>{d.nameAr} ({g.nameAr})</option>))}</select>
+      <input aria-label="اسم القرية" placeholder="اسم القرية" value={vf.nameAr} onChange={(e) => setVf({ ...vf, nameAr: e.target.value })} style={{ padding: 8 }} />
+      <button type="button" onClick={async () => { const r = await api('/manage/villages', 'POST', vf); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضافت القرية.'); setVf({ districtId: '', nameAr: '' }); void load(); }}>إضافة</button>
+    </div>
+    <div className="results-list">{places.map((g) => g.districts.map((d) => <article className="result-card" key={d.id}>
+      <h2>{d.nameAr} <span className="result-type">{g.nameAr}</span></h2>
+      {d.villages.map((v) => <p key={v.id}>· {v.nameAr} ({v._count?.branches ?? 0} فرع) <DeleteBtn small name={v.nameAr} onDelete={async (reason) => { const r = await api(`/manage/villages/${v.id}`, 'DELETE', { reason, confirmName: v.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت القرية.'); void load(); return ''; }} /></p>)}
+    </article>))}</div>
+  </>;
+}
+
+function UsersTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<UserRow[]>([]); const [pw, setPw] = useState<Record<string, string>>({}); const [rs, setRs] = useState<Record<string, string>>({});
+  const load = useCallback(async () => { const r = await api('/manage/users'); if (r.ok) setItems(r.data as UserRow[]); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <h2>المستخدمين ({items.length})</h2>
+    <div className="results-list">{items.map((u) => <article className="result-card" key={u.id}>
+      <h2>{u.displayName} <span className="result-type">{u.status === 'ACTIVE' ? 'نشط' : u.status === 'SUSPENDED' ? 'موقوف' : 'مدعو'}</span></h2>
+      <p dir="ltr" style={{ textAlign: 'right' }}>{u.email ?? ''} {u.phone ?? ''}</p>
+      <p>{u.memberships.map((m) => `${m.organization.name} (${ROLES[m.role] ?? m.role}${m.status === 'REVOKED' ? ' - موقوف' : ''})`).join('، ') || 'بدون عضويات'}{u.patientProfile ? ' · لديه ملف مريض' : ''}{u.doctorProfile ? ' · لديه ملف طبيب' : ''}</p>
+      <div className="result-meta" style={{ flexWrap: 'wrap' }}>
+        <input aria-label="سبب إجراء المستخدم" placeholder="سبب القرار (5 حروف+)" value={rs[u.id] ?? ''} onChange={(e) => setRs({ ...rs, [u.id]: e.target.value })} style={{ padding: 6 }} />
+        <button type="button" className={u.status === 'ACTIVE' ? 'danger-button' : undefined} onClick={async () => { const reason = (rs[u.id] ?? '').trim(); if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; } const r = await api(`/manage/users/${u.id}/status`, 'POST', { status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE', reason }); setMsg(r.ok ? (u.status === 'ACTIVE' ? 'اتوقف الحساب وخرج من كل الأجهزة.' : 'اتفعل الحساب.') : errOf(r.data as Json)); void load(); }}>{u.status === 'ACTIVE' ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>
+        <input aria-label="باسورد مؤقت جديد" placeholder="باسورد مؤقت جديد (12 حرف+)" value={pw[u.id] ?? ''} onChange={(e) => setPw({ ...pw, [u.id]: e.target.value })} style={{ padding: 6 }} />
+        <button type="button" onClick={async () => { const reason = (rs[u.id] ?? '').trim(); if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; } const r = await api(`/manage/users/${u.id}/password`, 'POST', { temporaryPassword: pw[u.id] ?? '', reason }); setMsg(r.ok ? 'اتعين الباسورد المؤقت وخرج المستخدم من كل الأجهزة.' : errOf(r.data as Json)); void load(); }}>إعادة تعيين الباسورد</button>
+        <DeleteBtn name={u.email ?? u.phone ?? u.displayName} onDelete={async (reason) => { const r = await api(`/manage/users/${u.id}`, 'DELETE', { reason, confirmName: u.email ?? u.phone ?? u.displayName }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المستخدم.'); void load(); return ''; }} />
+      </div>
+    </article>)}</div>
+  </>;
+}
+
+function PaymentsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<Payment[]>([]); const [status, setStatus] = useState(''); const [days, setDays] = useState('30');
+  const load = useCallback(async () => { const r = await api(`/manage/payments?days=${days}${status ? `&status=${status}` : ''}`); if (r.ok) setItems((r.data as { payments: Payment[] }).payments); else setMsg(errOf(r.data as Json)); }, [days, status, setMsg]);
+  useEffect(() => { void load(); }, [load]);
+  const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
+  const total = items.filter((p) => p.status === 'PAID').reduce((a, p) => a + p.amountCents, 0) / 100;
+  return <>
+    <h2>المدفوعات والفواتير ({items.length})</h2>
+    <p>إجمالي المدفوع في الفترة: {total} جنيه. ملحوظة: الدفع الأونلاين شغال تجريبيا لحد ما حساب Paymob الحقيقي يتفعل.</p>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
+      <select aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">كل الحالات</option><option value="PENDING">معلق</option><option value="PAID">مدفوع</option><option value="FAILED">فشل</option><option value="EXPIRED">منتهي</option><option value="REFUND_DUE">مستحق رد</option><option value="REFUNDED">اترد</option></select>
+      <select aria-label="الفترة" value={days} onChange={(e) => setDays(e.target.value)}><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="90">آخر 90 يوم</option></select>
+    </div>
+    <div className="results-list">{items.length ? items.map((p) => <article className="result-card" key={p.id}>
+      <h2>{p.organizationName} - {p.branchName} <span className="result-type">{p.status === 'PAID' ? 'مدفوع' : p.status === 'PENDING' ? 'معلق' : p.status}</span></h2>
+      <p>{p.serviceName} · {(p.amountCents / 100).toFixed(2)} {p.currency === 'EGP' ? 'جنيه' : p.currency} · حجز {p.bookingReference} · {p.destination === 'PLATFORM' ? 'على حساب المنصة' : 'على حساب العيادة'}</p>
+      <p>{fmt.format(new Date(p.createdAt))}{p.paidAt ? ` · اتدفع ${fmt.format(new Date(p.paidAt))}` : ''}</p>
+    </article>) : <div className="empty-state"><p>مفيش مدفوعات في الفترة دي.</p></div>}</div>
+  </>;
+}
+
+function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [data, setData] = useState<Analytics | null>(null); const [days, setDays] = useState('30');
+  useEffect(() => { (async () => { const r = await api(`/manage/analytics?days=${days}`); if (r.ok) setData(r.data as Analytics); else setMsg(errOf(r.data as Json)); })(); }, [days, setMsg]);
+  if (!data) return <p className="manage-message">جاري التحميل...</p>;
+  const t = data.totals;
+  const bookingsBySource = new Map<string, number>();
+  for (const b of t.bookings.bySourceStatus) bookingsBySource.set(b.source, (bookingsBySource.get(b.source) ?? 0) + b.count);
+  const confirmedBySource = new Map<string, number>();
+  for (const b of t.bookings.bySourceStatus) if (['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status)) confirmedBySource.set(b.source, (confirmedBySource.get(b.source) ?? 0) + b.count);
+  const SRC: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة' };
+  return <>
+    <h2>الزيارات والحجوزات (آخر {days} يوم)</h2>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
+      <select aria-label="الفترة" value={days} onChange={(e) => setDays(e.target.value)}><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="90">آخر 90 يوم</option></select>
+    </div>
+    <div className="manage-panel">
+      <p><strong>زيارات الموقع:</strong> {t.pageViews.WEBSITE ?? 0} · <strong>زيارات التطبيق:</strong> {t.pageViews.APP ?? 0}</p>
+      <p><strong>زيارات صفحات مقدمي الخدمة:</strong> {(t.providerViews.WEBSITE ?? 0) + (t.providerViews.APP ?? 0)} (موقع: {t.providerViews.WEBSITE ?? 0} · تطبيق: {t.providerViews.APP ?? 0})</p>
+      <p><strong>ضغطات التواصل:</strong> اتصال: {t.contactTaps.CALL ?? 0} · واتساب: {t.contactTaps.WHATSAPP ?? 0} · الاتجاهات: {t.contactTaps.DIRECTIONS ?? 0}</p>
+      <p><strong>الحجوزات:</strong> {[...bookingsBySource.entries()].map(([s, n]) => `${SRC[s] ?? s}: ${n}`).join(' · ') || 'لا يوجد'}</p>
+      <p><strong>اتأكدت/اتعملت:</strong> {[...confirmedBySource.entries()].map(([s, n]) => `${SRC[s] ?? s}: ${n}`).join(' · ') || 'لا يوجد'}</p>
+    </div>
+    <h2>زيارات كل منشأة</h2>
+    <div className="results-list">{data.perOrganization.length ? data.perOrganization.map((o) => { const bk = data.bookingsPerOrganization.find((b) => b.organizationId === o.organizationId); return <article className="result-card" key={o.organizationId}>
+      <h2>{o.name}</h2>
+      <p>زيارات الصفحة: {o.views} · اتصال: {o.contactTaps.CALL ?? 0} · واتساب: {o.contactTaps.WHATSAPP ?? 0} · حجوزات: {bk?.bookings ?? 0} (مؤكد أو أكثر: {bk?.confirmed ?? 0})</p>
+    </article>; }) : <div className="empty-state"><p>مفيش زيارات لسه.</p></div>}</div>
+    <h2>زيارات وضغطات أماكن الدليل</h2>
+    <div className="results-list">{data.perListing.length ? data.perListing.map((l) => <article className="result-card" key={l.directoryListingId}><h2>{l.name}</h2><p>أحداث مسجلة: {l.events}</p></article>) : <div className="empty-state"><p>مفيش بيانات لسه.</p></div>}</div>
+  </>;
+}

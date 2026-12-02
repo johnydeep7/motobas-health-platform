@@ -1,6 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { track } from '../_lib/track';
 import Script from 'next/script';
 
 /**
@@ -16,6 +18,7 @@ export const isPublicPath = (p: string) => PUBLIC.some((r) => r.test(p));
 
 export default function PublicAnalytics() {
   const path = usePathname() ?? '';
+  useEffect(() => { if (isPublicPath(path)) track({ type: 'PAGE_VIEW' }); }, [path]);
   if (!isPublicPath(path)) return null;
   return <>
     <Script id="umami-filter" strategy="afterInteractive">{FILTER}</Script>

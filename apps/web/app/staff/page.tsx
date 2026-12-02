@@ -35,6 +35,8 @@ export default function StaffPage() {
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
   const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services'>('list');
   const [issued, setIssued] = useState<{ ref: string; token: string } | null>(null);
+  const [newPending, setNewPending] = useState(0);
+  const knownPending = useState(() => new Set<string>())[0];
 
   const load = useCallback(async (s: string, st: string) => {
     const [org, branch] = s.split('|'); if (!org || !branch) return;
@@ -58,6 +60,22 @@ export default function StaffPage() {
     if (ms[0]) { const sc = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`; setScope(sc); void load(sc, ''); }
     else setMsg('الحساب مش مربوط بفرع. اطلب من المدير يضيفك على فرع.');
   }, [load]);
+
+  // New-booking alert: check the pending queue every 45 seconds and flag arrivals.
+  useEffect(() => {
+    if (!scope || scope.endsWith('|ALL')) return;
+    const [org, branch] = scope.split('|');
+    const tick = async () => {
+      const r = await api(`/bookings/organizations/${org}/branches/${branch}?status=PENDING`);
+      if (!r.ok) return;
+      const rows = (r.data as { bookings: Booking[] }).bookings;
+      if (!knownPending.size) rows.forEach((b) => knownPending.add(b.id));
+      else { const fresh = rows.filter((b) => !knownPending.has(b.id)); if (fresh.length) { fresh.forEach((b) => knownPending.add(b.id)); setNewPending((n) => n + fresh.length); } }
+    };
+    void tick();
+    const t = setInterval(() => void tick(), 45000);
+    return () => clearInterval(t);
+  }, [scope, knownPending]);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
   useEffect(() => {
@@ -118,13 +136,15 @@ export default function StaffPage() {
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav></header>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="للعيادات والمعامل: ادخل بالحساب اللي المدير عملهولك."
-      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>{msg && <p className="manage-message">{msg}</p>}</>} />
+      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>{newPending > 0 && <p className="manage-message" style={{ fontWeight: 700 }}>في {newPending} حجز جديد وصل. <button type="button" onClick={() => { setNewPending(0); setStatus('PENDING'); void load(scope, 'PENDING'); }}>عرض الطلبات الجديدة</button></p>}
+      {msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head">
       <h1>الحجوزات</h1>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <select value={scope} onChange={(e) => { setScope(e.target.value); void load(e.target.value, status); }}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{m.organization.name} ({m.role}){m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}</option>)}</select>
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
         <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && !clinicWide && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}<button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
+      {newPending > 0 && <p className="manage-message" style={{ fontWeight: 700 }}>في {newPending} حجز جديد وصل. <button type="button" onClick={() => { setNewPending(0); setStatus('PENDING'); void load(scope, 'PENDING'); }}>عرض الطلبات الجديدة</button></p>}
       {msg && <p className="manage-message">{msg}</p>}
       {picker && <div className="manage-message"><strong>اختار موعد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
         {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" style={{ margin: 4 }} onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}

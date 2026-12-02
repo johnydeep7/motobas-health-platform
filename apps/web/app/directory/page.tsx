@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { apiBase } from '../_lib/api-base';
+import TrackLink from '../_components/TrackLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -122,8 +123,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           <div className="result-meta">
             <span>{l.phone ? `تليفون: ${l.phone}` : 'مفيش تليفون منشور'}</span>
             <span className="result-links">
-              {l.phone && <a href={telHref(l.phone)}>اتصال</a>}
-              {l.phone && isMobile(l.phone) && <a href={waHref(l.phone)} rel="nofollow noopener" target="_blank">واتساب</a>}
+              {l.phone && <TrackLink href={telHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
+              {l.phone && isMobile(l.phone) && <TrackLink href={waHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
               <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
             </span>
           </div>

@@ -647,3 +647,19 @@ model DirectoryListing {
   @@index([verificationStatus, specialtyAr])
   @@map("directory_listings")
 }
+
+/// Privacy-safe usage counters: page views, provider views and contact taps only.
+/// No patient identity, no booking detail; bookings themselves stay in bookings.
+model AnalyticsEvent {
+  id                 String   @id @default(uuid()) @db.Uuid
+  type               String   @db.VarChar(20)
+  source             String   @default("WEBSITE") @db.VarChar(10)
+  organizationId     String?  @map("organization_id") @db.Uuid
+  directoryListingId String?  @map("directory_listing_id") @db.Uuid
+  contactKind        String?  @map("contact_kind") @db.VarChar(10)
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@index([type, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("analytics_events")
+}

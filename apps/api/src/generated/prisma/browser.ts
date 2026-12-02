@@ -183,3 +183,9 @@ export type PaymentAccount = Prisma.PaymentAccountModel
  * Never public until verificationStatus = VERIFIED. Not bookable. Separate from Organization on purpose.
  */
 export type DirectoryListing = Prisma.DirectoryListingModel
+/**
+ * Model AnalyticsEvent
+ * Privacy-safe usage counters: page views, provider views and contact taps only.
+ * No patient identity, no booking detail; bookings themselves stay in bookings.
+ */
+export type AnalyticsEvent = Prisma.AnalyticsEventModel

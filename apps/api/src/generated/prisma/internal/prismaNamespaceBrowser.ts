@@ -83,7 +83,8 @@ export const ModelName = {
   TelegramLink: 'TelegramLink',
   Payment: 'Payment',
   PaymentAccount: 'PaymentAccount',
-  DirectoryListing: 'DirectoryListing'
+  DirectoryListing: 'DirectoryListing',
+  AnalyticsEvent: 'AnalyticsEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -566,6 +567,19 @@ export const DirectoryListingScalarFieldEnum = {
 } as const
 
 export type DirectoryListingScalarFieldEnum = (typeof DirectoryListingScalarFieldEnum)[keyof typeof DirectoryListingScalarFieldEnum]
+
+
+export const AnalyticsEventScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  source: 'source',
+  organizationId: 'organizationId',
+  directoryListingId: 'directoryListingId',
+  contactKind: 'contactKind',
+  createdAt: 'createdAt'
+} as const
+
+export type AnalyticsEventScalarFieldEnum = (typeof AnalyticsEventScalarFieldEnum)[keyof typeof AnalyticsEventScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
+import { track } from '../_lib/track';
 
 type Detail = {
   id: string; bookingMode: string; durationMinutes: number | null; homeCollectionAvailable: boolean; preparationInstructions: string | null;
   onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null; nextSlotAt: string | null;
   medicalService: { nameAr: string; category: string; description: string | null };
-  branch: { name: string; addressLine: string; phone: string | null; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
+  branch: { name: string; addressLine: string; phone: string | null; organizationId: string; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
   doctor: { fullName: string; professionalBio: string | null; specialties: { specialty: { nameAr: string } }[] } | null;
 };
 const fmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -20,7 +21,7 @@ export default function ProviderPage() {
     const id = new URLSearchParams(window.location.search).get('id'); setHref(window.location.href);
     if (!id) { setState('missing'); return; }
     void fetch(`${apiBase}/directory/services/${encodeURIComponent(id)}`, { cache: 'no-store' })
-      .then(async (r) => { if (r.ok) { setD((await r.json()) as Detail); setState('ok'); } else setState('missing'); })
+      .then(async (r) => { if (r.ok) { const data = (await r.json()) as Detail; setD(data); setState('ok'); track({ type: 'PROVIDER_VIEW', organizationId: data.branch.organizationId }); } else setState('missing'); })
       .catch(() => setState('missing'));
   }, []);
   return <main className="shell manage-page">

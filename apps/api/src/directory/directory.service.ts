@@ -138,7 +138,7 @@ export class DirectoryService {
       select: {
         id: true, branchId: true, bookingMode: true, durationMinutes: true, homeCollectionAvailable: true, acceptsOnlinePayment: true, preparationInstructions: true, price: true, currency: true, priceVerifiedAt: true,
         medicalService: { select: { nameAr: true, category: true, description: true } },
-        branch: { select: { name: true, addressLine: true, phone: true,
+        branch: { select: { name: true, addressLine: true, phone: true, organizationId: true,
           village: { select: { nameAr: true, district: { select: { nameAr: true } } } },
           organization: { select: { name: true, type: true, verifiedAt: true } } } },
         doctor: { select: { fullName: true, professionalBio: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },

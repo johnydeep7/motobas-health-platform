@@ -1,0 +1,180 @@
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+
+const ORG_TYPES = ['CLINIC', 'LABORATORY', 'RADIOLOGY', 'INDIVIDUAL_PRACTICE'] as const;
+const ORG_STATUSES = ['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
+const CATEGORIES = ['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER'] as const;
+const MODES = ['DIRECT', 'REQUEST', 'CONTACT_ONLY'] as const;
+const ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF'] as const;
+
+/** Every destructive call carries the reason and the exact name of what is being removed. */
+export class DeleteDto {
+  @IsString() @Length(5, 500) reason!: string;
+  @IsString() @Length(1, 200) confirmName!: string;
+}
+/** Status changes and other guarded actions only need a reason. */
+export class ReasonDto { @IsString() @Length(5, 500) reason!: string; }
+
+export class VillageDto {
+  @IsUUID() districtId!: string;
+  @IsString() @Length(2, 120) nameAr!: string;
+}
+export class VillageUpdateDto {
+  @IsOptional() @IsUUID() districtId?: string;
+  @IsOptional() @IsString() @Length(2, 120) nameAr?: string;
+}
+export class DistrictDto {
+  @IsUUID() governorateId!: string;
+  @IsString() @Length(2, 100) nameAr!: string;
+}
+
+export class OwnerSeedDto {
+  @IsEmail() @MaxLength(254) email!: string;
+  @IsOptional() @IsString() @Length(2, 120) displayName?: string;
+  @IsOptional() @IsString() @Length(12, 72) temporaryPassword?: string;
+}
+export class BranchSeedDto {
+  @IsUUID() villageId!: string;
+  @IsString() @Length(2, 160) name!: string;
+  @IsString() @Length(2, 300) addressLine!: string;
+  @IsOptional() @IsString() @MaxLength(500) directions?: string;
+  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
+}
+export class BranchUpdateDto {
+  @IsOptional() @IsUUID() villageId?: string;
+  @IsOptional() @IsString() @Length(2, 160) name?: string;
+  @IsOptional() @IsString() @Length(2, 300) addressLine?: string;
+  @IsOptional() @IsString() @MaxLength(500) directions?: string;
+  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
+}
+export class OrganizationCreateDto {
+  @IsString() @Length(2, 180) name!: string;
+  @IsIn(ORG_TYPES as unknown as string[]) type!: (typeof ORG_TYPES)[number];
+  @IsOptional() @IsIn(['UNVERIFIED', 'VERIFIED'] as string[]) status?: 'UNVERIFIED' | 'VERIFIED';
+  @IsOptional() @ValidateNested() @Type(() => BranchSeedDto) branch?: BranchSeedDto;
+  @IsOptional() @ValidateNested() @Type(() => OwnerSeedDto) owner?: OwnerSeedDto;
+}
+export class OrganizationUpdateDto {
+  @IsOptional() @IsString() @Length(2, 180) name?: string;
+  @IsOptional() @IsIn(ORG_TYPES as unknown as string[]) type?: (typeof ORG_TYPES)[number];
+}
+export class OrganizationStatusDto {
+  @IsIn(ORG_STATUSES as unknown as string[]) status!: (typeof ORG_STATUSES)[number];
+  @IsString() @Length(5, 500) reason!: string;
+}
+
+export class MedicalServiceDto {
+  @IsString() @Length(2, 180) nameAr!: string;
+  @IsOptional() @IsString() @MaxLength(180) nameEn?: string;
+  @IsIn(CATEGORIES as unknown as string[]) category!: (typeof CATEGORIES)[number];
+  @IsOptional() @IsString() @MaxLength(1000) description?: string;
+}
+export class MedicalServiceUpdateDto {
+  @IsOptional() @IsString() @Length(2, 180) nameAr?: string;
+  @IsOptional() @IsString() @MaxLength(180) nameEn?: string;
+  @IsOptional() @IsIn(CATEGORIES as unknown as string[]) category?: (typeof CATEGORIES)[number];
+  @IsOptional() @IsString() @MaxLength(1000) description?: string;
+  @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
+export class BranchServiceCreateDto {
+  @IsUUID() medicalServiceId!: string;
+  @IsOptional() @IsUUID() doctorId?: string;
+  @IsOptional() @IsIn(MODES as unknown as string[]) bookingMode?: (typeof MODES)[number];
+  @IsOptional() @IsInt() @Min(5) @Max(480) durationMinutes?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(120) bufferMinutes?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) capacity?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(1000000) price?: number;
+  @IsOptional() @IsString() @MaxLength(1000) preparationInstructions?: string;
+  @IsOptional() @IsBoolean() homeCollectionAvailable?: boolean;
+  @IsOptional() @IsBoolean() acceptsOnlinePayment?: boolean;
+}
+export class BranchServiceUpdateDto {
+  @IsOptional() @IsUUID() doctorId?: string;
+  @IsOptional() @IsBoolean() clearDoctor?: boolean;
+  @IsOptional() @IsIn(MODES as unknown as string[]) bookingMode?: (typeof MODES)[number];
+  @IsOptional() @IsInt() @Min(5) @Max(480) durationMinutes?: number;
+  @IsOptional() @IsInt() @Min(0) @Max(120) bufferMinutes?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) capacity?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(1000000) price?: number;
+  @IsOptional() @IsString() @MaxLength(1000) preparationInstructions?: string;
+  @IsOptional() @IsBoolean() homeCollectionAvailable?: boolean;
+  @IsOptional() @IsBoolean() acceptsOnlinePayment?: boolean;
+}
+
+export class DoctorCreateDto {
+  @IsString() @Length(2, 160) fullName!: string;
+  @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
+  @IsOptional() @IsString() @MaxLength(300) credentialRef?: string;
+  @IsOptional() @IsIn(['UNVERIFIED', 'VERIFIED'] as string[]) verification?: 'UNVERIFIED' | 'VERIFIED';
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) specialtyIds?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUUID(undefined, { each: true }) branchIds?: string[];
+}
+export class DoctorUpdateDto {
+  @IsOptional() @IsString() @Length(2, 160) fullName?: string;
+  @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
+  @IsOptional() @IsString() @MaxLength(300) credentialRef?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) specialtyIds?: string[];
+}
+export class DoctorLinkDto { @IsUUID() branchId!: string; }
+export class SpecialtyDto {
+  @IsString() @Length(2, 120) nameAr!: string;
+  @IsOptional() @IsString() @MaxLength(120) nameEn?: string;
+}
+
+export class SourceDto {
+  @IsOptional() @IsString() @MaxLength(500) url?: string;
+  @IsOptional() @IsString() @MaxLength(300) label?: string;
+}
+export class ListingCreateDto {
+  @IsIn(['hospital', 'clinic', 'pharmacy', 'doctor', 'lab', 'radiology', 'family_health_unit', 'other'] as string[]) kind!: string;
+  @IsString() @Length(2, 200) nameAr!: string;
+  @IsString() @Length(2, 120) specialtyAr!: string;
+  @IsString() @Length(2, 120) villageNameAr!: string;
+  @IsOptional() @IsString() @MaxLength(300) addressText?: string;
+  @IsOptional() @IsString() @MaxLength(40) phone?: string;
+  @IsOptional() @IsString() @MaxLength(600) notes?: string;
+  @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources!: SourceDto[];
+}
+export class ListingUpdateDto {
+  @IsOptional() @IsString() @Length(2, 200) nameAr?: string;
+  @IsOptional() @IsString() @Length(2, 120) specialtyAr?: string;
+  @IsOptional() @IsString() @Length(2, 120) villageNameAr?: string;
+  @IsOptional() @IsString() @MaxLength(300) addressText?: string;
+  @IsOptional() @IsString() @MaxLength(40) phone?: string;
+  @IsOptional() @IsString() @MaxLength(600) notes?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources?: SourceDto[];
+  @IsString() @Length(5, 500) reason!: string;
+}
+
+export class UserStatusDto {
+  @IsIn(['ACTIVE', 'SUSPENDED'] as string[]) status!: 'ACTIVE' | 'SUSPENDED';
+  @IsString() @Length(5, 500) reason!: string;
+}
+export class UserPasswordDto {
+  @IsString() @Length(12, 72) temporaryPassword!: string;
+  @IsString() @Length(5, 500) reason!: string;
+}
+export class MemberAddDto {
+  @IsEmail() @MaxLength(254) email!: string;
+  @IsOptional() @IsString() @Length(2, 120) displayName?: string;
+  @IsIn(ROLES as unknown as string[]) role!: (typeof ROLES)[number];
+  @IsOptional() @IsUUID() branchId?: string;
+  @IsOptional() @IsString() @Length(12, 72) temporaryPassword?: string;
+  @IsString() @Length(5, 500) reason!: string;
+}
+export class MemberStatusDto {
+  @IsIn(['ACTIVE', 'REVOKED'] as string[]) status!: 'ACTIVE' | 'REVOKED';
+  @IsString() @Length(5, 500) reason!: string;
+}
+export class AdminPasswordDto {
+  @IsString() @Length(1, 200) currentPassword!: string;
+  @IsString() @Length(16, 200) newPassword!: string;
+}
+export class DistrictUpdateDto {
+  @IsString() @Length(2, 100) nameAr!: string;
+}

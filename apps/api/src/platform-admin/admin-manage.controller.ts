@@ -1,0 +1,170 @@
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { AdminManageService } from './admin-manage.service';
+import { AnalyticsService } from '../analytics/analytics.service';
+import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
+import {
+  AdminPasswordDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
+  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingUpdateDto,
+  MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
+  OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, VillageDto, VillageUpdateDto,
+} from './dto/manage.dto';
+
+/** Full owner control: create, edit, suspend and delete everything on the platform. Every mutation is audited. */
+@UseGuards(PlatformAdminGuard)
+@Controller('platform-admin/manage')
+export class AdminManageController {
+  constructor(private readonly manage: AdminManageService, private readonly analytics: AnalyticsService) {}
+
+  // ---------- Organizations ----------
+  @Get('organizations') listOrganizations() { return this.manage.listOrganizations(); }
+  @Post('organizations') createOrganization(@Req() req: PlatformAdminRequest, @Body() body: OrganizationCreateDto) {
+    return this.manage.createOrganization(req.platformAdmin!.id, body);
+  }
+  @Patch('organizations/:id') updateOrganization(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: OrganizationUpdateDto) {
+    return this.manage.updateOrganization(req.platformAdmin!.id, id, body);
+  }
+  @Post('organizations/:id/status') setOrganizationStatus(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: OrganizationStatusDto) {
+    return this.manage.setOrganizationStatus(req.platformAdmin!.id, id, body);
+  }
+  @Delete('organizations/:id') deleteOrganization(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteOrganization(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Branches ----------
+  @Post('organizations/:orgId/branches') createBranch(@Req() req: PlatformAdminRequest, @Param('orgId', new ParseUUIDPipe()) orgId: string, @Body() body: BranchSeedDto) {
+    return this.manage.createBranch(req.platformAdmin!.id, orgId, body);
+  }
+  @Patch('organizations/:orgId/branches/:branchId') updateBranch(@Req() req: PlatformAdminRequest,
+    @Param('orgId', new ParseUUIDPipe()) orgId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: BranchUpdateDto) {
+    return this.manage.updateBranch(req.platformAdmin!.id, orgId, branchId, body);
+  }
+  @Delete('organizations/:orgId/branches/:branchId') deleteBranch(@Req() req: PlatformAdminRequest,
+    @Param('orgId', new ParseUUIDPipe()) orgId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: DeleteDto) {
+    return this.manage.deleteBranch(req.platformAdmin!.id, orgId, branchId, body);
+  }
+
+  // ---------- Organization members ----------
+  @Get('organizations/:orgId/members') listMembers(@Param('orgId', new ParseUUIDPipe()) orgId: string) { return this.manage.listMembers(orgId); }
+  @Post('organizations/:orgId/members') addMember(@Req() req: PlatformAdminRequest, @Param('orgId', new ParseUUIDPipe()) orgId: string, @Body() body: MemberAddDto) {
+    return this.manage.addMember(req.platformAdmin!.id, orgId, body);
+  }
+  @Post('organizations/:orgId/members/:membershipId/status') setMemberStatus(@Req() req: PlatformAdminRequest,
+    @Param('orgId', new ParseUUIDPipe()) orgId: string, @Param('membershipId', new ParseUUIDPipe()) membershipId: string, @Body() body: MemberStatusDto) {
+    return this.manage.setMemberStatus(req.platformAdmin!.id, orgId, membershipId, body);
+  }
+
+  // ---------- Medical services (catalog) ----------
+  @Get('medical-services') listMedicalServices() { return this.manage.listMedicalServices(); }
+  @Post('medical-services') createMedicalService(@Req() req: PlatformAdminRequest, @Body() body: MedicalServiceDto) {
+    return this.manage.createMedicalService(req.platformAdmin!.id, body);
+  }
+  @Patch('medical-services/:id') updateMedicalService(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: MedicalServiceUpdateDto) {
+    return this.manage.updateMedicalService(req.platformAdmin!.id, id, body);
+  }
+  @Delete('medical-services/:id') deleteMedicalService(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteMedicalService(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Branch services (offerings) ----------
+  @Post('branches/:branchId/services') createBranchService(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: BranchServiceCreateDto) {
+    return this.manage.createBranchService(req.platformAdmin!.id, branchId, body);
+  }
+  @Patch('branches/:branchId/services/:serviceId') updateBranchService(@Req() req: PlatformAdminRequest,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Body() body: BranchServiceUpdateDto) {
+    return this.manage.updateBranchService(req.platformAdmin!.id, branchId, serviceId, body);
+  }
+  @Delete('branches/:branchId/services/:serviceId') deleteBranchService(@Req() req: PlatformAdminRequest,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Body() body: DeleteDto) {
+    return this.manage.deleteBranchService(req.platformAdmin!.id, branchId, serviceId, body);
+  }
+
+  // ---------- Doctors ----------
+  @Get('doctors') listDoctors() { return this.manage.listDoctors(); }
+  @Post('doctors') createDoctor(@Req() req: PlatformAdminRequest, @Body() body: DoctorCreateDto) {
+    return this.manage.createDoctor(req.platformAdmin!.id, body);
+  }
+  @Patch('doctors/:id') updateDoctor(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DoctorUpdateDto) {
+    return this.manage.updateDoctor(req.platformAdmin!.id, id, body);
+  }
+  @Post('doctors/:id/link') linkDoctor(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DoctorLinkDto) {
+    return this.manage.linkDoctor(req.platformAdmin!.id, id, body.branchId);
+  }
+  @Delete('doctors/:id/link/:branchId') unlinkDoctor(@Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: ReasonDto) {
+    return this.manage.unlinkDoctor(req.platformAdmin!.id, id, branchId, body);
+  }
+  @Delete('doctors/:id') deleteDoctor(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteDoctor(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Specialties ----------
+  @Get('specialties') listSpecialties() { return this.manage.listSpecialties(); }
+  @Post('specialties') createSpecialty(@Req() req: PlatformAdminRequest, @Body() body: SpecialtyDto) {
+    return this.manage.createSpecialty(req.platformAdmin!.id, body);
+  }
+  @Patch('specialties/:id') updateSpecialty(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: SpecialtyDto) {
+    return this.manage.updateSpecialty(req.platformAdmin!.id, id, body);
+  }
+  @Delete('specialties/:id') deleteSpecialty(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteSpecialty(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Directory listings ----------
+  @Post('directory-listings') createDirectoryListing(@Req() req: PlatformAdminRequest, @Body() body: ListingCreateDto) {
+    return this.manage.createDirectoryListing(req.platformAdmin!.id, body);
+  }
+  @Patch('directory-listings/:id') updateDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingUpdateDto) {
+    return this.manage.updateDirectoryListing(req.platformAdmin!.id, id, body);
+  }
+  @Delete('directory-listings/:id') deleteDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteDirectoryListing(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Places ----------
+  @Get('places') listPlaces() { return this.manage.listPlaces(); }
+  @Post('districts') createDistrict(@Req() req: PlatformAdminRequest, @Body() body: DistrictDto) {
+    return this.manage.createDistrict(req.platformAdmin!.id, body);
+  }
+  @Patch('districts/:id') updateDistrict(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DistrictUpdateDto) {
+    return this.manage.updateDistrict(req.platformAdmin!.id, id, body);
+  }
+  @Delete('districts/:id') deleteDistrict(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteDistrict(req.platformAdmin!.id, id, body);
+  }
+  @Post('villages') createVillage(@Req() req: PlatformAdminRequest, @Body() body: VillageDto) {
+    return this.manage.createVillage(req.platformAdmin!.id, body);
+  }
+  @Patch('villages/:id') updateVillage(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: VillageUpdateDto) {
+    return this.manage.updateVillage(req.platformAdmin!.id, id, body);
+  }
+  @Delete('villages/:id') deleteVillage(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteVillage(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Users ----------
+  @Get('users') listUsers() { return this.manage.listUsers(); }
+  @Post('users/:id/status') setUserStatus(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: UserStatusDto) {
+    return this.manage.setUserStatus(req.platformAdmin!.id, id, body);
+  }
+  @Post('users/:id/password') setUserPassword(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: UserPasswordDto) {
+    return this.manage.setUserPassword(req.platformAdmin!.id, id, body);
+  }
+  @Delete('users/:id') deleteUser(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteUser(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Analytics ----------
+  @Get('analytics') analyticsStats(@Query('days') days?: string) { return this.analytics.stats(days ? Number(days) : 30); }
+
+  // ---------- Payments ----------
+  @Get('payments') listPayments(@Query('status') status?: string, @Query('organizationId') organizationId?: string, @Query('days') days?: string) {
+    return this.manage.listPayments(status, organizationId, days ? Number(days) : undefined);
+  }
+
+  // ---------- Admin's own password ----------
+  @Post('change-password') changePassword(@Req() req: PlatformAdminRequest, @Body() body: AdminPasswordDto) {
+    const token = (req.cookies?.[PLATFORM_ADMIN_COOKIE] as string | undefined) ?? /^Bearer (\S+)$/.exec((req as Request).get('authorization') ?? '')?.[1];
+    return this.manage.changeAdminPassword(req.platformAdmin!.id, token, body);
+  }
+}
