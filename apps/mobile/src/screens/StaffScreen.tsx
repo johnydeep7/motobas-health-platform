@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Linking, ScrollView, View } from 'react-native';
-import { Membership, setTokens, staffAction, staffList, staffLogin, staffReport, staffLogout, staffSlots, StaffBooking, StaffSlot } from '../api';
+import { Membership, setTokens, staffAction, staffChangePassword, staffList, staffLogin, staffReport, staffLogout, staffSlots, StaffBooking, StaffSlot } from '../api';
 import { clearStaff, loadStaff, saveStaff, StaffSession } from '../storage';
 import { registerForPush } from '../push';
 import DoctorScreen from './DoctorScreen';
@@ -17,7 +17,7 @@ export default function StaffScreen() {
   const [profile, setProfile] = useState(false);
   const [reports, setReports] = useState(false);
   const [payments, setPayments] = useState(false);
-  const [tab, setTab] = useState<'' | 'phone' | 'schedule'>('');
+  const [tab, setTab] = useState<'' | 'phone' | 'schedule' | 'password'>('');
   useEffect(() => { void loadStaff().then((s) => { if (s) { setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); } setSession(s); setReady(true); }); }, []);
   if (!ready) return null;
   if (!session) return <Login onDone={setSession} />;
@@ -27,8 +27,8 @@ export default function StaffScreen() {
   const canRun = ['OWNER', 'MANAGER', 'RECEPTION'].includes(first.role); const canManageHours = ['OWNER', 'MANAGER'].includes(first.role);
   const isDoctor = session.memberships.some((x) => x.role === 'DOCTOR');
   return <View style={{ flex: 1 }}>
-    <View style={{ flexDirection: 'row-reverse', gap: 8, padding: 12, paddingBottom: 0 }}><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}</View>
-    <View style={{ flex: 1 }}>{tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${session.memberships[0].organizationId}/branches/${session.memberships[0].branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
+    <View style={{ flexDirection: 'row-reverse', gap: 8, padding: 12, paddingBottom: 0 }}><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}<Chip label="كلمة المرور" active={tab === 'password'} onPress={() => { setTab('password'); setProfile(false); setReports(false); setPayments(false); }} /></View>
+    <View style={{ flex: 1 }}>{tab === 'password' ? <ChangePassword onDone={expire} /> : tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${session.memberships[0].organizationId}/branches/${session.memberships[0].branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
   </View>;
 }
 
@@ -54,6 +54,27 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
   </View>;
 }
 
+function ChangePassword({ onDone }: { onDone: () => void }) {
+  const [cur, setCur] = useState(''); const [nw, setNw] = useState(''); const [cf, setCf] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  async function go() {
+    setMsg('');
+    if (nw.length < 12) { setMsg('كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.'); return; }
+    if (nw !== cf) { setMsg('تأكيد كلمة المرور مش مطابق.'); return; }
+    setBusy(true);
+    const r = await staffChangePassword(cur, nw);
+    setBusy(false);
+    if (r.ok) { setMsg('اتغيرت كلمة المرور. سجل دخول تاني بالجديدة.'); setTimeout(onDone, 1500); }
+    else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرب تاني.');
+  }
+  return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+    <T bold size={20}>تغيير كلمة المرور</T>
+    <Field label="كلمة المرور الحالية" value={cur} onChangeText={setCur} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+    <Field label="كلمة المرور الجديدة (12 حرف على الأقل)" value={nw} onChangeText={setNw} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+    <Field label="تأكيد كلمة المرور الجديدة" value={cf} onChangeText={setCf} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+    <Notice text={msg} /><Btn label="حفظ" onPress={() => void go()} busy={busy} disabled={!cur || !nw || !cf} />
+  </ScrollView>;
+}
+
 function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onLogout: () => void; onExpired: () => void }) {
   const [m, setM] = useState<Membership>(session.memberships[0]);
   const isDoc = session.memberships[0]?.role === 'DOCTOR';
@@ -67,6 +88,8 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
   const canManage = ['OWNER', 'MANAGER', 'RECEPTION'].includes(m.role);
   const org = m.organizationId; const branch = m.branchId as string;
 
+  const [newCount, setNewCount] = useState(0);
+  const knownPending = useState(() => new Set<string>())[0];
   const load = useCallback(async () => {
     setBusy(true);
     const r = await staffList(session.token, org, branch, status || undefined);
@@ -74,6 +97,19 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
     if (r.ok) setRows(r.data.bookings); else if (r.status === 401) onExpired(); else setMsg('تعذر تحميل الحجوزات.');
   }, [session.token, org, branch, status, onExpired]);
   useEffect(() => { void load(); }, [load]);
+  // New-booking alert: check the pending queue every 45 seconds and flag arrivals.
+  useEffect(() => {
+    const tick = async () => {
+      const r = await staffList(session.token, org, branch, 'PENDING');
+      if (!r.ok) return;
+      if (!knownPending.size) { r.data.bookings.forEach((b) => knownPending.add(b.id)); return; }
+      const fresh = r.data.bookings.filter((b) => !knownPending.has(b.id));
+      if (fresh.length) { fresh.forEach((b) => knownPending.add(b.id)); setNewCount((n) => n + fresh.length); }
+    };
+    void tick();
+    const t = setInterval(() => void tick(), 45000);
+    return () => clearInterval(t);
+  }, [session.token, org, branch, knownPending]);
 
   async function act(b: StaffBooking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
     const run = async () => {
@@ -103,6 +139,7 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
       <T bold size={20}>الحجوزات</T>
       {session.memberships.length > 1 && <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{session.memberships.map((x) => <Chip key={`${x.organizationId}${x.branchId}${x.role}`} label={`${x.organization.name} (${x.role})`} active={x === m} onPress={() => setM(x)} />)}</View>}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{[['PENDING', 'محتاج رد'], ['CONFIRMED', 'مؤكد'], ['', 'الكل']].map(([v, l]) => <Chip key={v} label={l} active={!today && status === v} onPress={() => { setToday(false); setStatus(v); }} />)}<Chip label="النهارده" active={today} onPress={() => { setStatus('CONFIRMED'); setToday(true); }} /></View>
+      {newCount > 0 ? <Card><T bold>في {newCount} حجز جديد وصل.</T><Btn label="عرض الطلبات الجديدة" onPress={() => { setNewCount(0); setToday(false); setStatus('PENDING'); void load(); }} /></Card> : null}
       <Notice text={msg} />
       {picker && <Card>
         <T bold>اختار موعد لـ {picker.b.patientNameSnapshot}</T>

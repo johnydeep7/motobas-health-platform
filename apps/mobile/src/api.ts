@@ -20,7 +20,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; he
 export type Service = {
   id: string; bookingMode: 'DIRECT' | 'REQUEST' | 'CONTACT_ONLY';
   medicalService: { nameAr: string; category: string };
-  branch: { name: string; phone: string | null; village: { nameAr: string }; organization: { name: string } };
+  branch: { name: string; phone: string | null; organizationId?: string; village: { nameAr: string }; organization: { name: string } };
   doctor: { fullName: string } | null;
   nextSlotAt?: string | null; onlinePaymentAvailable?: boolean; price?: string | number | null;
 };
@@ -33,6 +33,9 @@ export const searchServices = (q: string, villageId?: string) => call<{ items: S
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
 export const listSlots = (serviceId: string, date: string) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`);
 export const otpConfig = () => call<{ required: boolean }>('/bookings/otp/config');
+// Privacy-safe usage counters: no patient data, just the event kind.
+export const trackEvent = (event: { type: 'PAGE_VIEW' | 'PROVIDER_VIEW' | 'CONTACT_TAP'; contactKind?: 'CALL' | 'WHATSAPP' | 'DIRECTIONS'; organizationId?: string; directoryListingId?: string }) =>
+  call<{ recorded: number }>('/analytics/track', { body: { ...event, source: 'APP' } }).catch(() => ({ ok: false as const, status: 0, data: {} }));
 export const otpRequest = (phone: string) => call<{ sent: boolean }>('/bookings/otp/request', { body: { phone } });
 export const otpVerify = (phone: string, code: string) => call<{ verificationToken: string }>('/bookings/otp/verify', { body: { phone, code } });
 export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey } });
@@ -72,6 +75,7 @@ async function authed<T>(path: string, init: { method?: string; body?: unknown }
 export const staffLogin = (identifier: string, password: string) =>
   call<{ accessToken: string; refreshToken?: string; user: { displayName: string; memberships: Membership[] } }>('/auth/login', { body: { identifier, password }, headers: { 'X-Client-Type': 'mobile' } });
 export const staffLogout = (refreshToken?: string) => authed('/auth/logout', { method: 'POST', body: refreshToken ? { refreshToken } : undefined });
+export const staffChangePassword = (currentPassword: string, newPassword: string) => authed('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
 const scope = (org: string, branch: string) => `/bookings/organizations/${org}/branches/${branch}`;
 export const staffList = (_t: string, org: string, branch: string, status?: string) => authed<{ bookings: StaffBooking[] }>(`${scope(org, branch)}${status ? `?status=${status}` : ''}`);
 export const staffReport = (path: string) => authed<unknown>(path);

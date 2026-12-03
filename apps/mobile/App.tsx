@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import type { Service } from './src/api';
+import { trackEvent } from './src/api';
 import BookScreen from './src/screens/BookScreen';
 import MyBookingsScreen from './src/screens/MyBookingsScreen';
 import SearchScreen from './src/screens/SearchScreen';
@@ -15,6 +16,7 @@ const ALL_TABS: Array<[Tab, string]> = [['search', 'بحث'], ['mine', 'حجوز
 const TABS = ALL_TABS.filter(([k]) => k !== 'admin' || process.env.EXPO_PUBLIC_SHOW_ADMIN === 'true');
 
 export default function App() {
+  useState(() => { void trackEvent({ type: 'PAGE_VIEW' }); });
   const [tab, setTab] = useState<Tab>('search');
   const [booking, setBooking] = useState<Service | null>(null);
   return <SafeAreaView style={styles.root}>

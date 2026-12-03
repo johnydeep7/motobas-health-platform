@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import { createBooking, Created, listSlots, otpConfig, otpRequest, otpVerify, Service, Slot } from '../api';
+import { createBooking, Created, listSlots, otpConfig, otpRequest, otpVerify, Service, Slot , trackEvent } from '../api';
 import { loadPatient, saveBooking, savePatient } from '../storage';
 import { Btn, Card, Chip, dayLabel, Field, fmtTime, nextDays, Notice, T } from '../ui';
 
 const newKey = () => Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('');
 
 export default function BookScreen({ service, onDone, onBack }: { service: Service; onDone: () => void; onBack: () => void }) {
+  useState(() => { if (service.branch.organizationId) void trackEvent({ type: 'PROVIDER_VIEW', organizationId: service.branch.organizationId }); });
   const days = nextDays(10);
   const [date, setDate] = useState(days[1]);
   const [slots, setSlots] = useState<Slot[]>([]);
