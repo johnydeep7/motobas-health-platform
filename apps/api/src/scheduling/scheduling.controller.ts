@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -46,7 +46,9 @@ export class SchedulingController {
   @Get('slots')
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION', 'DOCTOR')
   listSlots(@Param('organizationId') orgId: string, @Param('branchId') branchId: string,
-    @Param('serviceId') serviceId: string, @Query('from') from: string, @Query('to') to: string) {
-    return this.scheduling.listSlots(orgId, branchId, serviceId, from, to);
+    @Param('serviceId') serviceId: string, @Query('from') from?: string, @Query('to') to?: string, @Query('date') date?: string) {
+    const start = from ?? date;
+    if (!start) throw new BadRequestException('Provide date, or from and to (YYYY-MM-DD)');
+    return this.scheduling.listSlots(orgId, branchId, serviceId, start, to ?? start);
   }
 }

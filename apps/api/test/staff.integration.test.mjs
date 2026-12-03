@@ -119,6 +119,9 @@ test('scheduling: manager builds rule + slots, overlap rejected, reception can r
   const g = await staff(m, 'POST', base + '/slots/generate', { fromDate: ds, toDate: ds }); assert.equal(g.status, 201, await g.clone().text());
   const list = await (await staff(m, 'GET', `${base}/slots?from=${ds}&to=${ds}`)).json();
   assert.ok(Array.isArray(list) && list.length >= 1, 'slots generated');
+  const byDate = await (await staff(m, 'GET', `${base}/slots?date=${ds}`)).json();
+  assert.equal(byDate.length, list.length, 'single date param returns the same slots');
+  assert.equal((await staff(m, 'GET', `${base}/slots`)).status, 400, 'no date params is a 400');
   const rec = await login((await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email);
   assert.equal((await staff(rec, 'GET', `${base}/slots?from=${ds}&to=${ds}`)).status, 200);
   assert.equal((await staff(rec, 'POST', base + '/rules', rule)).status, 403);

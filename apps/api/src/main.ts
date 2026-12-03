@@ -49,8 +49,15 @@ async function bootstrap() {
       const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);
       if (count > policy.limit * rateMultiplier) {
-        res.setHeader('Retry-After', String(Math.max(1, Math.ceil(resetInMs / 1000))));
-        return res.status(429).json({ statusCode: 429, message: 'Too many requests; retry later' });
+        const retryAfterSeconds = Math.max(1, Math.ceil(resetInMs / 1000));
+        const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+        res.setHeader('Retry-After', String(retryAfterSeconds));
+        return res.status(429).json({
+          statusCode: 429,
+          message: 'Too many requests; retry later',
+          messageAr: `محاولات كتير في وقت قصير. جرّب تاني بعد ${minutes} دقيقة.`,
+          retryAfterSeconds,
+        });
       }
     }
     const hasSession = Boolean(req.cookies?.motobas_session);
