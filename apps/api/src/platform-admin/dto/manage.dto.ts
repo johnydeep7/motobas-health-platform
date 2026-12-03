@@ -31,7 +31,7 @@ export class DistrictDto {
 export class OwnerSeedDto {
   @IsEmail() @MaxLength(254) email!: string;
   @IsOptional() @IsString() @Length(2, 120) displayName?: string;
-  @IsOptional() @IsString() @Length(12, 72) temporaryPassword?: string;
+  @IsOptional() @IsString() @Length(10, 72) temporaryPassword?: string;
 }
 export class BranchSeedDto {
   @IsUUID() villageId!: string;
@@ -164,7 +164,7 @@ export class MemberAddDto {
   @IsOptional() @IsString() @Length(2, 120) displayName?: string;
   @IsIn(ROLES as unknown as string[]) role!: (typeof ROLES)[number];
   @IsOptional() @IsUUID() branchId?: string;
-  @IsOptional() @IsString() @Length(12, 72) temporaryPassword?: string;
+  @IsOptional() @IsString() @Length(10, 72) temporaryPassword?: string;
   @IsString() @Length(5, 500) reason!: string;
 }
 export class MemberStatusDto {
