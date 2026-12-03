@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
-import { LoginDto, RefreshDto } from './dto/login.dto';
+import { LoginDto, RefreshDto, ChangePasswordDto } from './dto/login.dto';
 import { AuthService } from './auth.service';
 import { SessionAuthGuard, AuthenticatedRequest } from './guards/session-auth.guard';
 
@@ -42,6 +42,13 @@ export class AuthController {
   me(@Req() req: AuthenticatedRequest) {
     // csrfToken lets a page reload restore the session: the cookie is HttpOnly-free but API-path scoped, so the SPA cannot read it itself.
     return { user: req.authUser, csrfToken: (req as unknown as { cookies?: Record<string, string> }).cookies?.motobas_csrf ?? null };
+  }
+
+  @UseGuards(SessionAuthGuard)
+  @Post('change-password')
+  changePassword(@Req() req: AuthenticatedRequest, @Body() body: ChangePasswordDto) {
+    const token = (req.cookies?.[COOKIE_NAME] as string | undefined) ?? /^Bearer (\S+)$/.exec((req as Request).get('authorization') ?? '')?.[1];
+    return this.auth.changePassword(req.authUser!.id, body.currentPassword, body.newPassword, token);
   }
 
   @Post('logout')

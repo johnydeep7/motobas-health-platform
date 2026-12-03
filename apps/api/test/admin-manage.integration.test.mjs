@@ -24,7 +24,7 @@ const ADMIN_PW = 'Admin-Correct-Horse-16';
 const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: 'http://localhost:3000' }, stdio: 'ignore' });
+  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: 'http://localhost:3000', STAFF_INITIAL_PASSWORD: 'Owner-Default-12' }, stdio: 'ignore' });
   for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
   await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
@@ -50,8 +50,8 @@ test('organization full lifecycle: create with branch and owner, update, status,
   })).json();
   assert.ok(cr.organization.id);
   assert.ok(cr.branch.id);
-  assert.ok(cr.owner.temporaryPassword, 'generated temporary password returned once');
-  ctx.org = cr.organization; ctx.branch = cr.branch; ctx.ownerUserId = cr.owner.userId;
+  assert.equal(cr.owner.temporaryPassword, undefined, 'the platform default password is never echoed back');
+  ctx.org = cr.organization; ctx.branch = cr.branch; ctx.ownerUserId = cr.owner.userId; ctx.ownerEmail = cr.owner.email;
   // Update
   const up = await call(H, 'PATCH', `/platform-admin/manage/organizations/${ctx.org.id}`, { name: `Org ${tag} جديد` });
   assert.ok(up.ok, 'update org ' + up.status);
@@ -64,8 +64,9 @@ test('organization full lifecycle: create with branch and owner, update, status,
   const mm = await (await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members`, {
     email: `staff-${tag}@s.test`, displayName: 'Staff T', role: 'RECEPTION', branchId: ctx.branch.id, reason: 'تعيين موظف استقبال',
   })).json();
-  assert.ok(mm.createdAccount && mm.temporaryPassword);
-  ctx.membershipId = mm.id;
+  assert.ok(mm.createdAccount);
+  assert.equal(mm.temporaryPassword, undefined, 'the platform default password is never echoed back');
+  ctx.membershipId = mm.id; ctx.staffEmail = `staff-${tag}@s.test`;
   const ms = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members/${mm.id}/status`, { status: 'REVOKED', reason: 'إنهاء التعاقد مع الموظف' });
   assert.ok(ms.ok);
   // Delete guard: wrong confirm name
@@ -147,6 +148,22 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
   assert.ok(stats.totals.pageViews.WEBSITE >= 1, 'page view counted');
   assert.ok(stats.totals.contactTaps.CALL >= 1, 'contact tap counted');
   assert.equal(stats.totals.providerViews.APP ?? 0, 0, 'ghost organization id is not counted');
+});
+
+test('admin-created owner logs in with the platform default password and can change it', async () => {
+  // The admin created this owner without a temporary password in the lifecycle test, so the STAFF_INITIAL_PASSWORD default applies.
+  const login = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }) });
+  assert.ok(login.ok, 'owner logs in with the platform default password, got ' + login.status);
+  const session = await login.json();
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + session.accessToken };
+  const bad = await call(H, 'POST', '/auth/change-password', { currentPassword: 'wrong-wrong-12', newPassword: 'Owner-New-Password-21' });
+  assert.equal(bad.status, 401, 'wrong current password rejected');
+  const ok = await call(H, 'POST', '/auth/change-password', { currentPassword: 'Owner-Default-12', newPassword: 'Owner-New-Password-21' });
+  assert.ok(ok.ok, 'change ' + ok.status);
+  const oldLogin = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }) });
+  assert.equal(oldLogin.status, 401, 'old password no longer works');
+  const newLogin = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-New-Password-21' }) });
+  assert.ok(newLogin.ok, 'login with the new password');
 });
 
 test('admin changes own password and other sessions die', async () => {

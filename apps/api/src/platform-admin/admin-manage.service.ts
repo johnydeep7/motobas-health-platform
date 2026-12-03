@@ -70,12 +70,13 @@ export class AdminManageService {
           await tx.organizationMembership.create({ data: { userId: existing.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
           owner = { userId: existing.id, email };
         } else {
-          const temporaryPassword = dto.owner.temporaryPassword ?? newTemporaryPassword();
+          const temporaryPassword = dto.owner.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword();
           const user = await tx.user.create({ data: {
             email, displayName: (dto.owner.displayName ?? dto.name).trim(), passwordHash: await argon2.hash(temporaryPassword), status: UserStatus.ACTIVE,
           } });
           await tx.organizationMembership.create({ data: { userId: user.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
-          owner = { userId: user.id, email, ...(dto.owner.temporaryPassword ? {} : { temporaryPassword }) };
+          // A password the caller supplied (or the platform default) is never echoed back.
+          owner = { userId: user.id, email, ...((dto.owner.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD) ? {} : { temporaryPassword }) };
         }
       }
       await this.audit(tx, adminId, 'ORGANIZATION_CREATED', 'Organization', org.id, undefined, { name: org.name, type: org.type, status, withBranch: !!branch, withOwner: !!owner });
@@ -601,7 +602,7 @@ export class AdminManageService {
     }
     const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (!existing && !dto.displayName) throw new BadRequestException('A new account needs a display name');
-    const temporaryPassword = existing ? undefined : (dto.temporaryPassword ?? newTemporaryPassword());
+    const temporaryPassword = existing ? undefined : (dto.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword());
     return this.prisma.$transaction(async (tx) => {
       const user = existing ?? await tx.user.create({ data: {
         email, displayName: dto.displayName!.trim(), passwordHash: await argon2.hash(temporaryPassword!), status: UserStatus.ACTIVE,
@@ -615,7 +616,8 @@ export class AdminManageService {
       await this.audit(tx, adminId, current ? 'MEMBER_REACTIVATED' : 'MEMBER_ADDED', 'OrganizationMembership', membership.id, dto.reason,
         { organizationId, role: dto.role, newAccount: !existing });
       return { id: membership.id, userId: user.id, role: membership.role, status: membership.status, createdAccount: !existing,
-        ...(temporaryPassword ? { temporaryPassword } : {}) };
+        // A caller-supplied or platform-default password is never echoed back.
+        ...((temporaryPassword && !dto.temporaryPassword && !process.env.STAFF_INITIAL_PASSWORD) ? { temporaryPassword } : {}) };
     });
   }
 

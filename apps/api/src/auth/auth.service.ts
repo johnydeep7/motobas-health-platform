@@ -96,6 +96,21 @@ export class AuthService {
     if (row) await this.revokeFamily(row.familyId);
   }
 
+  async changePassword(userId: string, currentPassword: string, newPassword: string, currentToken?: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, passwordHash: true } });
+    if (!user?.passwordHash) throw new UnauthorizedException('Invalid credentials');
+    const valid = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
+    if (!valid) throw new UnauthorizedException('Invalid credentials');
+    const now = new Date();
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await argon2.hash(newPassword) } }),
+      // Revoke every other browser session and all mobile refresh tokens; the session that changed the password stays.
+      this.prisma.authSession.updateMany({ where: { userId: user.id, revokedAt: null, ...(currentToken ? { tokenHash: { not: hashToken(currentToken) } } : {}) }, data: { revokedAt: now } }),
+      this.prisma.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } }),
+    ]);
+    return { success: true };
+  }
+
   async logout(token: string, refreshToken?: string) {
     const session = await this.prisma.authSession.findUnique({ where: { tokenHash: hashToken(token) }, select: { familyId: true } });
     if (session?.familyId) await this.revokeFamily(session.familyId);

@@ -8,3 +8,8 @@ export class LoginDto {
 export class RefreshDto {
   @IsString() @Length(40, 200) refreshToken!: string;
 }
+
+export class ChangePasswordDto {
+  @IsString() @Length(1, 200) currentPassword!: string;
+  @IsString() @Length(12, 200) newPassword!: string;
+}
