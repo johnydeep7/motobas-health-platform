@@ -231,6 +231,9 @@ model Organization {
   id                 String               @id @default(uuid()) @db.Uuid
   name               String               @db.VarChar(180)
   type               OrganizationType
+  /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
+  description        String?              @db.VarChar(1200)
+  logoUrl            String?              @map("logo_url") @db.VarChar(500)
   verificationStatus VerificationStatus   @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?            @map("verified_at")
   lastReviewedAt     DateTime?            @map("last_reviewed_at")
@@ -253,16 +256,34 @@ model Branch {
   latitude       Decimal?     @db.Decimal(9, 6)
   longitude      Decimal?     @db.Decimal(9, 6)
   phone          String?      @db.VarChar(20)
+  /// Photo links the clinic added itself (https only). Empty means the clinic has not added any.
+  photoUrls      String[]     @default([]) @map("photo_urls")
   isActive       Boolean      @default(true) @map("is_active")
   organization   Organization @relation(fields: [organizationId], references: [id])
   village        Village      @relation(fields: [villageId], references: [id])
   services       BranchService[]
   doctorLinks    DoctorOrganizationLink[]
   memberships    OrganizationMembership[]
+  hours          BranchHours[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
   @@map("branches")
+}
+
+/// Opening hours the clinic enters for one branch. weekday: 0 = Sunday .. 6 = Saturday (same numbering as ScheduleRule).
+/// Times are local Cairo wall-clock "HH:MM". A day with no row is a day the clinic has not described, not a day it is closed.
+model BranchHours {
+  id       String @id @default(uuid()) @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  weekday  Int
+  opensAt  String @map("opens_at") @db.VarChar(5)
+  closesAt String @map("closes_at") @db.VarChar(5)
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, weekday, opensAt])
+  @@index([branchId, weekday])
+  @@map("branch_hours")
 }
 
 model OrganizationMembership {

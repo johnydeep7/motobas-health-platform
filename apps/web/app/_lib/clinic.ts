@@ -1,0 +1,47 @@
+// Shared helpers for the public clinic page and the service page. Everything here works from data the clinic
+// gave us; nothing is filled in by default.
+
+export const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+export type HourBlock = { weekday: number; opensAt: string; closesAt: string };
+
+/** Weekday index in Cairo (0 = Sunday), so "open today" follows the clinic's own day, not the visitor's device. */
+export function cairoWeekday(now: Date = new Date()): number {
+  const short = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(now);
+  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(short);
+}
+
+/** "14:30" -> "2:30 م". Latin digits, because that is how the rest of the clinic data reads. */
+export function formatClock(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
+  const suffix = h < 12 ? 'ص' : 'م';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+/** The blocks of one weekday, in the order the clinic entered them. */
+export function hoursForDay(hours: HourBlock[], weekday: number): HourBlock[] {
+  return hours.filter((h) => h.weekday === weekday);
+}
+
+/** OpenStreetMap's own embed page: free, no key, and it carries its attribution inside the frame. */
+export function osmEmbedUrl(lat: number, lng: number): string {
+  const d = 0.006;
+  const bbox = [lng - d, lat - d / 1.5, lng + d, lat + d / 1.5].map((n) => n.toFixed(5)).join('%2C');
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`;
+}
+
+/** Opens the exact point in whichever map app the visitor has. */
+export function mapLink(lat: number, lng: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}`;
+}
+
+/** No coordinates yet: search by the address text the clinic gave, instead of inventing a point. */
+export function addressMapLink(name: string, address: string, village: string): string {
+  return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${address} ${village} مطوبس`);
+}
+
+export function whatsappShareLink(text: string): string {
+  return 'https://wa.me/?text=' + encodeURIComponent(text);
+}

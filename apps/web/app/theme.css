@@ -79,3 +79,19 @@ body{overflow-x:clip}
 .topbar,.hero{margin-inline:calc(50% - 50vw)}.hero{padding-inline:calc(50vw - 50% + 24px)}.topbar{display:flex;padding-inline:calc(50vw - 50%)}
 @media(max-width:700px){.hero{padding-inline:calc(50vw - 50% + 18px)}}
 .manage-panel a,.manage-message a,.faq a{color:var(--brand);font-weight:600}
+
+/* clinic page (0.34): intro, photo gallery, opening hours and the map */
+.clinic-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow);margin-top:24px}
+.clinic-logo{width:76px;height:76px;border-radius:20px;object-fit:cover;border:1px solid var(--line);background:#fff;flex:none}
+.clinic-gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.clinic-gallery img{width:100%;height:170px;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:#eef7f5;display:block}
+.clinic-hours{width:100%;border-collapse:collapse;font-size:15px}
+.clinic-hours th,.clinic-hours td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:400}
+.clinic-hours th{font-weight:700;color:var(--ink);width:34%}
+.clinic-hours tr.today{background:#eef7f5}
+.clinic-hours tr.today th,.clinic-hours tr.today td{font-weight:700;color:var(--brand-dark)}
+.clinic-map{display:block;border:0;width:100%;height:280px;border-radius:14px;background:#eef7f5}
+.clinic-grid{display:grid;gap:16px}
+.clinic-grid .result-card{height:100%}
+@media(min-width:900px){.clinic-grid{grid-template-columns:1.05fr .95fr}}
+@media(max-width:700px){.clinic-gallery{grid-template-columns:1fr 1fr}.clinic-gallery img{height:120px}.clinic-head{padding:16px}.clinic-map{height:220px}}

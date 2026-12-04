@@ -22,6 +22,10 @@ export class DirectoryController {
   @Get('areas')
   areas() { return this.directory.listAreas(); }
 
+  /** Public page of one clinic: what the clinic publishes, its doctors and its bookable services. */
+  @Get('clinics/:branchId')
+  getClinic(@Param('branchId', new ParseUUIDPipe()) branchId: string) { return this.directory.getPublicClinic(branchId); }
+
   @Get('services/:serviceId')
   getService(@Param('serviceId', new ParseUUIDPipe()) serviceId: string) { return this.directory.getPublicService(serviceId); }
 

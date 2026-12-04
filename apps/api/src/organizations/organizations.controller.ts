@@ -9,6 +9,7 @@ import { CreateDoctorDto } from './dto/create-doctor.dto';
 import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-branch-service.dto';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
+import { UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
 import type { MembershipRole } from '../generated/prisma/client';
 
 const MANAGEMENT_ROLES = ['OWNER', 'MANAGER'];
@@ -42,6 +43,21 @@ export class OrganizationsController {
   @OrganizationRoles(...MANAGEMENT_ROLES)
   createDoctor(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: CreateDoctorDto) {
     return this.organizations.createDoctor(req.authUser!.id, organizationId, branchId, body);
+  }
+
+  /** The clinic's own page: what it publishes to patients for one branch. */
+  @Get(':organizationId/branches/:branchId/profile')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  getBranchProfile(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
+    return this.organizations.getBranchProfile(organizationId, branchId);
+  }
+
+  @Patch(':organizationId/branches/:branchId/profile')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  updateBranchProfile(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: UpdateBranchProfileDto) {
+    return this.organizations.updateBranchProfile(req.authUser!.id, organizationId, branchId, body);
   }
 
   @Get(':organizationId/branches/:branchId/services')

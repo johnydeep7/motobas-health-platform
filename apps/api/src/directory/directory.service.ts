@@ -138,9 +138,11 @@ export class DirectoryService {
       select: {
         id: true, branchId: true, bookingMode: true, durationMinutes: true, homeCollectionAvailable: true, acceptsOnlinePayment: true, preparationInstructions: true, price: true, currency: true, priceVerifiedAt: true,
         medicalService: { select: { nameAr: true, category: true, description: true } },
-        branch: { select: { name: true, addressLine: true, phone: true, organizationId: true,
+        branch: { select: { id: true, name: true, addressLine: true, phone: true, directions: true, organizationId: true,
+          latitude: true, longitude: true, photoUrls: true,
+          hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, opensAt: true, closesAt: true } },
           village: { select: { nameAr: true, district: { select: { nameAr: true } } } },
-          organization: { select: { name: true, type: true, verifiedAt: true } } } },
+          organization: { select: { name: true, type: true, verifiedAt: true, description: true, logoUrl: true } } } },
         doctor: { select: { fullName: true, professionalBio: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
       },
     });
@@ -150,7 +152,66 @@ export class DirectoryService {
     const orgRow = await this.prisma.branch.findUniqueOrThrow({ where: { id: row.branchId }, select: { organizationId: true } });
     const onlinePaymentAvailable = this.payments.canPayOnline({ acceptsOnlinePayment: row.acceptsOnlinePayment, price, priceVerifiedAt }, (await this.payments.organizationsWithOnline([orgRow.organizationId])).has(orgRow.organizationId));
     // Show a price only when the clinic's price has been verified; otherwise patients are told to ask.
-    return { ...rest, onlinePaymentAvailable, price: priceVerifiedAt ? price : null, priceVerifiedAt, nextSlotAt: next.get(row.id) ?? null };
+    const branch = {
+      ...rest.branch,
+      latitude: rest.branch.latitude === null ? null : Number(rest.branch.latitude),
+      longitude: rest.branch.longitude === null ? null : Number(rest.branch.longitude),
+    };
+    return { ...rest, branch, onlinePaymentAvailable, price: priceVerifiedAt ? price : null, priceVerifiedAt, nextSlotAt: next.get(row.id) ?? null };
+  }
+
+  /**
+   * One clinic's public page: what the clinic itself filled in (intro, logo, photo links, opening hours, map point) plus the
+   * services patients can book there and the verified doctors who work there. Nothing is filled in here: a field the clinic
+   * left empty stays empty, so the page never shows an address, a photo or a time the clinic did not give us.
+   */
+  async getPublicClinic(branchId: string) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      select: {
+        id: true, name: true, addressLine: true, phone: true, directions: true, latitude: true, longitude: true, photoUrls: true,
+        village: { select: { nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } } },
+        organization: { select: { id: true, name: true, type: true, description: true, logoUrl: true, verifiedAt: true } },
+        hours: { orderBy: [{ weekday: 'asc' }, { opensAt: 'asc' }], select: { weekday: true, opensAt: true, closesAt: true } },
+        services: {
+          where: { isActive: true, medicalService: { isActive: true }, OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }] },
+          orderBy: { medicalService: { nameAr: 'asc' } },
+          select: {
+            id: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true, acceptsOnlinePayment: true,
+            medicalService: { select: { nameAr: true, category: true, description: true } },
+            doctor: { select: { id: true, fullName: true, professionalBio: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+          },
+        },
+        doctorLinks: {
+          where: { isActive: true, doctor: { verification: VerificationStatus.VERIFIED } },
+          select: { doctor: { select: { id: true, fullName: true, professionalBio: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } } },
+        },
+      },
+    });
+    if (!branch) throw new NotFoundException('Clinic not found');
+    const nextSlots = await this.nextSlotMap(branch.services.map((sv) => sv.id));
+    const onlineOrgs = await this.payments.organizationsWithOnline([branch.organization.id]);
+    const services = branch.services.map(({ acceptsOnlinePayment, priceVerifiedAt, ...sv }) => ({
+      ...sv,
+      price: priceVerifiedAt ? sv.price : null,
+      priceVerifiedAt,
+      onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
+      nextSlotAt: nextSlots.get(sv.id) ?? null,
+    }));
+    // A doctor can be linked to the branch without a bookable service yet; list each verified doctor once.
+    const doctors = new Map<string, { id: string; fullName: string; professionalBio: string | null; specialties: string[] }>();
+    const addDoctor = (d: { id: string; fullName: string; professionalBio: string | null; specialties: { specialty: { nameAr: string } }[] } | null) => {
+      if (d && !doctors.has(d.id)) doctors.set(d.id, { id: d.id, fullName: d.fullName, professionalBio: d.professionalBio, specialties: d.specialties.map((x) => x.specialty.nameAr) });
+    };
+    branch.doctorLinks.forEach((l) => addDoctor(l.doctor));
+    branch.services.forEach((sv) => addDoctor(sv.doctor));
+    return {
+      id: branch.id, name: branch.name, addressLine: branch.addressLine, phone: branch.phone, directions: branch.directions,
+      latitude: branch.latitude === null ? null : Number(branch.latitude),
+      longitude: branch.longitude === null ? null : Number(branch.longitude),
+      photoUrls: branch.photoUrls, village: branch.village, organization: branch.organization, hours: branch.hours,
+      doctors: [...doctors.values()], services,
+    };
   }
 
   async listPublicSlots(serviceId: string, dateText: string) {

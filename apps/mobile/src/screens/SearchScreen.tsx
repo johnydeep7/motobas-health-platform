@@ -3,7 +3,7 @@ import { FlatList, Linking, View } from 'react-native';
 import { listVillages, searchServices, Service, Village } from '../api';
 import { Btn, Card, Chip, Field, Notice, T } from '../ui';
 
-export default function SearchScreen({ onBook }: { onBook: (s: Service) => void }) {
+export default function SearchScreen({ onBook, onClinic }: { onBook: (s: Service) => void; onClinic: (branchId: string) => void }) {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Service[]>([]);
   const [villages, setVillages] = useState<Village[]>([]);
@@ -35,5 +35,6 @@ export default function SearchScreen({ onBook }: { onBook: (s: Service) => void 
       {item.bookingMode === 'CONTACT_ONLY'
         ? (item.branch.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${item.branch.phone}`)} /> : <T muted>تواصل مباشر مع مقدم الخدمة</T>)
         : <Btn label={item.bookingMode === 'DIRECT' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(item)} />}
+      {item.branch.id ? <Btn label="بيانات العيادة" kind="ghost" onPress={() => onClinic(item.branch.id)} /> : null}
     </Card>} />;
 }

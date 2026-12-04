@@ -8,6 +8,7 @@ import PaymentsPanel from '../_components/PaymentsPanel';
 import SchedulePanel from '../_components/SchedulePanel';
 import PhoneBookingPanel from '../_components/PhoneBookingPanel';
 import ServicesPanel from '../_components/ServicesPanel';
+import ClinicProfilePanel from '../_components/ClinicProfilePanel';
 import { apiBase } from '../_lib/api-base';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string }; branchName?: string };
@@ -58,7 +59,7 @@ export default function StaffPage() {
   const [status, setStatus] = useState('');
   const [msg, setMsg] = useState('');
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
-  const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'password'>('list');
+  const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'password'>('list');
   const [issued, setIssued] = useState<{ ref: string; token: string } | null>(null);
   const [newPending, setNewPending] = useState(0);
   const knownPending = useState(() => new Set<string>())[0];
@@ -168,7 +169,7 @@ export default function StaffPage() {
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <select value={scope} onChange={(e) => { setScope(e.target.value); void load(e.target.value, status); }}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{m.organization.name} ({m.role}){m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}</option>)}</select>
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
-        <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && !clinicWide && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
+        <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && !clinicWide && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && !clinicWide && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : 'بيانات العيادة'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
       {newPending > 0 && <p className="manage-message" style={{ fontWeight: 700 }}>في {newPending} حجز جديد وصل. <button type="button" onClick={() => { setNewPending(0); setStatus('PENDING'); void load(scope, 'PENDING'); }}>عرض الطلبات الجديدة</button></p>}
       {msg && <p className="manage-message">{msg}</p>}
       {picker && <div className="manage-message"><strong>اختار موعد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
@@ -178,6 +179,7 @@ export default function StaffPage() {
       {view === 'services' && canManage && !clinicWide ? <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={scope.split('|')[1]} /> : null}
       {view === 'phone' && canBook && !clinicWide ? <PhoneBookingPanel call={api3} organizationId={scope.split('|')[0]} branchId={scope.split('|')[1]} onDone={() => void load(scope, status)} /> : null}
       {view === 'schedule' && canManage && !clinicWide ? <SchedulePanel call={api3} organizationId={scope.split('|')[0]} branchId={scope.split('|')[1]} /> : null}
+      {view === 'profile' && canManage && !clinicWide ? <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={scope.split('|')[1]} /> : null}
       {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
       {view === 'reports' ? <ReportsPanel load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
       {view === 'password' ? <PasswordPanel call={api3} onDone={(m) => setMsg(m)} /> : null}

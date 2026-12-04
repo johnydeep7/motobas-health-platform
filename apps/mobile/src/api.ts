@@ -20,7 +20,7 @@ async function call<T>(path: string, init: { method?: string; body?: unknown; he
 export type Service = {
   id: string; bookingMode: 'DIRECT' | 'REQUEST' | 'CONTACT_ONLY';
   medicalService: { nameAr: string; category: string };
-  branch: { name: string; phone: string | null; organizationId?: string; village: { nameAr: string }; organization: { name: string } };
+  branch: { id: string; name: string; phone: string | null; organizationId?: string; village: { nameAr: string }; organization: { name: string } };
   doctor: { fullName: string } | null;
   nextSlotAt?: string | null; onlinePaymentAvailable?: boolean; price?: string | number | null;
 };
@@ -31,6 +31,21 @@ export type Managed = { publicReference: string; status: string; mode: string; c
 export type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
 export const searchServices = (q: string, villageId?: string) => call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`);
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
+export type Clinic = {
+  id: string; name: string; addressLine: string; phone: string | null; directions: string | null;
+  latitude: number | null; longitude: number | null; photoUrls: string[];
+  village: { nameAr: string; district: { nameAr: string } };
+  organization: { id: string; name: string; type: string; description: string | null; logoUrl: string | null };
+  hours: Array<{ weekday: number; opensAt: string; closesAt: string }>;
+  doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
+  services: Array<{
+    id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null;
+    nextSlotAt: string | null; onlinePaymentAvailable: boolean;
+    medicalService: { nameAr: string; category: string; description: string | null };
+    doctor: { id: string; fullName: string } | null;
+  }>;
+};
+export const getClinic = (branchId: string) => call<Clinic>(`/directory/clinics/${branchId}`);
 export const listSlots = (serviceId: string, date: string) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`);
 export const otpConfig = () => call<{ required: boolean }>('/bookings/otp/config');
 // Privacy-safe usage counters: no patient data, just the event kind.

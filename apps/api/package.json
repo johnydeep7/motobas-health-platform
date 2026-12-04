@@ -1,6 +1,6 @@
 {
   "name": "@motobas/api",
-  "version": "0.33.2",
+  "version": "0.34.0",
   "private": true,
   "scripts": {
     "start:dev": "nest start --watch",

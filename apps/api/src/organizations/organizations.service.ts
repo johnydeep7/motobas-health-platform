@@ -7,6 +7,7 @@ import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
 import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-branch-service.dto';
+import { BranchHourInput, UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
 
 @Injectable()
 export class OrganizationsService {
@@ -49,6 +50,90 @@ export class OrganizationsService {
       select: { id: true, isActive: true, price: true, bookingMode: true, durationMinutes: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } },
     });
     return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes, isActive: r.isActive, price: r.price === null ? null : Number(r.price) }));
+  }
+
+  /** What the clinic has chosen to publish about one branch: intro, logo, photo links, opening hours and the map point. */
+  async getBranchProfile(organizationId: string, branchId: string) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId },
+      select: {
+        id: true, name: true, addressLine: true, phone: true, directions: true, latitude: true, longitude: true, photoUrls: true,
+        hours: { orderBy: [{ weekday: 'asc' }, { opensAt: 'asc' }], select: { weekday: true, opensAt: true, closesAt: true } },
+        organization: { select: { id: true, name: true, description: true, logoUrl: true } },
+      },
+    });
+    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    return {
+      organization: branch.organization,
+      branch: {
+        id: branch.id, name: branch.name, addressLine: branch.addressLine, phone: branch.phone, directions: branch.directions,
+        latitude: branch.latitude === null ? null : Number(branch.latitude),
+        longitude: branch.longitude === null ? null : Number(branch.longitude),
+        photoUrls: branch.photoUrls, hours: branch.hours,
+      },
+    };
+  }
+
+  /**
+   * The clinic edits its public page. Text sent as an empty string clears the field. Coordinates must be sent as a pair.
+   * The platform admin still owns verification and activation; this only changes what the page says.
+   */
+  async updateBranchProfile(userId: string, organizationId: string, branchId: string, dto: UpdateBranchProfileDto) {
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId },
+      select: { id: true, latitude: true, longitude: true },
+    });
+    if (!branch) throw new NotFoundException('Branch not found in this organization');
+
+    const hours = dto.hours === undefined ? undefined : this.normalizeHours(dto.hours);
+    const nextLat = dto.latitude === undefined ? (branch.latitude === null ? null : Number(branch.latitude)) : dto.latitude;
+    const nextLng = dto.longitude === undefined ? (branch.longitude === null ? null : Number(branch.longitude)) : dto.longitude;
+    if ((nextLat === null) !== (nextLng === null)) {
+      throw new BadRequestException('Send latitude and longitude together, or clear both.');
+    }
+
+    const orgData: Prisma.OrganizationUpdateInput = {};
+    if (dto.organizationDescription !== undefined) orgData.description = this.cleanText(dto.organizationDescription, 1200);
+    if (dto.logoUrl !== undefined) orgData.logoUrl = this.cleanText(dto.logoUrl, 500);
+    const branchData: Prisma.BranchUpdateInput = {};
+    if (dto.directions !== undefined) branchData.directions = this.cleanText(dto.directions, 500);
+    if (dto.photoUrls !== undefined) branchData.photoUrls = dto.photoUrls.map((u) => u.trim()).filter(Boolean);
+    if (dto.latitude !== undefined) branchData.latitude = nextLat === null ? null : new Prisma.Decimal(nextLat.toFixed(6));
+    if (dto.longitude !== undefined) branchData.longitude = nextLng === null ? null : new Prisma.Decimal(nextLng.toFixed(6));
+
+    await this.prisma.$transaction(async (tx) => {
+      if (Object.keys(orgData).length) {
+        await tx.organization.update({ where: { id: organizationId }, data: orgData });
+        await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'ORGANIZATION_PROFILE_UPDATED', entityType: 'Organization', entityId: organizationId, metadata: { fields: Object.keys(orgData) } } });
+      }
+      if (Object.keys(branchData).length) {
+        await tx.branch.update({ where: { id: branchId }, data: branchData });
+        await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_PROFILE_UPDATED', entityType: 'Branch', entityId: branchId, metadata: { fields: Object.keys(branchData) } } });
+      }
+      if (hours !== undefined) {
+        await tx.branchHours.deleteMany({ where: { branchId } });
+        if (hours.length) await tx.branchHours.createMany({ data: hours.map((h) => ({ branchId, ...h })) });
+        await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_HOURS_UPDATED', entityType: 'Branch', entityId: branchId, metadata: { blocks: hours.length } } });
+      }
+    });
+    return this.getBranchProfile(organizationId, branchId);
+  }
+
+  /** Rejects a closing time that is not after its opening time, and duplicate blocks, before anything is stored. */
+  private normalizeHours(rows: BranchHourInput[]) {
+    const seen = new Set<string>();
+    return rows.map((r) => {
+      if (r.closesAt <= r.opensAt) throw new BadRequestException(`Opening hours ${r.opensAt}-${r.closesAt} must close after they open.`);
+      const key = `${r.weekday}-${r.opensAt}`;
+      if (seen.has(key)) throw new BadRequestException('The same opening time was sent twice for one day.');
+      seen.add(key);
+      return { weekday: r.weekday, opensAt: r.opensAt, closesAt: r.closesAt };
+    });
+  }
+
+  private cleanText(value: string | null, max: number): string | null {
+    const text = (value ?? '').trim();
+    return text ? text.slice(0, max) : null;
   }
 
   async getOrganization(organizationId: string) {
