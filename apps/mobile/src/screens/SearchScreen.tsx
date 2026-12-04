@@ -1,31 +1,55 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Linking, View } from 'react-native';
-import { listVillages, searchServices, Service, Village } from '../api';
-import { Btn, Card, Chip, Field, Notice, T } from '../ui';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Linking, View } from 'react-native';
+import { COLD_START_TIMEOUT_MS, isTimeout, listVillages, searchServices, Service, Village, warmup } from '../api';
+import { Btn, Card, Chip, colors, Field, Notice, T } from '../ui';
+
+type Phase = 'idle' | 'loading' | 'waking' | 'error';
 
 export default function SearchScreen({ onBook, onClinic }: { onBook: (s: Service) => void; onClinic: (branchId: string) => void }) {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Service[]>([]);
   const [villages, setVillages] = useState<Village[]>([]);
   const [villageId, setVillageId] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<Phase>('loading');
   const [msg, setMsg] = useState('');
+  const firstLoad = useRef(true); // the very first search may wait for a sleeping server
+
   const run = useCallback(async (text: string, vid = '') => {
-    setBusy(true); setMsg('');
-    const r = await searchServices(text.trim(), vid || undefined);
-    setBusy(false);
-    if (r.ok) { setItems(r.data.items); if (!r.data.items.length) setMsg('مفيش نتائج. جرّب كلمة تانية.'); } else setMsg(r.status === 0 ? 'مفيش اتصال بالسيرفر.' : 'تعذر تحميل النتائج.');
+    const cold = firstLoad.current;
+    setPhase('loading'); setMsg('');
+    // On a cold start the request can take a minute; say so after a few seconds instead of showing a silent spinner.
+    const slowTimer = setTimeout(() => setPhase((p) => (p === 'loading' ? 'waking' : p)), 3000);
+    const r = await searchServices(text.trim(), vid || undefined, cold ? COLD_START_TIMEOUT_MS : undefined);
+    clearTimeout(slowTimer);
+    firstLoad.current = false;
+    if (r.ok) {
+      setItems(r.data.items); setPhase('idle');
+      if (!r.data.items.length) setMsg(text.trim() ? 'مفيش نتائج. جرّب كلمة تانية.' : 'مفيش خدمات متاحة للناس دلوقتي.');
+      return;
+    }
+    setPhase('error');
+    setMsg(isTimeout(r) ? 'السيرفر مش بيرد. أول تشغيل بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'تعذر تحميل النتائج.');
   }, []);
+
   useEffect(() => { void listVillages().then((r) => { if (r.ok) setVillages(r.data.items); }); }, []);
+  // Wake the server while the first screen is being read, so the first search usually finds it awake.
+  useEffect(() => { void warmup(); }, []);
   // Search as you type (debounced) so there is no extra tap; light on slow networks.
   useEffect(() => { const t = setTimeout(() => void run(q, villageId), 450); return () => clearTimeout(t); }, [q, villageId, run]);
+
+  const busy = phase === 'loading' || phase === 'waking';
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12 }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
       <Field label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
       {villages.length > 0 ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</View> : null}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</View>
-      {busy && !items.length ? <T muted>جاري التحميل...</T> : null}
-      <Notice text={msg} />
+      {phase === 'loading' && !items.length ? <T muted>جاري التحميل...</T> : null}
+      {phase === 'waking' ? <Card>
+        <T bold>بنجهّز السيرفر...</T>
+        <T muted size={14}>أول فتح بعد فترة سكون بياخد لحد دقيقة على الاستضافة المجانية. استنى شوية، مفيش داعي تقفل التطبيق.</T>
+        <ActivityIndicator color={colors.brand} />
+      </Card> : null}
+      {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void run(q, villageId)} /></> : (msg ? <Notice text={msg} /> : null)}
     </View>}
     renderItem={({ item }) => <Card>
       <T bold size={17}>{item.medicalService.nameAr}</T>

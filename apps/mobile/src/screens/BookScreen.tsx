@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import { createBooking, Created, listSlots, otpConfig, otpRequest, otpVerify, Service, Slot , trackEvent } from '../api';
+import { createBooking, Created, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, Slot , trackEvent } from '../api';
 import { loadPatient, saveBooking, savePatient } from '../storage';
 import { Btn, Card, Chip, dayLabel, Field, fmtTime, nextDays, Notice, T } from '../ui';
 
@@ -11,6 +11,8 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
   const days = nextDays(10);
   const [date, setDate] = useState(days[1]);
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [slotErr, setSlotErr] = useState('');
+  const [slotRetry, setSlotRetry] = useState(0);
   const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -32,9 +34,12 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
   useEffect(() => { void loadPatient().then((p) => { if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } }); }, []);
   useEffect(() => {
     if (!direct) return;
-    setSlots([]); setSlotId('');
-    void listSlots(service.id, date).then((r) => { if (r.ok) { setSlots(r.data.items); if (r.data.items.length) setSlotId(r.data.items[0].id); } });
-  }, [date, direct, service.id]);
+    setSlots([]); setSlotId(''); setSlotErr('');
+    void listSlots(service.id, date).then((r) => {
+      if (r.ok) { setSlots(r.data.items); if (r.data.items.length) setSlotId(r.data.items[0].id); }
+      else setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'تعذر تحميل المواعيد. جرّب تاني.');
+    });
+  }, [date, direct, service.id, slotRetry]);
 
   const phoneOk = /^\+?[0-9]{8,15}$/.test(phone.replace(/[\s()-]/g, ''));
   async function sendCode() {
@@ -82,9 +87,11 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {days.map((d) => <Chip key={d} label={dayLabel(d)} active={d === date} onPress={() => setDate(d)} />)}
     </ScrollView>
-    {direct ? (slots.length
-      ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{slots.map((sl) => <Chip key={sl.id} label={fmtTime(sl.startsAt)} active={sl.id === slotId} onPress={() => setSlotId(sl.id)} />)}</View>
-      : <Notice text="مفيش مواعيد متاحة في اليوم ده." />)
+    {direct ? (slotErr
+      ? <><Notice text={slotErr} /><Btn label="إعادة المحاولة" kind="ghost" onPress={() => setSlotRetry((n) => n + 1)} /></>
+      : slots.length
+        ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{slots.map((sl) => <Chip key={sl.id} label={fmtTime(sl.startsAt)} active={sl.id === slotId} onPress={() => setSlotId(sl.id)} />)}</View>
+        : <Notice text="مفيش مواعيد متاحة في اليوم ده." />)
       : <Notice text="ده طلب حجز: المنشأة هتأكد معاك الوقت المناسب بعد ما تبعت الطلب." />}
     <T bold>طريقة الدفع{service.price != null ? ` (سعر الكشف ${service.price} جنيه)` : ''}</T>
     <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Chip label="كاش في العيادة" active={!online || !service.onlinePaymentAvailable} onPress={() => setOnline(false)} />{service.onlinePaymentAvailable ? <Chip label="دفع أونلاين" active={online} onPress={() => setOnline(true)} /> : null}</View>

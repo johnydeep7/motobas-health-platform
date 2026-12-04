@@ -7,7 +7,7 @@ import DoctorScreen from './DoctorScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
-import { Btn, Card, Chip, Field, fmtDateTime, fmtTime, nextDays, Notice, statusAr, T } from '../ui';
+import { Btn, Card, Chip, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, statusAr, T } from '../ui';
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
@@ -19,7 +19,7 @@ export default function StaffScreen() {
   const [payments, setPayments] = useState(false);
   const [tab, setTab] = useState<'' | 'phone' | 'schedule' | 'password'>('');
   useEffect(() => { void loadStaff().then((s) => { if (s) { setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); } setSession(s); setReady(true); }); }, []);
-  if (!ready) return null;
+  if (!ready) return <Loading text="جاري تجهيز حسابك..." />;
   if (!session) return <Login onDone={setSession} />;
   const expire = async () => { setTokens(null); await clearStaff(); setSession(null); };
   const ownerOrg = session.memberships.find((x) => x.role === 'OWNER' && !x.branchId)?.organizationId;

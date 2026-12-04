@@ -10,11 +10,12 @@ export default function MyBookingsScreen() {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [failed, setFailed] = useState(0);
   const refresh = useCallback(async () => {
     setBusy(true);
     const saved = await loadBookings();
     const out = await Promise.all(saved.map(async (b): Promise<Row> => { const r = await lookupBooking(b.ref, b.token); return r.ok ? { ...b, info: r.data } : { ...b, error: true }; }));
-    setRows(out); setBusy(false);
+    setRows(out); setFailed(out.filter((r) => r.error).length); setBusy(false);
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -25,7 +26,7 @@ export default function MyBookingsScreen() {
     } }]);
   }
   return <FlatList data={rows} keyExtractor={(r) => r.ref} refreshing={busy} onRefresh={() => void refresh()} contentContainerStyle={{ padding: 16, gap: 12 }}
-    ListHeaderComponent={<Notice text={msg} />}
+    ListHeaderComponent={<><Notice text={msg} />{failed > 0 ? <Notice text="بعض الحجوزات مش قادرين نحدّثها دلوقتي. اسحب لتحت عشان نحاول تاني." /> : null}</>}
     ListEmptyComponent={busy ? undefined : <Notice text="مفيش حجوزات محفوظة على الموبايل ده." />}
     renderItem={({ item }) => <Card>
       <T bold>{item.ref}</T>

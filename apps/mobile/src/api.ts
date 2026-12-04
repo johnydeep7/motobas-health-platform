@@ -3,19 +3,36 @@ export const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhos
 
 export type ApiResult<T> = { ok: true; status: number; data: T } | { ok: false; status: number; data: { message?: string | string[] } };
 
-async function call<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<ApiResult<T>> {
+/** A request never hangs forever: after this many milliseconds it is aborted and the screen can offer a retry. */
+const DEFAULT_TIMEOUT_MS = 20000;
+/** The first call after the server has been idle can take a minute (free hosting sleeps); the first load waits longer. */
+export const COLD_START_TIMEOUT_MS = 95000;
+
+async function call<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string>; timeoutMs?: number } = {}): Promise<ApiResult<T>> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   try {
     const res = await fetch(`${API_BASE}${path}`, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
       headers: { 'Content-Type': 'application/json', ...init.headers },
       body: init.body ? JSON.stringify(init.body) : init.method === 'POST' ? '{}' : undefined,
+      signal: controller.signal,
     });
     const data = await res.json().catch(() => ({}));
     return res.ok ? { ok: true, status: res.status, data: data as T } : { ok: false, status: res.status, data };
   } catch {
-    return { ok: false, status: 0, data: { message: 'network' } };
+    // status 0 with message 'timeout' means we gave up waiting; 'network' means the phone had no connection.
+    return { ok: false, status: 0, data: { message: controller.signal.aborted ? 'timeout' : 'network' } };
+  } finally {
+    clearTimeout(timer);
   }
 }
+
+/** True when a call failed because it took too long (usually the server waking up), not because of the phone's network. */
+export const isTimeout = (r: ApiResult<unknown>) => !r.ok && r.status === 0 && (r.data as { message?: string }).message === 'timeout';
+
+/** Wakes the API in the background while the person is still reading the first screen. */
+export const warmup = () => call<{ status?: string }>('/health', { timeoutMs: COLD_START_TIMEOUT_MS });
 
 export type Service = {
   id: string; bookingMode: 'DIRECT' | 'REQUEST' | 'CONTACT_ONLY';
@@ -29,7 +46,8 @@ export type Created = { id: string; publicReference: string; status: string; mod
 export type Managed = { publicReference: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; cancellationReason: string | null };
 
 export type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
-export const searchServices = (q: string, villageId?: string) => call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`);
+export const searchServices = (q: string, villageId?: string, timeoutMs?: number) =>
+  call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`, { timeoutMs });
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
 export type Clinic = {
   id: string; name: string; addressLine: string; phone: string | null; directions: string | null;
