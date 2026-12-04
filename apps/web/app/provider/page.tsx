@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
-import { addressMapLink, cairoWeekday, formatClock, hoursForDay, mapLink } from '../_lib/clinic';
+import { addressMapLink, blockLabel, cairoWeekday, hoursForDay, mapLink } from '../_lib/clinic';
 
 type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 type Detail = {
@@ -59,7 +59,7 @@ export default function ProviderPage() {
       </p>
       <div className="booking-summary">
         <h2>العيادة</h2>
-        <p><strong>مواعيد العمل النهاردة:</strong> {todayHours.length ? todayHours.map((h) => `${formatClock(h.opensAt)} - ${formatClock(h.closesAt)}`).join('، ') : 'مش مسجلة. كلم العيادة قبل ما تروح.'}</p>
+        <p><strong>مواعيد العمل النهاردة:</strong> {todayHours.length ? todayHours.map(blockLabel).join('، ') : 'مش مسجلة. كلم العيادة قبل ما تروح.'}</p>
         {d.branch.directions && <p><strong>إزاي توصل:</strong> {d.branch.directions}</p>}
         {d.branch.photoUrls.length > 0 && <div className="clinic-gallery">
           {d.branch.photoUrls.slice(0, 3).map((url) => <img key={url} src={url} alt={`صورة من ${d.branch.organization.name}`} loading="lazy" />)}

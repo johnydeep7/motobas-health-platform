@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
-import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, hoursForDay, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, blockLabel, cairoWeekday, hoursForDay, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
 
 type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 type ClinicService = {
@@ -77,7 +77,7 @@ export default function ClinicPage() {
           <h1 style={{ margin: '2px 0 4px', fontSize: 30 }}>{c.organization.name}</h1>
           <p style={{ margin: 0, color: 'var(--muted)' }}>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
           {todayHours.length
-            ? <p style={{ margin: '6px 0 0', fontWeight: 700, color: 'var(--brand)' }}>النهاردة: {todayHours.map((h) => `${formatClock(h.opensAt)} - ${formatClock(h.closesAt)}`).join('، ')}</p>
+            ? <p style={{ margin: '6px 0 0', fontWeight: 700, color: 'var(--brand)' }}>النهاردة: {todayHours.map(blockLabel).join('، ')}</p>
             : <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>مواعيد العمل النهاردة مش مسجلة. كلم العيادة قبل ما تروح.</p>}
         </div>
         <div className="chips" style={{ margin: 0 }}>
@@ -110,7 +110,7 @@ export default function ClinicPage() {
                 const blocks = hoursForDay(c.hours, idx);
                 return <tr key={day} className={idx === today ? 'today' : undefined}>
                   <th scope="row">{day}</th>
-                  <td>{blocks.length ? blocks.map((h) => `${formatClock(h.opensAt)} - ${formatClock(h.closesAt)}`).join('، ') : 'مش مسجل'}</td>
+                  <td>{blocks.length ? blocks.map(blockLabel).join('، ') : 'مش مسجل'}</td>
                 </tr>;
               })}
             </tbody></table>

@@ -5,6 +5,7 @@ import { Btn, Card, colors, Notice, T } from '../ui';
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const CATEGORY: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
+const blockLabel = (h: { opensAt: string; closesAt: string }) => `${clock(h.opensAt)} إلى ${clock(h.closesAt)}`;
 const clock = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); if (!Number.isFinite(h)) return hhmm; const sfx = h < 12 ? 'ص' : 'م'; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${sfx}`; };
 const cairoToday = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(new Date()));
 
@@ -49,7 +50,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
           <T muted size={13}>موثّق من الإدارة</T>
         </View>
       </View>
-      <T bold size={15}>النهاردة: {todayHours.length ? todayHours.map((h) => `${clock(h.opensAt)} - ${clock(h.closesAt)}`).join('، ') : 'المواعيد مش مسجلة. كلم العيادة.'}</T>
+      <T bold size={15}>النهاردة: {todayHours.length ? todayHours.map(blockLabel).join('، ') : 'المواعيد مش مسجلة. كلم العيادة.'}</T>
       <T>{c.addressLine}</T>
       {c.directions ? <T muted>{c.directions}</T> : null}
     </Card>
@@ -69,7 +70,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
       <T bold>مواعيد العمل</T>
       {c.hours.length ? DAYS.map((day, idx) => {
         const blocks = c.hours.filter((h) => h.weekday === idx);
-        return <T key={day} bold={idx === today} muted={idx !== today}>{day}: {blocks.length ? blocks.map((h) => `${clock(h.opensAt)} - ${clock(h.closesAt)}`).join('، ') : 'مش مسجل'}</T>;
+        return <T key={day} bold={idx === today} muted={idx !== today}>{day}: {blocks.length ? blocks.map(blockLabel).join('، ') : 'مش مسجل'}</T>;
       }) : <T muted>العيادة لسه ما سجلتش مواعيد العمل.</T>}
     </Card>
 

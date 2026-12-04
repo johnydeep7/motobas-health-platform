@@ -20,6 +20,11 @@ export function formatClock(hhmm: string): string {
   return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
 }
 
+/** "10:00 ص إلى 2:00 م": a word between the two times, so right-to-left text never swaps them. */
+export function blockLabel(h: HourBlock): string {
+  return `${formatClock(h.opensAt)} إلى ${formatClock(h.closesAt)}`;
+}
+
 /** The blocks of one weekday, in the order the clinic entered them. */
 export function hoursForDay(hours: HourBlock[], weekday: number): HourBlock[] {
   return hours.filter((h) => h.weekday === weekday);
