@@ -1,7 +1,10 @@
 import { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
-export const colors = { ink: '#172b3a', muted: '#4a5b68', line: '#dce5e9', brand: '#176b68', wash: '#f3f7f7', danger: '#a83232', white: '#fff' };
+export const colors = { ink: '#10252f', muted: '#465b66', line: '#dbe6ea', brand: '#0f6b66', brandDark: '#0a4a47', accent: '#f2a93b', soft: '#e3f3ef', wash: '#f1f7f7', danger: '#a83232', white: '#fff' };
+/** Shared shape tokens so the app matches the web theme: 16 cards, 14 buttons and fields. */
+export const shape = { rCard: 16, rBtn: 14, rPill: 999 };
+const lift = { shadowColor: '#0b2a30', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 };
 export const rtl = { writingDirection: 'rtl' as const, textAlign: 'right' as const };
 
 export const T = ({ children, style, bold, muted, size }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number }) =>
@@ -45,9 +48,9 @@ export function dayLabel(d: string): string {
 export const statusAr: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CANCELLED: 'ملغي', EXPIRED: 'منتهي', REJECTED: 'مرفوض', COMPLETED: 'اكتمل', CHECKED_IN: 'وصل', NO_SHOW: 'لم يحضر' };
 
 const s = StyleSheet.create({
-  btn: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  input: { borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 14, minHeight: 50, fontSize: 18, backgroundColor: colors.white, color: colors.ink },
-  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 8 },
+  btn: { minHeight: 52, borderRadius: shape.rBtn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
+  input: { borderWidth: 1, borderColor: '#cfdde2', borderRadius: shape.rBtn, padding: 14, minHeight: 50, fontSize: 18, backgroundColor: colors.white, color: colors.ink },
+  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: 16, gap: 8, ...lift },
   notice: { backgroundColor: '#e9f3f2', borderRadius: 10, padding: 12 },
-  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10, minHeight: 46, justifyContent: 'center', backgroundColor: colors.white },
+  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: shape.rPill, paddingHorizontal: 16, paddingVertical: 10, minHeight: 46, justifyContent: 'center', backgroundColor: colors.white },
 });

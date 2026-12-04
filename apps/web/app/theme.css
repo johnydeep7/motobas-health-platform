@@ -95,3 +95,91 @@ body{overflow-x:clip}
 .clinic-grid .result-card{height:100%}
 @media(min-width:900px){.clinic-grid{grid-template-columns:1.05fr .95fr}}
 @media(max-width:700px){.clinic-gallery{grid-template-columns:1fr 1fr}.clinic-gallery img{height:120px}.clinic-head{padding:16px}.clinic-map{height:220px}}
+
+/* ===== 0.35 look-and-feel pass: one token set, one rhythm, no new features ===== */
+:root{
+  --brand:#0f6b66;--brand-2:#14907f;--brand-dark:#0a4a47;--accent:#f2a93b;
+  --ink:#10252f;--muted:#465b66;--line:#dbe6ea;--wash:#f1f7f7;--surface:#fff;
+  --r-card:18px;--r-btn:14px;--r-pill:999px;
+  --sp-1:6px;--sp-2:10px;--sp-3:16px;--sp-4:24px;--sp-5:36px;
+  --shadow-sm:0 1px 2px #0b2a3010,0 4px 12px #0b2a300f;
+  --shadow:0 1px 2px #0b2a3010,0 8px 24px #0b2a3012;
+  --shadow-lg:0 2px 4px #0b2a3012,0 18px 44px #0b2a301c;
+  --ring:0 0 0 3px #0f6b6626;
+}
+/* rhythm: one heading row, never clipped */
+.section-heading{display:flex;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4)}
+.section-heading h2{font-size:clamp(21px,3.2vw,26px);font-weight:800;line-height:1.3}
+.section-heading span{font-size:14px;color:var(--muted);margin-inline-start:auto}
+.categories{padding:var(--sp-5) 0 var(--sp-4)}
+.landing{padding:var(--sp-3) 0 var(--sp-5)}
+/* one radius, one lift, for every card */
+.category,.result-card,.empty-state,.manage-panel,.faq details,.clinic-head{border-radius:var(--r-card);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.category{padding:var(--sp-4);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+a.category:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);border-color:#a9d3cc}
+.category .ico{width:48px;height:48px;border-radius:14px;margin-bottom:var(--sp-3)}
+.category h3{font-size:18px;margin:0 0 var(--sp-1)}
+.category p{font-size:14px;line-height:1.65;margin:0}
+/* buttons: one shape, one height, one focus ring */
+.search button,.manage-form button,.manage-message button,.result-meta a,.result-meta button,.danger-button,.cta,.chip{border-radius:var(--r-btn)}
+.chip{border-radius:var(--r-pill)}
+.search{border-radius:var(--r-btn);box-shadow:var(--shadow);padding:var(--sp-1)}
+.search input{font-size:17px}
+.search button{min-width:120px;font-size:17px;font-weight:700;transition:background .15s,filter .15s}
+.hero .search{border-radius:var(--r-card)}
+.hero .search button{border-radius:var(--r-btn)}
+:focus-visible{outline:3px solid #0b57d0;outline-offset:2px;box-shadow:var(--ring)}
+/* results: clearer hierarchy, same markup */
+.results-head{padding:var(--sp-5) 0 var(--sp-3)}
+.results-head h1{font-size:clamp(26px,4.4vw,34px);line-height:1.25;margin:var(--sp-1) 0 var(--sp-2)}
+.results-head>p:not(.eyebrow){margin:0 0 var(--sp-3);font-size:15px}
+.results-list{gap:var(--sp-3)}
+.result-card{padding:var(--sp-4);transition:box-shadow .18s ease,border-color .18s ease}
+.result-card:hover{box-shadow:var(--shadow);border-color:#bcdcd6}
+.result-type{background:#e3f3ef;color:#0a4a47;font-weight:700;padding:3px 12px;letter-spacing:.2px}
+.result-card h2{font-size:19px;margin:var(--sp-2) 0 var(--sp-1);line-height:1.4}
+.result-card p{font-size:14px;line-height:1.7;margin:4px 0}
+.result-meta{gap:var(--sp-2);padding-top:var(--sp-3);margin-top:var(--sp-3)}
+.result-meta a,.result-meta button{min-height:44px;font-size:15px}
+.result-links a{border-radius:var(--r-btn)!important}
+/* empty state: friendly, with the next step */
+.empty-state{padding:var(--sp-5) var(--sp-4);background:var(--surface)}
+.empty-state h2{font-size:19px;margin:0 0 var(--sp-2)}
+.empty-state p{font-size:14px;line-height:1.7;margin:0 auto;max-width:44ch}
+/* forms: one field shape */
+.manage-form{gap:var(--sp-2)}
+.manage-form label,.field-label{font-size:14px;margin-top:var(--sp-2)}
+.manage-form input,.manage-form select,.results-head select{border-radius:var(--r-btn);min-height:50px;border:1.5px solid #cfdde2}
+.manage-form input[type=password],.manage-form input[type=text],.manage-form input[type=email]{width:100%;min-width:0}
+.manage-form br{display:none}
+.manage-message{border-radius:var(--r-btn);background:#eef7f5}
+.manage-panel{box-shadow:var(--shadow)}
+.manage-panel h1{font-size:clamp(24px,4vw,32px);line-height:1.25}
+/* clinic page: logo box never overflows, hours read cleanly */
+.clinic-head{gap:var(--sp-3);padding:var(--sp-4)}
+.clinic-logo{flex:0 0 76px;width:76px;height:76px;overflow:hidden;border-radius:18px;font-size:0;color:transparent;object-fit:cover}
+.clinic-head h1,.clinic-head h2{font-size:clamp(21px,3.4vw,28px);line-height:1.3;margin:0}
+.clinic-hours{font-size:15px}
+.clinic-hours th,.clinic-hours td{padding:10px 12px}
+.clinic-hours tbody tr:nth-child(even){background:#f8fbfb}
+.clinic-gallery img{border-radius:var(--r-btn);height:160px}
+/* staff and admin: calmer tables and toolbars */
+table{border-collapse:collapse;width:100%}
+th{font-weight:700;font-size:13px;color:var(--muted);text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+tbody tr:hover{background:#f6faf9}
+.toolbar,.staff-tools{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0}
+.toolbar button,.staff-tools button{border-radius:var(--r-btn);min-height:44px}
+/* motion and contrast respect */
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:700px){
+  .result-card{padding:var(--sp-3)}
+  .section-heading{margin-bottom:var(--sp-3)}
+  .hero{padding:40px 18px 56px}
+  .hero h1{font-size:29px;line-height:1.35}
+  .search button{width:auto;min-width:96px;padding-inline:18px}
+}
+/* password row: the field keeps its width, the reveal button keeps its size */
+.pw-row{display:flex;gap:8px;align-items:center}
+.pw-row input{flex:1 1 auto;min-width:0;width:auto!important}
+.pw-row .chip{flex:0 0 auto;min-height:50px;margin-top:0;font-size:15px}

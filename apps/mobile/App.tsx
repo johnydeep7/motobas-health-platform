@@ -47,7 +47,7 @@ function Root() {
       {tab === 'admin' && <AdminScreen />}
     </View>
     <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); }}>
-      <Text style={[styles.tabText, tab === k && { color: colors.brand, fontWeight: '700' }]}>{label}</Text></Pressable>)}</View>
+      <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontWeight: '700' }]}>{label}</Text></View></Pressable>)}</View>
   </View>;
 }
 
@@ -58,4 +58,6 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row-reverse', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, minHeight: 56 },
   tabText: { color: colors.muted, fontSize: 16 },
+  tabPill: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999 },
+  tabPillOn: { backgroundColor: colors.soft },
 });

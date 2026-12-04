@@ -74,7 +74,7 @@ export default function ClinicPage() {
           : null}
         <div style={{ flex: 1, minWidth: 220 }}>
           <p className="eyebrow">{TYPE_AR[c.organization.type] ?? 'منشأة صحية'} · موثّق من الإدارة</p>
-          <h1 style={{ margin: '2px 0 4px', fontSize: 30 }}>{c.organization.name}</h1>
+          <h1 style={{ margin: '2px 0 4px' }}>{c.organization.name}</h1>
           <p style={{ margin: 0, color: 'var(--muted)' }}>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
           {todayHours.length
             ? <p style={{ margin: '6px 0 0', fontWeight: 700, color: 'var(--brand)' }}>النهاردة: {todayHours.map(blockLabel).join('، ')}</p>

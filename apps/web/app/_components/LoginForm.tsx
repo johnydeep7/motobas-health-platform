@@ -64,7 +64,7 @@ export default function LoginForm({ title, idLabel, idKind, submit, intro, foote
         type={idKind === 'email' ? 'email' : 'text'} inputMode={idKind === 'email' ? 'email' : 'text'}
         autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
       <label htmlFor="login-pw">كلمة المرور</label>
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className="pw-row" style={{ display: 'flex', gap: 8 }}>
         <input id="login-pw" dir="ltr" style={{ flex: 1 }} type={show ? 'text' : 'password'} value={pw} onChange={(e) => setPw(e.target.value)} required
           autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         <button type="button" className="chip" style={{ marginTop: 0, minWidth: 84 }} onClick={() => setShow((v) => !v)} aria-pressed={show}>{show ? 'إخفاء' : 'إظهار'}</button>
