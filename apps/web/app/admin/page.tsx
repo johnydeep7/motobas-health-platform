@@ -1,6 +1,7 @@
 'use client';
 
 import AdminOverview from '../_components/AdminOverview';
+import LaunchChecklist from '../_components/LaunchChecklist';
 import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
@@ -84,6 +85,7 @@ export default function AdminPage() {
       footer={msg ? <p className="manage-message">{msg}</p> : undefined} />
     : <section className="results-head">
       <h1>مراجعة التوثيق</h1>
+      {dash && <LaunchChecklist organizationsVerified={dash.organizationsVerified} organizationsPending={dash.organizationsPending} doctorsPending={dash.doctorsPending} activeBranches={branches.filter((b) => b.isActive).length} activeServices={branches.reduce((n, b) => n + b.services.filter((sv) => sv.isActive).length, 0)} />}
       {dash && <p>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified} · أطباء ينتظرون: {dash.doctorsPending}</p>}
       <button type="button" onClick={() => setShowOv(!showOv)}>{showOv ? 'إخفاء الملخص' : 'ملخص المنصة وسجل المراجعة'}</button>
       <button type="button" onClick={() => setShowReports(!showReports)}>{showReports ? 'إخفاء التقارير' : 'تقارير الحجوزات والإحصائيات'}</button>
