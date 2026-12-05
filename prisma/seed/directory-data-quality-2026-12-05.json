@@ -1,0 +1,178 @@
+{
+  "generatedAt": "2026-12-05",
+  "scope": "the 62 directory_listings rows that existed before 2026-12-05; read-only audit, no live row changed",
+  "counts": {
+    "rows": 62,
+    "withSource": 62,
+    "withPhone": 26,
+    "withoutPhone": 36,
+    "withAddress": 39,
+    "withoutAddress": 23,
+    "coordinates": 0,
+    "neitherPhoneNorAddress": 18,
+    "neitherPhoneNorAddressHealthUnits": 13
+  },
+  "sharedSourceRows": {
+    "egmapsPlacePagesUsedForDifferentPlaces": [
+      "hospital-dr-abu-elnadr-abu-hilal",
+      "hospital-dr-elsayed-elawady",
+      "hospital-metoubes-central",
+      "hospital-metoubes-general",
+      "pharmacy-dr-bassem-sami",
+      "pharmacy-dr-fayez"
+    ],
+    "allSharedSourceGroups": [
+      {
+        "url": "https://egmaps.com/place?id=b2e52d07-997b-4065-9d99-81c9939002e8",
+        "keys": [
+          "hospital-metoubes-general",
+          "hospital-metoubes-central",
+          "hospital-dr-elsayed-elawady",
+          "pharmacy-dr-fayez"
+        ]
+      },
+      {
+        "url": "https://vymaps.com/EG/Metoubs-Central-Hospital-67778/",
+        "keys": [
+          "hospital-metoubes-general",
+          "hospital-metoubes-central"
+        ]
+      },
+      {
+        "url": "https://eg.shewaya.com/state/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/city/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+        "keys": [
+          "hospital-metoubes-central",
+          "pharmacy-dr-assem-elmanfi",
+          "doctor-mohamed-elsayed-morei",
+          "doctor-mohamed-awad-abdelaziz",
+          "clinic-dr-abdelhamid-elsanhoury"
+        ]
+      },
+      {
+        "url": "https://www.elwatannews.com/news/details/6286265",
+        "keys": [
+          "hospital-metoubes-central",
+          "fhu-mujahid",
+          "fhu-ibyana",
+          "fhu-sheikh-bisar",
+          "fhu-qamsion-gharb",
+          "fhu-elsaada",
+          "fhu-elqan",
+          "fhu-buraidaa",
+          "fhu-kom-dumays",
+          "fhu-arab-elmahdar",
+          "fhu-elsayed-elbadawi"
+        ]
+      },
+      {
+        "url": "https://egmaps.com/place?id=22e3b7b8-fc4f-4033-b457-d1b6f4c6742d",
+        "keys": [
+          "hospital-dr-abu-elnadr-abu-hilal",
+          "pharmacy-dr-bassem-sami"
+        ]
+      },
+      {
+        "url": "https://ekshef.com/%D8%AF%D9%83%D8%AA%D9%88%D8%B1/%D9%83%D9%84-%D8%A7%D9%84%D8%AA%D8%AE%D8%B5%D8%B5%D8%A7%D8%AA/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+        "keys": [
+          "doctor-reda-elqady",
+          "doctor-mohamed-elsayed-morei",
+          "doctor-emad-eid",
+          "doctor-mohamed-awad-abdelaziz",
+          "doctor-menna-elkhatib"
+        ]
+      },
+      {
+        "url": "https://www.dalilimedical.com/0-0-11-131/%D8%A3%D9%81%D8%B6%D9%84-%D8%A3%D8%B7%D8%A8%D8%A7%D8%A1-%D9%81%D9%8A-%D9%85%D8%B7%D9%88%D8%A8%D8%B3-%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE",
+        "keys": [
+          "doctor-reda-elqady",
+          "doctor-ahmed-ghaida"
+        ]
+      },
+      {
+        "url": "https://healthtag.me/ar/providers/%D9%85%D8%B9%D8%A7%D9%85%D9%84-%D8%A7%D9%84%D9%81%D9%86%D8%A7%D8%B1-%D9%84%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9/%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE/%D9%85%D8%B7%D9%88%D8%A8%D8%B3",
+        "keys": [
+          "lab-alfanar-1",
+          "lab-alfanar-2"
+        ]
+      }
+    ]
+  },
+  "plannedProjectsArticleSourced": {
+    "url": "https://www.elwatannews.com/news/details/6286265",
+    "keys": [
+      "hospital-metoubes-central",
+      "fhu-mujahid",
+      "fhu-ibyana",
+      "fhu-sheikh-bisar",
+      "fhu-qamsion-gharb",
+      "fhu-elsaada",
+      "fhu-elqan",
+      "fhu-buraidaa",
+      "fhu-kom-dumays",
+      "fhu-arab-elmahdar",
+      "fhu-elsayed-elbadawi"
+    ],
+    "note": "2022 article about planned health projects, not opened units"
+  },
+  "newsOnlyRows": [
+    "fhu-gazira-khadra",
+    "fhu-waqf-bahri",
+    "fhu-menyet-elmorshed",
+    "fhu-mujahid",
+    "fhu-ibyana",
+    "fhu-sheikh-bisar",
+    "fhu-qamsion-gharb",
+    "fhu-elsaada",
+    "fhu-elqan",
+    "fhu-buraidaa",
+    "fhu-kom-dumays",
+    "fhu-arab-elmahdar",
+    "fhu-elsayed-elbadawi",
+    "hospital-hemiyat-metoubes"
+  ],
+  "phoneConflictRows": [
+    "hospital-metoubes-general",
+    "doctor-mohamed-elsayed-morei",
+    "doctor-menna-elkhatib",
+    "doctor-ahmed-ghaida"
+  ],
+  "neitherPhoneNorAddress": [
+    "hospital-dr-elsayed-elawady",
+    "hospital-dr-abu-elnadr-abu-hilal",
+    "doctor-mohamed-elsayed-morei",
+    "fhu-gazira-khadra",
+    "fhu-waqf-bahri",
+    "fhu-menyet-elmorshed",
+    "fhu-mujahid",
+    "fhu-ibyana",
+    "fhu-sheikh-bisar",
+    "fhu-qamsion-gharb",
+    "fhu-elsaada",
+    "fhu-elqan",
+    "fhu-buraidaa",
+    "fhu-kom-dumays",
+    "fhu-arab-elmahdar",
+    "fhu-elsayed-elbadawi",
+    "hospital-hemiyat-metoubes",
+    "clinic-ahmed-maher-pediatrics"
+  ],
+  "feverHospital": {
+    "key": "hospital-hemiyat-metoubes",
+    "currentVillage": "مطوبس",
+    "evidence": [
+      {
+        "url": "https://www.baladnaelyoum.com/1125806",
+        "says": "in قرية المنشأة القبلية under the بني بكار local unit"
+      },
+      {
+        "url": "https://www.rosaelyoussef.com/1110202",
+        "says": "hospital in مدينة مطوبس (administrative wording)"
+      },
+      {
+        "source": "Google Maps",
+        "says": "place 8J23+H7J, 31.3014702,30.6031301, about 8 km east of the town center"
+      }
+    ],
+    "status": "open, row not changed"
+  }
+}
