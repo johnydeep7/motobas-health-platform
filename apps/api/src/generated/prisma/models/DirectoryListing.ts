@@ -21,8 +21,20 @@ export type DirectoryListingModel = runtime.Types.Result.DefaultSelection<Prisma
 
 export type AggregateDirectoryListing = {
   _count: DirectoryListingCountAggregateOutputType | null
+  _avg: DirectoryListingAvgAggregateOutputType | null
+  _sum: DirectoryListingSumAggregateOutputType | null
   _min: DirectoryListingMinAggregateOutputType | null
   _max: DirectoryListingMaxAggregateOutputType | null
+}
+
+export type DirectoryListingAvgAggregateOutputType = {
+  latitude: number | null
+  longitude: number | null
+}
+
+export type DirectoryListingSumAggregateOutputType = {
+  latitude: number | null
+  longitude: number | null
 }
 
 export type DirectoryListingMinAggregateOutputType = {
@@ -33,6 +45,8 @@ export type DirectoryListingMinAggregateOutputType = {
   specialtyAr: string | null
   villageNameAr: string | null
   addressText: string | null
+  latitude: number | null
+  longitude: number | null
   phone: string | null
   notes: string | null
   verificationStatus: $Enums.VerificationStatus | null
@@ -50,6 +64,8 @@ export type DirectoryListingMaxAggregateOutputType = {
   specialtyAr: string | null
   villageNameAr: string | null
   addressText: string | null
+  latitude: number | null
+  longitude: number | null
   phone: string | null
   notes: string | null
   verificationStatus: $Enums.VerificationStatus | null
@@ -67,6 +83,8 @@ export type DirectoryListingCountAggregateOutputType = {
   specialtyAr: number
   villageNameAr: number
   addressText: number
+  latitude: number
+  longitude: number
   phone: number
   sources: number
   fieldStatus: number
@@ -81,6 +99,16 @@ export type DirectoryListingCountAggregateOutputType = {
 }
 
 
+export type DirectoryListingAvgAggregateInputType = {
+  latitude?: true
+  longitude?: true
+}
+
+export type DirectoryListingSumAggregateInputType = {
+  latitude?: true
+  longitude?: true
+}
+
 export type DirectoryListingMinAggregateInputType = {
   id?: true
   key?: true
@@ -89,6 +117,8 @@ export type DirectoryListingMinAggregateInputType = {
   specialtyAr?: true
   villageNameAr?: true
   addressText?: true
+  latitude?: true
+  longitude?: true
   phone?: true
   notes?: true
   verificationStatus?: true
@@ -106,6 +136,8 @@ export type DirectoryListingMaxAggregateInputType = {
   specialtyAr?: true
   villageNameAr?: true
   addressText?: true
+  latitude?: true
+  longitude?: true
   phone?: true
   notes?: true
   verificationStatus?: true
@@ -123,6 +155,8 @@ export type DirectoryListingCountAggregateInputType = {
   specialtyAr?: true
   villageNameAr?: true
   addressText?: true
+  latitude?: true
+  longitude?: true
   phone?: true
   sources?: true
   fieldStatus?: true
@@ -174,6 +208,18 @@ export type DirectoryListingAggregateArgs<ExtArgs extends runtime.Types.Extensio
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: DirectoryListingAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: DirectoryListingSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: DirectoryListingMinAggregateInputType
@@ -204,6 +250,8 @@ export type DirectoryListingGroupByArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   _count?: DirectoryListingCountAggregateInputType | true
+  _avg?: DirectoryListingAvgAggregateInputType
+  _sum?: DirectoryListingSumAggregateInputType
   _min?: DirectoryListingMinAggregateInputType
   _max?: DirectoryListingMaxAggregateInputType
 }
@@ -216,6 +264,8 @@ export type DirectoryListingGroupByOutputType = {
   specialtyAr: string
   villageNameAr: string
   addressText: string | null
+  latitude: number | null
+  longitude: number | null
   phone: string | null
   sources: runtime.JsonValue
   fieldStatus: runtime.JsonValue
@@ -227,6 +277,8 @@ export type DirectoryListingGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   _count: DirectoryListingCountAggregateOutputType | null
+  _avg: DirectoryListingAvgAggregateOutputType | null
+  _sum: DirectoryListingSumAggregateOutputType | null
   _min: DirectoryListingMinAggregateOutputType | null
   _max: DirectoryListingMaxAggregateOutputType | null
 }
@@ -257,6 +309,8 @@ export type DirectoryListingWhereInput = {
   specialtyAr?: Prisma.StringFilter<"DirectoryListing"> | string
   villageNameAr?: Prisma.StringFilter<"DirectoryListing"> | string
   addressText?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  latitude?: Prisma.FloatNullableFilter<"DirectoryListing"> | number | null
+  longitude?: Prisma.FloatNullableFilter<"DirectoryListing"> | number | null
   phone?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
   sources?: Prisma.JsonFilter<"DirectoryListing">
   fieldStatus?: Prisma.JsonFilter<"DirectoryListing">
@@ -277,6 +331,8 @@ export type DirectoryListingOrderByWithRelationInput = {
   specialtyAr?: Prisma.SortOrder
   villageNameAr?: Prisma.SortOrder
   addressText?: Prisma.SortOrderInput | Prisma.SortOrder
+  latitude?: Prisma.SortOrderInput | Prisma.SortOrder
+  longitude?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   sources?: Prisma.SortOrder
   fieldStatus?: Prisma.SortOrder
@@ -300,6 +356,8 @@ export type DirectoryListingWhereUniqueInput = Prisma.AtLeast<{
   specialtyAr?: Prisma.StringFilter<"DirectoryListing"> | string
   villageNameAr?: Prisma.StringFilter<"DirectoryListing"> | string
   addressText?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  latitude?: Prisma.FloatNullableFilter<"DirectoryListing"> | number | null
+  longitude?: Prisma.FloatNullableFilter<"DirectoryListing"> | number | null
   phone?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
   sources?: Prisma.JsonFilter<"DirectoryListing">
   fieldStatus?: Prisma.JsonFilter<"DirectoryListing">
@@ -320,6 +378,8 @@ export type DirectoryListingOrderByWithAggregationInput = {
   specialtyAr?: Prisma.SortOrder
   villageNameAr?: Prisma.SortOrder
   addressText?: Prisma.SortOrderInput | Prisma.SortOrder
+  latitude?: Prisma.SortOrderInput | Prisma.SortOrder
+  longitude?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   sources?: Prisma.SortOrder
   fieldStatus?: Prisma.SortOrder
@@ -331,8 +391,10 @@ export type DirectoryListingOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DirectoryListingCountOrderByAggregateInput
+  _avg?: Prisma.DirectoryListingAvgOrderByAggregateInput
   _max?: Prisma.DirectoryListingMaxOrderByAggregateInput
   _min?: Prisma.DirectoryListingMinOrderByAggregateInput
+  _sum?: Prisma.DirectoryListingSumOrderByAggregateInput
 }
 
 export type DirectoryListingScalarWhereWithAggregatesInput = {
@@ -346,6 +408,8 @@ export type DirectoryListingScalarWhereWithAggregatesInput = {
   specialtyAr?: Prisma.StringWithAggregatesFilter<"DirectoryListing"> | string
   villageNameAr?: Prisma.StringWithAggregatesFilter<"DirectoryListing"> | string
   addressText?: Prisma.StringNullableWithAggregatesFilter<"DirectoryListing"> | string | null
+  latitude?: Prisma.FloatNullableWithAggregatesFilter<"DirectoryListing"> | number | null
+  longitude?: Prisma.FloatNullableWithAggregatesFilter<"DirectoryListing"> | number | null
   phone?: Prisma.StringNullableWithAggregatesFilter<"DirectoryListing"> | string | null
   sources?: Prisma.JsonWithAggregatesFilter<"DirectoryListing">
   fieldStatus?: Prisma.JsonWithAggregatesFilter<"DirectoryListing">
@@ -366,6 +430,8 @@ export type DirectoryListingCreateInput = {
   specialtyAr: string
   villageNameAr: string
   addressText?: string | null
+  latitude?: number | null
+  longitude?: number | null
   phone?: string | null
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -386,6 +452,8 @@ export type DirectoryListingUncheckedCreateInput = {
   specialtyAr: string
   villageNameAr: string
   addressText?: string | null
+  latitude?: number | null
+  longitude?: number | null
   phone?: string | null
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -406,6 +474,8 @@ export type DirectoryListingUpdateInput = {
   specialtyAr?: Prisma.StringFieldUpdateOperationsInput | string
   villageNameAr?: Prisma.StringFieldUpdateOperationsInput | string
   addressText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  longitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -426,6 +496,8 @@ export type DirectoryListingUncheckedUpdateInput = {
   specialtyAr?: Prisma.StringFieldUpdateOperationsInput | string
   villageNameAr?: Prisma.StringFieldUpdateOperationsInput | string
   addressText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  longitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -446,6 +518,8 @@ export type DirectoryListingCreateManyInput = {
   specialtyAr: string
   villageNameAr: string
   addressText?: string | null
+  latitude?: number | null
+  longitude?: number | null
   phone?: string | null
   sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -466,6 +540,8 @@ export type DirectoryListingUpdateManyMutationInput = {
   specialtyAr?: Prisma.StringFieldUpdateOperationsInput | string
   villageNameAr?: Prisma.StringFieldUpdateOperationsInput | string
   addressText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  longitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -486,6 +562,8 @@ export type DirectoryListingUncheckedUpdateManyInput = {
   specialtyAr?: Prisma.StringFieldUpdateOperationsInput | string
   villageNameAr?: Prisma.StringFieldUpdateOperationsInput | string
   addressText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  longitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -506,6 +584,8 @@ export type DirectoryListingCountOrderByAggregateInput = {
   specialtyAr?: Prisma.SortOrder
   villageNameAr?: Prisma.SortOrder
   addressText?: Prisma.SortOrder
+  latitude?: Prisma.SortOrder
+  longitude?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   sources?: Prisma.SortOrder
   fieldStatus?: Prisma.SortOrder
@@ -518,6 +598,11 @@ export type DirectoryListingCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
 }
 
+export type DirectoryListingAvgOrderByAggregateInput = {
+  latitude?: Prisma.SortOrder
+  longitude?: Prisma.SortOrder
+}
+
 export type DirectoryListingMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   key?: Prisma.SortOrder
@@ -526,6 +611,8 @@ export type DirectoryListingMaxOrderByAggregateInput = {
   specialtyAr?: Prisma.SortOrder
   villageNameAr?: Prisma.SortOrder
   addressText?: Prisma.SortOrder
+  latitude?: Prisma.SortOrder
+  longitude?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
@@ -543,6 +630,8 @@ export type DirectoryListingMinOrderByAggregateInput = {
   specialtyAr?: Prisma.SortOrder
   villageNameAr?: Prisma.SortOrder
   addressText?: Prisma.SortOrder
+  latitude?: Prisma.SortOrder
+  longitude?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
@@ -550,6 +639,19 @@ export type DirectoryListingMinOrderByAggregateInput = {
   verifiedBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type DirectoryListingSumOrderByAggregateInput = {
+  latitude?: Prisma.SortOrder
+  longitude?: Prisma.SortOrder
+}
+
+export type NullableFloatFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 
@@ -562,6 +664,8 @@ export type DirectoryListingSelect<ExtArgs extends runtime.Types.Extensions.Inte
   specialtyAr?: boolean
   villageNameAr?: boolean
   addressText?: boolean
+  latitude?: boolean
+  longitude?: boolean
   phone?: boolean
   sources?: boolean
   fieldStatus?: boolean
@@ -582,6 +686,8 @@ export type DirectoryListingSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   specialtyAr?: boolean
   villageNameAr?: boolean
   addressText?: boolean
+  latitude?: boolean
+  longitude?: boolean
   phone?: boolean
   sources?: boolean
   fieldStatus?: boolean
@@ -602,6 +708,8 @@ export type DirectoryListingSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   specialtyAr?: boolean
   villageNameAr?: boolean
   addressText?: boolean
+  latitude?: boolean
+  longitude?: boolean
   phone?: boolean
   sources?: boolean
   fieldStatus?: boolean
@@ -622,6 +730,8 @@ export type DirectoryListingSelectScalar = {
   specialtyAr?: boolean
   villageNameAr?: boolean
   addressText?: boolean
+  latitude?: boolean
+  longitude?: boolean
   phone?: boolean
   sources?: boolean
   fieldStatus?: boolean
@@ -634,7 +744,7 @@ export type DirectoryListingSelectScalar = {
   updatedAt?: boolean
 }
 
-export type DirectoryListingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "key" | "kind" | "nameAr" | "specialtyAr" | "villageNameAr" | "addressText" | "phone" | "sources" | "fieldStatus" | "conflicts" | "notes" | "verificationStatus" | "verifiedAt" | "verifiedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["directoryListing"]>
+export type DirectoryListingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "key" | "kind" | "nameAr" | "specialtyAr" | "villageNameAr" | "addressText" | "latitude" | "longitude" | "phone" | "sources" | "fieldStatus" | "conflicts" | "notes" | "verificationStatus" | "verifiedAt" | "verifiedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["directoryListing"]>
 
 export type $DirectoryListingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "DirectoryListing"
@@ -647,6 +757,8 @@ export type $DirectoryListingPayload<ExtArgs extends runtime.Types.Extensions.In
     specialtyAr: string
     villageNameAr: string
     addressText: string | null
+    latitude: number | null
+    longitude: number | null
     phone: string | null
     sources: runtime.JsonValue
     fieldStatus: runtime.JsonValue
@@ -1087,6 +1199,8 @@ export interface DirectoryListingFieldRefs {
   readonly specialtyAr: Prisma.FieldRef<"DirectoryListing", 'String'>
   readonly villageNameAr: Prisma.FieldRef<"DirectoryListing", 'String'>
   readonly addressText: Prisma.FieldRef<"DirectoryListing", 'String'>
+  readonly latitude: Prisma.FieldRef<"DirectoryListing", 'Float'>
+  readonly longitude: Prisma.FieldRef<"DirectoryListing", 'Float'>
   readonly phone: Prisma.FieldRef<"DirectoryListing", 'String'>
   readonly sources: Prisma.FieldRef<"DirectoryListing", 'Json'>
   readonly fieldStatus: Prisma.FieldRef<"DirectoryListing", 'Json'>

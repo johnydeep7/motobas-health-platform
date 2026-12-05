@@ -654,6 +654,8 @@ model DirectoryListing {
   specialtyAr        String             @map("specialty_ar") @db.VarChar(120)
   villageNameAr      String             @map("village_name_ar") @db.VarChar(120)
   addressText        String?            @map("address_text") @db.VarChar(300)
+  latitude           Float?
+  longitude          Float?
   phone              String?            @db.VarChar(40)
   sources            Json
   fieldStatus        Json               @default("{}") @map("field_status")

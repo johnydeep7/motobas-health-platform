@@ -71,7 +71,7 @@ export class DirectoryService {
         ...(f.kind ? { kind: f.kind } : {}),
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, verificationStatus: true },
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
     const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));

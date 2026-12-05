@@ -82,6 +82,24 @@ function EditBtn({ fields, onSave, needReason, small, label }: { fields: EField[
   </span>;
 }
 
+/** Reads coordinates from a pasted Google Maps / OpenStreetMap link or a plain "lat,lng" pair. Short links (goo.gl) cannot be read here. */
+function parseMapLink(input: string): { latitude: number; longitude: number } | null {
+  const t = decodeURIComponent(input.trim());
+  const pats = [/@(-?\d+\.\d+),(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|ll|query|center)=(-?\d+\.\d+)[, ](-?\d+\.\d+)/, /mlat=(-?\d+\.\d+)&mlon=(-?\d+\.\d+)/, /^(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)$/];
+  for (const re of pats) { const m = re.exec(t); if (m) { const a = Number(m[1]); const b = Number(m[2]); if (Math.abs(a) <= 90 && Math.abs(b) <= 180) return { latitude: a, longitude: b }; } }
+  return null;
+}
+/** Turns the optional mapUrl field of a form into latitude/longitude; returns an error text when the link cannot be read. */
+function withLocation(c: Record<string, string | number>): { body: Record<string, string | number>; error: string } {
+  const { mapUrl, ...rest } = c; const body: Record<string, string | number> = { ...rest };
+  if (typeof mapUrl === 'string' && mapUrl) {
+    const loc = parseMapLink(mapUrl);
+    if (!loc) return { body, error: 'مش قادر أقرا الموقع من اللينك. الصق لينك طويل من جوجل ماب (فيه @ وأرقام) أو اكتب الإحداثيات كده: 31.30,30.60. اللينكات المختصرة (goo.gl) مش بتشتغل.' };
+    body.latitude = loc.latitude; body.longitude = loc.longitude;
+  }
+  return { body, error: '' };
+}
+
 const errOf = (data: Json) => (typeof data.message === 'string' ? data.message : Array.isArray(data.message) ? String(data.message[0]) : '') || 'العملية فشلت.';
 
 export default function ManagePage() {
@@ -183,7 +201,7 @@ function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <h3>الفروع</h3>
         {o.branches.map((b) => <div key={b.id} style={{ border: '1px solid #e3e9ec', borderRadius: 8, padding: 8, marginBottom: 8 }}>
           <p><strong>{b.name}</strong> · {b.village.nameAr} · {b.addressLine} · {b.isActive ? 'مفعّل' : 'غير مفعّل'}</p>
-          <div className="result-meta"><EditBtn small fields={[{ key: 'name', label: 'اسم الفرع', value: b.name }, { key: 'addressLine', label: 'العنوان', value: b.addressLine }, { key: 'phone', label: 'التليفون', value: b.phone }, { key: 'directions', label: 'الوصف/الاتجاهات', value: b.directions }]} onSave={async (c, reason) => { const r = await api(`/manage/organizations/${o.id}/branches/${b.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn small name={b.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}/branches/${b.id}`, 'DELETE', { reason, confirmName: b.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الفرع.'); void load(); return ''; }} /></div>
+          <div className="result-meta"><EditBtn small fields={[{ key: 'name', label: 'اسم الفرع', value: b.name }, { key: 'addressLine', label: 'العنوان', value: b.addressLine }, { key: 'phone', label: 'التليفون', value: b.phone }, { key: 'directions', label: 'الوصف/الاتجاهات', value: b.directions }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }]} onSave={async (c) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/organizations/${o.id}/branches/${b.id}`, 'PATCH', w.body); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn small name={b.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}/branches/${b.id}`, 'DELETE', { reason, confirmName: b.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الفرع.'); void load(); return ''; }} /></div>
           <BranchServices branch={b} medSvcs={medSvcs} doctors={doctors} reload={load} setMsg={setMsg} />
         </div>)}
         <AddBranch orgId={o.id} villages={allVillages} reload={load} setMsg={setMsg} />
@@ -204,13 +222,14 @@ function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
 }
 
 function AddBranch({ orgId, villages, reload, setMsg }: { orgId: string; villages: { id: string; nameAr: string; district: string }[]; reload: () => void; setMsg: (m: string) => void }) {
-  const [f, setF] = useState({ villageId: '', name: '', addressLine: '', phone: '' });
+  const [f, setF] = useState({ villageId: '', name: '', addressLine: '', phone: '', mapUrl: '' });
   return <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
     <select aria-label="قرية الفرع الجديد" value={f.villageId} onChange={(e) => setF({ ...f, villageId: e.target.value })}><option value="">قرية الفرع الجديد</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.nameAr} (مركز {v.district})</option>)}</select>
     <input aria-label="اسم الفرع الجديد" placeholder="اسم الفرع" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} style={{ padding: 6 }} />
     <input aria-label="عنوان الفرع الجديد" placeholder="العنوان" value={f.addressLine} onChange={(e) => setF({ ...f, addressLine: e.target.value })} style={{ padding: 6 }} />
     <input aria-label="تليفون الفرع الجديد" placeholder="تليفون (اختياري)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} style={{ padding: 6 }} />
-    <button type="button" onClick={async () => { const r = await api(`/manage/organizations/${orgId}/branches`, 'POST', { villageId: f.villageId, name: f.name, addressLine: f.addressLine, phone: f.phone || undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف الفرع.'); setF({ villageId: '', name: '', addressLine: '', phone: '' }); reload(); }}>إضافة فرع</button>
+    <input aria-label="موقع الفرع الجديد" placeholder="الموقع: لينك جوجل ماب أو إحداثيات (اختياري)" value={f.mapUrl} onChange={(e) => setF({ ...f, mapUrl: e.target.value })} style={{ padding: 6 }} />
+    <button type="button" onClick={async () => { const loc = f.mapUrl.trim() ? parseMapLink(f.mapUrl) : null; if (f.mapUrl.trim() && !loc) { setMsg('مش قادر أقرا الموقع من اللينك. الصق لينك طويل من جوجل ماب أو اكتب الإحداثيات كده: 31.30,30.60.'); return; } const r = await api(`/manage/organizations/${orgId}/branches`, 'POST', { ...(loc ?? {}), villageId: f.villageId, name: f.name, addressLine: f.addressLine, phone: f.phone || undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف الفرع.'); setF({ villageId: '', name: '', addressLine: '', phone: '', mapUrl: '' }); reload(); }}>إضافة فرع</button>
   </div>;
 }
 
@@ -301,7 +320,7 @@ function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
 
 function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
-  const [f, setF] = useState({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' });
+  const [f, setF] = useState({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' });
   const load = useCallback(async () => { const r = await api('/directory-listings'); if (r.ok) setItems((r.data as { items: Listing[] }).items); }, []);
   useEffect(() => { void load(); }, [load]);
   return <>
@@ -314,16 +333,17 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <input aria-label="القرية" placeholder="القرية" value={f.villageNameAr} onChange={(e) => setF({ ...f, villageNameAr: e.target.value })} style={{ padding: 8 }} />
       <input aria-label="العنوان" placeholder="العنوان (اختياري)" value={f.addressText} onChange={(e) => setF({ ...f, addressText: e.target.value })} style={{ padding: 8 }} />
       <input aria-label="التليفون" placeholder="التليفون (اختياري)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="الموقع على الخريطة" placeholder="الموقع: لينك جوجل ماب أو إحداثيات (اختياري)" value={f.mapUrl} onChange={(e) => setF({ ...f, mapUrl: e.target.value })} style={{ padding: 8 }} />
       <input aria-label="لينك المصدر" placeholder="لينك المصدر العام" value={f.sourceUrl} onChange={(e) => setF({ ...f, sourceUrl: e.target.value })} style={{ padding: 8 }} />
       <input aria-label="اسم المصدر" placeholder="اسم المصدر" value={f.sourceLabel} onChange={(e) => setF({ ...f, sourceLabel: e.target.value })} style={{ padding: 8 }} />
-      <button type="button" onClick={async () => { const r = await api('/manage/directory-listings', 'POST', { kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' }); void load(); }}>إضافة</button>
+      <button type="button" onClick={async () => { const loc = f.mapUrl.trim() ? parseMapLink(f.mapUrl) : null; if (f.mapUrl.trim() && !loc) { setMsg('مش قادر أقرا الموقع من اللينك. الصق لينك طويل من جوجل ماب أو اكتب الإحداثيات كده: 31.30,30.60.'); return; } const r = await api('/manage/directory-listings', 'POST', { ...(loc ?? {}), kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' }); void load(); }}>إضافة</button>
     </div>
     <h2>الدليل ({items.length})</h2>
     <div className="results-list">{items.map((l) => <article className="result-card" key={l.id}>
       <h2>{l.nameAr} <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {l.verificationStatus === 'VERIFIED' ? 'موثق' : l.verificationStatus === 'REJECTED' ? 'مرفوض' : 'غير موثق'}</span></h2>
       <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
       <div className="result-meta">
-        <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...c, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
+        <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
       </div>
     </article>)}</div>
   </>;

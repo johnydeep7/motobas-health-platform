@@ -61,3 +61,24 @@ html{font-size:17px}
 .admin-form button.admin-submit{min-height:50px;border:0;border-radius:12px;background:#0f6b4f;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .admin-form button.admin-submit:disabled{opacity:.6;cursor:wait}
 @media(max-width:700px){.admin-tab-row{grid-template-columns:repeat(2,1fr)}}
+
+/* Customer-facing directory filters (same language as the admin tab bar) */
+.dir-filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 6px;display:flex;flex-direction:column;gap:14px;box-shadow:0 6px 18px rgba(23,43,58,.05)}
+.dir-filters .dir-search{margin:0;box-shadow:none;border:1px solid var(--line);background:#f8fbfa;padding:6px}
+.dir-filters .dir-search input{font-size:16px;padding:10px}
+.dir-filters .dir-search button{min-height:44px;padding:0 18px;font-size:15px;border-radius:10px}
+.dir-filter-group{display:flex;flex-direction:column;gap:7px;min-width:0}
+.dir-filter-label{margin:0;font-size:13px;font-weight:700;color:#5b6b66}
+.dir-filter-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.dir-filter-tab{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 14px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
+.dir-filter-tab:hover{background:#f0f7f4}
+.dir-filter-tab[aria-pressed="true"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff;box-shadow:0 2px 8px rgba(15,107,79,.3)}
+.dir-filter-tab .n{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(15,107,79,.1);color:#0f6b4f}
+.dir-filter-tab[aria-pressed="true"] .n{background:rgba(255,255,255,.22);color:#fff}
+.dir-filter-tab:disabled{opacity:.4;cursor:default}
+.dir-filter-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+.dir-filter-count{font-size:14px;font-weight:700;color:#12372b}
+.dir-filter-reset{min-height:44px;padding:8px 16px;border:1.5px solid #0f6b4f;border-radius:12px;background:#fff;color:#0f6b4f;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.dir-filter-reset:hover{background:#f0f7f4}
+[data-dir-card][hidden],[data-dir-group][hidden],[data-dir-empty][hidden]{display:none!important}
+@media(max-width:700px){.dir-filters{padding:12px;border-radius:14px}.dir-filter-tab{font-size:15px;padding:8px 13px}}

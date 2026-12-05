@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
-import DirectoryLiveFilter from '../_components/DirectoryLiveFilter';
+import DirectoryFilters from '../_components/DirectoryFilters';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,56 +69,38 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
 
   const params = await searchParams;
   const all = await getListings();
-  const specialties = [...new Set(all.items.map((l) => l.specialtyAr))].sort((a, b) => a.localeCompare(b, 'ar'));
-  const villages = [...new Set(all.items.map((l) => l.villageNameAr))].sort((a, b) => a.localeCompare(b, 'ar'));
-  const kinds = [...new Set(all.items.map((l) => l.kind))];
-  const shown = all.items.filter((l) => (!params.specialty || l.specialtyAr === params.specialty)
-    && (!params.village || l.villageNameAr === params.village)
-    && (!params.kind || l.kind === params.kind));
-  const groups = new Map<string, Listing[]>();
-  for (const l of shown) { const list = groups.get(l.specialtyAr) ?? []; list.push(l); groups.set(l.specialtyAr, list); }
-  const keep = (extra: Record<string, string>) => {
-    const u = new URLSearchParams();
-    if (params.specialty) u.set('specialty', params.specialty);
-    if (params.village) u.set('village', params.village);
-    if (params.kind) u.set('kind', params.kind);
-    for (const [k, v] of Object.entries(extra)) { if (v) u.set(k, v); else u.delete(k); }
-    const s = u.toString(); return s ? `/directory?${s}` : '/directory';
+  const pick = (value: string | undefined, allowed: string[]) => (value && allowed.includes(value) ? value : '');
+  const initial = {
+    kind: pick(params.kind, [...new Set(all.items.map((l) => l.kind))]),
+    specialty: pick(params.specialty, [...new Set(all.items.map((l) => l.specialtyAr))]),
+    village: pick(params.village, [...new Set(all.items.map((l) => l.villageNameAr))]),
   };
+  const filterItems = all.items.map((l) => ({
+    id: l.id, kind: l.kind, specialtyAr: l.specialtyAr, villageNameAr: l.villageNameAr,
+    search: `${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`,
+  }));
+  const groups = new Map<string, Listing[]>();
+  for (const l of all.items) { const list = groups.get(l.specialtyAr) ?? []; list.push(l); groups.set(l.specialtyAr, list); }
 
   return <main className="shell search-page">
     {header}
     <section className="results-head">
       <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
       <h1>دليل الأماكن الطبية</h1>
-      <p>{!all.items.length
+      <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'
-        : (params.specialty || params.village || params.kind)
-          ? `${shown.length} مكان بالفلتر ده من ${all.items.length} مكان`
-          : `${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
+        : `${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
       <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>
-      {all.items.length > 0 && <DirectoryLiveFilter />}
-      {specialties.length > 0 && <nav className="chips" aria-label="التخصص">
-        <a className={`chip${!params.specialty ? ' on' : ''}`} href={keep({ specialty: '' })}>كل التخصصات</a>
-        {specialties.map((s) => <a key={s} className={`chip${params.specialty === s ? ' on' : ''}`} href={keep({ specialty: params.specialty === s ? '' : s })}>{s}</a>)}
-      </nav>}
-      {kinds.length > 1 && <nav className="chips" aria-label="نوع المكان">
-        <a className={`chip${!params.kind ? ' on' : ''}`} href={keep({ kind: '' })}>كل الأنواع</a>
-        {kinds.map((k) => <a key={k} className={`chip${params.kind === k ? ' on' : ''}`} href={keep({ kind: params.kind === k ? '' : k })}>{KIND_AR[k] ?? k}</a>)}
-      </nav>}
-      {villages.length > 1 && <nav className="chips" aria-label="القرية أو البلد">
-        <a className={`chip${!params.village ? ' on' : ''}`} href={keep({ village: '' })}>كل الأماكن</a>
-        {villages.map((v) => <a key={v} className={`chip${params.village === v ? ' on' : ''}`} href={keep({ village: params.village === v ? '' : v })}>{v}</a>)}
-      </nav>}
+      {all.items.length > 0 && <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={initial} />}
     </section>
     <section className="results-list" aria-live="polite">
       {groups.size ? [...groups.entries()].map(([specialty, items]) => <section key={specialty} data-dir-group>
         <div className="section-heading"><h2>{specialty}</h2><span data-dir-count>{items.length} مكان</span></div>
-        <div className="directory-grid">{items.map((l) => <article className="result-card" key={l.id} data-dir-card data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
+        <div className="directory-grid">{items.map((l) => <article className="result-card" key={l.id} data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
           <div>
             <span className="result-type">{KIND_AR[l.kind] ?? l.kind}</span>
             {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}
-            <h2>{l.nameAr}</h2>
+            <h2><a href={`/directory/place?id=${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
             <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
             {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
           </div>
@@ -127,15 +109,20 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             <span className="result-links">
               {l.phone && <TrackLink href={telHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
               {l.phone && isMobile(l.phone) && <TrackLink href={waHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
+              <a href={`/directory/place?id=${l.id}`}>التفاصيل</a>
               <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
             </span>
           </div>
         </article>)}</div>
       </section>) : <div className="empty-state">
-        <h2>{all.items.length ? 'مفيش نتائج للفلتر ده' : 'الدليل لسه بيتجهز'}</h2>
-        <p>{all.items.length ? 'جرّب تخصص تاني أو تشيل فلتر القرية.' : 'الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.'}</p>
+        <h2>الدليل لسه بيتجهز</h2>
+        <p>الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.</p>
         <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
       </div>}
+      <div className="empty-state" data-dir-empty hidden>
+        <h2>مفيش نتائج للفلتر ده</h2>
+        <p>جرّب تخصص تاني أو تشيل فلتر القرية.</p>
+      </div>
     </section>
     <footer>المعلومات دي للاسترشاد فقط ومش بديل عن استشارة طبيب. المواعيد والأسعار بتتأكد من المكان نفسه.</footer>
   </main>;

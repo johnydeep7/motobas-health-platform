@@ -3545,6 +3545,8 @@ export const DirectoryListingScalarFieldEnum = {
   specialtyAr: 'specialtyAr',
   villageNameAr: 'villageNameAr',
   addressText: 'addressText',
+  latitude: 'latitude',
+  longitude: 'longitude',
   phone: 'phone',
   sources: 'sources',
   fieldStatus: 'fieldStatus',

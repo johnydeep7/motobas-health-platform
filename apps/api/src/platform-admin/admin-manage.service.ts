@@ -402,7 +402,7 @@ export class AdminManageService {
       const listing = await tx.directoryListing.create({ data: {
         key: `manual-${randomBytes(6).toString('hex')}`,
         kind: dto.kind.toUpperCase(), nameAr: dto.nameAr.trim(), specialtyAr: dto.specialtyAr.trim(), villageNameAr: dto.villageNameAr.trim(),
-        addressText: dto.addressText, phone: dto.phone, notes: dto.notes,
+        addressText: dto.addressText, latitude: dto.latitude, longitude: dto.longitude, phone: dto.phone, notes: dto.notes,
         sources: dto.sources as object[],
       } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_CREATED', 'DirectoryListing', listing.id, undefined, { nameAr: listing.nameAr, kind: listing.kind });

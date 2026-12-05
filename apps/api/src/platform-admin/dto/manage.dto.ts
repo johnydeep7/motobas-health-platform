@@ -139,6 +139,8 @@ export class ListingCreateDto {
   @IsString() @Length(2, 120) specialtyAr!: string;
   @IsString() @Length(2, 120) villageNameAr!: string;
   @IsOptional() @IsString() @MaxLength(300) addressText?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
   @IsOptional() @IsString() @MaxLength(40) phone?: string;
   @IsOptional() @IsString() @MaxLength(600) notes?: string;
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources!: SourceDto[];
@@ -149,6 +151,8 @@ export class ListingUpdateDto {
   @IsOptional() @IsString() @Length(2, 120) specialtyAr?: string;
   @IsOptional() @IsString() @Length(2, 120) villageNameAr?: string;
   @IsOptional() @IsString() @MaxLength(300) addressText?: string;
+  @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
+  @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
   @IsOptional() @IsString() @MaxLength(40) phone?: string;
   @IsOptional() @IsString() @MaxLength(600) notes?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources?: SourceDto[];
