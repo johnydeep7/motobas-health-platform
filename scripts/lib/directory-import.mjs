@@ -1,6 +1,6 @@
 // Idempotent import of public-source directory data. Everything lands UNVERIFIED.
 // Re-running refreshes source data of UNVERIFIED rows only. It never changes a verification decision.
-const KINDS = new Set(['HOSPITAL', 'CLINIC', 'DOCTOR', 'PHARMACY', 'FAMILY_HEALTH_UNIT', 'LAB', 'RADIOLOGY']);
+const KINDS = new Set(['HOSPITAL', 'CLINIC', 'DOCTOR', 'PHARMACY', 'FAMILY_HEALTH_UNIT', 'LAB', 'RADIOLOGY', 'OPTICS', 'MEDICAL_SUPPLIES']);
 const host = (u) => new URL(u).hostname.replace(/^www\./, '');
 
 /** The same specialty or village written two ways by different sources. One canonical label keeps the public

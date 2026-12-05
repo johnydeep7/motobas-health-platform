@@ -10,7 +10,7 @@ type Listings = { items: Listing[]; verified: number; unverified: number };
 
 const KIND_AR: Record<string, string> = {
   DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
-  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية',
+  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
 };
 
 /** The public directory stays off until the owner turns it on. Confirmed places are marked; the rest carry a visible note. */
