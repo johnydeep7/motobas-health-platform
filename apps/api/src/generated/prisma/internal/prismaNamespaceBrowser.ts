@@ -61,6 +61,7 @@ export const ModelName = {
   Village: 'Village',
   Organization: 'Organization',
   Branch: 'Branch',
+  BranchHours: 'BranchHours',
   OrganizationMembership: 'OrganizationMembership',
   DoctorProfile: 'DoctorProfile',
   Specialty: 'Specialty',
@@ -199,6 +200,8 @@ export const OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
   type: 'type',
+  description: 'description',
+  logoUrl: 'logoUrl',
   verificationStatus: 'verificationStatus',
   verifiedAt: 'verifiedAt',
   lastReviewedAt: 'lastReviewedAt',
@@ -219,10 +222,22 @@ export const BranchScalarFieldEnum = {
   latitude: 'latitude',
   longitude: 'longitude',
   phone: 'phone',
+  photoUrls: 'photoUrls',
   isActive: 'isActive'
 } as const
 
 export type BranchScalarFieldEnum = (typeof BranchScalarFieldEnum)[keyof typeof BranchScalarFieldEnum]
+
+
+export const BranchHoursScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  weekday: 'weekday',
+  opensAt: 'opensAt',
+  closesAt: 'closesAt'
+} as const
+
+export type BranchHoursScalarFieldEnum = (typeof BranchHoursScalarFieldEnum)[keyof typeof BranchHoursScalarFieldEnum]
 
 
 export const OrganizationMembershipScalarFieldEnum = {

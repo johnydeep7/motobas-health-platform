@@ -29,6 +29,8 @@ export type OrganizationMinAggregateOutputType = {
   id: string | null
   name: string | null
   type: $Enums.OrganizationType | null
+  description: string | null
+  logoUrl: string | null
   verificationStatus: $Enums.VerificationStatus | null
   verifiedAt: Date | null
   lastReviewedAt: Date | null
@@ -41,6 +43,8 @@ export type OrganizationMaxAggregateOutputType = {
   id: string | null
   name: string | null
   type: $Enums.OrganizationType | null
+  description: string | null
+  logoUrl: string | null
   verificationStatus: $Enums.VerificationStatus | null
   verifiedAt: Date | null
   lastReviewedAt: Date | null
@@ -53,6 +57,8 @@ export type OrganizationCountAggregateOutputType = {
   id: number
   name: number
   type: number
+  description: number
+  logoUrl: number
   verificationStatus: number
   verifiedAt: number
   lastReviewedAt: number
@@ -67,6 +73,8 @@ export type OrganizationMinAggregateInputType = {
   id?: true
   name?: true
   type?: true
+  description?: true
+  logoUrl?: true
   verificationStatus?: true
   verifiedAt?: true
   lastReviewedAt?: true
@@ -79,6 +87,8 @@ export type OrganizationMaxAggregateInputType = {
   id?: true
   name?: true
   type?: true
+  description?: true
+  logoUrl?: true
   verificationStatus?: true
   verifiedAt?: true
   lastReviewedAt?: true
@@ -91,6 +101,8 @@ export type OrganizationCountAggregateInputType = {
   id?: true
   name?: true
   type?: true
+  description?: true
+  logoUrl?: true
   verificationStatus?: true
   verifiedAt?: true
   lastReviewedAt?: true
@@ -176,6 +188,8 @@ export type OrganizationGroupByOutputType = {
   id: string
   name: string
   type: $Enums.OrganizationType
+  description: string | null
+  logoUrl: string | null
   verificationStatus: $Enums.VerificationStatus
   verifiedAt: Date | null
   lastReviewedAt: Date | null
@@ -209,6 +223,8 @@ export type OrganizationWhereInput = {
   id?: Prisma.UuidFilter<"Organization"> | string
   name?: Prisma.StringFilter<"Organization"> | string
   type?: Prisma.EnumOrganizationTypeFilter<"Organization"> | $Enums.OrganizationType
+  description?: Prisma.StringNullableFilter<"Organization"> | string | null
+  logoUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"Organization"> | $Enums.VerificationStatus
   verifiedAt?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
   lastReviewedAt?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
@@ -224,6 +240,8 @@ export type OrganizationOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   type?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
+  logoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastReviewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -242,6 +260,8 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   paymentDestination?: Prisma.StringFilter<"Organization"> | string
   name?: Prisma.StringFilter<"Organization"> | string
   type?: Prisma.EnumOrganizationTypeFilter<"Organization"> | $Enums.OrganizationType
+  description?: Prisma.StringNullableFilter<"Organization"> | string | null
+  logoUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"Organization"> | $Enums.VerificationStatus
   verifiedAt?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
   lastReviewedAt?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
@@ -257,6 +277,8 @@ export type OrganizationOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   type?: Prisma.SortOrder
+  description?: Prisma.SortOrderInput | Prisma.SortOrder
+  logoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   lastReviewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -275,6 +297,8 @@ export type OrganizationScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"Organization"> | string
   name?: Prisma.StringWithAggregatesFilter<"Organization"> | string
   type?: Prisma.EnumOrganizationTypeWithAggregatesFilter<"Organization"> | $Enums.OrganizationType
+  description?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
+  logoUrl?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   verificationStatus?: Prisma.EnumVerificationStatusWithAggregatesFilter<"Organization"> | $Enums.VerificationStatus
   verifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Organization"> | Date | string | null
   lastReviewedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Organization"> | Date | string | null
@@ -287,6 +311,8 @@ export type OrganizationCreateInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -302,6 +328,8 @@ export type OrganizationUncheckedCreateInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -317,6 +345,8 @@ export type OrganizationUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -332,6 +362,8 @@ export type OrganizationUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -347,6 +379,8 @@ export type OrganizationCreateManyInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -359,6 +393,8 @@ export type OrganizationUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -371,6 +407,8 @@ export type OrganizationUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -383,6 +421,8 @@ export type OrganizationCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   type?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   lastReviewedAt?: Prisma.SortOrder
@@ -395,6 +435,8 @@ export type OrganizationMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   type?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   lastReviewedAt?: Prisma.SortOrder
@@ -407,6 +449,8 @@ export type OrganizationMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   type?: Prisma.SortOrder
+  description?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
   lastReviewedAt?: Prisma.SortOrder
@@ -474,6 +518,8 @@ export type OrganizationCreateWithoutBranchesInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -488,6 +534,8 @@ export type OrganizationUncheckedCreateWithoutBranchesInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -518,6 +566,8 @@ export type OrganizationUpdateWithoutBranchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -532,6 +582,8 @@ export type OrganizationUncheckedUpdateWithoutBranchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -546,6 +598,8 @@ export type OrganizationCreateWithoutMembershipsInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -560,6 +614,8 @@ export type OrganizationUncheckedCreateWithoutMembershipsInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -590,6 +646,8 @@ export type OrganizationUpdateWithoutMembershipsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -604,6 +662,8 @@ export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -618,6 +678,8 @@ export type OrganizationCreateWithoutPaymentAccountInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -632,6 +694,8 @@ export type OrganizationUncheckedCreateWithoutPaymentAccountInput = {
   id?: string
   name: string
   type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   lastReviewedAt?: Date | string | null
@@ -662,6 +726,8 @@ export type OrganizationUpdateWithoutPaymentAccountInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -676,6 +742,8 @@ export type OrganizationUncheckedUpdateWithoutPaymentAccountInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -730,6 +798,8 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   id?: boolean
   name?: boolean
   type?: boolean
+  description?: boolean
+  logoUrl?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
   lastReviewedAt?: boolean
@@ -746,6 +816,8 @@ export type OrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   id?: boolean
   name?: boolean
   type?: boolean
+  description?: boolean
+  logoUrl?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
   lastReviewedAt?: boolean
@@ -758,6 +830,8 @@ export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   id?: boolean
   name?: boolean
   type?: boolean
+  description?: boolean
+  logoUrl?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
   lastReviewedAt?: boolean
@@ -770,6 +844,8 @@ export type OrganizationSelectScalar = {
   id?: boolean
   name?: boolean
   type?: boolean
+  description?: boolean
+  logoUrl?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
   lastReviewedAt?: boolean
@@ -777,7 +853,7 @@ export type OrganizationSelectScalar = {
   updatedAt?: boolean
 }
 
-export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"paymentDestination" | "id" | "name" | "type" | "verificationStatus" | "verifiedAt" | "lastReviewedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["organization"]>
+export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"paymentDestination" | "id" | "name" | "type" | "description" | "logoUrl" | "verificationStatus" | "verifiedAt" | "lastReviewedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["organization"]>
 export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   paymentAccount?: boolean | Prisma.Organization$paymentAccountArgs<ExtArgs>
   branches?: boolean | Prisma.Organization$branchesArgs<ExtArgs>
@@ -799,6 +875,11 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     id: string
     name: string
     type: $Enums.OrganizationType
+    /**
+     * Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
+     */
+    description: string | null
+    logoUrl: string | null
     verificationStatus: $Enums.VerificationStatus
     verifiedAt: Date | null
     lastReviewedAt: Date | null
@@ -1234,6 +1315,8 @@ export interface OrganizationFieldRefs {
   readonly id: Prisma.FieldRef<"Organization", 'String'>
   readonly name: Prisma.FieldRef<"Organization", 'String'>
   readonly type: Prisma.FieldRef<"Organization", 'OrganizationType'>
+  readonly description: Prisma.FieldRef<"Organization", 'String'>
+  readonly logoUrl: Prisma.FieldRef<"Organization", 'String'>
   readonly verificationStatus: Prisma.FieldRef<"Organization", 'VerificationStatus'>
   readonly verifiedAt: Prisma.FieldRef<"Organization", 'DateTime'>
   readonly lastReviewedAt: Prisma.FieldRef<"Organization", 'DateTime'>

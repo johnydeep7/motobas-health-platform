@@ -7,7 +7,7 @@ import {
   AdminPasswordDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingUpdateDto,
   MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
-  OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, VillageDto, VillageUpdateDto,
+  OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
 
 /** Full owner control: create, edit, suspend and delete everything on the platform. Every mutation is audited. */
@@ -144,6 +144,9 @@ export class AdminManageController {
 
   // ---------- Users ----------
   @Get('users') listUsers() { return this.manage.listUsers(); }
+  @Patch('users/:id') updateUser(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: UserUpdateDto) {
+    return this.manage.updateUser(req.platformAdmin!.id, id, body);
+  }
   @Post('users/:id/status') setUserStatus(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: UserStatusDto) {
     return this.manage.setUserStatus(req.platformAdmin!.id, id, body);
   }

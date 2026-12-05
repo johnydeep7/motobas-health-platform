@@ -407,6 +407,7 @@ export const ModelName = {
   Village: 'Village',
   Organization: 'Organization',
   Branch: 'Branch',
+  BranchHours: 'BranchHours',
   OrganizationMembership: 'OrganizationMembership',
   DoctorProfile: 'DoctorProfile',
   Specialty: 'Specialty',
@@ -446,7 +447,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "analyticsEvent"
+    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "analyticsEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1187,6 +1188,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.BranchCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.BranchCountAggregateOutputType> | number
+        }
+      }
+    }
+    BranchHours: {
+      payload: Prisma.$BranchHoursPayload<ExtArgs>
+      fields: Prisma.BranchHoursFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BranchHoursFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BranchHoursFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>
+        }
+        findFirst: {
+          args: Prisma.BranchHoursFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BranchHoursFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>
+        }
+        findMany: {
+          args: Prisma.BranchHoursFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>[]
+        }
+        create: {
+          args: Prisma.BranchHoursCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>
+        }
+        createMany: {
+          args: Prisma.BranchHoursCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BranchHoursCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>[]
+        }
+        delete: {
+          args: Prisma.BranchHoursDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>
+        }
+        update: {
+          args: Prisma.BranchHoursUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>
+        }
+        deleteMany: {
+          args: Prisma.BranchHoursDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BranchHoursUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BranchHoursUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>[]
+        }
+        upsert: {
+          args: Prisma.BranchHoursUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchHoursPayload>
+        }
+        aggregate: {
+          args: Prisma.BranchHoursAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBranchHours>
+        }
+        groupBy: {
+          args: Prisma.BranchHoursGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BranchHoursGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BranchHoursCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BranchHoursCountAggregateOutputType> | number
         }
       }
     }
@@ -3101,6 +3176,8 @@ export const OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
   type: 'type',
+  description: 'description',
+  logoUrl: 'logoUrl',
   verificationStatus: 'verificationStatus',
   verifiedAt: 'verifiedAt',
   lastReviewedAt: 'lastReviewedAt',
@@ -3121,10 +3198,22 @@ export const BranchScalarFieldEnum = {
   latitude: 'latitude',
   longitude: 'longitude',
   phone: 'phone',
+  photoUrls: 'photoUrls',
   isActive: 'isActive'
 } as const
 
 export type BranchScalarFieldEnum = (typeof BranchScalarFieldEnum)[keyof typeof BranchScalarFieldEnum]
+
+
+export const BranchHoursScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  weekday: 'weekday',
+  opensAt: 'opensAt',
+  closesAt: 'closesAt'
+} as const
+
+export type BranchHoursScalarFieldEnum = (typeof BranchHoursScalarFieldEnum)[keyof typeof BranchHoursScalarFieldEnum]
 
 
 export const OrganizationMembershipScalarFieldEnum = {
@@ -3644,6 +3733,20 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
  * Reference to a field of type 'MembershipRole'
  */
 export type EnumMembershipRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MembershipRole'>
@@ -3696,20 +3799,6 @@ export type EnumBookingModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
  * Reference to a field of type 'BookingMode[]'
  */
 export type ListEnumBookingModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookingMode[]'>
-    
-
-
-/**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -4055,6 +4144,7 @@ export type GlobalOmitConfig = {
   village?: Prisma.VillageOmit
   organization?: Prisma.OrganizationOmit
   branch?: Prisma.BranchOmit
+  branchHours?: Prisma.BranchHoursOmit
   organizationMembership?: Prisma.OrganizationMembershipOmit
   doctorProfile?: Prisma.DoctorProfileOmit
   specialty?: Prisma.SpecialtyOmit

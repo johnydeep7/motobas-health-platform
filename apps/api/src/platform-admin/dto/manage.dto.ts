@@ -141,6 +141,7 @@ export class ListingCreateDto {
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources!: SourceDto[];
 }
 export class ListingUpdateDto {
+  @IsOptional() @IsIn(['hospital', 'clinic', 'pharmacy', 'doctor', 'lab', 'radiology', 'family_health_unit', 'other'] as string[]) kind?: string;
   @IsOptional() @IsString() @Length(2, 200) nameAr?: string;
   @IsOptional() @IsString() @Length(2, 120) specialtyAr?: string;
   @IsOptional() @IsString() @Length(2, 120) villageNameAr?: string;
@@ -177,4 +178,11 @@ export class AdminPasswordDto {
 }
 export class DistrictUpdateDto {
   @IsString() @Length(2, 100) nameAr!: string;
+}
+
+export class UserUpdateDto {
+  @IsOptional() @IsString() @Length(2, 120) displayName?: string;
+  @IsOptional() @IsEmail() @MaxLength(254) email?: string;
+  @IsOptional() @IsString() @Matches(/^\+?[0-9]{8,15}$/) phone?: string;
+  @IsString() @Length(5, 500) reason!: string;
 }

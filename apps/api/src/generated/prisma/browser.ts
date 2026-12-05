@@ -68,6 +68,12 @@ export type Organization = Prisma.OrganizationModel
  */
 export type Branch = Prisma.BranchModel
 /**
+ * Model BranchHours
+ * Opening hours the clinic enters for one branch. weekday: 0 = Sunday .. 6 = Saturday (same numbering as ScheduleRule).
+ * Times are local Cairo wall-clock "HH:MM". A day with no row is a day the clinic has not described, not a day it is closed.
+ */
+export type BranchHours = Prisma.BranchHoursModel
+/**
  * Model OrganizationMembership
  * 
  */

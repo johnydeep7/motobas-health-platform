@@ -7,7 +7,7 @@ import type {
   AdminPasswordDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingUpdateDto, MedicalServiceDto,
   MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto, OrganizationUpdateDto,
-  ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, VillageDto, VillageUpdateDto,
+  ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -674,6 +674,29 @@ export class AdminManageService {
   }
 
   // ---------- Admin's own password ----------
+  async updateUser(adminId: string, id: string, dto: UserUpdateDto) {
+    const current = await this.prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!current) throw new NotFoundException('User not found');
+    const data: Record<string, unknown> = {};
+    if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
+    if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
+    if (dto.phone !== undefined) data.phone = dto.phone.trim();
+    if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
+    if (typeof data.email === 'string') {
+      const clash = await this.prisma.user.findFirst({ where: { email: data.email, id: { not: id } }, select: { id: true } });
+      if (clash) throw new ConflictException('Email already used by another user');
+    }
+    if (typeof data.phone === 'string') {
+      const clash = await this.prisma.user.findFirst({ where: { phone: data.phone, id: { not: id } }, select: { id: true } });
+      if (clash) throw new ConflictException('Phone already used by another user');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({ where: { id }, data, select: { id: true, displayName: true, email: true, phone: true, status: true } });
+      await this.audit(tx, adminId, 'USER_UPDATED', 'User', id, dto.reason, { changes: Object.keys(data) });
+      return updated;
+    });
+  }
+
   async changeAdminPassword(adminId: string, currentToken: string | undefined, dto: AdminPasswordDto) {
     const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId } });
     if (!admin || admin.status !== 'ACTIVE') throw new UnauthorizedException('Administrator not found');
