@@ -71,7 +71,7 @@ jobs:
           echo "fatals: $(wc -l < fatals.txt)"
           SHEOF
         env:
-          APK_URL: https://expo.dev/artifacts/eas/6ZmGXyfL-SiG6GbxSL2sQm2C8f7IArGvr6Rpos2MPjk.apk
+          APK_URL: https://expo.dev/artifacts/eas/hD3vPineJnqg7y4SqD1gx-01dNGmFuc0ai8nytx-Ylw.apk
       - name: Run emulator and check app
         uses: reactivecircus/android-emulator-runner@v2
         with:
