@@ -4,7 +4,7 @@ import { AdminManageService } from './admin-manage.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
-  AdminPasswordDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
+  AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingUpdateDto,
   MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
   OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
@@ -165,7 +165,10 @@ export class AdminManageController {
     return this.manage.listPayments(status, organizationId, days ? Number(days) : undefined);
   }
 
-  // ---------- Admin's own password ----------
+  // ---------- Admin's own profile and password ----------
+  @Patch('profile') updateProfile(@Req() req: PlatformAdminRequest, @Body() body: AdminProfileDto) {
+    return this.manage.updateAdminProfile(req.platformAdmin!.id, body);
+  }
   @Post('change-password') changePassword(@Req() req: PlatformAdminRequest, @Body() body: AdminPasswordDto) {
     const token = (req.cookies?.[PLATFORM_ADMIN_COOKIE] as string | undefined) ?? /^Bearer (\S+)$/.exec((req as Request).get('authorization') ?? '')?.[1];
     return this.manage.changeAdminPassword(req.platformAdmin!.id, token, body);

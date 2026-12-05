@@ -98,12 +98,17 @@ export default function ManagePage() {
   }
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
   if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} checking={checking} /></main>;
-  const TABS: [typeof tab, string][] = [['orgs', 'المنشآت والفروع'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات'], ['listings', 'الدليل'], ['places', 'القرى والمراكز'], ['users', 'المستخدمين'], ['payments', 'المدفوعات'], ['account', 'حسابي وتغيير الباسورد'], ['analytics', 'الزيارات']];
+  const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
+    { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
+    { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['places', '📍', 'القرى والمراكز']] },
+    { title: 'الناس والمدفوعات', tabs: [['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
+    { title: 'التقارير وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['account', '🔐', 'حسابي والباسورد']] },
+  ];
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin">مراجعة التوثيق</a><span>لوحة التحكم الكاملة</span></nav></header>
     <section className="results-head">
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{TABS.map(([k, l]) => <button key={k} type="button" onClick={() => { setTab(k); setMsg(''); }} style={tab === k ? { fontWeight: 700, textDecoration: 'underline' } : undefined}>{l}</button>)}</div>
-      {msg && <p className="manage-message">{msg}</p>}
+      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, icon, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setMsg(''); }}><span aria-hidden="true">{icon}</span><span>{l}</span></button>)}</div></div>)}</nav>
+      {msg && <p className="manage-message admin-msg" role="status">{msg}</p>}
       {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
       {tab === 'services' && <ServicesTab setMsg={setMsg} />}
       {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
@@ -424,23 +429,54 @@ function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
 
 function AccountTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [cur, setCur] = useState(''); const [nw, setNw] = useState(''); const [again, setAgain] = useState(''); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [me, setMe] = useState<{ displayName: string; email: string } | null>(null);
+  const [pf, setPf] = useState({ displayName: '', email: '', currentPassword: '' }); const [pnote, setPnote] = useState<{ ok: boolean; text: string } | null>(null); const [pbusy, setPbusy] = useState(false);
+  useEffect(() => { void (async () => { const r = await api('/health'); if (r.ok) { const a = (r.data as { admin?: { displayName: string; email: string } }).admin; if (a) { setMe(a); setPf((x) => ({ ...x, displayName: a.displayName, email: a.email })); } } })(); }, []);
+  async function submit() {
+    setMsg(''); setNote(null);
+    if (!cur) { setNote({ ok: false, text: 'اكتب الباسورد الحالي.' }); return; }
+    if (nw.length < 16) { setNote({ ok: false, text: `الباسورد الجديد لازم يكون 16 حرف على الأقل (انت كاتب ${nw.length}).` }); return; }
+    if (nw !== again) { setNote({ ok: false, text: 'الباسورد الجديد وتأكيده مش متطابقين.' }); return; }
+    if (nw === cur) { setNote({ ok: false, text: 'الباسورد الجديد لازم يختلف عن القديم.' }); return; }
+    setBusy(true);
+    let r: Awaited<ReturnType<typeof api>>;
+    try { r = await api('/manage/change-password', 'POST', { currentPassword: cur, newPassword: nw }); } catch { setBusy(false); setNote({ ok: false, text: 'مفيش اتصال بالسيرفر. جرب تاني.' }); return; }
+    setBusy(false);
+    if (!r.ok) { setNote({ ok: false, text: r.status === 401 ? 'الباسورد الحالي غلط.' : r.status === 403 ? 'الجلسة انتهت. سجل دخول تاني وجرب.' : errOf(r.data as Json) }); return; }
+    setCur(''); setNw(''); setAgain(''); setNote({ ok: true, text: 'اتغير الباسورد بنجاح. استخدم الجديد في الدخول المرة الجاية.' });
+  }
+  async function saveProfile() {
+    setPnote(null);
+    const changes: Record<string, string> = {};
+    if (me && pf.displayName.trim() !== me.displayName) changes.displayName = pf.displayName.trim();
+    if (me && pf.email.trim().toLowerCase() !== me.email) changes.email = pf.email.trim().toLowerCase();
+    if (!Object.keys(changes).length) { setPnote({ ok: false, text: 'مفيش تغيير.' }); return; }
+    if (!pf.currentPassword) { setPnote({ ok: false, text: 'اكتب الباسورد الحالي لتأكيد التعديل.' }); return; }
+    setPbusy(true); const r = await api('/manage/profile', 'PATCH', { ...changes, currentPassword: pf.currentPassword }); setPbusy(false);
+    if (!r.ok) { setPnote({ ok: false, text: r.status === 401 ? 'الباسورد الحالي غلط.' : errOf(r.data as Json) }); return; }
+    const a = r.data as { displayName: string; email: string }; setMe(a); setPf({ displayName: a.displayName, email: a.email, currentPassword: '' }); setPnote({ ok: true, text: 'اتحفظت بيانات حسابك.' });
+  }
+  const noteBox = (n: { ok: boolean; text: string } | null) => n ? <p role="alert" style={{ margin: '8px 0', padding: '10px 12px', borderRadius: 10, background: n.ok ? '#e4f6ec' : '#fde8e8', color: n.ok ? '#0d6b3c' : '#a11', fontWeight: 600 }}>{n.text}</p> : null;
   return <>
     <h2>تغيير باسورد الإدارة</h2>
     <p>الباسورد الجديد 16 حرف على الأقل. بعد التغيير بتتقفل أي جلسات تانية مفتوحة بالباسورد القديم.</p>
-    <form className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} onSubmit={async (e) => {
-      e.preventDefault();
-      if (nw.length < 16) { setMsg('الباسورد الجديد لازم يكون 16 حرف على الأقل.'); return; }
-      if (nw !== again) { setMsg('الباسورد الجديد وتأكيده مش متطابقين.'); return; }
-      if (nw === cur) { setMsg('الباسورد الجديد لازم يختلف عن القديم.'); return; }
-      setBusy(true); const r = await api('/manage/change-password', 'POST', { currentPassword: cur, newPassword: nw }); setBusy(false);
-      if (!r.ok) { setMsg(r.status === 401 ? 'الباسورد الحالي غلط.' : errOf(r.data as Json)); return; }
-      setCur(''); setNw(''); setAgain(''); setMsg('اتغير الباسورد بنجاح.');
-    }}>
-      <input type={show ? 'text' : 'password'} aria-label="الباسورد الحالي" placeholder="الباسورد الحالي" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} style={{ padding: 8 }} />
-      <input type={show ? 'text' : 'password'} aria-label="الباسورد الجديد" placeholder="الباسورد الجديد (16 حرف+)" autoComplete="new-password" value={nw} onChange={(e) => setNw(e.target.value)} style={{ padding: 8 }} />
-      <input type={show ? 'text' : 'password'} aria-label="تأكيد الباسورد الجديد" placeholder="اكتب الجديد تاني" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} style={{ padding: 8 }} />
-      <label><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> إظهار</label>
-      <button type="submit" disabled={busy || !cur || !nw}>تغيير الباسورد</button>
+    <form className="manage-panel admin-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <label>الباسورد الحالي<input type={show ? 'text' : 'password'} autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
+      <label>الباسورد الجديد (16 حرف على الأقل)<input type={show ? 'text' : 'password'} autoComplete="new-password" value={nw} onChange={(e) => setNw(e.target.value)} /></label>
+      <label>اكتب الجديد تاني<input type={show ? 'text' : 'password'} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></label>
+      <label className="admin-check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> إظهار الباسورد</label>
+      {noteBox(note)}
+      <button type="submit" className="admin-submit" disabled={busy}>{busy ? 'جاري التغيير...' : 'تغيير الباسورد'}</button>
+    </form>
+    <h2>بيانات حسابي (الاسم والإيميل)</h2>
+    <p>تغيير الإيميل بيغير إيميل دخولك. لازم تكتب الباسورد الحالي للتأكيد.</p>
+    <form className="manage-panel admin-form" onSubmit={(e) => { e.preventDefault(); void saveProfile(); }}>
+      <label>الاسم<input value={pf.displayName} onChange={(e) => setPf({ ...pf, displayName: e.target.value })} /></label>
+      <label>الإيميل<input type="email" dir="ltr" value={pf.email} onChange={(e) => setPf({ ...pf, email: e.target.value })} /></label>
+      <label>الباسورد الحالي<input type="password" autoComplete="current-password" value={pf.currentPassword} onChange={(e) => setPf({ ...pf, currentPassword: e.target.value })} /></label>
+      {noteBox(pnote)}
+      <button type="submit" className="admin-submit" disabled={pbusy}>{pbusy ? 'جاري الحفظ...' : 'حفظ بياناتي'}</button>
     </form>
   </>;
 }

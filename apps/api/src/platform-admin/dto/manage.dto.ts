@@ -189,3 +189,9 @@ export class UserUpdateDto {
   @IsOptional() @IsString() @Matches(/^\+?[0-9]{8,15}$/) phone?: string;
   @IsString() @Length(5, 500) reason!: string;
 }
+
+export class AdminProfileDto {
+  @IsOptional() @IsString() @Length(2, 120) displayName?: string;
+  @IsOptional() @IsEmail() @MaxLength(254) email?: string;
+  @IsString() @Length(1, 200) currentPassword!: string;
+}

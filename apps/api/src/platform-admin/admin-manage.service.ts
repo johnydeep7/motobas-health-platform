@@ -4,7 +4,7 @@ import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
-  AdminPasswordDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
+  AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingUpdateDto, MedicalServiceDto,
   MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto, OrganizationUpdateDto,
   ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
@@ -694,6 +694,25 @@ export class AdminManageService {
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.user.update({ where: { id }, data, select: { id: true, displayName: true, email: true, phone: true, status: true } });
       await this.audit(tx, adminId, 'USER_UPDATED', 'User', id, dto.reason, { changes: Object.keys(data) });
+      return updated;
+    });
+  }
+
+  async updateAdminProfile(adminId: string, dto: AdminProfileDto) {
+    const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId } });
+    if (!admin || admin.status !== 'ACTIVE') throw new UnauthorizedException('Administrator not found');
+    if (!(await argon2.verify(admin.passwordHash, dto.currentPassword).catch(() => false))) throw new UnauthorizedException('Current password is incorrect');
+    const data: Record<string, unknown> = {};
+    if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
+    if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
+    if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
+    if (typeof data.email === 'string' && data.email !== admin.email) {
+      const clash = await this.prisma.platformAdmin.findUnique({ where: { email: data.email }, select: { id: true } });
+      if (clash) throw new ConflictException('Email already used by another administrator');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.platformAdmin.update({ where: { id: adminId }, data, select: { id: true, email: true, displayName: true } });
+      await this.audit(tx, adminId, 'ADMIN_PROFILE_UPDATED', 'PlatformAdmin', adminId, undefined, { changes: Object.keys(data) });
       return updated;
     });
   }
