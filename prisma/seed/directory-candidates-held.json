@@ -27,6 +27,28 @@
           "note": "140online lists the address as عزبة عمرو - دسوق - كفرالشيخ; Desouk is a different markaz. Held out of import until confirmed by phone."
         }
       ]
+    },
+    {
+      "key": "radiology-nour-alislam",
+      "kind": "RADIOLOGY",
+      "nameAr": "مركز نور الإسلام للأشعة",
+      "specialtyAr": "أشعة",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2974532,30.5205838",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GWC+X6P",
+      "phone": "+20 10 09225752",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps shows it as temporarily closed. HELD: Maps shows temporarily closed; recheck another day. Same name family as held lab-alnour-alislami.",
+      "heldReason": "temporarily closed on Maps (2026-12-05); recheck"
     }
   ]
 }

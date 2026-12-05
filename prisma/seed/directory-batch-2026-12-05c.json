@@ -1,0 +1,680 @@
+{
+  "retrievedAt": "2026-12-05",
+  "policy": "Every entry is UNVERIFIED on import. Names, addresses and phones are copied exactly as the source shows them.",
+  "entries": [
+    {
+      "key": "clinic-abusen-dental",
+      "kind": "CLINIC",
+      "nameAr": "مركز أبوسن لطب الأسنان (د. عبدالله مجدي أبوسن)",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.dentists10.com/EG/Kafr-el-Sheikh/285237425383505/%D9%85%D8%B1%D9%83%D8%B2-%D8%A3%D8%A8%D9%88%D8%B3%D9%86-%D9%84%D8%B7%D8%A8-%D8%A7%D9%84%D8%A3%D8%B3%D9%86%D8%A7%D9%86-%D8%AF%D9%83%D8%AA%D9%88%D8%B1%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%84%D9%87-%D9%85%D8%AC%D8%AF%D9%8A-%D8%A3%D8%A8%D9%88%D8%B3%D9%86",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "مطوبس امام المحكمه اعلي شركة تساهيل"
+    },
+    {
+      "key": "clinic-moussa-alzoaiqi-dental",
+      "kind": "CLINIC",
+      "nameAr": "دكتور موسى الزعيقي لطب وتجميل الأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.dentists10.com/EG/Kafr-el-Sheikh/1229303566929107/%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%85%D9%88%D8%B3%D9%89-%D8%A7%D9%84%D8%B2%D8%B9%D9%8A%D9%82%D9%8A--%D9%84%D8%B7%D8%A8-%D9%88%D8%AA%D8%AC%D9%85%D9%8A%D9%84-%D8%A7%D9%84%D8%A3%D8%B3%D9%86%D8%A7%D9%86",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "مطوبس/شارع مستسفى شوشان/أمام أتيلية رانيا الشناط",
+      "phone": "01025474646",
+      "notes": "Phone is the booking number the clinic page publishes."
+    },
+    {
+      "key": "clinic-mohamed-alghareeb-dental",
+      "kind": "CLINIC",
+      "nameAr": "عيادة دكتور محمد الغريب لطب وجراحة الفم وتجميل الاسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.dentists10.com/EG/Kafr-el-Sheikh/109927254983829/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%85%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%BA%D8%B1%D9%8A%D8%A8-%D9%84%D8%B7%D8%A8-%D9%88%D8%AC%D8%B1%D8%A7%D8%AD%D8%A9-%D8%A7%D9%84%D9%81%D9%85-%D9%88%D8%AA%D8%AC%D9%85%D9%8A%D9%84-%D8%A7%D9%84%D8%A7%D8%B3%D9%86%D8%A7%D9%86",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "مركز مطوبس/أمام موقف كفرالشيخ/مقابل معمل الدكتور عاصم المنفى"
+    },
+    {
+      "key": "clinic-wesam-badr-dental",
+      "kind": "CLINIC",
+      "nameAr": "مركز الدكتور وسام بدر لتقويم وزراعة وتركيبات الأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.findglocal.com/EG/Kafr-el-Sheikh/439300353289607/%D9%85%D8%B1%D9%83%D8%B2-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%88%D8%B3%D8%A7%D9%85-%D8%A8%D8%AF%D8%B1-%D9%84%D8%AA%D9%82%D9%88%D9%8A%D9%85-%D9%88%D8%B2%D8%B1%D8%A7%D8%B9%D8%A9-%D9%88%D8%AA%D8%B1%D9%83%D9%8A%D8%A8%D8%A7%D8%AA-%D8%A7%D9%84%D8%A3%D8%B3%D9%86%D8%A7%D9%86",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "مطوبس/شارع شوشان/أمام مسجد السنة",
+      "phone": "01092379276",
+      "notes": "Phone is the contact number the center page publishes (calls and WhatsApp)."
+    },
+    {
+      "key": "clinic-fekry-ahmed-ent",
+      "kind": "CLINIC",
+      "nameAr": "عيادة الأنف والأذن والحنجرة د. فكري أحمد ناصر",
+      "specialtyAr": "أنف وأذن وحنجرة",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.findhealthclinics.org/EG/Kafr-el-Sheikh/100168338013874/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%A7%D9%84%D8%A3%D9%86%D9%81-%D9%88%D8%A7%D9%84%D8%A3%D8%B0%D9%86-%D9%88%D8%A7%D9%84%D8%AD%D9%86%D8%AC%D8%B1%D8%A9.-%D8%AF--%D9%81%D9%83%D8%B1%D9%8A-%D8%A3%D8%AD%D9%85%D8%AF-%D9%86%D8%A7%D8%B5%D8%B1",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "أبو غنيمه أمام موقف مطوبس أعلي صيدلية د باسم",
+      "phone": "+201095912177"
+    },
+    {
+      "key": "clinic-saad-ghanem-rheumatology",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. سعد غانم لأمراض المفاصل والروماتيزم",
+      "specialtyAr": "روماتيزم ومفاصل",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.findhealthclinics.org/EG/Kafr-el-Sheikh/1718059338430548/%D8%B9%D9%8A%D8%A7%D8%AF%D8%A9-%D8%AF.-%D8%B3%D8%B9%D8%AF-%D8%BA%D8%A7%D9%86%D9%85-%D9%84%D8%A3%D9%85%D8%B1%D8%A7%D8%B6-%D8%A7%D9%84%D9%85%D9%81%D8%A7%D8%B5%D9%84-%D9%88-%D8%A7%D9%84%D8%B1%D9%88%D9%85%D8%A7%D8%AA%D9%8A%D8%B2",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "مدينة مطوبس امام المستشفى المركزي",
+      "phone": "01022018140"
+    },
+    {
+      "key": "clinic-yasser-hegazy-neuro",
+      "kind": "CLINIC",
+      "nameAr": "دكتور ياسر خالد حجازي أخصائي المخ والأعصاب والطب النفسي",
+      "specialtyAr": "مخ وأعصاب وطب نفسي",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.yellowmega.com/EG/Mutubis/101055585248405/%D8%AF%D9%83%D8%AA%D9%88%D8%B1---%D9%8A%D8%A7%D8%B3%D8%B1-%D8%AE%D8%A7%D9%84%D8%AF-%D8%AD%D8%AC%D8%A7%D8%B2%D9%8A-%D8%A3%D8%AE%D8%B5%D8%A7%D8%A6%D9%8A-%D8%B7%D8%A8-%D8%A7%D9%84%D9%85%D8%AE-%D9%88%D8%A7%D9%84%D8%A3%D8%B9%D8%B5%D8%A7%D8%A8-%D9%88%D8%A7%D9%84%D8%B7%D8%A8-%D8%A7%D9%84%D9%86%D9%81%D8%B3%D9%8A",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "مطوبس شارع المحكمه أمام مدينه مول خلف مطعم مكه",
+      "phone": "01550909613 / 010 05480671",
+      "notes": "Both numbers are printed on the clinic page next to the address."
+    },
+    {
+      "key": "clinic-hesham-abdelaziz-derm",
+      "kind": "CLINIC",
+      "nameAr": "دكتور هشام عبد العزيز",
+      "specialtyAr": "جلدية وتناسلية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://altibbi.com/%D8%A7%D9%84%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A/%D9%87%D8%B4%D8%A7%D9%85-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B9%D8%B2%D9%8A%D8%B2-69378",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "شارع بور سعيد خلف صيدليه مطوبس"
+    },
+    {
+      "key": "clinic-abdelmoneim-attia-neuro",
+      "kind": "CLINIC",
+      "nameAr": "الدكتور عبد المنعم اسماعيل عطية",
+      "specialtyAr": "مخ وأعصاب",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://altibbi.com/%D8%A7%D9%84%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A/%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D9%85%D9%86%D8%B9%D9%85-%D8%A7%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84-%D8%B9%D8%B7%D9%8A%D8%A9-86678",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "مطوبس بجوارالمعدية امام قهوة حراز",
+      "notes": "The listing page masks the phone number, so none is stored."
+    },
+    {
+      "key": "lab-alsharq",
+      "kind": "LAB",
+      "nameAr": "معمل الشرق للتحاليل الطبية",
+      "specialtyAr": "تحاليل طبية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2982548,30.5227001",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "أمام مجلس المدينة بجوار مبرة شوشان",
+      "phone": "+20 47 2717274",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2982548,30.5227001 (address as shown on Maps: أمام مجلس المدينة بجوار مبرة شوشان)"
+    },
+    {
+      "key": "lab-almorshidy",
+      "kind": "LAB",
+      "nameAr": "معمل المرشدي - Al-Morshidy lab",
+      "specialtyAr": "تحاليل طبية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2991109,30.5212355",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GXC+JFX، بور سعيد",
+      "phone": "+20 10 91329091",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2991109,30.5212355 (address as shown on Maps: 7GXC+JFX، بور سعيد)"
+    },
+    {
+      "key": "lab-first-mutubas",
+      "kind": "LAB",
+      "nameAr": "معمل فرست مطوبس",
+      "specialtyAr": "تحاليل طبية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2938758,30.5209177",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "كفر الشيخ _مطوبس بجوار, معديه",
+      "phone": "+20 47 2719991",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2938758,30.5209177 (address as shown on Maps: كفر الشيخ _مطوبس بجوار, معديه)"
+    },
+    {
+      "key": "lab-almadina-sabry-badawy",
+      "kind": "LAB",
+      "nameAr": "معمل المدينة للتحاليل الطبية د. صبري بدوي",
+      "specialtyAr": "تحاليل طبية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2974444,30.5228037",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GWF+X4F",
+      "phone": "+20 47 2800159",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2974444,30.5228037 (address as shown on Maps: 7GWF+X4F)"
+    },
+    {
+      "key": "lab-betalab-emad-eltabbakh",
+      "kind": "LAB",
+      "nameAr": "معمل بيتا لاب - د.عماد عبد السلام الطباخ",
+      "specialtyAr": "تحاليل طبية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.29722,30.5238041",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "امام موقف فوه",
+      "phone": "+20 10 95294239",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.29722,30.5238041 (address as shown on Maps: امام موقف فوه)"
+    },
+    {
+      "key": "lab-nour-alislam-alawael-mutubas",
+      "kind": "LAB",
+      "nameAr": "معمل نورالاسلام الأوائل فرع مطوبس",
+      "specialtyAr": "تحاليل طبية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2974509,30.5215273",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GWC+XJJ",
+      "phone": "+20 47 2712211",
+      "notes": "Source is a Google Maps listing (coordinates link). Name is close to the held lab-alnour-alislami (different phone, address in Mutubas). Not matched to it. Maps coordinates: 31.2974509,30.5215273 (address as shown on Maps: 7GWC+XJJ) Relationship: same name family as the held lab-alnour-alislami (and the radiology center نور الإسلام, held); this is a Mutubas branch with its own phone. Not merged."
+    },
+    {
+      "key": "clinic-abbassy-dental",
+      "kind": "CLINIC",
+      "nameAr": "مركز العباسي لطب الأسنان (Abbassy Dental Center)",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2989893,30.5220897",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "phone": "+20 47 2718238",
+      "notes": "Source is a Google Maps listing (coordinates link). No address shown. Maps coordinates: 31.2989893,30.5220897"
+    },
+    {
+      "key": "clinic-khaled-abdelsadek-dental",
+      "kind": "CLINIC",
+      "nameAr": "المركز التخصصي لطب الأسنان د.محمد خالد عبدالصادق",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.289999,30.5244653",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "أمام المدرسة الثانوية التجارية, شارع المستشفى",
+      "phone": "+20 10 30290890",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.289999,30.5244653 (address as shown on Maps: أمام المدرسة الثانوية التجارية, شارع المستشفى)"
+    },
+    {
+      "key": "clinic-aman-dental",
+      "kind": "CLINIC",
+      "nameAr": "Aman Dental Center د. عبدالحميد أشرف أبوالعينين",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2982888,30.5226655",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "أعلى معمل الشرق, شارع المحكمة",
+      "phone": "+20 10 04419520",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2982888,30.5226655 (address as shown on Maps: أعلى معمل الشرق, شارع المحكمة)"
+    },
+    {
+      "key": "clinic-khaled-moaz-dental",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د. محمد خالد معز لطب و جراحة الفم و الاسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2951796,30.5249171",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GWF+4W5",
+      "phone": "+20 10 43060182",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2951796,30.5249171 (address as shown on Maps: 7GWF+4W5)"
+    },
+    {
+      "key": "clinic-abdelaati-dental",
+      "kind": "CLINIC",
+      "nameAr": "عياده الدكتور: أحمد إبراهيم عبدالعاطي لطب الفم والاسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2968754,30.5240603",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "الخليج, خلف الموقف",
+      "phone": "+20 10 60957958",
+      "notes": "Source is a Google Maps listing (coordinates link). \"الخليج\" here is the neighborhood behind the bus station, inside Mutubas town on the map. Maps coordinates: 31.2968754,30.5240603 (address as shown on Maps: الخليج, خلف الموقف)"
+    },
+    {
+      "key": "clinic-abdelhamid-fekry-dental",
+      "kind": "CLINIC",
+      "nameAr": "عيادة دكتور عبد الحميد فكري لطب الأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2974569,30.5237489",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "شارع المحكمة",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2974569,30.5237489 (address as shown on Maps: شارع المحكمة)"
+    },
+    {
+      "key": "clinic-horus-dental",
+      "kind": "CLINIC",
+      "nameAr": "Horus Dental Clinic",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2975143,30.5226067",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "امام صيدليه مها الحوشي, خلف موقف معديه رشيد, شارع المكي",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2975143,30.5226067 (address as shown on Maps: امام صيدليه مها الحوشي, خلف موقف معديه رشيد, شارع المكي)"
+    },
+    {
+      "key": "clinic-qs-dental-ahmed-alqassas",
+      "kind": "CLINIC",
+      "nameAr": "QS - Dental Clinics عيادة د/ أحمد حموده القصاص لطب الفم و الأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2953648,30.5213637",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "sidi amer square",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2953648,30.5213637 (address as shown on Maps: sidi amer square)"
+    },
+    {
+      "key": "radiology-alnile",
+      "kind": "RADIOLOGY",
+      "nameAr": "مركز النيل للأشعة",
+      "specialtyAr": "أشعة",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2939397,30.5205706",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GVC+H6G",
+      "phone": "+20 47 2713552",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2939397,30.5205706 (address as shown on Maps: 7GVC+H6G)"
+    },
+    {
+      "key": "radiology-alsalam",
+      "kind": "RADIOLOGY",
+      "nameAr": "مركز السلام للأشعة",
+      "specialtyAr": "أشعة",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2973208,30.5226045",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GWF+W2H",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2973208,30.5226045 (address as shown on Maps: 7GWF+W2H)"
+    },
+    {
+      "key": "clinic-mona-hassan-peds",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د.مني حسن سعد مدرس واستشاري طب الأطفال وأمراض دم الأطفال",
+      "specialtyAr": "أطفال",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.294526,30.5246033",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "أمام المستشفي العام فوق دهانات البحيري ومطعم هنا دمشق",
+      "phone": "+20 10 16280968",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.294526,30.5246033 (address as shown on Maps: أمام المستشفي العام فوق دهانات البحيري ومطعم هنا دمشق)"
+    },
+    {
+      "key": "pharmacy-saeeda-eltayeb",
+      "kind": "PHARMACY",
+      "nameAr": "صيدلية الدكتورة سعيده الطيب",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2913704,30.524135",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GRF+GMR بجوار مستشفى مطوبس المركزي، الطريق العام",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2913704,30.524135 (address as shown on Maps: 7GRF+GMR بجوار مستشفى مطوبس المركزي، الطريق العام)"
+    },
+    {
+      "key": "pharmacy-tahany-elmakky",
+      "kind": "PHARMACY",
+      "nameAr": "صيدلية د . تهاني المكي",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2940419,30.5209348",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "7GVC+J97",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2940419,30.5209348 (address as shown on Maps: 7GVC+J97)"
+    },
+    {
+      "key": "clinic-dorgham-dental-saada",
+      "kind": "CLINIC",
+      "nameAr": "عيادة درغام لطب الأسنان (Dorgham dental clinic)",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "السعادة",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2892834,30.5813056",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "قرية السعادة",
+      "phone": "+20 10 27736901",
+      "notes": "Source is a Google Maps listing (coordinates link). Village taken from the address the listing shows. Maps coordinates: 31.2892834,30.5813056 (address as shown on Maps: قرية السعادة)"
+    },
+    {
+      "key": "pharmacy-abdullah-nagy-birinbal",
+      "kind": "PHARMACY",
+      "nameAr": "صيدلية د عبدالله ناجى",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "برمبال",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.362009,30.493679",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "برنبال -عزبة المعدية",
+      "phone": "+20 10 10111744",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps coordinates: 31.362009,30.493679 (address as shown on Maps: برنبال -عزبة المعدية)"
+    },
+    {
+      "key": "clinic-mostafa-saad-hamed-birinbal",
+      "kind": "CLINIC",
+      "nameAr": "عيادة د مصطفى سعد حامد",
+      "specialtyAr": "تخصص غير محدد",
+      "villageNameAr": "برمبال",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.3471613,30.5043786",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "8GW3+VP5، عزبة الزهرات_برنبال",
+      "notes": "Source is a Google Maps listing (coordinates link). Listed on Maps as a medical center. Maps coordinates: 31.3471613,30.5043786 (address as shown on Maps: 8GW3+VP5، عزبة الزهرات_برنبال)"
+    },
+    {
+      "key": "fhu-qomision-sharq",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة قومسيون شرق الصحية",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "القومسيون شرق",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.3566031,30.5948776",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "9H4V+JXR",
+      "notes": "Source is a Google Maps listing (coordinates link). Single source: a Maps place with no reviews. Not confirmed by any news item. Maps coordinates: 31.3566031,30.5948776 (address as shown on Maps: 9H4V+JXR) The only evidence is a Maps listing; no phone is published."
+    },
+    {
+      "key": "fhu-waqf-qebli",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "وحدة وقف قبلي الصحية",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "وقف قبلي",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.3799922,30.447316",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "addressText": "9CJW+2W",
+      "notes": "Source is a Google Maps listing (coordinates link). Maps shows opening hours (Sunday 8:00). Also seen on wikimapia as the unit in Malawh, Waqf Qebli. Maps coordinates: 31.3799922,30.447316 (address as shown on Maps: 9CJW+2W) The only evidence is a Maps listing; no phone is published."
+    }
+  ]
+}
