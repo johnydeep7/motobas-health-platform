@@ -297,8 +297,35 @@ export class AdminManageService {
       } });
       if (dto.specialtyIds?.length) await tx.doctorSpecialty.createMany({ data: dto.specialtyIds.map((specialtyId) => ({ doctorId: doctor.id, specialtyId })) });
       if (dto.branchIds?.length) await tx.doctorOrganizationLink.createMany({ data: dto.branchIds.map((branchId) => ({ doctorId: doctor.id, branchId })) });
-      await this.audit(tx, adminId, 'DOCTOR_CREATED', 'DoctorProfile', doctor.id, undefined, { fullName: doctor.fullName, verification: doctor.verification });
-      return doctor;
+      // The doctor's own login: the profile gets a user account and a DOCTOR membership, so they sign in and edit their own data.
+      let account: { userId: string; email: string; temporaryPassword?: string } | null = null;
+      if (dto.email) {
+        const email = dto.email.trim().toLowerCase();
+        if (dto.organizationId) {
+          const org = await tx.organization.findUnique({ where: { id: dto.organizationId }, select: { id: true } });
+          if (!org) throw new BadRequestException('Unknown organization');
+        }
+        if (dto.branchId && !dto.organizationId) throw new BadRequestException('A branch needs its organization');
+        let user = await tx.user.findUnique({ where: { email }, select: { id: true, doctorProfile: { select: { id: true } } } });
+        let temporaryPassword: string | undefined;
+        if (!user) {
+          temporaryPassword = dto.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword();
+          user = await tx.user.create({ data: {
+            email, displayName: (dto.accountName ?? dto.fullName).trim(), passwordHash: await argon2.hash(temporaryPassword), status: UserStatus.ACTIVE,
+          }, select: { id: true, doctorProfile: { select: { id: true } } } });
+        } else if (user.doctorProfile && user.doctorProfile.id !== doctor.id) {
+          throw new BadRequestException('This email already has a doctor profile');
+        }
+        await tx.doctorProfile.update({ where: { id: doctor.id }, data: { userId: user.id } });
+        if (dto.organizationId) {
+          const already = await tx.organizationMembership.findFirst({ where: { userId: user.id, organizationId: dto.organizationId, branchId: dto.branchId ?? null, role: MembershipRole.DOCTOR }, select: { id: true } });
+          if (!already) await tx.organizationMembership.create({ data: { userId: user.id, organizationId: dto.organizationId, branchId: dto.branchId ?? null, role: MembershipRole.DOCTOR, status: MembershipStatus.ACTIVE } });
+        }
+        // A password the admin typed (or the platform default) is never echoed back.
+        account = { userId: user.id, email, ...((dto.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD) ? {} : { temporaryPassword }) };
+      }
+      await this.audit(tx, adminId, 'DOCTOR_CREATED', 'DoctorProfile', doctor.id, undefined, { fullName: doctor.fullName, verification: doctor.verification, withLogin: !!account });
+      return { doctor, account };
     });
   }
 

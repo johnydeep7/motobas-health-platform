@@ -276,7 +276,7 @@ function ServicesTab({ setMsg }: { setMsg: (m: string) => void }) {
 
 function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Doctor[]>([]); const [orgs, setOrgs] = useState<Org[]>([]); const [specialties, setSpecialties] = useState<Specialty[]>([]);
-  const [f, setF] = useState({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED' });
+  const [f, setF] = useState({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED', email: '', accountName: '', password: '', orgId: '', branchId: '' });
   const load = useCallback(async () => { const [d, o, s] = await Promise.all([api('/manage/doctors'), api('/manage/organizations'), api('/manage/specialties')]); if (d.ok) setItems(d.data as Doctor[]); if (o.ok) setOrgs(o.data as Org[]); if (s.ok) setSpecialties(s.data as Specialty[]); }, []);
   useEffect(() => { void load(); }, [load]);
   return <>
@@ -286,7 +286,12 @@ function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <input aria-label="مرجع الترخيص" placeholder="مرجع الترخيص (اختياري)" value={f.credentialRef} onChange={(e) => setF({ ...f, credentialRef: e.target.value })} style={{ padding: 8 }} />
       <input aria-label="نبذة" placeholder="نبذة (اختياري)" value={f.professionalBio} onChange={(e) => setF({ ...f, professionalBio: e.target.value })} style={{ padding: 8 }} />
       <select aria-label="التوثيق" value={f.verification} onChange={(e) => setF({ ...f, verification: e.target.value })}><option value="UNVERIFIED">غير موثق</option><option value="VERIFIED">موثق</option></select>
-      <button type="button" onClick={async () => { const r = await api('/manage/doctors', 'POST', { fullName: f.fullName, credentialRef: f.credentialRef || undefined, professionalBio: f.professionalBio || undefined, verification: f.verification }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف الطبيب.'); setF({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED' }); void load(); }}>إضافة</button>
+      <input aria-label="إيميل دخول الطبيب" placeholder="إيميل دخول الطبيب (اختياري)" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="اسم صاحب الحساب" placeholder="اسم صاحب الحساب (اختياري)" value={f.accountName} onChange={(e) => setF({ ...f, accountName: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="باسورد مبدئي" placeholder="باسورد مبدئي (8 حروف+، سيبه فاضي ونجيبه إحنا)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} style={{ padding: 8 }} />
+      <select aria-label="المنشأة" value={f.orgId} onChange={(e) => setF({ ...f, orgId: e.target.value, branchId: '' })}><option value="">بدون منشأة</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+      <select aria-label="الفرع" value={f.branchId} onChange={(e) => setF({ ...f, branchId: e.target.value })}><option value="">كل الفروع</option>{orgs.filter((o) => o.id === f.orgId).flatMap((o) => o.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>))}</select>
+      <button type="button" onClick={async () => { const r = await api('/manage/doctors', 'POST', { fullName: f.fullName, credentialRef: f.credentialRef || undefined, professionalBio: f.professionalBio || undefined, verification: f.verification, email: f.email || undefined, accountName: f.accountName || undefined, temporaryPassword: f.password || undefined, organizationId: f.orgId || undefined, branchId: f.branchId || undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } const d = r.data as { account?: { email: string; temporaryPassword?: string } | null }; setMsg(`اتضاف الطبيب.${d.account?.temporaryPassword ? ` حساب الدخول: ${d.account.email} · باسورد مبدئي: ${d.account.temporaryPassword} (يظهر مرة واحدة)` : d.account ? ` اتربط بحساب دخول: ${d.account.email}` : ''}`); setF({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED', email: '', accountName: '', password: '', orgId: '', branchId: '' }); void load(); }}>إضافة</button>
     </div>
     <h2>الأطباء ({items.length})</h2>
     <div className="results-list">{items.map((d) => <article className="result-card" key={d.id}>

@@ -116,6 +116,12 @@ export class DoctorCreateDto {
   @IsOptional() @IsIn(['UNVERIFIED', 'VERIFIED'] as string[]) verification?: 'UNVERIFIED' | 'VERIFIED';
   @IsOptional() @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) specialtyIds?: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUUID(undefined, { each: true }) branchIds?: string[];
+  /** Optional sign-in account for the doctor. Without it the profile has no login of its own. */
+  @IsOptional() @IsEmail() email?: string;
+  @IsOptional() @IsString() @Length(2, 120) accountName?: string;
+  @IsOptional() @IsString() @Length(8, 72) temporaryPassword?: string;
+  @IsOptional() @IsUUID() organizationId?: string;
+  @IsOptional() @IsUUID() branchId?: string;
 }
 export class DoctorUpdateDto {
   @IsOptional() @IsString() @Length(2, 160) fullName?: string;
