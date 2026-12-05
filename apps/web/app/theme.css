@@ -191,3 +191,6 @@ tbody tr:hover{background:#f6faf9}
   .top-links a{flex:0 0 auto;font-size:14px;padding:6px 10px;min-height:40px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff}
   .top-links a[href="/register-clinic"]{border-color:var(--brand)}
 }
+
+/* keep the primary call-to-action readable inside panels and messages */
+.manage-panel a.cta-brand,.manage-message a.cta-brand,.manage-panel a.cta-brand:visited{color:#fff!important;background:var(--brand);border-color:var(--brand)}
