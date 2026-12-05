@@ -1,0 +1,135 @@
+{
+  "retrievedAt": "2026-12-05",
+  "policy": "Every entry is UNVERIFIED on import. Names, addresses and phones are copied exactly as the source shows them.",
+  "entries": [
+    {
+      "key": "optics-elshazly",
+      "kind": "OPTICS",
+      "nameAr": "الشاذلي للبصريات (El Shazly Optics)",
+      "specialtyAr": "نظارات وبصريات",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.fashyas.com/EG/Kafr-el-Sheikh/101054628451342/El-Shazly-Optics",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "notes": "Phone and address as the shop page publishes them.",
+      "addressText": "مطوبس شارع بور سعيد بجوار موقف اسكندريه",
+      "phone": "+201550503789"
+    },
+    {
+      "key": "optics-pure-vision",
+      "kind": "OPTICS",
+      "nameAr": "بيور فيجن للنظارات الطبيه والشمسيه",
+      "specialtyAr": "نظارات وبصريات",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2933531,30.5220848",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "notes": "Source is a Google Maps listing. Maps coordinates: 31.2933531,30.5220848. Single source. Address as shown on Maps.",
+      "addressText": "الموقف",
+      "phone": "+20 10 93400806"
+    },
+    {
+      "key": "optics-rafik",
+      "kind": "OPTICS",
+      "nameAr": "نظارات رفيق",
+      "specialtyAr": "نظارات وبصريات",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2971587,30.5214373",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "notes": "Source is a Google Maps listing. Maps coordinates: 31.2971587,30.5214373. Single source. Address as shown on Maps.",
+      "addressText": "شارع القاضي",
+      "phone": "+20 15 53414050"
+    },
+    {
+      "key": "optics-karam",
+      "kind": "OPTICS",
+      "nameAr": "نظارات كرم",
+      "specialtyAr": "نظارات وبصريات",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2980931,30.5217285",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "notes": "Source is a Google Maps listing. Maps coordinates: 31.2980931,30.5217285. Single source. Address as shown on Maps.",
+      "addressText": "الموقف، الجديد",
+      "phone": "+20 10 07427062"
+    },
+    {
+      "key": "optics-shihab",
+      "kind": "OPTICS",
+      "nameAr": "نظارات شهاب",
+      "specialtyAr": "نظارات وبصريات",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2945974,30.5206412",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "notes": "Source is a Google Maps listing. Maps coordinates: 31.2945974,30.5206412. Single source. No phone published on the listing.",
+      "addressText": "7GVC+R7J، Port Said St، مطوبس - دسوق"
+    },
+    {
+      "key": "supplies-iman-elsamahy",
+      "kind": "MEDICAL_SUPPLIES",
+      "nameAr": "شركة إيمان السماحي للمستلزمات الطبية",
+      "specialtyAr": "مستلزمات طبية",
+      "villageNameAr": "مطوبس",
+      "sources": [
+        {
+          "url": "https://www.yellowmega.com/EG/Kafr-el-Sheikh/449892115084392/%D8%B4%D8%B1%D9%83%D8%A9-%D8%A7%D9%8A%D9%85%D8%A7%D9%86-%D8%A7%D9%84%D8%B3%D9%85%D8%A7%D8%AD%D9%89-%D9%84%D9%84%D9%85%D8%B3%D8%AA%D9%84%D8%B2%D9%85%D8%A7%D8%AA-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://www.facebook.com/profile.php?id=100063835193678",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "notes": "Phone was read from the company page (anonymous read, one time). The address line says \"the general hospital, in front of the administration gate\" and does not name the town; village مطوبس is an assumption from the surrounding listings, check by phone.",
+      "addressText": "المستشفي العام أمام باب الاداره",
+      "phone": "+20 10 19151558"
+    }
+  ]
+}
