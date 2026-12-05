@@ -401,7 +401,7 @@ export class AdminManageService {
     return this.prisma.$transaction(async (tx) => {
       const listing = await tx.directoryListing.create({ data: {
         key: `manual-${randomBytes(6).toString('hex')}`,
-        kind: dto.kind, nameAr: dto.nameAr.trim(), specialtyAr: dto.specialtyAr.trim(), villageNameAr: dto.villageNameAr.trim(),
+        kind: dto.kind.toUpperCase(), nameAr: dto.nameAr.trim(), specialtyAr: dto.specialtyAr.trim(), villageNameAr: dto.villageNameAr.trim(),
         addressText: dto.addressText, phone: dto.phone, notes: dto.notes,
         sources: dto.sources as object[],
       } });
@@ -416,6 +416,7 @@ export class AdminManageService {
     const { reason, sources, ...rest } = dto;
     const data: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(rest)) if (value !== undefined) data[key] = typeof value === 'string' ? value.trim() : value;
+    if (typeof data.kind === 'string') data.kind = data.kind.toUpperCase();
     if (sources) data.sources = sources;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
     return this.prisma.$transaction(async (tx) => {

@@ -25,7 +25,7 @@ const ORG_TYPES: Record<string, string> = { CLINIC: 'عيادة', LABORATORY: '�
 const ORG_STATUS: Record<string, string> = { UNVERIFIED: 'غير موثقة', PENDING: 'قيد المراجعة', VERIFIED: 'موثقة', REJECTED: 'مرفوضة', SUSPENDED: 'موقوفة' };
 const CATEGORIES: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const ROLES: Record<string, string> = { OWNER: 'مالك', MANAGER: 'مدير', DOCTOR: 'طبيب', RECEPTION: 'استقبال', STAFF: 'موظف' };
-const KINDS: Record<string, string> = { hospital: 'مستشفى', clinic: 'عيادة', pharmacy: 'صيدلية', doctor: 'طبيب', lab: 'معمل', radiology: 'أشعة', family_health_unit: 'وحدة صحية', other: 'أخرى' };
+const KINDS: Record<string, string> = { HOSPITAL: 'مستشفى', CLINIC: 'عيادة', PHARMACY: 'صيدلية', DOCTOR: 'طبيب', LAB: 'معمل', RADIOLOGY: 'أشعة', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
 let csrfToken = '';
 
 async function api(path: string, method = 'GET', body?: unknown) {
@@ -296,7 +296,7 @@ function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
 
 function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
-  const [f, setF] = useState({ kind: 'clinic', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' });
+  const [f, setF] = useState({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' });
   const load = useCallback(async () => { const r = await api('/directory-listings'); if (r.ok) setItems((r.data as { items: Listing[] }).items); }, []);
   useEffect(() => { void load(); }, [load]);
   return <>
@@ -311,14 +311,14 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <input aria-label="التليفون" placeholder="التليفون (اختياري)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} style={{ padding: 8 }} />
       <input aria-label="لينك المصدر" placeholder="لينك المصدر العام" value={f.sourceUrl} onChange={(e) => setF({ ...f, sourceUrl: e.target.value })} style={{ padding: 8 }} />
       <input aria-label="اسم المصدر" placeholder="اسم المصدر" value={f.sourceLabel} onChange={(e) => setF({ ...f, sourceLabel: e.target.value })} style={{ padding: 8 }} />
-      <button type="button" onClick={async () => { const r = await api('/manage/directory-listings', 'POST', { kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'clinic', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' }); void load(); }}>إضافة</button>
+      <button type="button" onClick={async () => { const r = await api('/manage/directory-listings', 'POST', { kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '' }); void load(); }}>إضافة</button>
     </div>
     <h2>الدليل ({items.length})</h2>
     <div className="results-list">{items.map((l) => <article className="result-card" key={l.id}>
       <h2>{l.nameAr} <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {l.verificationStatus === 'VERIFIED' ? 'موثق' : l.verificationStatus === 'REJECTED' ? 'مرفوض' : 'غير موثق'}</span></h2>
       <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
       <div className="result-meta">
-        <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind, type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...c, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
+        <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...c, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
       </div>
     </article>)}</div>
   </>;

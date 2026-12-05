@@ -7,6 +7,9 @@ const CATEGORIES = ['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER'] as co
 const MODES = ['DIRECT', 'REQUEST', 'CONTACT_ONLY'] as const;
 const ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF'] as const;
 
+/** Stored upper-case, like the imported directory; lower-case input is accepted and normalised in the service. */
+const LISTING_KINDS = ['HOSPITAL', 'CLINIC', 'DOCTOR', 'PHARMACY', 'FAMILY_HEALTH_UNIT', 'LAB', 'RADIOLOGY', 'OPTICS', 'MEDICAL_SUPPLIES', 'hospital', 'clinic', 'doctor', 'pharmacy', 'family_health_unit', 'lab', 'radiology', 'optics', 'medical_supplies'];
+
 /** Every destructive call carries the reason and the exact name of what is being removed. */
 export class DeleteDto {
   @IsString() @Length(5, 500) reason!: string;
@@ -131,7 +134,7 @@ export class SourceDto {
   @IsOptional() @IsString() @MaxLength(300) label?: string;
 }
 export class ListingCreateDto {
-  @IsIn(['hospital', 'clinic', 'pharmacy', 'doctor', 'lab', 'radiology', 'family_health_unit', 'other'] as string[]) kind!: string;
+  @IsIn(LISTING_KINDS) kind!: string;
   @IsString() @Length(2, 200) nameAr!: string;
   @IsString() @Length(2, 120) specialtyAr!: string;
   @IsString() @Length(2, 120) villageNameAr!: string;
@@ -141,7 +144,7 @@ export class ListingCreateDto {
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources!: SourceDto[];
 }
 export class ListingUpdateDto {
-  @IsOptional() @IsIn(['hospital', 'clinic', 'pharmacy', 'doctor', 'lab', 'radiology', 'family_health_unit', 'other'] as string[]) kind?: string;
+  @IsOptional() @IsIn(LISTING_KINDS) kind?: string;
   @IsOptional() @IsString() @Length(2, 200) nameAr?: string;
   @IsOptional() @IsString() @Length(2, 120) specialtyAr?: string;
   @IsOptional() @IsString() @Length(2, 120) villageNameAr?: string;
