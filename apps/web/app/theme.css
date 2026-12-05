@@ -194,3 +194,9 @@ tbody tr:hover{background:#f6faf9}
 
 /* keep the primary call-to-action readable inside panels and messages */
 a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.manage-message a.cta-brand{color:#fff!important;background:var(--brand);border-color:var(--brand)}
+
+/* narrow phones: keep all four header links inside the viewport */
+@media (max-width:430px){
+  .top-links{gap:4px;justify-content:center}
+  .top-links a{font-size:12px;padding:4px 7px;min-height:34px}
+}
