@@ -129,18 +129,18 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/branches/:branchId/analytics')
-  analyticsBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('days') days?: string) {
+  analyticsBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('days') days?: string, @Query('from') from?: string, @Query('to') to?: string) {
     const roles = req.authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
-    return this.bookings.analytics({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id });
+    return this.bookings.analytics({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id }, { from, to });
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/analytics')
-  analyticsClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('days') days?: string) {
-    return this.bookings.analytics({ organizationId }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id });
+  analyticsClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('days') days?: string, @Query('from') from?: string, @Query('to') to?: string) {
+    return this.bookings.analytics({ organizationId }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id }, { from, to });
   }
 
 }

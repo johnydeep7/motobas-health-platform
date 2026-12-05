@@ -48,9 +48,9 @@ export class PlatformAdminController {
 
   @Get('reports/analytics')
   @UseGuards(PlatformAdminGuard)
-  reportAnalytics(@Req() req: PlatformAdminRequest, @Query('days') days?: string, @Query('organizationId') organizationId?: string) {
+  reportAnalytics(@Req() req: PlatformAdminRequest, @Query('days') days?: string, @Query('organizationId') organizationId?: string, @Query('from') from?: string, @Query('to') to?: string) {
     if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Invalid organization');
-    return this.bookings.analytics({ organizationId }, days ? Number(days) : undefined, { type: 'ADMIN', id: req.platformAdmin!.id });
+    return this.bookings.analytics({ organizationId }, days ? Number(days) : undefined, { type: 'ADMIN', id: req.platformAdmin!.id }, { from, to });
   }
 
   @Get('health')

@@ -284,8 +284,10 @@ export class BookingService {
       }
     }
     await this.prisma.auditLog.create({ data: { action: 'BOOKINGS_DAY_VIEWED', entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM', entityId: scope.branchId ?? scope.organizationId ?? 'all', actorType: actor.type, actorUserId: actor.type === 'USER' ? actor.id : null, metadata: { date, bookings: rows.length, ...(actor.type === 'ADMIN' ? { adminId: actor.id } : {}) } } });
+    const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, bookings: 0 }));
+    for (const r of rows) { if (!ACTIVE.includes(r.status)) continue; const at = (r.confirmedStartAt ?? r.preferredStartAt) as Date | null; if (at) hours[Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(at))].bookings++; }
     return {
-      date, timeZone: 'Africa/Cairo', truncated: rows.length === 1000,
+      date, timeZone: 'Africa/Cairo', truncated: rows.length === 1000, hours,
       totals: { bookings: rows.length, activeBookings: ACTIVE.reduce((n, k) => n + (byStatus[k] ?? 0), 0), distinctPatients: patients.size, byStatus },
       byBranch: [...byBranch.values()],
       bookings: rows.map(({ payments, branchService, ...b }) => ({ ...b, branch: { id: branchService.branch.id, name: branchService.branch.name }, clinic: branchService.branch.organization, service: branchService.medicalService.nameAr, doctor: branchService.doctor?.fullName ?? null, price: branchService.price, currency: branchService.currency, payment: payments[0] ?? null })),
@@ -293,9 +295,21 @@ export class BookingService {
   }
 
   /** Statistics and a simple forecast. Aggregates only: no names or phones are returned. Same scope rules as dayReport. */
-  async analytics(scope: { organizationId?: string; branchId?: string; doctorUserId?: string }, daysIn: number | undefined, actor: { type: 'USER' | 'ADMIN'; id: string }) {
-    const days = Math.min(Math.max(Number.isFinite(daysIn) ? Math.trunc(daysIn as number) : 30, 14), 90);
-    const from = new Date(Date.now() - (Math.max(days, 28) + 8) * 86400_000); const to = new Date(Date.now() + 9 * 86400_000);
+  async analytics(scope: { organizationId?: string; branchId?: string; doctorUserId?: string }, daysIn: number | undefined, actor: { type: 'USER' | 'ADMIN'; id: string }, rangeIn?: { from?: string; to?: string }) {
+    const isKey = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
+    let range: { from: string; to: string } | undefined;
+    if (isKey(rangeIn?.from) && isKey(rangeIn?.to)) {
+      const a = rangeIn!.from!; const b = rangeIn!.to!;
+      const lo = a <= b ? a : b; const hi = a <= b ? b : a;
+      const span = Math.round((Date.parse(`${hi}T12:00:00Z`) - Date.parse(`${lo}T12:00:00Z`)) / 86400_000) + 1;
+      if (span <= 366) range = { from: lo, to: hi };
+    }
+    const days = range
+      ? Math.max(1, Math.round((Date.parse(`${range.to}T12:00:00Z`) - Date.parse(`${range.from}T12:00:00Z`)) / 86400_000) + 1)
+      : Math.min(Math.max(Number.isFinite(daysIn) ? Math.trunc(daysIn as number) : 30, 14), 90);
+    // Fetch wide enough around the range for the trend and the 4-week forecast to still have their history.
+    const from = range ? new Date(Date.parse(`${range.from}T00:00:00Z`) - 35 * 86400_000) : new Date(Date.now() - (Math.max(days, 28) + 8) * 86400_000);
+    const to = range ? new Date(Date.parse(`${range.to}T23:59:59Z`) + 9 * 86400_000) : new Date(Date.now() + 9 * 86400_000);
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
@@ -304,8 +318,8 @@ export class BookingService {
       },
       take: 20000, select: { status: true, confirmedStartAt: true, preferredStartAt: true, createdAt: true, patientPhoneSnapshot: true, branchService: { select: { medicalService: { select: { nameAr: true } } } } },
     });
-    const out = buildAnalytics(rows.map((r) => ({ status: r.status, at: (r.confirmedStartAt ?? r.preferredStartAt) as Date, service: r.branchService.medicalService.nameAr, phone: r.patientPhoneSnapshot, createdAt: r.createdAt })), days);
-    await this.prisma.auditLog.create({ data: { action: 'ANALYTICS_VIEWED', entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM', entityId: scope.branchId ?? scope.organizationId ?? 'all', actorType: actor.type, actorUserId: actor.type === 'USER' ? actor.id : null, metadata: { days } } });
+    const out = buildAnalytics(rows.map((r) => ({ status: r.status, at: (r.confirmedStartAt ?? r.preferredStartAt) as Date, service: r.branchService.medicalService.nameAr, phone: r.patientPhoneSnapshot, createdAt: r.createdAt })), days, new Date(), range);
+    await this.prisma.auditLog.create({ data: { action: 'ANALYTICS_VIEWED', entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM', entityId: scope.branchId ?? scope.organizationId ?? 'all', actorType: actor.type, actorUserId: actor.type === 'USER' ? actor.id : null, metadata: range ? { from: range.from, to: range.to } : { days } } });
     return out;
   }
 
