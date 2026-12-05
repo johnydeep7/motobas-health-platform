@@ -1,0 +1,32 @@
+{
+  "retrievedAt": "2026-12-05",
+  "policy": "CANDIDATES ONLY. Not imported.",
+  "entries": [
+    {
+      "key": "lab-alnour-alislami",
+      "kind": "LAB",
+      "nameAr": "معمل النور الإسلامي",
+      "specialtyAr": "معمل تحاليل",
+      "villageNameAr": "عزبة عمرو",
+      "addressText": null,
+      "phone": "047-2718275",
+      "notes": "Single source (140online). Listed as lab and radiology; its address line says عزبة عمرو، دسوق، كفرالشيخ, so the village is as that source states and should be checked by phone.",
+      "sources": [
+        {
+          "url": "https://www.140online.com/Company.aspx?CompanyId=C462089&a=384&c=47",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [
+        {
+          "field": "village",
+          "note": "140online lists the address as عزبة عمرو - دسوق - كفرالشيخ; Desouk is a different markaz. Held out of import until confirmed by phone."
+        }
+      ]
+    }
+  ]
+}
