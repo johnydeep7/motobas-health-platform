@@ -577,6 +577,7 @@ export const DirectoryListingScalarFieldEnum = {
   fieldStatus: 'fieldStatus',
   conflicts: 'conflicts',
   notes: 'notes',
+  organizationId: 'organizationId',
   verificationStatus: 'verificationStatus',
   verifiedAt: 'verifiedAt',
   verifiedBy: 'verifiedBy',

@@ -111,6 +111,16 @@ export class AdminManageController {
   }
 
   // ---------- Directory listings ----------
+  @Get('directory-listings') listDirectoryListings() { return this.manage.listDirectoryListings(); }
+
+  @Post('directory-listings/:id/link') linkListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: { organizationId: string; reason: string }) {
+    return this.manage.linkDirectoryListing(req.platformAdmin!.id, id, body.organizationId, body.reason);
+  }
+
+  @Post('directory-listings/:id/unlink') unlinkListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: { reason: string }) {
+    return this.manage.unlinkDirectoryListing(req.platformAdmin!.id, id, body.reason);
+  }
+
   @Post('directory-listings') createDirectoryListing(@Req() req: PlatformAdminRequest, @Body() body: ListingCreateDto) {
     return this.manage.createDirectoryListing(req.platformAdmin!.id, body);
   }

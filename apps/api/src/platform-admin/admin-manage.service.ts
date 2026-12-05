@@ -438,6 +438,42 @@ export class AdminManageService {
     });
   }
 
+  /** Listings with the organisation they are linked to, so the admin can see and correct a wrong match. */
+  async listDirectoryListings() {
+    const rows = await this.prisma.directoryListing.findMany({
+      orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true,
+        verificationStatus: true, organizationId: true, organization: { select: { id: true, name: true } } },
+    });
+    return { items: rows };
+  }
+
+  /** Links a place to the organisation that owns it. Never automatic: an admin decides, and the reason is audited. */
+  async linkDirectoryListing(adminId: string, id: string, organizationId: string, reason: string) {
+    const [listing, org] = await Promise.all([
+      this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true } }),
+      this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } }),
+    ]);
+    if (!listing) throw new NotFoundException('Listing not found');
+    if (!org) throw new NotFoundException('Organization not found');
+    return this.prisma.$transaction(async (tx) => {
+      await tx.directoryListing.update({ where: { id }, data: { organizationId } });
+      await this.audit(tx, adminId, 'DIRECTORY_LISTING_LINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, organization: org.name, previousOrganizationId: listing.organizationId });
+      return { id, organizationId, organization: org.name };
+    });
+  }
+
+  async unlinkDirectoryListing(adminId: string, id: string, reason: string) {
+    const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true } });
+    if (!listing) throw new NotFoundException('Listing not found');
+    if (!listing.organizationId) return { id, organizationId: null };
+    return this.prisma.$transaction(async (tx) => {
+      await tx.directoryListing.update({ where: { id }, data: { organizationId: null } });
+      await this.audit(tx, adminId, 'DIRECTORY_LISTING_UNLINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, previousOrganizationId: listing.organizationId });
+      return { id, organizationId: null };
+    });
+  }
+
   async updateDirectoryListing(adminId: string, id: string, dto: ListingUpdateDto) {
     const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('Listing not found');

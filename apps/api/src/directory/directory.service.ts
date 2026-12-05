@@ -71,7 +71,7 @@ export class DirectoryService {
         ...(f.kind ? { kind: f.kind } : {}),
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true },
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
     const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));
@@ -80,6 +80,42 @@ export class DirectoryService {
     for (const r of items) (bySpecialty[r.specialtyAr] ??= []).push(r);
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;
     return { count: items.length, verified, unverified: items.length - verified, bySpecialty };
+  }
+
+  /**
+   * What a visitor can actually book at this place. Only an admin-linked organisation produces services here;
+   * an unlinked place stays information only. No notes, sources or patient data ever leave this method.
+   */
+  async listingBooking(id: string) {
+    const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, organizationId: true } });
+    if (!listing) throw new NotFoundException('Listing not found');
+    if (!listing.organizationId) return { linked: false, services: [] };
+    const org = await this.prisma.organization.findUnique({ where: { id: listing.organizationId }, select: { id: true, name: true, verificationStatus: true } });
+    if (!org) return { linked: false, services: [] };
+    const now = new Date(); const until = new Date(now.getTime() + 14 * 86_400_000);
+    const rows = await this.prisma.branchService.findMany({
+      where: { isActive: true, branch: { isActive: true, organizationId: org.id } },
+      orderBy: [{ price: 'asc' }],
+      take: 40,
+      select: { id: true, bookingMode: true, price: true, currency: true, durationMinutes: true,
+        medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } }, branch: { select: { id: true, name: true } } },
+    });
+    const slots = rows.length ? await this.prisma.availabilitySlot.findMany({
+      where: { branchServiceId: { in: rows.map((r) => r.id) }, status: 'OPEN', startsAt: { gt: now, lt: until } },
+      orderBy: { startsAt: 'asc' }, take: 400,
+      select: { id: true, branchServiceId: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true },
+    }) : [];
+    const byService = new Map<string, typeof slots>();
+    for (const slot of slots) { if (slot.bookedCount >= slot.capacity) continue; const list = byService.get(slot.branchServiceId) ?? []; if (list.length < 8) list.push(slot); byService.set(slot.branchServiceId, list); }
+    return {
+      linked: true,
+      organization: { id: org.id, name: org.name, verification: org.verificationStatus },
+      services: rows.map((r) => ({
+        id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name,
+        bookingMode: r.bookingMode, price: r.price === null ? null : Number(r.price), currency: r.currency, durationMinutes: r.durationMinutes,
+        slots: (byService.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount })),
+      })),
+    };
   }
 
   /** Every village in the platform's districts. Used by forms (clinic sign-up) that must offer a place even before it has a bookable service. */

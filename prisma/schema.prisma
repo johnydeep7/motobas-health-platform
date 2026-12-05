@@ -241,6 +241,7 @@ model Organization {
   updatedAt          DateTime             @updatedAt @map("updated_at")
   branches           Branch[]
   memberships        OrganizationMembership[]
+  directoryListings  DirectoryListing[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -663,6 +664,9 @@ model DirectoryListing {
   fieldStatus        Json               @default("{}") @map("field_status")
   conflicts          Json               @default("[]")
   notes              String?            @db.VarChar(600)
+  /** The organisation this place belongs to, once an admin links them. Null means the place is information only. */
+  organizationId     String?            @map("organization_id") @db.Uuid
+  organization       Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?          @map("verified_at")
   verifiedBy         String?            @map("verified_by") @db.VarChar(60)
@@ -670,6 +674,7 @@ model DirectoryListing {
   updatedAt          DateTime           @updatedAt @map("updated_at")
 
   @@index([verificationStatus, specialtyAr])
+  @@index([organizationId])
   @@map("directory_listings")
 }
 

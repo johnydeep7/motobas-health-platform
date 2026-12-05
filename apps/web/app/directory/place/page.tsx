@@ -5,6 +5,10 @@ import { apiBase } from '../../_lib/api-base';
 import { track } from '../../_lib/track';
 import { addressMapLink, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../../_lib/clinic';
 
+type BookSlot = { id: string; startsAt: string; remaining: number };
+type BookService = { id: string; name: string; doctor: string | null; branch: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null; slots: BookSlot[] };
+type Booking = { linked: boolean; organization?: { id: string; name: string; verification: string }; services: BookService[] };
+
 type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
 
 const KIND_AR: Record<string, string> = {
@@ -16,11 +20,13 @@ const isMobile = phoneIsMobile;
 const waHref = phoneWa;
 /** Egyptian numbers are shown in the local 01xxxxxxxxx form people actually dial. */
 const shownPhone = phoneLocal;
+const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** One page per directory place: everything we know, how to reach it, and what the visitor can do next. */
 export default function PlacePage() {
   const [l, setL] = useState<Listing | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading');
+  const [booking, setBooking] = useState<Booking | null>(null);
   const [href, setHref] = useState('');
 
   useEffect(() => {
@@ -34,6 +40,8 @@ export default function PlacePage() {
         const found = Object.values(data.bySpecialty ?? {}).flat().find((x) => x.id === id);
         if (!found) { setState('missing'); return; }
         setL(found); setState('ok');
+        void fetch(`${apiBase}/directory/listings/${encodeURIComponent(id)}/booking`, { cache: 'no-store' })
+          .then(async (r) => { if (r.ok) setBooking((await r.json()) as Booking); }).catch(() => undefined);
       })
       .catch(() => setState('missing'));
   }, []);
@@ -76,11 +84,25 @@ export default function PlacePage() {
           <h2>تعمل إيه لو محتاج خدمة أو ميعاد؟</h2>
           <ol style={{ paddingInlineStart: 20, lineHeight: 1.9 }}>
             <li>{l.phone ? <>اتصل على <a href={telHref(l.phone)} dir="ltr">{shownPhone(l.phone)}</a> واسأل عن المواعيد والسعر.</> : 'مفيش رقم منشور للمكان ده. اسأل في المنطقة أو دوّر على العنوان في الخريطة.'}</li>
-            <li>الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، شوف <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</li>
+            <li>{booking?.linked && booking.services.some((sv) => sv.slots.length)
+              ? 'الحجز أونلاين متاح تحت في «الخدمات المتاحة للحجز»: اختار الميعاد وكمّل بياناتك.'
+              : <>الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، شوف <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</>}</li>
             <li>قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</li>
           </ol>
         </section>
       </div>
+
+      {booking?.linked && booking.services.length > 0 && <section className="result-card" style={{ marginTop: 16 }}>
+        <h2>الخدمات المتاحة للحجز</h2>
+        <p className="note">الحجز بيتم مع {booking.organization?.name} نفسها، ولو الميعاد متاح بيتأكد على طول.</p>
+        {booking.services.map((sv) => <div key={sv.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
+          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{sv.price !== null ? ` · ${sv.price} ${sv.currency}` : ''}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</p>
+          {sv.slots.length
+            ? <div className="chips">{sv.slots.map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=${sv.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST'}`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}</div>
+            : <p className="note">{sv.bookingMode === 'DIRECT' ? 'مفيش مواعيد فاضية في الـ14 يوم الجاية.' : 'طلب حجز: العيادة هتتصل بيك تأكد الميعاد.'}</p>}
+          {sv.bookingMode !== 'DIRECT' && <p><a className="chip" href={`/book?service=${sv.id}&mode=REQUEST`}>اطلب حجز</a></p>}
+        </div>)}
+      </section>}
 
       <section className="result-card" style={{ marginTop: 16 }}>
         <h2>المكان على الخريطة</h2>

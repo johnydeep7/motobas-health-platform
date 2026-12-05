@@ -16,6 +16,10 @@ export class DirectoryController {
     return this.directory.listPublicListings({ specialty, village, kind });
   }
 
+  /** What a visitor can book at this place, once an admin has linked it to an organisation. */
+  @Get('listings/:id/booking')
+  listingBooking(@Param('id', new ParseUUIDPipe()) id: string) { return this.directory.listingBooking(id); }
+
   @Get('villages')
   villages() { return this.directory.listVillages(); }
 

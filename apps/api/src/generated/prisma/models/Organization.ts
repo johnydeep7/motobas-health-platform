@@ -233,6 +233,7 @@ export type OrganizationWhereInput = {
   paymentAccount?: Prisma.XOR<Prisma.PaymentAccountNullableScalarRelationFilter, Prisma.PaymentAccountWhereInput> | null
   branches?: Prisma.BranchListRelationFilter
   memberships?: Prisma.OrganizationMembershipListRelationFilter
+  directoryListings?: Prisma.DirectoryListingListRelationFilter
 }
 
 export type OrganizationOrderByWithRelationInput = {
@@ -250,6 +251,7 @@ export type OrganizationOrderByWithRelationInput = {
   paymentAccount?: Prisma.PaymentAccountOrderByWithRelationInput
   branches?: Prisma.BranchOrderByRelationAggregateInput
   memberships?: Prisma.OrganizationMembershipOrderByRelationAggregateInput
+  directoryListings?: Prisma.DirectoryListingOrderByRelationAggregateInput
 }
 
 export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -270,6 +272,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   paymentAccount?: Prisma.XOR<Prisma.PaymentAccountNullableScalarRelationFilter, Prisma.PaymentAccountWhereInput> | null
   branches?: Prisma.BranchListRelationFilter
   memberships?: Prisma.OrganizationMembershipListRelationFilter
+  directoryListings?: Prisma.DirectoryListingListRelationFilter
 }, "id">
 
 export type OrganizationOrderByWithAggregationInput = {
@@ -321,6 +324,7 @@ export type OrganizationCreateInput = {
   paymentAccount?: Prisma.PaymentAccountCreateNestedOneWithoutOrganizationInput
   branches?: Prisma.BranchCreateNestedManyWithoutOrganizationInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateInput = {
@@ -338,6 +342,7 @@ export type OrganizationUncheckedCreateInput = {
   paymentAccount?: Prisma.PaymentAccountUncheckedCreateNestedOneWithoutOrganizationInput
   branches?: Prisma.BranchUncheckedCreateNestedManyWithoutOrganizationInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUpdateInput = {
@@ -355,6 +360,7 @@ export type OrganizationUpdateInput = {
   paymentAccount?: Prisma.PaymentAccountUpdateOneWithoutOrganizationNestedInput
   branches?: Prisma.BranchUpdateManyWithoutOrganizationNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateInput = {
@@ -372,6 +378,7 @@ export type OrganizationUncheckedUpdateInput = {
   paymentAccount?: Prisma.PaymentAccountUncheckedUpdateOneWithoutOrganizationNestedInput
   branches?: Prisma.BranchUncheckedUpdateManyWithoutOrganizationNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateManyInput = {
@@ -463,6 +470,11 @@ export type OrganizationScalarRelationFilter = {
   isNot?: Prisma.OrganizationWhereInput
 }
 
+export type OrganizationNullableScalarRelationFilter = {
+  is?: Prisma.OrganizationWhereInput | null
+  isNot?: Prisma.OrganizationWhereInput | null
+}
+
 export type EnumOrganizationTypeFieldUpdateOperationsInput = {
   set?: $Enums.OrganizationType
 }
@@ -513,6 +525,22 @@ export type OrganizationUpdateOneRequiredWithoutPaymentAccountNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPaymentAccountInput, Prisma.OrganizationUpdateWithoutPaymentAccountInput>, Prisma.OrganizationUncheckedUpdateWithoutPaymentAccountInput>
 }
 
+export type OrganizationCreateNestedOneWithoutDirectoryListingsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutDirectoryListingsInput, Prisma.OrganizationUncheckedCreateWithoutDirectoryListingsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutDirectoryListingsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneWithoutDirectoryListingsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutDirectoryListingsInput, Prisma.OrganizationUncheckedCreateWithoutDirectoryListingsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutDirectoryListingsInput
+  upsert?: Prisma.OrganizationUpsertWithoutDirectoryListingsInput
+  disconnect?: Prisma.OrganizationWhereInput | boolean
+  delete?: Prisma.OrganizationWhereInput | boolean
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutDirectoryListingsInput, Prisma.OrganizationUpdateWithoutDirectoryListingsInput>, Prisma.OrganizationUncheckedUpdateWithoutDirectoryListingsInput>
+}
+
 export type OrganizationCreateWithoutBranchesInput = {
   paymentDestination?: string
   id?: string
@@ -527,6 +555,7 @@ export type OrganizationCreateWithoutBranchesInput = {
   updatedAt?: Date | string
   paymentAccount?: Prisma.PaymentAccountCreateNestedOneWithoutOrganizationInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutBranchesInput = {
@@ -543,6 +572,7 @@ export type OrganizationUncheckedCreateWithoutBranchesInput = {
   updatedAt?: Date | string
   paymentAccount?: Prisma.PaymentAccountUncheckedCreateNestedOneWithoutOrganizationInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutBranchesInput = {
@@ -575,6 +605,7 @@ export type OrganizationUpdateWithoutBranchesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   paymentAccount?: Prisma.PaymentAccountUpdateOneWithoutOrganizationNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutBranchesInput = {
@@ -591,6 +622,7 @@ export type OrganizationUncheckedUpdateWithoutBranchesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   paymentAccount?: Prisma.PaymentAccountUncheckedUpdateOneWithoutOrganizationNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutMembershipsInput = {
@@ -607,6 +639,7 @@ export type OrganizationCreateWithoutMembershipsInput = {
   updatedAt?: Date | string
   paymentAccount?: Prisma.PaymentAccountCreateNestedOneWithoutOrganizationInput
   branches?: Prisma.BranchCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutMembershipsInput = {
@@ -623,6 +656,7 @@ export type OrganizationUncheckedCreateWithoutMembershipsInput = {
   updatedAt?: Date | string
   paymentAccount?: Prisma.PaymentAccountUncheckedCreateNestedOneWithoutOrganizationInput
   branches?: Prisma.BranchUncheckedCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutMembershipsInput = {
@@ -655,6 +689,7 @@ export type OrganizationUpdateWithoutMembershipsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   paymentAccount?: Prisma.PaymentAccountUpdateOneWithoutOrganizationNestedInput
   branches?: Prisma.BranchUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
@@ -671,6 +706,7 @@ export type OrganizationUncheckedUpdateWithoutMembershipsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   paymentAccount?: Prisma.PaymentAccountUncheckedUpdateOneWithoutOrganizationNestedInput
   branches?: Prisma.BranchUncheckedUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutPaymentAccountInput = {
@@ -687,6 +723,7 @@ export type OrganizationCreateWithoutPaymentAccountInput = {
   updatedAt?: Date | string
   branches?: Prisma.BranchCreateNestedManyWithoutOrganizationInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPaymentAccountInput = {
@@ -703,6 +740,7 @@ export type OrganizationUncheckedCreateWithoutPaymentAccountInput = {
   updatedAt?: Date | string
   branches?: Prisma.BranchUncheckedCreateNestedManyWithoutOrganizationInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutOrganizationInput
+  directoryListings?: Prisma.DirectoryListingUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPaymentAccountInput = {
@@ -735,6 +773,7 @@ export type OrganizationUpdateWithoutPaymentAccountInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branches?: Prisma.BranchUpdateManyWithoutOrganizationNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPaymentAccountInput = {
@@ -751,6 +790,91 @@ export type OrganizationUncheckedUpdateWithoutPaymentAccountInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branches?: Prisma.BranchUncheckedUpdateManyWithoutOrganizationNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutOrganizationNestedInput
+  directoryListings?: Prisma.DirectoryListingUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutDirectoryListingsInput = {
+  paymentDestination?: string
+  id?: string
+  name: string
+  type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
+  verificationStatus?: $Enums.VerificationStatus
+  verifiedAt?: Date | string | null
+  lastReviewedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  paymentAccount?: Prisma.PaymentAccountCreateNestedOneWithoutOrganizationInput
+  branches?: Prisma.BranchCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutDirectoryListingsInput = {
+  paymentDestination?: string
+  id?: string
+  name: string
+  type: $Enums.OrganizationType
+  description?: string | null
+  logoUrl?: string | null
+  verificationStatus?: $Enums.VerificationStatus
+  verifiedAt?: Date | string | null
+  lastReviewedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  paymentAccount?: Prisma.PaymentAccountUncheckedCreateNestedOneWithoutOrganizationInput
+  branches?: Prisma.BranchUncheckedCreateNestedManyWithoutOrganizationInput
+  memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutDirectoryListingsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutDirectoryListingsInput, Prisma.OrganizationUncheckedCreateWithoutDirectoryListingsInput>
+}
+
+export type OrganizationUpsertWithoutDirectoryListingsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutDirectoryListingsInput, Prisma.OrganizationUncheckedUpdateWithoutDirectoryListingsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutDirectoryListingsInput, Prisma.OrganizationUncheckedCreateWithoutDirectoryListingsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutDirectoryListingsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutDirectoryListingsInput, Prisma.OrganizationUncheckedUpdateWithoutDirectoryListingsInput>
+}
+
+export type OrganizationUpdateWithoutDirectoryListingsInput = {
+  paymentDestination?: Prisma.StringFieldUpdateOperationsInput | string
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentAccount?: Prisma.PaymentAccountUpdateOneWithoutOrganizationNestedInput
+  branches?: Prisma.BranchUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.OrganizationMembershipUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutDirectoryListingsInput = {
+  paymentDestination?: Prisma.StringFieldUpdateOperationsInput | string
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.EnumOrganizationTypeFieldUpdateOperationsInput | $Enums.OrganizationType
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  lastReviewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paymentAccount?: Prisma.PaymentAccountUncheckedUpdateOneWithoutOrganizationNestedInput
+  branches?: Prisma.BranchUncheckedUpdateManyWithoutOrganizationNestedInput
+  memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 
@@ -761,11 +885,13 @@ export type OrganizationUncheckedUpdateWithoutPaymentAccountInput = {
 export type OrganizationCountOutputType = {
   branches: number
   memberships: number
+  directoryListings: number
 }
 
 export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   branches?: boolean | OrganizationCountOutputTypeCountBranchesArgs
   memberships?: boolean | OrganizationCountOutputTypeCountMembershipsArgs
+  directoryListings?: boolean | OrganizationCountOutputTypeCountDirectoryListingsArgs
 }
 
 /**
@@ -792,6 +918,13 @@ export type OrganizationCountOutputTypeCountMembershipsArgs<ExtArgs extends runt
   where?: Prisma.OrganizationMembershipWhereInput
 }
 
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountDirectoryListingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DirectoryListingWhereInput
+}
+
 
 export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   paymentDestination?: boolean
@@ -808,6 +941,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   paymentAccount?: boolean | Prisma.Organization$paymentAccountArgs<ExtArgs>
   branches?: boolean | Prisma.Organization$branchesArgs<ExtArgs>
   memberships?: boolean | Prisma.Organization$membershipsArgs<ExtArgs>
+  directoryListings?: boolean | Prisma.Organization$directoryListingsArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
@@ -858,6 +992,7 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   paymentAccount?: boolean | Prisma.Organization$paymentAccountArgs<ExtArgs>
   branches?: boolean | Prisma.Organization$branchesArgs<ExtArgs>
   memberships?: boolean | Prisma.Organization$membershipsArgs<ExtArgs>
+  directoryListings?: boolean | Prisma.Organization$directoryListingsArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -869,6 +1004,7 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     paymentAccount: Prisma.$PaymentAccountPayload<ExtArgs> | null
     branches: Prisma.$BranchPayload<ExtArgs>[]
     memberships: Prisma.$OrganizationMembershipPayload<ExtArgs>[]
+    directoryListings: Prisma.$DirectoryListingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     paymentDestination: string
@@ -1282,6 +1418,7 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   paymentAccount<T extends Prisma.Organization$paymentAccountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$paymentAccountArgs<ExtArgs>>): Prisma.Prisma__PaymentAccountClient<runtime.Types.Result.GetResult<Prisma.$PaymentAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   branches<T extends Prisma.Organization$branchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$branchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BranchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   memberships<T extends Prisma.Organization$membershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationMembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  directoryListings<T extends Prisma.Organization$directoryListingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$directoryListingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DirectoryListingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1779,6 +1916,30 @@ export type Organization$membershipsArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.OrganizationMembershipScalarFieldEnum | Prisma.OrganizationMembershipScalarFieldEnum[]
+}
+
+/**
+ * Organization.directoryListings
+ */
+export type Organization$directoryListingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DirectoryListing
+   */
+  select?: Prisma.DirectoryListingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DirectoryListing
+   */
+  omit?: Prisma.DirectoryListingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DirectoryListingInclude<ExtArgs> | null
+  where?: Prisma.DirectoryListingWhereInput
+  orderBy?: Prisma.DirectoryListingOrderByWithRelationInput | Prisma.DirectoryListingOrderByWithRelationInput[]
+  cursor?: Prisma.DirectoryListingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DirectoryListingScalarFieldEnum | Prisma.DirectoryListingScalarFieldEnum[]
 }
 
 /**

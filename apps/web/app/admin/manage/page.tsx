@@ -15,7 +15,7 @@ type Org = { id: string; name: string; type: string; verificationStatus: string;
 type MedSvc = { id: string; nameAr: string; nameEn: string | null; category: string; description: string | null; isActive: boolean; _count: { offerings: number } };
 type Doctor = { id: string; fullName: string; professionalBio: string | null; credentialRef: string | null; verification: string; specialties: { specialty: { id: string; nameAr: string } }[]; organizationLinks: { isActive: boolean; branch: { id: string; name: string; organization: { id: string; name: string } } }[]; _count: { services: number } };
 type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
-type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string };
+type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null };
 type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
 type Payment = { id: string; status: string; amountCents: number; currency: string; provider: string; destination: string; paidAt: string | null; createdAt: string; bookingReference: string; bookingStatus: string; serviceName: string; branchName: string; organizationName: string };
@@ -326,8 +326,15 @@ function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
 
 function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
+  const [orgs, setOrgs] = useState<Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>>([]);
+  const [pick, setPick] = useState<Record<string, string>>({});
+  const [why, setWhy] = useState<Record<string, string>>({});
   const [f, setF] = useState({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' });
-  const load = useCallback(async () => { const r = await api('/directory-listings'); if (r.ok) setItems((r.data as { items: Listing[] }).items); }, []);
+  const load = useCallback(async () => {
+    const [r, o] = await Promise.all([api('/manage/directory-listings'), api('/manage/organizations')]);
+    if (r.ok) setItems((r.data as { items: Listing[] }).items);
+    if (o.ok) setOrgs(o.data as Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>);
+  }, []);
   useEffect(() => { void load(); }, [load]);
   return <>
     <h2>إضافة مكان للدليل</h2>
@@ -348,6 +355,30 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
     <div className="results-list">{items.map((l) => <article className="result-card" key={l.id}>
       <h2>{l.nameAr} <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {l.verificationStatus === 'VERIFIED' ? 'موثق' : l.verificationStatus === 'REJECTED' ? 'مرفوض' : 'غير موثق'}</span></h2>
       <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
+      <p>{l.organization ? <span className="result-type">مربوط بمنشأة: {l.organization.name}</span> : <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>}</p>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>
+        <select aria-label="المنشأة" value={pick[l.id] ?? ''} onChange={(e) => setPick({ ...pick, [l.id]: e.target.value })}>
+          <option value="">اختار المنشأة...</option>
+          {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}{l.nameAr && o.name.includes(l.nameAr) ? ' (تشابه في الاسم)' : ''}</option>)}
+        </select>
+        <input aria-label="سبب الربط" placeholder="سبب الربط (5 حروف+)" value={why[l.id] ?? ''} onChange={(e) => setWhy({ ...why, [l.id]: e.target.value })} style={{ padding: 6 }} />
+        <button type="button" onClick={async () => {
+          const reason = (why[l.id] ?? '').trim();
+          if (!pick[l.id]) { setMsg('اختار المنشأة الأول.'); return; }
+          if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; }
+          const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', { organizationId: pick[l.id], reason });
+          if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+          setMsg('اتربط المكان بالمنشأة. صفحة المكان هتعرض مواعيدها المتاحة.');
+          setPick({ ...pick, [l.id]: '' }); setWhy({ ...why, [l.id]: '' }); void load();
+        }}>ربط بمنشأة</button>
+        {l.organization && <button type="button" className="danger-button" onClick={async () => {
+          const reason = (why[l.id] ?? '').trim();
+          if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل قبل فك الربط.'); return; }
+          const r = await api(`/manage/directory-listings/${l.id}/unlink`, 'POST', { reason });
+          if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+          setMsg('اتفك الربط. المكان رجع معلومات بس.'); setWhy({ ...why, [l.id]: '' }); void load();
+        }}>فك الربط</button>}
+      </div>
       <div className="result-meta">
         <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
       </div>
