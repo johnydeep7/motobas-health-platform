@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, Listing, Listings, trackEvent } from '../api';
-import { Btn, Card, Chip, colors, Loading, Notice, T } from '../ui';
+import { Btn, Card, Chip, colors, Field, Loading, Notice, T } from '../ui';
+
+const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
 const KIND_AR: Record<string, string> = {
   DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
@@ -22,6 +24,7 @@ export default function DirectoryScreen({ onBack }: { onBack: () => void }) {
   const [specialty, setSpecialty] = useState('');
   const [kind, setKind] = useState('');
   const [village, setVillage] = useState('');
+  const [q, setQ] = useState('');
 
   const load = useCallback(async () => {
     setState('loading');
@@ -36,10 +39,11 @@ export default function DirectoryScreen({ onBack }: { onBack: () => void }) {
   const specialties = useMemo(() => [...new Set(all.map((l) => l.specialtyAr))].sort((a, b) => a.localeCompare(b, 'ar')), [all]);
   const villages = useMemo(() => [...new Set(all.map((l) => l.villageNameAr))].sort((a, b) => a.localeCompare(b, 'ar')), [all]);
   const kinds = useMemo(() => [...new Set(all.map((l) => l.kind))], [all]);
-  const shown = all.filter((l) => (!specialty || l.specialtyAr === specialty) && (!kind || l.kind === kind) && (!village || l.villageNameAr === village));
+  const shown = all.filter((l) => (!specialty || l.specialtyAr === specialty) && (!kind || l.kind === kind) && (!village || l.villageNameAr === village)
+    && (!q.trim() || norm(`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`).includes(norm(q))));
   const groups = new Map<string, Listing[]>();
   for (const l of shown) { const list = groups.get(l.specialtyAr) ?? []; list.push(l); groups.set(l.specialtyAr, list); }
-  const filtered = !!(specialty || kind || village);
+  const filtered = !!(specialty || kind || village || q.trim());
   const verified = data?.verified ?? 0; const unverified = data?.unverified ?? 0;
   const countLine = !all.length ? 'مفيش أماكن منشورة لحد الآن'
     : filtered ? `${shown.length} مكان بالفلتر ده من ${all.length} مكان`
@@ -65,6 +69,7 @@ export default function DirectoryScreen({ onBack }: { onBack: () => void }) {
     {state === 'ok' ? <>
       <T muted>{countLine}</T>
       <Notice text="الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر." />
+      <Field label="ابحث في الدليل" value={q} onChangeText={setQ} placeholder="اسم المكان أو الدكتور أو التخصص أو القرية" />
       {specialties.length > 0 ? <Chips allLabel="كل التخصصات" items={specialties.map((x) => [x, x])} active={specialty} onPick={setSpecialty} /> : null}
       {kinds.length > 1 ? <Chips allLabel="كل الأنواع" items={kinds.map((k) => [k, KIND_AR[k] ?? k])} active={kind} onPick={setKind} /> : null}
       {villages.length > 1 ? <Chips allLabel="كل الأماكن" items={villages.map((x) => [x, x])} active={village} onPick={setVillage} /> : null}

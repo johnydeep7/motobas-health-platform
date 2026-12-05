@@ -1,5 +1,6 @@
 import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
+import LiveSearchBox from '../_components/LiveSearchBox';
 type SearchParams = Promise<{ q?: string; villageId?: string; category?: string }>;
 type DirectoryItem = {
   id: string;
@@ -40,7 +41,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   return <main className="shell search-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/trust">التوثيق والتقييمات</a><span>نتائج البحث</span></nav></header>
     <section className="results-head"><p className="eyebrow">دليل الخدمات الصحية المحلي</p><h1>نتائج البحث</h1><p>عبارة البحث: {params.q?.trim() || 'كل الخدمات المتاحة'}</p>
-      <form className="search" action="/search"><label className="sr-only" htmlFor="q">عبارة البحث</label><input id="q" name="q" defaultValue={params.q ?? ''} placeholder="اسم الطبيب أو التخصص أو الخدمة"/><button type="submit">بحث</button></form>
+      <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
       <nav className="chips" aria-label="تخصصات سريعة">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((k) => <a key={k} className={`chip${params.q === k ? ' on' : ''}`} href={keep({ q: params.q === k ? '' : k })}>{k}</a>)}</nav>
       {villages.length > 0 && <nav className="chips" aria-label="القرية أو البلد"><a className={`chip${!params.villageId ? ' on' : ''}`} href={keep({ villageId: '' })}>كل مطوبس وضواحيها</a>{villages.map((v) => <a key={v.id} className={`chip${params.villageId === v.id ? ' on' : ''}`} href={keep({ villageId: v.id })}>{v.nameAr}</a>)}</nav>}
     </section>

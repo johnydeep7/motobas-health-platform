@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
+import DirectoryLiveFilter from '../_components/DirectoryLiveFilter';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,6 +97,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           ? `${shown.length} مكان بالفلتر ده من ${all.items.length} مكان`
           : `${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
       <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>
+      {all.items.length > 0 && <DirectoryLiveFilter />}
       {specialties.length > 0 && <nav className="chips" aria-label="التخصص">
         <a className={`chip${!params.specialty ? ' on' : ''}`} href={keep({ specialty: '' })}>كل التخصصات</a>
         {specialties.map((s) => <a key={s} className={`chip${params.specialty === s ? ' on' : ''}`} href={keep({ specialty: params.specialty === s ? '' : s })}>{s}</a>)}
@@ -110,9 +112,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
       </nav>}
     </section>
     <section className="results-list" aria-live="polite">
-      {groups.size ? [...groups.entries()].map(([specialty, items]) => <section key={specialty}>
-        <div className="section-heading"><h2>{specialty}</h2><span>{items.length} مكان</span></div>
-        <div className="directory-grid">{items.map((l) => <article className="result-card" key={l.id}>
+      {groups.size ? [...groups.entries()].map(([specialty, items]) => <section key={specialty} data-dir-group>
+        <div className="section-heading"><h2>{specialty}</h2><span data-dir-count>{items.length} مكان</span></div>
+        <div className="directory-grid">{items.map((l) => <article className="result-card" key={l.id} data-dir-card data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
           <div>
             <span className="result-type">{KIND_AR[l.kind] ?? l.kind}</span>
             {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}

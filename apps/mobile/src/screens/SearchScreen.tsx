@@ -12,15 +12,17 @@ export default function SearchScreen({ onBook, onClinic, onDirectory }: { onBook
   const [villageId, setVillageId] = useState('');
   const [phase, setPhase] = useState<Phase>('loading');
   const [msg, setMsg] = useState('');
+  const runSeq = useRef(0); // ignore answers to older keystrokes
   const firstLoad = useRef(true); // the very first search may wait for a sleeping server
 
   const run = useCallback(async (text: string, vid = '') => {
-    const cold = firstLoad.current;
+    const cold = firstLoad.current; const seq = ++runSeq.current;
     setPhase('loading'); setMsg('');
     // On a cold start the request can take a minute; say so after a few seconds instead of showing a silent spinner.
     const slowTimer = setTimeout(() => setPhase((p) => (p === 'loading' ? 'waking' : p)), 3000);
     const r = await searchServices(text.trim(), vid || undefined, cold ? COLD_START_TIMEOUT_MS : undefined);
     clearTimeout(slowTimer);
+    if (seq !== runSeq.current) return;
     firstLoad.current = false;
     if (r.ok) {
       setItems(r.data.items); setPhase('idle');
@@ -35,7 +37,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory }: { onBook
   // Wake the server while the first screen is being read, so the first search usually finds it awake.
   useEffect(() => { void warmup(); }, []);
   // Search as you type (debounced) so there is no extra tap; light on slow networks.
-  useEffect(() => { const t = setTimeout(() => void run(q, villageId), 450); return () => clearTimeout(t); }, [q, villageId, run]);
+  useEffect(() => { const t = setTimeout(() => void run(q, villageId), 120); return () => clearTimeout(t); }, [q, villageId, run]);
 
   const busy = phase === 'loading' || phase === 'waking';
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12 }} refreshing={busy} onRefresh={() => void run(q, villageId)}
