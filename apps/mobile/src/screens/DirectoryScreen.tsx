@@ -48,7 +48,7 @@ export default function DirectoryScreen({ onBack }: { onBack: () => void }) {
   const open = (url: string) => void Linking.openURL(url);
   /** One scrollable line of filter chips, starting at the right edge (first chip rightmost), so the places stay near the top of the screen. */
   const Chips = ({ items, active, onPick, allLabel }: { items: Array<[string, string]>; active: string; onPick: (v: string) => void; allLabel: string }) => {
-    const ref = useRef<ScrollView>(null);
+    const ref = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
     const list: Array<[string, string]> = [['', allLabel], ...items];
     return <ScrollView ref={ref as never} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 8, flexDirection: 'row' }} style={{ flexGrow: 0 }}>
       {[...list].reverse().map(([v, label]) => <Chip key={v || '_all'} label={label} active={active === v} onPress={() => onPick(active === v ? '' : v)} />)}
