@@ -32,8 +32,7 @@ jobs:
                   cand = ((x1 + x2) // 2, (y1 + y2) // 2, n.get('clickable') == 'true')
                   if best is None or (cand[2] and not best[2]): best = cand
           if not best:
-              labels=[(n.get('content-desc') or n.get('text') or '') for n in root.iter('node')]
-              print('NOT FOUND:', target, '| visible:', [l for l in labels if l.strip()][:25]); sys.exit(0)
+              print('NOT FOUND:', target); sys.exit(1)
           print('TAP', target, best[0], best[1]); subprocess.run(['adb','shell','input','tap',str(best[0]),str(best[1])])
           PYEOF
           cat > run.sh <<'SHEOF'
@@ -45,29 +44,25 @@ jobs:
           adb logcat -c
           adb shell am start -W -n com.motobas.health/.MainActivity | tee start.txt
           sleep 45
-          python3 tap.py "Wait"
-          sleep 2
-          python3 tap.py "Wait"
-          sleep 1
+          python3 tap.py "Wait"; sleep 2
+          python3 tap.py "Wait"; sleep 1
           adb exec-out screencap -p > s1-home.png
           adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml ui-home.xml >/dev/null
           python3 tap.py "دليل الأماكن الطبية"
           sleep 30
           adb exec-out screencap -p > s2-directory.png
           adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml ui-directory.xml >/dev/null
-          adb shell input swipe 540 1700 540 700 400
-          sleep 2
-          adb exec-out screencap -p > s3-directory-scrolled.png
-          for i in $(seq 1 10); do
-            adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml ui-scan-$i.xml >/dev/null
-            if grep -qE "نظارات وبصريات|مستلزمات طبية" ui-scan-$i.xml; then cp ui-scan-$i.xml ui-optics.xml; adb exec-out screencap -p > s-optics.png; echo "new kind found at scan $i"; break; fi
-            adb shell input swipe 540 1700 540 900 300; sleep 1
+          for i in 1 2 3 4 5 6; do
+            if python3 tap.py "نظارات وبصريات"; then
+              sleep 4
+              adb exec-out screencap -p > s-optics.png
+              adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml ui-optics.xml >/dev/null
+              echo "optics chip tapped on attempt $i"
+              break
+            fi
+            adb shell input swipe 150 1360 1000 1360 300
+            sleep 1
           done
-          adb shell input swipe 540 700 540 1900 400
-          sleep 1
-          python3 tap.py "أسنان"
-          sleep 3
-          adb exec-out screencap -p > s4-directory-filter.png
           python3 tap.py "رجوع"
           sleep 3
           adb exec-out screencap -p > s5-home-after-back.png
