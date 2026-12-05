@@ -100,7 +100,7 @@ function BookForm() {
   if (serviceMissing) return <div className="manage-message" role="alert" style={{ marginTop: 0 }}>
     <strong>الخدمة دي مش موجودة أو مش متاحة للحجز دلوقتي.</strong>
     <p style={{ margin: '8px 0 0' }}>يمكن اللينك قديم أو الخدمة اتشالت. جرّب تدور عليها من جديد.</p>
-    <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" href="/search">ابحث عن خدمة تانية</a></p>
+    <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث عن خدمة تانية</a></p>
   </div>;
   return <form className="manage-form" onSubmit={submit}>
     <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختار يوم وميعاد وخلاص.' : 'طلب حجز: اختار اليوم المناسب والعيادة هتتصل بيك لتأكيد الوقت.'}</p>

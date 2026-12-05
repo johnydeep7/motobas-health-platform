@@ -65,7 +65,7 @@ export default function ClinicPage() {
   return <main className="shell search-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><a href="/trust">التوثيق والتقييمات</a></nav></header>
     {state === 'loading' && <p className="manage-message" style={{ marginTop: 24 }}>جاري التحميل...</p>}
-    {state === 'missing' && <section className="manage-panel"><p className="eyebrow">بيانات العيادة</p><h1>الصفحة دي مش متاحة</h1><p className="intro">العيادة دي مش موجودة أو مش منشورة دلوقتي. جرّب تدور عليها من البحث.</p><a className="cta cta-brand" href="/search">ابحث في الخدمات المتاحة</a></section>}
+    {state === 'missing' && <section className="manage-panel"><p className="eyebrow">بيانات العيادة</p><h1>الصفحة دي مش متاحة</h1><p className="intro">العيادة دي مش موجودة أو مش منشورة دلوقتي. جرّب تدور عليها من البحث.</p><a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a></section>}
     {c && <>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}
       <section className="clinic-head">

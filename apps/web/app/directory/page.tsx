@@ -61,7 +61,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         <h1>الصفحة دي لسه مش منشورة</h1>
         <p className="intro">بنجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقراها من مصادر عامة. لما الصفحة تتفتح، الأماكن اللي اتأكدت بتظهر عادي، والباقي بيظهر وعليه علامة إنه لسه بيتأكد. لحد دلوقتي الصفحة مش متاحة للجمهور.</p>
         <p className="note">لو بتدور على خدمة متاحة للحجز دلوقتي، استخدم البحث.</p>
-        <a className="cta cta-brand" href="/search">ابحث في الخدمات المتاحة</a>
+        <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
       </section>
     </main>;
   }
@@ -132,7 +132,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
       </section>) : <div className="empty-state">
         <h2>{all.items.length ? 'مفيش نتائج للفلتر ده' : 'الدليل لسه بيتجهز'}</h2>
         <p>{all.items.length ? 'جرّب تخصص تاني أو تشيل فلتر القرية.' : 'الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.'}</p>
-        <a className="cta cta-brand" href="/search">ابحث في الخدمات المتاحة</a>
+        <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
       </div>}
     </section>
     <footer>المعلومات دي للاسترشاد فقط ومش بديل عن استشارة طبيب. المواعيد والأسعار بتتأكد من المكان نفسه.</footer>
