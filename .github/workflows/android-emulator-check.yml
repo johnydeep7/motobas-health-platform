@@ -32,16 +32,23 @@ jobs:
                   cand = ((x1 + x2) // 2, (y1 + y2) // 2, n.get('clickable') == 'true')
                   if best is None or (cand[2] and not best[2]): best = cand
           if not best:
-              print('NOT FOUND:', target); sys.exit(0)
+              labels=[(n.get('content-desc') or n.get('text') or '') for n in root.iter('node')]
+              print('NOT FOUND:', target, '| visible:', [l for l in labels if l.strip()][:25]); sys.exit(0)
           print('TAP', target, best[0], best[1]); subprocess.run(['adb','shell','input','tap',str(best[0]),str(best[1])])
           PYEOF
           cat > run.sh <<'SHEOF'
           set +e
           adb install -r app.apk | tee install.txt
           adb shell dumpsys package com.motobas.health | grep -E "versionName|versionCode" | tee version.txt
+          adb shell settings put global hide_error_dialogs 1
+          adb shell settings put global window_animation_scale 0
           adb logcat -c
           adb shell am start -W -n com.motobas.health/.MainActivity | tee start.txt
           sleep 45
+          python3 tap.py "Wait"
+          sleep 2
+          python3 tap.py "Wait"
+          sleep 1
           adb exec-out screencap -p > s1-home.png
           adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml ui-home.xml >/dev/null
           python3 tap.py "دليل الأماكن الطبية"
