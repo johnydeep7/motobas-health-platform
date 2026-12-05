@@ -187,10 +187,10 @@ tbody tr:hover{background:#f6faf9}
 /* mobile header: every nav link stays reachable instead of scrolling out of view */
 @media(max-width:700px){
   .topbar{row-gap:6px}
-  .top-links{width:100%;flex-wrap:wrap;overflow:visible;white-space:normal;gap:6px}
-  .top-links a{flex:0 0 auto;font-size:14px;padding:6px 10px;min-height:40px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff}
+  .top-links{width:100%;flex-wrap:wrap;overflow:visible;white-space:normal;gap:5px;justify-content:center}
+  .top-links a{flex:0 0 auto;font-size:12.5px;padding:5px 8px;min-height:36px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff}
   .top-links a[href="/register-clinic"]{border-color:var(--brand)}
 }
 
 /* keep the primary call-to-action readable inside panels and messages */
-.manage-panel a.cta-brand,.manage-message a.cta-brand,.manage-panel a.cta-brand:visited{color:#fff!important;background:var(--brand);border-color:var(--brand)}
+a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.manage-message a.cta-brand{color:#fff!important;background:var(--brand);border-color:var(--brand)}
