@@ -5,7 +5,7 @@ import { Btn, Card, Chip, colors, Field, Notice, T } from '../ui';
 
 type Phase = 'idle' | 'loading' | 'waking' | 'error';
 
-export default function SearchScreen({ onBook, onClinic }: { onBook: (s: Service) => void; onClinic: (branchId: string) => void }) {
+export default function SearchScreen({ onBook, onClinic, onDirectory }: { onBook: (s: Service) => void; onClinic: (branchId: string) => void; onDirectory: () => void }) {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Service[]>([]);
   const [villages, setVillages] = useState<Village[]>([]);
@@ -51,6 +51,11 @@ export default function SearchScreen({ onBook, onClinic }: { onBook: (s: Service
       </Card> : null}
       {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void run(q, villageId)} /></> : (msg ? <Notice text={msg} /> : null)}
     </View>}
+    ListFooterComponent={<View style={{ marginTop: 4 }}><Card>
+      <T bold size={17}>دليل الأماكن الطبية</T>
+      <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال بس، مش للحجز.</T>
+      <Btn label="دليل الأماكن الطبية" onPress={onDirectory} />
+    </Card></View>}
     renderItem={({ item }) => <Card>
       <T bold size={17}>{item.medicalService.nameAr}</T>
       <T muted>{item.branch.organization.name} · {item.branch.name}</T>

@@ -7,6 +7,7 @@ import { trackEvent } from './src/api';
 import BookScreen from './src/screens/BookScreen';
 import MyBookingsScreen from './src/screens/MyBookingsScreen';
 import SearchScreen from './src/screens/SearchScreen';
+import DirectoryScreen from './src/screens/DirectoryScreen';
 import ClinicScreen from './src/screens/ClinicScreen';
 import AdminScreen from './src/screens/AdminScreen';
 import StaffScreen from './src/screens/StaffScreen';
@@ -33,20 +34,23 @@ function Root() {
   const [tab, setTab] = useState<Tab>('search');
   const [booking, setBooking] = useState<Service | null>(null);
   const [clinicId, setClinicId] = useState<string | null>(null);
+  const [directory, setDirectory] = useState(false);
   return <View style={styles.root}>
     <StatusBar style="dark" />
     <View style={[styles.header, { paddingTop: insets.top + 12 }]}><Text style={styles.brand}>دليل مطوبس الطبي</Text></View>
     <View style={{ flex: 1 }}>
       {tab === 'search' && (booking
         ? <BookScreen service={booking} onBack={() => setBooking(null)} onDone={() => { setBooking(null); setTab('mine'); }} />
-        : clinicId
+        : directory
+          ? <DirectoryScreen onBack={() => setDirectory(false)} />
+          : clinicId
           ? <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={setBooking} />
-          : <SearchScreen onBook={setBooking} onClinic={setClinicId} />)}
+          : <SearchScreen onBook={setBooking} onClinic={setClinicId} onDirectory={() => setDirectory(true)} />)}
       {tab === 'mine' && <MyBookingsScreen key="mine" />}
       {tab === 'staff' && <StaffScreen />}
       {tab === 'admin' && <AdminScreen />}
     </View>
-    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); }}>
+    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); setDirectory(false); }}>
       <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontWeight: '700' }]}>{label}</Text></View></Pressable>)}</View>
   </View>;
 }

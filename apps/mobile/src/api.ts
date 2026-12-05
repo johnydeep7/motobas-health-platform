@@ -48,6 +48,10 @@ export type Managed = { publicReference: string; status: string; mode: string; c
 export type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
 export const searchServices = (q: string, villageId?: string, timeoutMs?: number) =>
   call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`, { timeoutMs });
+export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
+export type Listings = { count: number; verified: number; unverified: number; bySpecialty: Record<string, Listing[]> };
+/** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */
+export const getListings = (timeoutMs?: number) => call<Listings>('/directory/listings', { timeoutMs });
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
 export type Clinic = {
   id: string; name: string; addressLine: string; phone: string | null; directions: string | null;
