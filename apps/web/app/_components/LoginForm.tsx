@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { arValidity, arMsg } from '../_lib/ar-validate';
 
 export type LoginResult = { ok: boolean; status: number; networkError?: boolean };
 
@@ -62,11 +63,11 @@ export default function LoginForm({ title, idLabel, idKind, submit, intro, foote
       <label htmlFor="login-id">{idLabel}</label>
       <input id="login-id" ref={idRef} dir="ltr" value={id} onChange={(e) => setId(e.target.value)} required
         type={idKind === 'email' ? 'email' : 'text'} inputMode={idKind === 'email' ? 'email' : 'text'}
-        autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...arValidity(idKind === 'email' ? arMsg.email : arMsg.required)} />
       <label htmlFor="login-pw">كلمة المرور</label>
       <div className="pw-row" style={{ display: 'flex', gap: 8 }}>
         <input id="login-pw" dir="ltr" style={{ flex: 1 }} type={show ? 'text' : 'password'} value={pw} onChange={(e) => setPw(e.target.value)} required
-          autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+          autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} {...arValidity(arMsg.password)} />
         <button type="button" className="chip" style={{ marginTop: 0, minWidth: 84 }} onClick={() => setShow((v) => !v)} aria-pressed={show}>{show ? 'إخفاء' : 'إظهار'}</button>
       </div>
       <button type="submit" disabled={busy || !id || !pw}>{busy ? 'جاري الدخول...' : 'دخول'}</button>

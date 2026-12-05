@@ -4,6 +4,10 @@ import { createBooking, Created, isTimeout, listSlots, otpConfig, otpRequest, ot
 import { loadPatient, saveBooking, savePatient } from '../storage';
 import { Btn, Card, Chip, dayLabel, Field, fmtTime, nextDays, Notice, T } from '../ui';
 
+const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+/** Arabic-Indic digits to ASCII, so ٠١٠... is accepted like 010... */
+const normalizeDigits = (v: string) => v.replace(ARABIC_DIGITS, (d) => String(d.charCodeAt(0) - (d >= '\u06F0' ? 0x06F0 : 0x0660)));
+
 const newKey = () => Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('');
 
 export default function BookScreen({ service, onDone, onBack }: { service: Service; onDone: () => void; onBack: () => void }) {
@@ -41,10 +45,10 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
     });
   }, [date, direct, service.id, slotRetry]);
 
-  const phoneOk = /^\+?[0-9]{8,15}$/.test(phone.replace(/[\s()-]/g, ''));
+  const phoneOk = /^\+?[0-9]{8,15}$/.test(normalizeDigits(phone).replace(/[\s()-]/g, ''));
   async function sendCode() {
     setBusy(true); setMsg(''); setBotUrl('');
-    const r = await otpRequest(phone.replace(/[\s()-]/g, ''));
+    const r = await otpRequest(normalizeDigits(phone).replace(/[\s()-]/g, ''));
     setBusy(false);
     if (r.ok) { setCodeSent(true); setMsg('بعتنا رمز التحقق على رقمك.'); }
     else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') { setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? '')); setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، وبعدين ارجع واطلب الرمز.'); }
@@ -52,18 +56,18 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
   }
   async function verify(c: string = code) {
     setBusy(true); setMsg('');
-    const r = await otpVerify(phone.replace(/[\s()-]/g, ''), c);
+    const r = await otpVerify(normalizeDigits(phone).replace(/[\s()-]/g, ''), c);
     setBusy(false);
     if (r.ok) { setVtoken(r.data.verificationToken); setMsg('تم التحقق من الرقم.'); } else setMsg('الرمز غلط أو منتهي.');
   }
   async function submit() {
     setBusy(true); setMsg('');
-    const body: Record<string, unknown> = { branchServiceId: service.id, mode: service.bookingMode, patientName: name.trim(), patientPhone: phone.replace(/[\s()-]/g, ''), verificationToken: vtoken || undefined, paymentMethod: service.onlinePaymentAvailable && online ? 'ONLINE' : 'CASH_AT_CLINIC', operationalNote: note.trim() || undefined };
+    const body: Record<string, unknown> = { branchServiceId: service.id, mode: service.bookingMode, patientName: name.trim(), patientPhone: normalizeDigits(phone).replace(/[\s()-]/g, ''), verificationToken: vtoken || undefined, paymentMethod: service.onlinePaymentAvailable && online ? 'ONLINE' : 'CASH_AT_CLINIC', operationalNote: note.trim() || undefined };
     if (direct) body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
     const r = await createBooking(body, idem.current);
     setBusy(false);
     if (r.ok) {
-      void savePatient({ name: name.trim(), phone: phone.replace(/[\s()-]/g, '') });
+      void savePatient({ name: name.trim(), phone: normalizeDigits(phone).replace(/[\s()-]/g, '') });
       if (r.data.manageToken) await saveBooking({ ref: r.data.publicReference, token: r.data.manageToken, savedAt: new Date().toISOString() });
       setDone(r.data); return;
     }
@@ -96,7 +100,7 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
     <T bold>طريقة الدفع{service.price != null ? ` (سعر الكشف ${service.price} جنيه)` : ''}</T>
     <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Chip label="كاش في العيادة" active={!online || !service.onlinePaymentAvailable} onPress={() => setOnline(false)} />{service.onlinePaymentAvailable ? <Chip label="دفع أونلاين" active={online} onPress={() => setOnline(true)} /> : null}</View>
     <Field label="الاسم" value={name} onChangeText={setName} maxLength={120} />
-    <Field label="رقم الموبايل" value={phone} onChangeText={(v) => { setPhone(v); setVtoken(''); setCodeSent(false); }} keyboardType="phone-pad" />
+    <Field label="رقم الموبايل" value={phone} onChangeText={(v) => { setPhone(normalizeDigits(v)); setVtoken(''); setCodeSent(false); }} keyboardType="phone-pad" />
     {otpOn && !vtoken && (!codeSent
       ? <Btn label="ابعتلي رمز التحقق" onPress={() => void sendCode()} disabled={!phoneOk} busy={busy} />
       : <><Field label="رمز التحقق (6 أرقام)" value={code} onChangeText={(v) => { const c = v.replace(/\D/g, ''); setCode(c); if (c.length === 6) void verify(c); }} keyboardType="number-pad" maxLength={6} autoComplete="sms-otp" textContentType="oneTimeCode" /><Btn label="تحقق" onPress={() => void verify(code)} disabled={code.length !== 6} busy={busy} /></>)}

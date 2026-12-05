@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { apiBase } from '../_lib/api-base';
+import { normalizeDigits } from '../_lib/digits';
+import { arValidity, arMsg } from '../_lib/ar-validate';
 
 type ManagedBooking = {
   publicReference: string;
@@ -111,9 +113,9 @@ export default function ManageBookingPage() {
       <p className="intro">أدخل رقم الحجز ورمز الإدارة الذي ظهر لك عند إنشاء الحجز. لا ترسل الرمز لأي شخص ولا تضعه في رابط أو رسالة عامة.</p>
       <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
-        <input id="reference" value={reference} onChange={e => setReference(e.target.value)} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" />
+        <input id="reference" value={reference} onChange={e => setReference(normalizeDigits(e.target.value))} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" {...arValidity(arMsg.reference)} />
         <label htmlFor="token">رمز إدارة الحجز</label>
-        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" />
+        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" {...arValidity(arMsg.token)} />
         <button type="submit" disabled={busy}>{busy ? 'جارٍ التحقق...' : 'عرض حالة الحجز'}</button>
       </form>
       {message && <p className="manage-message" role="status">{message}</p>}

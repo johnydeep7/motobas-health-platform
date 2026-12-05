@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiBase } from '../_lib/api-base';
+import { normalizeDigits, normalizePhone } from '../_lib/digits';
+import { arValidity, arMsg } from '../_lib/ar-validate';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
@@ -39,13 +41,14 @@ function BookForm() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
+  const [serviceMissing, setServiceMissing] = useState(false);
 
   const [payMethod, setPayMethod] = useState<'CASH_AT_CLINIC' | 'ONLINE'>('CASH_AT_CLINIC');
   const [canOnline, setCanOnline] = useState(false);
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as { onlinePaymentAvailable?: boolean; price: string | number | null }; setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } }).catch(() => undefined);
+    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as { onlinePaymentAvailable?: boolean; price: string | number | null }; setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
   }, [serviceId]);
   useEffect(() => { const d = makeDays(); setDays(d); setDate(d[1]); }, []);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
@@ -74,7 +77,7 @@ function BookForm() {
   }
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setMsg('');
-    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: phone, verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
+    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
     if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
     const r = await post('/bookings', body, { 'Idempotency-Key': idemKey });
     setBusy(false);
@@ -94,6 +97,11 @@ function BookForm() {
     <p className="security-note">رسالة واتساب فيها رقم الحجز بس. رمز الإدارة سري ومش بيتبعت فيها.</p>
     <p className="security-note">احفظ الرقم والرمز دلوقتي. الرمز بيظهر مرة واحدة وبه تقدر تلغي أو تتابع الحجز من صفحة إدارة الحجز. لو ضاع كلم العيادة.</p></div>;
   const needsCode = otpOn && !vtoken;
+  if (serviceMissing) return <div className="manage-message" role="alert" style={{ marginTop: 0 }}>
+    <strong>الخدمة دي مش موجودة أو مش متاحة للحجز دلوقتي.</strong>
+    <p style={{ margin: '8px 0 0' }}>يمكن اللينك قديم أو الخدمة اتشالت. جرّب تدور عليها من جديد.</p>
+    <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" href="/search">ابحث عن خدمة تانية</a></p>
+  </div>;
   return <form className="manage-form" onSubmit={submit}>
     <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختار يوم وميعاد وخلاص.' : 'طلب حجز: اختار اليوم المناسب والعيادة هتتصل بيك لتأكيد الوقت.'}</p>
     <span className="field-label" id="days-l">اختار اليوم</span>
@@ -107,11 +115,11 @@ function BookForm() {
       <button type="button" role="radio" aria-checked={payMethod === 'CASH_AT_CLINIC' || !canOnline} className={`chip${payMethod === 'CASH_AT_CLINIC' || !canOnline ? ' on' : ''}`} onClick={() => setPayMethod('CASH_AT_CLINIC')}>كاش في العيادة</button>
       {canOnline && <button type="button" role="radio" aria-checked={payMethod === 'ONLINE'} className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`} onClick={() => setPayMethod('ONLINE')}>دفع أونلاين</button>}
     </div>
-    <label htmlFor="name">الاسم</label><input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required />
-    <label htmlFor="phone">رقم الموبايل</label><input id="phone" autoComplete="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(e.target.value); setVtoken(''); setCodeSent(false); }} pattern="\+?[0-9]{8,15}" required />
+    <label htmlFor="name">الاسم</label><input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required {...arValidity(arMsg.name)} />
+    <label htmlFor="phone">رقم الموبايل</label><input id="phone" autoComplete="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(normalizeDigits(e.target.value)); setVtoken(''); setCodeSent(false); }} pattern="\+?[0-9]{8,15}" required {...arValidity(arMsg.phone)} />
     {needsCode && <>
       {!codeSent ? <button type="button" disabled={busy || !phone} onClick={() => void sendCode()}>ابعتلي رمز التحقق</button> : <>
-        <label htmlFor="code">رمز التحقق (6 أرقام)</label><input id="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => { const c = e.target.value.replace(/\D/g, ""); setCode(c); if (c.length === 6) void verify(c); }} maxLength={6} />
+        <label htmlFor="code">رمز التحقق (6 أرقام)</label><input id="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => { const c = normalizeDigits(e.target.value).replace(/\D/g, ""); setCode(c); if (c.length === 6) void verify(c); }} maxLength={6} required {...arValidity(arMsg.code)} />
         <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>تحقق</button></>}
     </>}
     {(needsCode || (mode === 'DIRECT' && !slotId)) && !busy && <p className="hint">{needsCode ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : 'اختار ميعاد.'}</p>}
