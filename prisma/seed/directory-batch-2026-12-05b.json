@@ -1,0 +1,73 @@
+{
+  "retrievedAt": "2026-12-05",
+  "policy": "Every entry is UNVERIFIED on import. Names, addresses and phones are copied exactly as the source shows them.",
+  "entries": [
+    {
+      "key": "clinic-alsafwa-dental",
+      "kind": "CLINIC",
+      "nameAr": "مركز الصفوة لطب الأسنان",
+      "specialtyAr": "أسنان",
+      "villageNameAr": "مطوبس",
+      "addressText": "أمام مستشفى مطوبس المركزي",
+      "phone": "01011317082",
+      "notes": "Address published by the center itself: in front of Mutubas Central Hospital, so village is مطوبس. The directory page (dentists10) files it under the Ibyanah bucket, which is only its geo bucket. Phone is the center booking number.",
+      "sources": [
+        {
+          "url": "https://www.dentists10.com/EG/Ibyanah/1049467921584220/%D9%85%D8%B1%D9%83%D8%B2-%D8%A7%D9%84%D8%B5%D9%81%D9%88%D8%A9-%D9%84%D8%B7%D8%A8-%D8%A7%D9%84%D8%A3%D8%B3%D9%86%D8%A7%D9%86",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "pharmacy-doaa-eldamanhoury",
+      "kind": "PHARMACY",
+      "nameAr": "صيدلية دكتورة دعاء سعيد الدمنهوري",
+      "specialtyAr": "صيدلية",
+      "villageNameAr": "عزبة عمرو",
+      "addressText": "طريق ابو غنيمه",
+      "phone": null,
+      "notes": "UNCONFIRMED. The only source is a user-edited map (wikimapia): عزبة عمرو، طريق أبو غنيمة. No phone published, none stored.",
+      "sources": [
+        {
+          "url": "http://wikimapia.org/10368087/ar/%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D9%87-%D8%AF%D9%83%D8%AA%D9%88%D8%B1%D9%87-%D8%AF%D8%B9%D8%A7%D8%A1-%D8%B3%D8%B9%D9%8A%D8%AF-%D8%A7%D9%84%D8%AF%D9%85%D9%86%D9%87%D9%88%D8%B1%D9%8A",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    },
+    {
+      "key": "fhu-albasrat",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "الوحدة الصحية بقرية البصراط",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "البصراط",
+      "addressText": null,
+      "phone": null,
+      "notes": "Government health unit. Youm7 (Dec 2023) says a health unit offering all services was built in the village; Kafrelsheikh University (Feb 2022) held a medical convoy at the village health unit. No address or phone published.",
+      "sources": [
+        {
+          "url": "https://www.youm7.com/story/2023/12/25/%D8%AD%D9%8A%D8%A7%D8%A9-%D9%83%D8%B1%D9%8A%D9%85%D8%A9-%D8%AA%D8%AD%D9%82%D9%82-%D8%A3%D8%AD%D9%84%D8%A7%D9%85-%D8%A3%D9%87%D8%A7%D9%84%D9%89-%D9%82%D8%B1%D9%8A%D8%A9-%D8%A7%D9%84%D8%A8%D8%B5%D8%B1%D8%A7%D8%B7-%D9%8817-%D8%AA%D8%A7%D8%A8%D8%B9%D8%A7-%D8%A8%D9%83%D9%81%D8%B1/6425544",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://kfs.edu.eg/display.aspx?topic=92877",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": []
+    }
+  ]
+}
