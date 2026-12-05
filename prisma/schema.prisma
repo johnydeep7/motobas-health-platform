@@ -310,6 +310,8 @@ model DoctorProfile {
   fullName        String                   @map("full_name") @db.VarChar(160)
   professionalBio String?                  @map("professional_bio") @db.VarChar(1500)
   credentialRef   String?                  @map("credential_ref") @db.VarChar(300)
+  /** Default length of one appointment for this doctor; a branch service can override it. */
+  defaultAppointmentMinutes Int            @default(20) @map("default_appointment_minutes")
   verification    VerificationStatus       @default(UNVERIFIED)
   user            User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   specialties     DoctorSpecialty[]

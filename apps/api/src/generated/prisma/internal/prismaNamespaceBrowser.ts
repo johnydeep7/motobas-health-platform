@@ -260,6 +260,7 @@ export const DoctorProfileScalarFieldEnum = {
   fullName: 'fullName',
   professionalBio: 'professionalBio',
   credentialRef: 'credentialRef',
+  defaultAppointmentMinutes: 'defaultAppointmentMinutes',
   verification: 'verification'
 } as const
 

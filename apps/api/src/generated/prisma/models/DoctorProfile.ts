@@ -20,8 +20,18 @@ export type DoctorProfileModel = runtime.Types.Result.DefaultSelection<Prisma.$D
 
 export type AggregateDoctorProfile = {
   _count: DoctorProfileCountAggregateOutputType | null
+  _avg: DoctorProfileAvgAggregateOutputType | null
+  _sum: DoctorProfileSumAggregateOutputType | null
   _min: DoctorProfileMinAggregateOutputType | null
   _max: DoctorProfileMaxAggregateOutputType | null
+}
+
+export type DoctorProfileAvgAggregateOutputType = {
+  defaultAppointmentMinutes: number | null
+}
+
+export type DoctorProfileSumAggregateOutputType = {
+  defaultAppointmentMinutes: number | null
 }
 
 export type DoctorProfileMinAggregateOutputType = {
@@ -30,6 +40,7 @@ export type DoctorProfileMinAggregateOutputType = {
   fullName: string | null
   professionalBio: string | null
   credentialRef: string | null
+  defaultAppointmentMinutes: number | null
   verification: $Enums.VerificationStatus | null
 }
 
@@ -39,6 +50,7 @@ export type DoctorProfileMaxAggregateOutputType = {
   fullName: string | null
   professionalBio: string | null
   credentialRef: string | null
+  defaultAppointmentMinutes: number | null
   verification: $Enums.VerificationStatus | null
 }
 
@@ -48,10 +60,19 @@ export type DoctorProfileCountAggregateOutputType = {
   fullName: number
   professionalBio: number
   credentialRef: number
+  defaultAppointmentMinutes: number
   verification: number
   _all: number
 }
 
+
+export type DoctorProfileAvgAggregateInputType = {
+  defaultAppointmentMinutes?: true
+}
+
+export type DoctorProfileSumAggregateInputType = {
+  defaultAppointmentMinutes?: true
+}
 
 export type DoctorProfileMinAggregateInputType = {
   id?: true
@@ -59,6 +80,7 @@ export type DoctorProfileMinAggregateInputType = {
   fullName?: true
   professionalBio?: true
   credentialRef?: true
+  defaultAppointmentMinutes?: true
   verification?: true
 }
 
@@ -68,6 +90,7 @@ export type DoctorProfileMaxAggregateInputType = {
   fullName?: true
   professionalBio?: true
   credentialRef?: true
+  defaultAppointmentMinutes?: true
   verification?: true
 }
 
@@ -77,6 +100,7 @@ export type DoctorProfileCountAggregateInputType = {
   fullName?: true
   professionalBio?: true
   credentialRef?: true
+  defaultAppointmentMinutes?: true
   verification?: true
   _all?: true
 }
@@ -119,6 +143,18 @@ export type DoctorProfileAggregateArgs<ExtArgs extends runtime.Types.Extensions.
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: DoctorProfileAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: DoctorProfileSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: DoctorProfileMinAggregateInputType
@@ -149,6 +185,8 @@ export type DoctorProfileGroupByArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   _count?: DoctorProfileCountAggregateInputType | true
+  _avg?: DoctorProfileAvgAggregateInputType
+  _sum?: DoctorProfileSumAggregateInputType
   _min?: DoctorProfileMinAggregateInputType
   _max?: DoctorProfileMaxAggregateInputType
 }
@@ -159,8 +197,11 @@ export type DoctorProfileGroupByOutputType = {
   fullName: string
   professionalBio: string | null
   credentialRef: string | null
+  defaultAppointmentMinutes: number
   verification: $Enums.VerificationStatus
   _count: DoctorProfileCountAggregateOutputType | null
+  _avg: DoctorProfileAvgAggregateOutputType | null
+  _sum: DoctorProfileSumAggregateOutputType | null
   _min: DoctorProfileMinAggregateOutputType | null
   _max: DoctorProfileMaxAggregateOutputType | null
 }
@@ -189,6 +230,7 @@ export type DoctorProfileWhereInput = {
   fullName?: Prisma.StringFilter<"DoctorProfile"> | string
   professionalBio?: Prisma.StringNullableFilter<"DoctorProfile"> | string | null
   credentialRef?: Prisma.StringNullableFilter<"DoctorProfile"> | string | null
+  defaultAppointmentMinutes?: Prisma.IntFilter<"DoctorProfile"> | number
   verification?: Prisma.EnumVerificationStatusFilter<"DoctorProfile"> | $Enums.VerificationStatus
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   specialties?: Prisma.DoctorSpecialtyListRelationFilter
@@ -203,6 +245,7 @@ export type DoctorProfileOrderByWithRelationInput = {
   fullName?: Prisma.SortOrder
   professionalBio?: Prisma.SortOrderInput | Prisma.SortOrder
   credentialRef?: Prisma.SortOrderInput | Prisma.SortOrder
+  defaultAppointmentMinutes?: Prisma.SortOrder
   verification?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
   specialties?: Prisma.DoctorSpecialtyOrderByRelationAggregateInput
@@ -220,6 +263,7 @@ export type DoctorProfileWhereUniqueInput = Prisma.AtLeast<{
   fullName?: Prisma.StringFilter<"DoctorProfile"> | string
   professionalBio?: Prisma.StringNullableFilter<"DoctorProfile"> | string | null
   credentialRef?: Prisma.StringNullableFilter<"DoctorProfile"> | string | null
+  defaultAppointmentMinutes?: Prisma.IntFilter<"DoctorProfile"> | number
   verification?: Prisma.EnumVerificationStatusFilter<"DoctorProfile"> | $Enums.VerificationStatus
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   specialties?: Prisma.DoctorSpecialtyListRelationFilter
@@ -234,10 +278,13 @@ export type DoctorProfileOrderByWithAggregationInput = {
   fullName?: Prisma.SortOrder
   professionalBio?: Prisma.SortOrderInput | Prisma.SortOrder
   credentialRef?: Prisma.SortOrderInput | Prisma.SortOrder
+  defaultAppointmentMinutes?: Prisma.SortOrder
   verification?: Prisma.SortOrder
   _count?: Prisma.DoctorProfileCountOrderByAggregateInput
+  _avg?: Prisma.DoctorProfileAvgOrderByAggregateInput
   _max?: Prisma.DoctorProfileMaxOrderByAggregateInput
   _min?: Prisma.DoctorProfileMinOrderByAggregateInput
+  _sum?: Prisma.DoctorProfileSumOrderByAggregateInput
 }
 
 export type DoctorProfileScalarWhereWithAggregatesInput = {
@@ -249,6 +296,7 @@ export type DoctorProfileScalarWhereWithAggregatesInput = {
   fullName?: Prisma.StringWithAggregatesFilter<"DoctorProfile"> | string
   professionalBio?: Prisma.StringNullableWithAggregatesFilter<"DoctorProfile"> | string | null
   credentialRef?: Prisma.StringNullableWithAggregatesFilter<"DoctorProfile"> | string | null
+  defaultAppointmentMinutes?: Prisma.IntWithAggregatesFilter<"DoctorProfile"> | number
   verification?: Prisma.EnumVerificationStatusWithAggregatesFilter<"DoctorProfile"> | $Enums.VerificationStatus
 }
 
@@ -257,6 +305,7 @@ export type DoctorProfileCreateInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   user?: Prisma.UserCreateNestedOneWithoutDoctorProfileInput
   specialties?: Prisma.DoctorSpecialtyCreateNestedManyWithoutDoctorInput
@@ -271,6 +320,7 @@ export type DoctorProfileUncheckedCreateInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedCreateNestedManyWithoutDoctorInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutDoctorInput
@@ -283,6 +333,7 @@ export type DoctorProfileUpdateInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   user?: Prisma.UserUpdateOneWithoutDoctorProfileNestedInput
   specialties?: Prisma.DoctorSpecialtyUpdateManyWithoutDoctorNestedInput
@@ -297,6 +348,7 @@ export type DoctorProfileUncheckedUpdateInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedUpdateManyWithoutDoctorNestedInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutDoctorNestedInput
@@ -310,6 +362,7 @@ export type DoctorProfileCreateManyInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
 }
 
@@ -318,6 +371,7 @@ export type DoctorProfileUpdateManyMutationInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
 }
 
@@ -327,6 +381,7 @@ export type DoctorProfileUncheckedUpdateManyInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
 }
 
@@ -341,7 +396,12 @@ export type DoctorProfileCountOrderByAggregateInput = {
   fullName?: Prisma.SortOrder
   professionalBio?: Prisma.SortOrder
   credentialRef?: Prisma.SortOrder
+  defaultAppointmentMinutes?: Prisma.SortOrder
   verification?: Prisma.SortOrder
+}
+
+export type DoctorProfileAvgOrderByAggregateInput = {
+  defaultAppointmentMinutes?: Prisma.SortOrder
 }
 
 export type DoctorProfileMaxOrderByAggregateInput = {
@@ -350,6 +410,7 @@ export type DoctorProfileMaxOrderByAggregateInput = {
   fullName?: Prisma.SortOrder
   professionalBio?: Prisma.SortOrder
   credentialRef?: Prisma.SortOrder
+  defaultAppointmentMinutes?: Prisma.SortOrder
   verification?: Prisma.SortOrder
 }
 
@@ -359,7 +420,12 @@ export type DoctorProfileMinOrderByAggregateInput = {
   fullName?: Prisma.SortOrder
   professionalBio?: Prisma.SortOrder
   credentialRef?: Prisma.SortOrder
+  defaultAppointmentMinutes?: Prisma.SortOrder
   verification?: Prisma.SortOrder
+}
+
+export type DoctorProfileSumOrderByAggregateInput = {
+  defaultAppointmentMinutes?: Prisma.SortOrder
 }
 
 export type DoctorProfileScalarRelationFilter = {
@@ -464,6 +530,7 @@ export type DoctorProfileCreateWithoutUserInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyCreateNestedManyWithoutDoctorInput
   organizationLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutDoctorInput
@@ -476,6 +543,7 @@ export type DoctorProfileUncheckedCreateWithoutUserInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedCreateNestedManyWithoutDoctorInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutDoctorInput
@@ -504,6 +572,7 @@ export type DoctorProfileUpdateWithoutUserInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUpdateManyWithoutDoctorNestedInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutDoctorNestedInput
@@ -516,6 +585,7 @@ export type DoctorProfileUncheckedUpdateWithoutUserInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedUpdateManyWithoutDoctorNestedInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutDoctorNestedInput
@@ -528,6 +598,7 @@ export type DoctorProfileCreateWithoutSpecialtiesInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   user?: Prisma.UserCreateNestedOneWithoutDoctorProfileInput
   organizationLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutDoctorInput
@@ -541,6 +612,7 @@ export type DoctorProfileUncheckedCreateWithoutSpecialtiesInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutDoctorInput
   services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutDoctorInput
@@ -568,6 +640,7 @@ export type DoctorProfileUpdateWithoutSpecialtiesInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   user?: Prisma.UserUpdateOneWithoutDoctorProfileNestedInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutDoctorNestedInput
@@ -581,6 +654,7 @@ export type DoctorProfileUncheckedUpdateWithoutSpecialtiesInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutDoctorNestedInput
   services?: Prisma.BranchServiceUncheckedUpdateManyWithoutDoctorNestedInput
@@ -592,6 +666,7 @@ export type DoctorProfileCreateWithoutOrganizationLinksInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   user?: Prisma.UserCreateNestedOneWithoutDoctorProfileInput
   specialties?: Prisma.DoctorSpecialtyCreateNestedManyWithoutDoctorInput
@@ -605,6 +680,7 @@ export type DoctorProfileUncheckedCreateWithoutOrganizationLinksInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedCreateNestedManyWithoutDoctorInput
   services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutDoctorInput
@@ -632,6 +708,7 @@ export type DoctorProfileUpdateWithoutOrganizationLinksInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   user?: Prisma.UserUpdateOneWithoutDoctorProfileNestedInput
   specialties?: Prisma.DoctorSpecialtyUpdateManyWithoutDoctorNestedInput
@@ -645,6 +722,7 @@ export type DoctorProfileUncheckedUpdateWithoutOrganizationLinksInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedUpdateManyWithoutDoctorNestedInput
   services?: Prisma.BranchServiceUncheckedUpdateManyWithoutDoctorNestedInput
@@ -656,6 +734,7 @@ export type DoctorProfileCreateWithoutServicesInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   user?: Prisma.UserCreateNestedOneWithoutDoctorProfileInput
   specialties?: Prisma.DoctorSpecialtyCreateNestedManyWithoutDoctorInput
@@ -669,6 +748,7 @@ export type DoctorProfileUncheckedCreateWithoutServicesInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedCreateNestedManyWithoutDoctorInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutDoctorInput
@@ -696,6 +776,7 @@ export type DoctorProfileUpdateWithoutServicesInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   user?: Prisma.UserUpdateOneWithoutDoctorProfileNestedInput
   specialties?: Prisma.DoctorSpecialtyUpdateManyWithoutDoctorNestedInput
@@ -709,6 +790,7 @@ export type DoctorProfileUncheckedUpdateWithoutServicesInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedUpdateManyWithoutDoctorNestedInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutDoctorNestedInput
@@ -720,6 +802,7 @@ export type DoctorProfileCreateWithoutAvailabilitySlotsInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   user?: Prisma.UserCreateNestedOneWithoutDoctorProfileInput
   specialties?: Prisma.DoctorSpecialtyCreateNestedManyWithoutDoctorInput
@@ -733,6 +816,7 @@ export type DoctorProfileUncheckedCreateWithoutAvailabilitySlotsInput = {
   fullName: string
   professionalBio?: string | null
   credentialRef?: string | null
+  defaultAppointmentMinutes?: number
   verification?: $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedCreateNestedManyWithoutDoctorInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutDoctorInput
@@ -760,6 +844,7 @@ export type DoctorProfileUpdateWithoutAvailabilitySlotsInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   user?: Prisma.UserUpdateOneWithoutDoctorProfileNestedInput
   specialties?: Prisma.DoctorSpecialtyUpdateManyWithoutDoctorNestedInput
@@ -773,6 +858,7 @@ export type DoctorProfileUncheckedUpdateWithoutAvailabilitySlotsInput = {
   fullName?: Prisma.StringFieldUpdateOperationsInput | string
   professionalBio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   credentialRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultAppointmentMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   verification?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   specialties?: Prisma.DoctorSpecialtyUncheckedUpdateManyWithoutDoctorNestedInput
   organizationLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutDoctorNestedInput
@@ -843,6 +929,7 @@ export type DoctorProfileSelect<ExtArgs extends runtime.Types.Extensions.Interna
   fullName?: boolean
   professionalBio?: boolean
   credentialRef?: boolean
+  defaultAppointmentMinutes?: boolean
   verification?: boolean
   user?: boolean | Prisma.DoctorProfile$userArgs<ExtArgs>
   specialties?: boolean | Prisma.DoctorProfile$specialtiesArgs<ExtArgs>
@@ -858,6 +945,7 @@ export type DoctorProfileSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   fullName?: boolean
   professionalBio?: boolean
   credentialRef?: boolean
+  defaultAppointmentMinutes?: boolean
   verification?: boolean
   user?: boolean | Prisma.DoctorProfile$userArgs<ExtArgs>
 }, ExtArgs["result"]["doctorProfile"]>
@@ -868,6 +956,7 @@ export type DoctorProfileSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   fullName?: boolean
   professionalBio?: boolean
   credentialRef?: boolean
+  defaultAppointmentMinutes?: boolean
   verification?: boolean
   user?: boolean | Prisma.DoctorProfile$userArgs<ExtArgs>
 }, ExtArgs["result"]["doctorProfile"]>
@@ -878,10 +967,11 @@ export type DoctorProfileSelectScalar = {
   fullName?: boolean
   professionalBio?: boolean
   credentialRef?: boolean
+  defaultAppointmentMinutes?: boolean
   verification?: boolean
 }
 
-export type DoctorProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "fullName" | "professionalBio" | "credentialRef" | "verification", ExtArgs["result"]["doctorProfile"]>
+export type DoctorProfileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "fullName" | "professionalBio" | "credentialRef" | "defaultAppointmentMinutes" | "verification", ExtArgs["result"]["doctorProfile"]>
 export type DoctorProfileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.DoctorProfile$userArgs<ExtArgs>
   specialties?: boolean | Prisma.DoctorProfile$specialtiesArgs<ExtArgs>
@@ -912,6 +1002,10 @@ export type $DoctorProfilePayload<ExtArgs extends runtime.Types.Extensions.Inter
     fullName: string
     professionalBio: string | null
     credentialRef: string | null
+    /**
+     * * Default length of one appointment for this doctor; a branch service can override it.
+     */
+    defaultAppointmentMinutes: number
     verification: $Enums.VerificationStatus
   }, ExtArgs["result"]["doctorProfile"]>
   composites: {}
@@ -1346,6 +1440,7 @@ export interface DoctorProfileFieldRefs {
   readonly fullName: Prisma.FieldRef<"DoctorProfile", 'String'>
   readonly professionalBio: Prisma.FieldRef<"DoctorProfile", 'String'>
   readonly credentialRef: Prisma.FieldRef<"DoctorProfile", 'String'>
+  readonly defaultAppointmentMinutes: Prisma.FieldRef<"DoctorProfile", 'Int'>
   readonly verification: Prisma.FieldRef<"DoctorProfile", 'VerificationStatus'>
 }
     

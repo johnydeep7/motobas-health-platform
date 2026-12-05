@@ -294,6 +294,7 @@ export class AdminManageService {
       const doctor = await tx.doctorProfile.create({ data: {
         fullName: dto.fullName.trim(), professionalBio: dto.professionalBio, credentialRef: dto.credentialRef,
         verification: dto.verification ?? 'UNVERIFIED',
+        ...(dto.defaultAppointmentMinutes ? { defaultAppointmentMinutes: dto.defaultAppointmentMinutes } : {}),
       } });
       if (dto.specialtyIds?.length) await tx.doctorSpecialty.createMany({ data: dto.specialtyIds.map((specialtyId) => ({ doctorId: doctor.id, specialtyId })) });
       if (dto.branchIds?.length) await tx.doctorOrganizationLink.createMany({ data: dto.branchIds.map((branchId) => ({ doctorId: doctor.id, branchId })) });

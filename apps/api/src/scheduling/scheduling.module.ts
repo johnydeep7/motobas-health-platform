@@ -7,5 +7,6 @@ import { OrganizationMembershipGuard } from '../auth/guards/organization-members
 @Module({
   controllers: [SchedulingController],
   providers: [SchedulingService, SessionAuthGuard, OrganizationMembershipGuard],
+  exports: [SchedulingService],
 })
 export class SchedulingModule {}

@@ -122,6 +122,8 @@ export class DoctorCreateDto {
   @IsOptional() @IsString() @Length(8, 72) temporaryPassword?: string;
   @IsOptional() @IsUUID() organizationId?: string;
   @IsOptional() @IsUUID() branchId?: string;
+  /** Length of one appointment for this doctor, in minutes. Defaults to 20. */
+  @IsOptional() @IsInt() @Min(5) @Max(240) defaultAppointmentMinutes?: number;
 }
 export class DoctorUpdateDto {
   @IsOptional() @IsString() @Length(2, 160) fullName?: string;
