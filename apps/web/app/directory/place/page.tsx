@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiBase } from '../../_lib/api-base';
 import { track } from '../../_lib/track';
-import { addressMapLink, mapLink, osmEmbedUrl, phoneIsMobile, phoneTel, phoneWa, whatsappShareLink } from '../../_lib/clinic';
+import { addressMapLink, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../../_lib/clinic';
 
 type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
 
@@ -14,6 +14,8 @@ const KIND_AR: Record<string, string> = {
 const telHref = phoneTel;
 const isMobile = phoneIsMobile;
 const waHref = phoneWa;
+/** Egyptian numbers are shown in the local 01xxxxxxxxx form people actually dial. */
+const shownPhone = phoneLocal;
 
 /** One page per directory place: everything we know, how to reach it, and what the visitor can do next. */
 export default function PlacePage() {
@@ -38,7 +40,7 @@ export default function PlacePage() {
 
   const hasPoint = !!l && typeof l.latitude === 'number' && typeof l.longitude === 'number';
   const unverified = !!l && l.verification !== 'VERIFIED';
-  const shareText = l ? `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${l.phone}` : ''}\n${href}` : '';
+  const shareText = l ? `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${href}` : '';
 
   return <main className="shell search-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><span>تفاصيل المكان</span></nav></header>
@@ -66,14 +68,14 @@ export default function PlacePage() {
           <p><strong>التخصص:</strong> {l.specialtyAr}</p>
           <p><strong>القرية أو البلد:</strong> {l.villageNameAr}</p>
           <p><strong>العنوان:</strong> {l.addressText ?? 'مفيش عنوان منشور لحد دلوقتي'}</p>
-          <p dir="ltr" style={{ textAlign: 'right' }}><strong>التليفون:</strong> {l.phone ?? 'مفيش تليفون منشور'}</p>
+          <p><strong>التليفون:</strong> {l.phone ? <span dir="ltr">{shownPhone(l.phone)}</span> : 'مفيش تليفون منشور'}</p>
           {unverified && <p className="note">البيانات دي اتجمعت من مصدر عام ولسه حدش أكدها بالتليفون. اتصل وأكد قبل ما تروح.</p>}
         </section>
 
         <section className="result-card">
           <h2>تعمل إيه لو محتاج خدمة أو ميعاد؟</h2>
           <ol style={{ paddingInlineStart: 20, lineHeight: 1.9 }}>
-            <li>{l.phone ? <>اتصل على <a href={telHref(l.phone)}>{l.phone}</a> واسأل عن المواعيد والسعر.</> : 'مفيش رقم منشور للمكان ده. اسأل في المنطقة أو دوّر على العنوان في الخريطة.'}</li>
+            <li>{l.phone ? <>اتصل على <a href={telHref(l.phone)} dir="ltr">{shownPhone(l.phone)}</a> واسأل عن المواعيد والسعر.</> : 'مفيش رقم منشور للمكان ده. اسأل في المنطقة أو دوّر على العنوان في الخريطة.'}</li>
             <li>الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، شوف <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</li>
             <li>قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</li>
           </ol>

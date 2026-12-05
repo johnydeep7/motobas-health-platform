@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
 import DirectoryFilters from '../_components/DirectoryFilters';
-import { phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
+import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
 
 export const dynamic = 'force-dynamic';
 
@@ -101,7 +101,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
           </div>
           <div className="result-meta">
-            <span>{l.phone ? `تليفون: ${l.phone}` : 'مفيش تليفون منشور'}</span>
+            <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'مفيش تليفون منشور'}</span>
             <span className="result-links">
               {l.phone && <TrackLink href={telHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
               {l.phone && isMobile(l.phone) && <TrackLink href={waHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
