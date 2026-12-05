@@ -1,0 +1,98 @@
+name: android-emulator-check
+on:
+  pull_request:
+    types: [opened]
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download APK and write test scripts
+        run: |
+          curl -sSL -o app.apk "$APK_URL"
+          ls -l app.apk
+          file app.apk
+          cat > tap.py <<'PYEOF'
+          import sys, subprocess, xml.etree.ElementTree as ET
+          target = sys.argv[1]
+          subprocess.run(['adb','shell','uiautomator','dump','/sdcard/u.xml'], check=False, capture_output=True)
+          subprocess.run(['adb','pull','/sdcard/u.xml','u.xml'], check=False, capture_output=True)
+          root = ET.parse('u.xml').getroot()
+          best = None
+          for n in root.iter('node'):
+              label = n.get('content-desc') or n.get('text') or ''
+              if label.strip() == target:
+                  b = n.get('bounds'); a = b.replace('][', ',').strip('[]').split(',')
+                  x1, y1, x2, y2 = map(int, a)
+                  cand = ((x1 + x2) // 2, (y1 + y2) // 2, n.get('clickable') == 'true')
+                  if best is None or (cand[2] and not best[2]): best = cand
+          if not best:
+              print('NOT FOUND:', target); sys.exit(0)
+          print('TAP', target, best[0], best[1]); subprocess.run(['adb','shell','input','tap',str(best[0]),str(best[1])])
+          PYEOF
+          cat > run.sh <<'SHEOF'
+          set +e
+          adb install -r app.apk | tee install.txt
+          adb shell dumpsys package com.motobas.health | grep -E "versionName|versionCode" | tee version.txt
+          adb logcat -c
+          adb shell am start -W -n com.motobas.health/.MainActivity | tee start.txt
+          sleep 45
+          adb exec-out screencap -p > s1-home.png
+          adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml ui-home.xml >/dev/null
+          python3 tap.py "دليل الأماكن الطبية"
+          sleep 30
+          adb exec-out screencap -p > s2-directory.png
+          adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull /sdcard/u.xml ui-directory.xml >/dev/null
+          adb shell input swipe 540 1700 540 700 400
+          sleep 2
+          adb exec-out screencap -p > s3-directory-scrolled.png
+          adb shell input swipe 540 700 540 1900 400
+          sleep 1
+          python3 tap.py "أسنان"
+          sleep 3
+          adb exec-out screencap -p > s4-directory-filter.png
+          python3 tap.py "رجوع"
+          sleep 3
+          adb exec-out screencap -p > s5-home-after-back.png
+          python3 tap.py "حجوزاتي"
+          sleep 5
+          adb exec-out screencap -p > s6-my-bookings.png
+          python3 tap.py "بحث"
+          sleep 3
+          adb exec-out screencap -p > s7-search-again.png
+          echo "PID_end=$(adb shell pidof com.motobas.health)" | tee pid.txt
+          adb logcat -d > logcat.txt
+          grep -iE "FATAL EXCEPTION" logcat.txt | head -30 > fatals.txt
+          echo "fatals: $(wc -l < fatals.txt)"
+          SHEOF
+        env:
+          APK_URL: https://expo.dev/artifacts/eas/6ZmGXyfL-SiG6GbxSL2sQm2C8f7IArGvr6Rpos2MPjk.apk
+      - name: Run emulator and check app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash run.sh
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-evidence
+          path: |
+            install.txt
+            version.txt
+            start.txt
+            pid.txt
+            s*.png
+            ui-*.xml
+            logcat.txt
+            fatals.txt
