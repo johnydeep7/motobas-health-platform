@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiBase } from '../../_lib/api-base';
+import LoginForm from '../../_components/LoginForm';
+import type { LoginResult } from '../../_components/LoginForm';
 
 type Json = Record<string, unknown>;
 type Village = { id: string; nameAr: string; _count?: { branches: number } };
@@ -59,12 +61,19 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'users' | 'payments' | 'analytics'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'users' | 'payments' | 'analytics' | 'account'>('orgs');
   const [msg, setMsg] = useState('');
-  useEffect(() => { (async () => { const r = await api('/health'); if (r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); } setChecking(false); })(); }, []);
+  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); (async () => { const r = await api('/health'); if (r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); } setChecking(false); })(); }, []);
+  async function login(email: string, password: string): Promise<LoginResult> {
+    let r: Awaited<ReturnType<typeof api>>;
+    try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
+    if (!r.ok) return { ok: false, status: r.status };
+    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? ''; setAuthed(true);
+    return { ok: true, status: r.status };
+  }
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
-  if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><p className="manage-message">سجل دخول من <a href="/admin">صفحة الإدارة</a> الأول.</p></main>;
-  const TABS: [typeof tab, string][] = [['orgs', 'المنشآت والفروع'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات'], ['listings', 'الدليل'], ['places', 'القرى والمراكز'], ['users', 'المستخدمين'], ['payments', 'المدفوعات'], ['analytics', 'الزيارات']];
+  if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} checking={checking} /></main>;
+  const TABS: [typeof tab, string][] = [['orgs', 'المنشآت والفروع'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات'], ['listings', 'الدليل'], ['places', 'القرى والمراكز'], ['users', 'المستخدمين'], ['payments', 'المدفوعات'], ['account', 'حسابي وتغيير الباسورد'], ['analytics', 'الزيارات']];
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin">مراجعة التوثيق</a><span>لوحة التحكم الكاملة</span></nav></header>
     <section className="results-head">
@@ -79,6 +88,7 @@ export default function ManagePage() {
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+      {tab === 'account' && <AccountTab setMsg={setMsg} />}
     </section>
   </main>;
 }
@@ -384,5 +394,28 @@ function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
     </article>; }) : <div className="empty-state"><p>مفيش زيارات لسه.</p></div>}</div>
     <h2>زيارات وضغطات أماكن الدليل</h2>
     <div className="results-list">{data.perListing.length ? data.perListing.map((l) => <article className="result-card" key={l.directoryListingId}><h2>{l.name}</h2><p>أحداث مسجلة: {l.events}</p></article>) : <div className="empty-state"><p>مفيش بيانات لسه.</p></div>}</div>
+  </>;
+}
+
+function AccountTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [cur, setCur] = useState(''); const [nw, setNw] = useState(''); const [again, setAgain] = useState(''); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false);
+  return <>
+    <h2>تغيير باسورد الإدارة</h2>
+    <p>الباسورد الجديد 16 حرف على الأقل. بعد التغيير بتتقفل أي جلسات تانية مفتوحة بالباسورد القديم.</p>
+    <form className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} onSubmit={async (e) => {
+      e.preventDefault();
+      if (nw.length < 16) { setMsg('الباسورد الجديد لازم يكون 16 حرف على الأقل.'); return; }
+      if (nw !== again) { setMsg('الباسورد الجديد وتأكيده مش متطابقين.'); return; }
+      if (nw === cur) { setMsg('الباسورد الجديد لازم يختلف عن القديم.'); return; }
+      setBusy(true); const r = await api('/manage/change-password', 'POST', { currentPassword: cur, newPassword: nw }); setBusy(false);
+      if (!r.ok) { setMsg(r.status === 401 ? 'الباسورد الحالي غلط.' : errOf(r.data as Json)); return; }
+      setCur(''); setNw(''); setAgain(''); setMsg('اتغير الباسورد بنجاح.');
+    }}>
+      <input type={show ? 'text' : 'password'} aria-label="الباسورد الحالي" placeholder="الباسورد الحالي" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} style={{ padding: 8 }} />
+      <input type={show ? 'text' : 'password'} aria-label="الباسورد الجديد" placeholder="الباسورد الجديد (16 حرف+)" autoComplete="new-password" value={nw} onChange={(e) => setNw(e.target.value)} style={{ padding: 8 }} />
+      <input type={show ? 'text' : 'password'} aria-label="تأكيد الباسورد الجديد" placeholder="اكتب الجديد تاني" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} style={{ padding: 8 }} />
+      <label><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> إظهار</label>
+      <button type="submit" disabled={busy || !cur || !nw}>تغيير الباسورد</button>
+    </form>
   </>;
 }
