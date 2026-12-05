@@ -112,7 +112,9 @@
       "fhu-arab-elmahdar",
       "fhu-elsayed-elbadawi"
     ],
-    "note": "2022 article about planned health projects, not opened units"
+    "note": "2022 article about planned health projects, not opened units",
+    "status": "settled 2026-12-05 (late): completed upgrades, not merely planned",
+    "resolution": "The same September 2022 governor statement (elwatannews.com/news/details/6286265, almasryalyoum.com/news/details/2684931) says these 10 units' upgrades were COMPLETED at 100% (رفع كفاءة of existing units). The Mutubas Health Administration September 2026 harvest (dostor.org/5730068) shows كوم دميس (4,226 visits) and قومسيون غرب (3,438) operating. rosaelyoussef.com/1181389 reports a physiotherapy clinic opened inside وحدة إبيانة; alkhabaralfawriu reports a مركز-head inspection of وحدة مجاهد. hospital-metoubes-central: under renovation (owner-confirmed 2026-12-05; the Fever Hospital operates from المنشأة القبلية meanwhile)."
   },
   "newsOnlyRows": [
     "fhu-gazira-khadra",
@@ -177,5 +179,27 @@
     "settledOn": "2026-12-05",
     "settledBy": "owner, confirmed on WhatsApp (relayed by the main agent)",
     "resolution": "Currently operating in المنشأة القبلية because مستشفى مطوبس المركزي is under renovation. Row village changed from مطوبس to المنشأة القبلية (single-row update, notes appended, nothing else changed). Move back when the central hospital reopens."
+  },
+  "emptyVillages": {
+    "بني بكار": "Nothing listable. Executive council approved land allocation for وحدة صحية بني بكار + fire unit (April 2024, sada-elarab.com/722432) - approved, not opened. 2022 plan had a تأمين صحي unit in progress. Only caravans since. Nearby listed: الوحدة الصحية بالعظمة, الهكس (قومسيون شرق), and مستشفى حميات مطوبس in المنشأة القبلية.",
+    "معدية مهدي": "Caravans only (May 2024). Wikipedia confirms it is in مركز مطوبس.",
+    "عزب الغرب": "Caravans only (Aug 2023). 2022 plan listed a new تأمين صحي unit to be created; no opening found.",
+    "خليج بحري": "المركز الطبي الشامل بخليج بحري finished ~2 years ago but still out of service (declared 98%); temporary service runs from a rented apartment (alkhabaralfawriu.com, Aug 6 2026). Not listed (not open, no published address/phone). An unlicensed facility in قرية الروس خليج بحري was shut in Sept 2024 (masrawy) - not listed.",
+    "خليج قبلي": "وحدة خليج قبلي الصحية listed (fhu-khaleej-qebli; 3,715 visits in the September 2026 harvest). No pharmacy/clinic/lab found. Lead only: معامل وصيدلية د. عاصم المنفي sponsored a 2017 tournament there; chain founded in مطوبس 2006 per its own site, no current Mutubas-area branch confirmed."
+  },
+  "heldResolution2026_12_05": {
+    "lab-alnour-alislami": "IMPORTED. atlasdatabase corroborates عزبة عمرو (no دسوق); Wikipedia places عزبة عمرو in مركز مطوبس; 140online's دسوق treated as a listing error, kept as a village conflict in notes. Phone 047-2718275 as published by 140online.",
+    "radiology-nour-alislam": "IMPORTED. 2022 opening announcement (address شارع بور سعيد خلف صيدلية بلال, phone 01009225752) + medical-swift (Google Maps data 2026-10-21, same phone). Maps showed temporarily closed when checked 2026-12-05; flag kept in notes.",
+    "fhu-ebshan": "IMPORTED. Mutubas Health Administration September 2026 harvest (4,195 visits, #2) + KFS University caravan at the unit (March 2026). Conflict note kept: إبشان is also a main village of مركز بيلا.",
+    "fhu-dalia-eltifl": "IMPORTED. Same harvest (3,756 visits, #3). Village named as the unit's own name; no address or phone published."
+  },
+  "addressFill2026_12_05": {
+    "hospital-dr-abu-elnadr-abu-hilal": "address_text set to أرض حمودة - بجوار التأمينات، مطوبس from eg.sphinxdirectory.com (services listed; phone hidden on the site). Single-row update, source appended."
+  },
+  "phoneConflictNotes": {
+    "doctor-ahmed-ghaida": "dalilimedical lists per-branch phones (مطوبس برج الأطباء 01093641005, كفر الشيخ دوران الـ47 01003729626, الرمل 01508683132); egmaps pins the KFS-city number on the مطوبس location. Conflict stands, no phone stored.",
+    "doctor-mohamed-elsayed-morei": "Unresolved: healtheg 01119795970 vs doctorak 01063121091.",
+    "doctor-menna-elkhatib": "Unresolved: only ekshef places her in مطوبس; other listings say Alexandria; one number is cross-attributed to د. أحمد غيضة's مطوبس clinic.",
+    "hospital-metoubes-general": "Unresolved: 01101888720 (egmaps) vs 0472710821 (three other listings)."
   }
 }

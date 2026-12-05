@@ -1,0 +1,121 @@
+{
+  "retrievedAt": "2026-12-05",
+  "policy": "INSERT-ONLY. UNVERIFIED. Published fields only, exactly as published; unknown fields stay empty. Approved by main agent 2026-12-05 23:21 EET.",
+  "entries": [
+    {
+      "key": "lab-alnour-alislami",
+      "kind": "LAB",
+      "nameAr": "معمل النور الإسلامي",
+      "specialtyAr": "معمل تحاليل",
+      "villageNameAr": "عزبة عمرو",
+      "addressText": "الشارع العمومي، بجوار موظف الميكروباص، عزبة عمرو",
+      "phone": "047-2718275",
+      "sources": [
+        {
+          "url": "https://www.140online.com/Company.aspx?CompanyId=C462089&a=384&c=47",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://mail.atlasdatabase.com/company/39379/el-nour-el-islami-lab",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://mail.atlasdatabase.com/company/39379/el-nour-el-islami-lab"
+        ],
+        "phone": [
+          "https://www.140online.com/Company.aspx?CompanyId=C462089&a=384&c=47"
+        ]
+      },
+      "conflicts": [
+        {
+          "field": "village",
+          "note": "140online's address line reads عزبة عمرو - دسوق - كفرالشيخ, but عزبة عمرو is a village of مركز مطوبس (Wikipedia) and atlasdatabase lists the lab in عزبة عمرو without دسوق; the دسوق in the 140online line is treated as a listing error."
+        }
+      ],
+      "notes": "Held 2026-12-05 over the دسوق mention, then imported the same day after atlasdatabase corroborated عزبة عمرو and Wikipedia placed عزبة عمرو in مركز مطوبس. 140online classifies it as معمل أشعة - معامل تحاليل. Distinct from معمل نورالاسلام الأوائل فرع مطوبس and from مركز نور الإسلام للأشعة (مطوبس); not merged."
+    },
+    {
+      "key": "radiology-nour-alislam",
+      "kind": "RADIOLOGY",
+      "nameAr": "مركز نور الإسلام للأشعة والدوبلر الملون",
+      "specialtyAr": "أشعة",
+      "villageNameAr": "مطوبس",
+      "addressText": "مطوبس شارع بور سعيد، خلف صيدلية بلال",
+      "phone": "01009225752",
+      "sources": [
+        {
+          "url": "https://anbaalshrqalawsat.com/2022/08/28/%D9%85%D8%B1%D9%83%D8%B2-%D9%86%D9%88%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85-%D9%84%D9%84%D8%A3%D8%B4%D8%B9%D8%A9-%D9%88%D8%A7%D9%84%D8%AF%D9%88%D8%A8%D9%84%D8%B1-%D8%A7%D9%84%D9%85%D9%84/",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://www.google.com/maps/search/?api=1&query=31.2974532,30.5205838",
+          "tier": "THIRD_PARTY_LISTING"
+        },
+        {
+          "url": "https://medical-swift.com/ad/%D9%85%D8%B1%D9%83%D8%B2-%D9%86%D9%88%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85-%D9%84%D9%84%D8%A3%D8%B4%D8%B9%D8%A9/",
+          "tier": "THIRD_PARTY_LISTING"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [
+          "https://anbaalshrqalawsat.com/2022/08/28/%D9%85%D8%B1%D9%83%D8%B2-%D9%86%D9%88%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85-%D9%84%D9%84%D8%A3%D8%B4%D8%B9%D8%A9-%D9%88%D8%A7%D9%84%D8%AF%D9%88%D8%A8%D9%84%D8%B1-%D8%A7%D9%84%D9%85%D9%84/"
+        ],
+        "phone": [
+          "https://anbaalshrqalawsat.com/2022/08/28/%D9%85%D8%B1%D9%83%D8%B2-%D9%86%D9%88%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85-%D9%84%D9%84%D8%A3%D8%B4%D8%B9%D8%A9-%D9%88%D8%A7%D9%84%D8%AF%D9%88%D8%A8%D9%84%D8%B1-%D8%A7%D9%84%D9%85%D9%84/",
+          "https://medical-swift.com/ad/%D9%85%D8%B1%D9%83%D8%B2-%D9%86%D9%88%D8%B1-%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85-%D9%84%D9%84%D8%A3%D8%B4%D8%B9%D8%A9/"
+        ]
+      },
+      "conflicts": [],
+      "notes": "Opening announcement (Aug 2022) gives address and phone; medical-swift (Google Maps data dated 2026-10-21) lists the same phone. Google Maps (plus code 7GWC+X6P) showed the center as temporarily closed when checked 2026-12-05. Held earlier on that flag; imported with the flag kept here."
+    },
+    {
+      "key": "fhu-ebshan",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "الوحدة الصحية بإبشان",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "إبشان",
+      "sources": [
+        {
+          "url": "https://www.dostor.org/5730068",
+          "tier": "NEWS"
+        },
+        {
+          "url": "https://www.elbalad.news/6889339",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [
+        {
+          "field": "village",
+          "note": "إبشان is also a main village of مركز بيلا (Wikipedia administrative list). The sources here are the Mutubas Health Administration's own September 2026 statement and a Kafr El Sheikh University caravan at the unit (March 2026), so the unit is listed under مطوبس as that administration reports it."
+        }
+      ],
+      "notes": "Operating: the Mutubas Health Administration September 2026 report (Dostor, 2026-10-06) lists وحدة إبشان with 4,195 visits, second-highest among its units. Kafr El Sheikh University held a medical caravan at the unit in March 2026 (elbalad). No address or phone published."
+    },
+    {
+      "key": "fhu-dalia-eltifl",
+      "kind": "FAMILY_HEALTH_UNIT",
+      "nameAr": "الوحدة الصحية بدالية الطفل",
+      "specialtyAr": "طب الأسرة",
+      "villageNameAr": "دالية الطفل",
+      "sources": [
+        {
+          "url": "https://www.dostor.org/5730068",
+          "tier": "NEWS"
+        }
+      ],
+      "fieldEvidence": {
+        "addressText": [],
+        "phone": []
+      },
+      "conflicts": [],
+      "notes": "Operating: the Mutubas Health Administration September 2026 report (Dostor, 2026-10-06) lists وحدة دالية الطفل with 3,756 visits, third-highest among its units. Village named as the unit's own name; no address or phone published."
+    }
+  ]
+}

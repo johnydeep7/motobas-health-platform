@@ -26,7 +26,9 @@
           "field": "village",
           "note": "140online lists the address as عزبة عمرو - دسوق - كفرالشيخ; Desouk is a different markaz. Held out of import until confirmed by phone."
         }
-      ]
+      ],
+      "resolvedOn": "2026-12-05",
+      "resolution": "imported (batch directory-batch-2026-12-05f.json)"
     },
     {
       "key": "radiology-nour-alislam",
@@ -48,7 +50,10 @@
       "addressText": "7GWC+X6P",
       "phone": "+20 10 09225752",
       "notes": "Source is a Google Maps listing (coordinates link). Maps shows it as temporarily closed. HELD: Maps shows temporarily closed; recheck another day. Same name family as held lab-alnour-alislami.",
-      "heldReason": "temporarily closed on Maps (2026-12-05); recheck"
+      "heldReason": "temporarily closed on Maps (2026-12-05); recheck",
+      "resolvedOn": "2026-12-05",
+      "resolution": "imported (batch directory-batch-2026-12-05f.json)"
     }
-  ]
+  ],
+  "note": "All four held items resolved and imported 2026-12-05 late (batch f + data-quality file). See directory-data-quality-2026-12-05.json heldResolution2026_12_05."
 }
