@@ -173,6 +173,9 @@
         "says": "place 8J23+H7J, 31.3014702,30.6031301, about 8 km east of the town center"
       }
     ],
-    "status": "open, row not changed"
+    "status": "settled by the owner",
+    "settledOn": "2026-12-05",
+    "settledBy": "owner, confirmed on WhatsApp (relayed by the main agent)",
+    "resolution": "Currently operating in المنشأة القبلية because مستشفى مطوبس المركزي is under renovation. Row village changed from مطوبس to المنشأة القبلية (single-row update, notes appended, nothing else changed). Move back when the central hospital reopens."
   }
 }
