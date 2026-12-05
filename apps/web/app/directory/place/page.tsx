@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiBase } from '../../_lib/api-base';
 import { track } from '../../_lib/track';
-import { addressMapLink, mapLink, osmEmbedUrl, whatsappShareLink } from '../../_lib/clinic';
+import { addressMapLink, mapLink, osmEmbedUrl, phoneIsMobile, phoneTel, phoneWa, whatsappShareLink } from '../../_lib/clinic';
 
 type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
 
@@ -11,9 +11,9 @@ const KIND_AR: Record<string, string> = {
   DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
   RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
 };
-const telHref = (phone: string) => { const d = phone.replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('0') ? '+20' + d.slice(1) : d); };
-const isMobile = (phone: string) => /^01[0125]\d{8}$/.test(phone.replace(/\D/g, ''));
-const waHref = (phone: string) => 'https://wa.me/20' + phone.replace(/\D/g, '').slice(1);
+const telHref = phoneTel;
+const isMobile = phoneIsMobile;
+const waHref = phoneWa;
 
 /** One page per directory place: everything we know, how to reach it, and what the visitor can do next. */
 export default function PlacePage() {

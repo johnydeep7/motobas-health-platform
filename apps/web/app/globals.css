@@ -82,3 +82,4 @@ html{font-size:17px}
 .dir-filter-reset:hover{background:#f0f7f4}
 [data-dir-card][hidden],[data-dir-group][hidden],[data-dir-empty][hidden]{display:none!important}
 @media(max-width:700px){.dir-filters{padding:12px;border-radius:14px}.dir-filter-tab{font-size:15px;padding:8px 13px}}
+@media(max-width:700px){.dir-filter-row{-webkit-mask-image:linear-gradient(to left,#000 88%,transparent);mask-image:linear-gradient(to left,#000 88%,transparent)}}

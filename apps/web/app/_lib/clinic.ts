@@ -50,3 +50,14 @@ export function addressMapLink(name: string, address: string, village: string): 
 export function whatsappShareLink(text: string): string {
   return 'https://wa.me/?text=' + encodeURIComponent(text);
 }
+
+/** Stored numbers come in local (01004419520) and international (+20 10 04419520) forms; both must dial and match WhatsApp. */
+export function phoneLocal(phone: string): string {
+  const d = phone.replace(/\D/g, '');
+  if (d.startsWith('0020')) return '0' + d.slice(4);
+  if (d.startsWith('20') && d.length === 12) return '0' + d.slice(2);
+  return d;
+}
+export const phoneTel = (phone: string) => 'tel:+20' + phoneLocal(phone).replace(/^0/, '');
+export const phoneIsMobile = (phone: string) => /^01[0125]\d{8}$/.test(phoneLocal(phone));
+export const phoneWa = (phone: string) => 'https://wa.me/20' + phoneLocal(phone).replace(/^0/, '');

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
 import DirectoryFilters from '../_components/DirectoryFilters';
+import { phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,15 +38,10 @@ async function getListings(): Promise<Listings> {
   } catch { return { items: [], verified: 0, unverified: 0 }; }
 }
 
-/** Local Egyptian numbers (01xxxxxxxxx) become +201xxxxxxxxx for the dialer; the number shown is the stored one. */
-const telHref = (phone: string) => {
-  const digits = phone.replace(/[^\d+]/g, '');
-  return 'tel:' + (digits.startsWith('0') ? '+20' + digits.slice(1) : digits);
-};
-
-/** Mobile lines (010/011/012/015) can be reached on WhatsApp; landlines cannot. */
-const isMobile = (phone: string) => /^01[0125]\d{8}$/.test(phone.replace(/\D/g, ''));
-const waHref = (phone: string) => 'https://wa.me/20' + phone.replace(/\D/g, '').slice(1);
+/** Local and international Egyptian numbers both dial and match WhatsApp; the number shown is the stored one. */
+const telHref = phoneTel;
+const isMobile = phoneIsMobile;
+const waHref = phoneWa;
 
 /** A maps search built from the place name and village, so the visitor can get directions in one tap. */
 const mapsHref = (name: string, village: string) =>
