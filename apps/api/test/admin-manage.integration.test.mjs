@@ -114,9 +114,11 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
   assert.ok((await call(H, 'DELETE', `/platform-admin/manage/doctors/${doc.id}`, { reason: 'حذف تجريبي للطبيب', confirmName: `د ${tag}` })).ok);
   assert.ok((await call(H, 'DELETE', `/platform-admin/manage/specialties/${sp.id}`, { reason: 'حذف تجريبي للتخصص', confirmName: `تخصص ${tag}` })).ok);
   // Places
-  const v2 = await (await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: `V2 ${tag}` })).json();
-  assert.ok(v2.id);
-  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/villages/${v2.id}`, { reason: 'حذف قرية تجريبية', confirmName: `V2 ${tag}` })).ok);
+  const v2 = await (await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: 'قرية الشهداء' })).json();
+  assert.ok(v2.id, 'a readable Arabic village name is accepted');
+  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/villages/${v2.id}`, { reason: 'حذف قرية تجريبية', confirmName: 'قرية الشهداء' })).ok);
+  // A generated code is refused here too, so the filter never has to hide what the admin path stores.
+  assert.equal((await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: `V2 ${tag}` })).status, 400, 'generated code refused as a village name');
   const blockedDist = await call(H, 'DELETE', `/platform-admin/manage/districts/${ctx.dist.id}`, { reason: 'حذف مركز تجريبي', confirmName: `D-${tag}` });
   assert.equal(blockedDist.status, 409, 'district with villages cannot be deleted');
   // Listing
