@@ -9,7 +9,7 @@ type BookSlot = { id: string; startsAt: string; remaining: number };
 type BookService = { id: string; name: string; doctor: string | null; branch: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null; slots: BookSlot[] };
 type Booking = { linked: boolean; organization?: { id: string; name: string; verification: string }; services: BookService[] };
 
-type HoursWindow = { opensAt: string; closesAt: string };
+type HoursWindow = { opensAt: string; closesAt: string; endsNextDay?: boolean };
 type DayHours = { weekday: number; closed: boolean; windows: HoursWindow[] };
 /** checkedAt is the day the hours were last read at their published source; null when nobody published any. */
 type Hours = { note: string | null; checkedAt: string | null; days: DayHours[] } | null;
@@ -27,7 +27,7 @@ const waHref = phoneWa;
 const shownPhone = phoneLocal;
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** A period that closes after midnight (a pharmacy open 08:00-01:00) is said out loud, so nobody reads it as a typo. */
-const hoursLabel = (w: HoursWindow) => `${formatClock(w.opensAt)} إلى ${formatClock(w.closesAt)}${w.closesAt <= w.opensAt ? ' (بعد نص الليل)' : ''}`;
+const hoursLabel = (w: HoursWindow) => `${formatClock(w.opensAt)} إلى ${formatClock(w.closesAt)}${w.endsNextDay ? ' (بعد نص الليل)' : ''}`;
 const readDate = (iso: string) => new Date(`${iso}T12:00:00+02:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** One page per directory place: everything we know, how to reach it, and what the visitor can do next. */

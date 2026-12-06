@@ -48,7 +48,7 @@ export type Managed = { publicReference: string; status: string; mode: string; c
 export type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
 export const searchServices = (q: string, villageId?: string, timeoutMs?: number) =>
   call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`, { timeoutMs });
-export type ListingHours = { note: string | null; checkedAt: string | null; days: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> }> };
+export type ListingHours = { note: string | null; checkedAt: string | null; days: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> }> };
 export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED'; hours?: ListingHours | null };
 export type Listings = { count: number; verified: number; unverified: number; bySpecialty: Record<string, Listing[]> };
 /** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */

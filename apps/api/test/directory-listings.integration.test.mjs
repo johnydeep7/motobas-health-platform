@@ -177,6 +177,12 @@ test('opening hours: an admin saves the week, the public listing carries it, imp
   const audit = await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_HOURS_UPDATED' } });
   assert.equal(audit, 1);
 
+  // A window that ends after midnight is accepted only when it says so, and comes back flagged.
+  assert.ok((await save({ days: [{ weekday: 2, closed: false, windows: [{ opensAt: '08:00', closesAt: '01:00', endsNextDay: true }] }] })).ok);
+  const overnightRow = (await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json()).bySpecialty[listing.specialtyAr].find((x) => x.id === listing.id);
+  assert.deepEqual(overnightRow.hours.days[2].windows, [{ opensAt: '08:00', closesAt: '01:00', endsNextDay: true }]);
+  assert.equal((await save({ days: [{ weekday: 2, closed: false, windows: [{ opensAt: '08:00', closesAt: '01:00', endsNextDay: false }] }] })).status, 400, 'a past-midnight window without the flag is refused');
+
   // Clearing the week removes every row and puts the place back to "hours unknown".
   assert.ok((await save({ days: [] })).ok);
   assert.equal(await prisma.directoryListingHours.count({ where: { listingId: listing.id } }), 0);

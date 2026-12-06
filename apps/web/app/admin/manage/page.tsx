@@ -15,7 +15,7 @@ type Org = { id: string; name: string; type: string; verificationStatus: string;
 type MedSvc = { id: string; nameAr: string; nameEn: string | null; category: string; description: string | null; isActive: boolean; _count: { offerings: number } };
 type Doctor = { id: string; fullName: string; professionalBio: string | null; credentialRef: string | null; verification: string; specialties: { specialty: { id: string; nameAr: string } }[]; organizationLinks: { isActive: boolean; branch: { id: string; name: string; organization: { id: string; name: string } } }[]; _count: { services: number } };
 type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
-type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> };
+type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> };
 type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null };
 type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { id: string; role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
@@ -85,20 +85,23 @@ function EditBtn({ fields, onSave, needReason, small, label }: { fields: EField[
 }
 
 /** "09:00-14:00, 17:00-22:00" as the admin writes it. An empty field means the day's hours are unknown, not closed. */
-function parseWindows(text: string): { windows: Array<{ opensAt: string; closesAt: string }>; error: string } {
-  const windows: Array<{ opensAt: string; closesAt: string }> = [];
+function parseWindows(text: string): { windows: Array<{ opensAt: string; closesAt: string; endsNextDay: boolean }>; error: string } {
+  const windows: Array<{ opensAt: string; closesAt: string; endsNextDay: boolean }> = [];
   for (const part of text.split(/[،,]/).map((p) => p.trim()).filter(Boolean)) {
-    const m = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/.exec(part);
-    if (!m) return { windows: [], error: `اكتب الوقت بالشكل 09:00-14:00 (لقيته: ${part})` };
+    const m = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})(\+1)?$/.exec(part);
+    if (!m) return { windows: [], error: `اكتب الوقت بالشكل 09:00-14:00 (أو 08:00-01:00+1 لو بيفضل فاتح بعد نص الليل). لقيته: ${part}` };
     const [oh, om, ch, cm] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
     if (oh > 23 || ch > 23 || om > 59 || cm > 59) return { windows: [], error: `الوقت ${part} مش صحيح.` };
     const opensAt = `${String(oh).padStart(2, '0')}:${m[2]}`;
     const closesAt = `${String(ch).padStart(2, '0')}:${m[4]}`;
     if (closesAt === opensAt) return { windows: [], error: `وقت الفتح والإغلاق مش ممكن يكونوا نفس الحاجة (${part}).` };
-    // An earlier closing time means the place stays open past midnight (08:00-01:00); only one such period a day.
-    if (closesAt < opensAt && windows.some((w) => w.closesAt <= w.opensAt)) return { windows: [], error: 'فترة واحدة بس في اليوم ممكن تعدي نص الليل.' };
-    if (closesAt < opensAt && windows.length) return { windows: [], error: 'الفترة اللي بتعدي نص الليل لازم تكون لوحدها في اليوم.' };
-    windows.push({ opensAt, closesAt });
+    // Only an explicit +1 says the place stays open past midnight; anything else must close after it opens.
+    const endsNextDay = m[5] === '+1';
+    if (endsNextDay && closesAt > opensAt) return { windows: [], error: `لو كتبت +1 وقت الإغلاق لازم يكون قبل الفتح (${part}).` };
+    if (!endsNextDay && closesAt < opensAt) return { windows: [], error: `وقت الإغلاق لازم يكون بعد الفتح (${part}). لو المكان بيفضل فاتح بعد نص الليل اكتب +1 بعد الوقت زي 08:00-01:00+1.` };
+    if (endsNextDay && windows.some((w) => w.endsNextDay)) return { windows: [], error: 'فترة واحدة بس في اليوم ممكن تعدي نص الليل.' };
+    if (endsNextDay && windows.length) return { windows: [], error: 'الفترة اللي بتعدي نص الليل لازم تكون لوحدها في اليوم.' };
+    windows.push({ opensAt, closesAt, endsNextDay });
   }
   return { windows, error: '' };
 }
@@ -119,13 +122,13 @@ function HoursBtn({ listing, onSaved, setMsg }: { listing: Listing; onSaved: () 
       const d = listing.hours?.days.find((x) => x.weekday === i);
       if (!d) return { closed: false, text: '' };
       if (d.closed) return { closed: true, text: '' };
-      return { closed: false, text: d.windows.map((w) => `${w.opensAt}-${w.closesAt}`).join(', ') };
+      return { closed: false, text: d.windows.map((w) => `${w.opensAt}-${w.closesAt}${w.endsNextDay ? '+1' : ''}`).join(', ') };
     }));
     setNote(listing.hours?.note ?? ''); setReason(''); setErr(''); setOpen(true);
   }
   async function save() {
     if (reason.trim().length < 5) { setErr('اكتب سبب التعديل (5 حروف على الأقل).'); return; }
-    const payloadDays: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> }> = [];
+    const payloadDays: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay: boolean }> }> = [];
     for (let i = 0; i < 7; i++) {
       const day = days[i];
       if (day.closed) { payloadDays.push({ weekday: i, closed: true, windows: [] }); continue; }
@@ -144,7 +147,7 @@ function HoursBtn({ listing, onSaved, setMsg }: { listing: Listing; onSaved: () 
   if (!open) return <button type="button" onClick={start}>{listing.hours ? 'المواعيد ✓' : 'المواعيد'}</button>;
   return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 6, border: '1px solid #1a7f5a', borderRadius: 8, padding: 8, margin: 4, minWidth: 280 }}>
     <strong style={{ fontSize: 13 }}>مواعيد العمل</strong>
-    <span style={{ fontSize: 12, color: '#555' }}>كل يوم: وقت الفتح والإغلاق زي 09:00-14:00، وفترة تانية بعد فاصلة لو فيه. سيب اليوم فاضي لو المواعيد مش منشورة، وعلّم «مقفول» لو المكان بيقفل اليوم ده. لو وقت الإغلاق قبل الفتح (زي 08:00-01:00) معناها إنه بيفضل فاتح بعد نص الليل.</span>
+    <span style={{ fontSize: 12, color: '#555' }}>كل يوم: وقت الفتح والإغلاق زي 09:00-14:00، وفترة تانية بعد فاصلة لو فيه. سيب اليوم فاضي لو المواعيد مش منشورة، وعلّم «مقفول» لو المكان بيقفل اليوم ده. لو بيفضل فاتح بعد نص الليل اكتب +1 بعد وقت الإغلاق زي 08:00-01:00+1.</span>
     {listing.hours?.checkedAt ? <span style={{ fontSize: 12, color: '#555' }}>آخر مراجعة للمواعيد: {new Date(`${listing.hours.checkedAt}T12:00:00+02:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</span> : null}
     {WEEKDAYS.map((day, i) => <span key={day} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       <span style={{ width: 60, fontSize: 12 }}>{day}</span>

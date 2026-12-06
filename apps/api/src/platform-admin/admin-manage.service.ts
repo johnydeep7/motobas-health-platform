@@ -333,7 +333,8 @@ export class AdminManageService {
         account = { userId: user.id, email, ...((dto.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD) ? {} : { temporaryPassword }) };
       }
       await this.audit(tx, adminId, 'DOCTOR_CREATED', 'DoctorProfile', doctor.id, undefined, { fullName: doctor.fullName, verification: doctor.verification, withLogin: !!account });
-      return { doctor, account };
+      // Flat doctor fields plus the login that was created: callers read the doctor directly and the account separately.
+      return { ...doctor, account };
     });
   }
 

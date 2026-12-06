@@ -54,8 +54,10 @@ function parseDayCell(cell) {
     const opensAt = `${opens[1].padStart(2, '0')}:${opens[2]}`;
     const closesAt = `${closes[1].padStart(2, '0')}:${closes[2]}`;
     if (opensAt === closesAt) return { error: `"${part}" opens and closes at the same time` };
-    if (closesAt < opensAt && windows.length) return { error: 'a period past midnight must be the only one that day' };
-    windows.push({ opensAt, closesAt });
+    // A published closing time before its opening time means the place closes after midnight; store that explicitly.
+    const endsNextDay = closesAt < opensAt;
+    if (endsNextDay && windows.length) return { error: 'a period past midnight must be the only one that day' };
+    windows.push({ opensAt, closesAt, endsNextDay });
   }
   return { windows };
 }
@@ -104,7 +106,7 @@ for (const row of table) {
     if (!cell) return;
     const parsed = parseDayCell(cell);
     if (parsed.error) { failed = `${WEEKDAYS[weekday]}: ${parsed.error}`; return; }
-    for (const window of parsed.windows) rows.push({ listingId: listing.id, weekday, isClosed: false, opensAt: window.opensAt, closesAt: window.closesAt });
+    for (const window of parsed.windows) rows.push({ listingId: listing.id, weekday, isClosed: false, opensAt: window.opensAt, closesAt: window.closesAt, endsNextDay: window.endsNextDay });
   });
   if (failed) { summary.badCells.push({ name, reason: failed }); continue; }
 

@@ -692,6 +692,8 @@ model DirectoryListingHours {
   isClosed  Boolean          @default(false) @map("is_closed")
   opensAt   String?          @map("opens_at") @db.VarChar(5)
   closesAt  String?          @map("closes_at") @db.VarChar(5)
+  /** The closing time is on the next day (a pharmacy open 08:00 to 01:00). Never inferred from the times alone. */
+  endsNextDay Boolean        @default(false) @map("ends_next_day")
   listing   DirectoryListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@unique([listingId, weekday, opensAt])

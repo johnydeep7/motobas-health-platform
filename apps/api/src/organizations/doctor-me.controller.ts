@@ -79,9 +79,14 @@ export class DoctorMeController {
     if (body.professionalBio !== undefined) data.professionalBio = body.professionalBio.trim() || null;
     if (body.defaultAppointmentMinutes !== undefined) data.defaultAppointmentMinutes = body.defaultAppointmentMinutes;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
+    // One audit row per field that changed, named after the field, so the log says what actually happened.
+    const actions = [
+      ...(data.professionalBio !== undefined ? ['DOCTOR_BIO_UPDATED'] : []),
+      ...(data.defaultAppointmentMinutes !== undefined ? ['DOCTOR_APPOINTMENT_MINUTES_UPDATED'] : []),
+    ];
     await this.prisma.$transaction([
       this.prisma.doctorProfile.update({ where: { id: doctor.id }, data }),
-      this.prisma.auditLog.create({ data: { actorUserId: req.authUser!.id, action: 'DOCTOR_SELF_UPDATED', entityType: 'DoctorProfile', entityId: doctor.id, metadata: { fields: Object.keys(data) } } }),
+      ...actions.map((action) => this.prisma.auditLog.create({ data: { actorUserId: req.authUser!.id, action, entityType: 'DoctorProfile', entityId: doctor.id, metadata: { fields: Object.keys(data) } } })),
     ]);
     return { ok: true };
   }
