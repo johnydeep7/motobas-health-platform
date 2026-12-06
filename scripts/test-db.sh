@@ -23,10 +23,10 @@ docker_ready() {
 
 migrate() {
   local prisma_bin="$ROOT/node_modules/.bin/prisma"
-  if [ ! -x "$prisma_bin" ]; then
+  if [[ ! -x "$prisma_bin" ]]; then
     prisma_bin="$ROOT/apps/api/node_modules/.bin/prisma"
   fi
-  if [ ! -x "$prisma_bin" ]; then
+  if [[ ! -x "$prisma_bin" ]]; then
     echo "prisma CLI not found under node_modules; run npm ci first" >&2
     exit 1
   fi
