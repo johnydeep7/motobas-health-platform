@@ -19,7 +19,11 @@
     "admin:create": "node scripts/create-platform-admin.mjs",
     "directory:import": "node scripts/import-directory.mjs",
     "db:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
-    "test:integration": "node --test --test-concurrency=1 apps/api/test/booking.integration.test.mjs apps/api/test/staff.integration.test.mjs apps/api/test/members.integration.test.mjs apps/api/test/hardening.integration.test.mjs apps/api/test/telegram.integration.test.mjs apps/api/test/screens.integration.test.mjs apps/api/test/discovery.integration.test.mjs apps/api/test/payments.integration.test.mjs apps/api/test/clinic-payments.integration.test.mjs apps/api/test/reports.integration.test.mjs apps/api/test/directory-listings.integration.test.mjs apps/api/test/admin-manage.integration.test.mjs",
+    "test:db:up": "bash scripts/test-db.sh up",
+    "test:db:down": "bash scripts/test-db.sh down",
+    "pretest:integration": "node scripts/assert-test-db.mjs",
+    "test:integration": "node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs",
+    "pretest:integration:coverage": "node scripts/assert-test-db.mjs",
     "test:integration:coverage": "mkdir -p coverage && c8 --reporter=lcov --reporter=text-summary --report-dir=coverage --exclude='**/generated/**' --exclude='apps/api/test/**' node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs"
   },
   "engines": {
