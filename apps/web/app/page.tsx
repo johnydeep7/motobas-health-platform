@@ -1,3 +1,4 @@
+import HomeSearch from './_components/HomeSearch';
 import { SUPPORT_EMAIL } from './_lib/support';
 const icons: Record<string, React.ReactNode> = {
   doc: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a4 4 0 0 0 8 0v-1"/><circle cx="18" cy="12" r="2"/></svg>' }} />,
@@ -39,11 +40,7 @@ export default function HomePage() {
         <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
         <h1>الخدمة الطبية المناسبة<br />أقرب وأسهل في الوصول</h1>
         <p className="intro">ابحث عن طبيب أو عيادة أو معمل تحاليل أو مركز أشعة في مدينة مطوبس والقرى التابعة لها.</p>
-        <form className="search" action="/search">
-          <label className="sr-only" htmlFor="q">اسم الطبيب أو التخصص أو الخدمة</label>
-          <input id="q" name="q" placeholder="اسم الطبيب أو التخصص أو الخدمة" />
-          <button type="submit">بحث</button>
-        </form>
+        <HomeSearch directoryEnabled={directoryOn} />
         <p className="note">لا يتطلب البحث إنشاء حساب.</p>
         <div className="quick" aria-label="بحث سريع">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((x) => <a key={x} href={`/search?q=${encodeURIComponent(x)}`}>{x}</a>)}</div>
       </section>
