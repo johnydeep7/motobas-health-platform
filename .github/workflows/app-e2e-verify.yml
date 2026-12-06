@@ -1,0 +1,39 @@
+name: app-e2e-verify
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download APK
+        run: curl -fL -o app.apk "https://expo.dev/artifacts/eas/3G3fgOrQo9PYGI441B_1xDcdO7jpWC5xzxg9eY5L15A.apk" && ls -l app.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run emulator flow
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install -r app.apk
+            adb shell pm list packages | grep motobas
+            python3 scripts/e2e_app.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-e2e-shots
+          path: shots/
