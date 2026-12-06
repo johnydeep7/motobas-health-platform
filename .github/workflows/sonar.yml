@@ -1,4 +1,6 @@
 # Static analysis of the platform on every push to main and every pull request into main.
+# The API integration suite runs against a throwaway PostgreSQL service first and writes an
+# lcov report, so SonarQube measures real coverage instead of reporting zero.
 # The scan itself needs the SONAR_TOKEN repository secret.
 name: SonarQube Cloud analysis
 
@@ -17,7 +19,29 @@ jobs:
   sonar:
     name: SonarQube Cloud scan
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+
+    # Throwaway database for the integration suite; nothing here outlives the run.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: motobas
+          POSTGRES_PASSWORD: motobas
+          POSTGRES_DB: motobas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U motobas -d motobas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://motobas:motobas@localhost:5432/motobas?schema=public
+      NODE_ENV: test
+      OTP_SECRET: ci-only-otp-secret
+
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -42,7 +66,19 @@ jobs:
       - name: Generate the Prisma client
         run: npx prisma generate --schema prisma/schema.prisma
 
+      - name: Apply the database migrations
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Build the API for the integration suite
+        run: npm run build:api
+
+      # The suite spawns the built API and exercises it over HTTP; it writes coverage/lcov.info.
+      - name: Run the integration suite with coverage
+        run: npm run test:integration:coverage
+
+      # Runs even if the suite fails, so the coverage that did exist is still published.
       - name: SonarQube Cloud scan
+        if: always()
         uses: SonarSource/sonarqube-scan-action@v8
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
