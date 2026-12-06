@@ -49,6 +49,19 @@ for m in re.finditer(r'<node[^>]*>', data):
         print((x1 + x2) // 2, (y1 + y2) // 2); raise SystemExit
 PY
 }
+edittext_text() {
+  python3 - <<'PY'
+import re
+try:
+    data = open('u.xml', encoding='utf-8').read()
+except OSError:
+    raise SystemExit
+for m in re.finditer(r'<node[^>]*class="android\.widget\.EditText"[^>]*>', data):
+    t = re.search(r'text="([^"]*)"', m.group(0))
+    print(t.group(1) if t else '')
+    break
+PY
+}
 edittext_center() {
   python3 - <<'PY'
 import re
@@ -74,6 +87,7 @@ if curl -fsSL -o /tmp/ADBKeyboard.apk https://github.com/senzhk/ADBKeyBoard/raw/
   fi
 fi
 say "unicode ime available: $UNICODE_IME"
+say "default ime: $(adb shell settings get secure default_input_method 2>/dev/null | tr -d '\r')"
 type_text() {
   if [ "$UNICODE_IME" = 1 ]; then
     adb shell am broadcast -a ADB_INPUT_TEXT --es msg "$1" >/dev/null 2>&1
@@ -99,13 +113,23 @@ if wait_for "ابحث عن طبيب أو خدمة أو معمل" 60; then say "O
 C=$(edittext_center)
 if [ -z "$C" ]; then say "FAIL: no search field node"; FAIL=1; else
   adb shell input tap $C; sleep 2
-  type_text 'ص'; sleep 3
   dump_ui
-  if ! has 'ص'; then say "WARN: typed character not visible in the field, retrying with digit"; type_text '1'; sleep 3; dump_ui; fi
+  say "field before typing: '$(edittext_text)'"
+  TYPE_CHAR='ص'
+  type_text 'ص'; sleep 3; dump_ui
+  if [ "$(edittext_text)" != 'ص' ]; then
+    say "WARN: Arabic character did not reach the field (field now '$(edittext_text)'), falling back to the single digit 1"
+    adb shell input keyevent KEYCODE_DEL KEYCODE_DEL KEYCODE_DEL >/dev/null 2>&1; sleep 1
+    adb shell input text '1'; sleep 3; dump_ui
+    TYPE_CHAR='1'
+  fi
+  say "typed character in field: '$(edittext_text)' (wanted $TYPE_CHAR)"
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2 # hide the keyboard so the suggestion cards are on screen
   SUG=0
-  for i in $(seq 1 20); do
+  for i in $(seq 1 30); do
     dump_ui
     if has 'أماكن من الدليل'; then SUG=1; break; fi
+    if [ $((i % 6)) = 0 ]; then adb shell input swipe 540 1200 540 700 >/dev/null 2>&1; fi
     sleep 2
   done
   if [ "$SUG" = 1 ]; then
