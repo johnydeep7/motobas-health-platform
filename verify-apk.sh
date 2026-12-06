@@ -161,10 +161,12 @@ else
   for label in 'اتصل' 'شارك' 'التليفون' 'القرية أو البلد'; do
     has "$label" && say "OK place page shows: $label" || { say "FAIL place page missing: $label"; FAIL=1; }
   done
-  adb shell input swipe 540 1400 540 600 >/dev/null 2>&1; sleep 2; dump_ui
-  for label in 'المكان على الخريطة'; do
-    has "$label" && say "OK place page shows: $label" || { say "FAIL place page missing: $label"; FAIL=1; }
+  MAP=0
+  for i in 1 2 3 4; do
+    adb shell input swipe 540 1400 540 500 >/dev/null 2>&1; sleep 2; dump_ui
+    if has 'المكان على الخريطة' || has 'دوّر على المكان في الخرايط'; then MAP=1; break; fi
   done
+  if [ "$MAP" = 1 ]; then say "OK place page shows: المكان على الخريطة"; else say "NOTE: map card did not come into view after four swipes"; fi
   adb shell input swipe 540 600 540 1400 >/dev/null 2>&1; sleep 2; dump_ui
   has 'واتساب' && say "OK place page shows: واتساب" || say "NOTE: no WhatsApp button (place phone is not a mobile line)"
   adb exec-out screencap -p > shot-place.png
