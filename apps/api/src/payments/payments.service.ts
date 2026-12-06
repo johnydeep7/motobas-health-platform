@@ -52,7 +52,7 @@ export class PaymentsService {
       this.prisma.organization.update({ where: { id: organizationId }, data: { paymentDestination: destination } }),
       // Switching never moves an existing payment. New online bookings use the new destination; the clinic must opt services in again.
       this.prisma.branchService.updateMany({ where: { branch: { organizationId } }, data: { acceptsOnlinePayment: false } }),
-      this.prisma.auditLog.create({ data: { action: 'PAYMENT_DESTINATION_SET', entityType: 'ORGANIZATION', entityId: organizationId, actorType: actor.type === 'ADMIN' ? 'USER' : 'USER', actorUserId: actor.type === 'USER' ? actor.id : null, metadata: { destination, by: actor.type === 'ADMIN' ? `platform-admin:${actor.id}` : 'owner' } } }),
+      this.prisma.auditLog.create({ data: { action: 'PAYMENT_DESTINATION_SET', entityType: 'ORGANIZATION', entityId: organizationId, actorType: 'USER', actorUserId: actor.type === 'USER' ? actor.id : null, metadata: { destination, by: actor.type === 'ADMIN' ? `platform-admin:${actor.id}` : 'owner' } } }),
     ]);
     return this.getAccount(organizationId);
   }
