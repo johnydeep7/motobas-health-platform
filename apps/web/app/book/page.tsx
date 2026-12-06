@@ -26,7 +26,7 @@ function BookForm() {
   const mode: 'DIRECT' | 'REQUEST' = params.get('mode') === 'REQUEST' ? 'REQUEST' : 'DIRECT';
   const [days, setDays] = useState<string[]>([]);
   const [date, setDate] = useState('');
-  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsLoading, setSlotsLoading] = useState(mode === 'DIRECT');
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
@@ -50,7 +50,7 @@ function BookForm() {
     if (!serviceId) return;
     void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as { onlinePaymentAvailable?: boolean; price: string | number | null }; setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
   }, [serviceId]);
-  useEffect(() => { const d = makeDays(); setDays(d); setDate(d[1]); }, []);
+  useEffect(() => { const d = makeDays(); setDays(d); setDate(d[0]); }, []);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
   useEffect(() => {
     if (mode !== 'DIRECT' || !serviceId || !date) return;

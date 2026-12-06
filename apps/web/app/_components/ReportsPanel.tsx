@@ -90,7 +90,9 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
       <p>{Object.entries(day.totals.byStatus).map(([k, v]) => `${STATUS_AR[k] ?? k}: ${v}`).join(' · ') || 'مفيش حجوزات في اليوم ده.'}</p>
       {day.hours.some((h) => h.bookings > 0)
         ? <div style={card}><Bars label={`حجوزات يوم ${day.date} بالساعة (توقيت القاهرة)`} data={day.hours.filter((h) => h.bookings > 0 || (h.hour >= 7 && h.hour <= 23)).map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))} /></div>
-        : <p className="manage-message">اليوم ده مفيهوش أي حجز مسجل، فمفيش ساعات تتعرض.</p>}
+        : <p className="manage-message">{day.totals.bookings > 0
+          ? `كل حجوزات اليوم ده (${day.totals.bookings}) ملغية، فمفيش ساعات بتتعرض. الأرقام فوق بتوضّح الحجوزات اللي كانت متسجلة.`
+          : 'اليوم ده مفيهوش أي حجز مسجل، فمفيش ساعات تتعرض.'}</p>}
       {day.byBranch.length > 1 && <p>{day.byBranch.map((b) => `${b.clinic} / ${b.branch}: ${b.bookings}`).join(' · ')}</p>}
       {day.bookings.length > 0 && <button type="button" onClick={() => exportCsv(day)}>تنزيل كملف Excel (CSV)</button>}
       {day.truncated && <p className="manage-message">النتائج كتير، ظاهر أول 1000 حجز بس.</p>}

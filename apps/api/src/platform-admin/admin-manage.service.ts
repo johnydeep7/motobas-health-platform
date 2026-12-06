@@ -11,6 +11,12 @@ import type {
 } from './dto/manage.dto';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+/** The UI shows doctors as "د. <name>", so a name typed with its own title must not be stored twice. */
+const cleanDoctorName = (raw: string) => {
+  const trimmed = raw.trim().replace(/\s+/g, ' ');
+  const stripped = trimmed.replace(/^(د\.?|دكتور|دكتورة|Dr\.?|Doctor)\s+/i, '').trim();
+  return stripped.length >= 2 ? stripped : trimmed;
+};
 const newTemporaryPassword = () => `${randomBytes(9).toString('base64url')}!${randomBytes(2).toString('hex')}`;
 
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
@@ -292,7 +298,7 @@ export class AdminManageService {
   async createDoctor(adminId: string, dto: DoctorCreateDto) {
     return this.prisma.$transaction(async (tx) => {
       const doctor = await tx.doctorProfile.create({ data: {
-        fullName: dto.fullName.trim(), professionalBio: dto.professionalBio, credentialRef: dto.credentialRef,
+        fullName: cleanDoctorName(dto.fullName), professionalBio: dto.professionalBio, credentialRef: dto.credentialRef,
         verification: dto.verification ?? 'UNVERIFIED',
         ...(dto.defaultAppointmentMinutes ? { defaultAppointmentMinutes: dto.defaultAppointmentMinutes } : {}),
       } });
@@ -334,7 +340,7 @@ export class AdminManageService {
     const current = await this.prisma.doctorProfile.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('Doctor not found');
     const data: Record<string, unknown> = {};
-    if (dto.fullName !== undefined) data.fullName = dto.fullName.trim();
+    if (dto.fullName !== undefined) data.fullName = cleanDoctorName(dto.fullName);
     if (dto.professionalBio !== undefined) data.professionalBio = dto.professionalBio;
     if (dto.credentialRef !== undefined) data.credentialRef = dto.credentialRef;
     return this.prisma.$transaction(async (tx) => {
@@ -588,7 +594,7 @@ export class AdminManageService {
   listUsers() {
     return this.prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: 300, select: {
       id: true, email: true, phone: true, displayName: true, status: true, createdAt: true,
-      memberships: { select: { role: true, status: true, organization: { select: { id: true, name: true } } } },
+      memberships: { select: { id: true, role: true, status: true, organization: { select: { id: true, name: true } } } },
       doctorProfile: { select: { id: true, fullName: true } },
       patientProfile: { select: { id: true } },
     } });
