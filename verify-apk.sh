@@ -81,9 +81,10 @@ PY
 UNICODE_IME=0
 if curl -fsSL -o /tmp/ADBKeyboard.apk https://github.com/senzhk/ADBKeyBoard/raw/master/ADBKeyboard.apk 2>/dev/null; then
   if adb install -r /tmp/ADBKeyboard.apk 2>&1 | tail -1 | grep -qi success; then
-    adb shell ime enable com.android.adbkeyboard/.AdbIME >/dev/null 2>&1
-    adb shell ime set com.android.adbkeyboard/.AdbIME >/dev/null 2>&1
-    UNICODE_IME=1
+    adb shell ime enable com.android.adbkeyboard/.AdbIME >/dev/null 2>&1; sleep 2
+    adb shell ime set com.android.adbkeyboard/.AdbIME >/dev/null 2>&1; sleep 2
+    say "ime list: $(adb shell ime list -s 2>/dev/null | tr '\r\n' '  ')"
+    adb shell settings get secure default_input_method 2>/dev/null | grep -q adbkeyboard && UNICODE_IME=1
   fi
 fi
 say "unicode ime available: $UNICODE_IME"
@@ -157,9 +158,14 @@ else
   adb shell input tap $P; sleep 4
   if wait_for 'البيانات' 20; then say "OK: place page opened"; else say "FAIL: place page did not open"; FAIL=1; fi
   dump_ui
-  for label in 'اتصل' 'شارك' 'التليفون' 'القرية أو البلد' 'المكان على الخريطة'; do
+  for label in 'اتصل' 'شارك' 'التليفون' 'القرية أو البلد'; do
     has "$label" && say "OK place page shows: $label" || { say "FAIL place page missing: $label"; FAIL=1; }
   done
+  adb shell input swipe 540 1400 540 600 >/dev/null 2>&1; sleep 2; dump_ui
+  for label in 'المكان على الخريطة'; do
+    has "$label" && say "OK place page shows: $label" || { say "FAIL place page missing: $label"; FAIL=1; }
+  done
+  adb shell input swipe 540 600 540 1400 >/dev/null 2>&1; sleep 2; dump_ui
   has 'واتساب' && say "OK place page shows: واتساب" || say "NOTE: no WhatsApp button (place phone is not a mobile line)"
   adb exec-out screencap -p > shot-place.png
 
