@@ -66,7 +66,7 @@ export function PhoneBooking({ organizationId, branchId }: { organizationId: str
     setMsg(''); setDone(''); const p = phone.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
     if (name.trim().length < 2) { setMsg('اكتب اسم المريض.'); return; } if (!/^\+?[0-9]{8,15}$/.test(p)) { setMsg('اكتب رقم موبايل صحيح.'); return; } if (!slot || !cur) { setMsg('اختار ميعاد.'); return; }
     setBusy(true);
-    const r = await staffCall(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: cur.id, slotId: slot, patientName: name.trim(), patientPhone: p, idempotencyKey: `phone-${Date.now()}-${Math.random().toString(36).slice(2)}` });
+    const r = await staffCall(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: cur.id, slotId: slot, patientName: name.trim(), patientPhone: p }); // the API issues the idempotency key
     setBusy(false);
     if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone(`الحجز اتأكد. رقم الحجز: ${d.publicReference}${d.manageToken ? ` · رمز المتابعة للمريض: ${d.manageToken} (يظهر مرة واحدة)` : ''}`); setName(''); setPhone(''); setSlot(''); }
     else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'تعذر الحجز. راجع البيانات.');
