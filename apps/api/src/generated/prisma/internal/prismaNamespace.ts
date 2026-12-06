@@ -3647,7 +3647,8 @@ export const DirectoryListingHoursScalarFieldEnum = {
   weekday: 'weekday',
   isClosed: 'isClosed',
   opensAt: 'opensAt',
-  closesAt: 'closesAt'
+  closesAt: 'closesAt',
+  endsNextDay: 'endsNextDay'
 } as const
 
 export type DirectoryListingHoursScalarFieldEnum = (typeof DirectoryListingHoursScalarFieldEnum)[keyof typeof DirectoryListingHoursScalarFieldEnum]
