@@ -12,6 +12,7 @@
 # so this is the local default path and the live connection string stays for deliberate checks.
 set -euo pipefail
 
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NAME="${TEST_DB_CONTAINER:-motobas-test-db}"
 PORT="${TEST_DB_PORT:-55432}"
 URL="postgresql://motobas:motobas@127.0.0.1:${PORT}/motobas?schema=public"
@@ -21,7 +22,15 @@ docker_ready() {
 }
 
 migrate() {
-  DATABASE_URL="$URL" npx prisma migrate deploy --schema prisma/schema.prisma
+  local prisma_bin="$ROOT/node_modules/.bin/prisma"
+  if [ ! -x "$prisma_bin" ]; then
+    prisma_bin="$ROOT/apps/api/node_modules/.bin/prisma"
+  fi
+  if [ ! -x "$prisma_bin" ]; then
+    echo "prisma CLI not found under node_modules; run npm ci first" >&2
+    exit 1
+  fi
+  DATABASE_URL="$URL" "$prisma_bin" migrate deploy --schema "$ROOT/prisma/schema.prisma"
 }
 
 case "${1:-up}" in
