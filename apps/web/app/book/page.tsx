@@ -8,6 +8,7 @@ import { normalizeDigits, normalizePhone } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
+type ServiceDetail = { medicalService: { nameAr: string }; preparationInstructions: string | null; branch: { name: string; addressLine: string; organization: { name: string }; village: { nameAr: string } } };
 type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
 const cairoDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() + i * 86400_000)); // computed in the browser, never at build time
@@ -39,6 +40,9 @@ function BookForm() {
   const [msg, setMsg] = useState('');
   const [botUrl, setBotUrl] = useState('');
   const [busy, setBusy] = useState(false);
+  const [detail, setDetail] = useState<ServiceDetail | null>(null);
+  const [receiptWhen, setReceiptWhen] = useState('');
+  const [saveMsg, setSaveMsg] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
   const [serviceMissing, setServiceMissing] = useState(false);
@@ -48,7 +52,7 @@ function BookForm() {
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as { onlinePaymentAvailable?: boolean; price: string | number | null }; setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
+    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
   }, [serviceId]);
   useEffect(() => { const d = makeDays(); setDays(d); setDate(d[0]); }, []);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
@@ -81,15 +85,36 @@ function BookForm() {
     if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
     const r = await post('/bookings', body, { 'Idempotency-Key': idemKey });
     setBusy(false);
-    if (r.ok) { try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ } setResult(r.data as Result); return; }
+    if (r.ok) { try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ } setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date); setResult(r.data as Result); return; }
     setVtoken('');
     setMsg(r.status === 409 ? 'الموعد ده اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : 'تعذر إتمام الحجز. راجع البيانات.');
   }
 
+  const visitDate = (v: string) => v ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }).format(new Date(v.length === 10 ? `${v}T10:00:00+02:00` : v)) : 'غير محدد';
+  const context = detail && <div className="booking-summary" aria-label="الخدمة والعيادة">
+    <p><strong>الخدمة:</strong> {detail.medicalService.nameAr}</p>
+    <p><strong>العيادة:</strong> {detail.branch.organization.name} · {detail.branch.name}</p>
+    <p><strong>العنوان:</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}</p>
+    {detail.preparationInstructions && <p><strong>قبل الزيارة:</strong> {detail.preparationInstructions}</p>}
+  </div>;
+  async function keepBooking(share: boolean) {
+    if (!result) return;
+    const link = `${window.location.origin}/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`;
+    const text = `بيانات إدارة حجزك الخاصة. لا تشاركها إلا مع شخص موثوق.\nرقم الحجز: ${result.publicReference}\nرمز الإدارة: ${result.manageToken}\n${link}`;
+    try {
+      if (share && navigator.share) { await navigator.share({ title: 'بيانات حجز خاصة', text }); setSaveMsg('تم فتح خيارات المشاركة.'); }
+      else { await navigator.clipboard.writeText(text); setSaveMsg('اتنسخت بيانات الحجز والرابط. احفظها في مكان خاص.'); }
+    } catch (e) { if (!(e instanceof Error && e.name === 'AbortError')) setSaveMsg('تعذر النسخ أو المشاركة. احفظ الرقم والرمز في مكان خاص.'); }
+  }
   if (!serviceId) return <p className="manage-message">اختار الخدمة من صفحة البحث الأول.</p>;
   if (result) return <div className="booking-summary"><h2>{result.status === 'CONFIRMED' ? 'الحجز اتأكد' : 'استلمنا طلب الحجز'}</h2>
+    {context}
+    <p><strong>{mode === 'DIRECT' ? 'موعد الزيارة:' : 'اليوم المطلوب (لسه مش مؤكد):'}</strong> {visitDate(receiptWhen)}</p>
     <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
-    <p>رمز الإدارة: <strong dir="ltr">{result.manageToken}</strong></p>
+    <p>رمز الإدارة: <strong dir="ltr" style={{ overflowWrap: 'anywhere', unicodeBidi: 'isolate' }}>{result.manageToken}</strong></p>
+    <div className="chips"><button type="button" className="chip" onClick={() => void keepBooking(false)}>انسخ بيانات الحجز</button><button type="button" className="chip" onClick={() => void keepBooking(true)}>مشاركة بيانات الإدارة الخاصة</button></div>
+    <p className="security-note">المشاركة الخاصة فيها رمز الإدارة وبتسمح للي يستلمها يغيّر أو يلغي الحجز. شاركها مع شخص موثوق فقط.</p>
+    {saveMsg && <p role="status" className="manage-message">{saveMsg}</p>}
     <p><a className="chip" href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}>افتح صفحة إدارة الحجز (غيّر الميعاد أو الغي)</a></p>
     <p><a className="chip" href={`https://wa.me/?text=${encodeURIComponent(`حجزي في دليل مطوبس الطبي. رقم الحجز: ${result.publicReference}`)}`} target="_blank" rel="noopener noreferrer">ابعت رقم الحجز على واتساب</a></p>
     {result.payment && <p><a className="chip on" href={result.payment.checkoutUrl} rel="noopener noreferrer">ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي</a><br /><span className="security-note">الحجز بيتلغي لو الدفع ما اتمش خلال {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</span></p>}
@@ -103,6 +128,7 @@ function BookForm() {
     <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث عن خدمة تانية</a></p>
   </div>;
   return <form className="manage-form" onSubmit={submit}>
+    {context}
     <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختار يوم وميعاد وخلاص.' : 'طلب حجز: اختار اليوم المناسب والعيادة هتتصل بيك لتأكيد الوقت.'}</p>
     <span className="field-label" id="days-l">اختار اليوم</span>
     <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d, i) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d, i)}</button>)}</div>

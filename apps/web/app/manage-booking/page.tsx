@@ -36,6 +36,8 @@ export default function ManageBookingPage() {
 
   const [slots, setSlots] = useState<Slot[]>([]);
   const [moving, setMoving] = useState(false);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const lookup = useCallback(async (ref: string, tok: string) => {
     setBusy(true); setMessage(''); setBooking(null);
@@ -60,10 +62,10 @@ export default function ManageBookingPage() {
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void lookup(reference, token); }
 
   async function openMove() {
-    if (!booking?.service) return; setMoving(true); setSlots([]); setMessage('');
+    if (!booking?.service) return; setMoving(true); setLoadingSlots(true); setSlots([]); setMessage('');
     try {
       const out: Slot[] = [];
-      for (let i = 1; i <= 5 && out.length < 12; i++) {
+      for (let i = 0; i <= 5 && out.length < 12; i++) {
         const d = new Date(Date.now() + i * 86_400_000);
         const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
         const res = await fetch(`${apiBase}/directory/services/${booking.service.id}/slots?date=${iso}`, { cache: 'no-store' });
@@ -71,6 +73,7 @@ export default function ManageBookingPage() {
       }
       setSlots(out.slice(0, 12)); if (!out.length) setMessage('مفيش مواعيد فاضية في الأيام الجاية. كلم العيادة.');
     } catch { setMessage('حدث خطأ في الاتصال بالخدمة.'); }
+    finally { setLoadingSlots(false); }
   }
 
   async function moveTo(slotId: string) {
@@ -88,7 +91,7 @@ export default function ManageBookingPage() {
   }
 
   async function cancel() {
-    if (!booking || !window.confirm('تأكيد إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.')) return;
+    if (!booking) return;
     setBusy(true); setMessage('');
     try {
       const response = await fetch(`${apiBase}/bookings/manage/cancel`, {
@@ -97,7 +100,7 @@ export default function ManageBookingPage() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message ?? 'تعذر إلغاء الحجز.');
-      setBooking(null); setMessage('تم إرسال طلب الإلغاء بنجاح. أعد الاستعلام لعرض الحالة الحالية.');
+      setConfirmCancel(false); await lookup(reference, token); setMessage('تم إلغاء الحجز.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
     finally { setBusy(false); }
   }
@@ -129,9 +132,11 @@ export default function ManageBookingPage() {
         {booking.status === 'PENDING' && <p><strong>الموعد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
         {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
-        {booking.status === 'CONFIRMED' && booking.service && <button className="chip" type="button" disabled={busy} onClick={openMove}>غيّر الميعاد</button>}
+        {booking.status === 'CONFIRMED' && booking.service && <button className="chip" type="button" disabled={busy || loadingSlots} onClick={openMove}>غيّر الميعاد</button>}
+        {loadingSlots && <p role="status" className="manage-message">جاري تحميل المواعيد المتاحة...</p>}
         {moving && <div className="chips" role="group" aria-label="مواعيد متاحة">{slots.map((s) => <button type="button" className="chip" key={s.id} disabled={busy} onClick={() => moveTo(s.id)}>{date(s.startsAt)}</button>)}</div>}
-        {cancellable && <button className="danger-button" type="button" disabled={busy} onClick={cancel}>إلغاء الحجز</button>}
+        {cancellable && !confirmCancel && <button className="danger-button" type="button" disabled={busy} onClick={() => setConfirmCancel(true)}>إلغاء الحجز</button>}
+        {cancellable && confirmCancel && <div role="group" aria-label="تأكيد إلغاء الحجز" className="booking-summary"><p>متأكد إنك عايز تلغي الحجز؟ مش هينفع ترجع عن الإلغاء.</p><div className="chips"><button type="button" className="danger-button" disabled={busy} onClick={cancel}>أيوه، الغي الحجز</button><button type="button" className="chip" disabled={busy} onClick={() => setConfirmCancel(false)}>لا، احتفظ بالحجز</button></div></div>}
         <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
       </section>}
     </section>
