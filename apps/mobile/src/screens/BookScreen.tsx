@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import { createBooking, Created, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, Slot , trackEvent } from '../api';
+import { createBooking, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
 import { loadPatient, saveBooking, savePatient } from '../storage';
-import { Btn, Card, Chip, dayLabel, Field, fmtTime, nextDays, Notice, T } from '../ui';
+import { Btn, Card, Chip, dayLabel, Field, fmtDateTime, fmtTime, nextDays, Notice, T } from '../ui';
 
 const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
 /** Arabic-Indic digits to ASCII, so ٠١٠... is accepted like 010... */
@@ -10,10 +10,21 @@ const normalizeDigits = (v: string) => v.replace(ARABIC_DIGITS, (d) => String(d.
 
 const newKey = () => Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('');
 
-export default function BookScreen({ service, onDone, onBack }: { service: Service; onDone: () => void; onBack: () => void }) {
+/** Cairo calendar day (YYYY-MM-DD) of an instant, so a slot picked on the place page opens on its own day. */
+const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
+export default function BookScreen({ service, presetSlot, onDone, onBack }: {
+  service: Service;
+  /** A slot the customer already tapped on a place or clinic page; it is preselected with its own day. */
+  presetSlot?: { id: string; startsAt: string };
+  onDone: () => void;
+  onBack: () => void;
+}) {
   useState(() => { if (service.branch.organizationId) void trackEvent({ type: 'PROVIDER_VIEW', organizationId: service.branch.organizationId }); });
-  const days = nextDays(10);
-  const [date, setDate] = useState(days[1]);
+  const days = nextDays(14); // the same 14-day window the place page offers slots from
+  const [date, setDate] = useState(() => (presetSlot ? cairoDay(presetSlot.startsAt) : days[0]));
+  const preset = useRef(presetSlot);
+  const [detail, setDetail] = useState<ServiceDetail | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotErr, setSlotErr] = useState('');
   const [slotRetry, setSlotRetry] = useState(0);
@@ -31,17 +42,27 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
   const [busy, setBusy] = useState(false);
   const [showNote, setShowNote] = useState(false);
   const [done, setDone] = useState<Created | null>(null);
+  const [confirmedStartAt, setConfirmedStartAt] = useState('');
+  const [requestedDay, setRequestedDay] = useState('');
   const [online, setOnline] = useState(false);
   const idem = useRef(newKey()); // one key per attempt: retries never double-book
   const direct = service.bookingMode === 'DIRECT';
 
+  // The service's own record supplies the clinic, its address and the preparation note, so the confirmation can repeat them.
+  useEffect(() => {
+    void getService(service.id).then((r) => { if (r.ok) setDetail(r.data); });
+  }, [service.id]);
   useEffect(() => { void loadPatient().then((p) => { if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } }); }, []);
   useEffect(() => {
     if (!direct) return;
     setSlots([]); setSlotId(''); setSlotErr('');
     void listSlots(service.id, date).then((r) => {
-      if (r.ok) { setSlots(r.data.items); if (r.data.items.length) setSlotId(r.data.items[0].id); }
-      else setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'تعذر تحميل المواعيد. جرّب تاني.');
+      if (r.ok) {
+        setSlots(r.data.items);
+        const wanted = preset.current && r.data.items.find((s) => s.id === preset.current!.id);
+        if (wanted) { setSlotId(wanted.id); preset.current = undefined; }
+        else if (r.data.items.length) setSlotId(r.data.items[0].id);
+      } else setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'تعذر تحميل المواعيد. جرّب تاني.');
     });
   }, [date, direct, service.id, slotRetry]);
 
@@ -69,14 +90,26 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
     if (r.ok) {
       void savePatient({ name: name.trim(), phone: normalizeDigits(phone).replace(/[\s()-]/g, '') });
       if (r.data.manageToken) await saveBooking({ ref: r.data.publicReference, token: r.data.manageToken, savedAt: new Date().toISOString() });
+      setConfirmedStartAt(direct ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : '');
+      setRequestedDay(direct ? '' : date);
       setDone(r.data); return;
     }
     setVtoken(''); setCodeSent(false); setCode('');
     setMsg(r.status === 409 ? 'الموعد اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : r.status === 0 ? 'مفيش اتصال.' : 'تعذر إتمام الحجز. راجع البيانات.');
   }
 
+  /** Who the visit is with and where, taken from the service's own record when it has loaded. */
+  const context = <Card>
+    <T bold size={18}>{detail?.medicalService.nameAr ?? service.medicalService.nameAr}</T>
+    <T muted>{detail ? `${detail.branch.organization.name} · ${detail.branch.name}` : `${service.branch.organization.name} · ${service.branch.name}`}</T>
+    {detail ? <T muted>{detail.branch.addressLine}، {detail.branch.village.nameAr}</T> : null}
+    {detail?.preparationInstructions ? <T muted size={14}>قبل الزيارة: {detail.preparationInstructions}</T> : null}
+  </Card>;
+
   if (done) return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}><Card>
     <T bold size={20}>{done.status === 'CONFIRMED' ? 'الحجز اتأكد' : 'استلمنا طلب الحجز'}</T>
+    {context}
+    <T bold>{confirmedStartAt ? `موعد الزيارة: ${fmtDateTime(confirmedStartAt)}` : requestedDay ? `اليوم المطلوب (لسه مش مؤكد): ${new Date(`${requestedDay}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}` : ''}</T>
     <T>رقم الحجز: {done.publicReference}</T>
     {done.payment ? <><Btn label={`ادفع ${(done.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي`} onPress={() => void Linking.openURL(done.payment!.checkoutUrl)} /><T muted>الحجز بيتلغي لو الدفع ما اتمش في المهلة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</T></> : <T muted>الدفع كاش في العيادة.</T>}
     <T muted>اتحفظ في "حجوزاتي" على الموبايل، ومنها تقدر تتابعه أو تلغيه.</T>
@@ -86,7 +119,7 @@ export default function BookScreen({ service, onDone, onBack }: { service: Servi
   const ready = name.trim().length >= 2 && phoneOk && (!otpOn || !!vtoken) && (!direct || !!slotId);
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
-    <Card><T bold size={18}>{service.medicalService.nameAr}</T><T muted>{service.branch.organization.name} · {service.branch.name}</T></Card>
+    {context}
     <T bold>اختار اليوم</T>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {days.map((d) => <Chip key={d} label={dayLabel(d)} active={d === date} onPress={() => setDate(d)} />)}

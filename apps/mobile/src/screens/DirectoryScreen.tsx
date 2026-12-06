@@ -16,8 +16,8 @@ const isMobile = (phone: string) => /^01[0125]\d{8}$/.test(phone.replace(/\D/g, 
 const waHref = (phone: string) => 'https://wa.me/20' + phone.replace(/\D/g, '').slice(1);
 const mapsHref = (name: string, village: string) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
-/** Browse-only list of medical places, same wording as the web directory. No booking from here. */
-export default function DirectoryScreen({ onBack }: { onBack: () => void }) {
+/** Browse-only list of medical places, same wording as the web directory. Each card opens the place's own page. */
+export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
   const [data, setData] = useState<Listings | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
   const [msg, setMsg] = useState('');
@@ -88,6 +88,7 @@ export default function DirectoryScreen({ onBack }: { onBack: () => void }) {
             {l.phone ? <Btn label="اتصال" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }); open(telHref(l.phone as string)); }} /> : null}
             {l.phone && isMobile(l.phone) ? <Btn label="واتساب" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }); open(waHref(l.phone as string)); }} /> : null}
             <Btn label="الخريطة" kind="ghost" onPress={() => open(mapsHref(l.nameAr, l.villageNameAr))} />
+            <Btn label="كل التفاصيل" onPress={() => onOpen(l.id)} />
           </Row>
         </Card>)}
       </View>) : <Card>

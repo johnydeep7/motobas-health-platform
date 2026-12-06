@@ -48,7 +48,7 @@ export type Managed = { publicReference: string; status: string; mode: string; c
 export type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
 export const searchServices = (q: string, villageId?: string, timeoutMs?: number) =>
   call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`, { timeoutMs });
-export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
+export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
 export type Listings = { count: number; verified: number; unverified: number; bySpecialty: Record<string, Listing[]> };
 /** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */
 export const getListings = (timeoutMs?: number) => call<Listings>('/directory/listings', { timeoutMs });
@@ -68,6 +68,22 @@ export type Clinic = {
   }>;
 };
 export const getClinic = (branchId: string) => call<Clinic>(`/directory/clinics/${branchId}`);
+/** Everything the booking screen and the confirmation need about one service: who offers it, where, and what to do before the visit. */
+export type ServiceDetail = {
+  id: string; bookingMode: 'DIRECT' | 'REQUEST' | 'CONTACT_ONLY'; durationMinutes: number | null;
+  preparationInstructions: string | null; price: string | number | null; onlinePaymentAvailable: boolean;
+  medicalService: { nameAr: string; category: string; description: string | null };
+  branch: { id: string; name: string; addressLine: string; phone: string | null; village: { nameAr: string }; organization: { name: string } };
+  doctor: { fullName: string } | null;
+};
+export const getService = (serviceId: string) => call<ServiceDetail>(`/directory/services/${serviceId}`);
+/** A directory place that is linked to an organisation: its bookable services and the open times in the next 14 days. */
+export type ListingBooking = {
+  linked: boolean; organization?: { id: string; name: string; verification: string };
+  services: Array<{ id: string; name: string; doctor: string | null; branch: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null;
+    slots: Array<{ id: string; startsAt: string; remaining: number }> }>;
+};
+export const getListingBooking = (listingId: string) => call<ListingBooking>(`/directory/listings/${listingId}/booking`);
 export const listSlots = (serviceId: string, date: string) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`);
 export const otpConfig = () => call<{ required: boolean }>('/bookings/otp/config');
 // Privacy-safe usage counters: no patient data, just the event kind.

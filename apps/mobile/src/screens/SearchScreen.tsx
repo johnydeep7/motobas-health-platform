@@ -1,14 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, View } from 'react-native';
-import { COLD_START_TIMEOUT_MS, isTimeout, listVillages, searchServices, Service, Village, warmup } from '../api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Linking, Pressable, View } from 'react-native';
+import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
 import { Btn, Card, Chip, colors, Field, Notice, T } from '../ui';
+import { KIND_AR } from '../place';
 
 type Phase = 'idle' | 'loading' | 'waking' | 'error';
 
-export default function SearchScreen({ onBook, onClinic, onDirectory }: { onBook: (s: Service) => void; onClinic: (branchId: string) => void; onDirectory: () => void }) {
+/** Same Arabic normalisation the directory uses, so a bare first letter still matches. */
+const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+
+export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }: {
+  onBook: (s: Service) => void; onClinic: (branchId: string) => void; onDirectory: () => void; onPlace: (id: string) => void;
+}) {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Service[]>([]);
   const [villages, setVillages] = useState<Village[]>([]);
+  const [places, setPlaces] = useState<Listing[]>([]);
   const [villageId, setVillageId] = useState('');
   const [phase, setPhase] = useState<Phase>('loading');
   const [msg, setMsg] = useState('');
@@ -24,22 +31,28 @@ export default function SearchScreen({ onBook, onClinic, onDirectory }: { onBook
     clearTimeout(slowTimer);
     if (seq !== runSeq.current) return;
     firstLoad.current = false;
-    if (r.ok) {
-      setItems(r.data.items); setPhase('idle');
-      if (!r.data.items.length) setMsg(text.trim() ? 'مفيش نتائج. جرّب كلمة تانية.' : 'مفيش خدمات متاحة للناس دلوقتي.');
-      return;
-    }
+    if (r.ok) { setItems(r.data.items); setPhase('idle'); return; }
     setPhase('error');
     setMsg(isTimeout(r) ? 'السيرفر مش بيرد. أول تشغيل بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'تعذر تحميل النتائج.');
   }, []);
 
   useEffect(() => { void listVillages().then((r) => { if (r.ok) setVillages(r.data.items); }); }, []);
+  // The directory places load once, so a suggestion can appear from the very first letter typed here.
+  useEffect(() => { void getListings(COLD_START_TIMEOUT_MS).then((r) => { if (r.ok) setPlaces(Object.values(r.data.bySpecialty ?? {}).flat()); }); }, []);
   // Wake the server while the first screen is being read, so the first search usually finds it awake.
   useEffect(() => { void warmup(); }, []);
   // Search as you type (debounced) so there is no extra tap; light on slow networks.
   useEffect(() => { const t = setTimeout(() => void run(q, villageId), 120); return () => clearTimeout(t); }, [q, villageId, run]);
 
+  // Place suggestions are filtered on the phone: the directory is small and already loaded, so no extra request per keystroke.
+  const placeMatches = useMemo(() => {
+    const text = norm(q);
+    if (!text) return [] as Listing[];
+    return places.filter((l) => norm(`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`).includes(text)).slice(0, 5);
+  }, [places, q]);
+
   const busy = phase === 'loading' || phase === 'waking';
+  const noResults = phase === 'idle' && !items.length && !placeMatches.length;
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12 }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
       <Field label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
@@ -51,11 +64,26 @@ export default function SearchScreen({ onBook, onClinic, onDirectory }: { onBook
         <T muted size={14}>أول فتح بعد فترة سكون بياخد لحد دقيقة على الاستضافة المجانية. استنى شوية، مفيش داعي تقفل التطبيق.</T>
         <ActivityIndicator color={colors.brand} />
       </Card> : null}
-      {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void run(q, villageId)} /></> : (msg ? <Notice text={msg} /> : null)}
+      {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void run(q, villageId)} /></> : null}
+      {noResults ? <Notice text={q.trim() ? 'مفيش نتائج مطابقة. جرّب اسم أو تخصص أو قرية تانية.' : 'مفيش خدمات متاحة للحجز دلوقتي. دليل الأماكن تحت فيه عيادات ومعامل تتصل بيها.'} /> : null}
+      {placeMatches.length > 0 ? <View style={{ gap: 8 }}>
+        <T bold size={17}>أماكن من الدليل</T>
+        {placeMatches.map((l) => <Pressable key={l.id} accessibilityRole="button" accessibilityLabel={l.nameAr} onPress={() => onPlace(l.id)}>
+          <Card>
+            <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+              <T muted size={14} style={{ backgroundColor: colors.soft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>{KIND_AR[l.kind] ?? l.kind}</T>
+              {l.verification !== 'VERIFIED' ? <T size={14} bold style={{ backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}
+            </View>
+            <T bold size={17}>{l.nameAr}</T>
+            <T muted size={14}>{l.specialtyAr} · {l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
+            <T size={14} style={{ color: colors.brand }}>كل التفاصيل</T>
+          </Card>
+        </Pressable>)}
+      </View> : null}
     </View>}
     ListFooterComponent={<View style={{ marginTop: 4 }}><Card>
       <T bold size={17}>دليل الأماكن الطبية</T>
-      <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال بس، مش للحجز.</T>
+      <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال، وأي مكان متاح للحجز بيظهر مواعيده في صفحته.</T>
       <Btn label="دليل الأماكن الطبية" onPress={onDirectory} />
     </Card></View>}
     renderItem={({ item }) => <Card>

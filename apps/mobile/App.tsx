@@ -8,6 +8,7 @@ import BookScreen from './src/screens/BookScreen';
 import MyBookingsScreen from './src/screens/MyBookingsScreen';
 import SearchScreen from './src/screens/SearchScreen';
 import DirectoryScreen from './src/screens/DirectoryScreen';
+import PlaceScreen from './src/screens/PlaceScreen';
 import ClinicScreen from './src/screens/ClinicScreen';
 import AdminScreen from './src/screens/AdminScreen';
 import StaffScreen from './src/screens/StaffScreen';
@@ -33,24 +34,30 @@ function Root() {
   useState(() => { void trackEvent({ type: 'PAGE_VIEW' }); });
   const [tab, setTab] = useState<Tab>('search');
   const [booking, setBooking] = useState<Service | null>(null);
+  const [presetSlot, setPresetSlot] = useState<{ id: string; startsAt: string } | undefined>(undefined);
   const [clinicId, setClinicId] = useState<string | null>(null);
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [directory, setDirectory] = useState(false);
+  /** Booking from anywhere: the search list, a clinic page, or a slot already tapped on a place page. */
+  const openBooking = (s: Service, slot?: { id: string; startsAt: string }) => { setPresetSlot(slot); setBooking(s); };
   return <View style={styles.root}>
     <StatusBar style="dark" />
     <View style={[styles.header, { paddingTop: insets.top + 12 }]}><Text style={styles.brand}>دليل مطوبس الطبي</Text></View>
     <View style={{ flex: 1 }}>
       {tab === 'search' && (booking
-        ? <BookScreen service={booking} onBack={() => setBooking(null)} onDone={() => { setBooking(null); setTab('mine'); }} />
-        : directory
-          ? <DirectoryScreen onBack={() => setDirectory(false)} />
-          : clinicId
-          ? <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={setBooking} />
-          : <SearchScreen onBook={setBooking} onClinic={setClinicId} onDirectory={() => setDirectory(true)} />)}
+        ? <BookScreen service={booking} presetSlot={presetSlot} onBack={() => setBooking(null)} onDone={() => { setBooking(null); setTab('mine'); }} />
+        : placeId
+          ? <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} />
+          : directory
+            ? <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
+            : clinicId
+              ? <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
+              : <SearchScreen onBook={(s) => openBooking(s)} onClinic={setClinicId} onDirectory={() => setDirectory(true)} onPlace={setPlaceId} />)}
       {tab === 'mine' && <MyBookingsScreen key="mine" />}
       {tab === 'staff' && <StaffScreen />}
       {tab === 'admin' && <AdminScreen />}
     </View>
-    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); setDirectory(false); }}>
+    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); setPlaceId(null); setDirectory(false); }}>
       <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontWeight: '700' }]}>{label}</Text></View></Pressable>)}</View>
   </View>;
 }
