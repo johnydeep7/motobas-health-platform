@@ -238,7 +238,10 @@ export class BookingService {
     const roles = user.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
     if (q.status && !(q.status in BookingStatus)) throw new BadRequestException('Unknown status');
-    const from = q.from ? new Date(q.from) : undefined; const to = q.to ? new Date(q.to) : undefined;
+    // A plain date is read as a Cairo day boundary: 'to' covers the whole day instead of midnight.
+    const dayOnly = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const from = q.from ? (dayOnly(q.from) ? localDateTimeToUtc(q.from, '00:00') : new Date(q.from)) : undefined;
+    const to = q.to ? (dayOnly(q.to) ? new Date(localDateTimeToUtc(q.to, '00:00').getTime() + 86_400_000 - 1) : new Date(q.to)) : undefined;
     if ((from && isNaN(from.getTime())) || (to && isNaN(to.getTime()))) throw new BadRequestException('Invalid date');
     const take = Math.min(Math.max(Number.isFinite(q.limit) ? Math.trunc(q.limit as number) : 50, 1), 200);
     const rows = await this.prisma.booking.findMany({

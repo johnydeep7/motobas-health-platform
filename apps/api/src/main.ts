@@ -43,7 +43,7 @@ async function bootstrap() {
       : path === '/api/v1/bookings/otp/request' ? { limit: 6, window: 15 * 60_000 }
       : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
       : path === '/api/v1/public/clinic-signup' ? { limit: 4, window: 60 * 60_000 }
-      : path === '/api/v1/bookings' ? { limit: 12, window: 15 * 60_000 }
+      : path === '/api/v1/bookings' ? { limit: 60, window: 15 * 60_000 }
       : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 } : null;
     if (policy) {
       const key = `${clientIp(req)}:${path}`;

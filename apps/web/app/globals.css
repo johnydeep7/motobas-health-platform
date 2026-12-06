@@ -83,3 +83,10 @@ html{font-size:17px}
 [data-dir-card][hidden],[data-dir-group][hidden],[data-dir-empty][hidden]{display:none!important}
 @media(max-width:700px){.dir-filters{padding:12px;border-radius:14px}.dir-filter-tab{font-size:15px;padding:8px 13px}}
 @media(max-width:700px){.dir-filter-row{-webkit-mask-image:linear-gradient(to left,#000 88%,transparent);mask-image:linear-gradient(to left,#000 88%,transparent)}}
+
+/* Toolbar buttons on the staff and admin panels: same look as the rest of the design. */
+.staff-tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.staff-tabs button,.staff-tabs a,.results-head>button{min-height:46px;padding:10px 18px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.staff-tabs button:hover,.staff-tabs a:hover,.results-head>button:hover{background:#f0f7f4}
+.staff-tabs .danger-button,.results-head>.danger-button{background:#a83232;border-color:#a83232;color:#fff}
+.staff-tabs select{min-height:46px}
