@@ -190,6 +190,12 @@ export type PaymentAccount = Prisma.PaymentAccountModel
  */
 export type DirectoryListing = Prisma.DirectoryListingModel
 /**
+ * Model DirectoryListingHours
+ * Published opening hours of a directory place: one row per open window, or one row for a day known to be closed.
+ * A weekday with no row is a day nobody published, which the pages show as unknown rather than as closed.
+ */
+export type DirectoryListingHours = Prisma.DirectoryListingHoursModel
+/**
  * Model AnalyticsEvent
  * Privacy-safe usage counters: page views, provider views and contact taps only.
  * No patient identity, no booking detail; bookings themselves stay in bookings.

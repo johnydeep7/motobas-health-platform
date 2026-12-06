@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ServiceCategory, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
+import { toPublicHours } from './listing-hours';
 
 @Injectable()
 export class DirectoryService {
@@ -71,11 +72,13 @@ export class DirectoryService {
         ...(f.kind ? { kind: f.kind } : {}),
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true },
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true,
+        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true } } },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
     const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));
-    const items = sorted.map(({ verificationStatus, ...r }) => ({ ...r, verification: verificationStatus }));
+    // hours stays null when nobody published any, so the page can say the hours are unknown instead of showing a blank table.
+    const items = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, ...r }) => ({ ...r, verification: verificationStatus, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) }));
     const bySpecialty: Record<string, typeof items> = {};
     for (const r of items) (bySpecialty[r.specialtyAr] ??= []).push(r);
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;

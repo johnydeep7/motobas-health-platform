@@ -85,6 +85,7 @@ export const ModelName = {
   Payment: 'Payment',
   PaymentAccount: 'PaymentAccount',
   DirectoryListing: 'DirectoryListing',
+  DirectoryListingHours: 'DirectoryListingHours',
   AnalyticsEvent: 'AnalyticsEvent'
 } as const
 
@@ -577,6 +578,8 @@ export const DirectoryListingScalarFieldEnum = {
   fieldStatus: 'fieldStatus',
   conflicts: 'conflicts',
   notes: 'notes',
+  hoursNote: 'hoursNote',
+  hoursCheckedAt: 'hoursCheckedAt',
   organizationId: 'organizationId',
   verificationStatus: 'verificationStatus',
   verifiedAt: 'verifiedAt',
@@ -586,6 +589,18 @@ export const DirectoryListingScalarFieldEnum = {
 } as const
 
 export type DirectoryListingScalarFieldEnum = (typeof DirectoryListingScalarFieldEnum)[keyof typeof DirectoryListingScalarFieldEnum]
+
+
+export const DirectoryListingHoursScalarFieldEnum = {
+  id: 'id',
+  listingId: 'listingId',
+  weekday: 'weekday',
+  isClosed: 'isClosed',
+  opensAt: 'opensAt',
+  closesAt: 'closesAt'
+} as const
+
+export type DirectoryListingHoursScalarFieldEnum = (typeof DirectoryListingHoursScalarFieldEnum)[keyof typeof DirectoryListingHoursScalarFieldEnum]
 
 
 export const AnalyticsEventScalarFieldEnum = {

@@ -15,7 +15,8 @@ type Org = { id: string; name: string; type: string; verificationStatus: string;
 type MedSvc = { id: string; nameAr: string; nameEn: string | null; category: string; description: string | null; isActive: boolean; _count: { offerings: number } };
 type Doctor = { id: string; fullName: string; professionalBio: string | null; credentialRef: string | null; verification: string; specialties: { specialty: { id: string; nameAr: string } }[]; organizationLinks: { isActive: boolean; branch: { id: string; name: string; organization: { id: string; name: string } } }[]; _count: { services: number } };
 type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
-type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null };
+type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> };
+type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null };
 type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { id: string; role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
 type Payment = { id: string; status: string; amountCents: number; currency: string; provider: string; destination: string; paidAt: string | null; createdAt: string; bookingReference: string; bookingStatus: string; serviceName: string; branchName: string; organizationName: string };
@@ -26,6 +27,7 @@ const ORG_STATUS: Record<string, string> = { UNVERIFIED: 'غير موثقة', PE
 const CATEGORIES: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const ROLES: Record<string, string> = { OWNER: 'مالك', MANAGER: 'مدير', DOCTOR: 'طبيب', RECEPTION: 'استقبال', STAFF: 'موظف' };
 const KINDS: Record<string, string> = { HOSPITAL: 'مستشفى', CLINIC: 'عيادة', PHARMACY: 'صيدلية', DOCTOR: 'طبيب', LAB: 'معمل', RADIOLOGY: 'أشعة', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
+const WEEKDAYS: string[] = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 let csrfToken = '';
 
 async function api(path: string, method = 'GET', body?: unknown) {
@@ -79,6 +81,84 @@ function EditBtn({ fields, onSave, needReason, small, label }: { fields: EField[
       if (needReason && reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; }
       void onSave(changes, reason.trim()).then((m) => { if (m) setErr(m); else setOpen(false); });
     }}>حفظ</button> <button type="button" onClick={() => setOpen(false)}>إلغاء</button></span>
+  </span>;
+}
+
+/** "09:00-14:00, 17:00-22:00" as the admin writes it. An empty field means the day's hours are unknown, not closed. */
+function parseWindows(text: string): { windows: Array<{ opensAt: string; closesAt: string }>; error: string } {
+  const windows: Array<{ opensAt: string; closesAt: string }> = [];
+  for (const part of text.split(/[،,]/).map((p) => p.trim()).filter(Boolean)) {
+    const m = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/.exec(part);
+    if (!m) return { windows: [], error: `اكتب الوقت بالشكل 09:00-14:00 (لقيته: ${part})` };
+    const [oh, om, ch, cm] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+    if (oh > 23 || ch > 23 || om > 59 || cm > 59) return { windows: [], error: `الوقت ${part} مش صحيح.` };
+    const opensAt = `${String(oh).padStart(2, '0')}:${m[2]}`;
+    const closesAt = `${String(ch).padStart(2, '0')}:${m[4]}`;
+    if (closesAt === opensAt) return { windows: [], error: `وقت الفتح والإغلاق مش ممكن يكونوا نفس الحاجة (${part}).` };
+    // An earlier closing time means the place stays open past midnight (08:00-01:00); only one such period a day.
+    if (closesAt < opensAt && windows.some((w) => w.closesAt <= w.opensAt)) return { windows: [], error: 'فترة واحدة بس في اليوم ممكن تعدي نص الليل.' };
+    if (closesAt < opensAt && windows.length) return { windows: [], error: 'الفترة اللي بتعدي نص الليل لازم تكون لوحدها في اليوم.' };
+    windows.push({ opensAt, closesAt });
+  }
+  return { windows, error: '' };
+}
+
+/**
+ * The opening-hours editor of one directory place. A day can be closed, open for up to three periods, or left empty
+ * when nobody published its hours; nothing is guessed, and the page shows an empty day as "مش معروف".
+ */
+function HoursBtn({ listing, onSaved, setMsg }: { listing: Listing; onSaved: () => void; setMsg: (m: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [reason, setReason] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [days, setDays] = useState<Array<{ closed: boolean; text: string }>>([]);
+  function start() {
+    setDays(Array.from({ length: 7 }, (_, i) => {
+      const d = listing.hours?.days.find((x) => x.weekday === i);
+      if (!d) return { closed: false, text: '' };
+      if (d.closed) return { closed: true, text: '' };
+      return { closed: false, text: d.windows.map((w) => `${w.opensAt}-${w.closesAt}`).join(', ') };
+    }));
+    setNote(listing.hours?.note ?? ''); setReason(''); setErr(''); setOpen(true);
+  }
+  async function save() {
+    if (reason.trim().length < 5) { setErr('اكتب سبب التعديل (5 حروف على الأقل).'); return; }
+    const payloadDays: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> }> = [];
+    for (let i = 0; i < 7; i++) {
+      const day = days[i];
+      if (day.closed) { payloadDays.push({ weekday: i, closed: true, windows: [] }); continue; }
+      if (!day.text.trim()) continue;
+      const parsed = parseWindows(day.text);
+      if (parsed.error) { setErr(`${WEEKDAYS[i]}: ${parsed.error}`); return; }
+      if (parsed.windows.length) payloadDays.push({ weekday: i, closed: false, windows: parsed.windows });
+    }
+    setBusy(true);
+    const r = await api(`/manage/directory-listings/${listing.id}/hours`, 'PUT', { days: payloadDays, note: note.trim(), reason: reason.trim() });
+    setBusy(false);
+    if (!r.ok) { setErr(errOf(r.data as Json)); return; }
+    setMsg(payloadDays.length ? 'اتحفظت مواعيد العمل.' : 'اتمسحت المواعيد، والصفحة هتقول إنها مش منشورة.');
+    setOpen(false); onSaved();
+  }
+  if (!open) return <button type="button" onClick={start}>{listing.hours ? 'المواعيد ✓' : 'المواعيد'}</button>;
+  return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 6, border: '1px solid #1a7f5a', borderRadius: 8, padding: 8, margin: 4, minWidth: 280 }}>
+    <strong style={{ fontSize: 13 }}>مواعيد العمل</strong>
+    <span style={{ fontSize: 12, color: '#555' }}>كل يوم: وقت الفتح والإغلاق زي 09:00-14:00، وفترة تانية بعد فاصلة لو فيه. سيب اليوم فاضي لو المواعيد مش منشورة، وعلّم «مقفول» لو المكان بيقفل اليوم ده. لو وقت الإغلاق قبل الفتح (زي 08:00-01:00) معناها إنه بيفضل فاتح بعد نص الليل.</span>
+    {listing.hours?.checkedAt ? <span style={{ fontSize: 12, color: '#555' }}>آخر مراجعة للمواعيد: {new Date(`${listing.hours.checkedAt}T12:00:00+02:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</span> : null}
+    {WEEKDAYS.map((day, i) => <span key={day} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+      <span style={{ width: 60, fontSize: 12 }}>{day}</span>
+      <input aria-label={`مواعيد ${day}`} placeholder="09:00-14:00" dir="ltr" value={days[i]?.text ?? ''} disabled={days[i]?.closed}
+        onChange={(e) => setDays(days.map((d, j) => (j === i ? { ...d, text: e.target.value } : d)))} style={{ padding: 6, flex: 1 }} />
+      <label style={{ fontSize: 12, display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+        <input type="checkbox" checked={days[i]?.closed ?? false}
+          onChange={(e) => setDays(days.map((d, j) => (j === i ? { closed: e.target.checked, text: '' } : d)))} /> مقفول
+      </label>
+    </span>)}
+    <input aria-label="ملحوظة المواعيد" placeholder="ملحوظة تظهر تحت الجدول (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} style={{ padding: 6 }} />
+    <input aria-label="سبب التعديل" placeholder="سبب التعديل (5 حروف على الأقل)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ padding: 6 }} />
+    {err && <span style={{ color: '#b00', fontSize: 12 }}>{err}</span>}
+    <span><button type="button" disabled={busy} onClick={() => void save()}>{busy ? 'جاري الحفظ...' : 'حفظ المواعيد'}</button> <button type="button" onClick={() => setOpen(false)}>إلغاء</button></span>
   </span>;
 }
 
@@ -380,6 +460,7 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         }}>فك الربط</button>}
       </div>
       <div className="result-meta">
+        <HoursBtn listing={l} setMsg={setMsg} onSaved={() => void load()} />
         <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
       </div>
     </article>)}</div>

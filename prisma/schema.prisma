@@ -664,6 +664,11 @@ model DirectoryListing {
   fieldStatus        Json               @default("{}") @map("field_status")
   conflicts          Json               @default("[]")
   notes              String?            @db.VarChar(600)
+  /** A line under the opening-hours table, e.g. a second shift or "closed on holidays". Empty when nobody published one. */
+  hoursNote          String?            @map("hours_note") @db.VarChar(300)
+  /** The day someone last read the opening hours at their published source. Null while no hours are stored. */
+  hoursCheckedAt     DateTime?          @map("hours_checked_at")
+  hours              DirectoryListingHours[]
   /** The organisation this place belongs to, once an admin links them. Null means the place is information only. */
   organizationId     String?            @map("organization_id") @db.Uuid
   organization       Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -676,6 +681,22 @@ model DirectoryListing {
   @@index([verificationStatus, specialtyAr])
   @@index([organizationId])
   @@map("directory_listings")
+}
+
+/// Published opening hours of a directory place: one row per open window, or one row for a day known to be closed.
+/// A weekday with no row is a day nobody published, which the pages show as unknown rather than as closed.
+model DirectoryListingHours {
+  id        String           @id @default(uuid()) @db.Uuid
+  listingId String           @map("listing_id") @db.Uuid
+  weekday   Int
+  isClosed  Boolean          @default(false) @map("is_closed")
+  opensAt   String?          @map("opens_at") @db.VarChar(5)
+  closesAt  String?          @map("closes_at") @db.VarChar(5)
+  listing   DirectoryListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, weekday, opensAt])
+  @@index([listingId])
+  @@map("directory_listing_hours")
 }
 
 /// Privacy-safe usage counters: page views, provider views and contact taps only.

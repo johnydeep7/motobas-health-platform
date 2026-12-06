@@ -167,6 +167,26 @@ export class ListingUpdateDto {
   @IsString() @Length(5, 500) reason!: string;
 }
 
+/** One open window of one weekday, as HH:MM in the place's own local time. */
+export class ListingHoursWindowDto {
+  @IsString() @Matches(/^([01]?\d|2[0-3]):[0-5]\d$/) opensAt!: string;
+  @IsString() @Matches(/^([01]?\d|2[0-3]):[0-5]\d$/) closesAt!: string;
+}
+
+/** One weekday: closed, open for one or more windows, or nothing at all when its hours are unknown. */
+export class ListingHoursDayDto {
+  @IsInt() @Min(0) @Max(6) weekday!: number;
+  @IsBoolean() closed!: boolean;
+  @IsOptional() @IsArray() @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => ListingHoursWindowDto) windows?: ListingHoursWindowDto[];
+}
+
+/** The full week as the admin editor sends it: every day is stated, so saving can also clear a day. */
+export class ListingHoursDto {
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+  @IsArray() @ArrayMaxSize(7) @ValidateNested({ each: true }) @Type(() => ListingHoursDayDto) days!: ListingHoursDayDto[];
+  @IsString() @Length(5, 500) reason!: string;
+}
+
 export class UserStatusDto {
   @IsIn(['ACTIVE', 'SUSPENDED'] as string[]) status!: 'ACTIVE' | 'SUSPENDED';
   @IsString() @Length(5, 500) reason!: string;

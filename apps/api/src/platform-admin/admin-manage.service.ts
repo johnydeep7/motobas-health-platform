@@ -3,9 +3,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import type {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
-  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingUpdateDto, MedicalServiceDto,
+  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto, MedicalServiceDto,
   MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto, OrganizationUpdateDto,
   ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
@@ -449,9 +450,10 @@ export class AdminManageService {
     const rows = await this.prisma.directoryListing.findMany({
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
       select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true,
-        verificationStatus: true, organizationId: true, organization: { select: { id: true, name: true } } },
+        verificationStatus: true, organizationId: true, organization: { select: { id: true, name: true } },
+        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true } } },
     });
-    return { items: rows };
+    return { items: rows.map(({ hours, hoursNote, hoursCheckedAt, ...row }) => ({ ...row, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) })) };
   }
 
   /** Links a place to the organisation that owns it. Never automatic: an admin decides, and the reason is audited. */
@@ -493,6 +495,25 @@ export class AdminManageService {
       const updated = await tx.directoryListing.update({ where: { id }, data });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_UPDATED', 'DirectoryListing', id, reason, { changes: Object.keys(data) });
       return updated;
+    });
+  }
+
+  /**
+   * Replaces the whole week of a place's opening hours. Nothing is invented here: a day the admin left empty stays
+   * unknown, a closed day carries no time, and the audit log records who changed what.
+   */
+  async setDirectoryListingHours(adminId: string, id: string, dto: ListingHoursDto) {
+    const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true } });
+    if (!listing) throw new NotFoundException('Listing not found');
+    const { note, rows } = normalizeHoursInput(dto);
+    // The admin has just read or entered these hours, so the page can show how fresh they are.
+    const checkedAt = rows.length ? new Date() : null;
+    return this.prisma.$transaction(async (tx) => {
+      await tx.directoryListingHours.deleteMany({ where: { listingId: id } });
+      if (rows.length) await tx.directoryListingHours.createMany({ data: rows.map((row) => ({ ...row, listingId: id })) });
+      await tx.directoryListing.update({ where: { id }, data: { hoursNote: note, hoursCheckedAt: checkedAt } });
+      await this.audit(tx, adminId, 'DIRECTORY_LISTING_HOURS_UPDATED', 'DirectoryListing', id, dto.reason, { listing: listing.nameAr, storedRows: rows.length, note });
+      return { id, hours: toPublicHours(rows, note, checkedAt) };
     });
   }
 

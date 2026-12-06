@@ -21,7 +21,7 @@ export function formatClock(hhmm: string): string {
 }
 
 /** "10:00 ص إلى 2:00 م": a word between the two times, so right-to-left text never swaps them. */
-export function blockLabel(h: HourBlock): string {
+export function blockLabel(h: { opensAt: string; closesAt: string }): string {
   return `${formatClock(h.opensAt)} إلى ${formatClock(h.closesAt)}`;
 }
 

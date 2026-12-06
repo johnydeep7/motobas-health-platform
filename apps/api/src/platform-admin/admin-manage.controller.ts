@@ -1,11 +1,11 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { AdminManageService } from './admin-manage.service';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
-  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingUpdateDto,
+  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto,
   MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
   OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
@@ -126,6 +126,10 @@ export class AdminManageController {
   }
   @Patch('directory-listings/:id') updateDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingUpdateDto) {
     return this.manage.updateDirectoryListing(req.platformAdmin!.id, id, body);
+  }
+  /** The whole week of opening hours at once; an empty week clears them, so a place with no published hours says so. */
+  @Put('directory-listings/:id/hours') setDirectoryListingHours(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingHoursDto) {
+    return this.manage.setDirectoryListingHours(req.platformAdmin!.id, id, body);
   }
   @Delete('directory-listings/:id') deleteDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
     return this.manage.deleteDirectoryListing(req.platformAdmin!.id, id, body);

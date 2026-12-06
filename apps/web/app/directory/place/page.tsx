@@ -3,13 +3,18 @@
 import { useEffect, useState } from 'react';
 import { apiBase } from '../../_lib/api-base';
 import { track } from '../../_lib/track';
-import { addressMapLink, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../../_lib/clinic';
 
 type BookSlot = { id: string; startsAt: string; remaining: number };
 type BookService = { id: string; name: string; doctor: string | null; branch: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null; slots: BookSlot[] };
 type Booking = { linked: boolean; organization?: { id: string; name: string; verification: string }; services: BookService[] };
 
-type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
+type HoursWindow = { opensAt: string; closesAt: string };
+type DayHours = { weekday: number; closed: boolean; windows: HoursWindow[] };
+/** checkedAt is the day the hours were last read at their published source; null when nobody published any. */
+type Hours = { note: string | null; checkedAt: string | null; days: DayHours[] } | null;
+
+type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED'; hours?: Hours };
 
 const KIND_AR: Record<string, string> = {
   DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
@@ -21,6 +26,9 @@ const waHref = phoneWa;
 /** Egyptian numbers are shown in the local 01xxxxxxxxx form people actually dial. */
 const shownPhone = phoneLocal;
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** A period that closes after midnight (a pharmacy open 08:00-01:00) is said out loud, so nobody reads it as a typo. */
+const hoursLabel = (w: HoursWindow) => `${formatClock(w.opensAt)} إلى ${formatClock(w.closesAt)}${w.closesAt <= w.opensAt ? ' (بعد نص الليل)' : ''}`;
+const readDate = (iso: string) => new Date(`${iso}T12:00:00+02:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** One page per directory place: everything we know, how to reach it, and what the visitor can do next. */
 export default function PlacePage() {
@@ -48,6 +56,7 @@ export default function PlacePage() {
 
   const hasPoint = !!l && typeof l.latitude === 'number' && typeof l.longitude === 'number';
   const unverified = !!l && l.verification !== 'VERIFIED';
+  const today = cairoWeekday();
   const shareText = l ? `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${href}` : '';
 
   return <main className="shell search-page">
@@ -91,6 +100,24 @@ export default function PlacePage() {
           </ol>
         </section>
       </div>
+
+      <section className="result-card" style={{ marginTop: 16 }}>
+        <h2>مواعيد العمل</h2>
+        {l.hours ? <>
+          <table className="clinic-hours"><tbody>
+            {WEEKDAYS_AR.map((day, idx) => {
+              const d = l.hours?.days.find((x) => x.weekday === idx);
+              const label = !d || (!d.closed && !d.windows.length) ? 'مش معروف' : d.closed ? 'مقفول' : d.windows.map(hoursLabel).join('، ');
+              return <tr key={day} className={idx === today ? 'today' : undefined}>
+                <th scope="row">{day}</th>
+                <td>{label}</td>
+              </tr>;
+            })}
+          </tbody></table>
+          {l.hours.note && <p className="note">{l.hours.note}</p>}
+          <p className="note">المواعيد دي منشورة في مصدر عام{l.hours.checkedAt ? `، اتقرت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وممكن تتغير في الأعياد أو الطوارئ. كلم المكان قبل ما تروح.</p>
+        </> : <p className="note">مواعيد العمل مش منشورة للمكان ده. اتصل واسأل قبل ما تروح.</p>}
+      </section>
 
       {booking?.linked && booking.services.length > 0 && <section className="result-card" style={{ marginTop: 16 }}>
         <h2>الخدمات المتاحة للحجز</h2>

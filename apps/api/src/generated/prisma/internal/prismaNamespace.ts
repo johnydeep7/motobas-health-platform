@@ -431,6 +431,7 @@ export const ModelName = {
   Payment: 'Payment',
   PaymentAccount: 'PaymentAccount',
   DirectoryListing: 'DirectoryListing',
+  DirectoryListingHours: 'DirectoryListingHours',
   AnalyticsEvent: 'AnalyticsEvent'
 } as const
 
@@ -447,7 +448,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "analyticsEvent"
+    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2967,6 +2968,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DirectoryListingHours: {
+      payload: Prisma.$DirectoryListingHoursPayload<ExtArgs>
+      fields: Prisma.DirectoryListingHoursFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DirectoryListingHoursFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DirectoryListingHoursFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>
+        }
+        findFirst: {
+          args: Prisma.DirectoryListingHoursFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DirectoryListingHoursFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>
+        }
+        findMany: {
+          args: Prisma.DirectoryListingHoursFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>[]
+        }
+        create: {
+          args: Prisma.DirectoryListingHoursCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>
+        }
+        createMany: {
+          args: Prisma.DirectoryListingHoursCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DirectoryListingHoursCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>[]
+        }
+        delete: {
+          args: Prisma.DirectoryListingHoursDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>
+        }
+        update: {
+          args: Prisma.DirectoryListingHoursUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>
+        }
+        deleteMany: {
+          args: Prisma.DirectoryListingHoursDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DirectoryListingHoursUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DirectoryListingHoursUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>[]
+        }
+        upsert: {
+          args: Prisma.DirectoryListingHoursUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryListingHoursPayload>
+        }
+        aggregate: {
+          args: Prisma.DirectoryListingHoursAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDirectoryListingHours>
+        }
+        groupBy: {
+          args: Prisma.DirectoryListingHoursGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DirectoryListingHoursGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DirectoryListingHoursCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DirectoryListingHoursCountAggregateOutputType> | number
+        }
+      }
+    }
     AnalyticsEvent: {
       payload: Prisma.$AnalyticsEventPayload<ExtArgs>
       fields: Prisma.AnalyticsEventFieldRefs
@@ -3553,6 +3628,8 @@ export const DirectoryListingScalarFieldEnum = {
   fieldStatus: 'fieldStatus',
   conflicts: 'conflicts',
   notes: 'notes',
+  hoursNote: 'hoursNote',
+  hoursCheckedAt: 'hoursCheckedAt',
   organizationId: 'organizationId',
   verificationStatus: 'verificationStatus',
   verifiedAt: 'verifiedAt',
@@ -3562,6 +3639,18 @@ export const DirectoryListingScalarFieldEnum = {
 } as const
 
 export type DirectoryListingScalarFieldEnum = (typeof DirectoryListingScalarFieldEnum)[keyof typeof DirectoryListingScalarFieldEnum]
+
+
+export const DirectoryListingHoursScalarFieldEnum = {
+  id: 'id',
+  listingId: 'listingId',
+  weekday: 'weekday',
+  isClosed: 'isClosed',
+  opensAt: 'opensAt',
+  closesAt: 'closesAt'
+} as const
+
+export type DirectoryListingHoursScalarFieldEnum = (typeof DirectoryListingHoursScalarFieldEnum)[keyof typeof DirectoryListingHoursScalarFieldEnum]
 
 
 export const AnalyticsEventScalarFieldEnum = {
@@ -4172,6 +4261,7 @@ export type GlobalOmitConfig = {
   payment?: Prisma.PaymentOmit
   paymentAccount?: Prisma.PaymentAccountOmit
   directoryListing?: Prisma.DirectoryListingOmit
+  directoryListingHours?: Prisma.DirectoryListingHoursOmit
   analyticsEvent?: Prisma.AnalyticsEventOmit
 }
 

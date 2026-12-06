@@ -49,6 +49,8 @@ export type DirectoryListingMinAggregateOutputType = {
   longitude: number | null
   phone: string | null
   notes: string | null
+  hoursNote: string | null
+  hoursCheckedAt: Date | null
   organizationId: string | null
   verificationStatus: $Enums.VerificationStatus | null
   verifiedAt: Date | null
@@ -69,6 +71,8 @@ export type DirectoryListingMaxAggregateOutputType = {
   longitude: number | null
   phone: string | null
   notes: string | null
+  hoursNote: string | null
+  hoursCheckedAt: Date | null
   organizationId: string | null
   verificationStatus: $Enums.VerificationStatus | null
   verifiedAt: Date | null
@@ -92,6 +96,8 @@ export type DirectoryListingCountAggregateOutputType = {
   fieldStatus: number
   conflicts: number
   notes: number
+  hoursNote: number
+  hoursCheckedAt: number
   organizationId: number
   verificationStatus: number
   verifiedAt: number
@@ -124,6 +130,8 @@ export type DirectoryListingMinAggregateInputType = {
   longitude?: true
   phone?: true
   notes?: true
+  hoursNote?: true
+  hoursCheckedAt?: true
   organizationId?: true
   verificationStatus?: true
   verifiedAt?: true
@@ -144,6 +152,8 @@ export type DirectoryListingMaxAggregateInputType = {
   longitude?: true
   phone?: true
   notes?: true
+  hoursNote?: true
+  hoursCheckedAt?: true
   organizationId?: true
   verificationStatus?: true
   verifiedAt?: true
@@ -167,6 +177,8 @@ export type DirectoryListingCountAggregateInputType = {
   fieldStatus?: true
   conflicts?: true
   notes?: true
+  hoursNote?: true
+  hoursCheckedAt?: true
   organizationId?: true
   verificationStatus?: true
   verifiedAt?: true
@@ -277,6 +289,8 @@ export type DirectoryListingGroupByOutputType = {
   fieldStatus: runtime.JsonValue
   conflicts: runtime.JsonValue
   notes: string | null
+  hoursNote: string | null
+  hoursCheckedAt: Date | null
   organizationId: string | null
   verificationStatus: $Enums.VerificationStatus
   verifiedAt: Date | null
@@ -323,12 +337,15 @@ export type DirectoryListingWhereInput = {
   fieldStatus?: Prisma.JsonFilter<"DirectoryListing">
   conflicts?: Prisma.JsonFilter<"DirectoryListing">
   notes?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  hoursNote?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  hoursCheckedAt?: Prisma.DateTimeNullableFilter<"DirectoryListing"> | Date | string | null
   organizationId?: Prisma.UuidNullableFilter<"DirectoryListing"> | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"DirectoryListing"> | $Enums.VerificationStatus
   verifiedAt?: Prisma.DateTimeNullableFilter<"DirectoryListing"> | Date | string | null
   verifiedBy?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DirectoryListing"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DirectoryListing"> | Date | string
+  hours?: Prisma.DirectoryListingHoursListRelationFilter
   organization?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
 }
 
@@ -347,12 +364,15 @@ export type DirectoryListingOrderByWithRelationInput = {
   fieldStatus?: Prisma.SortOrder
   conflicts?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  hoursNote?: Prisma.SortOrderInput | Prisma.SortOrder
+  hoursCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   organizationId?: Prisma.SortOrderInput | Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   verifiedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  hours?: Prisma.DirectoryListingHoursOrderByRelationAggregateInput
   organization?: Prisma.OrganizationOrderByWithRelationInput
 }
 
@@ -374,12 +394,15 @@ export type DirectoryListingWhereUniqueInput = Prisma.AtLeast<{
   fieldStatus?: Prisma.JsonFilter<"DirectoryListing">
   conflicts?: Prisma.JsonFilter<"DirectoryListing">
   notes?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  hoursNote?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  hoursCheckedAt?: Prisma.DateTimeNullableFilter<"DirectoryListing"> | Date | string | null
   organizationId?: Prisma.UuidNullableFilter<"DirectoryListing"> | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"DirectoryListing"> | $Enums.VerificationStatus
   verifiedAt?: Prisma.DateTimeNullableFilter<"DirectoryListing"> | Date | string | null
   verifiedBy?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DirectoryListing"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DirectoryListing"> | Date | string
+  hours?: Prisma.DirectoryListingHoursListRelationFilter
   organization?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
 }, "id" | "key">
 
@@ -398,6 +421,8 @@ export type DirectoryListingOrderByWithAggregationInput = {
   fieldStatus?: Prisma.SortOrder
   conflicts?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  hoursNote?: Prisma.SortOrderInput | Prisma.SortOrder
+  hoursCheckedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   organizationId?: Prisma.SortOrderInput | Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -429,6 +454,8 @@ export type DirectoryListingScalarWhereWithAggregatesInput = {
   fieldStatus?: Prisma.JsonWithAggregatesFilter<"DirectoryListing">
   conflicts?: Prisma.JsonWithAggregatesFilter<"DirectoryListing">
   notes?: Prisma.StringNullableWithAggregatesFilter<"DirectoryListing"> | string | null
+  hoursNote?: Prisma.StringNullableWithAggregatesFilter<"DirectoryListing"> | string | null
+  hoursCheckedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DirectoryListing"> | Date | string | null
   organizationId?: Prisma.UuidNullableWithAggregatesFilter<"DirectoryListing"> | string | null
   verificationStatus?: Prisma.EnumVerificationStatusWithAggregatesFilter<"DirectoryListing"> | $Enums.VerificationStatus
   verifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DirectoryListing"> | Date | string | null
@@ -452,11 +479,14 @@ export type DirectoryListingCreateInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   verifiedBy?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  hours?: Prisma.DirectoryListingHoursCreateNestedManyWithoutListingInput
   organization?: Prisma.OrganizationCreateNestedOneWithoutDirectoryListingsInput
 }
 
@@ -475,12 +505,15 @@ export type DirectoryListingUncheckedCreateInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
   organizationId?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   verifiedBy?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  hours?: Prisma.DirectoryListingHoursUncheckedCreateNestedManyWithoutListingInput
 }
 
 export type DirectoryListingUpdateInput = {
@@ -498,11 +531,14 @@ export type DirectoryListingUpdateInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hours?: Prisma.DirectoryListingHoursUpdateManyWithoutListingNestedInput
   organization?: Prisma.OrganizationUpdateOneWithoutDirectoryListingsNestedInput
 }
 
@@ -521,12 +557,15 @@ export type DirectoryListingUncheckedUpdateInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hours?: Prisma.DirectoryListingHoursUncheckedUpdateManyWithoutListingNestedInput
 }
 
 export type DirectoryListingCreateManyInput = {
@@ -544,6 +583,8 @@ export type DirectoryListingCreateManyInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
   organizationId?: string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
@@ -567,6 +608,8 @@ export type DirectoryListingUpdateManyMutationInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -589,6 +632,8 @@ export type DirectoryListingUncheckedUpdateManyInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -622,6 +667,8 @@ export type DirectoryListingCountOrderByAggregateInput = {
   fieldStatus?: Prisma.SortOrder
   conflicts?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  hoursNote?: Prisma.SortOrder
+  hoursCheckedAt?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
@@ -647,6 +694,8 @@ export type DirectoryListingMaxOrderByAggregateInput = {
   longitude?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  hoursNote?: Prisma.SortOrder
+  hoursCheckedAt?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
@@ -667,6 +716,8 @@ export type DirectoryListingMinOrderByAggregateInput = {
   longitude?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   notes?: Prisma.SortOrder
+  hoursNote?: Prisma.SortOrder
+  hoursCheckedAt?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   verificationStatus?: Prisma.SortOrder
   verifiedAt?: Prisma.SortOrder
@@ -678,6 +729,11 @@ export type DirectoryListingMinOrderByAggregateInput = {
 export type DirectoryListingSumOrderByAggregateInput = {
   latitude?: Prisma.SortOrder
   longitude?: Prisma.SortOrder
+}
+
+export type DirectoryListingScalarRelationFilter = {
+  is?: Prisma.DirectoryListingWhereInput
+  isNot?: Prisma.DirectoryListingWhereInput
 }
 
 export type DirectoryListingCreateNestedManyWithoutOrganizationInput = {
@@ -730,6 +786,20 @@ export type NullableFloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type DirectoryListingCreateNestedOneWithoutHoursInput = {
+  create?: Prisma.XOR<Prisma.DirectoryListingCreateWithoutHoursInput, Prisma.DirectoryListingUncheckedCreateWithoutHoursInput>
+  connectOrCreate?: Prisma.DirectoryListingCreateOrConnectWithoutHoursInput
+  connect?: Prisma.DirectoryListingWhereUniqueInput
+}
+
+export type DirectoryListingUpdateOneRequiredWithoutHoursNestedInput = {
+  create?: Prisma.XOR<Prisma.DirectoryListingCreateWithoutHoursInput, Prisma.DirectoryListingUncheckedCreateWithoutHoursInput>
+  connectOrCreate?: Prisma.DirectoryListingCreateOrConnectWithoutHoursInput
+  upsert?: Prisma.DirectoryListingUpsertWithoutHoursInput
+  connect?: Prisma.DirectoryListingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DirectoryListingUpdateToOneWithWhereWithoutHoursInput, Prisma.DirectoryListingUpdateWithoutHoursInput>, Prisma.DirectoryListingUncheckedUpdateWithoutHoursInput>
+}
+
 export type DirectoryListingCreateWithoutOrganizationInput = {
   id?: string
   key: string
@@ -745,11 +815,14 @@ export type DirectoryListingCreateWithoutOrganizationInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   verifiedBy?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  hours?: Prisma.DirectoryListingHoursCreateNestedManyWithoutListingInput
 }
 
 export type DirectoryListingUncheckedCreateWithoutOrganizationInput = {
@@ -767,11 +840,14 @@ export type DirectoryListingUncheckedCreateWithoutOrganizationInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   verifiedBy?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  hours?: Prisma.DirectoryListingHoursUncheckedCreateNestedManyWithoutListingInput
 }
 
 export type DirectoryListingCreateOrConnectWithoutOrganizationInput = {
@@ -818,12 +894,130 @@ export type DirectoryListingScalarWhereInput = {
   fieldStatus?: Prisma.JsonFilter<"DirectoryListing">
   conflicts?: Prisma.JsonFilter<"DirectoryListing">
   notes?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  hoursNote?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
+  hoursCheckedAt?: Prisma.DateTimeNullableFilter<"DirectoryListing"> | Date | string | null
   organizationId?: Prisma.UuidNullableFilter<"DirectoryListing"> | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFilter<"DirectoryListing"> | $Enums.VerificationStatus
   verifiedAt?: Prisma.DateTimeNullableFilter<"DirectoryListing"> | Date | string | null
   verifiedBy?: Prisma.StringNullableFilter<"DirectoryListing"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DirectoryListing"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DirectoryListing"> | Date | string
+}
+
+export type DirectoryListingCreateWithoutHoursInput = {
+  id?: string
+  key: string
+  kind: string
+  nameAr: string
+  specialtyAr: string
+  villageNameAr: string
+  addressText?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  phone?: string | null
+  sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
+  verificationStatus?: $Enums.VerificationStatus
+  verifiedAt?: Date | string | null
+  verifiedBy?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutDirectoryListingsInput
+}
+
+export type DirectoryListingUncheckedCreateWithoutHoursInput = {
+  id?: string
+  key: string
+  kind: string
+  nameAr: string
+  specialtyAr: string
+  villageNameAr: string
+  addressText?: string | null
+  latitude?: number | null
+  longitude?: number | null
+  phone?: string | null
+  sources: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
+  organizationId?: string | null
+  verificationStatus?: $Enums.VerificationStatus
+  verifiedAt?: Date | string | null
+  verifiedBy?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type DirectoryListingCreateOrConnectWithoutHoursInput = {
+  where: Prisma.DirectoryListingWhereUniqueInput
+  create: Prisma.XOR<Prisma.DirectoryListingCreateWithoutHoursInput, Prisma.DirectoryListingUncheckedCreateWithoutHoursInput>
+}
+
+export type DirectoryListingUpsertWithoutHoursInput = {
+  update: Prisma.XOR<Prisma.DirectoryListingUpdateWithoutHoursInput, Prisma.DirectoryListingUncheckedUpdateWithoutHoursInput>
+  create: Prisma.XOR<Prisma.DirectoryListingCreateWithoutHoursInput, Prisma.DirectoryListingUncheckedCreateWithoutHoursInput>
+  where?: Prisma.DirectoryListingWhereInput
+}
+
+export type DirectoryListingUpdateToOneWithWhereWithoutHoursInput = {
+  where?: Prisma.DirectoryListingWhereInput
+  data: Prisma.XOR<Prisma.DirectoryListingUpdateWithoutHoursInput, Prisma.DirectoryListingUncheckedUpdateWithoutHoursInput>
+}
+
+export type DirectoryListingUpdateWithoutHoursInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  nameAr?: Prisma.StringFieldUpdateOperationsInput | string
+  specialtyAr?: Prisma.StringFieldUpdateOperationsInput | string
+  villageNameAr?: Prisma.StringFieldUpdateOperationsInput | string
+  addressText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  longitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutDirectoryListingsNestedInput
+}
+
+export type DirectoryListingUncheckedUpdateWithoutHoursInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  nameAr?: Prisma.StringFieldUpdateOperationsInput | string
+  specialtyAr?: Prisma.StringFieldUpdateOperationsInput | string
+  villageNameAr?: Prisma.StringFieldUpdateOperationsInput | string
+  addressText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  longitude?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sources?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type DirectoryListingCreateManyOrganizationInput = {
@@ -841,6 +1035,8 @@ export type DirectoryListingCreateManyOrganizationInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: string | null
+  hoursNote?: string | null
+  hoursCheckedAt?: Date | string | null
   verificationStatus?: $Enums.VerificationStatus
   verifiedAt?: Date | string | null
   verifiedBy?: string | null
@@ -863,11 +1059,14 @@ export type DirectoryListingUpdateWithoutOrganizationInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hours?: Prisma.DirectoryListingHoursUpdateManyWithoutListingNestedInput
 }
 
 export type DirectoryListingUncheckedUpdateWithoutOrganizationInput = {
@@ -885,11 +1084,14 @@ export type DirectoryListingUncheckedUpdateWithoutOrganizationInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hours?: Prisma.DirectoryListingHoursUncheckedUpdateManyWithoutListingNestedInput
 }
 
 export type DirectoryListingUncheckedUpdateManyWithoutOrganizationInput = {
@@ -907,6 +1109,8 @@ export type DirectoryListingUncheckedUpdateManyWithoutOrganizationInput = {
   fieldStatus?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   conflicts?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hoursCheckedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verificationStatus?: Prisma.EnumVerificationStatusFieldUpdateOperationsInput | $Enums.VerificationStatus
   verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -914,6 +1118,35 @@ export type DirectoryListingUncheckedUpdateManyWithoutOrganizationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type DirectoryListingCountOutputType
+ */
+
+export type DirectoryListingCountOutputType = {
+  hours: number
+}
+
+export type DirectoryListingCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  hours?: boolean | DirectoryListingCountOutputTypeCountHoursArgs
+}
+
+/**
+ * DirectoryListingCountOutputType without action
+ */
+export type DirectoryListingCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DirectoryListingCountOutputType
+   */
+  select?: Prisma.DirectoryListingCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * DirectoryListingCountOutputType without action
+ */
+export type DirectoryListingCountOutputTypeCountHoursArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DirectoryListingHoursWhereInput
+}
 
 
 export type DirectoryListingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -931,13 +1164,17 @@ export type DirectoryListingSelect<ExtArgs extends runtime.Types.Extensions.Inte
   fieldStatus?: boolean
   conflicts?: boolean
   notes?: boolean
+  hoursNote?: boolean
+  hoursCheckedAt?: boolean
   organizationId?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
   verifiedBy?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  hours?: boolean | Prisma.DirectoryListing$hoursArgs<ExtArgs>
   organization?: boolean | Prisma.DirectoryListing$organizationArgs<ExtArgs>
+  _count?: boolean | Prisma.DirectoryListingCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["directoryListing"]>
 
 export type DirectoryListingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -955,6 +1192,8 @@ export type DirectoryListingSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   fieldStatus?: boolean
   conflicts?: boolean
   notes?: boolean
+  hoursNote?: boolean
+  hoursCheckedAt?: boolean
   organizationId?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
@@ -979,6 +1218,8 @@ export type DirectoryListingSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   fieldStatus?: boolean
   conflicts?: boolean
   notes?: boolean
+  hoursNote?: boolean
+  hoursCheckedAt?: boolean
   organizationId?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
@@ -1003,6 +1244,8 @@ export type DirectoryListingSelectScalar = {
   fieldStatus?: boolean
   conflicts?: boolean
   notes?: boolean
+  hoursNote?: boolean
+  hoursCheckedAt?: boolean
   organizationId?: boolean
   verificationStatus?: boolean
   verifiedAt?: boolean
@@ -1011,9 +1254,11 @@ export type DirectoryListingSelectScalar = {
   updatedAt?: boolean
 }
 
-export type DirectoryListingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "key" | "kind" | "nameAr" | "specialtyAr" | "villageNameAr" | "addressText" | "latitude" | "longitude" | "phone" | "sources" | "fieldStatus" | "conflicts" | "notes" | "organizationId" | "verificationStatus" | "verifiedAt" | "verifiedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["directoryListing"]>
+export type DirectoryListingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "key" | "kind" | "nameAr" | "specialtyAr" | "villageNameAr" | "addressText" | "latitude" | "longitude" | "phone" | "sources" | "fieldStatus" | "conflicts" | "notes" | "hoursNote" | "hoursCheckedAt" | "organizationId" | "verificationStatus" | "verifiedAt" | "verifiedBy" | "createdAt" | "updatedAt", ExtArgs["result"]["directoryListing"]>
 export type DirectoryListingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  hours?: boolean | Prisma.DirectoryListing$hoursArgs<ExtArgs>
   organization?: boolean | Prisma.DirectoryListing$organizationArgs<ExtArgs>
+  _count?: boolean | Prisma.DirectoryListingCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DirectoryListingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.DirectoryListing$organizationArgs<ExtArgs>
@@ -1025,6 +1270,7 @@ export type DirectoryListingIncludeUpdateManyAndReturn<ExtArgs extends runtime.T
 export type $DirectoryListingPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "DirectoryListing"
   objects: {
+    hours: Prisma.$DirectoryListingHoursPayload<ExtArgs>[]
     organization: Prisma.$OrganizationPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1043,7 +1289,17 @@ export type $DirectoryListingPayload<ExtArgs extends runtime.Types.Extensions.In
     conflicts: runtime.JsonValue
     notes: string | null
     /**
-     * * The organisation this place belongs to, once an admin links them. Null means the place is information only.
+     * *
+     *    * A line under the opening-hours table, e.g. a second shift or "closed on holidays". Empty when nobody published one.
+     */
+    hoursNote: string | null
+    /**
+     * The day someone last read the opening hours at their published source. Null while no hours are stored.
+     */
+    hoursCheckedAt: Date | null
+    /**
+     * *
+     *    * The organisation this place belongs to, once an admin links them. Null means the place is information only.
      */
     organizationId: string | null
     verificationStatus: $Enums.VerificationStatus
@@ -1445,6 +1701,7 @@ readonly fields: DirectoryListingFieldRefs;
  */
 export interface Prisma__DirectoryListingClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  hours<T extends Prisma.DirectoryListing$hoursArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DirectoryListing$hoursArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DirectoryListingHoursPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   organization<T extends Prisma.DirectoryListing$organizationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DirectoryListing$organizationArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1489,6 +1746,8 @@ export interface DirectoryListingFieldRefs {
   readonly fieldStatus: Prisma.FieldRef<"DirectoryListing", 'Json'>
   readonly conflicts: Prisma.FieldRef<"DirectoryListing", 'Json'>
   readonly notes: Prisma.FieldRef<"DirectoryListing", 'String'>
+  readonly hoursNote: Prisma.FieldRef<"DirectoryListing", 'String'>
+  readonly hoursCheckedAt: Prisma.FieldRef<"DirectoryListing", 'DateTime'>
   readonly organizationId: Prisma.FieldRef<"DirectoryListing", 'String'>
   readonly verificationStatus: Prisma.FieldRef<"DirectoryListing", 'VerificationStatus'>
   readonly verifiedAt: Prisma.FieldRef<"DirectoryListing", 'DateTime'>
@@ -1893,6 +2152,30 @@ export type DirectoryListingDeleteManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many DirectoryListings to delete.
    */
   limit?: number
+}
+
+/**
+ * DirectoryListing.hours
+ */
+export type DirectoryListing$hoursArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DirectoryListingHours
+   */
+  select?: Prisma.DirectoryListingHoursSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DirectoryListingHours
+   */
+  omit?: Prisma.DirectoryListingHoursOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DirectoryListingHoursInclude<ExtArgs> | null
+  where?: Prisma.DirectoryListingHoursWhereInput
+  orderBy?: Prisma.DirectoryListingHoursOrderByWithRelationInput | Prisma.DirectoryListingHoursOrderByWithRelationInput[]
+  cursor?: Prisma.DirectoryListingHoursWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DirectoryListingHoursScalarFieldEnum | Prisma.DirectoryListingHoursScalarFieldEnum[]
 }
 
 /**

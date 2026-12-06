@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Share, View } from 'react-native';
 import { getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
 import { Btn, Card, colors, Notice, T } from '../ui';
-import { isMobile, KIND_AR, mapsHref, placeWebUrl, telHref, waHref } from '../place';
+import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
 
 const slotFmt = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -85,6 +85,22 @@ export default function PlaceScreen({ listingId, onBack, onBook }: {
       <T>العنوان: {l.addressText ?? 'مفيش عنوان منشور لحد دلوقتي'}</T>
       <T>التليفون: {l.phone ?? 'مفيش تليفون منشور'}</T>
       {unverified ? <T muted size={14}>البيانات دي اتجمعت من مصدر عام ولسه حدش أكدها بالتليفون. اتصل وأكد قبل ما تروح.</T> : null}
+    </Card>
+
+    <Card>
+      <T bold>مواعيد العمل</T>
+      {l.hours ? <>
+        {WEEKDAYS_AR.map((day, idx) => {
+          const value = dayHoursText(l.hours, idx);
+          const today = idx === cairoWeekday();
+          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: 6 }}>
+            <T size={15} bold={today}>{day}{today ? ' (النهاردة)' : ''}</T>
+            <T size={15} bold={today} muted={value === 'مش معروف' || value === 'مقفول'}>{value}</T>
+          </View>;
+        })}
+        {l.hours.note ? <T muted size={13}>{l.hours.note}</T> : null}
+        <T muted size={13}>المواعيد دي منشورة في مصدر عام{l.hours.checkedAt ? `، اتقرت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وممكن تتغير في الأعياد أو الطوارئ. كلم المكان قبل ما تروح.</T>
+      </> : <T muted size={14}>مواعيد العمل مش منشورة للمكان ده. اتصل واسأل قبل ما تروح.</T>}
     </Card>
 
     <Card>

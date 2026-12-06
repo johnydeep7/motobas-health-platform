@@ -79,7 +79,9 @@ test('label variants collapse to one canonical specialty and village, and only l
 test('unverified entries are not public', async () => {
   const r = await (await fetch(API + '/directory/listings')).json();
   const all = Object.values(r.bySpecialty).flat();
-  assert.ok(!all.some((x) => x.nameAr && data.entries.some((e) => e.nameAr === x.nameAr && e.key.startsWith(tag))));
+  // This fixture's own rows carry a per-run specialty, so the check holds even when the live directory already
+  // holds a verified place with the same name as a seed entry.
+  assert.ok(!all.some((x) => (x.specialtyAr ?? '').startsWith(`ت${tag}`)));
   assert.ok(!JSON.stringify(r).includes('retrievedAt'));
 });
 
@@ -128,4 +130,56 @@ test('admin only: list, counts, verify -> public, re-import keeps the decision',
   const rj = await fetch(API + `/platform-admin/directory-listings/${target.id}/review`, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'REJECTED', reason: 'closed down' }) });
   assert.ok(rj.ok);
   assert.equal((await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(spec))).json()).count, 0);
+});
+
+test('opening hours: an admin saves the week, the public listing carries it, impossible weeks are refused', async () => {
+  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
+  assert.ok(lr.ok, 'admin login ' + lr.status);
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
+  const listing = await prisma.directoryListing.findFirst({ where: { key: { startsWith: tag }, specialtyAr: data.entries[2].specialtyAr } });
+  assert.ok(listing, 'fixture listing exists');
+  const url = API + `/platform-admin/manage/directory-listings/${listing.id}/hours`;
+  const save = (body) => fetch(url, { method: 'PUT', headers: H, body: JSON.stringify({ reason: 'hours read from the published listing', ...body }) });
+
+  // Nothing published yet: hours is null, so the page can say "unknown" instead of showing a blank or invented week.
+  const listBefore = await (await fetch(API + '/platform-admin/manage/directory-listings', { headers: H })).json();
+  assert.equal(listBefore.items.find((i) => i.id === listing.id).hours, null);
+
+  const ok = await save({ note: 'الفترة المسائية بالتليفون', days: [
+    { weekday: 0, closed: false, windows: [{ opensAt: '9:00', closesAt: '14:00' }, { opensAt: '17:00', closesAt: '22:00' }] },
+    { weekday: 5, closed: true, windows: [] },
+  ] });
+  assert.ok(ok.ok, 'hours saved ' + ok.status);
+  const saved = await ok.json();
+  assert.equal(saved.hours.days.length, 7);
+  assert.deepEqual(saved.hours.days[0].windows, [{ opensAt: '09:00', closesAt: '14:00' }, { opensAt: '17:00', closesAt: '22:00' }]);
+  assert.equal(saved.hours.days[5].closed, true);
+  assert.deepEqual(saved.hours.days[1], { weekday: 1, closed: false, windows: [] }, 'a day nobody published stays unknown, not closed');
+  assert.equal(saved.hours.note, 'الفترة المسائية بالتليفون');
+
+  // A closed day carrying times, a closing time before its opening time, and a bad clock are all refused.
+  assert.equal((await save({ days: [{ weekday: 1, closed: true, windows: [{ opensAt: '09:00', closesAt: '12:00' }] }] })).status, 400);
+  assert.equal((await save({ days: [{ weekday: 1, closed: false, windows: [{ opensAt: '18:00', closesAt: '09:00' }] }] })).status, 400);
+  assert.equal((await save({ days: [{ weekday: 1, closed: false, windows: [{ opensAt: '25:00', closesAt: '26:00' }] }] })).status, 400);
+  assert.equal((await save({ days: [{ weekday: 9, closed: true, windows: [] }] })).status, 400);
+  assert.equal(await prisma.directoryListingHours.count({ where: { listingId: listing.id } }), 3, 'a refused save changes nothing');
+
+  // The public listing carries the week once the place is public, and the audit log keeps the change.
+  const rv = await fetch(API + `/platform-admin/directory-listings/${listing.id}/review`, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'VERIFIED', reason: 'confirmed by phone with the provider' }) });
+  assert.ok(rv.ok, 'review ' + rv.status);
+  const pub = await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json();
+  const row = (pub.bySpecialty[listing.specialtyAr] ?? []).find((x) => x.id === listing.id);
+  assert.ok(row, 'verified place is public');
+  assert.equal(row.hours.days[0].windows.length, 2);
+  assert.equal(row.hours.days[5].closed, true);
+  assert.equal(row.hours.note, 'الفترة المسائية بالتليفون');
+  assert.equal(row.sources, undefined);
+  const audit = await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_HOURS_UPDATED' } });
+  assert.equal(audit, 1);
+
+  // Clearing the week removes every row and puts the place back to "hours unknown".
+  assert.ok((await save({ days: [] })).ok);
+  assert.equal(await prisma.directoryListingHours.count({ where: { listingId: listing.id } }), 0);
+  const cleared = await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json();
+  assert.equal((cleared.bySpecialty[listing.specialtyAr] ?? []).find((x) => x.id === listing.id).hours, null);
 });
