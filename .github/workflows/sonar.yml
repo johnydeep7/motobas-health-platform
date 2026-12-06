@@ -7,6 +7,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,6 +33,11 @@ jobs:
 
       - name: Install the monorepo workspaces
         run: npm ci --ignore-scripts
+
+      # The mobile app is outside the npm workspaces and has its own lockfile, so its
+      # dependencies are installed here to give the TypeScript analysis its real tsconfig.
+      - name: Install the mobile app dependencies
+        run: npm ci --prefix apps/mobile --ignore-scripts
 
       - name: Generate the Prisma client
         run: npx prisma generate --schema prisma/schema.prisma
