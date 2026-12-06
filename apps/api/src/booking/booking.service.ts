@@ -242,7 +242,7 @@ export class BookingService {
     const dayOnly = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
     const from = q.from ? (dayOnly(q.from) ? localDateTimeToUtc(q.from, '00:00') : new Date(q.from)) : undefined;
     const to = q.to ? (dayOnly(q.to) ? new Date(localDateTimeToUtc(q.to, '00:00').getTime() + 86_400_000 - 1) : new Date(q.to)) : undefined;
-    if ((from && isNaN(from.getTime())) || (to && isNaN(to.getTime()))) throw new BadRequestException('Invalid date');
+    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) throw new BadRequestException('Invalid date');
     const take = Math.min(Math.max(Number.isFinite(q.limit) ? Math.trunc(q.limit as number) : 50, 1), 200);
     const rows = await this.prisma.booking.findMany({
       where: {

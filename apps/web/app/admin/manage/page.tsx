@@ -186,7 +186,7 @@ export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
   const [tab, setTab] = useState<'orgs' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'users' | 'payments' | 'analytics' | 'account'>('orgs');
   const [msg, setMsg] = useState('');
-  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); (async () => { const r = await api('/health'); if (r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); } setChecking(false); })(); }, []);
+  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); } setChecking(false); })(); }, []);
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
@@ -539,7 +539,7 @@ function PaymentsTab({ setMsg }: { setMsg: (m: string) => void }) {
 
 function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [data, setData] = useState<Analytics | null>(null); const [days, setDays] = useState('30');
-  useEffect(() => { (async () => { const r = await api(`/manage/analytics?days=${days}`); if (r.ok) setData(r.data as Analytics); else setMsg(errOf(r.data as Json)); })(); }, [days, setMsg]);
+  useEffect(() => { void (async () => { const r = await api(`/manage/analytics?days=${days}`); if (r.ok) setData(r.data as Analytics); else setMsg(errOf(r.data as Json)); })(); }, [days, setMsg]);
   if (!data) return <p className="manage-message">جاري التحميل...</p>;
   const t = data.totals;
   const bookingsBySource = new Map<string, number>();

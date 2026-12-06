@@ -52,7 +52,7 @@ export default function TeamPage() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    void (async () => {
       try {
         const r = await api('/auth/me');
         if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; await enter((r.data as { user: { memberships: Membership[] } }).user); }

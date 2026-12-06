@@ -44,7 +44,7 @@ export default function AdminPage() {
   // Reload or reopen the page: pick the session up again instead of asking for the password.
   useEffect(() => {
     let alive = true;
-    (async () => {
+    void (async () => {
       try {
         const r = await api('/health');
         if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); void load(); }

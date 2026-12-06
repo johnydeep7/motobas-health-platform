@@ -41,7 +41,7 @@ function HBars({ rows, label }: { rows: Array<{ k: string; name: string; v: numb
 /** Platform owner's key numbers (counts only) and the recent audit trail. No patient data is shown or sent anywhere. */
 export default function AdminOverview({ call }: { call: (path: string) => Promise<{ ok: boolean; data: unknown }> }) {
   const [ov, setOv] = useState<Ov | null>(null); const [audit, setAudit] = useState<Audit | null>(null); const [days, setDays] = useState(30); const [err, setErr] = useState(false);
-  useEffect(() => { let alive = true; (async () => {
+  useEffect(() => { let alive = true; void (async () => {
     const [a, b] = await Promise.all([call(`/overview?days=${days}`), call('/audit-log?limit=30')]);
     if (!alive) return; setErr(!a.ok); if (a.ok) setOv(a.data as Ov); if (b.ok) setAudit(b.data as Audit);
   })(); return () => { alive = false; }; }, [call, days]);
