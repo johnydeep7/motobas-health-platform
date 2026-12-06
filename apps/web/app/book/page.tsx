@@ -109,7 +109,7 @@ function BookForm() {
   if (!serviceId) return <p className="manage-message">اختار الخدمة من صفحة البحث الأول.</p>;
   if (result) return <div className="booking-summary"><h2>{result.status === 'CONFIRMED' ? 'الحجز اتأكد' : 'استلمنا طلب الحجز'}</h2>
     {context}
-    <p><strong>{mode === 'DIRECT' ? 'موعد الزيارة:' : 'اليوم المطلوب (لسه مش مؤكد):'}</strong> {visitDate(receiptWhen)}</p>
+    <p><strong>{mode === 'DIRECT' ? 'موعد الزيارة:' : 'اليوم المطلوب (لسه مش مؤكد):'}</strong> {mode === 'DIRECT' ? visitDate(receiptWhen) : (receiptWhen ? new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' }) : 'غير محدد')}</p>
     <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
     <p>رمز الإدارة: <strong dir="ltr" style={{ overflowWrap: 'anywhere', unicodeBidi: 'isolate' }}>{result.manageToken}</strong></p>
     <div className="chips"><button type="button" className="chip" onClick={() => void keepBooking(false)}>انسخ بيانات الحجز</button><button type="button" className="chip" onClick={() => void keepBooking(true)}>مشاركة بيانات الإدارة الخاصة</button></div>
@@ -149,7 +149,7 @@ function BookForm() {
         <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>تحقق</button></>}
     </>}
     {(needsCode || (mode === 'DIRECT' && !slotId)) && !busy && <p className="hint">{needsCode ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : 'اختار ميعاد.'}</p>}
-    <button type="submit" disabled={busy || needsCode || (mode === 'DIRECT' && !slotId)}>تأكيد الحجز</button>
+    <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId)}>تأكيد الحجز</button>
     {msg && <p className="manage-message" role="alert">{msg}</p>}
     {botUrl.startsWith('https://t.me/') && <p><a href={botUrl} target="_blank" rel="noreferrer">افتح بوت تليجرام</a></p>}
   </form>;
