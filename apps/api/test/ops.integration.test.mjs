@@ -96,6 +96,12 @@ test('clinic self sign-up: pending and invisible, owner logs in, adds a service 
   assert.equal((await call('POST', '/public/clinic-signup', null, { ...body, password: 'short1' })).status, 400);
   assert.equal((await call('POST', '/public/clinic-signup', null, { ...body, password: 'onlyletterspassword' })).status, 400);
   const ok = await call('POST', '/public/clinic-signup', null, body); assert.equal(ok.status, 201); const r = await ok.json(); assert.equal(r.status, 'PENDING_REVIEW');
+  // Email shape check must stay linear on a long hostile identifier (Sonar S8786) and still reject bad shapes.
+  for (const identifier of ['owner@o', '@o.test', 'a@b@c.test', 'own er@o.test', 'a'.repeat(200) + '@' + '.'.repeat(30)]) {
+    const t0 = Date.now();
+    assert.equal((await call('POST', '/public/clinic-signup', null, { ...body, identifier })).status, 400, identifier.slice(0, 20));
+    assert.ok(Date.now() - t0 < 500, 'email check must not backtrack pathologically');
+  }
   assert.equal((await call('POST', '/public/clinic-signup', null, body)).status, 409);
   const org = await prisma.organization.findUnique({ where: { id: r.organizationId } }); assert.equal(org.verificationStatus, 'PENDING');
   const pub = await (await call('GET', `/directory/services?q=${encodeURIComponent('عيادة جديدة ' + tag2)}`)).json(); assert.equal(pub.items.length, 0);

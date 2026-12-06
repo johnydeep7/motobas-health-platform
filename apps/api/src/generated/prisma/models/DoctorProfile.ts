@@ -1003,8 +1003,7 @@ export type $DoctorProfilePayload<ExtArgs extends runtime.Types.Extensions.Inter
     professionalBio: string | null
     credentialRef: string | null
     /**
-     * *
-     *    * Default length of one appointment for this doctor; a branch service can override it.
+     * * Default length of one appointment for this doctor; a branch service can override it.
      */
     defaultAppointmentMinutes: number
     verification: $Enums.VerificationStatus

@@ -5,6 +5,20 @@ import { AuditActorType, MembershipRole, MembershipStatus, OrganizationType } fr
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizePhone } from '../booking/phone';
 
+/**
+ * Shape check for an email identifier: exactly one "@", text on both sides, a dot inside the domain
+ * with at least one character after it, and no whitespace. Written with index lookups instead of one
+ * backtracking pattern so a hostile 254-character identifier cannot make it super-linear (Sonar S8786).
+ */
+function isEmailAddress(value: string): boolean {
+  if (/\s/.test(value)) return false;
+  const at = value.indexOf('@');
+  if (at < 1 || at !== value.lastIndexOf('@')) return false;
+  const domain = value.slice(at + 1);
+  const dot = domain.indexOf('.');
+  return dot >= 1 && dot <= domain.length - 2;
+}
+
 export class ClinicSignupDto {
   @IsString() @Length(2, 120) ownerName!: string;
   @IsString() @Length(5, 254) identifier!: string; // email or mobile number
@@ -31,7 +45,7 @@ export class ClinicSignupController {
   async signup(@Body() dto: ClinicSignupDto) {
     const id = dto.identifier.trim();
     const isEmail = id.includes('@');
-    if (isEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(id)) throw new BadRequestException('Invalid email');
+    if (isEmail && !isEmailAddress(id)) throw new BadRequestException('Invalid email');
     const email = isEmail ? id.toLowerCase() : undefined;
     if (!isEmail) normalizePhone(id); // validates the format; stored as typed because login matches the exact text
     const phone = isEmail ? undefined : id.replace(/[\s()-]/g, '');

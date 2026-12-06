@@ -164,8 +164,16 @@ function HoursBtn({ listing, onSaved, setMsg }: { listing: Listing; onSaved: () 
 
 /** Reads coordinates from a pasted Google Maps / OpenStreetMap link or a plain "lat,lng" pair. Short links (goo.gl) cannot be read here. */
 function parseMapLink(input: string): { latitude: number; longitude: number } | null {
-  const t = decodeURIComponent(input.trim());
-  const pats = [/@(-?\d+\.\d+),(-?\d+\.\d+)/, /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /[?&](?:q|ll|query|center)=(-?\d+\.\d+)[, ](-?\d+\.\d+)/, /mlat=(-?\d+\.\d+)&mlon=(-?\d+\.\d+)/, /^(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)$/];
+  const t = decodeURIComponent(input.trim()).slice(0, 2048); // a link longer than this is not a real map link
+  // Every repetition is bounded and no two quantifiers can match the same characters, so a pasted
+  // hostile link cannot make this parsing super-linear (Sonar S8786).
+  const pats = [
+    /@(-?\d{1,3}\.\d{1,20}),(-?\d{1,3}\.\d{1,20})/,
+    /!3d(-?\d{1,3}\.\d{1,20})!4d(-?\d{1,3}\.\d{1,20})/,
+    /[?&](?:q|ll|query|center)=(-?\d{1,3}\.\d{1,20})[ ,]+(-?\d{1,3}\.\d{1,20})/,
+    /mlat=(-?\d{1,3}\.\d{1,20})&mlon=(-?\d{1,3}\.\d{1,20})/,
+    /^(-?\d{1,3}\.\d{1,20})[ ,]+(-?\d{1,3}\.\d{1,20})$/,
+  ];
   for (const re of pats) { const m = re.exec(t); if (m) { const a = Number(m[1]); const b = Number(m[2]); if (Math.abs(a) <= 90 && Math.abs(b) <= 180) return { latitude: a, longitude: b }; } }
   return null;
 }

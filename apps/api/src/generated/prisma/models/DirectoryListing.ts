@@ -1289,17 +1289,15 @@ export type $DirectoryListingPayload<ExtArgs extends runtime.Types.Extensions.In
     conflicts: runtime.JsonValue
     notes: string | null
     /**
-     * *
-     *    * A line under the opening-hours table, e.g. a second shift or "closed on holidays". Empty when nobody published one.
+     * * A line under the opening-hours table, e.g. a second shift or "closed on holidays". Empty when nobody published one.
      */
     hoursNote: string | null
     /**
-     * The day someone last read the opening hours at their published source. Null while no hours are stored.
+     * * The day someone last read the opening hours at their published source. Null while no hours are stored.
      */
     hoursCheckedAt: Date | null
     /**
-     * *
-     *    * The organisation this place belongs to, once an admin links them. Null means the place is information only.
+     * * The organisation this place belongs to, once an admin links them. Null means the place is information only.
      */
     organizationId: string | null
     verificationStatus: $Enums.VerificationStatus

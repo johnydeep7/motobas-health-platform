@@ -7,9 +7,14 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Patch and minor updates travel together; a major stays on its own PR so it can be
+      # reviewed (and left open) without holding back the safe updates in the same group.
       npm-root:
         patterns:
           - '*'
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: npm
     directory: /apps/mobile
@@ -20,6 +25,9 @@ updates:
       npm-mobile:
         patterns:
           - '*'
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
