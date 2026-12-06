@@ -75,7 +75,15 @@ tap(*center(find(x, "احجز موعد")))
 x = settle(":", 10)  # slot chips look like ٠٩:٠٠
 time.sleep(2); x = dump()
 shot("booking-screen")
-slots = [a for a in nodes(x) if re.search(r"[٠-٩0-9]{1,2}:[٠-٩0-9]{2}", a.get('text') or '')]
+def slot_nodes(xml):
+    return [a for a in nodes(xml) if re.search(r"[٠-٩0-9]{1,2}:[٠-٩0-9]{2}", a.get('text') or '')]
+slots = slot_nodes(x)
+if not slots:
+    chip = find(x, "بكرة")
+    print("TAP_TOMORROW", bool(chip), flush=True)
+    if chip:
+        tap(*center(chip)); time.sleep(3); x = dump(); shot("tomorrow")
+        slots = slot_nodes(x)
 if not slots:
     print("NO_SLOTS", flush=True); print(x[:4000]); sys.exit(4)
 tap(*center(slots[0]))
@@ -84,7 +92,7 @@ edits = [a for a in nodes(x) if 'EditText' in (a.get('class') or '')]
 print("EDIT_FIELDS", len(edits), flush=True)
 if len(edits) >= 2:
     tap(*center(edits[0])); sh('adb shell input text "TestApp"'); time.sleep(1)
-    tap(*center(edits[1])); sh('adb shell input text "01000009999"'); time.sleep(1)
+    tap(*center(edits[1])); sh('adb shell input text "01000009971"'); time.sleep(1)
 sh("adb shell input keyevent 111")
 time.sleep(1)
 x = dump(); shot("filled")
