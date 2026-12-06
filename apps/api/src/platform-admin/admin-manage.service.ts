@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
+import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import type {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto, MedicalServiceDto,
@@ -540,6 +541,7 @@ export class AdminManageService {
   }
 
   async createDistrict(adminId: string, dto: DistrictDto) {
+    if (!isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const gov = await this.prisma.governorate.findUnique({ where: { id: dto.governorateId }, select: { id: true } });
     if (!gov) throw new BadRequestException('Unknown governorate');
     return this.prisma.$transaction(async (tx) => {
@@ -550,6 +552,7 @@ export class AdminManageService {
   }
 
   async updateDistrict(adminId: string, id: string, dto: DistrictUpdateDto) {
+    if (!isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const current = await this.prisma.district.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('District not found');
     return this.prisma.$transaction(async (tx) => {
@@ -573,6 +576,7 @@ export class AdminManageService {
   }
 
   async createVillage(adminId: string, dto: VillageDto) {
+    if (!isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const district = await this.prisma.district.findUnique({ where: { id: dto.districtId }, select: { id: true } });
     if (!district) throw new BadRequestException('Unknown district');
     return this.prisma.$transaction(async (tx) => {
@@ -583,6 +587,7 @@ export class AdminManageService {
   }
 
   async updateVillage(adminId: string, id: string, dto: VillageUpdateDto) {
+    if (dto.nameAr !== undefined && !isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const current = await this.prisma.village.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('Village not found');
     if (dto.districtId) {

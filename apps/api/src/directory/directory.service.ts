@@ -4,6 +4,7 @@ import { Prisma, ServiceCategory, VerificationStatus } from '../generated/prisma
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { toPublicHours } from './listing-hours';
+import { isReadablePlaceName } from '../common/place-name';
 
 @Injectable()
 export class DirectoryService {
@@ -122,12 +123,20 @@ export class DirectoryService {
   }
 
   /** Every village in the platform's districts. Used by forms (clinic sign-up) that must offer a place even before it has a bookable service. */
+  /** Public filter values. Rows whose stored name is a generated code are left out: a patient must never see one. */
   async listAreas() {
     const rows = await this.prisma.village.findMany({
       orderBy: [{ district: { nameAr: 'asc' } }, { nameAr: 'asc' }],
       select: { id: true, nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } },
     });
-    return { items: rows.map((v) => ({ id: v.id, nameAr: v.nameAr, districtNameAr: v.district.nameAr, governorateNameAr: v.district.governorate.nameAr })) };
+    return {
+      items: rows.filter((v) => isReadablePlaceName(v.nameAr)).map((v) => ({
+        id: v.id,
+        nameAr: v.nameAr,
+        districtNameAr: isReadablePlaceName(v.district.nameAr) ? v.district.nameAr : null,
+        governorateNameAr: isReadablePlaceName(v.district.governorate.nameAr) ? v.district.governorate.nameAr : null,
+      })),
+    };
   }
 
   async listVillages() {
@@ -140,7 +149,12 @@ export class DirectoryService {
       const cur = m.get(b.villageId) ?? { id: b.villageId, nameAr: b.village.nameAr, districtNameAr: b.village.district.nameAr, serviceCount: 0 };
       cur.serviceCount += b._count.services; m.set(b.villageId, cur);
     }
-    return { items: [...m.values()].sort((a, b) => b.serviceCount - a.serviceCount || a.nameAr.localeCompare(b.nameAr, 'ar')) };
+    return {
+      items: [...m.values()]
+        .filter((v) => isReadablePlaceName(v.nameAr))
+        .map((v) => ({ ...v, districtNameAr: isReadablePlaceName(v.districtNameAr) ? v.districtNameAr : null }))
+        .sort((a, b) => b.serviceCount - a.serviceCount || a.nameAr.localeCompare(b.nameAr, 'ar')),
+    };
   }
 
   /** Earliest open future slot per service (one query), so patients can see "next available" without opening each service. */
