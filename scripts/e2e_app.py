@@ -92,12 +92,12 @@ edits = [a for a in nodes(x) if 'EditText' in (a.get('class') or '')]
 print("EDIT_FIELDS", len(edits), flush=True)
 if len(edits) >= 2:
     tap(*center(edits[0])); sh('adb shell input text "TestApp"'); time.sleep(1)
-    sh("adb shell input keyevent 4"); time.sleep(1)
+    tap(540, 210); time.sleep(1)
     x2 = dump()
     edits2 = [a for a in nodes(x2) if 'EditText' in (a.get('class') or '')]
     if len(edits2) >= 2:
         tap(*center(edits2[1])); sh('adb shell input text "01000009971"'); time.sleep(1)
-    sh("adb shell input keyevent 4"); time.sleep(1)
+    tap(540, 210); time.sleep(1)
 for _ in range(2):
     sh("adb shell input swipe 540 1900 540 600 400"); time.sleep(1)
 x = dump(); shot("filled")
