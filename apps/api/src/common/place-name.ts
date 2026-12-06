@@ -13,6 +13,9 @@ const HEX_RUN = /[0-9a-f]{5,}/i;
 /** Generated prefixes used by the directory import for unknown governorate/district/village rows. */
 const CODE_PREFIX = /^[VDG]-/i;
 
+/** A name that announces itself as test data ("قرية الاختبار", "TEST village") must not reach a patient either. */
+const TEST_MARKER = /اختبار|تجربة|\btest\b/i;
+
 export function isReadablePlaceName(name: string | null | undefined): boolean {
   if (!name) return false;
   const trimmed = name.trim();
@@ -20,6 +23,7 @@ export function isReadablePlaceName(name: string | null | undefined): boolean {
   if (!ARABIC_LETTER.test(trimmed)) return false;
   if (HEX_RUN.test(trimmed)) return false;
   if (CODE_PREFIX.test(trimmed)) return false;
+  if (TEST_MARKER.test(trimmed)) return false;
   return true;
 }
 
