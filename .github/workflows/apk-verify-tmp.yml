@@ -1,0 +1,43 @@
+name: Temporary APK emulator verification
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the EAS APK
+        run: |
+          curl -fL -o app.apk "https://expo.dev/artifacts/eas/3G3fgOrQo9PYGI441B_1xDcdO7jpWC5xzxg9eY5L15A.apk"
+          ls -la app.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install and verify on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: bash verify-apk.sh
+
+      - name: Upload screenshots and UI dumps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-verification
+          path: |
+            *.png
+            u.xml
+          if-no-files-found: warn
