@@ -385,7 +385,8 @@ export class AdminManageService {
   async deleteDoctor(adminId: string, id: string, dto: DeleteDto) {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { id }, select: { id: true, fullName: true } });
     if (!doctor) throw new NotFoundException('Doctor not found');
-    this.assertConfirm(dto.confirmName, doctor.fullName);
+    // The name is stored without its "د." title, but the admin reads it on screen as "د. <name>", so the confirmation accepts either form.
+    this.assertConfirm(cleanDoctorName(dto.confirmName), doctor.fullName);
     const upcoming = await this.prisma.booking.count({ where: {
       branchService: { doctorId: id }, status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] }, OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }],
     } });

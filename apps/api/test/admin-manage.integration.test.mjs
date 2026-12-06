@@ -143,11 +143,13 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
     { type: 'PAGE_VIEW', source: 'WEBSITE' }, { type: 'PROVIDER_VIEW', source: 'APP', organizationId: ctx.ownerUserId }, { type: 'CONTACT_TAP', contactKind: 'CALL' },
   ] }) });
   assert.ok(tr.ok, 'track ' + tr.status);
+  assert.equal((await tr.json()).recorded, 2, 'the ghost organization id is dropped, the other two events are kept');
   const stats = await (await call(H, 'GET', '/platform-admin/manage/analytics?days=7')).json();
   assert.equal(stats.days, 7);
   assert.ok(stats.totals.pageViews.WEBSITE >= 1, 'page view counted');
   assert.ok(stats.totals.contactTaps.CALL >= 1, 'contact tap counted');
-  assert.equal(stats.totals.providerViews.APP ?? 0, 0, 'ghost organization id is not counted');
+  // The live database carries other traffic, so the ghost id is checked where it would surface: as an organization.
+  assert.ok(!stats.perOrganization.some((r) => r.organizationId === ctx.ownerUserId), 'ghost organization id is not counted');
 });
 
 test('admin-created owner logs in with the platform default password and can change it', async () => {

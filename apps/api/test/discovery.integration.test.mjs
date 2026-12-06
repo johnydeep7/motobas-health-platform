@@ -67,8 +67,10 @@ test('a confirmed booking starting within 24h gets exactly one reminder per star
   const row = await prisma.booking.findUnique({ where: { publicReference: b.publicReference } });
   assert.equal(row.status, 'CONFIRMED');
   const key = `BOOKING_REMINDER:${row.id}:${row.confirmedStartAt.getTime()}`;
-  await new Promise((r) => setTimeout(r, 3000));
-  assert.equal(await prisma.notificationOutbox.count({ where: { eventKey: key } }), 1);
+  // The dispatcher also works through every other booking the shared database has due, so wait for this one instead of a fixed pause.
+  let reminders = 0;
+  for (let i = 0; i < 40 && !reminders; i++) { reminders = await prisma.notificationOutbox.count({ where: { eventKey: key } }); if (!reminders) await new Promise((r) => setTimeout(r, 500)); }
+  assert.equal(reminders, 1);
   // a different start time (reschedule) is a different key; the old one stays single
   assert.equal(await prisma.notificationOutbox.count({ where: { aggregateId: row.id, eventType: 'BOOKING_REMINDER' } }), 1);
 });

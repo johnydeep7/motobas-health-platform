@@ -171,6 +171,8 @@ export class ListingUpdateDto {
 export class ListingHoursWindowDto {
   @IsString() @Matches(/^([01]?\d|2[0-3]):[0-5]\d$/) opensAt!: string;
   @IsString() @Matches(/^([01]?\d|2[0-3]):[0-5]\d$/) closesAt!: string;
+  /** True when the window runs past midnight, so a closing time earlier than its opening time is a late night, not a mistake. */
+  @IsOptional() @IsBoolean() endsNextDay?: boolean;
 }
 
 /** One weekday: closed, open for one or more windows, or nothing at all when its hours are unknown. */
