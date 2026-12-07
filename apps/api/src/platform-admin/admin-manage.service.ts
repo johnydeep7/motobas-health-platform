@@ -452,7 +452,7 @@ export class AdminManageService {
   async listDirectoryListings() {
     const rows = await this.prisma.directoryListing.findMany({
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true,
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true, sources: true,
         verificationStatus: true, organizationId: true, organization: { select: { id: true, name: true } },
         hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });

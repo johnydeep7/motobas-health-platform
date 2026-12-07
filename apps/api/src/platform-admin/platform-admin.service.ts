@@ -165,14 +165,16 @@ export class PlatformAdminService {
     return { items, countsBySpecialty: counts };
   }
 
-  async reviewDirectoryListing(adminId: string, id: string, decision: 'VERIFIED' | 'REJECTED', reason: string) {
+  async reviewDirectoryListing(adminId: string, id: string, decision: 'VERIFIED' | 'UNVERIFIED' | 'REJECTED', reason: string) {
     const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, verificationStatus: true } });
     if (!current) throw new NotFoundException('Listing not found');
     return this.prisma.$transaction(async tx => {
+      // Only a verification carries who verified it and when; sending a place back to unverified clears both.
+      const verified = decision === 'VERIFIED';
       const updated = await tx.directoryListing.update({ where: { id }, data: {
         verificationStatus: decision as VerificationStatus,
-        verifiedAt: decision === 'VERIFIED' ? new Date() : null,
-        verifiedBy: decision === 'VERIFIED' ? adminId : null,
+        verifiedAt: verified ? new Date() : null,
+        verifiedBy: verified ? adminId : null,
       } });
       await tx.auditLog.create({ data: {
         actorType: AuditActorType.ADMIN, action: `DIRECTORY_LISTING_${decision}`,
