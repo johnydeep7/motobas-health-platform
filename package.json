@@ -28,7 +28,7 @@
     "test:integration:coverage": "mkdir -p coverage && c8 --reporter=lcov --reporter=text-summary --report-dir=coverage --exclude='**/generated/**' --exclude='apps/api/test/**' node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs"
   },
   "engines": {
-    "node": ">=20.11 <25"
+    "node": ">=22.12 <25"
   },
   "overrides": {
     "@prisma/config": {
