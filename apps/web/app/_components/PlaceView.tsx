@@ -27,7 +27,10 @@ const readDate = (iso: string) => new Date(`${iso}T12:00:00+02:00`).toLocaleDate
  */
 export default function PlaceView({ listing: l, booking, pageUrl }: { listing: SeoPlace; booking: PlaceBooking | null; pageUrl: string }) {
   const [today] = useState(() => cairoWeekday());
-  const hasPoint = typeof l.latitude === 'number' && typeof l.longitude === 'number';
+  // A Decimal can arrive as a string, so the point is read as a number either way.
+  const lat = l.latitude === null || l.latitude === undefined ? null : Number(l.latitude);
+  const lng = l.longitude === null || l.longitude === undefined ? null : Number(l.longitude);
+  const hasPoint = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
   const unverified = l.verification !== 'VERIFIED';
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
@@ -106,8 +109,8 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
     <section className="result-card" style={{ marginTop: 16 }}>
       <h2>المكان على الخريطة</h2>
       {hasPoint ? <>
-        <iframe className="clinic-map" title={`خريطة ${l.nameAr}`} src={osmEmbedUrl(l.latitude as number, l.longitude as number)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-        <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(l.latitude as number, l.longitude as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرايط</a></p>
+        <iframe className="clinic-map" title={`خريطة ${l.nameAr}`} src={osmEmbedUrl(lat as number, lng as number)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرايط</a></p>
       </> : <>
         <p className="note">الموقع بالظبط لسه ما اتسجلش. ده بحث عن الاسم والقرية في الخرايط.</p>
         <p><a className="chip" href={addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">دوّر على المكان في الخرايط</a></p>

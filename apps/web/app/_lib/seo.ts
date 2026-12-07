@@ -292,6 +292,10 @@ export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<
       closes: w.closesAt,
     })));
   const priced = (booking?.services ?? []).filter((s) => s.price !== null);
+  // A Decimal can arrive as a string; only a real number goes into the structured data.
+  const lat = p.latitude === null || p.latitude === undefined ? null : Number(p.latitude);
+  const lng = p.longitude === null || p.longitude === undefined ? null : Number(p.longitude);
+  const point = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng) ? { latitude: lat, longitude: lng } : null;
   return {
     '@context': 'https://schema.org',
     '@type': SCHEMA_TYPE_BY_KIND[p.kind] ?? 'MedicalBusiness',
@@ -307,9 +311,7 @@ export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<
       addressRegion: GOVERNORATE_AR,
       addressCountry: 'EG',
     },
-    ...(typeof p.latitude === 'number' && typeof p.longitude === 'number'
-      ? { geo: { '@type': 'GeoCoordinates', latitude: p.latitude, longitude: p.longitude } }
-      : {}),
+    ...(point ? { geo: { '@type': 'GeoCoordinates', ...point } } : {}),
     ...(hours.length ? { openingHoursSpecification: hours } : {}),
     ...(p.specialtyAr ? { knowsAbout: p.specialtyAr } : {}),
     ...(priced.length
