@@ -1,12 +1,14 @@
 name: apk-emulator-check
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
 jobs:
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
