@@ -1,6 +1,7 @@
 # Static analysis of the platform on every push to main and every pull request into main.
 # The API integration suite runs against a throwaway PostgreSQL service first and writes an
-# lcov report, so SonarQube measures real coverage instead of reporting zero.
+# lcov report, the web app's own suite writes a second one, and the scan imports both, so
+# SonarQube measures real coverage instead of reporting zero.
 # The scan itself needs the SONAR_TOKEN repository secret.
 name: SonarQube Cloud analysis
 
@@ -76,7 +77,12 @@ jobs:
       - name: Run the integration suite with coverage
         run: npm run test:integration:coverage
 
-      # Runs even if the suite fails, so the coverage that did exist is still published.
+      # The web app has its own suite: pure logic and a render test for every route, written to
+      # apps/web/coverage/lcov.info. A page that throws on render fails the job here.
+      - name: Run the web test suite with coverage
+        run: npm run test:coverage --workspace @motobas/web
+
+      # Runs even if a suite fails, so the coverage that did exist is still published.
       - name: SonarQube Cloud scan
         if: always()
         uses: SonarSource/sonarqube-scan-action@v8
