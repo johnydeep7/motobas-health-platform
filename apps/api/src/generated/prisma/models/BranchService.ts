@@ -772,14 +772,6 @@ export type EnumBookingModeFieldUpdateOperationsInput = {
   set?: $Enums.BookingMode
 }
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type BranchServiceCreateNestedOneWithoutSchedulesInput = {
   create?: Prisma.XOR<Prisma.BranchServiceCreateWithoutSchedulesInput, Prisma.BranchServiceUncheckedCreateWithoutSchedulesInput>
   connectOrCreate?: Prisma.BranchServiceCreateOrConnectWithoutSchedulesInput

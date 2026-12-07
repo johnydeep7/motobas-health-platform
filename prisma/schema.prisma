@@ -17,6 +17,11 @@ enum OrganizationType {
   LABORATORY
   RADIOLOGY
   INDIVIDUAL_PRACTICE
+  PHARMACY
+  HOSPITAL
+  MEDICAL_COMPLEX
+  OPTICS
+  MEDICAL_SUPPLIES
 }
 enum VerificationStatus {
   UNVERIFIED
@@ -266,6 +271,9 @@ model Branch {
   doctorLinks    DoctorOrganizationLink[]
   memberships    OrganizationMembership[]
   hours          BranchHours[]
+  photos         BranchPhoto[]
+  items          FacilityItem[]
+  offers         FacilityOffer[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -285,6 +293,65 @@ model BranchHours {
   @@unique([branchId, weekday, opensAt])
   @@index([branchId, weekday])
   @@map("branch_hours")
+}
+
+/// A photo the facility uploaded for its own public page. The bytes live in the database because the platform runs
+/// on free hosting with no file storage; the public page reads them from a cacheable endpoint.
+model BranchPhoto {
+  id        String   @id @default(uuid()) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  position  Int      @default(0)
+  mimeType  String   @map("mime_type") @db.VarChar(40)
+  byteSize  Int      @map("byte_size")
+  width     Int?
+  height    Int?
+  data      Bytes    @db.ByteA
+  createdAt DateTime @default(now()) @map("created_at")
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId, position])
+  @@map("branch_photos")
+}
+
+/// One line of a facility's own catalogue: a product a pharmacy sells, a department in a medical complex, or an extra
+/// item a clinic offers. Separate from bookable services, because an item carries no schedule and is never booked.
+model FacilityItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  nameAr      String   @map("name_ar") @db.VarChar(180)
+  description String?  @db.VarChar(600)
+  /// Free-text group the facility files the item under, e.g. "مستلزمات" or "الأقسام". Null means ungrouped.
+  categoryAr  String?  @map("category_ar") @db.VarChar(60)
+  price       Decimal? @db.Decimal(10, 2)
+  currency    String   @default("EGP") @db.VarChar(3)
+  /// The facility has it in stock right now; a patient sees «متوفر» or «غير متوفر».
+  isAvailable Boolean  @default(true) @map("is_available")
+  /// The facility hid it from its page without deleting it.
+  isVisible   Boolean  @default(true) @map("is_visible")
+  position    Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId, isVisible])
+  @@map("facility_items")
+}
+
+/// A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.
+model FacilityOffer {
+  id        String    @id @default(uuid()) @db.Uuid
+  branchId  String    @map("branch_id") @db.Uuid
+  titleAr   String    @map("title_ar") @db.VarChar(160)
+  details   String?   @db.VarChar(400)
+  startsOn  DateTime? @map("starts_on") @db.Date
+  endsOn    DateTime? @map("ends_on") @db.Date
+  isVisible Boolean   @default(true) @map("is_visible")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  branch    Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId, isVisible])
+  @@map("facility_offers")
 }
 
 model OrganizationMembership {

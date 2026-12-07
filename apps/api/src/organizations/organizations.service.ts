@@ -52,6 +52,13 @@ export class OrganizationsService {
     return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes, isActive: r.isActive, price: r.price === null ? null : Number(r.price) }));
   }
 
+  /** One branch of this clinic, or a 404: the staff screens for the page, the catalogue and the photos all start here. */
+  async assertBranch(organizationId: string, branchId: string) {
+    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true, name: true } });
+    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    return branch;
+  }
+
   /** What the clinic has chosen to publish about one branch: intro, logo, photo links, opening hours and the map point. */
   async getBranchProfile(organizationId: string, branchId: string) {
     const branch = await this.prisma.branch.findFirst({

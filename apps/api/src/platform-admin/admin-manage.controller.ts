@@ -1,6 +1,10 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { AdminManageService } from './admin-manage.service';
+import { FacilityPageService } from '../facility/facility.service';
+import {
+  FacilityDeleteDto, FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
+} from '../facility/facility.dto';
 import { AnalyticsService } from '../analytics/analytics.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
@@ -14,7 +18,67 @@ import {
 @UseGuards(PlatformAdminGuard)
 @Controller('platform-admin/manage')
 export class AdminManageController {
-  constructor(private readonly manage: AdminManageService, private readonly analytics: AnalyticsService) {}
+  constructor(
+    private readonly manage: AdminManageService,
+    private readonly facility: FacilityPageService,
+    private readonly analytics: AnalyticsService,
+  ) {}
+
+  // ---------- A facility's own page: catalogue, offers, photos ----------
+
+  /** The same page content the facility sees in its own account, so the admin can fix anything the facility left wrong. */
+  @Get('branches/:branchId/page')
+  async facilityPage(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
+    const [items, offers, photos] = await Promise.all([
+      this.facility.listItems(branchId), this.facility.listOffers(branchId), this.facility.listPhotos(branchId),
+    ]);
+    return { items, offers, photos };
+  }
+
+  @Post('branches/:branchId/items')
+  createFacilityItem(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: FacilityItemCreateDto) {
+    return this.facility.createItem(branchId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Patch('branches/:branchId/items/:itemId')
+  updateFacilityItem(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('itemId', new ParseUUIDPipe()) itemId: string, @Body() body: FacilityItemUpdateDto) {
+    return this.facility.updateItem(branchId, itemId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Delete('branches/:branchId/items/:itemId')
+  deleteFacilityItem(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('itemId', new ParseUUIDPipe()) itemId: string, @Body() body: FacilityDeleteDto) {
+    return this.facility.deleteItem(branchId, itemId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
+
+  @Post('branches/:branchId/offers')
+  createFacilityOffer(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: FacilityOfferCreateDto) {
+    return this.facility.createOffer(branchId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Patch('branches/:branchId/offers/:offerId')
+  updateFacilityOffer(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('offerId', new ParseUUIDPipe()) offerId: string, @Body() body: FacilityOfferUpdateDto) {
+    return this.facility.updateOffer(branchId, offerId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Delete('branches/:branchId/offers/:offerId')
+  deleteFacilityOffer(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('offerId', new ParseUUIDPipe()) offerId: string, @Body() body: FacilityDeleteDto) {
+    return this.facility.deleteOffer(branchId, offerId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
+
+  @Get('branches/:branchId/photos')
+  facilityPhotos(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
+    return this.facility.listPhotos(branchId);
+  }
+
+  @Post('branches/:branchId/photos')
+  addFacilityPhoto(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: FacilityPhotoUploadDto) {
+    return this.facility.addPhoto(branchId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Delete('branches/:branchId/photos/:photoId')
+  deleteFacilityPhoto(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string, @Body() body: FacilityDeleteDto) {
+    return this.facility.deletePhoto(branchId, photoId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
 
   // ---------- Organizations ----------
   @Get('organizations') listOrganizations() { return this.manage.listOrganizations(); }

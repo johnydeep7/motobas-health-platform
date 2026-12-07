@@ -475,7 +475,7 @@ describe('clinic profile panel', () => {
     expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ directions: 'الدور الأول', hours: [{ weekday: 0, opensAt: '09:00', closesAt: '17:00' }] });
   });
 
-  it('refuses half a location, a backwards day and more than six photos', async () => {
+  it('refuses half a location and a backwards day, and points photos to the page screen', async () => {
     const { call, calls } = fakeCall({ [`GET ${base}`]: { data: profile } });
     render(<ClinicProfilePanel call={call} organizationId="o1" branchId="b1" />);
     await screen.findByText('بيانات العيادة');
@@ -492,9 +492,7 @@ describe('clinic profile panel', () => {
 
     fireEvent.change(screen.getByLabelText('الأحد من 1'), { target: { value: '09:00' } });
     fireEvent.change(screen.getByLabelText('الأحد إلى 1'), { target: { value: '17:00' } });
-    fireEvent.change(screen.getByLabelText('صور العيادة (لينك في كل سطر، لحد 6 صور)'), { target: { value: 'http://insecure.example/1.jpg' } });
-    fireEvent.click(screen.getByText('حفظ بيانات العيادة'));
-    expect(await screen.findByText('لينك الصورة لازم يبدأ بـ https://')).toBeInTheDocument();
+    expect(screen.getByText(/صور المكان ومنتجاته وعروضه بقت في شاشة/)).toBeInTheDocument();
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
 

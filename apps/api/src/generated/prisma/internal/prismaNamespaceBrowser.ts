@@ -62,6 +62,9 @@ export const ModelName = {
   Organization: 'Organization',
   Branch: 'Branch',
   BranchHours: 'BranchHours',
+  BranchPhoto: 'BranchPhoto',
+  FacilityItem: 'FacilityItem',
+  FacilityOffer: 'FacilityOffer',
   OrganizationMembership: 'OrganizationMembership',
   DoctorProfile: 'DoctorProfile',
   Specialty: 'Specialty',
@@ -239,6 +242,54 @@ export const BranchHoursScalarFieldEnum = {
 } as const
 
 export type BranchHoursScalarFieldEnum = (typeof BranchHoursScalarFieldEnum)[keyof typeof BranchHoursScalarFieldEnum]
+
+
+export const BranchPhotoScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  position: 'position',
+  mimeType: 'mimeType',
+  byteSize: 'byteSize',
+  width: 'width',
+  height: 'height',
+  data: 'data',
+  createdAt: 'createdAt'
+} as const
+
+export type BranchPhotoScalarFieldEnum = (typeof BranchPhotoScalarFieldEnum)[keyof typeof BranchPhotoScalarFieldEnum]
+
+
+export const FacilityItemScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  nameAr: 'nameAr',
+  description: 'description',
+  categoryAr: 'categoryAr',
+  price: 'price',
+  currency: 'currency',
+  isAvailable: 'isAvailable',
+  isVisible: 'isVisible',
+  position: 'position',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilityItemScalarFieldEnum = (typeof FacilityItemScalarFieldEnum)[keyof typeof FacilityItemScalarFieldEnum]
+
+
+export const FacilityOfferScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  titleAr: 'titleAr',
+  details: 'details',
+  startsOn: 'startsOn',
+  endsOn: 'endsOn',
+  isVisible: 'isVisible',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilityOfferScalarFieldEnum = (typeof FacilityOfferScalarFieldEnum)[keyof typeof FacilityOfferScalarFieldEnum]
 
 
 export const OrganizationMembershipScalarFieldEnum = {

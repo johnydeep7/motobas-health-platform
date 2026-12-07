@@ -6,6 +6,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
 import { createRateStore } from './common/rate-limit';
@@ -18,6 +19,14 @@ async function bootstrap() {
   app.disable('x-powered-by');
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());
+  // A facility photo arrives as base64 JSON and is a few hundred kilobytes, so the photo routes get a larger parser.
+  // Every other route keeps the small default, so an upload can never be used to push a large body at a booking.
+  const photoBody = express.json({ limit: '3mb' });
+  app.use((req: any, res: any, next: () => void) => {
+    const path = String(req.path ?? '');
+    if (/\/photos$/.test(path)) return photoBody(req, res, next);
+    next();
+  });
   const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',').map((origin) => origin.trim()).filter(Boolean);
   if (allowedOrigins.includes('*')) throw new Error('WEB_ORIGIN must be an explicit origin allow-list when credentials are enabled');
   const rateMultiplier = Math.max(1, Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) || 1); // test environments only

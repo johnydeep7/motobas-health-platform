@@ -8,9 +8,10 @@ import { PlatformAdminGuard } from './platform-admin.guard';
 import { BookingModule } from '../booking/booking.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { FacilityModule } from '../facility/facility.module';
 
 @Module({
-  imports: [BookingModule, PaymentsModule, AnalyticsModule],
+  imports: [BookingModule, PaymentsModule, AnalyticsModule, FacilityModule],
   controllers: [PlatformAdminController, AdminManageController],
   providers: [PlatformAdminService, AdminManageService, PlatformAdminGuard],
 })

@@ -270,6 +270,9 @@ export type BranchWhereInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkListRelationFilter
   memberships?: Prisma.OrganizationMembershipListRelationFilter
   hours?: Prisma.BranchHoursListRelationFilter
+  photos?: Prisma.BranchPhotoListRelationFilter
+  items?: Prisma.FacilityItemListRelationFilter
+  offers?: Prisma.FacilityOfferListRelationFilter
 }
 
 export type BranchOrderByWithRelationInput = {
@@ -290,6 +293,9 @@ export type BranchOrderByWithRelationInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkOrderByRelationAggregateInput
   memberships?: Prisma.OrganizationMembershipOrderByRelationAggregateInput
   hours?: Prisma.BranchHoursOrderByRelationAggregateInput
+  photos?: Prisma.BranchPhotoOrderByRelationAggregateInput
+  items?: Prisma.FacilityItemOrderByRelationAggregateInput
+  offers?: Prisma.FacilityOfferOrderByRelationAggregateInput
 }
 
 export type BranchWhereUniqueInput = Prisma.AtLeast<{
@@ -314,6 +320,9 @@ export type BranchWhereUniqueInput = Prisma.AtLeast<{
   doctorLinks?: Prisma.DoctorOrganizationLinkListRelationFilter
   memberships?: Prisma.OrganizationMembershipListRelationFilter
   hours?: Prisma.BranchHoursListRelationFilter
+  photos?: Prisma.BranchPhotoListRelationFilter
+  items?: Prisma.FacilityItemListRelationFilter
+  offers?: Prisma.FacilityOfferListRelationFilter
 }, "id" | "id_organizationId">
 
 export type BranchOrderByWithAggregationInput = {
@@ -368,6 +377,9 @@ export type BranchCreateInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateInput = {
@@ -386,6 +398,9 @@ export type BranchUncheckedCreateInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUpdateInput = {
@@ -404,6 +419,9 @@ export type BranchUpdateInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateInput = {
@@ -422,6 +440,9 @@ export type BranchUncheckedUpdateInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchCreateManyInput = {
@@ -666,6 +687,48 @@ export type BranchUpdateOneRequiredWithoutHoursNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutHoursInput, Prisma.BranchUpdateWithoutHoursInput>, Prisma.BranchUncheckedUpdateWithoutHoursInput>
 }
 
+export type BranchCreateNestedOneWithoutPhotosInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutPhotosInput, Prisma.BranchUncheckedCreateWithoutPhotosInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutPhotosInput
+  connect?: Prisma.BranchWhereUniqueInput
+}
+
+export type BranchUpdateOneRequiredWithoutPhotosNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutPhotosInput, Prisma.BranchUncheckedCreateWithoutPhotosInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutPhotosInput
+  upsert?: Prisma.BranchUpsertWithoutPhotosInput
+  connect?: Prisma.BranchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutPhotosInput, Prisma.BranchUpdateWithoutPhotosInput>, Prisma.BranchUncheckedUpdateWithoutPhotosInput>
+}
+
+export type BranchCreateNestedOneWithoutItemsInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutItemsInput, Prisma.BranchUncheckedCreateWithoutItemsInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutItemsInput
+  connect?: Prisma.BranchWhereUniqueInput
+}
+
+export type BranchUpdateOneRequiredWithoutItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutItemsInput, Prisma.BranchUncheckedCreateWithoutItemsInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutItemsInput
+  upsert?: Prisma.BranchUpsertWithoutItemsInput
+  connect?: Prisma.BranchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutItemsInput, Prisma.BranchUpdateWithoutItemsInput>, Prisma.BranchUncheckedUpdateWithoutItemsInput>
+}
+
+export type BranchCreateNestedOneWithoutOffersInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutOffersInput, Prisma.BranchUncheckedCreateWithoutOffersInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutOffersInput
+  connect?: Prisma.BranchWhereUniqueInput
+}
+
+export type BranchUpdateOneRequiredWithoutOffersNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutOffersInput, Prisma.BranchUncheckedCreateWithoutOffersInput>
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutOffersInput
+  upsert?: Prisma.BranchUpsertWithoutOffersInput
+  connect?: Prisma.BranchWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutOffersInput, Prisma.BranchUpdateWithoutOffersInput>, Prisma.BranchUncheckedUpdateWithoutOffersInput>
+}
+
 export type BranchCreateNestedOneWithoutMembershipsInput = {
   create?: Prisma.XOR<Prisma.BranchCreateWithoutMembershipsInput, Prisma.BranchUncheckedCreateWithoutMembershipsInput>
   connectOrCreate?: Prisma.BranchCreateOrConnectWithoutMembershipsInput
@@ -725,6 +788,9 @@ export type BranchCreateWithoutVillageInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateWithoutVillageInput = {
@@ -742,6 +808,9 @@ export type BranchUncheckedCreateWithoutVillageInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
 }
 
 export type BranchCreateOrConnectWithoutVillageInput = {
@@ -802,6 +871,9 @@ export type BranchCreateWithoutOrganizationInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateWithoutOrganizationInput = {
@@ -819,6 +891,9 @@ export type BranchUncheckedCreateWithoutOrganizationInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
 }
 
 export type BranchCreateOrConnectWithoutOrganizationInput = {
@@ -862,6 +937,9 @@ export type BranchCreateWithoutHoursInput = {
   services?: Prisma.BranchServiceCreateNestedManyWithoutBranchInput
   doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateWithoutHoursInput = {
@@ -879,6 +957,9 @@ export type BranchUncheckedCreateWithoutHoursInput = {
   services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutBranchInput
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
 }
 
 export type BranchCreateOrConnectWithoutHoursInput = {
@@ -912,6 +993,9 @@ export type BranchUpdateWithoutHoursInput = {
   services?: Prisma.BranchServiceUpdateManyWithoutBranchNestedInput
   doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateWithoutHoursInput = {
@@ -929,6 +1013,297 @@ export type BranchUncheckedUpdateWithoutHoursInput = {
   services?: Prisma.BranchServiceUncheckedUpdateManyWithoutBranchNestedInput
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchCreateWithoutPhotosInput = {
+  id?: string
+  name: string
+  addressLine: string
+  directions?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: string | null
+  photoUrls?: Prisma.BranchCreatephotoUrlsInput | string[]
+  isActive?: boolean
+  organization: Prisma.OrganizationCreateNestedOneWithoutBranchesInput
+  village: Prisma.VillageCreateNestedOneWithoutBranchesInput
+  services?: Prisma.BranchServiceCreateNestedManyWithoutBranchInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
+  memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
+  hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
+}
+
+export type BranchUncheckedCreateWithoutPhotosInput = {
+  id?: string
+  organizationId: string
+  villageId: string
+  name: string
+  addressLine: string
+  directions?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: string | null
+  photoUrls?: Prisma.BranchCreatephotoUrlsInput | string[]
+  isActive?: boolean
+  services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutBranchInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
+  memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
+  hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
+}
+
+export type BranchCreateOrConnectWithoutPhotosInput = {
+  where: Prisma.BranchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BranchCreateWithoutPhotosInput, Prisma.BranchUncheckedCreateWithoutPhotosInput>
+}
+
+export type BranchUpsertWithoutPhotosInput = {
+  update: Prisma.XOR<Prisma.BranchUpdateWithoutPhotosInput, Prisma.BranchUncheckedUpdateWithoutPhotosInput>
+  create: Prisma.XOR<Prisma.BranchCreateWithoutPhotosInput, Prisma.BranchUncheckedCreateWithoutPhotosInput>
+  where?: Prisma.BranchWhereInput
+}
+
+export type BranchUpdateToOneWithWhereWithoutPhotosInput = {
+  where?: Prisma.BranchWhereInput
+  data: Prisma.XOR<Prisma.BranchUpdateWithoutPhotosInput, Prisma.BranchUncheckedUpdateWithoutPhotosInput>
+}
+
+export type BranchUpdateWithoutPhotosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  directions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrls?: Prisma.BranchUpdatephotoUrlsInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutBranchesNestedInput
+  village?: Prisma.VillageUpdateOneRequiredWithoutBranchesNestedInput
+  services?: Prisma.BranchServiceUpdateManyWithoutBranchNestedInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
+  memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
+  hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateWithoutPhotosInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  villageId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  directions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrls?: Prisma.BranchUpdatephotoUrlsInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  services?: Prisma.BranchServiceUncheckedUpdateManyWithoutBranchNestedInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
+  memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
+  hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchCreateWithoutItemsInput = {
+  id?: string
+  name: string
+  addressLine: string
+  directions?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: string | null
+  photoUrls?: Prisma.BranchCreatephotoUrlsInput | string[]
+  isActive?: boolean
+  organization: Prisma.OrganizationCreateNestedOneWithoutBranchesInput
+  village: Prisma.VillageCreateNestedOneWithoutBranchesInput
+  services?: Prisma.BranchServiceCreateNestedManyWithoutBranchInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
+  memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
+  hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
+}
+
+export type BranchUncheckedCreateWithoutItemsInput = {
+  id?: string
+  organizationId: string
+  villageId: string
+  name: string
+  addressLine: string
+  directions?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: string | null
+  photoUrls?: Prisma.BranchCreatephotoUrlsInput | string[]
+  isActive?: boolean
+  services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutBranchInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
+  memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
+  hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
+}
+
+export type BranchCreateOrConnectWithoutItemsInput = {
+  where: Prisma.BranchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BranchCreateWithoutItemsInput, Prisma.BranchUncheckedCreateWithoutItemsInput>
+}
+
+export type BranchUpsertWithoutItemsInput = {
+  update: Prisma.XOR<Prisma.BranchUpdateWithoutItemsInput, Prisma.BranchUncheckedUpdateWithoutItemsInput>
+  create: Prisma.XOR<Prisma.BranchCreateWithoutItemsInput, Prisma.BranchUncheckedCreateWithoutItemsInput>
+  where?: Prisma.BranchWhereInput
+}
+
+export type BranchUpdateToOneWithWhereWithoutItemsInput = {
+  where?: Prisma.BranchWhereInput
+  data: Prisma.XOR<Prisma.BranchUpdateWithoutItemsInput, Prisma.BranchUncheckedUpdateWithoutItemsInput>
+}
+
+export type BranchUpdateWithoutItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  directions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrls?: Prisma.BranchUpdatephotoUrlsInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutBranchesNestedInput
+  village?: Prisma.VillageUpdateOneRequiredWithoutBranchesNestedInput
+  services?: Prisma.BranchServiceUpdateManyWithoutBranchNestedInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
+  memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
+  hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateWithoutItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  villageId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  directions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrls?: Prisma.BranchUpdatephotoUrlsInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  services?: Prisma.BranchServiceUncheckedUpdateManyWithoutBranchNestedInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
+  memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
+  hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchCreateWithoutOffersInput = {
+  id?: string
+  name: string
+  addressLine: string
+  directions?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: string | null
+  photoUrls?: Prisma.BranchCreatephotoUrlsInput | string[]
+  isActive?: boolean
+  organization: Prisma.OrganizationCreateNestedOneWithoutBranchesInput
+  village: Prisma.VillageCreateNestedOneWithoutBranchesInput
+  services?: Prisma.BranchServiceCreateNestedManyWithoutBranchInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
+  memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
+  hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+}
+
+export type BranchUncheckedCreateWithoutOffersInput = {
+  id?: string
+  organizationId: string
+  villageId: string
+  name: string
+  addressLine: string
+  directions?: string | null
+  latitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: string | null
+  photoUrls?: Prisma.BranchCreatephotoUrlsInput | string[]
+  isActive?: boolean
+  services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutBranchInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
+  memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
+  hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+}
+
+export type BranchCreateOrConnectWithoutOffersInput = {
+  where: Prisma.BranchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BranchCreateWithoutOffersInput, Prisma.BranchUncheckedCreateWithoutOffersInput>
+}
+
+export type BranchUpsertWithoutOffersInput = {
+  update: Prisma.XOR<Prisma.BranchUpdateWithoutOffersInput, Prisma.BranchUncheckedUpdateWithoutOffersInput>
+  create: Prisma.XOR<Prisma.BranchCreateWithoutOffersInput, Prisma.BranchUncheckedCreateWithoutOffersInput>
+  where?: Prisma.BranchWhereInput
+}
+
+export type BranchUpdateToOneWithWhereWithoutOffersInput = {
+  where?: Prisma.BranchWhereInput
+  data: Prisma.XOR<Prisma.BranchUpdateWithoutOffersInput, Prisma.BranchUncheckedUpdateWithoutOffersInput>
+}
+
+export type BranchUpdateWithoutOffersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  directions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrls?: Prisma.BranchUpdatephotoUrlsInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutBranchesNestedInput
+  village?: Prisma.VillageUpdateOneRequiredWithoutBranchesNestedInput
+  services?: Prisma.BranchServiceUpdateManyWithoutBranchNestedInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
+  memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
+  hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateWithoutOffersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  villageId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  addressLine?: Prisma.StringFieldUpdateOperationsInput | string
+  directions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  latitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  longitude?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrls?: Prisma.BranchUpdatephotoUrlsInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  services?: Prisma.BranchServiceUncheckedUpdateManyWithoutBranchNestedInput
+  doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
+  memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
+  hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchCreateWithoutMembershipsInput = {
@@ -946,6 +1321,9 @@ export type BranchCreateWithoutMembershipsInput = {
   services?: Prisma.BranchServiceCreateNestedManyWithoutBranchInput
   doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateWithoutMembershipsInput = {
@@ -963,6 +1341,9 @@ export type BranchUncheckedCreateWithoutMembershipsInput = {
   services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutBranchInput
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
 }
 
 export type BranchCreateOrConnectWithoutMembershipsInput = {
@@ -996,6 +1377,9 @@ export type BranchUpdateWithoutMembershipsInput = {
   services?: Prisma.BranchServiceUpdateManyWithoutBranchNestedInput
   doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateWithoutMembershipsInput = {
@@ -1013,6 +1397,9 @@ export type BranchUncheckedUpdateWithoutMembershipsInput = {
   services?: Prisma.BranchServiceUncheckedUpdateManyWithoutBranchNestedInput
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchCreateWithoutDoctorLinksInput = {
@@ -1030,6 +1417,9 @@ export type BranchCreateWithoutDoctorLinksInput = {
   services?: Prisma.BranchServiceCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateWithoutDoctorLinksInput = {
@@ -1047,6 +1437,9 @@ export type BranchUncheckedCreateWithoutDoctorLinksInput = {
   services?: Prisma.BranchServiceUncheckedCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
 }
 
 export type BranchCreateOrConnectWithoutDoctorLinksInput = {
@@ -1080,6 +1473,9 @@ export type BranchUpdateWithoutDoctorLinksInput = {
   services?: Prisma.BranchServiceUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateWithoutDoctorLinksInput = {
@@ -1097,6 +1493,9 @@ export type BranchUncheckedUpdateWithoutDoctorLinksInput = {
   services?: Prisma.BranchServiceUncheckedUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchCreateWithoutServicesInput = {
@@ -1114,6 +1513,9 @@ export type BranchCreateWithoutServicesInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateWithoutServicesInput = {
@@ -1131,6 +1533,9 @@ export type BranchUncheckedCreateWithoutServicesInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedCreateNestedManyWithoutBranchInput
   memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutBranchInput
   hours?: Prisma.BranchHoursUncheckedCreateNestedManyWithoutBranchInput
+  photos?: Prisma.BranchPhotoUncheckedCreateNestedManyWithoutBranchInput
+  items?: Prisma.FacilityItemUncheckedCreateNestedManyWithoutBranchInput
+  offers?: Prisma.FacilityOfferUncheckedCreateNestedManyWithoutBranchInput
 }
 
 export type BranchCreateOrConnectWithoutServicesInput = {
@@ -1164,6 +1569,9 @@ export type BranchUpdateWithoutServicesInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateWithoutServicesInput = {
@@ -1181,6 +1589,9 @@ export type BranchUncheckedUpdateWithoutServicesInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchCreateManyVillageInput = {
@@ -1211,6 +1622,9 @@ export type BranchUpdateWithoutVillageInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateWithoutVillageInput = {
@@ -1228,6 +1642,9 @@ export type BranchUncheckedUpdateWithoutVillageInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateManyWithoutVillageInput = {
@@ -1271,6 +1688,9 @@ export type BranchUpdateWithoutOrganizationInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateWithoutOrganizationInput = {
@@ -1288,6 +1708,9 @@ export type BranchUncheckedUpdateWithoutOrganizationInput = {
   doctorLinks?: Prisma.DoctorOrganizationLinkUncheckedUpdateManyWithoutBranchNestedInput
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutBranchNestedInput
   hours?: Prisma.BranchHoursUncheckedUpdateManyWithoutBranchNestedInput
+  photos?: Prisma.BranchPhotoUncheckedUpdateManyWithoutBranchNestedInput
+  items?: Prisma.FacilityItemUncheckedUpdateManyWithoutBranchNestedInput
+  offers?: Prisma.FacilityOfferUncheckedUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateManyWithoutOrganizationInput = {
@@ -1313,6 +1736,9 @@ export type BranchCountOutputType = {
   doctorLinks: number
   memberships: number
   hours: number
+  photos: number
+  items: number
+  offers: number
 }
 
 export type BranchCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1320,6 +1746,9 @@ export type BranchCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   doctorLinks?: boolean | BranchCountOutputTypeCountDoctorLinksArgs
   memberships?: boolean | BranchCountOutputTypeCountMembershipsArgs
   hours?: boolean | BranchCountOutputTypeCountHoursArgs
+  photos?: boolean | BranchCountOutputTypeCountPhotosArgs
+  items?: boolean | BranchCountOutputTypeCountItemsArgs
+  offers?: boolean | BranchCountOutputTypeCountOffersArgs
 }
 
 /**
@@ -1360,6 +1789,27 @@ export type BranchCountOutputTypeCountHoursArgs<ExtArgs extends runtime.Types.Ex
   where?: Prisma.BranchHoursWhereInput
 }
 
+/**
+ * BranchCountOutputType without action
+ */
+export type BranchCountOutputTypeCountPhotosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BranchPhotoWhereInput
+}
+
+/**
+ * BranchCountOutputType without action
+ */
+export type BranchCountOutputTypeCountItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FacilityItemWhereInput
+}
+
+/**
+ * BranchCountOutputType without action
+ */
+export type BranchCountOutputTypeCountOffersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.FacilityOfferWhereInput
+}
+
 
 export type BranchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1379,6 +1829,9 @@ export type BranchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   doctorLinks?: boolean | Prisma.Branch$doctorLinksArgs<ExtArgs>
   memberships?: boolean | Prisma.Branch$membershipsArgs<ExtArgs>
   hours?: boolean | Prisma.Branch$hoursArgs<ExtArgs>
+  photos?: boolean | Prisma.Branch$photosArgs<ExtArgs>
+  items?: boolean | Prisma.Branch$itemsArgs<ExtArgs>
+  offers?: boolean | Prisma.Branch$offersArgs<ExtArgs>
   _count?: boolean | Prisma.BranchCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["branch"]>
 
@@ -1436,6 +1889,9 @@ export type BranchInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   doctorLinks?: boolean | Prisma.Branch$doctorLinksArgs<ExtArgs>
   memberships?: boolean | Prisma.Branch$membershipsArgs<ExtArgs>
   hours?: boolean | Prisma.Branch$hoursArgs<ExtArgs>
+  photos?: boolean | Prisma.Branch$photosArgs<ExtArgs>
+  items?: boolean | Prisma.Branch$itemsArgs<ExtArgs>
+  offers?: boolean | Prisma.Branch$offersArgs<ExtArgs>
   _count?: boolean | Prisma.BranchCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BranchIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1456,6 +1912,9 @@ export type $BranchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     doctorLinks: Prisma.$DoctorOrganizationLinkPayload<ExtArgs>[]
     memberships: Prisma.$OrganizationMembershipPayload<ExtArgs>[]
     hours: Prisma.$BranchHoursPayload<ExtArgs>[]
+    photos: Prisma.$BranchPhotoPayload<ExtArgs>[]
+    items: Prisma.$FacilityItemPayload<ExtArgs>[]
+    offers: Prisma.$FacilityOfferPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1872,6 +2331,9 @@ export interface Prisma__BranchClient<T, Null = never, ExtArgs extends runtime.T
   doctorLinks<T extends Prisma.Branch$doctorLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$doctorLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DoctorOrganizationLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   memberships<T extends Prisma.Branch$membershipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationMembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   hours<T extends Prisma.Branch$hoursArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$hoursArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BranchHoursPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  photos<T extends Prisma.Branch$photosArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$photosArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BranchPhotoPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  items<T extends Prisma.Branch$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FacilityItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  offers<T extends Prisma.Branch$offersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$offersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$FacilityOfferPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2406,6 +2868,78 @@ export type Branch$hoursArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.BranchHoursScalarFieldEnum | Prisma.BranchHoursScalarFieldEnum[]
+}
+
+/**
+ * Branch.photos
+ */
+export type Branch$photosArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BranchPhoto
+   */
+  select?: Prisma.BranchPhotoSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BranchPhoto
+   */
+  omit?: Prisma.BranchPhotoOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BranchPhotoInclude<ExtArgs> | null
+  where?: Prisma.BranchPhotoWhereInput
+  orderBy?: Prisma.BranchPhotoOrderByWithRelationInput | Prisma.BranchPhotoOrderByWithRelationInput[]
+  cursor?: Prisma.BranchPhotoWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BranchPhotoScalarFieldEnum | Prisma.BranchPhotoScalarFieldEnum[]
+}
+
+/**
+ * Branch.items
+ */
+export type Branch$itemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FacilityItem
+   */
+  select?: Prisma.FacilityItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FacilityItem
+   */
+  omit?: Prisma.FacilityItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FacilityItemInclude<ExtArgs> | null
+  where?: Prisma.FacilityItemWhereInput
+  orderBy?: Prisma.FacilityItemOrderByWithRelationInput | Prisma.FacilityItemOrderByWithRelationInput[]
+  cursor?: Prisma.FacilityItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FacilityItemScalarFieldEnum | Prisma.FacilityItemScalarFieldEnum[]
+}
+
+/**
+ * Branch.offers
+ */
+export type Branch$offersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the FacilityOffer
+   */
+  select?: Prisma.FacilityOfferSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the FacilityOffer
+   */
+  omit?: Prisma.FacilityOfferOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.FacilityOfferInclude<ExtArgs> | null
+  where?: Prisma.FacilityOfferWhereInput
+  orderBy?: Prisma.FacilityOfferOrderByWithRelationInput | Prisma.FacilityOfferOrderByWithRelationInput[]
+  cursor?: Prisma.FacilityOfferWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.FacilityOfferScalarFieldEnum | Prisma.FacilityOfferScalarFieldEnum[]
 }
 
 /**

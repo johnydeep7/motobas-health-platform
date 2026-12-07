@@ -74,6 +74,23 @@ export type Branch = Prisma.BranchModel
  */
 export type BranchHours = Prisma.BranchHoursModel
 /**
+ * Model BranchPhoto
+ * A photo the facility uploaded for its own public page. The bytes live in the database because the platform runs
+ * on free hosting with no file storage; the public page reads them from a cacheable endpoint.
+ */
+export type BranchPhoto = Prisma.BranchPhotoModel
+/**
+ * Model FacilityItem
+ * One line of a facility's own catalogue: a product a pharmacy sells, a department in a medical complex, or an extra
+ * item a clinic offers. Separate from bookable services, because an item carries no schedule and is never booked.
+ */
+export type FacilityItem = Prisma.FacilityItemModel
+/**
+ * Model FacilityOffer
+ * A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.
+ */
+export type FacilityOffer = Prisma.FacilityOfferModel
+/**
  * Model OrganizationMembership
  * 
  */

@@ -5,10 +5,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { toPublicHours } from './listing-hours';
 import { isReadablePlaceName } from '../common/place-name';
+import { FacilityPageService } from '../facility/facility.service';
 
 @Injectable()
 export class DirectoryService {
-  constructor(private readonly prisma: PrismaService, private readonly payments: PaymentsService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentsService,
+    private readonly facility: FacilityPageService,
+  ) {}
 
   async listPublicServices(filters: { query?: string; villageId?: string; category?: string }) {
     const q = filters.query?.trim();
@@ -244,6 +249,9 @@ export class DirectoryService {
     if (!branch) throw new NotFoundException('Clinic not found');
     const nextSlots = await this.nextSlotMap(branch.services.map((sv) => sv.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([branch.organization.id]);
+    // The facility's own content: catalogue, running offers, uploaded photos and the hours its published
+    // schedule adds up to. Shaped by the place's type, so a pharmacy page leads with products.
+    const facilityPage = await this.facility.publicPage(branch.id, branch.organization.type);
     const services = branch.services.map(({ acceptsOnlinePayment, priceVerifiedAt, ...sv }) => ({
       ...sv,
       price: priceVerifiedAt ? sv.price : null,
@@ -264,6 +272,7 @@ export class DirectoryService {
       longitude: branch.longitude === null ? null : Number(branch.longitude),
       photoUrls: branch.photoUrls, village: branch.village, organization: branch.organization, hours: branch.hours,
       doctors: [...doctors.values()], services,
+      facility: facilityPage,
     };
   }
 

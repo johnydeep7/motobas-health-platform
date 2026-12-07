@@ -44,7 +44,6 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
   const [loading, setLoading] = useState(true);
   const [intro, setIntro] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
-  const [photos, setPhotos] = useState('');
   const [directions, setDirections] = useState('');
   const [lat, setLat] = useState(''); const [lng, setLng] = useState('');
   const [mapLink, setMapLink] = useState('');
@@ -56,7 +55,6 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
   const apply = useCallback((p: Profile) => {
     setIntro(p.organization.description ?? '');
     setLogoUrl(p.organization.logoUrl ?? '');
-    setPhotos(p.branch.photoUrls.join('\n'));
     setDirections(p.branch.directions ?? '');
     setLat(p.branch.latitude === null ? '' : String(p.branch.latitude));
     setLng(p.branch.longitude === null ? '' : String(p.branch.longitude));
@@ -101,14 +99,11 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
         hours.push({ weekday: d, opensAt: s.from, closesAt: s.to });
       }
     }
-    const photoUrls = photos.split('\n').map((u) => u.trim()).filter(Boolean);
-    if (photoUrls.length > 6) { setMsg('أقصى عدد صور 6.'); return; }
-    if (photoUrls.some((u) => !/^https:\/\//i.test(u))) { setMsg('لينك الصورة لازم يبدأ بـ https://'); return; }
     setBusy(true);
     const r = await call(base, 'PATCH', {
       organizationDescription: intro.trim() === '' ? null : intro.trim(),
       logoUrl: logoUrl.trim() === '' ? null : logoUrl.trim(),
-      photoUrls, directions: directions.trim() === '' ? null : directions.trim(),
+      directions: directions.trim() === '' ? null : directions.trim(),
       latitude: latNum, longitude: lngNum, hours,
     });
     setBusy(false);
@@ -132,9 +127,7 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
     <label className="field-label" htmlFor="logo">لينك شعار العيادة (https)</label>
     <input id="logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." inputMode="url" style={{ width: '100%' }} />
 
-    <label className="field-label" htmlFor="photos">صور العيادة (لينك في كل سطر، لحد 6 صور)</label>
-    <textarea id="photos" value={photos} onChange={(e) => setPhotos(e.target.value)} rows={3} placeholder={'https://...\nhttps://...'} style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid var(--line)', font: 'inherit', direction: 'ltr', textAlign: 'left' }} />
-    <p className="hint">اللينك لازم يكون لصورة على النت (https). مش بنرفع صور على سيرفراتنا عشان تفضل مجانية.</p>
+    <p className="hint">صور المكان ومنتجاته وعروضه بقت في شاشة <strong>صفحة المكان</strong>، عشان كل حاجة تبقى في مكان واحد.</p>
 
     <label className="field-label" htmlFor="directions">إزاي توصل (اختياري)</label>
     <input id="directions" value={directions} onChange={(e) => setDirections(e.target.value)} maxLength={500} placeholder="مثلا: فوق صيدلية النور، الدور الأول" style={{ width: '100%' }} />

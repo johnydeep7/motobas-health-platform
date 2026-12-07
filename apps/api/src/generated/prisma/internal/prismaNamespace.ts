@@ -408,6 +408,9 @@ export const ModelName = {
   Organization: 'Organization',
   Branch: 'Branch',
   BranchHours: 'BranchHours',
+  BranchPhoto: 'BranchPhoto',
+  FacilityItem: 'FacilityItem',
+  FacilityOffer: 'FacilityOffer',
   OrganizationMembership: 'OrganizationMembership',
   DoctorProfile: 'DoctorProfile',
   Specialty: 'Specialty',
@@ -448,7 +451,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent"
+    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1263,6 +1266,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.BranchHoursCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.BranchHoursCountAggregateOutputType> | number
+        }
+      }
+    }
+    BranchPhoto: {
+      payload: Prisma.$BranchPhotoPayload<ExtArgs>
+      fields: Prisma.BranchPhotoFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BranchPhotoFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BranchPhotoFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>
+        }
+        findFirst: {
+          args: Prisma.BranchPhotoFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BranchPhotoFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>
+        }
+        findMany: {
+          args: Prisma.BranchPhotoFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>[]
+        }
+        create: {
+          args: Prisma.BranchPhotoCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>
+        }
+        createMany: {
+          args: Prisma.BranchPhotoCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BranchPhotoCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>[]
+        }
+        delete: {
+          args: Prisma.BranchPhotoDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>
+        }
+        update: {
+          args: Prisma.BranchPhotoUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>
+        }
+        deleteMany: {
+          args: Prisma.BranchPhotoDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BranchPhotoUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BranchPhotoUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>[]
+        }
+        upsert: {
+          args: Prisma.BranchPhotoUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BranchPhotoPayload>
+        }
+        aggregate: {
+          args: Prisma.BranchPhotoAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBranchPhoto>
+        }
+        groupBy: {
+          args: Prisma.BranchPhotoGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BranchPhotoGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BranchPhotoCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BranchPhotoCountAggregateOutputType> | number
+        }
+      }
+    }
+    FacilityItem: {
+      payload: Prisma.$FacilityItemPayload<ExtArgs>
+      fields: Prisma.FacilityItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FacilityItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FacilityItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>
+        }
+        findFirst: {
+          args: Prisma.FacilityItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FacilityItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>
+        }
+        findMany: {
+          args: Prisma.FacilityItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>[]
+        }
+        create: {
+          args: Prisma.FacilityItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>
+        }
+        createMany: {
+          args: Prisma.FacilityItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FacilityItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>[]
+        }
+        delete: {
+          args: Prisma.FacilityItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>
+        }
+        update: {
+          args: Prisma.FacilityItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.FacilityItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FacilityItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FacilityItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.FacilityItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityItemPayload>
+        }
+        aggregate: {
+          args: Prisma.FacilityItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFacilityItem>
+        }
+        groupBy: {
+          args: Prisma.FacilityItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FacilityItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FacilityItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FacilityItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    FacilityOffer: {
+      payload: Prisma.$FacilityOfferPayload<ExtArgs>
+      fields: Prisma.FacilityOfferFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FacilityOfferFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FacilityOfferFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>
+        }
+        findFirst: {
+          args: Prisma.FacilityOfferFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FacilityOfferFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>
+        }
+        findMany: {
+          args: Prisma.FacilityOfferFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>[]
+        }
+        create: {
+          args: Prisma.FacilityOfferCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>
+        }
+        createMany: {
+          args: Prisma.FacilityOfferCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FacilityOfferCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>[]
+        }
+        delete: {
+          args: Prisma.FacilityOfferDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>
+        }
+        update: {
+          args: Prisma.FacilityOfferUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>
+        }
+        deleteMany: {
+          args: Prisma.FacilityOfferDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FacilityOfferUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FacilityOfferUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>[]
+        }
+        upsert: {
+          args: Prisma.FacilityOfferUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilityOfferPayload>
+        }
+        aggregate: {
+          args: Prisma.FacilityOfferAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFacilityOffer>
+        }
+        groupBy: {
+          args: Prisma.FacilityOfferGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FacilityOfferGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FacilityOfferCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FacilityOfferCountAggregateOutputType> | number
         }
       }
     }
@@ -3291,6 +3516,54 @@ export const BranchHoursScalarFieldEnum = {
 export type BranchHoursScalarFieldEnum = (typeof BranchHoursScalarFieldEnum)[keyof typeof BranchHoursScalarFieldEnum]
 
 
+export const BranchPhotoScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  position: 'position',
+  mimeType: 'mimeType',
+  byteSize: 'byteSize',
+  width: 'width',
+  height: 'height',
+  data: 'data',
+  createdAt: 'createdAt'
+} as const
+
+export type BranchPhotoScalarFieldEnum = (typeof BranchPhotoScalarFieldEnum)[keyof typeof BranchPhotoScalarFieldEnum]
+
+
+export const FacilityItemScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  nameAr: 'nameAr',
+  description: 'description',
+  categoryAr: 'categoryAr',
+  price: 'price',
+  currency: 'currency',
+  isAvailable: 'isAvailable',
+  isVisible: 'isVisible',
+  position: 'position',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilityItemScalarFieldEnum = (typeof FacilityItemScalarFieldEnum)[keyof typeof FacilityItemScalarFieldEnum]
+
+
+export const FacilityOfferScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  titleAr: 'titleAr',
+  details: 'details',
+  startsOn: 'startsOn',
+  endsOn: 'endsOn',
+  isVisible: 'isVisible',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilityOfferScalarFieldEnum = (typeof FacilityOfferScalarFieldEnum)[keyof typeof FacilityOfferScalarFieldEnum]
+
+
 export const OrganizationMembershipScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -3841,6 +4114,20 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'Bytes'
+ */
+export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes'>
+    
+
+
+/**
+ * Reference to a field of type 'Bytes[]'
+ */
+export type ListBytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes[]'>
+    
+
+
+/**
  * Reference to a field of type 'MembershipRole'
  */
 export type EnumMembershipRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MembershipRole'>
@@ -4239,6 +4526,9 @@ export type GlobalOmitConfig = {
   organization?: Prisma.OrganizationOmit
   branch?: Prisma.BranchOmit
   branchHours?: Prisma.BranchHoursOmit
+  branchPhoto?: Prisma.BranchPhotoOmit
+  facilityItem?: Prisma.FacilityItemOmit
+  facilityOffer?: Prisma.FacilityOfferOmit
   organizationMembership?: Prisma.OrganizationMembershipOmit
   doctorProfile?: Prisma.DoctorProfileOmit
   specialty?: Prisma.SpecialtyOmit
