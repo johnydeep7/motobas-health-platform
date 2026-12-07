@@ -67,7 +67,7 @@ def texts():
     return [n["text"] or n["desc"] for n in tree()]
 
 
-def wait_for(predicate, what, tries=30, pause=2.0):
+def wait_for(predicate, what, tries=45, pause=2.5):
     for _ in range(tries):
         nodes = tree()
         hit = predicate(nodes)
@@ -121,12 +121,13 @@ def main():
     if "--apk" in sys.argv:
         apk = sys.argv[sys.argv.index("--apk") + 1]
     print("device:", adb("shell", "getprop", "ro.product.model").stdout.strip())
-    print("install:", adb("install", "-r", apk, timeout=300).stdout.strip())
+    print("install:", adb("install", "-r", apk, timeout=900).stdout.strip())
 
     # A fresh install leaves no data behind, so this is the first open the user would see.
     adb("shell", "pm", "clear", PKG)
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
-    time.sleep(12)
+    # A software-emulated (TCG) device is slow to draw the first frame; give it room.
+    time.sleep(25)
     shot("01-home.png")
     expect("ابحث", "the search field", tries=20)
     # The first call after the free server slept can take a minute; the app says so itself.
