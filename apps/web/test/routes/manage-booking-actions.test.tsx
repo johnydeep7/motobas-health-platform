@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import ManageBookingPage from '../../app/manage-booking/page';
+import { mockFetch, urls } from '../helpers/fetch';
+
+const token = 'a'.repeat(32);
+const confirmed = {
+  publicReference: 'MTB-1234567890', status: 'CONFIRMED', mode: 'DIRECT', createdAt: '2026-12-06T20:00:00Z',
+  confirmedStartAt: '2026-12-07T08:00:00Z', confirmedEndAt: '2026-12-07T08:30:00Z', preferredStartAt: null, cancellationReason: null,
+  paymentMethod: 'ONLINE', payment: { status: 'PAID', amountCents: 15000 },
+  service: { id: 's1', name: 'كشف باطنة', doctorName: 'سارة', clinicName: 'عيادة النور', clinicPhone: '01004419520', address: 'شارع الجمهورية' },
+};
+
+function openBooking() {
+  window.history.replaceState(null, '', `/manage-booking#r=MTB-1234567890&t=${token}`);
+}
+
+describe('manage booking: moving and cancelling', () => {
+  it('offers the free slots and moves the booking onto one', async () => {
+    openBooking();
+    const api = mockFetch((url, init) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
+      if (url.includes('/directory/services/s1/slots')) return { body: { items: [{ id: 'sl9', startsAt: '2026-12-09T09:00:00Z' }] } };
+      if (url.includes('/bookings/manage/reschedule') && init?.method === 'POST') return { body: { ok: true } };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'غيّر الميعاد' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /[٠-٩]/ }))[0]);
+
+    expect(await screen.findByText('تم تغيير الميعاد.')).toBeInTheDocument();
+    const reschedule = api.calls.find((c) => c.url.includes('/reschedule'));
+    expect(JSON.parse(String(reschedule?.init?.body))).toMatchObject({ publicReference: 'MTB-1234567890', manageToken: token, slotId: 'sl9' });
+  });
+
+  it('says so when the next days have no free slot', async () => {
+    openBooking();
+    mockFetch((url) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
+      if (url.includes('/directory/services/s1/slots')) return { body: { items: [] } };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    fireEvent.click(screen.getByRole('button', { name: 'غيّر الميعاد' }));
+    expect(await screen.findByText('مفيش مواعيد فاضية في الأيام الجاية. كلم العيادة.')).toBeInTheDocument();
+  });
+
+  it('explains the two-hour cutoff and gives the clinic number', async () => {
+    openBooking();
+    mockFetch((url, init) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
+      if (url.includes('/directory/services/s1/slots')) return { body: { items: [{ id: 'sl9', startsAt: '2026-12-09T09:00:00Z' }] } };
+      if (url.includes('/bookings/manage/reschedule') && init?.method === 'POST') return { status: 409, body: { code: 'TOO_LATE_TO_CHANGE', clinicPhone: '01004419520' } };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    fireEvent.click(screen.getByRole('button', { name: 'غيّر الميعاد' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: /[٠-٩]/ }))[0]);
+    expect(await screen.findByText('ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة على 01004419520.')).toBeInTheDocument();
+  });
+
+  it('asks for a second confirmation before cancelling, then cancels', async () => {
+    openBooking();
+    const api = mockFetch((url, init) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
+      if (url.includes('/bookings/manage/cancel') && init?.method === 'POST') return { body: { ok: true } };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
+    expect(screen.getByText('متأكد إنك عايز تلغي الحجز؟ مش هينفع ترجع عن الإلغاء.')).toBeInTheDocument();
+    expect(urls(api.calls).some((u) => u.includes('/cancel'))).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'لا، احتفظ بالحجز' }));
+    expect(screen.queryByText('متأكد إنك عايز تلغي الحجز؟ مش هينفع ترجع عن الإلغاء.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
+    fireEvent.click(screen.getByRole('button', { name: 'أيوه، الغي الحجز' }));
+    expect(await screen.findByText('تم إلغاء الحجز.')).toBeInTheDocument();
+    const cancel = api.calls.find((c) => c.url.includes('/cancel'));
+    expect(JSON.parse(String(cancel?.init?.body))).toMatchObject({ publicReference: 'MTB-1234567890', manageToken: token });
+  });
+
+  it('shows the clinic message when the cancel is refused', async () => {
+    openBooking();
+    mockFetch((url, init) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
+      if (url.includes('/bookings/manage/cancel') && init?.method === 'POST') return { status: 409, body: { message: 'الحجز فات ميعاده، كلم العيادة.' } };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
+    fireEvent.click(screen.getByRole('button', { name: 'أيوه، الغي الحجز' }));
+    expect(await screen.findByText('الحجز فات ميعاده، كلم العيادة.')).toBeInTheDocument();
+  });
+
+  it('looks a booking up from the typed reference and token', async () => {
+    window.history.replaceState(null, '', '/manage-booking');
+    const api = mockFetch((url) => (url.includes('/bookings/manage/lookup') ? { body: confirmed } : undefined));
+    render(<ManageBookingPage />);
+
+    fireEvent.change(screen.getByLabelText('رقم الحجز'), { target: { value: 'MTB-1234567890' } });
+    fireEvent.change(screen.getByLabelText('رمز إدارة الحجز'), { target: { value: token } });
+    fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
+
+    expect(await screen.findByRole('heading', { name: 'تفاصيل الحجز' })).toBeInTheDocument();
+    expect(screen.getByText('مدفوع أونلاين (150.00 جنيه)')).toBeInTheDocument();
+    expect(api.calls.some((c) => c.url.includes('/lookup'))).toBe(true);
+  });
+
+  it('keeps the management token out of the URL it navigates to', async () => {
+    openBooking();
+    mockFetch((url) => (url.includes('/bookings/manage/lookup') ? { body: confirmed } : undefined));
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    await waitFor(() => expect(window.location.hash).toContain('t='));
+    expect(screen.queryByText(token)).not.toBeInTheDocument();
+  });
+
+  it('tells the patient the lookup failed without leaking which half was wrong', async () => {
+    window.history.replaceState(null, '', '/manage-booking');
+    mockFetch((url) => (url.includes('/bookings/manage/lookup') ? { status: 404, body: {} } : undefined));
+    render(<ManageBookingPage />);
+    fireEvent.change(screen.getByLabelText('رقم الحجز'), { target: { value: 'MTB-0000000000' } });
+    fireEvent.change(screen.getByLabelText('رمز إدارة الحجز'), { target: { value: token } });
+    fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
+    expect(await screen.findByText('تعذر العثور على الحجز. راجع رقم الحجز ورمز الإدارة.')).toBeInTheDocument();
+  });
+});
