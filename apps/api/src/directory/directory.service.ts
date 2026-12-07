@@ -109,6 +109,13 @@ export class DirectoryService {
       select: { id: true, bookingMode: true, price: true, currency: true, durationMinutes: true,
         medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } }, branch: { select: { id: true, name: true } } },
     });
+    // The place's own page (catalogue, offers, photos) lives on a branch, so a linked place points at its branches even
+    // when it has nothing to book yet: a pharmacy still has products to show.
+    const branches = await this.prisma.branch.findMany({
+      where: { organizationId: org.id, isActive: true },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    });
     const slots = rows.length ? await this.prisma.availabilitySlot.findMany({
       where: { branchServiceId: { in: rows.map((r) => r.id) }, status: 'OPEN', startsAt: { gt: now, lt: until } },
       orderBy: { startsAt: 'asc' }, take: 400,
@@ -119,8 +126,9 @@ export class DirectoryService {
     return {
       linked: true,
       organization: { id: org.id, name: org.name, verification: org.verificationStatus },
+      branches,
       services: rows.map((r) => ({
-        id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name,
+        id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name, branchId: r.branch.id,
         bookingMode: r.bookingMode, price: r.price === null ? null : Number(r.price), currency: r.currency, durationMinutes: r.durationMinutes,
         slots: (byService.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount })),
       })),

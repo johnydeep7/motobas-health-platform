@@ -3,7 +3,7 @@ import * as NativeStore from 'expo-secure-store';
 import type { Membership } from './api';
 
 export type SavedBooking = { ref: string; token: string; savedAt: string };
-export type StaffSession = { token: string; refreshToken?: string; name: string; memberships: Membership[] };
+export type StaffSession = { token: string; refreshToken?: string; name: string; memberships: Membership[]; notice?: string };
 
 // SecureStore is native only; the web build (used for previews) falls back to localStorage.
 const SecureStore = {

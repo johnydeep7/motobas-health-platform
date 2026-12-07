@@ -151,3 +151,36 @@ test('a member of another clinic cannot reach this team, and the audit log recor
   assert.ok(seen.includes('MEMBER_ACCESS_REVOKED'));
   assert.ok(seen.includes('MEMBER_ACCESS_RESTORED'));
 });
+
+test('any active member can read the clinic branches, and a branch member sees only theirs', async () => {
+  // A fresh clinic, so this test does not depend on what the tests above did to the team.
+  const { villageId } = await prisma.branch.findUnique({ where: { id: ctx.branch.id }, select: { villageId: true } });
+  const org = await prisma.organization.create({ data: { name: 'Org Branches', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const first = await prisma.branch.create({ data: { organizationId: org.id, villageId, name: 'فرع أول', addressLine: 'x' } });
+  await prisma.branch.create({ data: { organizationId: org.id, villageId, name: 'فرع تاني', addressLine: 'y' } });
+  const mk = async (name, role, branchId = null) => {
+    const u = await prisma.user.create({ data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: ctx.hash, status: 'ACTIVE' } });
+    await prisma.organizationMembership.create({ data: { userId: u.id, organizationId: org.id, branchId, role, status: 'ACTIVE' } });
+    return login(u.email);
+  };
+  const path = `/organizations/${org.id}/branches`;
+  // The owner created together with its clinic has no branch: that is the whole clinic, not a broken account.
+  const owner = await (await call(await mk('br-owner', 'OWNER'), 'GET', path)).json();
+  assert.equal(owner.clinicWide, true);
+  assert.deepEqual(owner.branches.map((b) => b.name), ['فرع أول', 'فرع تاني']);
+  // A receptionist added for all branches reads the same list, which is what lets the staff screens land on one.
+  const allBranchesRec = await call(await mk('br-rec', 'RECEPTION'), 'GET', path);
+  assert.equal(allBranchesRec.status, 200);
+  assert.equal((await allBranchesRec.json()).branches.length, 2);
+  // A doctor added for all branches too, and a member tied to one branch sees just that branch.
+  assert.equal((await (await call(await mk('br-doc', 'DOCTOR'), 'GET', path)).json()).branches.length, 2);
+  const tied = await (await call(await mk('br-tied', 'RECEPTION', first.id), 'GET', path)).json();
+  assert.equal(tied.clinicWide, false);
+  assert.deepEqual(tied.branches.map((b) => b.id), [first.id]);
+  // No session, and a member of another clinic, get nothing.
+  assert.equal((await fetch(API + path)).status, 401);
+  const other = await prisma.organization.create({ data: { name: 'Elsewhere', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const outsider = await prisma.user.create({ data: { email: `br-out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: ctx.hash, status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({ data: { userId: outsider.id, organizationId: other.id, role: 'OWNER', status: 'ACTIVE' } });
+  assert.equal((await call(await login(outsider.email), 'GET', path)).status, 403);
+});

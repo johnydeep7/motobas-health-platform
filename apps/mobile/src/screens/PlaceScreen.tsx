@@ -10,10 +10,11 @@ const slotFmt = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZon
  * One directory place on the phone, worded like the web page: what we know, how to reach it, and — when the place is
  * linked to an organisation that has open times — the services the customer can book straight from here.
  */
-export default function PlaceScreen({ listingId, onBack, onBook }: {
+export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }: {
   listingId: string;
   onBack: () => void;
   onBook: (service: Service, presetSlot?: { id: string; startsAt: string }) => void;
+  onOpenClinic: (branchId: string) => void;
 }) {
   const [l, setL] = useState<Listing | null>(null);
   const [booking, setBooking] = useState<ListingBooking | null>(null);
@@ -109,6 +110,12 @@ export default function PlaceScreen({ listingId, onBack, onBook }: {
       <T>{bookable ? '٢. الحجز أونلاين متاح تحت في «الخدمات المتاحة للحجز»: اختار الميعاد وكمّل بياناتك.' : '٢. الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، دوّر في البحث على خدمة متاحة في نفس التخصص.'}</T>
       <T>٣. قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</T>
     </Card>
+
+    {booking?.linked && (booking.branches?.length ?? 0) > 0 ? <Card>
+      <T bold size={18}>صفحة المكان</T>
+      <T muted size={14}>شوف اللي المكان بينشره بنفسه: الكتالوج والأسعار والعروض والصور.</T>
+      {booking!.branches!.map((b) => <Btn key={b.id} label={booking!.branches!.length > 1 ? `افتح صفحة ${b.name}` : 'افتح صفحة المكان'} onPress={() => onOpenClinic(b.id)} />)}
+    </Card> : null}
 
     {bookable ? <Card>
       <T bold size={18}>الخدمات المتاحة للحجز</T>

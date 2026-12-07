@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Linking, ScrollView, View } from 'react-native';
-import { Membership, setTokens, staffAction, staffChangePassword, staffList, staffLogin, staffReport, staffLogout, staffSlots, StaffBooking, StaffSlot } from '../api';
+import { Membership, orgBranches, setTokens, staffAction, staffChangePassword, staffList, staffLogin, staffReport, staffLogout, staffSlots, StaffBooking, StaffSlot } from '../api';
 import { clearStaff, loadStaff, saveStaff, StaffSession } from '../storage';
 import { registerForPush } from '../push';
 import DoctorScreen from './DoctorScreen';
@@ -11,6 +11,28 @@ import { Btn, Card, Chip, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
+/**
+ * A membership with no branch is the whole clinic, not a broken account: the owner created together with the clinic,
+ * or a receptionist or doctor added for all branches. Services, hours and phone booking belong to a branch, so each
+ * of those memberships becomes one entry per branch and the person lands on the first one. A membership tied to one
+ * branch stays exactly as it is.
+ */
+async function expandMemberships(ms: Membership[]): Promise<{ memberships: Membership[]; notice: string }> {
+  const out: Membership[] = [];
+  const withoutBranch: string[] = [];
+  for (const m of ms) {
+    if (m.branchId) { out.push(m); continue; }
+    const r = await orgBranches(m.organizationId);
+    const branches = r.ok ? r.data.branches.filter((b) => b.isActive) : [];
+    if (!branches.length) { withoutBranch.push(m.organization.name); continue; }
+    for (const b of branches) out.push({ ...m, branchId: b.id, branchName: b.name });
+  }
+  const notice = withoutBranch.length
+    ? `${withoutBranch.join('، ')}: مفيش فرع مفعّل لسه. الخدمات والمواعيد بتتنشر على فرع، فاطلب من إدارة المنصة تضيف فرع.`
+    : '';
+  return { memberships: out, notice };
+}
+
 export default function StaffScreen() {
   const [session, setSession] = useState<StaffSession | null>(null);
   const [ready, setReady] = useState(false);
@@ -18,17 +40,32 @@ export default function StaffScreen() {
   const [reports, setReports] = useState(false);
   const [payments, setPayments] = useState(false);
   const [tab, setTab] = useState<'' | 'phone' | 'schedule' | 'password'>('');
-  useEffect(() => { void loadStaff().then((s) => { if (s) { setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); } setSession(s); setReady(true); }); }, []);
+  useEffect(() => { void (async () => {
+    const s = await loadStaff();
+    if (s) {
+      setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh }));
+      // A session saved by an older build can still hold a clinic-wide membership; give it its branches now.
+      if (s.memberships.some((m) => !m.branchId)) {
+        const { memberships, notice } = await expandMemberships(s.memberships);
+        const fixed = { ...s, memberships, notice: notice || s.notice };
+        if (memberships.length) { await saveStaff(fixed); setSession(fixed); setReady(true); return; }
+        await clearStaff(); setSession(null); setReady(true); return;
+      }
+      void registerForPush();
+    }
+    setSession(s); setReady(true);
+  })(); }, []);
   if (!ready) return <Loading text="جاري تجهيز حسابك..." />;
   if (!session) return <Login onDone={setSession} />;
   const expire = async () => { setTokens(null); await clearStaff(); setSession(null); };
-  const ownerOrg = session.memberships.find((x) => x.role === 'OWNER' && !x.branchId)?.organizationId;
+  const ownerOrg = session.memberships.find((x) => x.role === 'OWNER')?.organizationId;
   const first = session.memberships[0];
-  const canRun = ['OWNER', 'MANAGER', 'RECEPTION'].includes(first.role); const canManageHours = ['OWNER', 'MANAGER'].includes(first.role);
-  const isDoctor = session.memberships.some((x) => x.role === 'DOCTOR');
+  const anyRole = (...roles: string[]) => session.memberships.some((x) => roles.includes(x.role));
+  const canRun = anyRole('OWNER', 'MANAGER', 'RECEPTION'); const canManageHours = anyRole('OWNER', 'MANAGER');
+  const isDoctor = anyRole('DOCTOR');
   return <View style={{ flex: 1 }}>
     <View style={{ flexDirection: 'row-reverse', gap: 8, padding: 12, paddingBottom: 0 }}><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}<Chip label="كلمة المرور" active={tab === 'password'} onPress={() => { setTab('password'); setProfile(false); setReports(false); setPayments(false); }} /></View>
-    <View style={{ flex: 1 }}>{tab === 'password' ? <ChangePassword onDone={expire} /> : tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${session.memberships[0].organizationId}/branches/${session.memberships[0].branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
+    <View style={{ flex: 1 }}>{session.notice ? <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Notice text={session.notice} /></View> : null}{tab === 'password' ? <ChangePassword onDone={expire} /> : tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${first.organizationId}/branches/${first.branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
   </View>;
 }
 
@@ -40,9 +77,15 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     const r = await staffLogin(clean.includes('@') ? clean : clean.replace(/\s/g, ''), pw);
     setBusy(false);
     if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت أو السيرفر لسه بيصحى. جرب تاني بعد دقيقة.' : r.status >= 500 ? 'في مشكلة عندنا. جرب تاني بعد شوية.' : 'البريد/الموبايل أو كلمة المرور غلط. لو نسيتها كلم المدير.'); return; }
-    const ms = r.data.user.memberships.filter((m) => m.branchId);
-    if (!ms.length) { setMsg('الحساب مش مربوط بفرع.'); setTokens({ access: r.data.accessToken }); await staffLogout(r.data.refreshToken); setTokens(null); return; }
-    const s = { token: r.data.accessToken, refreshToken: r.data.refreshToken, name: r.data.user.displayName, memberships: ms };
+    const ms = r.data.user.memberships;
+    // A clinic-wide member (the owner created with the clinic, or a receptionist or doctor added for all branches)
+    // lands on the clinic's first branch, which is where services, hours and phone booking live.
+    const { memberships, notice } = await expandMemberships(ms);
+    if (!memberships.length) {
+      setMsg(notice || 'الحساب مش مربوط بفرع. اطلب من المدير يضيفك على فرع.');
+      setTokens({ access: r.data.accessToken }); await staffLogout(r.data.refreshToken); setTokens(null); return;
+    }
+    const s = { token: r.data.accessToken, refreshToken: r.data.refreshToken, name: r.data.user.displayName, memberships, notice };
     await saveStaff(s); setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); onDone(s);
   }
   return <View style={{ padding: 16, gap: 12 }}>

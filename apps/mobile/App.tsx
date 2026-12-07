@@ -46,12 +46,12 @@ function Root() {
     <View style={{ flex: 1 }}>
       {tab === 'search' && (booking
         ? <BookScreen service={booking} presetSlot={presetSlot} onBack={() => setBooking(null)} onDone={() => { setBooking(null); setTab('mine'); }} />
-        : placeId
-          ? <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} />
-          : directory
-            ? <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
-            : clinicId
-              ? <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
+        : clinicId
+          ? <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
+          : placeId
+            ? <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} onOpenClinic={(b) => setClinicId(b)} />
+            : directory
+              ? <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
               : <SearchScreen onBook={(s) => openBooking(s)} onClinic={setClinicId} onDirectory={() => setDirectory(true)} onPlace={setPlaceId} />)}
       {tab === 'mine' && <MyBookingsScreen key="mine" />}
       {tab === 'staff' && <StaffScreen />}

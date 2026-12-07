@@ -54,11 +54,22 @@ export type Listings = { count: number; verified: number; unverified: number; by
 /** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */
 export const getListings = (timeoutMs?: number) => call<Listings>('/directory/listings', { timeoutMs });
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
+export type FacilityItem = { id: string; nameAr: string; description: string | null; categoryAr: string | null; price: number | null; currency: string; isAvailable: boolean };
+export type FacilityOffer = { id: string; titleAr: string; details: string | null; startsOn: string | null; endsOn: string | null };
+/** The place's own page content: catalogue, running offers, uploaded photos, and the hours its schedule adds up to. */
+export type Facility = {
+  shape: 'SERVICES' | 'TESTS' | 'PRODUCTS' | 'DEPARTMENTS';
+  photos: Array<{ id: string; url: string }>;
+  items: FacilityItem[];
+  offers: FacilityOffer[];
+  publishedHours: Array<{ weekday: number; opensAt: string; closesAt: string }>;
+  hasPublishedSchedule: boolean;
+};
 export type Clinic = {
   id: string; name: string; addressLine: string; phone: string | null; directions: string | null;
   latitude: number | null; longitude: number | null; photoUrls: string[];
   village: { nameAr: string; district: { nameAr: string } };
-  organization: { id: string; name: string; type: string; description: string | null; logoUrl: string | null };
+  organization: { id: string; name: string; type: string; description: string | null; logoUrl: string | null; verifiedAt?: string | null };
   hours: Array<{ weekday: number; opensAt: string; closesAt: string }>;
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
   services: Array<{
@@ -67,6 +78,7 @@ export type Clinic = {
     medicalService: { nameAr: string; category: string; description: string | null };
     doctor: { id: string; fullName: string } | null;
   }>;
+  facility?: Facility;
 };
 export const getClinic = (branchId: string) => call<Clinic>(`/directory/clinics/${branchId}`);
 /** Everything the booking screen and the confirmation need about one service: who offers it, where, and what to do before the visit. */
@@ -81,7 +93,8 @@ export const getService = (serviceId: string) => call<ServiceDetail>(`/directory
 /** A directory place that is linked to an organisation: its bookable services and the open times in the next 14 days. */
 export type ListingBooking = {
   linked: boolean; organization?: { id: string; name: string; verification: string };
-  services: Array<{ id: string; name: string; doctor: string | null; branch: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null;
+  branches?: Array<{ id: string; name: string }>;
+  services: Array<{ id: string; name: string; doctor: string | null; branch: string; branchId?: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null;
     slots: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 export const getListingBooking = (listingId: string) => call<ListingBooking>(`/directory/listings/${listingId}/booking`);
@@ -97,7 +110,13 @@ export const lookupBooking = (publicReference: string, manageToken: string) => c
 export const cancelBooking = (publicReference: string, manageToken: string) => call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
 
 // ---- staff (bearer token, no cookies, no CSRF) ----
-export type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
+export type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string }; branchName?: string | null };
+/**
+ * The branches of one clinic, for any active member of it. A membership with no branch covers the whole clinic, and
+ * the staff screens land it on the first branch it returns.
+ */
+export type OrgBranches = { organizationId: string; role: string; clinicWide: boolean; branches: Array<{ id: string; name: string; addressLine: string; phone: string | null; isActive: boolean; villageNameAr: string }> };
+export const orgBranches = (organizationId: string) => authed<OrgBranches>(`/organizations/${organizationId}/branches`);
 export type StaffBooking = { paymentMethod?: string; payment?: { status: string; amountCents: number } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; branchServiceId: string };
 export type StaffSlot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
 export type Tokens = { access: string; refresh?: string };

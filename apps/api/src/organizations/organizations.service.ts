@@ -159,6 +159,33 @@ export class OrganizationsService {
     return organization;
   }
 
+  /**
+   * The clinic's branches, for any active member of it.
+   *
+   * The full organization read is for owners and managers. A receptionist or a doctor who was added for the whole
+   * clinic still has to know which branch they are working on, so this read is open to every active member: it
+   * carries only what a staff screen needs to pick a branch, and a member tied to one branch sees just that one.
+   */
+  async listBranchesForMember(userId: string, organizationId: string) {
+    const membership = await this.prisma.organizationMembership.findFirst({
+      where: { userId, organizationId, status: MembershipStatus.ACTIVE },
+      select: { branchId: true, role: true },
+    });
+    if (!membership) throw new ForbiddenException('Not a member of this organization');
+    const branches = await this.prisma.branch.findMany({
+      where: { organizationId, ...(membership.branchId ? { id: membership.branchId } : {}) },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, addressLine: true, phone: true, isActive: true, village: { select: { nameAr: true } } },
+    });
+    return {
+      organizationId,
+      role: membership.role,
+      /** True when the membership covers the whole clinic, so the caller knows it may offer every branch. */
+      clinicWide: membership.branchId === null,
+      branches: branches.map((b) => ({ id: b.id, name: b.name, addressLine: b.addressLine, phone: b.phone, isActive: b.isActive, villageNameAr: b.village.nameAr })),
+    };
+  }
+
   async createBranch(userId: string, organizationId: string, dto: CreateBranchDto) {
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
     if (!village) throw new BadRequestException('Unknown village');

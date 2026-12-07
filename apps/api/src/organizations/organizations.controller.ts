@@ -36,6 +36,15 @@ export class OrganizationsController {
     return this.organizations.getOrganization(organizationId);
   }
 
+  /**
+   * The clinic's branches for any active member, so a clinic-wide receptionist or doctor can land on a branch and
+   * reach the services, hours and phone-booking screens. `get` above stays owners-and-managers only.
+   */
+  @Get(':organizationId/branches')
+  listBranches(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string) {
+    return this.organizations.listBranchesForMember(req.authUser!.id, organizationId);
+  }
+
   @Post(':organizationId/branches')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
