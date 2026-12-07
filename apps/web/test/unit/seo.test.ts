@@ -16,7 +16,7 @@ const clinic = {
     { id: 's2', price: null, currency: 'EGP', medicalService: { nameAr: 'استشارة', description: null } },
   ],
   facility: {
-    photos: [{ id: 'p1', url: '/api/v1/directory/branches/b1/photos/p1' }],
+    photos: [{ id: 'p1', url: '/directory/branches/b1/photos/p1' }],
     items: [{ id: 'i1', nameAr: 'جهاز قياس ضغط', description: null, price: 250, currency: 'EGP', isAvailable: true }],
     publishedHours: [],
   },

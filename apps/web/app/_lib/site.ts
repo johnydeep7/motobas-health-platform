@@ -15,7 +15,11 @@ export function absoluteUrl(path: string): string {
   return new URL(path.startsWith('/') ? path : `/${path}`, `${siteUrl()}/`).toString();
 }
 
-/** An address the API returned relative to itself (a photo path), turned into a link a crawler can follow. */
+/**
+ * An address the API returned relative to itself (a photo path such as "/directory/branches/…/photos/…"),
+ * turned into a link a crawler can follow. The browser reaches those through the site's /api/v1 proxy.
+ */
 export function publicUrl(pathOrUrl: string): string {
-  return /^https?:\/\//i.test(pathOrUrl) ? pathOrUrl : absoluteUrl(pathOrUrl);
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  return absoluteUrl(pathOrUrl.startsWith('/api/') ? pathOrUrl : `/api/v1${pathOrUrl}`);
 }
