@@ -37,7 +37,7 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: { equals: normalized, mode: 'insensitive' } }, { phone: identifier.trim() }] },
       select: { id: true, email: true, phone: true, displayName: true, passwordHash: true, status: true,
-        memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, status: true, organization: { select: { name: true, verificationStatus: true } } } } },
+        memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, status: true, branch: { select: { name: true } }, organization: { select: { name: true, verificationStatus: true } } } } },
     });
     if (!user || user.status !== 'ACTIVE' || !user.passwordHash) {
       await argon2.verify(await DUMMY_HASH, password).catch(() => false); // equalize timing, avoid user enumeration
@@ -48,7 +48,9 @@ export class AuthService {
     if (!valid) { this.noteFailure(lockKey); throw new UnauthorizedException('Invalid credentials'); }
     this.failedLogins.delete(lockKey);
 
-    const { passwordHash: _passwordHash, ...safeUser } = user;
+    const { passwordHash: _passwordHash, memberships, ...rest } = user;
+    // The panel labels each membership with its branch; a null branch means the whole clinic.
+    const safeUser = { ...rest, memberships: memberships.map(({ branch, ...m }) => ({ ...m, branchName: branch?.name ?? null })) };
     if (mobile) {
       const issued = await this.issueMobileSession(user.id, randomUUID());
       return { ...issued, user: safeUser };

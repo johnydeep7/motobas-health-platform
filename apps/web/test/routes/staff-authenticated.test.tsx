@@ -245,6 +245,57 @@ describe('staff dashboard, signed in', () => {
     expect(screen.getByRole('option', { name: 'عيادة النور (OWNER) - كل الفروع' })).toBeInTheDocument();
   });
 
+  it('lands an owner created with its facility on a branch, with the clinic screens it needs', async () => {
+    // The account shape «إضافة حساب مالك» creates inside «إنشاء منشأة»: an OWNER membership with no branch.
+    const api = mockFetch((url) => {
+      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }] } };
+      if (url.includes('/bookings/organizations/o1/branches/b1')) return { body: { bookings: [] } };
+      if (url.includes('/bookings/organizations/o1/day')) return { body: { date: '2026-12-07', hours: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, byBranch: [], truncated: false, bookings: [] } };
+      if (url.includes('/bookings/organizations/o1/analytics')) return { body: { from: '2026-11-08', to: '2026-12-07', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} }, rates: { cancelPct: null, noShowPct: null, expiredPct: null }, daily: [], weekdays: [], hours: [], services: [], trendPct: null, peak: { cells: [], max: 0, weekdays: [] }, forecast: { method: 'x', confidence: 'insufficient', items: [] }, insights: [] } };
+      if (url.endsWith('/organizations/o1/branches/b1/services')) return { body: [] };
+      return undefined;
+    });
+    render(<StaffPage />);
+    const picker = (await screen.findAllByRole('combobox'))[0];
+    await waitFor(() => expect(picker).toHaveValue('o1|b1'));
+    expect(screen.getByRole('option', { name: 'عيادة النور (OWNER) - الفرع الرئيسي' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'عيادة النور (OWNER) - كل الفروع' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'فريق العمل' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));
+    expect(await screen.findByRole('heading', { name: 'الخدمات والأسعار' })).toBeInTheDocument();
+    expect(urls(api.calls).some((u) => u.endsWith('/organizations/o1/branches/b1/services'))).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'رجوع' }));
+    fireEvent.click(screen.getByRole('button', { name: 'مواعيد العمل' }));
+    expect(await screen.findByRole('heading', { name: 'مواعيد العمل' })).toBeInTheDocument();
+  });
+
+  it('lets a clinic-wide owner pick which branch a branch-level screen works on', async () => {
+    const api = mockFetch((url) => {
+      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }, { id: 'b2', name: 'فرع السوق' }] } };
+      if (url.includes('/bookings/organizations/o1/branches/')) return { body: { bookings: [] } };
+      if (url.includes('/bookings/organizations/o1/day')) return { body: { date: '2026-12-07', hours: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, byBranch: [], truncated: false, bookings: [] } };
+      if (url.includes('/bookings/organizations/o1/analytics')) return { body: { from: '2026-11-08', to: '2026-12-07', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} }, rates: { cancelPct: null, noShowPct: null, expiredPct: null }, daily: [], weekdays: [], hours: [], services: [], trendPct: null, peak: { cells: [], max: 0, weekdays: [] }, forecast: { method: 'x', confidence: 'insufficient', items: [] }, insights: [] } };
+      if (url.endsWith('/organizations/o1/branches/b1/services') || url.endsWith('/organizations/o1/branches/b2/services')) return { body: [] };
+      return undefined;
+    });
+    render(<StaffPage />);
+    const picker = (await screen.findAllByRole('combobox'))[0];
+    await waitFor(() => expect(picker).toHaveValue('o1|b1'));
+
+    fireEvent.change(picker, { target: { value: 'o1|ALL' } });
+    fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));
+    const branchPicker = await screen.findByLabelText('الفرع');
+    expect(branchPicker).toHaveValue('b1');
+
+    fireEvent.change(branchPicker, { target: { value: 'b2' } });
+    await waitFor(() => expect(urls(api.calls).some((u) => u.endsWith('/organizations/o1/branches/b2/services'))).toBe(true));
+    expect(screen.getByRole('heading', { name: 'الخدمات والأسعار' })).toBeInTheDocument();
+  });
+
   it('shows the empty state with the setup steps for a new branch', async () => {
     staffApi((url) => (url.includes('/bookings/organizations/o1/branches/b1') ? { body: { bookings: [] } } : undefined));
     render(<StaffPage />);
