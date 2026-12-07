@@ -1,0 +1,50 @@
+name: apk-emulator-check
+on:
+  pull_request:
+    types: [opened]
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Download APK and stage scripts
+        run: |
+          curl -sSL -o app.apk "$APK_URL"
+          ls -l app.apk
+          file app.apk
+          cp ci/tap.py ci/tap_edit.py ci/check.py .
+        env:
+          APK_URL: https://expo.dev/artifacts/eas/d2Jgpn27G-BuLpoGDs-Gyu0OkVhvobHjYAitui8kVSs.apk
+      - name: Run emulator and check app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash ci/apk-verify.sh
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-evidence
+          path: |
+            install.txt
+            version.txt
+            start.txt
+            pid.txt
+            search-one-char.txt
+            hours-card.txt
+            hours-times.txt
+            place-name.txt
+            s*.png
+            ui-*.xml
+            logcat.txt
+            fatals.txt
