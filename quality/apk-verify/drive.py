@@ -121,7 +121,12 @@ def main():
     if "--apk" in sys.argv:
         apk = sys.argv[sys.argv.index("--apk") + 1]
     print("device:", adb("shell", "getprop", "ro.product.model").stdout.strip())
-    print("install:", adb("install", "-r", apk, timeout=900).stdout.strip())
+    # On a software-emulated (TCG) device dexopt is the expensive part of an install, so ask for verify-only
+    # compilation when the image allows it, and push the APK instead of streaming it.
+    adb("root", timeout=120)
+    time.sleep(3)
+    print("dexopt:", adb("shell", "setprop", "pm.dexopt.install", "verify").stdout.strip())
+    print("install:", adb("install", "-r", "--no-streaming", apk, timeout=2400).stdout.strip())
 
     # A fresh install leaves no data behind, so this is the first open the user would see.
     adb("shell", "pm", "clear", PKG)
