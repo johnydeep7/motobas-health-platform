@@ -9,20 +9,37 @@ export type UploadedPhoto = { id: string; url: string; byteSize?: number; width?
 const MAX_EDGE = 1400;
 const QUALITY = 0.72;
 
+/**
+ * Decodes the picked file. `createImageBitmap` is the fast path; older iOS Safari has no usable one, so the
+ * image element is the fallback. Without it those phones would fail every upload.
+ */
+async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void } | null> {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (bitmap) return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close?.() };
+  const url = URL.createObjectURL(file);
+  return await new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight, release: () => URL.revokeObjectURL(url) });
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
 /** Shrinks a picked photo in the browser, so a phone photo arrives as a few hundred kilobytes instead of 4 MB. */
 async function shrink(file: File): Promise<{ data: string; width: number; height: number } | null> {
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) return null;
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const decoded = await decode(file);
+  if (!decoded) return null;
+  const scale = Math.min(1, MAX_EDGE / Math.max(decoded.width, decoded.height));
+  const width = Math.max(1, Math.round(decoded.width * scale));
+  const height = Math.max(1, Math.round(decoded.height * scale));
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close?.();
+  if (!ctx) { decoded.release(); return null; }
+  ctx.drawImage(decoded.source, 0, 0, width, height);
+  decoded.release();
   const dataUrl = canvas.toDataURL('image/jpeg', QUALITY);
+  if (!/^data:image\/jpeg;base64,./.test(dataUrl)) return null;
   return { data: dataUrl.replace(/^data:image\/jpeg;base64,/, ''), width, height };
 }
 

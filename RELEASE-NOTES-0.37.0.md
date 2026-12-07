@@ -70,6 +70,10 @@ published a schedule now shows «النهارتن: 9:00 ص إلى 1:00 م».
   RADIOLOGY, INDIVIDUAL_PRACTICE". The list is now read from the Prisma enum, so a new type can never be rejected
   there again. `admin-manage` + `facility-page` integration tests: 14/14 pass after the change.
 
+- The photo picker decoded every file with `createImageBitmap` and gave up if it failed, which older iOS Safari
+  cannot do — those phones would have failed every upload with «مش قادرين نقرأ الصورة». It now falls back to an
+  image element before giving up. (Found while uploading the first real photo through the browser.)
+
 ## Not done here
 
 - The mobile app still shows the free-text hours on its clinic screen; the new catalogue, offers and photos are web
