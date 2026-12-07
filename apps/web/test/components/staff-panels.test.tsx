@@ -361,7 +361,7 @@ describe('payments panel', () => {
 describe('phone booking panel', () => {
   const base = '/organizations/o1/branches/b1';
   const services = [{ id: 's1', name: 'كشف باطنة', doctor: null, bookingMode: 'DIRECT', isActive: true }];
-  const slot = { id: 'sl1', startsAt: '2026-12-07T08:00:00Z', capacity: 3, bookedCount: 1, status: 'OPEN' };
+  const slot = { id: 'sl1', startsAt: '2030-01-02T08:00:00Z', capacity: 3, bookedCount: 1, status: 'OPEN' };
 
   it('books a caller onto a free slot and shows the reference once', async () => {
     const { call, calls } = fakeCall({
