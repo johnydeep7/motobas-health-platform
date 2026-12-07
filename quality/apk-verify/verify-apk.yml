@@ -1,23 +1,28 @@
-# Lives here so it is version-controlled; it has to be placed at .github/workflows/verify-apk.yml on the throwaway
-# branch verify/apk to run (the repository token used by the build agent has no `workflow` scope, so the file goes in
-# through the GitHub web editor once, and the push to that branch starts the run).
+# Runs the APK check on an emulator. This file lives here so it is version-controlled; it has to sit at
+# .github/workflows/verify-apk.yml (added through the GitHub web editor, because the build agent's token has no
+# `workflow` scope). It fires when a `verify-apk` release is published with the APK attached as `app.apk`, so a new
+# APK needs a new release and no edit here.
 name: verify-apk
 on:
-  push:
-    branches: [verify/apk]
+  release:
+    types: [published]
+  workflow_dispatch:
 jobs:
   emulator:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'verify-apk')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch the APK from EAS
-        run: curl -fL --retry 3 -o /tmp/app.apk "$APK_URL"
-        env:
-          APK_URL: __APK_URL__
+      - name: Fetch the APK from the release
+        run: |
+          set -euo pipefail
+          url="https://github.com/${{ github.repository }}/releases/download/verify-apk/app.apk"
+          curl -fL --retry 3 -o /tmp/app.apk "$url"
+          ls -l /tmp/app.apk
       - name: Install and drive it on an emulator
         env:
-          MOTOBAS_OWNER_EMAIL: __EMAIL__
+          MOTOBAS_OWNER_EMAIL: parity.owner@motobas.test
           MOTOBAS_OWNER_PASSWORD: __PASSWORD__
         uses: reactivecircus/android-emulator-runner@v2
         with:
