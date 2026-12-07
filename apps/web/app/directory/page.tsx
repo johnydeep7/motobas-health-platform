@@ -86,7 +86,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
       <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'
         : `${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
-      <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>
+      {all.unverified > 0 && <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>}
       {all.items.length > 0 && <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={initial} />}
     </section>
     <section className="results-list" aria-live="polite">

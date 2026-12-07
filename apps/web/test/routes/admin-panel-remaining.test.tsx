@@ -105,7 +105,7 @@ describe('admin panel: directory listings', () => {
       return undefined;
     });
     await openTab('الدليل');
-    await screen.findByText(/موثق/);
+    await screen.findByRole('button', { name: 'إرجاع لغير موثق' });
 
     fireEvent.click(screen.getByRole('button', { name: 'إرجاع لغير موثق' }));
     fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'البيانات قديمة' } });

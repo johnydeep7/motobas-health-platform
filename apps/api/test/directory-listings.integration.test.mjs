@@ -132,6 +132,41 @@ test('admin only: list, counts, verify -> public, re-import keeps the decision',
   assert.equal((await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(spec))).json()).count, 0);
 });
 
+test('the show/hide switch next to a name: hidden leaves the public directory, shown comes back', async () => {
+  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
+  assert.ok(lr.ok, 'admin login ' + lr.status);
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
+  const listing = await prisma.directoryListing.findFirst({ where: { key: { startsWith: tag }, verificationStatus: 'UNVERIFIED' } });
+  assert.ok(listing, 'an untouched fixture place exists');
+  const publicCount = async () => (await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json()).count;
+  const before = await publicCount();
+  assert.ok(before >= 1, 'the place is public before it is hidden');
+  const visibility = (active) => fetch(API + `/platform-admin/manage/directory-listings/${listing.id}/visibility`, { method: 'POST', headers: H, body: JSON.stringify({ active }) });
+
+  const hide = await visibility(false);
+  assert.ok(hide.ok, 'hide ' + hide.status);
+  assert.equal((await prisma.directoryListing.findUnique({ where: { id: listing.id } })).verificationStatus, 'SUSPENDED');
+  assert.equal(await publicCount(), before - 1, 'a hidden place is off the public page');
+  assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_DEACTIVATED' } }), 1);
+  const auditRow = await prisma.auditLog.findFirst({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_DEACTIVATED' } });
+  assert.ok(auditRow.reason.length >= 3, 'the switch is audited with a reason even when nobody typed one');
+
+  const show = await visibility(true);
+  assert.ok(show.ok, 'show ' + show.status);
+  const row = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(row.verificationStatus, 'VERIFIED');
+  assert.ok(row.verifiedAt, 'showing a place records when it was confirmed');
+  assert.equal(await publicCount(), before, 'the place is back on the public page');
+  assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_ACTIVATED' } }), 1);
+
+  // The switch is admin-only, and it answers 404 for a place that does not exist.
+  assert.equal((await fetch(API + `/platform-admin/manage/directory-listings/${listing.id}/visibility`, { method: 'POST', headers: J, body: JSON.stringify({ active: false }) })).status, 401);
+  assert.equal((await visibility(false)).ok, true);
+  const missing = await fetch(API + '/platform-admin/manage/directory-listings/00000000-0000-4000-8000-000000000000/visibility', { method: 'POST', headers: H, body: JSON.stringify({ active: false }) });
+  assert.equal(missing.status, 404);
+  assert.equal((await visibility(true)).ok, true);
+});
+
 test('opening hours: an admin saves the week, the public listing carries it, impossible weeks are refused', async () => {
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
   assert.ok(lr.ok, 'admin login ' + lr.status);

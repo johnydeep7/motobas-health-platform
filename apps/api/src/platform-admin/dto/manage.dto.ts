@@ -167,6 +167,15 @@ export class ListingUpdateDto {
   @IsString() @Length(5, 500) reason!: string;
 }
 
+/**
+ * One switch from the directory list: the place is shown on the public pages or hidden from them.
+ * Hiding is not deleting: every field stays, and the audit log records who hid it and when.
+ */
+export class ListingVisibilityDto {
+  @IsBoolean() active!: boolean;
+  @IsOptional() @IsString() @Length(3, 500) reason?: string;
+}
+
 /** One open window of one weekday, as HH:MM in the place's own local time. */
 export class ListingHoursWindowDto {
   @IsString() @Matches(/^([01]?\d|2[0-3]):[0-5]\d$/) opensAt!: string;

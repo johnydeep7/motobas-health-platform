@@ -502,6 +502,27 @@ export class AdminManageService {
   }
 
   /**
+   * The switch next to a place's name: whether it appears on the public pages at all. Hiding keeps every field and
+   * only takes the place out of the directory (and its page), so the owner can put it back with one click.
+   */
+  async setDirectoryListingVisibility(adminId: string, id: string, active: boolean, reason?: string) {
+    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, verificationStatus: true } });
+    if (!current) throw new NotFoundException('Listing not found');
+    // VERIFIED is the state the public directory reads as a live place; SUSPENDED is the one it leaves out.
+    const status = active ? VerificationStatus.VERIFIED : VerificationStatus.SUSPENDED;
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.directoryListing.update({ where: { id }, data: {
+        verificationStatus: status,
+        ...(active ? { verifiedAt: new Date(), verifiedBy: adminId } : {}),
+      } });
+      await this.audit(tx, adminId, active ? 'DIRECTORY_LISTING_ACTIVATED' : 'DIRECTORY_LISTING_DEACTIVATED', 'DirectoryListing', id,
+        reason?.trim() || (active ? 'إظهار المكان على الموقع من لوحة التحكم' : 'إخفاء المكان من الموقع من لوحة التحكم'),
+        { listing: current.nameAr, previousStatus: current.verificationStatus, newStatus: status });
+      return updated;
+    });
+  }
+
+  /**
    * Replaces the whole week of a place's opening hours. Nothing is invented here: a day the admin left empty stays
    * unknown, a closed day carries no time, and the audit log records who changed what.
    */

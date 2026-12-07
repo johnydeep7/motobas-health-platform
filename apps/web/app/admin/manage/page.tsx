@@ -416,8 +416,8 @@ function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
   </>;
 }
 
-const LISTING_STATUS: Record<string, string> = { VERIFIED: 'موثق', UNVERIFIED: 'غير موثق', REJECTED: 'مرفوض' };
-const LISTING_STATUS_FILTERS: [string, string][] = [['ALL', 'الكل'], ['UNVERIFIED', 'غير موثق'], ['VERIFIED', 'موثق'], ['REJECTED', 'مرفوض']];
+const LISTING_STATUS: Record<string, string> = { VERIFIED: 'ظاهر على الموقع', UNVERIFIED: 'ظاهر (بياناته لسه مش متأكدة)', REJECTED: 'مخفي من الموقع', SUSPENDED: 'مخفي من الموقع' };
+const LISTING_STATUS_FILTERS: [string, string][] = [['ALL', 'الكل'], ['VERIFIED', 'ظاهر'], ['UNVERIFIED', 'غير متأكد'], ['SUSPENDED', 'مخفي'], ['REJECTED', 'مرفوض']];
 
 /** The public sources a place was gathered from, so the owner can check a row before he verifies it. */
 function ListingSources({ listing }: { listing: Listing }) {
@@ -443,6 +443,7 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [bulkReason, setBulkReason] = useState('');
   const [bulkNote, setBulkNote] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [toggling, setToggling] = useState<Record<string, boolean>>({});
   const load = useCallback(async () => {
     setLoading(true);
     const [r, o] = await Promise.all([api('/manage/directory-listings'), api('/manage/organizations')]);
@@ -455,8 +456,20 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   }, []);
   useEffect(() => { void load(); }, [load]);
   const shown = useMemo(() => filterListings(items, { q, status }), [items, q, status]);
-  const verified = items.filter((l) => l.verificationStatus === 'VERIFIED').length;
-  const pending = shown.filter((l) => l.verificationStatus !== 'VERIFIED');
+  const hidden = items.filter((l) => l.verificationStatus === 'SUSPENDED' || l.verificationStatus === 'REJECTED').length;
+  const unconfirmed = items.filter((l) => l.verificationStatus === 'UNVERIFIED').length;
+  // Only places nobody has confirmed yet: a hidden place stays hidden until the owner shows it on purpose.
+  const pending = shown.filter((l) => l.verificationStatus === 'UNVERIFIED');
+  /** The switch next to a place's name: it leaves the public pages, or comes back. Every toggle is audited. */
+  async function toggleVisibility(listing: Listing) {
+    const active = listing.verificationStatus === 'SUSPENDED' || listing.verificationStatus === 'REJECTED';
+    setToggling((t) => ({ ...t, [listing.id]: true }));
+    const r = await api(`/manage/directory-listings/${listing.id}/visibility`, 'POST', { active });
+    setToggling((t) => ({ ...t, [listing.id]: false }));
+    if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+    setMsg(active ? `ظهر ${listing.nameAr} على الموقع.` : `اتخفى ${listing.nameAr} من الموقع، وصفحته بقت مش متاحة.`);
+    void load();
+  }
   async function review(listing: Listing, decision: 'VERIFIED' | 'UNVERIFIED', reason: string): Promise<string> {
     const r = await api(`/directory-listings/${listing.id}/review`, 'POST', { decision, reason });
     if (!r.ok) return errOf(r.data as Json);
@@ -504,7 +517,8 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <button type="button" onClick={() => void load()}>جرّب تاني</button>
     </div>}
     {!loading && !err && <>
-      <p>الإجمالي {items.length} · موثق {verified} · غير موثق {items.length - verified}</p>
+      <p>الإجمالي {items.length} · ظاهر على الموقع {items.length - hidden} · مخفي {hidden}{unconfirmed ? ` · غير متأكد ${unconfirmed}` : ''}</p>
+      <p className="note">جمب اسم كل مكان زرّين: «إخفاء من الموقع» بيشيله من الدليل ومن صفحته على طول (وممكن ترجّعه بـ«إظهار على الموقع»)، و«تعديل» بيفتح بياناته كلها.</p>
       <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         <input aria-label="بحث في الدليل" placeholder="دوّر بالاسم أو التخصص أو القرية أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, flex: 1, minWidth: 220 }} />
         <select aria-label="فلتر الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>{LISTING_STATUS_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -517,7 +531,14 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         {bulkNote && <span className="note" role="status">{bulkNote}</span>}
       </div>}
       <div className="results-list">{shown.map((l) => <article className="result-card" key={l.id}>
-        <h2>{l.nameAr} <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {LISTING_STATUS[l.verificationStatus] ?? l.verificationStatus}</span></h2>
+        <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {l.nameAr}
+          <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {LISTING_STATUS[l.verificationStatus] ?? l.verificationStatus}</span>
+          <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} disabled={!!toggling[l.id]} onClick={() => void toggleVisibility(l)}>
+            {toggling[l.id] ? '...' : l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED' ? 'إخفاء من الموقع' : 'إظهار على الموقع'}
+          </button>
+          <EditBtn small needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} />
+        </h2>
         <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
         <p>{l.organization ? <span className="result-type">مربوط بمنشأة: {l.organization.name}</span> : <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>}</p>
         <ListingSources listing={l} />
@@ -546,9 +567,9 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
           }}>فك الربط</button>}
         </div>
         <div className="result-meta">
-          <ReasonBtn label={l.verificationStatus === 'VERIFIED' ? 'إرجاع لغير موثق' : 'توثيق'} onRun={(reason) => review(l, l.verificationStatus === 'VERIFIED' ? 'UNVERIFIED' : 'VERIFIED', reason)} />
+          {(l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED') && <ReasonBtn label={l.verificationStatus === 'VERIFIED' ? 'إرجاع لغير موثق' : 'توثيق'} onRun={(reason) => review(l, l.verificationStatus === 'VERIFIED' ? 'UNVERIFIED' : 'VERIFIED', reason)} />}
           <HoursBtn listing={l} setMsg={setMsg} onSaved={() => void load()} />
-          <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
+          <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
         </div>
       </article>)}</div>
       {shown.length === 0 && <p className="manage-message">مفيش مكان مطابق للبحث أو الفلتر.</p>}

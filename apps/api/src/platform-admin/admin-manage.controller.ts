@@ -6,7 +6,7 @@ import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from 
 import {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto,
-  MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
+  ListingVisibilityDto, MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
   OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
 
@@ -126,6 +126,10 @@ export class AdminManageController {
   }
   @Patch('directory-listings/:id') updateDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingUpdateDto) {
     return this.manage.updateDirectoryListing(req.platformAdmin!.id, id, body);
+  }
+  /** The one-click switch next to a place's name: show it on the public pages, or hide it from them. */
+  @Post('directory-listings/:id/visibility') setDirectoryListingVisibility(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingVisibilityDto) {
+    return this.manage.setDirectoryListingVisibility(req.platformAdmin!.id, id, body.active, body.reason);
   }
   /** The whole week of opening hours at once; an empty week clears them, so a place with no published hours says so. */
   @Put('directory-listings/:id/hours') setDirectoryListingHours(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingHoursDto) {
