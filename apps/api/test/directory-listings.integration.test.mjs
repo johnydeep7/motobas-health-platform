@@ -139,6 +139,9 @@ test('the show/hide switch next to a name: hidden leaves the public directory, s
   const listing = await prisma.directoryListing.findFirst({ where: { key: { startsWith: tag }, verificationStatus: 'UNVERIFIED' } });
   assert.ok(listing, 'an untouched fixture place exists');
   const publicCount = async () => (await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json()).count;
+  // This suite runs with DIRECTORY_SHOW_UNVERIFIED=false, so the place is made public the normal way first.
+  const rv = await fetch(API + `/platform-admin/directory-listings/${listing.id}/review`, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'VERIFIED', reason: 'confirmed by phone with the provider' }) });
+  assert.ok(rv.ok, 'review ' + rv.status);
   const before = await publicCount();
   assert.ok(before >= 1, 'the place is public before it is hidden');
   const visibility = (active) => fetch(API + `/platform-admin/manage/directory-listings/${listing.id}/visibility`, { method: 'POST', headers: H, body: JSON.stringify({ active }) });
