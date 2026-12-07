@@ -62,6 +62,14 @@ published a schedule now shows «النهارتن: 9:00 ص إلى 1:00 م».
   index and foreign key were already present — so they were marked as applied first, otherwise `migrate deploy` would
   have failed on the existing columns.
 
+## Live verification caught one more gap
+
+- The admin's "create organization" form offers the five new types, but the API's `OrganizationCreateDto` still
+  validated against a hard-coded list of the four old types, so creating a pharmacy, hospital, medical complex,
+  optics shop or medical-supplies shop failed with "type must be one of the following values: CLINIC, LABORATORY,
+  RADIOLOGY, INDIVIDUAL_PRACTICE". The list is now read from the Prisma enum, so a new type can never be rejected
+  there again. `admin-manage` + `facility-page` integration tests: 14/14 pass after the change.
+
 ## Not done here
 
 - The mobile app still shows the free-text hours on its clinic screen; the new catalogue, offers and photos are web

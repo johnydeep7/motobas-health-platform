@@ -1,7 +1,9 @@
 import { Type } from 'class-transformer';
+import { OrganizationType } from '../../generated/prisma/client';
 import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 
-const ORG_TYPES = ['CLINIC', 'LABORATORY', 'RADIOLOGY', 'INDIVIDUAL_PRACTICE'] as const;
+/** Read from the Prisma enum so a new organization type can never be rejected here. */
+const ORG_TYPES = Object.values(OrganizationType);
 const ORG_STATUSES = ['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
 const CATEGORIES = ['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER'] as const;
 const MODES = ['DIRECT', 'REQUEST', 'CONTACT_ONLY'] as const;
