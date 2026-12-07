@@ -6,6 +6,9 @@ import { mockFetch } from '../helpers/fetch';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
+/** The place page is a server component now: it takes the id that the old links carried as a query parameter. */
+const placePage = (id?: string) => PlacePage({ searchParams: Promise.resolve(id ? { id } : {}) });
+
 const verified = {
   id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس',
   addressText: 'شارع الجمهورية', phone: '01004419520', verification: 'VERIFIED' as const,
@@ -97,11 +100,10 @@ describe('directory page: counts and filters', () => {
 
 describe('place page: hours, booking and contact taps', () => {
   it('shows the published hours, the closed day and the unknown days', async () => {
-    window.history.replaceState(null, '', '/directory/place?id=l1');
     mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'باطنة': [verified] } } }));
-    render(<PlacePage />);
+    render(await placePage('l1'));
 
-    expect(await screen.findByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.getByText('مقفول')).toBeInTheDocument();
     expect(screen.getAllByText('مش معروف').length).toBeGreaterThan(0);
     expect(screen.getByText(/بعد نص الليل/)).toBeInTheDocument();
@@ -110,21 +112,18 @@ describe('place page: hours, booking and contact taps', () => {
   });
 
   it('says the hours are unknown when nobody published any', async () => {
-    window.history.replaceState(null, '', '/directory/place?id=l2');
     mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'صيدلية': [unverified] } } }));
-    render(<PlacePage />);
+    render(await placePage('l2'));
 
-    expect(await screen.findByRole('heading', { name: 'صيدلية الشفا' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'صيدلية الشفا' })).toBeInTheDocument();
     expect(screen.getByText('مواعيد العمل مش منشورة للمكان ده. اتصل واسأل قبل ما تروح.')).toBeInTheDocument();
     expect(screen.getByText('دوّر على المكان في الخرايط')).toBeInTheDocument();
     expect(screen.getByText(/اتجمعت من مصدر عام ولسه حدش أكدها/)).toBeInTheDocument();
   });
 
   it('counts a call tap for the place it came from', async () => {
-    window.history.replaceState(null, '', '/directory/place?id=l1');
     const api = mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'باطنة': [verified] } } }));
-    render(<PlacePage />);
-    await screen.findByRole('heading', { name: 'عيادة النور' });
+    render(await placePage('l1'));
 
     fireEvent.click(screen.getByRole('link', { name: 'اتصل' }));
 
@@ -134,7 +133,6 @@ describe('place page: hours, booking and contact taps', () => {
   });
 
   it('offers the bookable slots of a linked place and a request form when it is not direct', async () => {
-    window.history.replaceState(null, '', '/directory/place?id=l1');
     mockFetch((url) => {
       if (url.includes('/booking')) return { body: { linked: true, organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' }, services: [
         { id: 's1', name: 'كشف باطنة', doctor: 'سارة أحمد', branch: 'الفرع الرئيسي', bookingMode: 'DIRECT', price: 150, currency: 'EGP', durationMinutes: 30, slots: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', remaining: 2 }] },
@@ -142,9 +140,9 @@ describe('place page: hours, booking and contact taps', () => {
       ] } };
       return { body: { bySpecialty: { 'باطنة': [verified] } } };
     });
-    render(<PlacePage />);
+    render(await placePage('l1'));
 
-    expect(await screen.findByText('الخدمات المتاحة للحجز')).toBeInTheDocument();
+    expect(screen.getByText('الخدمات المتاحة للحجز')).toBeInTheDocument();
     expect(screen.getByText('كشف باطنة')).toBeInTheDocument();
     expect(screen.getByText(/د. سارة أحمد · 150 EGP · 30 دقيقة/)).toBeInTheDocument();
     const slotLink = screen.getAllByRole('link').find((a) => (a.getAttribute('href') ?? '').startsWith('/book?service=s1'));
@@ -154,19 +152,16 @@ describe('place page: hours, booking and contact taps', () => {
   });
 
   it('says online booking is not open for a place that is not linked to a clinic', async () => {
-    window.history.replaceState(null, '', '/directory/place?id=l1');
     mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'باطنة': [verified] } } }));
-    render(<PlacePage />);
+    render(await placePage('l1'));
 
-    await screen.findByRole('heading', { name: 'عيادة النور' });
+    expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.getByText(/الحجز أونلاين مش متاح للمكان ده لسه/)).toBeInTheDocument();
     expect(screen.queryByText('الخدمات المتاحة للحجز')).not.toBeInTheDocument();
   });
 
-  it('treats a place with no id in the address as missing', async () => {
-    window.history.replaceState(null, '', '/directory/place');
+  it('answers 404 when the address carries no id', async () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
-    render(<PlacePage />);
-    expect(await screen.findByRole('heading', { name: 'الصفحة دي مش متاحة' })).toBeInTheDocument();
+    await expect(placePage()).rejects.toThrow();
   });
 });

@@ -103,6 +103,13 @@ export class OrganizationsService {
     if (dto.organizationDescription !== undefined) orgData.description = this.cleanText(dto.organizationDescription, 1200);
     if (dto.logoUrl !== undefined) orgData.logoUrl = this.cleanText(dto.logoUrl, 500);
     const branchData: Prisma.BranchUpdateInput = {};
+    if (dto.addressLine !== undefined) {
+      const address = (dto.addressLine ?? '').trim();
+      if (address.length < 2) throw new BadRequestException('addressLine must be at least 2 characters');
+      branchData.addressLine = address;
+    }
+    // A phone number is optional; an empty string means "remove it", which the page then leaves out.
+    if (dto.phone !== undefined) branchData.phone = dto.phone === null ? null : (dto.phone.trim() === '' ? null : dto.phone.trim());
     if (dto.directions !== undefined) branchData.directions = this.cleanText(dto.directions, 500);
     if (dto.photoUrls !== undefined) branchData.photoUrls = dto.photoUrls.map((u) => u.trim()).filter(Boolean);
     if (dto.latitude !== undefined) branchData.latitude = nextLat === null ? null : new Prisma.Decimal(nextLat.toFixed(6));

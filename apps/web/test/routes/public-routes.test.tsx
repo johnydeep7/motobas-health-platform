@@ -100,36 +100,37 @@ describe('directory page', () => {
 
 describe('place page', () => {
   it('shows one directory place with its phone and a map search', async () => {
-    window.history.replaceState(null, '', '/directory/place?id=l1');
     mockFetch((url) => {
       if (url.includes('/booking')) return { body: { linked: false, services: [] } };
       return { body: { bySpecialty: { 'باطنة': [listing] } } };
     });
 
-    render(<PlacePage />);
+    render(await PlacePage({ searchParams: Promise.resolve({ id: 'l1' }) }));
 
-    expect(await screen.findByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.getByText('البيانات')).toBeInTheDocument();
     expect(screen.getAllByText('01004419520').length).toBeGreaterThan(0);
     expect(screen.getByTitle('خريطة عيادة النور')).toBeInTheDocument();
   });
 
-  it('says the page is gone when the id is not in the directory', async () => {
-    window.history.replaceState(null, '', '/directory/place?id=missing');
+  it('answers 404 when the id is not in the directory', async () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
-    render(<PlacePage />);
-    expect(await screen.findByRole('heading', { name: 'الصفحة دي مش متاحة' })).toBeInTheDocument();
+    await expect(PlacePage({ searchParams: Promise.resolve({ id: 'missing' }) })).rejects.toThrow();
   });
 });
 
 describe('clinic page', () => {
   it('renders the clinic page with its hours', async () => {
-    window.history.replaceState(null, '', '/clinic?id=b1');
     mockFetch(() => ({ body: clinic }));
-    render(<ClinicPage />);
+    render(await ClinicPage({ searchParams: Promise.resolve({ id: 'b1' }) }));
 
-    expect(await screen.findByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.getByText('مواعيد العمل')).toBeInTheDocument();
+  });
+
+  it('answers 404 when the facility is not published', async () => {
+    mockFetch(() => ({ status: 404, body: {} }));
+    await expect(ClinicPage({ searchParams: Promise.resolve({ id: 'gone' }) })).rejects.toThrow();
   });
 });
 
@@ -187,24 +188,38 @@ describe('metadata routes', () => {
   it('keeps the staff and admin screens out of search engines', () => {
     const out = robots();
     const rules = Array.isArray(out.rules) ? out.rules[0] : out.rules;
-    expect(rules.disallow).toEqual(['/admin', '/staff', '/provider', '/manage-booking', '/book']);
+    expect(rules.disallow).toEqual(['/admin', '/staff', '/provider', '/manage-booking', '/book', '/api']);
   });
 
-  it('emits no sitemap without a public site address, because a sitemap needs absolute URLs', () => {
+  it('falls back to the deployed address while the site has no domain of its own', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
-    delete process.env.NEXT_PUBLIC_SITE_URL;
-    expect(sitemap()).toEqual([]);
-  });
-
-  it('emits absolute sitemap URLs when the site address is set', () => {
-    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
-    const entries = sitemap();
+    mockFetch(() => ({ body: {} }));
+    const entries = await sitemap();
     expect(entries.map((e) => e.url)).toContain('https://motobas-web.onrender.com/search');
   });
 
-  it('adds the directory to the sitemap only when it is published', () => {
+  it('emits absolute sitemap URLs for the configured site address', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas.example');
+    mockFetch(() => ({ body: {} }));
+    const entries = await sitemap();
+    expect(entries.map((e) => e.url)).toContain('https://motobas.example/search');
+  });
+
+  it('adds the directory to the sitemap only when it is published', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    expect(sitemap().map((e) => e.url)).toContain('https://motobas-web.onrender.com/directory');
+    mockFetch(() => ({ body: {} }));
+    expect((await sitemap()).map((e) => e.url)).toContain('https://motobas-web.onrender.com/directory');
+  });
+
+  it('lists every facility page and every directory place', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    mockFetch((url) => (url.endsWith('/directory/places')
+      ? { body: { items: [{ id: 'b1', updatedAt: '2026-12-07T00:00:00Z' }] } }
+      : { body: { bySpecialty: { 'باطنة': [listing] } } }));
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).toContain('https://motobas-web.onrender.com/clinic/b1');
+    expect(urls).toContain('https://motobas-web.onrender.com/directory/place/l1');
   });
 });

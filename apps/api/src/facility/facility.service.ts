@@ -284,6 +284,48 @@ export class FacilityPageService {
    * photos and the opening hours its published schedule rules add up to. Nothing here is invented; a facility that
    * published nothing gets empty lists and the page says so in its own words.
    */
+  /**
+   * What Google reads on a facility's page, and which of those the facility has not filled in yet. The
+   * facility screen shows this as a checklist, so a place knows exactly what to add to be findable.
+   */
+  async seoReadiness(branchId: string) {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: {
+        addressLine: true, phone: true, latitude: true, longitude: true,
+        organization: { select: { description: true } },
+        hours: { select: { weekday: true } },
+      },
+    });
+    if (!branch) throw new NotFoundException('Branch not found');
+    const [pricedServices, pricedItems] = await Promise.all([
+      this.prisma.branchService.count({ where: { branchId, isActive: true, price: { not: null }, priceVerifiedAt: { not: null } } }),
+      this.prisma.facilityItem.count({ where: { branchId, price: { not: null } } }),
+    ]);
+    const fields = [
+      { key: 'about', label: 'تعريف بالمكان', hint: 'جملتين عن المكان. بتظهر تحت اسم المكان في نتايج جوجل.', done: (branch.organization.description ?? '').trim().length >= 40 },
+      { key: 'address', label: 'العنوان', hint: 'الشارع والقرية. جوجل بيستخدمه عشان المكان يظهر في البحث عن المنطقة.', done: branch.addressLine.trim().length >= 5 },
+      { key: 'phone', label: 'تليفون', hint: 'الرقم اللي المرضى بيكلموه. جوجل بيعرضه مع نتيجة البحث.', done: !!branch.phone },
+      { key: 'location', label: 'الموقع على الخريطة', hint: 'الإحداثيات من لينك جوجل ماب. بيها المكان بيظهر على خرائط البحث.', done: branch.latitude !== null && branch.longitude !== null },
+      { key: 'hours', label: 'مواعيد العمل', hint: 'أيام وساعات العمل. جوجل بيعرض «مفتوح دلوقتي» من المواعيد دي.', done: branch.hours.length > 0 },
+      { key: 'prices', label: 'خدمات أو منتجات بأسعارها', hint: 'كل خدمة أو منتج بسعره. الأسعار دي اللي بتظهر في نتيجة البحث.', done: pricedServices + pricedItems > 0 },
+    ];
+    return {
+      fields,
+      done: fields.filter((f) => f.done).length,
+      total: fields.length,
+      ready: fields.every((f) => f.done),
+      // The current values, so the facility's own screen can show what it already filled in and let it fix it in place.
+      values: {
+        about: branch.organization.description ?? '',
+        address: branch.addressLine,
+        phone: branch.phone ?? '',
+        latitude: branch.latitude === null ? null : Number(branch.latitude),
+        longitude: branch.longitude === null ? null : Number(branch.longitude),
+      },
+    };
+  }
+
   async publicPage(branchId: string, organizationType: string, now: Date = new Date()) {
     const today = cairoToday(now);
     const [items, offers, photos, rules] = await Promise.all([

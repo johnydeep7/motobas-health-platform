@@ -35,6 +35,10 @@ export class DirectoryController {
   @Get('clinics/:branchId')
   getClinic(@Param('branchId', new ParseUUIDPipe()) branchId: string) { return this.directory.getPublicClinic(branchId); }
 
+  /** Every facility with a public page, for the sitemap. */
+  @Get('places')
+  places() { return this.directory.listPublicPlaces(); }
+
   /** One photo a facility uploaded for its page. Cached hard: a photo never changes once it is stored. */
   @Get('branches/:branchId/photos/:photoId')
   async photo(@Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string, @Res() res: Response) {

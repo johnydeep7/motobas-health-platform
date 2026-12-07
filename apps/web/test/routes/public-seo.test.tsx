@@ -1,0 +1,174 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import ClinicPage, { generateMetadata as clinicMetadata } from '../../app/clinic/page';
+import ClinicByIdPage, { generateMetadata as clinicByIdMetadata } from '../../app/clinic/[id]/page';
+import PlacePage, { generateMetadata as placeMetadata } from '../../app/directory/place/page';
+import DirectoryPage, { generateMetadata as directoryMetadata } from '../../app/directory/page';
+import HomePage, { generateMetadata as homeMetadata } from '../../app/page';
+import robots from '../../app/robots';
+import sitemap from '../../app/sitemap';
+import { mockFetch } from '../helpers/fetch';
+
+vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
+
+const SITE = 'https://motobas-web.onrender.com';
+
+const clinic = {
+  id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520', directions: null,
+  latitude: 31.2456, longitude: 30.5234, photoUrls: [],
+  village: { nameAr: 'مطوبس', district: { nameAr: 'مطوبس', governorate: { nameAr: 'كفر الشيخ' } } },
+  organization: { id: 'o1', name: 'عيادة النور', type: 'CLINIC', description: 'عيادة باطنة وأطفال بفريق من ثلاثة أطباء ومعمل تحاليل داخل العيادة.', logoUrl: null, verifiedAt: '2026-12-01T00:00:00Z' },
+  hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }], doctors: [],
+  services: [{ id: 's1', bookingMode: 'DIRECT', durationMinutes: 30, price: 150, currency: 'EGP', nextSlotAt: null, onlinePaymentAvailable: false, medicalService: { nameAr: 'كشف باطنة', category: 'CONSULTATION', description: null }, doctor: null }],
+  facility: { shape: 'SERVICES', photos: [], items: [{ id: 'i1', nameAr: 'جهاز قياس ضغط', description: null, categoryAr: null, price: 250, currency: 'EGP', isAvailable: true }], offers: [], publishedHours: [], hasPublishedSchedule: false },
+};
+
+const listing = {
+  id: 'l1', kind: 'PHARMACY', nameAr: 'صيدلية الشفا', specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية', phone: '01004419520', latitude: 31.2456, longitude: 30.5234,
+  verification: 'VERIFIED' as const, hours: null,
+};
+
+const listingFetch = (url: string) => (url.includes('/booking')
+  ? { body: { linked: false, services: [] } }
+  : { body: { bySpecialty: { 'صيدلية': [listing] }, verified: 1, unverified: 0 } });
+
+const jsonLd = (): Record<string, any> => {
+  const tag = document.querySelector('script[type="application/ld+json"]');
+  expect(tag).not.toBeNull();
+  return JSON.parse(tag?.textContent ?? '{}') as Record<string, any>;
+};
+
+afterEach(() => { vi.unstubAllEnvs(); });
+
+describe('a facility page is complete before JavaScript runs', () => {
+  it('serves the name, address, phone and price in the HTML the server sends', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ body: clinic }));
+    render(await ClinicPage({ searchParams: Promise.resolve({ id: 'b1' }) }));
+
+    expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
+    expect(screen.getAllByText(/شارع الجمهورية/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/01004419520/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/كشف باطنة/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/جهاز قياس ضغط/).length).toBeGreaterThan(0);
+  });
+
+  it('ships structured data with the place type, the map point and the prices', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ body: clinic }));
+    render(await ClinicPage({ searchParams: Promise.resolve({ id: 'b1' }) }));
+
+    const ld = jsonLd();
+    expect(ld['@type']).toBe('MedicalClinic');
+    expect(ld.name).toBe('عيادة النور');
+    expect(ld.url).toBe(`${SITE}/clinic/b1`);
+    expect(ld.geo.latitude).toBe(31.2456);
+    expect(ld.hasOfferCatalog.itemListElement).toHaveLength(2);
+  });
+
+  it('sets the canonical link and the share card for the facility page', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ body: clinic }));
+    const meta = await clinicMetadata({ searchParams: Promise.resolve({ id: 'b1' }) });
+    expect(meta.alternates?.canonical).toBe(`${SITE}/clinic/b1`);
+    expect(meta.openGraph?.url).toBe(`${SITE}/clinic/b1`);
+    expect(meta.robots).toEqual({ index: true, follow: true });
+  });
+
+  it('canonicalises the old ?id= link to the clean page, and the clean page to itself', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ body: clinic }));
+    const byId = await clinicByIdMetadata({ params: Promise.resolve({ id: 'b1' }) });
+    expect(byId.alternates?.canonical).toBe(`${SITE}/clinic/b1`);
+    render(await ClinicByIdPage({ params: Promise.resolve({ id: 'b1' }) }));
+    expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
+  });
+
+  it('never lets an unpublished place be indexed', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ status: 404, body: {} }));
+    const meta = await clinicMetadata({ searchParams: Promise.resolve({ id: 'gone' }) });
+    expect(meta.robots).toEqual({ index: false, follow: true });
+  });
+});
+
+describe('a directory place page is complete before JavaScript runs', () => {
+  it('serves the place and its structured data', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(listingFetch);
+    render(await PlacePage({ searchParams: Promise.resolve({ id: 'l1' }) }));
+
+    expect(screen.getByRole('heading', { name: 'صيدلية الشفا' })).toBeInTheDocument();
+    const ld = jsonLd();
+    expect(ld['@type']).toBe('Pharmacy');
+    expect(ld.address.addressLocality).toBe('مطوبس');
+    expect(ld.url).toBe(`${SITE}/directory/place/l1`);
+  });
+
+  it('canonicalises to the place page itself', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(listingFetch);
+    const meta = await placeMetadata({ searchParams: Promise.resolve({ id: 'l1' }) });
+    expect(meta.alternates?.canonical).toBe(`${SITE}/directory/place/l1`);
+    expect(meta.robots).toEqual({ index: true, follow: true });
+  });
+});
+
+describe('the home page and the directory are indexable', () => {
+  it('gives the home page its own title, canonical and site structured data', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    const meta = homeMetadata();
+    expect(meta.alternates?.canonical).toBe(`${SITE}/`);
+    expect(meta.robots).toEqual({ index: true, follow: true });
+
+    mockFetch(() => ({ body: { bySpecialty: {} } }));
+    render(await HomePage());
+    const ld = jsonLd();
+    expect(ld['@graph'][0]['@type']).toBe('WebSite');
+    expect(ld['@graph'][0].url).toBe(`${SITE}/`);
+  });
+
+  it('canonicalises the directory and lists its places as one list', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    mockFetch(() => ({ body: { bySpecialty: { 'صيدلية': [listing] }, verified: 1, unverified: 0 } }));
+    const meta = await directoryMetadata();
+    expect(meta.alternates?.canonical).toBe(`${SITE}/directory`);
+    expect(meta.robots).toEqual({ index: true, follow: true });
+
+    render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
+    const ld = jsonLd();
+    expect(ld['@type']).toBe('ItemList');
+    expect(ld.itemListElement[0].url).toBe(`${SITE}/directory/place/l1`);
+  });
+
+  it('keeps the directory out of search engines while it is switched off', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'false');
+    const meta = await directoryMetadata();
+    expect(meta.robots).toEqual({ index: false, follow: false });
+  });
+});
+
+describe('robots and the sitemap', () => {
+  it('points crawlers at the sitemap and keeps only private screens out', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    const out = robots();
+    expect(out.sitemap).toBe(`${SITE}/sitemap.xml`);
+    const rules = Array.isArray(out.rules) ? out.rules[0] : out.rules;
+    expect(rules.disallow).toEqual(['/admin', '/staff', '/provider', '/manage-booking', '/book', '/api']);
+    expect(rules.allow).toBe('/');
+  });
+
+  it('lists a facility page and a directory place at their own addresses', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    mockFetch((url) => (url.endsWith('/directory/places')
+      ? { body: { items: [{ id: 'b1', updatedAt: '2026-12-07T00:00:00Z' }] } }
+      : { body: { bySpecialty: { 'صيدلية': [listing] } } }));
+    const entries = await sitemap();
+    const byUrl = new Map(entries.map((e) => [e.url, e]));
+    expect(byUrl.get(`${SITE}/clinic/b1`)?.lastModified).toBeInstanceOf(Date);
+    expect(byUrl.get(`${SITE}/directory/place/l1`)?.changeFrequency).toBe('monthly');
+  });
+});

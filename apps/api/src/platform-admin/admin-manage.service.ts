@@ -98,6 +98,7 @@ export class AdminManageService {
     const data: Record<string, unknown> = {};
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.type !== undefined) data.type = dto.type;
+    if (dto.description !== undefined) data.description = dto.description === null ? null : dto.description.trim() || null;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({ where: { id }, data });

@@ -255,9 +255,9 @@ function PagesTab({ setMsg }: { setMsg: (m: string) => void }) {
         <p><strong>{b.name}</strong> · {b.village.nameAr} · {b.isActive ? 'مفعّل' : 'غير مفعّل'}</p>
         <div className="result-meta">
           <button type="button" onClick={() => setOpen(open === b.id ? '' : b.id)}>{open === b.id ? 'إغلاق' : 'الصور والمنتجات والعروض'}</button>
-          <a href={`/clinic?id=${b.id}`} target="_blank" rel="noopener noreferrer">افتح الصفحة</a>
+          <a href={`/clinic/${b.id}`} target="_blank" rel="noopener noreferrer">افتح الصفحة</a>
         </div>
-        {open === b.id && <FacilityPagePanel call={adminCall} branchId={b.id} admin title={`صفحة ${b.name}`} />}
+        {open === b.id && <FacilityPagePanel call={adminCall} branchId={b.id} organizationId={o.id} admin title={`صفحة ${b.name}`} />}
       </div>) : <p className="hint">المنشأة ملهاش فروع لسه، فمفيش صفحة تظهر للمرضى.</p>}
     </article>)}</div> : <div className="empty-state"><p>مفيش منشآت مطابقة.</p></div>}
   </>;

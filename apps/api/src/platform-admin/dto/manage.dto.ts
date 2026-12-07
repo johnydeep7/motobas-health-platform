@@ -52,7 +52,7 @@ export class BranchUpdateDto {
   @IsOptional() @IsString() @Length(2, 160) name?: string;
   @IsOptional() @IsString() @Length(2, 300) addressLine?: string;
   @IsOptional() @IsString() @MaxLength(500) directions?: string;
-  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string;
+  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
 }
@@ -66,6 +66,7 @@ export class OrganizationCreateDto {
 export class OrganizationUpdateDto {
   @IsOptional() @IsString() @Length(2, 180) name?: string;
   @IsOptional() @IsIn(ORG_TYPES as unknown as string[]) type?: (typeof ORG_TYPES)[number];
+  @IsOptional() @IsString() @MaxLength(1200) description?: string | null;
 }
 export class OrganizationStatusDto {
   @IsIn(ORG_STATUSES as unknown as string[]) status!: (typeof ORG_STATUSES)[number];

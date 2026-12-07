@@ -3,6 +3,8 @@ import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
 import DirectoryFilters from '../_components/DirectoryFilters';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { directoryJsonLd, directoryMetadata, jsonLdScript } from '../_lib/seo';
+import type { SeoPlace } from '../_lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,11 +22,7 @@ const isEnabled = () => process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 
 export async function generateMetadata(): Promise<Metadata> {
   const on = isEnabled();
-  return {
-    title: 'دليل الأماكن الطبية في مطوبس',
-    description: 'أطباء وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في مدينة مطوبس وقرى المركز.',
-    robots: { index: on, follow: on },
-  };
+  return { ...directoryMetadata(), robots: { index: on, follow: on } };
 }
 
 async function getListings(): Promise<Listings> {
@@ -79,6 +77,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
   for (const l of all.items) { const list = groups.get(l.specialtyAr) ?? []; list.push(l); groups.set(l.specialtyAr, list); }
 
   return <main className="shell search-page">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(directoryJsonLd(all.items as unknown as SeoPlace[])) }} />
     {header}
     <section className="results-head">
       <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
@@ -96,7 +95,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           <div>
             <span className="result-type">{KIND_AR[l.kind] ?? l.kind}</span>
             {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}
-            <h2><a href={`/directory/place?id=${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
+            <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
             <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
             {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
           </div>
@@ -105,7 +104,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             <span className="result-links">
               {l.phone && <TrackLink href={telHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
               {l.phone && isMobile(l.phone) && <TrackLink href={waHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
-              <a href={`/directory/place?id=${l.id}`}>التفاصيل</a>
+              <a href={`/directory/place/${l.id}`}>التفاصيل</a>
               <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
             </span>
           </div>

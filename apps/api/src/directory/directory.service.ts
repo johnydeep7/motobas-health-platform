@@ -284,6 +284,25 @@ export class DirectoryService {
     };
   }
 
+  /**
+   * Every facility that has a public page: an active branch of a verified organisation, the same rule
+   * getPublicClinic applies. The sitemap is built from this, so it lists a place exactly when it is reachable.
+   */
+  async listPublicPlaces() {
+    const rows = await this.prisma.branch.findMany({
+      where: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      orderBy: [{ organization: { name: 'asc' } }, { name: 'asc' }],
+      select: { id: true, name: true, organization: { select: { name: true, type: true, updatedAt: true } }, village: { select: { nameAr: true } } },
+    });
+    return {
+      count: rows.length,
+      items: rows.map((r) => ({
+        id: r.id, name: r.name, organizationName: r.organization.name, type: r.organization.type,
+        villageNameAr: r.village.nameAr, updatedAt: r.organization.updatedAt,
+      })),
+    };
+  }
+
   async listPublicSlots(serviceId: string, dateText: string) {
     const date = parseLocalDate(dateText);
     const nextDate = addDays(date, 1);

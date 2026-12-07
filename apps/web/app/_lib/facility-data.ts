@@ -1,0 +1,74 @@
+// Server-side reads of the public pages. Next renders these pages on the server, so the HTML a crawler
+// gets already holds the place's name, address, phone, hours and prices. `cache()` keeps one request from
+// asking the API twice when both the metadata and the page need the same place.
+import { cache } from 'react';
+import { apiBase } from './api-base';
+import type { PlaceBooking, SeoClinic, SeoPlace } from './seo';
+
+export type HourRow = { weekday: number; opensAt: string; closesAt: string };
+
+export type ClinicServiceRow = {
+  id: string;
+  bookingMode: string;
+  durationMinutes: number | null;
+  price: number | string | null;
+  currency: string | null;
+  nextSlotAt: string | null;
+  onlinePaymentAvailable: boolean;
+  medicalService: { nameAr: string; category: string; description: string | null };
+  doctor: { id: string; fullName: string } | null;
+};
+
+/** Everything the facility page shows and Google reads, in one shape. */
+export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'village'> & {
+  directions: string | null;
+  photoUrls: string[];
+  village: SeoClinic['village'] & { district: { nameAr: string; governorate: { nameAr: string } } };
+  doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
+  organization: SeoClinic['organization'] & { verifiedAt: string | null };
+  services: ClinicServiceRow[];
+  facility?: {
+    shape: string;
+    photos: Array<{ id: string; url: string }>;
+    items: Array<{ id: string; nameAr: string; description: string | null; categoryAr: string | null; price: number | null; currency: string; isAvailable: boolean }>;
+    offers: Array<{ id: string; titleAr: string; details: string | null; startsOn: string | null; endsOn: string | null }>;
+    publishedHours: HourRow[];
+    hasPublishedSchedule: boolean;
+  };
+};
+
+async function readJson<T>(path: string): Promise<T | null> {
+  try {
+    const response = await fetch(`${apiBase}${path}`, { cache: 'no-store' });
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** One facility's public page, or null when it does not exist or the admin has not published it. */
+export const getClinic = cache((id: string): Promise<ClinicPageData | null> =>
+  readJson<ClinicPageData>(`/directory/clinics/${encodeURIComponent(id)}`));
+
+/** One directory place, or null when it is not in the public directory. */
+export const getPlace = cache(async (id: string): Promise<SeoPlace | null> => {
+  const data = await readJson<{ bySpecialty?: Record<string, SeoPlace[]> }>('/directory/listings');
+  if (!data) return null;
+  return Object.values(data.bySpecialty ?? {}).flat().find((p) => p.id === id) ?? null;
+});
+
+/** What a visitor can book at that place; null when the request failed, which the page treats as "nothing bookable". */
+export const getPlaceBooking = cache((id: string): Promise<PlaceBooking | null> =>
+  readJson<PlaceBooking>(`/directory/listings/${encodeURIComponent(id)}/booking`));
+
+export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> => {
+  const data = await readJson<{ bySpecialty?: Record<string, SeoPlace[]> }>('/directory/listings');
+  return data ? Object.values(data.bySpecialty ?? {}).flat() : [];
+});
+
+/** Every facility with a public page, for the sitemap. */
+export const listFacilityPages = cache(async (): Promise<Array<{ id: string; updatedAt?: string | null }>> => {
+  const data = await readJson<{ items?: Array<{ id: string; updatedAt?: string | null }> }>('/directory/places');
+  return data?.items ?? [];
+});

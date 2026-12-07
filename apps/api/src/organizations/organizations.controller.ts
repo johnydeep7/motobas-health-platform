@@ -115,12 +115,13 @@ export class OrganizationsController {
   @OrganizationRoles(...MANAGEMENT_ROLES)
   async getFacilityPage(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
     await this.organizations.assertBranch(organizationId, branchId);
-    const [items, offers, photos] = await Promise.all([
+    const [items, offers, photos, seo] = await Promise.all([
       this.facility.listItems(branchId),
       this.facility.listOffers(branchId),
       this.facility.listPhotos(branchId),
+      this.facility.seoReadiness(branchId),
     ]);
-    return { items, offers, photos };
+    return { items, offers, photos, seo };
   }
 
   @Post(':organizationId/branches/:branchId/items')

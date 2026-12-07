@@ -29,10 +29,11 @@ export class AdminManageController {
   /** The same page content the facility sees in its own account, so the admin can fix anything the facility left wrong. */
   @Get('branches/:branchId/page')
   async facilityPage(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
-    const [items, offers, photos] = await Promise.all([
+    const [items, offers, photos, seo] = await Promise.all([
       this.facility.listItems(branchId), this.facility.listOffers(branchId), this.facility.listPhotos(branchId),
+      this.facility.seoReadiness(branchId),
     ]);
-    return { items, offers, photos };
+    return { items, offers, photos, seo };
   }
 
   @Post('branches/:branchId/items')

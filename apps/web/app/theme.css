@@ -248,3 +248,8 @@ a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.man
 .facility-edit input{width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit}
 .facility-price{font-weight:700;color:var(--brand-dark)}
 @media(min-width:760px){.facility-add{grid-template-columns:2fr 1fr 1fr 2fr auto;align-items:center}.facility-add label{flex-direction:column;align-items:flex-start;gap:2px}}
+
+/* The Google checklist on a facility's page screen: one row per field Google reads. */
+.seo-checklist{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
+.seo-checklist li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.seo-checklist li .hint{flex:1 1 100%;margin:0}

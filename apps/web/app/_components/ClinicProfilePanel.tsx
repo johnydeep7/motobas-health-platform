@@ -43,6 +43,8 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
   const base = `/organizations/${organizationId}/branches/${branchId}/profile`;
   const [loading, setLoading] = useState(true);
   const [intro, setIntro] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [directions, setDirections] = useState('');
   const [lat, setLat] = useState(''); const [lng, setLng] = useState('');
@@ -54,6 +56,8 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
 
   const apply = useCallback((p: Profile) => {
     setIntro(p.organization.description ?? '');
+    setAddress(p.branch.addressLine ?? '');
+    setPhone(p.branch.phone ?? '');
     setLogoUrl(p.organization.logoUrl ?? '');
     setDirections(p.branch.directions ?? '');
     setLat(p.branch.latitude === null ? '' : String(p.branch.latitude));
@@ -89,6 +93,8 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
     const lngNum = lng.trim() === '' ? null : Number(lng);
     if ((latNum === null) !== (lngNum === null)) { setMsg('حدد الموقع بالكامل أو امسحه بالكامل.'); return; }
     if (latNum !== null && (!Number.isFinite(latNum) || Math.abs(latNum) > 90 || !Number.isFinite(lngNum!) || Math.abs(lngNum!) > 180)) { setMsg('الإحداثيات غير صحيحة.'); return; }
+    if (address.trim().length < 2) { setMsg('اكتب عنوان العيادة. العنوان هو أهم حاجة جوجل بيستخدمها عشان الناس تلاقيك.'); return; }
+    if (phone.trim() !== '' && !/^[0-9+ ]{6,20}$/.test(phone.trim())) { setMsg('التليفون لازم يكون أرقام بس، من 6 لـ20 رقم.'); return; }
     const hours: HourBlock[] = [];
     for (let d = 0; d < 7; d++) {
       for (const s of dayHours[d]) {
@@ -102,6 +108,8 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
     setBusy(true);
     const r = await call(base, 'PATCH', {
       organizationDescription: intro.trim() === '' ? null : intro.trim(),
+      addressLine: address.trim(),
+      phone: phone.trim() === '' ? null : phone.trim(),
       logoUrl: logoUrl.trim() === '' ? null : logoUrl.trim(),
       directions: directions.trim() === '' ? null : directions.trim(),
       latitude: latNum, longitude: lngNum, hours,
@@ -123,6 +131,13 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
 
     <label className="field-label" htmlFor="intro">تعريف بالعيادة (اختياري)</label>
     <textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={1200} rows={4} style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid var(--line)', font: 'inherit' }} placeholder="مثلا: عيادة باطنة وأطفال، فريق من 3 أطباء، ومعمل تحاليل داخل العيادة." />
+
+    <label className="field-label" htmlFor="address">عنوان العيادة</label>
+    <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} placeholder="مثلا: شارع الجمهورية، أمام مسجد النور" style={{ width: '100%' }} />
+    <p className="hint">العنوان والتليفون دول اللي جوجل بيعرضهم في نتيجة البحث، فاكتبهم زي ما المرضى يعرفوهم.</p>
+
+    <label className="field-label" htmlFor="phone">تليفون العيادة</label>
+    <input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="01000000000" style={{ width: '100%' }} />
 
     <label className="field-label" htmlFor="logo">لينك شعار العيادة (https)</label>
     <input id="logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." inputMode="url" style={{ width: '100%' }} />
@@ -160,6 +175,6 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
 
     {msg && <p>{msg}</p>}
     <button type="button" onClick={() => void save()} disabled={busy}>{busy ? 'جاري الحفظ...' : 'حفظ بيانات العيادة'}</button>
-    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={`/clinic?id=${branchId}`} target="_blank" rel="noopener noreferrer">افتح صفحة العيادة</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>
+    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={`/clinic/${branchId}`} target="_blank" rel="noopener noreferrer">افتح صفحة العيادة</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>
   </div>;
 }
