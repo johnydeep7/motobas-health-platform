@@ -1,15 +1,14 @@
 # Runs the APK check on an emulator. This file lives here so it is version-controlled; it has to sit at
 # .github/workflows/verify-apk.yml (added through the GitHub web editor, because the build agent's token has no
-# `workflow` scope). It fires when a `verify-apk` release is published with the APK attached as `app.apk`, so a new
-# APK needs a new release and no edit here.
+# `workflow` scope). It fires on a push to the throwaway branch verify/apk, so a run is one empty commit; the APK
+# itself comes from the verify-apk release asset `app.apk`, which keeps the download out of this file.
 name: verify-apk
 on:
-  release:
-    types: [published]
+  push:
+    branches: [verify/apk]
   workflow_dispatch:
 jobs:
   emulator:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'verify-apk')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
