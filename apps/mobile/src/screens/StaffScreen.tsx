@@ -78,6 +78,8 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     setBusy(false);
     if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت أو السيرفر لسه بيصحى. جرب تاني بعد دقيقة.' : r.status >= 500 ? 'في مشكلة عندنا. جرب تاني بعد شوية.' : 'البريد/الموبايل أو كلمة المرور غلط. لو نسيتها كلم المدير.'); return; }
     const ms = r.data.user.memberships;
+    // The branch read needs the token, so the session starts before the memberships are expanded.
+    setTokens({ access: r.data.accessToken, refresh: r.data.refreshToken });
     // A clinic-wide member (the owner created with the clinic, or a receptionist or doctor added for all branches)
     // lands on the clinic's first branch, which is where services, hours and phone booking live.
     const { memberships, notice } = await expandMemberships(ms);
