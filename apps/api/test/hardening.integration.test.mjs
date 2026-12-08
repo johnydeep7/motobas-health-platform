@@ -113,10 +113,11 @@ test('new booking pushes to staff devices without patient data', async () => {
   const { MessagingProvider } = await import(path.join(root, 'dist/messaging/messaging.provider.js'));
   const { PushProvider } = await import(path.join(root, 'dist/messaging/push.provider.js'));
   const { OutboxDispatcher } = await import(path.join(root, 'dist/messaging/outbox.dispatcher.js'));
+  const { StaffInboxService } = await import(path.join(root, 'dist/inbox/staff-inbox.service.js'));
   const ps = new PrismaService(); const prov = new MessagingProvider(); const push = new PushProvider();
   const pushed = []; prov.send = async () => {}; Object.defineProperty(push, 'enabled', { get: () => true });
   push.send = async (m) => { pushed.push(...m); return m.some((x) => x.to === token) ? [] : []; };
-  await new OutboxDispatcher(ps, prov, push).dispatchBatch(50);
+  await new OutboxDispatcher(ps, prov, push, undefined, new StaffInboxService(ps)).dispatchBatch(50);
   const mine = pushed.filter((m) => m.to === token);
   assert.equal(mine.length, 1);
   assert.ok(!JSON.stringify(mine[0]).includes('مريض سري') && !JSON.stringify(mine[0]).includes('0555'));

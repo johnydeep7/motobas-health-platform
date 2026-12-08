@@ -426,6 +426,8 @@ export const ModelName = {
   NotificationOutbox: 'NotificationOutbox',
   ConsentRecord: 'ConsentRecord',
   NotificationLog: 'NotificationLog',
+  StaffNotification: 'StaffNotification',
+  StaffNotificationRead: 'StaffNotificationRead',
   AuditLog: 'AuditLog',
   PhoneVerification: 'PhoneVerification',
   RefreshToken: 'RefreshToken',
@@ -451,7 +453,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent"
+    modelProps: "platformAdmin" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2601,6 +2603,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    StaffNotification: {
+      payload: Prisma.$StaffNotificationPayload<ExtArgs>
+      fields: Prisma.StaffNotificationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StaffNotificationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StaffNotificationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>
+        }
+        findFirst: {
+          args: Prisma.StaffNotificationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StaffNotificationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>
+        }
+        findMany: {
+          args: Prisma.StaffNotificationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>[]
+        }
+        create: {
+          args: Prisma.StaffNotificationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>
+        }
+        createMany: {
+          args: Prisma.StaffNotificationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StaffNotificationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>[]
+        }
+        delete: {
+          args: Prisma.StaffNotificationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>
+        }
+        update: {
+          args: Prisma.StaffNotificationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>
+        }
+        deleteMany: {
+          args: Prisma.StaffNotificationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StaffNotificationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StaffNotificationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>[]
+        }
+        upsert: {
+          args: Prisma.StaffNotificationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationPayload>
+        }
+        aggregate: {
+          args: Prisma.StaffNotificationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStaffNotification>
+        }
+        groupBy: {
+          args: Prisma.StaffNotificationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StaffNotificationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StaffNotificationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StaffNotificationCountAggregateOutputType> | number
+        }
+      }
+    }
+    StaffNotificationRead: {
+      payload: Prisma.$StaffNotificationReadPayload<ExtArgs>
+      fields: Prisma.StaffNotificationReadFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StaffNotificationReadFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StaffNotificationReadFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>
+        }
+        findFirst: {
+          args: Prisma.StaffNotificationReadFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StaffNotificationReadFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>
+        }
+        findMany: {
+          args: Prisma.StaffNotificationReadFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>[]
+        }
+        create: {
+          args: Prisma.StaffNotificationReadCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>
+        }
+        createMany: {
+          args: Prisma.StaffNotificationReadCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StaffNotificationReadCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>[]
+        }
+        delete: {
+          args: Prisma.StaffNotificationReadDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>
+        }
+        update: {
+          args: Prisma.StaffNotificationReadUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>
+        }
+        deleteMany: {
+          args: Prisma.StaffNotificationReadDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StaffNotificationReadUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StaffNotificationReadUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>[]
+        }
+        upsert: {
+          args: Prisma.StaffNotificationReadUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StaffNotificationReadPayload>
+        }
+        aggregate: {
+          args: Prisma.StaffNotificationReadAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStaffNotificationRead>
+        }
+        groupBy: {
+          args: Prisma.StaffNotificationReadGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StaffNotificationReadGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StaffNotificationReadCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StaffNotificationReadCountAggregateOutputType> | number
+        }
+      }
+    }
     AuditLog: {
       payload: Prisma.$AuditLogPayload<ExtArgs>
       fields: Prisma.AuditLogFieldRefs
@@ -3786,6 +3936,29 @@ export const NotificationLogScalarFieldEnum = {
 export type NotificationLogScalarFieldEnum = (typeof NotificationLogScalarFieldEnum)[keyof typeof NotificationLogScalarFieldEnum]
 
 
+export const StaffNotificationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  branchId: 'branchId',
+  bookingId: 'bookingId',
+  type: 'type',
+  eventKey: 'eventKey',
+  data: 'data',
+  createdAt: 'createdAt'
+} as const
+
+export type StaffNotificationScalarFieldEnum = (typeof StaffNotificationScalarFieldEnum)[keyof typeof StaffNotificationScalarFieldEnum]
+
+
+export const StaffNotificationReadScalarFieldEnum = {
+  notificationId: 'notificationId',
+  userId: 'userId',
+  readAt: 'readAt'
+} as const
+
+export type StaffNotificationReadScalarFieldEnum = (typeof StaffNotificationReadScalarFieldEnum)[keyof typeof StaffNotificationReadScalarFieldEnum]
+
+
 export const AuditLogScalarFieldEnum = {
   id: 'id',
   actorUserId: 'actorUserId',
@@ -4324,6 +4497,20 @@ export type ListEnumNotificationStatusFieldRefInput<$PrismaModel> = FieldRefInpu
 
 
 /**
+ * Reference to a field of type 'StaffNotificationType'
+ */
+export type EnumStaffNotificationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StaffNotificationType'>
+    
+
+
+/**
+ * Reference to a field of type 'StaffNotificationType[]'
+ */
+export type ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'StaffNotificationType[]'>
+    
+
+
+/**
  * Reference to a field of type 'AuditActorType'
  */
 export type EnumAuditActorTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AuditActorType'>
@@ -4544,6 +4731,8 @@ export type GlobalOmitConfig = {
   notificationOutbox?: Prisma.NotificationOutboxOmit
   consentRecord?: Prisma.ConsentRecordOmit
   notificationLog?: Prisma.NotificationLogOmit
+  staffNotification?: Prisma.StaffNotificationOmit
+  staffNotificationRead?: Prisma.StaffNotificationReadOmit
   auditLog?: Prisma.AuditLogOmit
   phoneVerification?: Prisma.PhoneVerificationOmit
   refreshToken?: Prisma.RefreshTokenOmit

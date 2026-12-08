@@ -691,6 +691,23 @@ export type EnumNotificationStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumNotificationStatusFilter<$PrismaModel>
 }
 
+export type EnumStaffNotificationTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.StaffNotificationType | Prisma.EnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStaffNotificationTypeFilter<$PrismaModel> | $Enums.StaffNotificationType
+}
+
+export type EnumStaffNotificationTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.StaffNotificationType | Prisma.EnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStaffNotificationTypeWithAggregatesFilter<$PrismaModel> | $Enums.StaffNotificationType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumStaffNotificationTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumStaffNotificationTypeFilter<$PrismaModel>
+}
+
 export type EnumAuditActorTypeFilter<$PrismaModel = never> = {
   equals?: $Enums.AuditActorType | Prisma.EnumAuditActorTypeFieldRefInput<$PrismaModel>
   in?: $Enums.AuditActorType[] | Prisma.ListEnumAuditActorTypeFieldRefInput<$PrismaModel>
@@ -1382,6 +1399,23 @@ export type NestedEnumNotificationStatusWithAggregatesFilter<$PrismaModel = neve
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumNotificationStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumNotificationStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumStaffNotificationTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.StaffNotificationType | Prisma.EnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStaffNotificationTypeFilter<$PrismaModel> | $Enums.StaffNotificationType
+}
+
+export type NestedEnumStaffNotificationTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.StaffNotificationType | Prisma.EnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.StaffNotificationType[] | Prisma.ListEnumStaffNotificationTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumStaffNotificationTypeWithAggregatesFilter<$PrismaModel> | $Enums.StaffNotificationType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumStaffNotificationTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumStaffNotificationTypeFilter<$PrismaModel>
 }
 
 export type NestedEnumAuditActorTypeFilter<$PrismaModel = never> = {

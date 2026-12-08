@@ -80,6 +80,8 @@ export const ModelName = {
   NotificationOutbox: 'NotificationOutbox',
   ConsentRecord: 'ConsentRecord',
   NotificationLog: 'NotificationLog',
+  StaffNotification: 'StaffNotification',
+  StaffNotificationRead: 'StaffNotificationRead',
   AuditLog: 'AuditLog',
   PhoneVerification: 'PhoneVerification',
   RefreshToken: 'RefreshToken',
@@ -512,6 +514,29 @@ export const NotificationLogScalarFieldEnum = {
 } as const
 
 export type NotificationLogScalarFieldEnum = (typeof NotificationLogScalarFieldEnum)[keyof typeof NotificationLogScalarFieldEnum]
+
+
+export const StaffNotificationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  branchId: 'branchId',
+  bookingId: 'bookingId',
+  type: 'type',
+  eventKey: 'eventKey',
+  data: 'data',
+  createdAt: 'createdAt'
+} as const
+
+export type StaffNotificationScalarFieldEnum = (typeof StaffNotificationScalarFieldEnum)[keyof typeof StaffNotificationScalarFieldEnum]
+
+
+export const StaffNotificationReadScalarFieldEnum = {
+  notificationId: 'notificationId',
+  userId: 'userId',
+  readAt: 'readAt'
+} as const
+
+export type StaffNotificationReadScalarFieldEnum = (typeof StaffNotificationReadScalarFieldEnum)[keyof typeof StaffNotificationReadScalarFieldEnum]
 
 
 export const AuditLogScalarFieldEnum = {

@@ -184,7 +184,7 @@ export class BookingService {
       const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status, slotId: current.slotId }, data: { slotId: next.id, confirmedStartAt: next.startsAt, confirmedEndAt: next.endsAt, status: BookingStatus.CONFIRMED, manageTokenExpiresAt: computeManageTokenExpiry(new Date(), next.startsAt) } });
       if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
       await this.releaseSlot(tx, current.slotId);
-      await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_RESCHEDULED', current.status, BookingStatus.CONFIRMED, reason, { oldSlotId: current.slotId, newSlotId: next.id });
+      await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_RESCHEDULED', current.status, BookingStatus.CONFIRMED, reason, { oldSlotId: current.slotId, newSlotId: next.id, previousStartAt: current.confirmedStartAt?.toISOString() ?? null });
       await this.enqueue(tx, bookingId, 'BOOKING_RESCHEDULED');
       return { id: bookingId, status: BookingStatus.CONFIRMED, confirmedStartAt: next.startsAt, confirmedEndAt: next.endsAt };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
@@ -192,9 +192,20 @@ export class BookingService {
 
   async lookupPublic(reference: string, token: string) {
     const booking = await this.findPublicManaged(reference, token);
-    const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { id: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, phone: true, addressLine: true } }, doctor: { select: { fullName: true } } } });
+    const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { id: true, price: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, phone: true, addressLine: true } }, doctor: { select: { fullName: true } } } });
     const payment = await this.payments.summaryFor(booking.id);
-    return { paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine }, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
+    const history = await this.publicHistory(booking.id);
+    return { paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: svc.price === null ? null : Number(svc.price), currency: svc.currency }, history, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
+  }
+
+  /**
+   * What happened to the booking, oldest first, for the patient's status page: created, confirmed, moved, cancelled,
+   * completed. Internal bookkeeping (a reissued token) is left out, and nothing here identifies the patient.
+   */
+  private async publicHistory(bookingId: string) {
+    const KIND: Record<string, string> = { BOOKING_CREATED: 'created', BOOKING_CONFIRMED: 'confirmed', BOOKING_RESCHEDULED: 'rescheduled', BOOKING_CANCELLED: 'cancelled', BOOKING_COMPLETED: 'completed', BOOKING_NO_SHOW: 'no_show', BOOKING_EXPIRED: 'expired' };
+    const events = await this.prisma.bookingEvent.findMany({ where: { bookingId, eventType: { in: Object.keys(KIND) } }, orderBy: { createdAt: 'asc' }, take: 50, select: { eventType: true, createdAt: true, reason: true, metadata: true } });
+    return events.map((e) => ({ kind: KIND[e.eventType], at: e.createdAt, previousStartAt: (e.metadata as { previousStartAt?: string } | null)?.previousStartAt ?? null, note: e.reason ?? null }));
   }
 
   async cancelPublic(reference: string, token: string, reason?: string) {

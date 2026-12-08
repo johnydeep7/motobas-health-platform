@@ -10,6 +10,8 @@ import PhoneBookingPanel from '../_components/PhoneBookingPanel';
 import ServicesPanel from '../_components/ServicesPanel';
 import ClinicProfilePanel from '../_components/ClinicProfilePanel';
 import FacilityPagePanel from '../_components/FacilityPagePanel';
+import NotificationBell from '../_components/NotificationBell';
+import type { StaffNotification } from '../_components/NotificationBell';
 import { apiBase } from '../_lib/api-base';
 import { whatsappTo } from '../_lib/clinic';
 
@@ -68,10 +70,9 @@ export default function StaffPage() {
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
   const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'password'>('list');
   const [issued, setIssued] = useState<{ ref: string; token: string } | null>(null);
-  const [newPending, setNewPending] = useState(0);
+  const [focusBooking, setFocusBooking] = useState('');
   const [branches, setBranches] = useState<{ id: string; name: string; organizationId: string }[]>([]);
   const [panelBranch, setPanelBranch] = useState('');
-  const knownPending = useState(() => new Set<string>())[0];
 
   const load = useCallback(async (s: string, st: string) => {
     const [org, branch] = s.split('|'); if (!org || !branch) return;
@@ -111,21 +112,34 @@ export default function StaffPage() {
     })();
   }, [load]);
 
-  // New-booking alert: check the pending queue every 45 seconds and flag arrivals.
+  // The bell, the booking it opens and the URL that reproduces it: /staff?booking=<id>&org=<org>&branch=<branch>.
+  const openBooking = useCallback((item: StaffNotification) => {
+    if (!item.bookingId) return;
+    const target = item.branchId ? `${item.organizationId}|${item.branchId}` : null;
+    setView('list'); setStatus(''); setFocusBooking(item.bookingId);
+    if (target && memberships?.some((m) => `${m.organizationId}|${m.branchId ?? 'ALL'}` === target)) { setScope(target); void load(target, ''); }
+    else if (scope) void load(scope, '');
+    if (target) window.history.replaceState(null, '', `/staff?booking=${encodeURIComponent(item.bookingId)}&org=${encodeURIComponent(item.organizationId)}&branch=${encodeURIComponent(item.branchId!)}`);
+  }, [load, memberships, scope]);
+
+  // A shared or reloaded link opens the same booking the bell would.
   useEffect(() => {
-    if (!scope || scope.endsWith('|ALL')) return;
-    const [org, branch] = scope.split('|');
-    const tick = async () => {
-      const r = await api(`/bookings/organizations/${org}/branches/${branch}?status=PENDING`);
-      if (!r.ok) return;
-      const rows = (r.data as { bookings: Booking[] }).bookings;
-      if (!knownPending.size) rows.forEach((b) => knownPending.add(b.id));
-      else { const fresh = rows.filter((b) => !knownPending.has(b.id)); if (fresh.length) { fresh.forEach((b) => knownPending.add(b.id)); setNewPending((n) => n + fresh.length); } }
-    };
-    void tick();
-    const t = setInterval(() => void tick(), 45000);
-    return () => clearInterval(t);
-  }, [scope, knownPending]);
+    if (!memberships?.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const booking = params.get('booking'); const org = params.get('org'); const branch = params.get('branch');
+    if (!booking || !org || !branch) return;
+    const target = `${org}|${branch}`;
+    if (!memberships.some((m) => `${m.organizationId}|${m.branchId ?? 'ALL'}` === target)) return;
+    setScope(target); setStatus(''); setView('list'); setFocusBooking(booking); void load(target, '');
+  }, [memberships, load]);
+
+  // Bring the opened booking into view once the list has it. The guard keeps environments without scrolling
+  // (a test renderer, an old browser) from throwing.
+  useEffect(() => {
+    if (!focusBooking) return;
+    const card = document.querySelector(`[data-booking="${focusBooking}"]`);
+    if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [focusBooking, bookings]);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
   useEffect(() => {
@@ -193,10 +207,10 @@ export default function StaffPage() {
   async function logout() { await api('/auth/logout', 'POST'); csrfToken = ''; setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav></header>
+    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</header>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="للعيادات والمعامل: ادخل بالحساب اللي المدير عملهولك."
-      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>{newPending > 0 && <p className="manage-message" style={{ fontWeight: 700 }}>في {newPending} حجز جديد وصل. <button type="button" onClick={() => { setNewPending(0); setStatus('PENDING'); void load(scope, 'PENDING'); }}>عرض الطلبات الجديدة</button></p>}
+      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>
       {msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head">
       <h1>الحجوزات</h1>
@@ -204,7 +218,6 @@ export default function StaffPage() {
         <select value={scope} onChange={(e) => pickScope(e.target.value)}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{m.organization.name} ({m.role}){m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}</option>)}</select>
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
         <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : 'بيانات العيادة'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">بياناتي ومواعيدي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
-      {newPending > 0 && <p className="manage-message" style={{ fontWeight: 700 }}>في {newPending} حجز جديد وصل. <button type="button" onClick={() => { setNewPending(0); setStatus('PENDING'); void load(scope, 'PENDING'); }}>عرض الطلبات الجديدة</button></p>}
       {msg && <p className="manage-message">{msg}</p>}
       {picker && <div className="manage-message"><strong>اختار موعد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
         {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" style={{ margin: 4 }} onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
@@ -221,7 +234,7 @@ export default function StaffPage() {
       {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
       {view === 'reports' ? <ReportsPanel load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
       {view === 'password' ? <PasswordPanel call={api3} onDone={(m) => setMsg(m)} /> : null}
-      {view === 'list' && <div className="results-list">{bookings.length ? bookings.map((b) => <article className="result-card" key={b.id}>
+      {view === 'list' && <div className="results-list">{bookings.length ? bookings.map((b) => <article className={`result-card${focusBooking === b.id ? ' result-card-focus' : ''}`} key={b.id} data-booking={b.id}>
         <h2>{b.patientNameSnapshot} <span className="result-type">{STATUS_AR[b.status] ?? b.status}</span></h2><p>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</p>
         <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>
         <p>{b.confirmedStartAt ? `الموعد: ${fmt.format(new Date(b.confirmedStartAt))}` : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''}</p>

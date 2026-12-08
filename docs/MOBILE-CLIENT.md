@@ -7,7 +7,10 @@ Base URL: `/api/v1`. Everything is JSON. Public endpoints need no login.
 - Free slots: `GET /directory/services/:serviceId/slots?date=YYYY-MM-DD` (Cairo local date)
 - Phone check: `POST /bookings/otp/request {phone}` then `POST /bookings/otp/verify {phone, code}` -> `verificationToken` (15 min, single use)
 - Book: `POST /bookings` with header `Idempotency-Key` (16-128 chars, generate once per attempt and reuse on retry) and body `{branchServiceId, mode: DIRECT|REQUEST, patientName, patientPhone, slotId | preferredStartAt, verificationToken}`. The response has `publicReference` and a one-time `manageToken`: store both in the device keychain.
-- Manage: `POST /bookings/manage/lookup` and `/bookings/manage/cancel` with `{publicReference, manageToken}`.
+- Manage: `POST /bookings/manage/lookup` and `/bookings/manage/cancel` with `{publicReference, manageToken}`. The lookup
+  answers with the appointment, the service and its price, the clinic, the status, and `history` (one entry per change,
+  `kind` is created/confirmed/rescheduled/cancelled/completed/no_show/expired, with `previousStartAt` on a move). See
+  `docs/NOTIFICATIONS.md`.
 - Errors worth handling: 409 slot taken, 429 limits (per phone / per IP / OTP), 401 bad or expired token or OTP, 503 messaging provider down.
 
 ## Staff flows
@@ -18,6 +21,11 @@ Base URL: `/api/v1`. Everything is JSON. Public endpoints need no login.
 - Platform admin: `POST /platform-admin/login` with `X-Client-Type: mobile` -> `accessToken` (4 hours, no refresh). Use it as a bearer on `/platform-admin/*`.
 - Bookings: `GET /bookings/organizations/:org/branches/:branch`, then `.../:bookingId/confirm | cancel | reschedule | reissue-token`.
 - Slots: `GET /organizations/:org/branches/:branch/services/:serviceId/schedule/slots?from=&to=`
+- Notifications (the clinic's bell, no external channel needed): `GET /staff/notifications?organizationId=&limit=`,
+  `GET /staff/notifications/count`, `POST /staff/notifications/:id/read`, `POST /staff/notifications/read-all`.
+  Scope follows the member's memberships (a branch member sees their branch, a clinic-wide member sees all branches).
+  Full shapes in `docs/NOTIFICATIONS.md`.
+- Booking push stays as it is; the bell is the durable list the app reads on open.
 
 ## Web (browser) clients
 Cookie session (HttpOnly) plus CSRF: send the `csrfToken` from the login response in `X-CSRF-Token` on writes, and run the web app on an origin listed in `WEB_ORIGIN`.

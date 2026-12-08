@@ -166,6 +166,18 @@ export type ConsentRecord = Prisma.ConsentRecordModel
  */
 export type NotificationLog = Prisma.NotificationLogModel
 /**
+ * Model StaffNotification
+ * One thing the staff of a clinic should see in their in-app bell, e.g. a new booking for their branch.
+ * Written once per notification_outbox event (unique event_key), never by a second event source, so replaying the
+ * outbox cannot produce a duplicate. Read state is per staff member, in staff_notification_reads.
+ */
+export type StaffNotification = Prisma.StaffNotificationModel
+/**
+ * Model StaffNotificationRead
+ * 
+ */
+export type StaffNotificationRead = Prisma.StaffNotificationReadModel
+/**
  * Model AuditLog
  * 
  */

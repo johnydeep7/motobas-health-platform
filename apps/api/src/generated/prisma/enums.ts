@@ -154,6 +154,17 @@ export const NotificationStatus = {
 export type NotificationStatus = (typeof NotificationStatus)[keyof typeof NotificationStatus]
 
 
+export const StaffNotificationType = {
+  BOOKING_CREATED: 'BOOKING_CREATED',
+  BOOKING_CANCELLED: 'BOOKING_CANCELLED',
+  BOOKING_RESCHEDULED: 'BOOKING_RESCHEDULED',
+  BOOKING_REMINDER: 'BOOKING_REMINDER',
+  MESSAGE_UNDELIVERED: 'MESSAGE_UNDELIVERED'
+} as const
+
+export type StaffNotificationType = (typeof StaffNotificationType)[keyof typeof StaffNotificationType]
+
+
 export const ConsentPurpose = {
   SERVICE_MESSAGES: 'SERVICE_MESSAGES',
   MARKETING: 'MARKETING'

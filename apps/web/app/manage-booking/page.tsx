@@ -16,7 +16,8 @@ type ManagedBooking = {
   preferredStartAt: string | null;
   cancellationReason: string | null;
   paymentMethod?: string; payment?: { status: string; amountCents: number } | null;
-  service?: { id: string; name: string; doctorName: string | null; clinicName: string; clinicPhone: string | null; address: string } | null;
+  service?: { id: string; name: string; doctorName: string | null; clinicName: string; clinicPhone: string | null; address: string; price?: number | null; currency?: string } | null;
+  history?: Array<{ kind: string; at: string; previousStartAt: string | null; note: string | null }>;
 };
 type Slot = { id: string; startsAt: string };
 const payLabels: Record<string, string> = { PENDING: 'في انتظار الدفع', PAID: 'مدفوع أونلاين', FAILED: 'الدفع فشل', EXPIRED: 'انتهت مهلة الدفع', REFUND_DUE: 'مستحق رد المبلغ (العيادة هتتواصل معاك)', REFUNDED: 'تم رد المبلغ' };
@@ -26,6 +27,13 @@ const statusLabels: Record<string, string> = {
   COMPLETED: 'اكتملت الزيارة', CANCELLED: 'تم إلغاء الحجز', NO_SHOW: 'لم يتم الحضور',
   EXPIRED: 'انتهت صلاحية الطلب', REJECTED: 'تم رفض الطلب',
 };
+
+/** Every change to the booking, in the patient's words. */
+const historyLabels: Record<string, string> = {
+  created: 'تم إنشاء طلب الحجز', confirmed: 'تم تأكيد الموعد', rescheduled: 'تم تغيير الموعد',
+  cancelled: 'تم إلغاء الحجز', completed: 'اكتملت الزيارة', no_show: 'لم يتم الحضور', expired: 'انتهت صلاحية الطلب',
+};
+const money = (amount: number, currency?: string) => `${amount.toLocaleString('ar-EG')} ${currency && currency !== 'EGP' ? currency : 'جنيه'}`;
 
 export default function ManageBookingPage() {
   const [reference, setReference] = useState('');
@@ -107,6 +115,13 @@ export default function ManageBookingPage() {
 
   const date = (value: string | null) => value ? new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(new Date(value)) : 'غير محدد';
   const cancellable = booking && ['PENDING', 'CONFIRMED'].includes(booking.status);
+  const moved = !!booking?.history?.some((h) => h.kind === 'rescheduled');
+
+  // The reference and the link are the two things the patient needs later, so they can copy them off this page.
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(window.location.href); setMessage('اتنسخ رابط المتابعة. احفظه عشان ترجع للحجز في أي وقت.'); }
+    catch { setMessage('مقدرناش ننسخ الرابط تلقائيًا. انسخه من شريط العنوان.'); }
+  }
 
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><span>إدارة الحجز</span></header>
@@ -124,14 +139,24 @@ export default function ManageBookingPage() {
       {message && <p className="manage-message" role="status">{message}</p>}
       {booking && <section className="booking-summary" aria-live="polite">
         <h2>تفاصيل الحجز</h2>
-        <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi></p>
-        <p><strong>الحالة:</strong> {statusLabels[booking.status] ?? booking.status}</p>
+        <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi> <button className="chip" type="button" onClick={() => void copyLink()}>انسخ رابط المتابعة</button></p>
+        <p><strong>الحالة:</strong> {statusLabels[booking.status] ?? booking.status}{moved && booking.status !== 'CANCELLED' ? ' · اتغيّر الموعد' : ''}</p>
+        <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : 'يتحدد في العيادة'}</p>
         <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${(booking.payment.amountCents / 100).toFixed(2)} جنيه)` : 'كاش في العيادة'}</p>
         <p><strong>نوع الحجز:</strong> {booking.mode === 'DIRECT' ? 'حجز مباشر' : 'طلب حجز'}</p>
         <p><strong>موعد الزيارة:</strong> {date(booking.confirmedStartAt)}</p>
         {booking.status === 'PENDING' && <p><strong>الموعد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
         {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
+        {booking.history && booking.history.length > 0 && <div className="booking-history">
+          <h3>اللي حصل على الحجز</h3>
+          <ol>{booking.history.map((h, i) => <li key={`${h.kind}-${h.at}-${i}`}>
+            <strong>{historyLabels[h.kind] ?? h.kind}</strong>
+            {h.kind === 'rescheduled' && h.previousStartAt ? ` (كان ${date(h.previousStartAt)})` : ''}
+            {h.kind === 'cancelled' && h.note ? ` · السبب: ${h.note}` : ''}
+            <time dateTime={h.at}>{date(h.at)}</time>
+          </li>)}</ol>
+        </div>}
         {booking.status === 'CONFIRMED' && booking.service && <button className="chip" type="button" disabled={busy || loadingSlots} onClick={openMove}>غيّر الميعاد</button>}
         {loadingSlots && <p role="status" className="manage-message">جاري تحميل المواعيد المتاحة...</p>}
         {moving && <div className="chips" role="group" aria-label="مواعيد متاحة">{slots.map((s) => <button type="button" className="chip" key={s.id} disabled={busy} onClick={() => moveTo(s.id)}>{date(s.startsAt)}</button>)}</div>}

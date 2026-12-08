@@ -12,6 +12,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { SchedulingModule } from './scheduling/scheduling.module';
+import { StaffInboxModule } from './inbox/staff-inbox.module';
 
-@Module({ imports: [JobHeartbeatModule, PrismaModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule] })
+@Module({ imports: [JobHeartbeatModule, PrismaModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule, StaffInboxModule] })
 export class AppModule {}

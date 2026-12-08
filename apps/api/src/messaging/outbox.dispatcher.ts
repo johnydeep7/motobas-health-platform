@@ -6,6 +6,7 @@ import { PushProvider } from './push.provider';
 import { MAX_ATTEMPTS, NO_CHANNEL } from './outbox-state';
 import { JobHeartbeatService } from '../common/job-heartbeat';
 import { TelegramNotLinkedError } from './telegram.service';
+import { StaffInboxService } from '../inbox/staff-inbox.service';
 
 const TEXT: Record<string, string> = {
   BOOKING_CREATED: 'تم استلام حجزك في مطوبس. رقم الحجز: {ref}.',
@@ -20,7 +21,7 @@ const TEXT: Record<string, string> = {
 export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OutboxDispatcher.name);
   private timer?: NodeJS.Timeout;
-  constructor(private readonly prisma: PrismaService, private readonly provider: MessagingProvider, private readonly push: PushProvider, private readonly heartbeat: JobHeartbeatService) {}
+  constructor(private readonly prisma: PrismaService, private readonly provider: MessagingProvider, private readonly push: PushProvider, private readonly heartbeat: JobHeartbeatService, private readonly inbox: StaffInboxService) {}
 
   onModuleInit() {
     if (process.env.DISABLE_OUTBOX_DISPATCHER === 'true') return;
@@ -86,10 +87,15 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
     for (const id of rows) {
       const item = await this.prisma.notificationOutbox.findUnique({ where: { id } });
       if (!item) continue;
+      // The clinic's bell is fed from this same outbox row, before any delivery attempt: an in-app notification must
+      // exist even when no messaging channel does, because that is the only way the clinic hears about the booking.
+      await this.inbox.recordFromOutbox(item).catch((e) => this.logger.warn(`staff inbox: ${(e as Error).message}`));
       // Nothing can leave the building without a channel. Record that once instead of burning six retries on it,
-      // so the operations panel can say plainly that patient messages have nowhere to go.
+      // so the operations panel can say plainly that patient messages have nowhere to go, and the clinic's bell can
+      // tell staff to call the patient.
       if (!this.provider.canDeliver) {
         await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: NO_CHANNEL } });
+        await this.inbox.recordUndelivered(item, NO_CHANNEL).catch((e) => this.logger.warn(`staff inbox: ${(e as Error).message}`));
         continue;
       }
       try {
@@ -104,6 +110,7 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
         await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: null } });
         sent += 1;
       } catch (e) {
+        await this.inbox.recordUndelivered(item, e instanceof TelegramNotLinkedError ? 'patient not linked to Telegram' : String((e as Error).message)).catch((err) => this.logger.warn(`staff inbox: ${(err as Error).message}`));
         if (e instanceof TelegramNotLinkedError) { await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: 'patient not linked to Telegram' } }); continue; }
         const attempts = item.attemptCount + 1;
         await this.prisma.notificationOutbox.update({ where: { id }, data: { attemptCount: attempts, lastError: String((e as Error).message).slice(0, 500), availableAt: new Date(Date.now() + Math.min(2 ** attempts, 60) * 60_000) } });
