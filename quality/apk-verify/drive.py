@@ -67,12 +67,29 @@ def texts():
     return [n["text"] or n["desc"] for n in tree()]
 
 
-def wait_for(predicate, what, tries=45, pause=2.5):
-    for _ in range(tries):
+def dismiss_system_dialog():
+    """A software-emulated device throws 'System UI isn't responding' dialogs; 'Wait' keeps the app alive."""
+    for needle in ("isn't responding", "not responding", "Responding"):
+        for n in tree():
+            if needle in (n["text"] or ""):
+                for want in ("Wait", "انتظار"):
+                    w = find(tree(), want)
+                    if w:
+                        adb("shell", "input", "tap", str(w["x"]), str(w["y"]))
+                        print("dismissed a system dialog with", want)
+                        time.sleep(3)
+                        return True
+    return False
+
+
+def wait_for(predicate, what, tries=60, pause=3.0):
+    for i in range(tries):
         nodes = tree()
         hit = predicate(nodes)
         if hit:
             return hit
+        if i % 3 == 0:
+            dismiss_system_dialog()
         time.sleep(pause)
     FAILURES.append(f"never saw {what}")
     print(f"MISSING: {what}. Screen says: {texts()[:25]}")
@@ -87,13 +104,13 @@ def find(nodes, needle):
     return None
 
 
-def tap(needle, what=None, tries=20, pause=1.5):
+def tap(needle, what=None, tries=30, pause=3.0):
     what = what or needle
     node = wait_for(lambda ns: find(ns, needle), what, tries=tries, pause=pause)
     if not node:
         return False
     adb("shell", "input", "tap", str(node["x"]), str(node["y"]))
-    time.sleep(1.2)
+    time.sleep(3.0)
     return True
 
 
@@ -111,7 +128,7 @@ def swipe_up(times=1):
         time.sleep(1.0)
 
 
-def expect(needle, what, tries=25, pause=2.0):
+def expect(needle, what, tries=40, pause=3.0):
     ok = wait_for(lambda ns: find(ns, needle), what, tries=tries, pause=pause)
     return bool(ok)
 
@@ -130,16 +147,23 @@ def main():
 
     # A fresh install leaves no data behind, so this is the first open the user would see.
     adb("shell", "pm", "clear", PKG)
+    # Software emulation is slow enough that Android raises its own ANR dialogs over the app; hide them so the
+    # screenshots show the app rather than a system dialog, and keep the driver's own 'Wait' taps as a fallback.
+    for setting in ("hide_error_dialogs 1", "window_animation_scale 0", "transition_animation_scale 0", "animator_duration_scale 0"):
+        adb("shell", "settings", "put", "global", *setting.split())
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
     # A software-emulated (TCG) device is slow to draw the first frame; give it room.
-    time.sleep(25)
+    time.sleep(45)
     shot("01-home.png")
-    expect("ابحث", "the search field", tries=20)
+    expect("ابحث", "the search field", tries=40)
     # The first call after the free server slept can take a minute; the app says so itself.
     if not expect("بيانات العيادة", "a service result with its clinic button", tries=45, pause=3.0):
-        print("trying a retry tap on the retry button")
-        tap("إعادة المحاولة", "retry", tries=3)
-        expect("بيانات العيادة", "a service result with its clinic button", tries=30, pause=3.0)
+        print("no results yet; tapping the children category to force a query")
+        tap("أطفال", "the children category chip", tries=6)
+        if not expect("بيانات العيادة", "a service result with its clinic button", tries=40, pause=3.0):
+            print("trying a retry tap on the retry button")
+            tap("إعادة المحاولة", "retry", tries=3)
+            expect("بيانات العيادة", "a service result with its clinic button", tries=40, pause=3.0)
 
     tap("بيانات العيادة", "the clinic page button")
     expect("الخدمات والحجز", "the place page services heading", tries=30)
