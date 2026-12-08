@@ -7,6 +7,7 @@ import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
 import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
+import AutomationPanel from '../_components/AutomationPanel';
 import { apiBase } from '../_lib/api-base';
 
 type Org = { id: string; name: string; type: string; verificationStatus: string; branches: Array<{ id: string; name: string; addressLine: string; village: { nameAr: string } }> };
@@ -28,6 +29,7 @@ export default function AdminPage() {
   const [orgs, setOrgs] = useState<Org[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showExtras, setShowExtras] = useState(false); const [showOv, setShowOv] = useState(false);
+  const [showAutomation, setShowAutomation] = useState(false);
   const [showReports, setShowReports] = useState(false); const [repOrg, setRepOrg] = useState('');
   const loadRep = useCallback(async (path: string) => { const r = await api(path); return { ok: r.ok, data: r.data }; }, []);
   const loadExtra = useCallback((path: string, method = 'GET', body?: unknown) => api(path, method, body), []);
@@ -89,10 +91,12 @@ export default function AdminPage() {
       {dash && <p>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified} · أطباء ينتظرون: {dash.doctorsPending}</p>}
       <button type="button" onClick={() => setShowOv(!showOv)}>{showOv ? 'إخفاء الملخص' : 'ملخص المنصة وسجل المراجعة'}</button>
       <button type="button" onClick={() => setShowReports(!showReports)}>{showReports ? 'إخفاء التقارير' : 'تقارير الحجوزات والإحصائيات'}</button>
+      <button type="button" onClick={() => setShowAutomation(!showAutomation)}>{showAutomation ? 'إخفاء حالة الأتمتة' : 'حالة الأتمتة والتقرير اليومي'}</button>
       <button type="button" onClick={() => setShowExtras(!showExtras)}>{showExtras ? 'إخفاء الدفع والدليل' : 'الدفع ودليل الأماكن'}</button>
       <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
       {msg && <p className="manage-message">{msg}</p>}
       {showOv && <AdminOverview call={loadRep} />}
+      {showAutomation && <AutomationPanel call={loadRep} />}
       {showExtras && <AdminPaymentsDirectory call={loadExtra} />}
       {showReports && <>
         <label htmlFor="rep-org">العيادة</label>

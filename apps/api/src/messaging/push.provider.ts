@@ -4,7 +4,9 @@ export interface PushMessage { to: string; title: string; body: string; data?: R
 
 /**
  * Push delivery for staff devices. PUSH_PROVIDER = none | console | expo
- *  - none (default): disabled, nothing is sent.
+ *  - expo (default): the free Expo Push Service. Nothing is sent until a phone registers itself by signing in to
+ *    the app, so leaving it on costs nothing and a new booking reaches the clinic without the panel being open.
+ *  - none: disabled, nothing is sent.
  *  - console: logs (development only).
  *  - expo: Expo Push Service (https://exp.host). Optional EXPO_ACCESS_TOKEN for enhanced security.
  * Push bodies never contain patient names or phone numbers.
@@ -12,7 +14,7 @@ export interface PushMessage { to: string; title: string; body: string; data?: R
 @Injectable()
 export class PushProvider {
   private readonly logger = new Logger('Push');
-  get name(): string { return process.env.PUSH_PROVIDER ?? 'none'; }
+  get name(): string { return process.env.PUSH_PROVIDER ?? 'expo'; }
   get enabled(): boolean { return this.name !== 'none'; }
 
   /** Returns the tokens Expo reported as no longer registered, so callers can delete them. */

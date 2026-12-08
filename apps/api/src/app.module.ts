@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
+import { AutomationModule } from './automation/automation.module';
+import { JobHeartbeatModule } from './common/job-heartbeat';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { BookingModule } from './booking/booking.module';
 import { DirectoryModule } from './directory/directory.module';
@@ -11,5 +13,5 @@ import { OrganizationsModule } from './organizations/organizations.module';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { SchedulingModule } from './scheduling/scheduling.module';
 
-@Module({ imports: [PrismaModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule] })
+@Module({ imports: [JobHeartbeatModule, PrismaModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule] })
 export class AppModule {}

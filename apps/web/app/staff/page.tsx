@@ -11,6 +11,7 @@ import ServicesPanel from '../_components/ServicesPanel';
 import ClinicProfilePanel from '../_components/ClinicProfilePanel';
 import FacilityPagePanel from '../_components/FacilityPagePanel';
 import { apiBase } from '../_lib/api-base';
+import { whatsappTo } from '../_lib/clinic';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string }; branchName?: string };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string };
@@ -20,6 +21,11 @@ const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', ho
 let csrfToken = ''; // returned by /auth/login; the cookie itself is scoped to the API path and not readable here
 const csrf = () => csrfToken;
 const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'تمت الزيارة', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض' };
+
+/** The reminder text reception sends on WhatsApp when the platform cannot reach the patient itself. */
+const reminderText = (b: Booking) => b.confirmedStartAt
+  ? `تذكير بموعدك. رقم الحجز: ${b.publicReference}. الموعد: ${fmt.format(new Date(b.confirmedStartAt))}.`
+  : `حجزك ${b.publicReference} لسه قيد المراجعة، وهنأكدلك الموعد.`;
 
 async function api(path: string, method = 'GET', body?: unknown) {
   const res = await fetch(`${apiBase}${path}`, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrf() } : {}) }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
@@ -219,7 +225,7 @@ export default function StaffPage() {
         <h2>{b.patientNameSnapshot} <span className="result-type">{STATUS_AR[b.status] ?? b.status}</span></h2><p>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</p>
         <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>
         <p>{b.confirmedStartAt ? `الموعد: ${fmt.format(new Date(b.confirmedStartAt))}` : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''}</p>
-        {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="result-meta">{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الموعد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>تمت الزيارة</button><button type="button" onClick={() => void act(b, 'no-show')}>لم يحضر</button></>}<button type="button" className="danger-button" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}
+        {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="result-meta"><a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))} target="_blank" rel="noopener noreferrer">واتساب للمريض</a>{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الموعد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>تمت الزيارة</button><button type="button" onClick={() => void act(b, 'no-show')}>لم يحضر</button></>}<button type="button" className="danger-button" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}
       </article>) : <div className="empty-state">{clinicWide ? <><h2>اختار فرع</h2><p>عرض كل الفروع بيظهر في التقارير. اختار فرع من القائمة اللي فوق عشان تشوف حجوزاته.</p></> : <><h2>{status ? 'مفيش حجوزات بالحالة دي' : 'مفيش حجوزات لسه'}</h2>
         <p>{status ? 'جرّب تختار "كل الحالات" من القائمة اللي فوق.' : 'أول ما مريض يحجز هتلاقي الحجز هنا.'}</p>
         {!status && canManage && !clinicWide && <p><strong>عشان المرضى يقدروا يحجزوا:</strong> 1) ضيف خدمة (الخدمات) 2) استنى الإدارة تفعّلها 3) حدد مواعيد العمل (المواعيد). تقدر كمان تسجل حجز تليفون بنفسك من "حجز تليفون".</p>}</>}</div>}</div>}
