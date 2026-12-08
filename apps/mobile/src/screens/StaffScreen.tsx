@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList, Linking, ScrollView, View } from 'react-native';
-import { Membership, orgBranches, setTokens, staffAction, staffChangePassword, staffList, staffLogin, staffReport, staffLogout, staffSlots, StaffBooking, StaffSlot } from '../api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Membership, orgBranches, setTokens, staffAction, staffChangePassword, staffList, staffLogin, staffNotificationCount, staffReport, staffLogout, staffSlots, StaffBooking, StaffSlot } from '../api';
 import { clearStaff, loadStaff, saveStaff, StaffSession } from '../storage';
 import { registerForPush } from '../push';
 import DoctorScreen from './DoctorScreen';
+import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
-import { Btn, Card, Chip, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, statusAr, T } from '../ui';
+import { Btn, Card, Chip, colors, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, statusAr, T } from '../ui';
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
@@ -40,6 +41,10 @@ export default function StaffScreen() {
   const [reports, setReports] = useState(false);
   const [payments, setPayments] = useState(false);
   const [tab, setTab] = useState<'' | 'phone' | 'schedule' | 'password'>('');
+  /** The bell: its own screen, the badge number, and the booking an item asked for. */
+  const [notifs, setNotifs] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [focus, setFocus] = useState<{ bookingId: string; organizationId: string; branchId: string | null } | null>(null);
   useEffect(() => { void (async () => {
     const s = await loadStaff();
     if (s) {
@@ -55,6 +60,23 @@ export default function StaffScreen() {
     }
     setSession(s); setReady(true);
   })(); }, []);
+  /**
+   * The badge: how many items this member has not read, across every clinic and branch they belong to (the app has no
+   * clinic scope selector, so there is nothing to narrow it by). It asks every 30 seconds while the app is in the
+   * foreground, and again the moment the app comes back, which is when a receptionist actually looks at the phone.
+   */
+  useEffect(() => {
+    if (!session) return;
+    let stopped = false;
+    const tick = async () => {
+      const r = await staffNotificationCount();
+      if (!stopped && r.ok) setUnread(Number(r.data.unread ?? 0));
+    };
+    void tick();
+    const timer = setInterval(() => void tick(), 30_000);
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') void tick(); });
+    return () => { stopped = true; clearInterval(timer); sub.remove(); };
+  }, [session]);
   if (!ready) return <Loading text="جاري تجهيز حسابك..." />;
   if (!session) return <Login onDone={setSession} />;
   const expire = async () => { setTokens(null); await clearStaff(); setSession(null); };
@@ -64,8 +86,18 @@ export default function StaffScreen() {
   const canRun = anyRole('OWNER', 'MANAGER', 'RECEPTION'); const canManageHours = anyRole('OWNER', 'MANAGER');
   const isDoctor = anyRole('DOCTOR');
   return <View style={{ flex: 1 }}>
-    <View style={{ flexDirection: 'row-reverse', gap: 8, padding: 12, paddingBottom: 0 }}><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}<Chip label="كلمة المرور" active={tab === 'password'} onPress={() => { setTab('password'); setProfile(false); setReports(false); setPayments(false); }} /></View>
-    <View style={{ flex: 1 }}>{session.notice ? <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Notice text={session.notice} /></View> : null}{tab === 'password' ? <ChangePassword onDone={expire} /> : tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${first.organizationId}/branches/${first.branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}</View>
+    <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 12, paddingBottom: 0 }}><Bell count={unread} onPress={() => setNotifs(true)} /><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}<Chip label="كلمة المرور" active={tab === 'password'} onPress={() => { setTab('password'); setProfile(false); setReports(false); setPayments(false); }} /></View>
+    <View style={{ flex: 1 }}>{notifs
+      ? <NotificationsScreen onBack={() => setNotifs(false)} onUnread={setUnread} onOpen={(item) => {
+          setNotifs(false);
+          if (!item.bookingId) return;
+          setFocus({ bookingId: item.bookingId, organizationId: item.organizationId, branchId: item.branchId });
+          setTab(''); setProfile(false); setReports(false); setPayments(false);
+        }} />
+      : <>
+        {session.notice ? <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Notice text={session.notice} /></View> : null}
+        {tab === 'password' ? <ChangePassword onDone={expire} /> : tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${first.organizationId}/branches/${first.branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} focus={focus} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}
+      </>}</View>
   </View>;
 }
 
@@ -120,12 +152,20 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
   </ScrollView>;
 }
 
-function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onLogout: () => void; onExpired: () => void }) {
-  const [m, setM] = useState<Membership>(session.memberships[0]);
+type FocusBooking = { bookingId: string; organizationId: string; branchId: string | null };
+
+function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSession; focus?: FocusBooking | null; onLogout: () => void; onExpired: () => void }) {
+  /** The membership the item opened from the bell points at, when it is one this person belongs to. */
+  const target = focus ? session.memberships.find((x) => x.organizationId === focus.organizationId && (!focus.branchId || x.branchId === focus.branchId)) ?? session.memberships.find((x) => x.organizationId === focus.organizationId) : undefined;
+  const [m, setM] = useState<Membership>(target ?? session.memberships[0]);
   const isDoc = session.memberships[0]?.role === 'DOCTOR';
-  // Reception opens on what needs action (pending requests); doctors open on today's confirmed visits.
-  const [status, setStatus] = useState(isDoc ? 'CONFIRMED' : 'PENDING');
-  const [today, setToday] = useState(isDoc);
+  // Reception opens on what needs action (pending requests); doctors open on today's confirmed visits. An item opened
+  // from the bell shows every status instead, so the booking it names is there whatever happened to it since.
+  const [status, setStatus] = useState(focus ? '' : isDoc ? 'CONFIRMED' : 'PENDING');
+  const [today, setToday] = useState(focus ? false : isDoc);
+  const [focused, setFocused] = useState<FocusBooking | null>(focus ?? null);
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  const listRef = useRef<FlatList<StaffBooking>>(null);
   const [rows, setRows] = useState<StaffBooking[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -140,8 +180,16 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
     const r = await staffList(session.token, org, branch, status || undefined);
     setBusy(false);
     if (r.ok) setRows(r.data.bookings); else if (r.status === 401) onExpired(); else setMsg('تعذر تحميل الحجوزات.');
+    if (r.ok) setLoadedOnce(true);
   }, [session.token, org, branch, status, onExpired]);
   useEffect(() => { void load(); }, [load]);
+  /** An item from the bell: land on its clinic and branch, show every status, and remember what to highlight. */
+  useEffect(() => {
+    if (!focus) return;
+    const t = session.memberships.find((x) => x.organizationId === focus.organizationId && (!focus.branchId || x.branchId === focus.branchId)) ?? session.memberships.find((x) => x.organizationId === focus.organizationId);
+    if (t) setM(t);
+    setToday(false); setStatus(''); setFocused(focus);
+  }, [focus, session.memberships]);
   // New-booking alert: check the pending queue every 45 seconds and flag arrivals.
   useEffect(() => {
     const tick = async () => {
@@ -179,13 +227,27 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
     setMsg(action === 'confirm' ? 'تم تأكيد الحجز.' : 'تم تغيير الموعد.'); setPicker(null); void load();
   }
 
-  return <FlatList data={today ? rows.filter((r) => r.confirmedStartAt && cairoDay(r.confirmedStartAt) === cairoDay(new Date().toISOString())) : rows} keyExtractor={(r) => r.id} refreshing={busy} onRefresh={() => void load()} contentContainerStyle={{ padding: 16, gap: 12 }}
+  // Scroll the booking an item opened to, once the list that contains it has rendered.
+  useEffect(() => {
+    if (!focused) return;
+    const data = today ? rows.filter((r) => r.confirmedStartAt && cairoDay(r.confirmedStartAt) === cairoDay(new Date().toISOString())) : rows;
+    const i = data.findIndex((r) => r.id === focused.bookingId);
+    if (i >= 0) listRef.current?.scrollToIndex({ index: i, viewPosition: 0.2, animated: false });
+  }, [rows, focused, today]);
+
+  const shown = today ? rows.filter((r) => r.confirmedStartAt && cairoDay(r.confirmedStartAt) === cairoDay(new Date().toISOString())) : rows;
+  /** The item opened a booking this member cannot see here: say so instead of looking like nothing happened. */
+  const focusMissing = !!focused && loadedOnce && !busy && !shown.some((r) => r.id === focused.bookingId);
+
+  return <FlatList ref={listRef} data={shown} keyExtractor={(r) => r.id} refreshing={busy} onRefresh={() => void load()} contentContainerStyle={{ padding: 16, gap: 12 }}
+    onScrollToIndexFailed={({ index, averageItemLength }) => listRef.current?.scrollToOffset({ offset: Math.max(0, index * averageItemLength - 60), animated: false })}
     ListHeaderComponent={<View style={{ gap: 10 }}>
       <T bold size={20}>الحجوزات</T>
-      {session.memberships.length > 1 && <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{session.memberships.map((x) => <Chip key={`${x.organizationId}${x.branchId}${x.role}`} label={`${x.organization.name} (${x.role})`} active={x === m} onPress={() => setM(x)} />)}</View>}
-      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{[['PENDING', 'محتاج رد'], ['CONFIRMED', 'مؤكد'], ['', 'الكل']].map(([v, l]) => <Chip key={v} label={l} active={!today && status === v} onPress={() => { setToday(false); setStatus(v); }} />)}<Chip label="النهارده" active={today} onPress={() => { setStatus('CONFIRMED'); setToday(true); }} /></View>
+      {session.memberships.length > 1 && <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{session.memberships.map((x) => <Chip key={`${x.organizationId}${x.branchId}${x.role}`} label={`${x.organization.name} (${x.role})`} active={x === m} onPress={() => { setM(x); setFocused(null); }} />)}</View>}
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{[['PENDING', 'محتاج رد'], ['CONFIRMED', 'مؤكد'], ['', 'الكل']].map(([v, l]) => <Chip key={v} label={l} active={!today && status === v} onPress={() => { setToday(false); setStatus(v); setFocused(null); }} />)}<Chip label="النهارده" active={today} onPress={() => { setStatus('CONFIRMED'); setToday(true); setFocused(null); }} /></View>
       {newCount > 0 ? <Card><T bold>في {newCount} حجز جديد وصل.</T><Btn label="عرض الطلبات الجديدة" onPress={() => { setNewCount(0); setToday(false); setStatus('PENDING'); void load(); }} /></Card> : null}
       <Notice text={msg} />
+      {focusMissing ? <Notice text="الحجز اللي في الإشعار مش ظاهر في قائمتك. يمكن يكون في فرع تاني أو الحساب مش شايفه." /> : null}
       {picker && <Card>
         <T bold>اختار موعد لـ {picker.b.patientNameSnapshot}</T>
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{nextDays(7).map((d) => <Chip key={d} label={d.slice(5)} active={d === picker.date} onPress={() => void openPicker(picker.b, d)} />)}</View>
@@ -196,7 +258,7 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
     </View>}
     ListEmptyComponent={busy ? undefined : <Notice text={today ? 'مفيش مواعيد مؤكدة النهارده.' : status === 'PENDING' ? 'مفيش طلبات محتاجة رد. تمام!' : 'مفيش حجوزات.'} />}
     ListFooterComponent={<View style={{ marginTop: 8 }}><Btn label={`خروج (${session.name})`} kind="ghost" onPress={onLogout} /></View>}
-    renderItem={({ item: b }) => <Card>
+    renderItem={({ item: b }) => <Card highlight={focused?.bookingId === b.id}>
       <T bold>{b.patientNameSnapshot} · {statusAr[b.status] ?? b.status}</T>
       <T muted>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</T>
       <T muted>{b.patientPhoneSnapshot} · {b.publicReference}</T>
@@ -210,3 +272,21 @@ function Bookings({ session, onLogout, onExpired }: { session: StaffSession; onL
       </View>}
     </Card>} />;
 }
+
+/**
+ * The bell in the staff header: how much the clinic has not read, and one tap to the list. It is drawn here rather
+ * than pulled from an icon package, because the app ships no icon library and one glyph is not worth adding one.
+ */
+function Bell({ count, onPress }: { count: number; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={count > 0 ? `الإشعارات، ${count} غير مقروء` : 'الإشعارات'} onPress={onPress} style={({ pressed }) => [bell.wrap, pressed && { opacity: 0.7 }]}>
+    <Text style={bell.glyph}>🔔</Text>
+    {count > 0 ? <View style={bell.badge}><Text style={bell.badgeText}>{count > 99 ? '99+' : count}</Text></View> : null}
+  </Pressable>;
+}
+
+const bell = StyleSheet.create({
+  wrap: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  glyph: { fontSize: 22 },
+  badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 999, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badgeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+});

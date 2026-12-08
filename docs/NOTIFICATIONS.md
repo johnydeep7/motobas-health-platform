@@ -82,15 +82,23 @@ Marks one item read for the signed-in member. Answers `{ "id": "…", "read": tr
 Body `{ "organizationId": "…", "branchId": "…" }` (both optional; they narrow what is marked). Answers
 `{ "marked": 12, "unreadCount": 0 }`.
 
-## In the mobile app (next step, not built yet)
+## In the mobile app (built in 1.0.6)
 
-- Poll `GET /staff/notifications/count` every 30 seconds while the app is in the foreground, and the list when the bell
-  is opened. The web panel does exactly this.
-- An item opens the booking: the app already has the booking screen, and every item carries `bookingId`, `branchId` and
-  `publicReference`. Nothing else is needed to navigate.
-- Tapping an item should `POST /staff/notifications/:id/read` first, then open the booking.
-- Push notifications stay as they are (`POST /devices`, `Expo` push, body without patient data). The bell is the
-  durable list; push is the tap on the shoulder.
+The staff header carries the same bell: a badge with the unread count, one tap to the list, «تحديد الكل كمقروء», and one
+tap on an item marks it read and opens the booking it is about.
+
+- `apps/mobile/src/api.ts` has the four calls (`staffNotifications`, `staffNotificationCount`, `staffNotificationRead`,
+  `staffNotificationsReadAll`) on the same bearer session as the rest of the staff screens, so a 401 refreshes once and
+  retries. `apps/mobile/src/screens/NotificationsScreen.tsx` is the list, and the bell lives in `StaffScreen`.
+- The badge asks `GET /staff/notifications/count` every 30 seconds while the app is in the foreground, and again the
+  moment the app comes back to the front. The open list refreshes on the same cadence and on pull-down.
+- The app has no clinic scope selector, so its bell is not narrowed by `organizationId`: it counts and lists everything
+  the signed-in member can see, across every clinic and branch they belong to. The web panel follows its own scope.
+- Opening an item switches to that item's clinic and branch, clears the status filter so a cancelled booking is still
+  there, scrolls the card into view and outlines it. When the booking is not in what this member can see, the screen says
+  so instead of looking like nothing happened.
+- Push notifications stay as they are (`POST /devices`, `Expo` push, body without patient data). The bell is the durable
+  list; push is the tap on the shoulder.
 
 ## In the web staff panel
 
