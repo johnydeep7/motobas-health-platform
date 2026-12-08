@@ -7,7 +7,8 @@ owner signing in to the staff screens. Every step saves a screenshot under /tmp/
 says, so a failing run still explains itself.
 
 The runner has no hardware accelerator, so the emulator runs on TCG (software emulation). Everything here is paced
-for that: generous waits, system dialogs dismissed rather than obeyed, and text typed in small chunks.
+for that: generous waits, system dialogs dismissed rather than obeyed, and text typed in small chunks with a check
+that the field actually took it.
 
 Usage: python3 drive.py [--apk /tmp/app.apk]
 """
@@ -20,10 +21,10 @@ import xml.etree.ElementTree as ET
 
 PKG = "com.motobas.health"
 SHOTS = "/tmp/shots"
+CLINIC = "عيادة د.مني"
 EMAIL = os.environ.get("MOTOBAS_OWNER_EMAIL", "")
 PASSWORD = os.environ.get("MOTOBAS_OWNER_PASSWORD", "")
 FAILURES = []
-SEEN = []
 
 
 def sh(*args, timeout=120, check=False):
@@ -143,7 +144,6 @@ def collect(swipes=4, pause=2.0):
         out.extend(texts())
         if i < swipes:
             swipe_up(1, pause)
-    SEEN.extend(out)
     return out
 
 
@@ -151,26 +151,37 @@ def edit_fields(nodes):
     return [n for n in nodes if "EditText" in n["cls"]]
 
 
-def type_ascii(text, chunk=4, pause=1.2):
+def type_ascii(text, chunk=2, pause=1.5):
     """`adb shell input text` only carries ASCII, and drops characters on a slow device, so send it in pieces."""
     for i in range(0, len(text), chunk):
         adb("shell", "input", "text", text[i:i + chunk].replace(" ", "%s"))
         time.sleep(pause)
 
 
-def fill_field(index, value, label):
-    nodes = tree()
-    fields = edit_fields(nodes)
-    if len(fields) <= index:
-        FAILURES.append(f"no {label} field on screen")
-        print(f"MISSING: the {label} field. Screen says: {texts(nodes)[:20]}")
-        return False
-    node = fields[index]
-    tap_node(node, f"the {label} field", pause=2.0)
-    type_ascii(value)
-    time.sleep(1.0)
-    print(f"{label} field now reads: {[n['text'] for n in edit_fields(tree())]}")
-    return True
+def fill_field(index, value, label, secret=False):
+    expected = ("•" if secret else "") and ("•" * len(value))
+    for attempt in range(1, 4):
+        fields = edit_fields(tree())
+        if len(fields) <= index:
+            FAILURES.append(f"no {label} field on screen")
+            print(f"MISSING: the {label} field. Screen says: {texts()[:20]}")
+            return False
+        tap_node(fields[index], f"the {label} field", pause=2.0)
+        adb("shell", "input", "keyevent", "123")  # end of line
+        for _ in range(len(value) + 3):
+            adb("shell", "input", "keyevent", "67")  # delete what is there
+        type_ascii(value)
+        time.sleep(1.5)
+        shown = [n["text"] for n in edit_fields(tree())]
+        got = shown[index] if index < len(shown) else ""
+        ok = (len(got) == len(value) and set(got) == {"•"}) if secret else got == value
+        print(f"{label} field reads {got!r} (attempt {attempt})")
+        if ok:
+            return True
+        if expected and got == expected:
+            return True
+    FAILURES.append(f"could not type the {label} field cleanly")
+    return False
 
 
 def expect(needle, what, tries=30, pause=3.0):
@@ -184,6 +195,95 @@ def check(haystack, needle, what):
     FAILURES.append(what)
     print(f"MISSING: {what}")
     return False
+
+
+def place_page():
+    """Open the clinic's place page from the directory match and assert what the release adds to it."""
+    chip = wait_for(lambda ns: find(ns, "أطفال"), "the children category chip", tries=20)
+    if chip:
+        tap_node(chip, "the children category chip", pause=5.0)
+    card = wait_for(lambda ns: find(ns, CLINIC), "the clinic's card in the search results", tries=25)
+    if not card:
+        tap("إعادة المحاولة", "the retry button", tries=5)
+        card = wait_for(lambda ns: find(ns, CLINIC), "the clinic's card in the search results", tries=25)
+    if not card:
+        FAILURES.append("the clinic never appeared in the search results")
+        return
+    tap_node(card, "the clinic's card", pause=6.0)
+    expect("صفحة المكان", "the place screen", tries=30)
+    shot("02-place-screen.png")
+    print("place screen says:", texts()[:25])
+
+    opener = wait_for(lambda ns: find(ns, "افتح صفحة"), "the open-place-page button", tries=25)
+    if not opener:
+        FAILURES.append("the place screen never offered a link to the place's page")
+        return
+    tap_node(opener, "the open-place-page button", pause=6.0)
+    expect("الخدمات والحجز", "the place page services heading", tries=30)
+    shot("03-place-top.png")
+    print("place page says:", texts()[:30])
+    page = collect(swipes=5, pause=2.0)
+    shot("04-place-catalogue.png")
+    print("place page after scrolling says:", page[:45])
+    check(page, "خصم", "the offers band shows the clinic's offer")
+    check(page, "متابعة نمو الطفل", "the catalogue lists the first catalogue item")
+    check(page, "تطعيمات الأطفال", "the catalogue lists the second catalogue item")
+    check(page, "150", "the first catalogue item shows its price")
+    check(page, "200", "the second catalogue item shows its price")
+    check(page, "متوفر", "an available badge is shown")
+    check(page, "غير متوفر", "a not-available badge is shown")
+    check(page, "كشف عام", "the services list shows the bookable service")
+    swipe_up(3, 2.0)
+    hours = collect(swipes=3, pause=2.0)
+    shot("05-place-hours.png")
+    check(hours, "مواعيد", "the hours section is on the place page")
+
+
+def staff_sign_in():
+    """The account shape that used to be refused: a member with no branch of their own."""
+    tap("الفريق", "the staff tab", tries=15)
+    expect("دخول الموظفين", "the staff sign-in screen", tries=25)
+    shot("06-staff-login.png")
+    if not EMAIL or not PASSWORD:
+        FAILURES.append("no owner credentials in the environment")
+        return
+    if not fill_field(0, EMAIL, "email"):
+        return
+    adb("shell", "input", "keyevent", "4")  # close the keyboard so the second field keeps its place
+    time.sleep(2)
+    if not fill_field(1, PASSWORD, "password", secret=True):
+        return
+    adb("shell", "input", "keyevent", "4")
+    time.sleep(2)
+    shot("07-staff-filled.png")
+    print("sign-in screen says:", texts()[:20])
+    if not tap("دخول", "the sign-in button", tries=10, pause=8.0):
+        return
+    if not expect("الحجوزات", "the staff bookings screen after signing in", tries=60, pause=3.0):
+        # The button may have needed the keyboard closed first; press enter from the password field and retry once.
+        print("still on the sign-in screen; retrying with the keyboard's enter key")
+        fields = edit_fields(tree())
+        if fields:
+            tap_node(fields[-1], "the password field", pause=2.0)
+            adb("shell", "input", "keyevent", "66")
+            time.sleep(6)
+        if not expect("الحجوزات", "the staff bookings screen after signing in", tries=40, pause=3.0):
+            return
+    shot("08-staff-signed-in.png")
+    print("staff screen says:", texts()[:25])
+    if any("مش مربوط بفرع" in t for t in texts()):
+        FAILURES.append("the clinic-wide owner was still told the account is not linked to a branch")
+    if tap("مواعيد العمل", "the hours screen", tries=12):
+        expect("مواعيد العمل", "the hours editor", tries=20)
+        shot("09-staff-hours.png")
+        print("hours screen says:", texts()[:25])
+    else:
+        FAILURES.append("the hours screen is not reachable for this account")
+    if tap("حجز تليفون", "the phone booking screen", tries=10):
+        expect("حجز تليفون", "the phone booking form", tries=20)
+        shot("10-staff-phone-booking.png")
+    else:
+        FAILURES.append("the phone booking screen is not reachable for this account")
 
 
 def main():
@@ -211,78 +311,8 @@ def main():
     expect("ابحث عن طبيب", "the search field", tries=40)
     print("home says:", texts()[:20])
 
-    # Filter to the children category with a chip: the search box cannot take Arabic from `adb input text`.
-    tap("أطفال", "the children category chip", tries=15)
-    if not wait_for(lambda ns: find(ns, "بيانات العيادة"), "a service result with its clinic button", tries=30):
-        print("no result yet; tapping the retry button the app shows after a cold server start")
-        tap("إعادة المحاولة", "retry", tries=5)
-        wait_for(lambda ns: find(ns, "بيانات العيادة"), "a service result with its clinic button", tries=30)
-
-    # The clinic card can sit below the fold; scroll until its button is on screen.
-    button = None
-    for _ in range(4):
-        nodes = tree()
-        button = find(nodes, "بيانات العيادة")
-        if button:
-            break
-        swipe_up(1, 2.0)
-    if not button:
-        FAILURES.append("the place page button never came on screen")
-        print("no بيانات العيادة button. Screen says:", texts()[:30])
-        shot("missing-place-button.png")
-    else:
-        tap_node(button, "the place page button", pause=4.0)
-        expect("الخدمات والحجز", "the place page services heading", tries=30)
-        shot("02-place-top.png")
-        print("place page says:", texts()[:30])
-        page = collect(swipes=5, pause=2.0)
-        shot("03-place-catalogue.png")
-        print("place page after scrolling says:", page[:40])
-        check(page, "خصم", "the offers band shows the clinic's offer")
-        check(page, "متابعة نمو الطفل", "the catalogue lists the first catalogue item")
-        check(page, "تطعيمات الأطفال", "the catalogue lists the second catalogue item")
-        check(page, "150", "the first catalogue item shows its price")
-        check(page, "200", "the second catalogue item shows its price")
-        check(page, "متوفر", "an available badge is shown")
-        check(page, "غير متوفر", "a not-available badge is shown")
-        check(page, "كشف عام", "the services list shows the bookable service")
-        swipe_up(3, 2.0)
-        shot("04-place-hours.png")
-        hours = collect(swipes=3, pause=2.0)
-        check(hours, "مواعيد", "the hours section is on the place page")
-
-    # Staff: the same account shape that used to be refused, a member with no branch.
-    tap("الفريق", "the staff tab", tries=15)
-    expect("دخول الموظفين", "the staff sign-in screen", tries=25)
-    shot("05-staff-login.png")
-    if not EMAIL or not PASSWORD:
-        FAILURES.append("no owner credentials in the environment")
-    else:
-        fill_field(0, EMAIL, "email")
-        adb("shell", "input", "keyevent", "4")  # close the keyboard so the second field keeps its place
-        time.sleep(2)
-        fill_field(1, PASSWORD, "password")
-        adb("shell", "input", "keyevent", "4")
-        time.sleep(2)
-        shot("06-staff-filled.png")
-        print("sign-in screen says:", texts()[:20])
-        tap("دخول", "the sign-in button", tries=10, pause=6.0)
-        if expect("الحجوزات", "the staff bookings screen after signing in", tries=40):
-            shot("07-staff-signed-in.png")
-            print("staff screen says:", texts()[:25])
-            if any("مش مربوط بفرع" in t for t in texts()):
-                FAILURES.append("the clinic-wide owner was still told the account is not linked to a branch")
-            if tap("مواعيد العمل", "the hours screen", tries=12):
-                expect("مواعيد العمل", "the hours editor", tries=20)
-                shot("08-staff-hours.png")
-                print("hours screen says:", texts()[:25])
-            else:
-                FAILURES.append("the hours screen is not reachable for this account")
-            if tap("حجز تليفون", "the phone booking screen", tries=10):
-                expect("حجز تليفون", "the phone booking form", tries=20)
-                shot("09-staff-phone-booking.png")
-            else:
-                FAILURES.append("the phone booking screen is not reachable for this account")
+    place_page()
+    staff_sign_in()
 
     print("\nFAILURES:" if FAILURES else "\nall checks passed")
     for f in FAILURES:
