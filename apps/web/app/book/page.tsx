@@ -1,11 +1,12 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiBase } from '../_lib/api-base';
 import { normalizeDigits, normalizePhone } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
+import { answerBookingChallenge } from '../_lib/booking-challenge';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; preparationInstructions: string | null; branch: { name: string; addressLine: string; organization: { name: string }; village: { nameAr: string } } };
@@ -45,6 +46,14 @@ function BookForm() {
   const [saveMsg, setSaveMsg] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
+  // The silent challenge is answered while the patient fills the form, so pressing the button feels instant.
+  const challenge = useRef<{ answer: Record<string, string>; at: number }>({ answer: {}, at: 0 });
+  const refreshChallenge = () => {
+    void answerBookingChallenge(apiBase).then((answer) => {
+      if (Object.keys(answer).length) challenge.current = { answer, at: Date.now() };
+    });
+  };
+  useEffect(() => { refreshChallenge(); }, []);
   const [serviceMissing, setServiceMissing] = useState(false);
 
   const [payMethod, setPayMethod] = useState<'CASH_AT_CLINIC' | 'ONLINE'>('CASH_AT_CLINIC');
@@ -83,7 +92,12 @@ function BookForm() {
     e.preventDefault(); setBusy(true); setMsg('');
     const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
     if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
-    const r = await post('/bookings', body, { 'Idempotency-Key': idemKey });
+    // Fresh answer if the one prepared while typing is stale; an empty answer still books, on the API's tighter limits.
+    const ready = challenge.current;
+    const answer = ready.at !== 0 && Date.now() - ready.at < 60_000 ? ready.answer : await answerBookingChallenge(apiBase);
+    challenge.current = { answer: {}, at: 0 };
+    const r = await post('/bookings', body, { 'Idempotency-Key': idemKey, ...answer });
+    refreshChallenge();
     setBusy(false);
     if (r.ok) { try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ } setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date); setResult(r.data as Result); return; }
     setVtoken('');

@@ -1,7 +1,12 @@
 import Redis from 'ioredis';
 
 export interface RateResult { count: number; resetInMs: number; }
-export interface RateStore { hit(key: string, windowMs: number): Promise<RateResult>; close?(): Promise<void>; }
+export interface RateStore {
+  hit(key: string, windowMs: number): Promise<RateResult>;
+  /** The current count without counting this call: used where only finished work should fill the bucket. */
+  peek(key: string): Promise<number>;
+  close?(): Promise<void>;
+}
 
 export class MemoryRateStore implements RateStore {
   private readonly buckets = new Map<string, { count: number; resetAt: number }>();
@@ -11,6 +16,11 @@ export class MemoryRateStore implements RateStore {
     if (!b || b.resetAt <= now) { b = { count: 1, resetAt: now + windowMs }; this.buckets.set(key, b); } else b.count += 1;
     if (this.buckets.size > 10000) for (const [k, v] of this.buckets) if (v.resetAt <= now) this.buckets.delete(k);
     return { count: b.count, resetInMs: b.resetAt - now };
+  }
+
+  async peek(key: string): Promise<number> {
+    const b = this.buckets.get(key);
+    return b && b.resetAt > Date.now() ? b.count : 0;
   }
 }
 
@@ -36,10 +46,21 @@ export class RedisRateStore implements RateStore {
       return { count, resetInMs: ttl };
     } catch { return this.fallback.hit(key, windowMs); }
   }
+  async peek(key: string): Promise<number> {
+    try { return Number(await this.redis.get(`mtb:rl:${key}`)) || 0; } catch { return this.fallback.peek(key); }
+  }
   async close() { this.redis.disconnect(); }
 }
 
 export function createRateStore(warn?: (m: string) => void): RateStore {
   const url = process.env.REDIS_URL;
   return url ? new RedisRateStore(url, warn) : new MemoryRateStore();
+}
+
+let shared: RateStore | undefined;
+
+/** One store per process, so the request middleware and the booking guard count into the same buckets. */
+export function getRateStore(warn?: (m: string) => void): RateStore {
+  if (!shared) shared = createRateStore(warn);
+  return shared;
 }

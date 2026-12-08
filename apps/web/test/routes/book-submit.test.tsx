@@ -176,3 +176,49 @@ describe('book page, after submit', () => {
     expect(await screen.findByText('تم التحقق من الرقم.')).toBeInTheDocument();
   });
 });
+
+describe('book page, the silent booking challenge', () => {
+  const token = 'v1.9999999999999.8.abcdefgh.zzzzzzzzzzzzzzzzzzzzzz';
+
+  it('answers the challenge while the patient types and sends the answer with the booking', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    const api = bookingApi((url, init) => {
+      if (url.endsWith('/bookings/challenge')) return { body: { token, difficulty: 8 } };
+      if (init?.method === 'POST' && url.endsWith('/bookings')) return { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } };
+      return undefined;
+    });
+    render(<BookPage />);
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/bookings/challenge'))).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+    await screen.findByRole('heading', { name: 'الحجز اتأكد' });
+
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    const headers = new Headers(sent?.init?.headers);
+    expect(headers.get('x-motobas-challenge')).toBe(token);
+    expect(headers.get('x-motobas-solution')).toMatch(/^\d+$/);
+    expect(Number(headers.get('x-motobas-solution'))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('still books, with no challenge attached, when the browser cannot answer', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    const api = bookingApi((url, init) => {
+      if (url.endsWith('/bookings/challenge')) return { status: 503, body: {} };
+      if (init?.method === 'POST' && url.endsWith('/bookings')) return { body: { status: 'CONFIRMED', publicReference: 'MTB-5555555555', manageToken: 'tok-abc' } };
+      return undefined;
+    });
+    render(<BookPage />);
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+    expect(await screen.findByRole('heading', { name: 'الحجز اتأكد' })).toBeInTheDocument();
+
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    const headers = new Headers(sent?.init?.headers);
+    expect(headers.get('x-motobas-challenge')).toBeNull();
+    expect(headers.get('x-motobas-solution')).toBeNull();
+  });
+});

@@ -9,6 +9,8 @@ import { normalizePhone } from './phone';
 import { OtpService, otpRequired } from '../messaging/otp.service';
 import { assertTransition } from './booking.state';
 import { PaymentsService } from '../payments/payments.service';
+import { getRateStore } from '../common/rate-limit';
+import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,7 +35,7 @@ export class BookingService {
   private readonly logger = new Logger(BookingService.name);
   constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService) {}
 
-  async create(input: CreateBookingDto & { idempotencyKey: string }, staff = false) {
+  async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string }, staff = false) {
     const phone = normalizePhone(input.patientPhone);
     const existing = await this.prisma.booking.findUnique({
       where: { patientPhoneSnapshot_idempotencyKey: { patientPhoneSnapshot: phone, idempotencyKey: input.idempotencyKey } },
@@ -96,7 +98,7 @@ export class BookingService {
           }, select: { id: true, publicReference: true, status: true, mode: true },
         });
         await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: booking.status, metadata: { source: staff ? 'STAFF_PHONE' : 'PUBLIC_WEB', bookingMode: booking.mode } } });
-        await tx.auditLog.create({ data: { action: 'BOOKING_CREATED', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { source: 'PUBLIC_WEB' } } });
+        await tx.auditLog.create({ data: { action: 'BOOKING_CREATED', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { source: 'PUBLIC_WEB', clientTier: staff ? 'STAFF' : input.clientTier ?? 'UNKNOWN' } } });
         await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
         return booking;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
@@ -106,6 +108,9 @@ export class BookingService {
         try { payment = await this.payments.startOnlinePayment(created.id); }
         catch (e) { await this.cancelInternal(created.id, null, 'Online payment could not be started').catch(() => undefined); throw e; }
       }
+      // Only a booking that really took a slot fills this bucket, so the per-service ceiling can never be used to
+      // lock real patients out of a clinic: it counts bookings created, not attempts.
+      if (!staff) await getRateStore((m) => console.warn(m)).hit(serviceHourKey(input.branchServiceId), SERVICE_HOUR_WINDOW_MS);
       return { ...created, paymentMethod: input.paymentMethod === 'ONLINE' ? 'ONLINE' : 'CASH_AT_CLINIC', payment, manageToken, manageTokenExpiresAt: manageTokenExpiresAt.toISOString(), replayed: false };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

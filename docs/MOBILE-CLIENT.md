@@ -27,6 +27,31 @@ Base URL: `/api/v1`. Everything is JSON. Public endpoints need no login.
   Full shapes in `docs/NOTIFICATIONS.md`.
 - Booking push stays as it is; the bell is the durable list the app reads on open.
 
+## Booking protection (0.42.0)
+
+`POST /bookings` is behind three fences, and only one of them asks a client for anything. Everything here is free: no
+account, no external service, no table.
+
+- **The silent challenge.** `GET /bookings/challenge` answers `{ token, difficulty, expiresInMs }`. The token is
+  signed, valid for two minutes and single use. To answer it, hash `token + "." + n` with SHA-256 for `n` = 0, 1, 2 …
+  until the digest starts with `difficulty` zero bits, then send `X-Motobas-Challenge: <token>` and
+  `X-Motobas-Solution: <n>` with the booking. The web booking page does this in the background while the patient types,
+  so the form is not slower and nothing is shown.
+- **Nothing fails when the challenge does not arrive.** A missing, wrong or expired answer is not an error: the booking
+  goes through on the tighter limits below. A patient's browser can always book.
+- **The app has to send nothing today.** A request counts as app-shaped when it sends `X-Client-Type: mobile` (the
+  header the app already sends at login), `X-Motobas-Client: app`, or a User-Agent from the React Native/okhttp stack.
+  The last rule is what covers the APKs already installed, which send no explicit marker on booking. App-shaped
+  requests get their own wider ceiling and never need a challenge.
+- **When the app adopts the challenge**, send `X-Client-Type: mobile` on every booking and, once the same solver exists
+  in the app, the two challenge headers. That request lands in the verified ceiling, which is wider again.
+- **The ceilings** (per address per 15 minutes): 30 verified, 15 app-shaped, 8 with neither. Per branch service per
+  hour, whatever address or phone the callers use: 30 created bookings (`BOOKINGS_PER_SERVICE_PER_HOUR`). Staff phone
+  bookings are not counted.
+- **One honest limit.** A caller that reaches the API directly can put any address it likes in `X-Forwarded-For`, so
+  the address ceilings are best effort there. The per-service ceiling counts created bookings, not attempts, which is
+  what actually bounds a script and what keeps it from being turned against real patients.
+
 ## Web (browser) clients
 Cookie session (HttpOnly) plus CSRF: send the `csrfToken` from the login response in `X-CSRF-Token` on writes, and run the web app on an origin listed in `WEB_ORIGIN`.
 
