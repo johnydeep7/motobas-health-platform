@@ -3,7 +3,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MessagingProvider } from './messaging.provider';
 import { PushProvider } from './push.provider';
-import { NO_CHANNEL } from './outbox-state';
+import { MAX_ATTEMPTS, NO_CHANNEL } from './outbox-state';
 import { JobHeartbeatService } from '../common/job-heartbeat';
 import { TelegramNotLinkedError } from './telegram.service';
 
@@ -15,7 +15,6 @@ const TEXT: Record<string, string> = {
   BOOKING_REMINDER: 'تذكير بموعدك في مطوبس. رقم الحجز: {ref}. {when}',
   BOOKING_EXPIRED: 'انتهت صلاحية طلب الحجز {ref} لأنه لم يتم الرد عليه. يمكنك إرسال طلب جديد.',
 };
-const MAX_ATTEMPTS = 6;
 
 @Injectable()
 export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {

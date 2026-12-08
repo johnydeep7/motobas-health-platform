@@ -7,7 +7,7 @@ type Status = {
   generatedAt: string;
   database: { ok: boolean; latencyMs: number };
   channels: { messaging: { provider: string; canDeliver: boolean; note: string }; push: { provider: string; enabled: boolean; note: string } };
-  outbox: { queued: number; retrying: number; sent24h: number; failed24h: number; noChannel24h: number; lastErrors: Array<{ error: string; n: number }> };
+  outbox: { queued: number; dead: number; retrying: number; sent24h: number; failed24h: number; noChannel24h: number; lastErrors: Array<{ error: string; n: number }> };
   reminders: { due24h: number; createdLessThan3hAgo: number };
   push: { provider: string; enabled: boolean; note: string; devices: number };
   jobs: Array<{ name: string; at: string; ok: boolean; note?: string }>;
@@ -101,7 +101,7 @@ export default function AutomationPanel({ call }: { call: (path: string, method?
       </div>
 
       <h3>طابور الرسائل (آخر 24 ساعة)</h3>
-      <p>في الانتظار: {n(status.outbox.queued)} · بيحاول تاني: {n(status.outbox.retrying)} · اتقالت: {n(status.outbox.sent24h)} · فشلت: {n(status.outbox.failed24h)} · مفيش قناة: {n(status.outbox.noChannel24h)}</p>
+      <p>في الانتظار: {n(status.outbox.queued)} · وقفت بعد 6 محاولات: {n(status.outbox.dead)} · بتعيد المحاولة: {n(status.outbox.retrying)} · اتقالت: {n(status.outbox.sent24h)} · فشلت: {n(status.outbox.failed24h)} · مفيش قناة: {n(status.outbox.noChannel24h)}</p>
       {status.outbox.lastErrors.length > 0 && <ul style={{ paddingInlineStart: 20 }}>
         {status.outbox.lastErrors.map((e) => <li key={e.error}>{e.error} — {n(e.n)} مرة</li>)}
       </ul>}

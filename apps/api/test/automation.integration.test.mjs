@@ -52,7 +52,7 @@ test('status reports the delivery channels, the queue and the jobs', async () =>
   assert.equal(typeof s.channels.messaging.provider, 'string');
   assert.equal(typeof s.channels.messaging.canDeliver, 'boolean');
   assert.equal(typeof s.channels.push.provider, 'string');
-  for (const key of ['queued', 'retrying', 'sent24h', 'failed24h', 'noChannel24h']) assert.equal(typeof s.outbox[key], 'number', key);
+  for (const key of ['queued', 'dead', 'retrying', 'sent24h', 'failed24h', 'noChannel24h']) assert.equal(typeof s.outbox[key], 'number', key);
   assert.ok(Array.isArray(s.outbox.lastErrors));
   assert.equal(typeof s.reminders.due24h, 'number');
   assert.equal(typeof s.push.devices, 'number');

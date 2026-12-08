@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MessagingProvider } from '../messaging/messaging.provider';
 import { PushProvider } from '../messaging/push.provider';
 import { JobHeartbeatService } from '../common/job-heartbeat';
-import { NO_CHANNEL } from '../messaging/outbox-state';
+import { MAX_ATTEMPTS, NO_CHANNEL } from '../messaging/outbox-state';
 
 export { NO_CHANNEL };
 
@@ -95,8 +95,9 @@ export class AutomationService {
     }
     const databaseLatencyMs = Date.now() - started;
 
-    const [queued, retrying, sent24h, failed24h, noChannel24h, lastErrors, remindersDue24h, devices, digestToday] = await Promise.all([
-      this.prisma.notificationOutbox.count({ where: { processedAt: null } }),
+    const [queued, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors, remindersDue24h, devices, digestToday] = await Promise.all([
+      this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { lt: MAX_ATTEMPTS } } }),
+      this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gte: MAX_ATTEMPTS } } }),
       this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gt: 0 } } }),
       this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: null } }),
       this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: { not: null }, NOT: { lastError: NO_CHANNEL } } }),
@@ -128,6 +129,9 @@ export class AutomationService {
     if (failed24h > 0) {
       alerts.push({ code: 'OUTBOX_FAILED', severity: 'ERROR', title: `${failed24h} رسالة فشلت في آخر 24 ساعة`, detail: lastErrors[0] ? `آخر سبب: ${lastErrors[0].error}` : 'راجع الطابور تحت.' });
     }
+    if (dead > 0) {
+      alerts.push({ code: 'OUTBOX_DEAD', severity: 'WARNING', title: `${dead} رسالة وقفت بعد ${MAX_ATTEMPTS} محاولات`, detail: 'قديمة، ومالهاش قناة تقدر تبعتلها. بتتحسب هنا بدل ما تفضل في الطابور للأبد.' });
+    }
     if (channels.push.enabled && devices === 0) {
       alerts.push({ code: 'NO_PUSH_DEVICES', severity: 'INFO', title: 'مفيش جهاز مسجل للإشعارات', detail: 'أول ما حد من العيادة يفتح التطبيق ويسجل دخول، جهازه هيتسجل وهيوصله إشعار الحجز الجديد.' });
     }
@@ -139,7 +143,7 @@ export class AutomationService {
       generatedAt: now.toISOString(),
       database: { ok: databaseOk, latencyMs: databaseLatencyMs },
       channels,
-      outbox: { queued, retrying, sent24h, failed24h, noChannel24h, lastErrors },
+      outbox: { queued, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors },
       reminders: { due24h: remindersDue24h, createdLessThan3hAgo: await this.prisma.booking.count({ where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: in24 }, createdAt: { gt: new Date(now.getTime() - 3 * 3_600_000) } } }) },
       push: { ...channels.push, devices },
       jobs: beats.jobs,
