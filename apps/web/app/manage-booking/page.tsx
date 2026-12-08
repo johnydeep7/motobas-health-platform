@@ -104,7 +104,7 @@ export default function ManageBookingPage() {
     try {
       const response = await fetch(`${apiBase}/bookings/manage/cancel`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), reason: 'Cancelled by patient from self-service page' }),
+        body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), reason: 'إلغاء من صفحة متابعة الحجز' }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message ?? 'تعذر إلغاء الحجز.');

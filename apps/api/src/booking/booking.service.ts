@@ -211,7 +211,7 @@ export class BookingService {
   async cancelPublic(reference: string, token: string, reason?: string) {
     const booking = await this.findPublicManaged(reference, token);
     if (booking.status === BookingStatus.CONFIRMED) await this.assertBeforeCutoff(booking);
-    return this.cancelInternal(booking.id, null, reason ?? 'Cancelled by patient using secure management token');
+    return this.cancelInternal(booking.id, null, reason ?? 'إلغاء من صفحة متابعة الحجز');
   }
 
   /** Online bookings whose payment was not completed within the hold time are cancelled so the slot frees up. */

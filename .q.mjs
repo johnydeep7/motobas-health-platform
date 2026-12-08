@@ -1,0 +1,11 @@
+import pg from 'pg';
+const c = new pg.Client({ connectionString: process.env.DATABASE_URL });
+await c.connect();
+const q = async (label, sql) => { const r = await c.query(sql); console.log('##', label); console.table(r.rows); };
+await q('branches', `select b.id, b.name, b.organization_id, b.is_active, b.phone from branches b`);
+await q('services', `select bs.id, bs.branch_id, ms.name_ar, bs.booking_mode, bs.is_active, bs.price, bs.currency from branch_services bs join medical_services ms on ms.id=bs.medical_service_id order by bs.id limit 20`);
+await q('members', `select u.email, u.display_name, m.role, m.branch_id, m.status from users u join organization_memberships m on m.user_id=u.id order by u.created_at desc limit 15`);
+await q('bookings', `select count(*)::int as n, max(created_at) as last from bookings`);
+await q('staff_notifications', `select count(*)::int as n from staff_notifications`);
+await q('slots', `select count(*)::int as n, min(starts_at) as next from availability_slots where starts_at > now()`);
+await c.end();
