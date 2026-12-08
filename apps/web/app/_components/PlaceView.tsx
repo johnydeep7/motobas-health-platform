@@ -50,6 +50,17 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       </div>
     </section>
 
+    {/* A linked place has a page of its own on each branch; one chip for one branch, one per branch when there are more. */}
+    {booking?.linked && (booking.branches?.length ?? 0) > 0 && <section className="result-card" style={{ marginTop: 16 }} aria-label="صفحة المكان">
+      <h2>صفحة المكان</h2>
+      <p className="note">الصفحة دي المكان بيديرها بنفسه: خدماته أو منتجاته بأسعارها، الصور، والمواعيد المتاحة.</p>
+      <div className="chips" style={{ margin: 0 }}>
+        {(booking.branches ?? []).length === 1
+          ? <a className="chip on" href={`/clinic/${booking.branches![0].id}`}>افتح صفحة المكان</a>
+          : (booking.branches ?? []).map((b) => <a key={b.id} className="chip on" href={`/clinic/${b.id}`}>{b.name}</a>)}
+      </div>
+    </section>}
+
     <div className="clinic-grid" style={{ marginTop: 16 }}>
       <section className="result-card">
         <h2>البيانات</h2>
