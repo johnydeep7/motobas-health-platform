@@ -23,9 +23,6 @@ export function sinceLabel(iso: string, now: number = Date.now()): string {
   return new Date(iso).toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short' });
 }
 
-/** A glyph per item kind, so the list is scannable without reading every line. */
-const ICON: Record<string, string> = { BOOKING_CREATED: '🗓', BOOKING_CANCELLED: '✖', BOOKING_RESCHEDULED: '🔁', BOOKING_REMINDER: '⏰', MESSAGE_UNDELIVERED: '⚠' };
-
 /**
  * The clinic's notification bell, the same inbox the web staff panel shows (docs/NOTIFICATIONS.md): what arrived, how
  * long ago, one tap to mark an item read and open the booking it is about, and one button to clear the badge.
@@ -103,7 +100,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
     ListFooterComponent={nextBefore ? <View style={{ paddingTop: 4 }}><Btn label={older ? 'جاري التحميل...' : 'الأقدم'} kind="ghost" busy={older} onPress={() => void load(nextBefore)} /></View> : <View style={{ height: 8 }} />}
     renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}${item.read ? '' : '، غير مقروء'}`} onPress={() => void openItem(item)} style={({ pressed }) => [s.item, !item.read && s.unread, item.type === 'MESSAGE_UNDELIVERED' && s.warn, pressed && { opacity: 0.85 }]}>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
-        <T size={18}>{ICON[item.type] ?? '🔔'}</T>
+        {item.read ? null : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />}
         <T bold style={{ flex: 1 }}>{item.title}</T>
         <T muted size={13}>{sinceLabel(item.createdAt)}</T>
       </View>

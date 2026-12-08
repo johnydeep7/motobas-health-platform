@@ -279,14 +279,18 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
  */
 function Bell({ count, onPress }: { count: number; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={count > 0 ? `الإشعارات، ${count} غير مقروء` : 'الإشعارات'} onPress={onPress} style={({ pressed }) => [bell.wrap, pressed && { opacity: 0.7 }]}>
-    <Text style={bell.glyph}>🔔</Text>
+    <View style={bell.dome} />
+    <View style={bell.brim} />
+    <View style={bell.clapper} />
     {count > 0 ? <View style={bell.badge}><Text style={bell.badgeText}>{count > 99 ? '99+' : count}</Text></View> : null}
   </Pressable>;
 }
 
 const bell = StyleSheet.create({
   wrap: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  glyph: { fontSize: 22 },
+  dome: { width: 16, height: 15, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderWidth: 2, borderBottomWidth: 0, borderColor: colors.ink },
+  brim: { width: 22, height: 2, borderRadius: 1, backgroundColor: colors.ink, marginTop: 1 },
+  clapper: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink, marginTop: 2 },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 999, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
 });
