@@ -18,5 +18,8 @@
 - Refresh tokens are in `refresh_tokens`; delete rows past `expires_at` occasionally (harmless if you don't).
 - Health data is sensitive under Egyptian Law 151/2020. Get legal review (consent text, privacy policy, licensing) before real patient data.
 
+## Bookings in the admin panel
+`/admin/manage` → الحجوزات lists every booking on the platform across all clinics: one search box (reference, patient name or phone, service, doctor, clinic), and filters for status, clinic and a Cairo date range. Cancelling there is the clinic's own cancellation, so the slot goes back to available and any payment is settled the same way. Deleting needs a reason and the booking's reference typed, and is refused while the booking still holds a time (cancel first) or has a paid or refund-due payment; the audit entry keeps the reference, the patient, the clinic and the status it had. The public booking flow and the clinic panel are unchanged.
+
 ## Tests
 `npm run build:api && DATABASE_URL=... npm run test:integration` (needs a PostgreSQL with migrations applied; a scratch DB, the tests insert data).

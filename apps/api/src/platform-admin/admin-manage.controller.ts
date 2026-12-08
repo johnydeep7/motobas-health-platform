@@ -6,6 +6,7 @@ import {
   FacilityDeleteDto, FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
 } from '../facility/facility.dto';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { BookingService } from '../booking/booking.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
@@ -22,6 +23,7 @@ export class AdminManageController {
     private readonly manage: AdminManageService,
     private readonly facility: FacilityPageService,
     private readonly analytics: AnalyticsService,
+    private readonly bookings: BookingService,
   ) {}
 
   // ---------- A facility's own page: catalogue, offers, photos ----------
@@ -242,6 +244,30 @@ export class AdminManageController {
 
   // ---------- Analytics ----------
   @Get('analytics') analyticsStats(@Query('days') days?: string) { return this.analytics.stats(days ? Number(days) : 30); }
+
+  // ---------- Bookings: every booking on the platform ----------
+
+  /** One page of bookings across every clinic, filtered by text, status, clinic, branch or a Cairo date range. */
+  @Get('bookings')
+  listBookings(
+    @Req() req: PlatformAdminRequest,
+    @Query('search') search?: string, @Query('status') status?: string, @Query('organizationId') organizationId?: string,
+    @Query('branchId') branchId?: string, @Query('from') from?: string, @Query('to') to?: string, @Query('limit') limit?: string,
+  ) {
+    return this.bookings.listForAdmin({ search, status, organizationId, branchId, from, to, limit: limit ? Number(limit) : undefined }, req.platformAdmin!.id);
+  }
+
+  /** The clinic's own cancellation, done by the administrator: the slot goes back to available. */
+  @Post('bookings/:id/cancel')
+  cancelBooking(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReasonDto) {
+    return this.bookings.cancelForAdmin(req.platformAdmin!.id, id, body.reason);
+  }
+
+  /** Removes a booking that no longer holds a slot and took no money. Kept in the audit log with what it was. */
+  @Delete('bookings/:id')
+  deleteBooking(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.bookings.deleteForAdmin(req.platformAdmin!.id, id, body);
+  }
 
   // ---------- Payments ----------
   @Get('payments') listPayments(@Query('status') status?: string, @Query('organizationId') organizationId?: string, @Query('days') days?: string) {
