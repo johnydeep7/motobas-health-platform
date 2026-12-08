@@ -83,6 +83,9 @@ test('the admin cancels a booking and the time is bookable again', async () => {
   const audit = await prisma.auditLog.findFirst({ where: { action: 'BOOKING_CANCELLED', entityId: created.id } });
   assert.equal(audit.actorType, 'ADMIN');
   assert.ok(audit.metadata.platformAdminId);
+  const event = await prisma.bookingEvent.findFirst({ where: { bookingId: created.id, eventType: 'BOOKING_CANCELLED' } });
+  assert.equal(event.actorUserId, null, 'an administrator is not a staff user');
+  assert.ok(event.actorPlatformAdminId, 'the booking event names the administrator who cancelled');
   // A reason shorter than five characters is refused, like every other guarded admin action.
   const slot2 = await mkSlot(1, 120);
   const second = await (await book(slot2.id)).json();
@@ -104,6 +107,10 @@ test('deleting is refused while the booking holds a time or took money, and work
   const withMoney = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: created.publicReference });
   assert.equal(withMoney.status, 409, 'a booking with a recorded payment is kept');
   await prisma.payment.delete({ where: { id: paid.id } });
+  const pending = await prisma.payment.create({ data: { bookingId: created.id, provider: 'paymob', destination: 'CLINIC', amountCents: 15000, currency: 'EGP', status: 'PENDING', expiresAt: hours(1) } });
+  const withPending = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: created.publicReference });
+  assert.equal(withPending.status, 409, 'a pending payment keeps the booking too, until it fails');
+  await prisma.payment.delete({ where: { id: pending.id } });
 
   const deleted = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: created.publicReference });
   assert.ok(deleted.ok, 'delete ' + deleted.status);

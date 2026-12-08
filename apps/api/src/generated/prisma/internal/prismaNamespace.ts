@@ -3877,6 +3877,7 @@ export const BookingEventScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
   actorUserId: 'actorUserId',
+  actorPlatformAdminId: 'actorPlatformAdminId',
   eventType: 'eventType',
   oldStatus: 'oldStatus',
   newStatus: 'newStatus',

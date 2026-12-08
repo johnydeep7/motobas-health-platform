@@ -17,6 +17,29 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CANCELLABLE: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED];
 /** Statuses that still hold the appointment time, so the booking cannot be deleted before it is cancelled. */
 const HOLDING_SLOT: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN];
+
+/** The latest payment of a booking, in the shape every booking list returns it. */
+const LATEST_PAYMENT_SELECT = { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true, destination: true } } as const;
+
+/** A plain date is read as a Cairo day boundary: 'to' covers the whole day instead of midnight. */
+function dateRange(q: { from?: string; to?: string }) {
+  const dayOnly = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const from = q.from ? (dayOnly(q.from) ? localDateTimeToUtc(q.from, '00:00') : new Date(q.from)) : undefined;
+  const to = q.to ? (dayOnly(q.to) ? new Date(localDateTimeToUtc(q.to, '00:00').getTime() + 86_400_000 - 1) : new Date(q.to)) : undefined;
+  if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) throw new BadRequestException('Invalid date');
+  return { from, to };
+}
+
+/** A booking list page: 50 rows by default, never more than 200. */
+function pageSize(limit?: number) {
+  return Math.min(Math.max(Number.isFinite(limit) ? Math.trunc(limit as number) : 50, 1), 200);
+}
+
+/** Bookings whose appointment time falls in the range, whether that time is confirmed or still a preference. */
+function inRange(from?: Date, to?: Date): Prisma.BookingWhereInput {
+  return from || to ? { OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }] } : {};
+}
+
 export const MAX_ACTIVE_BOOKINGS_PER_PHONE = 5;
 export const MAX_BOOKINGS_PER_PHONE_PER_HOUR = 5;
 export const PENDING_REQUEST_TTL_MS = 48 * 60 * 60 * 1000;
@@ -256,17 +279,13 @@ export class BookingService {
     const roles = user.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
     if (q.status && !(q.status in BookingStatus)) throw new BadRequestException('Unknown status');
-    // A plain date is read as a Cairo day boundary: 'to' covers the whole day instead of midnight.
-    const dayOnly = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
-    const from = q.from ? (dayOnly(q.from) ? localDateTimeToUtc(q.from, '00:00') : new Date(q.from)) : undefined;
-    const to = q.to ? (dayOnly(q.to) ? new Date(localDateTimeToUtc(q.to, '00:00').getTime() + 86_400_000 - 1) : new Date(q.to)) : undefined;
-    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) throw new BadRequestException('Invalid date');
-    const take = Math.min(Math.max(Number.isFinite(q.limit) ? Math.trunc(q.limit as number) : 50, 1), 200);
+    const { from, to } = dateRange(q);
+    const take = pageSize(q.limit);
     const rows = await this.prisma.booking.findMany({
       where: {
         branchId, branchService: { branch: { organizationId }, ...(doctorOnly ? { doctor: { userId: user.id } } : {}) },
         ...(q.status ? { status: q.status as BookingStatus } : {}),
-        ...(from || to ? { OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }] } : {}),
+        ...inRange(from, to),
       },
       orderBy: [{ confirmedStartAt: 'asc' }, { createdAt: 'desc' }], take,
       select: { id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true, operationalNote: true, createdAt: true, branchServiceId: true, paymentMethod: true, payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true } } },
@@ -291,7 +310,7 @@ export class BookingService {
       select: {
         id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, source: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true,
         operationalNote: true, cancellationReason: true, createdAt: true, paymentMethod: true,
-        payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true, destination: true } },
+        payments: LATEST_PAYMENT_SELECT,
         branchService: { select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } }, price: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } } },
       },
     });
@@ -381,12 +400,8 @@ export class BookingService {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (q.organizationId && !uuid.test(q.organizationId)) throw new BadRequestException('Invalid organization');
     if (q.branchId && !uuid.test(q.branchId)) throw new BadRequestException('Invalid branch');
-    // A plain date is read as a Cairo day boundary: 'to' covers the whole day instead of midnight.
-    const dayOnly = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
-    const from = q.from ? (dayOnly(q.from) ? localDateTimeToUtc(q.from, '00:00') : new Date(q.from)) : undefined;
-    const to = q.to ? (dayOnly(q.to) ? new Date(localDateTimeToUtc(q.to, '00:00').getTime() + 86_400_000 - 1) : new Date(q.to)) : undefined;
-    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) throw new BadRequestException('Invalid date');
-    const take = Math.min(Math.max(Number.isFinite(q.limit) ? Math.trunc(q.limit as number) : 50, 1), 200);
+    const { from, to } = dateRange(q);
+    const take = pageSize(q.limit);
     const term = (q.search ?? '').trim();
     const digits = term.replace(/\D/g, '');
     const like = { contains: term, mode: 'insensitive' as const };
@@ -403,14 +418,14 @@ export class BookingService {
         ...(q.branchId ? { branchId: q.branchId } : {}),
         ...(q.organizationId ? { branchService: { branch: { organizationId: q.organizationId } } } : {}),
         ...(q.status ? { status: q.status as BookingStatus } : {}),
-        ...(from || to ? { OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }] } : {}),
+        ...inRange(from, to),
         ...(searchClauses.length ? { AND: [{ OR: searchClauses }] } : {}),
       },
       orderBy: { createdAt: 'desc' }, take,
       select: {
         id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, source: true,
         preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true, operationalNote: true, cancellationReason: true, createdAt: true, paymentMethod: true,
-        payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true, destination: true } },
+        payments: LATEST_PAYMENT_SELECT,
         branchService: { select: { price: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } },
           branch: { select: { id: true, name: true, phone: true, organization: { select: { id: true, name: true } } } } } },
       },
@@ -450,7 +465,8 @@ export class BookingService {
       if (!b) throw new NotFoundException('Booking not found');
       if (dto.confirmName.trim() !== b.publicReference) throw new BadRequestException('Confirmation reference does not match');
       if (HOLDING_SLOT.includes(b.status)) throw new ConflictException('الحجز ده لسه ماسك ميعاد. اعمل إلغاء الأول عشان الميعاد يرجع متاح، وبعد كده احذفه.');
-      if (b.payments.some((p) => p.status === 'PAID' || p.status === 'REFUND_DUE')) throw new ConflictException('على الحجز ده دفعة متسجلة، فمش ينفع يتحذف. سجّل استردادها الأول.');
+      // Every payment row except a failed attempt is money someone still has to answer for, so the booking stays.
+      if (b.payments.some((p) => p.status !== 'FAILED')) throw new ConflictException('على الحجز ده دفعة متسجلة، فمش ينفع يتحذف. سجّل استردادها الأول.');
       await tx.booking.delete({ where: { id: b.id } });
       const appointmentAt = (b.confirmedStartAt ?? b.preferredStartAt)?.toISOString();
       await tx.auditLog.create({ data: {
@@ -505,7 +521,8 @@ export class BookingService {
     const auditMetadata: Prisma.InputJsonValue | undefined = adminId
       ? { ...((metadata && typeof metadata === 'object' && !Array.isArray(metadata)) ? metadata as Record<string, unknown> : {}), platformAdminId: adminId } as Prisma.InputJsonValue
       : metadata;
-    await tx.bookingEvent.create({ data: { bookingId, actorUserId, eventType, oldStatus, newStatus, reason: reason?.trim(), metadata } });
+    // An administrator is not a staff user, so the event names them in its own column instead of a null actor.
+    await tx.bookingEvent.create({ data: { bookingId, actorUserId, actorPlatformAdminId: adminId ?? null, eventType, oldStatus, newStatus, reason: reason?.trim(), metadata } });
     await tx.auditLog.create({ data: { actorUserId, actorType: adminId ? AuditActorType.ADMIN : actorUserId ? AuditActorType.USER : AuditActorType.SYSTEM, action: eventType, entityType: 'BOOKING', entityId: bookingId, reason: reason?.trim(), metadata: auditMetadata } });
   }
 

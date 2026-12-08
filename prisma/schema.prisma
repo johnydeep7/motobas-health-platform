@@ -565,6 +565,7 @@ model BookingEvent {
   id          String   @id @default(uuid()) @db.Uuid
   bookingId   String   @map("booking_id") @db.Uuid
   actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorPlatformAdminId String? @map("actor_platform_admin_id") @db.Uuid
   eventType   String   @map("event_type") @db.VarChar(50)
   oldStatus   String?  @map("old_status") @db.VarChar(30)
   newStatus   String?  @map("new_status") @db.VarChar(30)
