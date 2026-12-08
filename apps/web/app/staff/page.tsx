@@ -14,14 +14,14 @@ import NotificationBell from '../_components/NotificationBell';
 import type { StaffNotification } from '../_components/NotificationBell';
 import { apiBase } from '../_lib/api-base';
 import { whatsappTo } from '../_lib/clinic';
+import { apiClient, getCsrfToken, setCsrfToken } from '../_lib/api-client';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string }; branchName?: string };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string };
 type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
-let csrfToken = ''; // returned by /auth/login; the cookie itself is scoped to the API path and not readable here
-const csrf = () => csrfToken;
+const csrf = getCsrfToken;
 const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'تمت الزيارة', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض' };
 
 /** The reminder text reception sends on WhatsApp when the platform cannot reach the patient itself. */
@@ -29,11 +29,7 @@ const reminderText = (b: Booking) => b.confirmedStartAt
   ? `تذكير بموعدك. رقم الحجز: ${b.publicReference}. الموعد: ${fmt.format(new Date(b.confirmedStartAt))}.`
   : `حجزك ${b.publicReference} لسه قيد المراجعة، وهنأكدلك الموعد.`;
 
-async function api(path: string, method = 'GET', body?: unknown) {
-  const res = await fetch(`${apiBase}${path}`, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrf() } : {}) }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
+const api = apiClient('');
 
 function PasswordPanel({ call, onDone }: { call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }>; onDone: (msg: string) => void }) {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -147,7 +143,7 @@ export default function StaffPage() {
     void (async () => {
       try {
         const r = await api('/auth/me');
-        if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; enter((r.data as { user: { memberships: Membership[] } }).user); }
+        if (alive && r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); enter((r.data as { user: { memberships: Membership[] } }).user); }
       } catch { /* not signed in */ }
       if (alive) setChecking(false);
     })();
@@ -159,7 +155,7 @@ export default function StaffPage() {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/auth/login', 'POST', { identifier, password }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? '';
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
     enter((r.data as { user: { memberships: Membership[] } }).user);
     return { ok: true, status: r.status };
   }
@@ -204,7 +200,7 @@ export default function StaffPage() {
     if (branch === 'ALL') setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
     void load(value, status);
   }
-  async function logout() { await api('/auth/logout', 'POST'); csrfToken = ''; setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); }
+  async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); }
 
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</header>
