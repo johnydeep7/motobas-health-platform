@@ -11,6 +11,16 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
 import { createRateStore } from './common/rate-limit';
 
+/**
+ * The path the router will actually act on: lower case, no repeated slashes, no trailing slash. Express matches
+ * /API/V1/AUTH/LOGIN and /api/v1/auth/login/ to the same handler, so the rate-limit policy and the CSRF check have
+ * to read the same path, or a caller gets an uncounted second bucket by changing the case of a URL.
+ */
+const normalizePath = (path: string): string => {
+  const lowered = path.toLowerCase().replace(/\/{2,}/g, '/');
+  return lowered.length > 1 ? lowered.replace(/\/+$/, '') : lowered;
+};
+
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // Behind a reverse proxy set TRUST_PROXY (e.g. 1) so req.ip is the real client IP for rate limiting.
@@ -44,7 +54,7 @@ async function bootstrap() {
   const csrfDigest = (value: string) => createHash('sha256').update(value).digest();
   app.use(async (req: any, res: any, next: () => void) => {
     if (req.method === 'OPTIONS') return next();
-    const path = String(req.path ?? '');
+    const path = normalizePath(String(req.path ?? ''));
     const now = Date.now();
     const policy = path === '/api/v1/auth/login' ? { limit: 8, window: 15 * 60_000 }
       : path === '/api/v1/auth/refresh' ? { limit: 30, window: 15 * 60_000 }
@@ -53,7 +63,12 @@ async function bootstrap() {
       : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
       : path === '/api/v1/public/clinic-signup' ? { limit: 4, window: 60 * 60_000 }
       : path === '/api/v1/bookings' ? { limit: 60, window: 15 * 60_000 }
-      : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 } : null;
+      : path === '/api/v1/analytics/track' ? { limit: 120, window: 60_000 }
+      : path === '/api/v1/analytics/track-batch' ? { limit: 60, window: 60_000 }
+      : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 }
+      // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
+      // enough that one caller cannot sit on the free instance with a loop.
+      : path.startsWith('/api/v1/directory/') ? { limit: 240, window: 60_000 } : null;
     if (policy) {
       const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);
