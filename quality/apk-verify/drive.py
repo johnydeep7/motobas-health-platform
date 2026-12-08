@@ -101,6 +101,18 @@ def dismiss_system_dialog():
     return False
 
 
+def poll(predicate, tries=30, pause=3.0):
+    """Like wait_for, but a miss is not a failure: used where the caller retries something itself."""
+    for i in range(tries):
+        hit = predicate(tree())
+        if hit:
+            return hit
+        if i % 3 == 0:
+            dismiss_system_dialog()
+        time.sleep(pause)
+    return None
+
+
 def wait_for(predicate, what, tries=40, pause=3.0):
     for i in range(tries):
         nodes = tree()
@@ -197,28 +209,35 @@ def check(haystack, needle, what):
     return False
 
 
-def place_page():
-    """Open the clinic's place page from the directory match and assert what the release adds to it."""
-    chip = wait_for(lambda ns: find(ns, "أطفال"), "the children category chip", tries=20)
-    if chip:
-        tap_node(chip, "the children category chip", pause=5.0)
-    card = wait_for(lambda ns: find(ns, CLINIC), "the clinic's card in the search results", tries=25)
-    if not card:
-        tap("إعادة المحاولة", "the retry button", tries=5)
-        card = wait_for(lambda ns: find(ns, CLINIC), "the clinic's card in the search results", tries=25)
-    if not card:
-        FAILURES.append("the clinic never appeared in the search results")
-        return
-    tap_node(card, "the clinic's card", pause=6.0)
-    expect("صفحة المكان", "the place screen", tries=30)
-    shot("02-place-screen.png")
-    print("place screen says:", texts()[:25])
+def clinic_card_button(nodes):
+    """The بيانات العيادة button on the clinic's own service card, found by walking from the clinic's name."""
+    start = next((i for i, n in enumerate(nodes) if CLINIC in (n["text"] or n["desc"] or "")), None)
+    if start is None:
+        return None
+    return next((n for n in nodes[start:] if "بيانات العيادة" in (n["text"] or n["desc"] or "")), None)
 
-    opener = wait_for(lambda ns: find(ns, "افتح صفحة"), "the open-place-page button", tries=25)
-    if not opener:
-        FAILURES.append("the place screen never offered a link to the place's page")
+
+def place_page():
+    """Open the clinic's place page from its service card and assert what the release adds to it."""
+    expect("ابحث عن طبيب", "the search field", tries=40)
+    shot("02-search-list.png")
+    print("search list says:", texts()[:30])
+    button = None
+    for attempt in range(5):
+        nodes = tree()
+        button = clinic_card_button(nodes)
+        if button:
+            break
+        if find(nodes, "إعادة المحاولة"):
+            tap("إعادة المحاولة", "the retry button", tries=5)
+            continue
+        swipe_up(1, 2.5)
+    if not button:
+        FAILURES.append("the clinic's service card never came on screen")
+        print("no بيانات العيادة button for the clinic. Screen says:", texts()[:30])
+        shot("missing-place-button.png")
         return
-    tap_node(opener, "the open-place-page button", pause=6.0)
+    tap_node(button, "the clinic's بيانات العيادة button", pause=6.0)
     expect("الخدمات والحجز", "the place page services heading", tries=30)
     shot("03-place-top.png")
     print("place page says:", texts()[:30])
@@ -257,18 +276,20 @@ def staff_sign_in():
     time.sleep(2)
     shot("07-staff-filled.png")
     print("sign-in screen says:", texts()[:20])
-    if not tap("دخول", "the sign-in button", tries=10, pause=8.0):
-        return
-    if not expect("الحجوزات", "the staff bookings screen after signing in", tries=60, pause=3.0):
-        # The button may have needed the keyboard closed first; press enter from the password field and retry once.
-        print("still on the sign-in screen; retrying with the keyboard's enter key")
-        fields = edit_fields(tree())
-        if fields:
-            tap_node(fields[-1], "the password field", pause=2.0)
-            adb("shell", "input", "keyevent", "66")
-            time.sleep(6)
-        if not expect("الحجوزات", "the staff bookings screen after signing in", tries=40, pause=3.0):
+    signed_in = False
+    for attempt in range(1, 4):
+        if not tap("دخول", "the sign-in button", tries=10, pause=8.0):
             return
+        if poll(lambda ns: find(ns, "الحجوزات"), tries=30, pause=3.0):
+            signed_in = True
+            break
+        # A cold API answers the app with "no connection yet, try again in a minute"; the fields keep their text,
+        # so tapping the button again after a pause is exactly what the app asks the person to do.
+        print(f"sign-in attempt {attempt} did not land; screen says: {texts()[:15]}")
+        shot(f"sign-in-attempt-{attempt}.png")
+        time.sleep(30)
+    if not signed_in:
+        return
     shot("08-staff-signed-in.png")
     print("staff screen says:", texts()[:25])
     if any("مش مربوط بفرع" in t for t in texts()):
