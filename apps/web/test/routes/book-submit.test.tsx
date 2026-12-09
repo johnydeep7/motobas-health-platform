@@ -7,17 +7,20 @@ import { mockFetch } from '../helpers/fetch';
 const serviceDetail = {
   medicalService: { nameAr: 'كشف باطنة' }, preparationInstructions: 'تعالى صايم',
   branch: { name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', organization: { name: 'عيادة النور' }, village: { nameAr: 'مطوبس' } },
-  onlinePaymentAvailable: false, price: 150,
+  onlinePaymentAvailable: false, price: 150, bookingMode: 'DIRECT',
 };
 const slot = { id: 'sl1', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T09:30:00Z', remainingCapacity: 2 };
 
-function bookingApi(overrides: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined) {
+function bookingApi(
+  overrides: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined,
+  detail: Record<string, unknown> = serviceDetail,
+) {
   return mockFetch((url, init) => {
     const override = overrides(url, init);
     if (override) return override;
     if (url.includes('/bookings/otp/config')) return { body: { required: false } };
     if (url.includes('/slots')) return { body: { items: [slot] } };
-    if (url.includes('/directory/services/s1')) return { body: serviceDetail };
+    if (url.includes('/directory/services/s1')) return { body: detail };
     return { body: {} };
   });
 }
@@ -63,7 +66,7 @@ describe('book page, after submit', () => {
     nav.searchParams = new URLSearchParams('service=s1&mode=REQUEST');
     bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
       ? { body: { status: 'PENDING', publicReference: 'MTB-9999999999', manageToken: 'tok-zzz' } }
-      : undefined));
+      : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
     render(<BookPage />);
 
     await screen.findByText('كشف باطنة');
@@ -72,6 +75,24 @@ describe('book page, after submit', () => {
 
     expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
     expect(screen.getByText('MTB-9999999999')).toBeInTheDocument();
+  });
+
+  it('follows the service mode the API reports, not the one in the link', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=REQUEST');
+    const api = bookingApi(undefined, { ...serviceDetail, bookingMode: 'DIRECT' });
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    expect(screen.getByText('حجز مباشر: اختار يوم وميعاد وخلاص.')).toBeInTheDocument();
+    expect(screen.getByLabelText('اختار اليوم')).toBeInTheDocument();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST')).toBe(true));
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ mode: 'DIRECT', slotId: 'sl1' });
   });
 
   it('copies the reference and the management token together', async () => {
@@ -174,5 +195,51 @@ describe('book page, after submit', () => {
     fireEvent.change(screen.getByLabelText('رمز التحقق (6 أرقام)'), { target: { value: '222222' } });
     fireEvent.click(screen.getByRole('button', { name: 'تحقق' }));
     expect(await screen.findByText('تم التحقق من الرقم.')).toBeInTheDocument();
+  });
+});
+
+describe('book page, the silent booking challenge', () => {
+  const token = 'v1.9999999999999.8.abcdefgh.zzzzzzzzzzzzzzzzzzzzzz';
+
+  it('answers the challenge while the patient types and sends the answer with the booking', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    const api = bookingApi((url, init) => {
+      if (url.endsWith('/bookings/challenge')) return { body: { token, difficulty: 8 } };
+      if (init?.method === 'POST' && url.endsWith('/bookings')) return { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } };
+      return undefined;
+    });
+    render(<BookPage />);
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/bookings/challenge'))).toBe(true));
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+    await screen.findByRole('heading', { name: 'الحجز اتأكد' });
+
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    const headers = new Headers(sent?.init?.headers);
+    expect(headers.get('x-motobas-challenge')).toBe(token);
+    expect(headers.get('x-motobas-solution')).toMatch(/^\d+$/);
+    expect(Number(headers.get('x-motobas-solution'))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('still books, with no challenge attached, when the browser cannot answer', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    const api = bookingApi((url, init) => {
+      if (url.endsWith('/bookings/challenge')) return { status: 503, body: {} };
+      if (init?.method === 'POST' && url.endsWith('/bookings')) return { body: { status: 'CONFIRMED', publicReference: 'MTB-5555555555', manageToken: 'tok-abc' } };
+      return undefined;
+    });
+    render(<BookPage />);
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+    expect(await screen.findByRole('heading', { name: 'الحجز اتأكد' })).toBeInTheDocument();
+
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    const headers = new Headers(sent?.init?.headers);
+    expect(headers.get('x-motobas-challenge')).toBeNull();
+    expect(headers.get('x-motobas-solution')).toBeNull();
   });
 });

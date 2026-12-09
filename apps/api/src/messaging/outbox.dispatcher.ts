@@ -50,7 +50,10 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
    */
   async enqueueReminders(): Promise<number> {
     const hours = Number(process.env.REMINDER_HOURS) || 24;
-    const minAgeHours = Number(process.env.REMINDER_MIN_AGE_HOURS) || 3;
+    const rawMinAge = process.env.REMINDER_MIN_AGE_HOURS;
+    const parsedMinAge = rawMinAge === undefined || rawMinAge.trim() === '' ? NaN : Number(rawMinAge);
+    // 0 is a valid setting (no minimum age), so only an unset, blank or invalid value falls back to the default of 3.
+    const minAgeHours = Number.isFinite(parsedMinAge) && parsedMinAge >= 0 ? parsedMinAge : 3;
     const now = new Date();
     const due = await this.prisma.booking.findMany({
       where: {

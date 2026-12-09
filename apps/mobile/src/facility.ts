@@ -15,6 +15,17 @@ export const FACILITY_TYPE_AR: Record<string, string> = {
   MEDICAL_SUPPLIES: 'مستلزمات طبية',
 };
 
+/** What a patient can do with a service. The same rule the web page and the API use. */
+export type BookingState = 'BOOKABLE' | 'REQUEST' | 'CONTACT_ONLY' | 'NO_SLOTS';
+
+export function bookingState(service: { bookingMode: string; bookingState?: string | null; nextSlotAt?: string | null; slots?: unknown[] | null }): BookingState {
+  if (service.bookingState === 'BOOKABLE' || service.bookingState === 'REQUEST' || service.bookingState === 'CONTACT_ONLY' || service.bookingState === 'NO_SLOTS') return service.bookingState;
+  if (service.bookingMode === 'CONTACT_ONLY') return 'CONTACT_ONLY';
+  if (service.bookingMode === 'REQUEST') return 'REQUEST';
+  const hasSlot = Boolean(service.nextSlotAt) || (service.slots?.length ?? 0) > 0;
+  return hasSlot ? 'BOOKABLE' : 'NO_SLOTS';
+}
+
 /** The page leads with whatever this kind of place actually offers. */
 export function facilityShape(type: string | null | undefined): FacilityShape {
   switch (type) {

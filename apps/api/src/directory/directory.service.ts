@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ServiceCategory, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
+import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
 import { isReadablePlaceName } from '../common/place-name';
 import { FacilityPageService } from '../facility/facility.service';
@@ -59,7 +60,14 @@ export class DirectoryService {
     });
     const nextSlots = await this.nextSlotMap(rows.map((r) => r.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([...new Set(rows.map((r) => r.branch.organizationId))]);
-    return { items: rows.map(({ acceptsOnlinePayment, priceVerifiedAt, ...r }) => ({ ...r, price: priceVerifiedAt ? r.price : null, onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: r.price, priceVerifiedAt }, onlineOrgs.has(r.branch.organizationId)), nextSlotAt: nextSlots.get(r.id) ?? null })), count: rows.length, limit: 50 };
+    return { items: rows.map(({ acceptsOnlinePayment, priceVerifiedAt, ...r }) => {
+      const nextSlotAt = nextSlots.get(r.id) ?? null;
+      return {
+        ...r, price: priceVerifiedAt ? r.price : null,
+        onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: r.price, priceVerifiedAt }, onlineOrgs.has(r.branch.organizationId)),
+        nextSlotAt, bookingState: publicBookingState(r.bookingMode, nextSlotAt),
+      };
+    }), count: rows.length, limit: 50 };
   }
 
   /** Villages and towns that currently have at least one bookable service, for the area filter. */
@@ -131,6 +139,7 @@ export class DirectoryService {
         id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name, branchId: r.branch.id,
         bookingMode: r.bookingMode, price: r.price === null ? null : Number(r.price), currency: r.currency, durationMinutes: r.durationMinutes,
         slots: (byService.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount })),
+        bookingState: publicBookingState(r.bookingMode, byService.get(r.id)?.[0]?.startsAt ?? null),
       })),
     };
   }
@@ -223,7 +232,8 @@ export class DirectoryService {
       latitude: rest.branch.latitude === null ? null : Number(rest.branch.latitude),
       longitude: rest.branch.longitude === null ? null : Number(rest.branch.longitude),
     };
-    return { ...rest, branch, onlinePaymentAvailable, price: priceVerifiedAt ? price : null, priceVerifiedAt, nextSlotAt: next.get(row.id) ?? null };
+    const nextSlotAt = next.get(row.id) ?? null;
+    return { ...rest, branch, onlinePaymentAvailable, price: priceVerifiedAt ? price : null, priceVerifiedAt, nextSlotAt, bookingState: publicBookingState(row.bookingMode, nextSlotAt) };
   }
 
   /**
@@ -260,13 +270,16 @@ export class DirectoryService {
     // The facility's own content: catalogue, running offers, uploaded photos and the hours its published
     // schedule adds up to. Shaped by the place's type, so a pharmacy page leads with products.
     const facilityPage = await this.facility.publicPage(branch.id, branch.organization.type);
-    const services = branch.services.map(({ acceptsOnlinePayment, priceVerifiedAt, ...sv }) => ({
-      ...sv,
-      price: priceVerifiedAt ? sv.price : null,
-      priceVerifiedAt,
-      onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
-      nextSlotAt: nextSlots.get(sv.id) ?? null,
-    }));
+    const services = branch.services.map(({ acceptsOnlinePayment, priceVerifiedAt, ...sv }) => {
+      const nextSlotAt = nextSlots.get(sv.id) ?? null;
+      return {
+        ...sv,
+        price: priceVerifiedAt ? sv.price : null,
+        priceVerifiedAt,
+        onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
+        nextSlotAt, bookingState: publicBookingState(sv.bookingMode, nextSlotAt),
+      };
+    });
     // A doctor can be linked to the branch without a bookable service yet; list each verified doctor once.
     const doctors = new Map<string, { id: string; fullName: string; professionalBio: string | null; specialties: string[] }>();
     const addDoctor = (d: { id: string; fullName: string; professionalBio: string | null; specialties: { specialty: { nameAr: string } }[] } | null) => {

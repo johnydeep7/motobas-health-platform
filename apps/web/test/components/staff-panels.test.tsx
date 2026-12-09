@@ -156,7 +156,7 @@ describe('schedule panel', () => {
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
 
     expect(await screen.findByText('مواعيد العمل')).toBeInTheDocument();
-    expect(await screen.findByText(/مدة الكشف: 30 دقيقة/)).toBeInTheDocument();
+    expect(await screen.findByText(/مدة الخدمة: 30 دقيقة/)).toBeInTheDocument();
     expect(screen.getByText(/الأحد: من 10:00 إلى 14:00/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: '2' } });
@@ -362,6 +362,10 @@ describe('phone booking panel', () => {
   const base = '/organizations/o1/branches/b1';
   const services = [{ id: 's1', name: 'كشف باطنة', doctor: null, bookingMode: 'DIRECT', isActive: true }];
   const slot = { id: 'sl1', startsAt: '2030-01-02T08:00:00Z', capacity: 3, bookedCount: 1, status: 'OPEN' };
+  // The panel prints the slot time in Cairo with the ar-EG formatter. Which digits that formatter uses (Arabic-Indic or Latin)
+  // depends on the ICU/CLDR data of the Node build, so build the expected label from the same formatter instead of assuming a digit set.
+  // The button is still matched by its exact time label, so a wrong time or zone would fail the lookup.
+  const slotLabel = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(slot.startsAt));
 
   it('books a caller onto a free slot and shows the reference once', async () => {
     const { call, calls } = fakeCall({
@@ -371,7 +375,7 @@ describe('phone booking panel', () => {
     });
     render(<PhoneBookingPanel call={call} organizationId="o1" branchId="b1" onDone={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
+    fireEvent.click(await screen.findByRole('button', { name: slotLabel }));
     fireEvent.change(screen.getByLabelText('اسم المريض'), { target: { value: 'منى حسن' } });
     fireEvent.change(screen.getByLabelText('موبايل المريض'), { target: { value: '0100 441 9520' } });
     fireEvent.click(screen.getByText('تأكيد الحجز'));
@@ -408,7 +412,7 @@ describe('phone booking panel', () => {
       [`POST /bookings${base}/phone-booking`]: { status: 409, data: {} },
     });
     render(<PhoneBookingPanel call={call} organizationId="o1" branchId="b1" onDone={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
+    fireEvent.click(await screen.findByRole('button', { name: slotLabel }));
     fireEvent.change(screen.getByLabelText('اسم المريض'), { target: { value: 'منى حسن' } });
     fireEvent.change(screen.getByLabelText('موبايل المريض'), { target: { value: '01004419520' } });
     fireEvent.click(screen.getByText('تأكيد الحجز'));
@@ -438,7 +442,7 @@ describe('clinic profile panel', () => {
 
     expect(await screen.findByText('بيانات العيادة')).toBeInTheDocument();
     expect(screen.getByText('عيادة النور')).toBeInTheDocument();
-    expect((screen.getByLabelText('تعريف بالعيادة (اختياري)') as HTMLTextAreaElement).value).toBe('عيادة باطنة وأطفال');
+    expect((screen.getByLabelText('تعريف العيادة (اختياري)') as HTMLTextAreaElement).value).toBe('عيادة باطنة وأطفال');
     expect((screen.getByLabelText('الأحد من 1') as HTMLInputElement).value).toBe('09:00');
   });
 

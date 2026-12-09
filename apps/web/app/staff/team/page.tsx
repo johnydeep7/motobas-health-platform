@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiBase } from '../../_lib/api-base';
+import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
 type Member = { id: string; userId: string; displayName: string; email: string | null; phone: string | null; role: string; status: string; branchId: string | null; branchName: string | null; createdAt: string };
@@ -11,17 +12,8 @@ type Branch = { id: string; name: string };
 
 const ROLE_AR: Record<string, string> = { OWNER: 'صاحب المنشأة', MANAGER: 'مدير', DOCTOR: 'دكتور', RECEPTION: 'استقبال', STAFF: 'موظف' };
 const STATUS_AR: Record<string, string> = { ACTIVE: 'شغال', REVOKED: 'موقوف', INVITED: 'مدعو' };
-let csrfToken = '';
 
-async function api(path: string, method = 'GET', body?: unknown) {
-  const res = await fetch(`${apiBase}${path}`, {
-    method, credentials: 'include', cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) },
-    body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
-  });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
+const api = apiClient('');
 
 export default function TeamPage() {
   const [checking, setChecking] = useState(true);
@@ -55,7 +47,7 @@ export default function TeamPage() {
     void (async () => {
       try {
         const r = await api('/auth/me');
-        if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; await enter((r.data as { user: { memberships: Membership[] } }).user); }
+        if (alive && r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); await enter((r.data as { user: { memberships: Membership[] } }).user); }
       } catch { /* not signed in */ }
       if (alive) setChecking(false);
     })();
@@ -67,12 +59,12 @@ export default function TeamPage() {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/auth/login', 'POST', { identifier, password }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? '';
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
     await enter((r.data as { user: { memberships: Membership[] } }).user);
     return { ok: true, status: r.status };
   }
 
-  async function logout() { await api('/auth/logout', 'POST'); csrfToken = ''; setMemberships(null); setMembers([]); }
+  async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setMembers([]); }
 
   async function addMember() {
     setMsg(''); setBusy(true);

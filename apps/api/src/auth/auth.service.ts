@@ -37,7 +37,7 @@ export class AuthService {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: { equals: normalized, mode: 'insensitive' } }, { phone: identifier.trim() }] },
       select: { id: true, email: true, phone: true, displayName: true, passwordHash: true, status: true,
-        memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, status: true, branch: { select: { name: true } }, organization: { select: { name: true, verificationStatus: true } } } } },
+        memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, status: true, branch: { select: { name: true } }, organization: { select: { name: true, type: true, verificationStatus: true } } } } },
     });
     if (!user || user.status !== 'ACTIVE' || !user.passwordHash) {
       await argon2.verify(await DUMMY_HASH, password).catch(() => false); // equalize timing, avoid user enumeration

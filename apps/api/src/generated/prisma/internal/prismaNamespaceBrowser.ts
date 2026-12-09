@@ -91,7 +91,8 @@ export const ModelName = {
   PaymentAccount: 'PaymentAccount',
   DirectoryListing: 'DirectoryListing',
   DirectoryListingHours: 'DirectoryListingHours',
-  AnalyticsEvent: 'AnalyticsEvent'
+  AnalyticsEvent: 'AnalyticsEvent',
+  RateLimitCounter: 'RateLimitCounter'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -457,6 +458,7 @@ export const BookingEventScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
   actorUserId: 'actorUserId',
+  actorPlatformAdminId: 'actorPlatformAdminId',
   eventType: 'eventType',
   oldStatus: 'oldStatus',
   newStatus: 'newStatus',
@@ -691,6 +693,15 @@ export const AnalyticsEventScalarFieldEnum = {
 } as const
 
 export type AnalyticsEventScalarFieldEnum = (typeof AnalyticsEventScalarFieldEnum)[keyof typeof AnalyticsEventScalarFieldEnum]
+
+
+export const RateLimitCounterScalarFieldEnum = {
+  key: 'key',
+  count: 'count',
+  resetAt: 'resetAt'
+} as const
+
+export type RateLimitCounterScalarFieldEnum = (typeof RateLimitCounterScalarFieldEnum)[keyof typeof RateLimitCounterScalarFieldEnum]
 
 
 export const SortOrder = {

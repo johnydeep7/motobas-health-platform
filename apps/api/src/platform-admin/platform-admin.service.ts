@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, UnauthorizedException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { AuditActorType, VerificationStatus } from '../generated/prisma/client';
@@ -7,16 +7,48 @@ import { PaymentsService } from '../payments/payments.service';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const SESSION_HOURS = 4;
+const MAX_FAILED_LOGINS = 10;
+const LOCKOUT_MS = 15 * 60_000;
+
+// Real argon2 hash of a random string, only used to burn the same CPU time as a real check.
+const DUMMY_HASH = argon2.hash(randomBytes(16).toString('hex'));
 
 @Injectable()
 export class PlatformAdminService {
   constructor(private readonly prisma: PrismaService, private readonly payments: PaymentsService) {}
 
+  /**
+   * Per-account brute-force guard. The IP limit in main.ts can be reset by a caller that changes its address, and the
+   * administrator account is the one password that opens every clinic's data, so the account counts its own failures
+   * the same way a clinic login does.
+   */
+  private readonly failedLogins = new Map<string, { count: number; resetAt: number }>();
+
+  private assertNotLocked(key: string) {
+    const e = this.failedLogins.get(key);
+    if (e && e.resetAt <= Date.now()) this.failedLogins.delete(key);
+    else if (e && e.count >= MAX_FAILED_LOGINS) throw new HttpException('Too many failed attempts; retry later', HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  private noteFailure(key: string) {
+    if (this.failedLogins.size > 1000) this.failedLogins.clear();
+    const e = this.failedLogins.get(key);
+    if (!e || e.resetAt <= Date.now()) this.failedLogins.set(key, { count: 1, resetAt: Date.now() + LOCKOUT_MS });
+    else e.count += 1;
+  }
+
   async login(email: string, password: string) {
-    const admin = await this.prisma.platformAdmin.findUnique({ where: { email: email.trim().toLowerCase() } });
-    if (!admin || admin.status !== 'ACTIVE' || !(await argon2.verify(admin.passwordHash, password).catch(() => false))) {
+    const lockKey = email.trim().toLowerCase();
+    this.assertNotLocked(lockKey);
+    const admin = await this.prisma.platformAdmin.findUnique({ where: { email: lockKey } });
+    const verified = admin && admin.status === 'ACTIVE' ? await argon2.verify(admin.passwordHash, password).catch(() => false) : false;
+    if (!verified || !admin) {
+      // Burn the same CPU time when no administrator has that address, so the reply does not say which addresses exist.
+      if (!admin) await argon2.verify(await DUMMY_HASH, password).catch(() => false);
+      this.noteFailure(lockKey);
       throw new UnauthorizedException('Invalid administrator credentials');
     }
+    this.failedLogins.delete(lockKey);
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
     await this.prisma.platformAdminSession.create({ data: { adminId: admin.id, tokenHash: digest(token), expiresAt } });

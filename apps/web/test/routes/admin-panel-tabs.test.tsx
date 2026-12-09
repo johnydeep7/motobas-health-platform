@@ -22,6 +22,14 @@ const payment = {
   bookingStatus: 'CONFIRMED', serviceName: 'كشف باطنة', branchName: 'الفرع الرئيسي', organizationName: 'عيادة النور',
 };
 
+const booking = {
+  id: 'bk1', publicReference: 'MTB-93CBDD753B', patientNameSnapshot: 'سارة محمود', patientPhoneSnapshot: '+201004419520',
+  status: 'CONFIRMED', mode: 'DIRECT', source: 'WEBSITE', preferredStartAt: null, confirmedStartAt: '2026-12-09T08:30:00Z',
+  confirmedEndAt: '2026-12-09T09:00:00Z', operationalNote: null, cancellationReason: null, createdAt: '2026-12-08T20:00:00Z',
+  paymentMethod: 'CASH_AT_CLINIC', payment: null, branch: { id: 'b1', name: 'الفرع الرئيسي', phone: '01000000000' },
+  clinic: { id: 'o1', name: 'عيادة النور' }, service: 'كشف باطنة', doctor: 'سارة أحمد', price: 150, currency: 'EGP',
+};
+
 function panel(overrides: (url: string, init?: RequestInit) => Reply | undefined = () => undefined) {
   return mockFetch((url, init) => {
     const override = overrides(url, init);
@@ -34,6 +42,7 @@ function panel(overrides: (url: string, init?: RequestInit) => Reply | undefined
     if (url.endsWith('/platform-admin/manage/specialties')) return { body: [{ id: 'sp1', nameAr: 'باطنة', nameEn: 'Internal', _count: { doctors: 1 } }] };
     if (url.includes('/platform-admin/manage/directory-listings')) return { body: { items: [listing] } };
     if (url.includes('/platform-admin/manage/payments')) return { body: { payments: [payment] } };
+    if (url.includes('/platform-admin/manage/bookings')) return { body: { count: 1, bookings: [booking] } };
     if (url.includes('/platform-admin/manage/analytics')) return { body: { days: 30, totals: { pageViews: { WEBSITE: 120, APP: 40 }, providerViews: {}, contactTaps: { CALL: 9, WHATSAPP: 4, DIRECTIONS: 2 }, bookings: { bySourceStatus: [{ source: 'WEBSITE', status: 'CONFIRMED', count: 3 }] } }, perOrganization: [{ organizationId: 'o1', name: 'عيادة النور', views: 12, contactTaps: { CALL: 2 } }], perListing: [{ directoryListingId: 'l1', name: 'عيادة الرحمة', events: 5 }], bookingsPerOrganization: [{ organizationId: 'o1', name: 'عيادة النور', bookings: 5, confirmed: 4 }] } };
     if (url.includes('/platform-admin/manage/users')) return { body: [] };
     return { body: {} };
@@ -166,5 +175,46 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /حفظ|تغيير/ })[0]);
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/change-password'))).toBe(true));
+  });
+
+  it('lists every booking, searches it and cancels one so its time is free again', async () => {
+    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/bookings/bk1/cancel') ? { body: { id: 'bk1', status: 'CANCELLED' } } : undefined));
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    fireEvent.click(screen.getByRole('button', { name: 'الحجوزات' }));
+
+    expect(await screen.findByText('الحجوزات (1)')).toBeInTheDocument();
+    expect(screen.getByText(/سارة محمود/)).toBeInTheDocument();
+    expect(screen.getByText(/MTB-93CBDD753B/)).toBeInTheDocument();
+    expect(screen.getByText(/عيادة النور - الفرع الرئيسي/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('بحث في الحجوزات'), { target: { value: 'MTB-93CBDD753B' } });
+    fireEvent.click(screen.getByRole('button', { name: 'بحث' }));
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('search=MTB-93CBDD753B'))).toBe(true));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'إلغاء الحجز' }));
+    fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'المريض طلب التأجيل' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/bookings/bk1/cancel'))).toBe(true));
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/manage/bookings/bk1/cancel'))?.init?.body))).toEqual({ reason: 'المريض طلب التأجيل' });
+    expect(await screen.findByText('اتلغى الحجز ورجع الميعاد متاح.')).toBeInTheDocument();
+  });
+
+  it('deletes a booking only after its reference is typed', async () => {
+    const api = panel((url, init) => (init?.method === 'DELETE' && url.endsWith('/platform-admin/manage/bookings/bk1') ? { body: { id: 'bk1', deleted: true } } : undefined));
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    fireEvent.click(screen.getByRole('button', { name: 'الحجوزات' }));
+    await screen.findByText('الحجوزات (1)');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'حذف' })[0]);
+    fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'حجز تجربة اتساب' } });
+    fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'MTB-93CBDD753B' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'DELETE' && c.url.endsWith('/manage/bookings/bk1'))).toBe(true));
+    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'DELETE')?.init?.body))).toEqual({ reason: 'حجز تجربة اتساب', confirmName: 'MTB-93CBDD753B' });
+    expect(await screen.findByText('اتحذف الحجز.')).toBeInTheDocument();
   });
 });

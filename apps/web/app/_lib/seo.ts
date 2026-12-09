@@ -54,7 +54,9 @@ export type SeoPlace = {
 export type PlaceBooking = {
   linked: boolean;
   organization?: { id: string; name: string; verification: string };
-  services: Array<{ id: string; name: string; doctor: string | null; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null; slots?: Array<{ id: string; startsAt: string; remaining: number }> }>;
+  /** The linked clinic's active branches: the place's own page lives on a branch, so a linked place points at them. */
+  branches?: Array<{ id: string; name: string }>;
+  services: Array<{ id: string; name: string; doctor: string | null; bookingMode: string; bookingState?: string; price: number | null; currency: string; durationMinutes: number | null; slots?: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 
 /** The schema.org type of a facility, by what kind of place it is. */

@@ -11,7 +11,7 @@ export class DirectoryController {
   ) {}
 
   @Get('services/:serviceId/slots')
-  listPublicSlots(@Param('serviceId') serviceId: string, @Query('date') date?: string) {
+  listPublicSlots(@Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Query('date') date?: string) {
     if (!date) throw new BadRequestException('date query parameter is required (YYYY-MM-DD)');
     return this.directory.listPublicSlots(serviceId, date);
   }

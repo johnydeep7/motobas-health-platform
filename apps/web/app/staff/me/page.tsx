@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiBase } from '../../_lib/api-base';
+import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
 type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
@@ -13,17 +14,8 @@ type Me = { id: string; fullName: string; professionalBio: string | null; defaul
 const MODE_AR: Record<string, string> = { DIRECT: 'حجز فوري', REQUEST: 'طلب بيتأكد', CONTACT_ONLY: 'اتصال بس' };
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-let csrfToken = '';
 
-async function api(path: string, method = 'GET', body?: unknown) {
-  const res = await fetch(`${apiBase}${path}`, {
-    method, credentials: 'include', cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) },
-    body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
-  });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
+const api = apiClient('');
 
 /** A doctor's own page: their profile, their services and hours, and the appointment slots customers can take. */
 export default function DoctorMePage() {
@@ -48,7 +40,7 @@ export default function DoctorMePage() {
     void (async () => {
       try {
         const r = await api('/auth/me');
-        if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setSignedIn(true); await load(); }
+        if (alive && r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setSignedIn(true); await load(); }
       } catch { /* not signed in */ }
       if (alive) setChecking(false);
     })();
@@ -60,7 +52,7 @@ export default function DoctorMePage() {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/auth/login', 'POST', { identifier, password }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? '';
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
     setSignedIn(true); await load();
     return { ok: true, status: r.status };
   }

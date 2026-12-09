@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl('/register-clinic'), changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteUrl('/trust'), changeFrequency: 'monthly', priority: 0.4 },
     { url: absoluteUrl('/privacy'), changeFrequency: 'monthly', priority: 0.3 },
+    { url: absoluteUrl('/terms'), changeFrequency: 'monthly', priority: 0.3 },
   ];
   if (directoryOn) entries.push({ url: absoluteUrl('/directory'), changeFrequency: 'daily', priority: 0.9 });
 

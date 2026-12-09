@@ -10,6 +10,7 @@ export type HourRow = { weekday: number; opensAt: string; closesAt: string };
 export type ClinicServiceRow = {
   id: string;
   bookingMode: string;
+  bookingState?: string;
   durationMinutes: number | null;
   price: number | string | null;
   currency: string | null;

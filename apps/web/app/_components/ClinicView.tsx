@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
 import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
-import { FACILITY_TYPE_AR, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading } from '../_lib/facility';
+import { FACILITY_TYPE_AR, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading } from '../_lib/facility';
 import type { ClinicPageData } from '../_lib/facility-data';
 
 const CATEGORY_AR: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
@@ -59,21 +59,26 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
     <h2 style={{ fontSize: 24 }}>{servicesHeading(shape).title}</h2>
     <p className="note">{servicesHeading(shape).hint}</p>
     <div className="results-list" style={{ marginTop: 10 }}>
-      {c.services.length ? c.services.map((s) => <article className="result-card" key={s.id}>
+      {c.services.length ? c.services.map((s) => {
+        // What the patient can do here, not what the facility meant to set up: a direct service with no published
+        // slot is a phone call, never a booking form that cannot be sent.
+        const state = bookingState(s);
+        const cta = bookingCta(state, s.id);
+        return <article className="result-card" key={s.id}>
         <span className="result-type">{CATEGORY_AR[s.medicalService.category] ?? 'خدمة'}</span>
         <h2>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</h2>
         {s.medicalService.description && <p>{s.medicalService.description}</p>}
         <p><strong>السعر:</strong> {s.price !== null ? `${s.price} جنيه (اتأكدنا منه مع العيادة)` : 'مش مؤكد عندنا. اسأل العيادة قبل ما تروح.'}</p>
         <p><strong>طريقة الحجز:</strong> {MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · الكشف حوالي ${s.durationMinutes} دقيقة` : ''}</p>
-        {s.bookingMode === 'DIRECT' && <p><strong>أقرب ميعاد:</strong> {s.nextSlotAt ? slotFmt.format(new Date(s.nextSlotAt)) : 'مفيش مواعيد فاضية دلوقتي'}</p>}
+        {state === 'BOOKABLE' && s.nextSlotAt ? <p><strong>أقرب ميعاد:</strong> {slotFmt.format(new Date(s.nextSlotAt))}</p> : <p className="note">{cta.note}</p>}
         <div className="result-meta">
           <span>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع كاش أو أونلاين' : 'الحجز مجاني، والدفع كاش في العيادة'}</span>
           <div className="result-links">
-            {s.bookingMode !== 'CONTACT_ONLY' && <a href={`/book?service=${s.id}&mode=${s.bookingMode}`}>احجز</a>}
+            {cta.href ? <a href={cta.href}>{cta.label}</a> : c.phone ? <a href={`tel:${c.phone}`}>{cta.label}</a> : null}
             <a href={`/provider?id=${s.id}`}>تفاصيل الخدمة</a>
           </div>
         </div>
-      </article>) : <div className="empty-state"><h2>مفيش خدمات متاحة للحجز دلوقتي</h2><p>المكان موجود في الدليل، لكن لسه ما ضافش خدمات أو الإدارة ما فعّلتهمش.</p></div>}
+      </article>; }) : <div className="empty-state"><h2>مفيش خدمات متاحة للحجز دلوقتي</h2><p>المكان موجود في الدليل، لكن لسه ما ضافش خدمات أو الإدارة ما فعّلتهمش.</p></div>}
     </div>
   </section>;
 
@@ -94,7 +99,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
             : <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>النهاردة مش من ضمن أيام العمل المسجلة. كلم المكان قبل ما تروح.</p>}
       </div>
       <div className="chips" style={{ margin: 0 }}>
-        {c.services.some((s) => s.bookingMode !== 'CONTACT_ONLY') && <a className="chip on" href="#services">احجز</a>}
+        {c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && <a className="chip on" href="#services">احجز</a>}
         {items.length > 0 && <a className="chip" href="#catalog">{shape === 'PRODUCTS' ? 'المنتجات' : 'الأقسام'}</a>}
         {c.phone && <a className="chip" href={`tel:${c.phone}`}>اتصل</a>}
         <a className="chip" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">ابعت على واتساب</a>

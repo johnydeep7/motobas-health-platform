@@ -9,7 +9,18 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
-import { createRateStore } from './common/rate-limit';
+import { clientIp } from './common/client-ip';
+import { getRateStore } from './common/rate-limit';
+
+/**
+ * The path the router will actually act on: lower case, no repeated slashes, no trailing slash. Express matches
+ * /API/V1/AUTH/LOGIN and /api/v1/auth/login/ to the same handler, so the rate-limit policy and the CSRF check have
+ * to read the same path, or a caller gets an uncounted second bucket by changing the case of a URL.
+ */
+const normalizePath = (path: string): string => {
+  const lowered = path.toLowerCase().replace(/\/{2,}/g, '/');
+  return lowered.length > 1 ? lowered.replace(/\/+$/, '') : lowered;
+};
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -32,19 +43,12 @@ async function bootstrap() {
   const rateMultiplier = Math.max(1, Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) || 1); // test environments only
   const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
   // Visitor address: the web proxy forwards it with a shared secret (the API is reached through two load balancers).
-  const proxySecret = process.env.INTERNAL_PROXY_SECRET ?? '';
-  const secretDigest = (v: string) => createHash('sha256').update(v).digest();
-  const clientIp = (req: any): string => {
-    const supplied = req.get('x-motobas-proxy-secret');
-    const fwd = req.get('x-motobas-client-ip');
-    if (proxySecret.length >= 16 && supplied && fwd && timingSafeEqual(secretDigest(supplied), secretDigest(proxySecret))) return String(fwd).slice(0, 64);
-    return req.ip ?? req.socket?.remoteAddress ?? 'unknown';
-  };
-  const rateStore = createRateStore((m) => console.warn(m));
+  // See common/client-ip.ts for what that means for callers that reach the API directly.
+  const rateStore = getRateStore((m) => console.warn(m));
   const csrfDigest = (value: string) => createHash('sha256').update(value).digest();
   app.use(async (req: any, res: any, next: () => void) => {
     if (req.method === 'OPTIONS') return next();
-    const path = String(req.path ?? '');
+    const path = normalizePath(String(req.path ?? ''));
     const now = Date.now();
     const policy = path === '/api/v1/auth/login' ? { limit: 8, window: 15 * 60_000 }
       : path === '/api/v1/auth/refresh' ? { limit: 30, window: 15 * 60_000 }
@@ -52,8 +56,14 @@ async function bootstrap() {
       : path === '/api/v1/bookings/otp/request' ? { limit: 6, window: 15 * 60_000 }
       : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
       : path === '/api/v1/public/clinic-signup' ? { limit: 4, window: 60 * 60_000 }
+      : path === '/api/v1/bookings/challenge' ? { limit: 60, window: 15 * 60_000 }
       : path === '/api/v1/bookings' ? { limit: 60, window: 15 * 60_000 }
-      : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 } : null;
+      : path === '/api/v1/analytics/track' ? { limit: 120, window: 60_000 }
+      : path === '/api/v1/analytics/track-batch' ? { limit: 60, window: 60_000 }
+      : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 }
+      // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
+      // enough that one caller cannot sit on the free instance with a loop.
+      : path.startsWith('/api/v1/directory/') ? { limit: 240, window: 60_000 } : null;
     if (policy) {
       const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);

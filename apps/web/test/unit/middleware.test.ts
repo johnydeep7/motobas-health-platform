@@ -14,22 +14,30 @@ function run(headers: Record<string, string>, env: { secret?: string } = {}) {
 }
 
 describe('middleware', () => {
-  it('passes the real visitor address, taken from the end of x-forwarded-for, to the API', () => {
-    const { forwarded } = run({ 'x-forwarded-for': '203.0.113.9, 198.51.100.7' }, { secret: 'shared' });
-    expect(forwarded('x-motobas-client-ip')).toBe('198.51.100.7');
+  // The proxies in front of the site append Cloudflare edge addresses after the visitor, so the visitor is the
+  // rightmost entry that is not one of them.
+  it('passes the visitor address, skipping the edge addresses the proxies appended', () => {
+    const { forwarded } = run({ 'x-forwarded-for': '203.0.113.9, 172.70.10.5' }, { secret: 'shared' });
+    expect(forwarded('x-motobas-client-ip')).toBe('203.0.113.9');
+    expect(forwarded('x-motobas-proxy-secret')).toBe('shared');
   });
 
-  it('signs the address with the shared secret so the API can trust it', () => {
-    const { forwarded } = run({ 'x-forwarded-for': '198.51.100.7' }, { secret: 'shared' });
-    expect(forwarded('x-motobas-proxy-secret')).toBe('shared');
+  it('skips several appended edge addresses', () => {
+    const { forwarded } = run({ 'x-forwarded-for': '203.0.113.9, 172.70.10.5, 162.158.1.1' }, { secret: 'shared' });
+    expect(forwarded('x-motobas-client-ip')).toBe('203.0.113.9');
+  });
+
+  it('ignores an address the visitor prepended to the header', () => {
+    const { forwarded } = run({ 'x-forwarded-for': '10.0.0.1, 198.51.100.7, 203.0.113.9, 172.70.10.5' }, { secret: 'shared' });
+    expect(forwarded('x-motobas-client-ip')).toBe('203.0.113.9');
   });
 
   it('ignores an address the visitor tried to set themselves', () => {
     const { forwarded } = run(
-      { 'x-forwarded-for': '203.0.113.9, 198.51.100.7', 'x-motobas-client-ip': '10.0.0.1', 'x-motobas-proxy-secret': 'guess' },
+      { 'x-forwarded-for': '203.0.113.9, 172.70.10.5', 'x-motobas-client-ip': '10.0.0.1', 'x-motobas-proxy-secret': 'guess' },
       { secret: 'shared' },
     );
-    expect(forwarded('x-motobas-client-ip')).toBe('198.51.100.7');
+    expect(forwarded('x-motobas-client-ip')).toBe('203.0.113.9');
     expect(forwarded('x-motobas-proxy-secret')).toBe('shared');
   });
 
@@ -39,9 +47,9 @@ describe('middleware', () => {
     expect(forwarded('x-motobas-proxy-secret')).toBeUndefined();
   });
 
-  it('sets nothing when there is no visitor address to pass along', () => {
-    const { forwarded } = run({}, { secret: 'shared' });
-    expect(forwarded('x-motobas-client-ip')).toBeUndefined();
+  it('sets nothing when the chain holds no visitor address', () => {
+    expect(run({}, { secret: 'shared' }).forwarded('x-motobas-client-ip')).toBeUndefined();
+    expect(run({ 'x-forwarded-for': '172.70.10.5, 162.158.1.1' }, { secret: 'shared' }).forwarded('x-motobas-client-ip')).toBeUndefined();
   });
 
   it('only runs on the API path', () => {

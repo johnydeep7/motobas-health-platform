@@ -22,7 +22,7 @@ export const Field = (p: TextInputProps & { label: string }) => <View style={{ g
   <TextInput accessibilityLabel={p.label} {...p} placeholderTextColor={colors.muted} style={[s.input, rtl, p.style]} />
 </View>;
 
-export const Card = ({ children }: { children: ReactNode }) => <View style={s.card}>{children}</View>;
+export const Card = ({ children, highlight }: { children: ReactNode; highlight?: boolean }) => <View style={[s.card, highlight && s.cardOn]}>{children}</View>;
 /** One loading look for every screen, so a slow first call never shows an empty page. */
 export const Loading = ({ text = 'جاري التحميل...' }: { text?: string }) =>
   <View style={{ padding: 24, gap: 10, alignItems: 'center' }}><ActivityIndicator color={colors.brand} /><T muted>{text}</T></View>;
@@ -51,6 +51,7 @@ const s = StyleSheet.create({
   btn: { minHeight: 52, borderRadius: shape.rBtn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
   input: { borderWidth: 1, borderColor: '#cfdde2', borderRadius: shape.rBtn, padding: 14, minHeight: 50, fontSize: 18, backgroundColor: colors.white, color: colors.ink },
   card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: 16, gap: 8, ...lift },
+  cardOn: { borderColor: colors.brand, borderWidth: 2, backgroundColor: colors.soft },
   notice: { backgroundColor: '#e9f3f2', borderRadius: 10, padding: 12 },
   chip: { borderWidth: 1, borderColor: colors.line, borderRadius: shape.rPill, paddingHorizontal: 16, paddingVertical: 10, minHeight: 46, justifyContent: 'center', backgroundColor: colors.white },
 });

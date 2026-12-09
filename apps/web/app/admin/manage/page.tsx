@@ -6,6 +6,7 @@ import { filterListings, hoursSummary } from '../../_lib/directory-admin';
 import LoginForm from '../../_components/LoginForm';
 import FacilityPagePanel from '../../_components/FacilityPagePanel';
 import type { LoginResult } from '../../_components/LoginForm';
+import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 
 type Json = Record<string, unknown>;
 type Village = { id: string; nameAr: string; _count?: { branches: number } };
@@ -22,6 +23,7 @@ type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; 
 type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { id: string; role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
 type Payment = { id: string; status: string; amountCents: number; currency: string; provider: string; destination: string; paidAt: string | null; createdAt: string; bookingReference: string; bookingStatus: string; serviceName: string; branchName: string; organizationName: string };
+type AdminBooking = { id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; source: string; preferredStartAt: string | null; confirmedStartAt: string | null; confirmedEndAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; payment: { status: string; amountCents: number; currency: string; destination: string } | null; branch: { id: string; name: string; phone: string | null }; clinic: { id: string; name: string }; service: string; doctor: string | null; price: string | number | null; currency: string };
 type Analytics = { days: number; totals: { pageViews: Record<string, number>; providerViews: Record<string, number>; contactTaps: Record<string, number>; bookings: { bySourceStatus: { source: string; status: string; count: number }[] } }; perOrganization: { organizationId: string; name: string; views: number; contactTaps: Record<string, number> }[]; perListing: { directoryListingId: string; name: string; events: number }[]; bookingsPerOrganization: { organizationId: string; name: string; bookings: number; confirmed: number }[] };
 
 const ORG_TYPES: Record<string, string> = { CLINIC: 'عيادة', LABORATORY: 'معمل', RADIOLOGY: 'أشعة', INDIVIDUAL_PRACTICE: 'عيادة فردية', PHARMACY: 'صيدلية', HOSPITAL: 'مستشفى', MEDICAL_COMPLEX: 'مجمع طبي', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
@@ -29,14 +31,11 @@ const ORG_STATUS: Record<string, string> = { UNVERIFIED: 'غير موثقة', PE
 const CATEGORIES: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const ROLES: Record<string, string> = { OWNER: 'مالك', MANAGER: 'مدير', DOCTOR: 'طبيب', RECEPTION: 'استقبال', STAFF: 'موظف' };
 const KINDS: Record<string, string> = { HOSPITAL: 'مستشفى', CLINIC: 'عيادة', PHARMACY: 'صيدلية', DOCTOR: 'طبيب', LAB: 'معمل', RADIOLOGY: 'أشعة', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
+const BOOKING_STATUS: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'تمت الزيارة', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي' };
+const BOOKING_SOURCE: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة' };
 const WEEKDAYS: string[] = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-let csrfToken = '';
 
-async function api(path: string, method = 'GET', body?: unknown) {
-  const res = await fetch(`${apiBase}/platform-admin${path}`, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
+const api = apiClient('/platform-admin');
 
 function DeleteBtn({ name, onDelete, small }: { name: string; onDelete: (reason: string) => Promise<string>; small?: boolean }) {
   const [open, setOpen] = useState(false); const [confirm, setConfirm] = useState(''); const [reason, setReason] = useState(''); const [err, setErr] = useState('');
@@ -197,14 +196,14 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'users' | 'payments' | 'analytics' | 'account'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'account'>('orgs');
   const [msg, setMsg] = useState('');
-  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); } setChecking(false); })(); }, []);
+  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? ''; setAuthed(true);
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true);
     return { ok: true, status: r.status };
   }
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
@@ -212,7 +211,7 @@ export default function ManagePage() {
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
     { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['places', '📍', 'القرى والمراكز']] },
-    { title: 'الناس والمدفوعات', tabs: [['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
+    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
     { title: 'التقارير وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
   return <main className="shell manage-page">
@@ -227,6 +226,7 @@ export default function ManagePage() {
       {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
       {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
       {tab === 'places' && <PlacesTab setMsg={setMsg} />}
+      {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
@@ -674,6 +674,64 @@ function PaymentsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <p>{p.serviceName} · {(p.amountCents / 100).toFixed(2)} {p.currency === 'EGP' ? 'جنيه' : p.currency} · حجز {p.bookingReference} · {p.destination === 'PLATFORM' ? 'على حساب المنصة' : 'على حساب العيادة'}</p>
       <p>{fmt.format(new Date(p.createdAt))}{p.paidAt ? ` · اتدفع ${fmt.format(new Date(p.paidAt))}` : ''}</p>
     </article>) : <div className="empty-state"><p>مفيش مدفوعات في الفترة دي.</p></div>}</div>
+  </>;
+}
+
+/**
+ * Every booking on the platform, across all clinics. The owner can search by reference, patient name or phone,
+ * service or clinic, filter by status, clinic and date, then cancel one (its time goes back to available) or
+ * delete one that no longer holds a time. The clinic panel and the public flow are untouched.
+ */
+function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const EMPTY = { search: '', status: '', organizationId: '', from: '', to: '' };
+  const [items, setItems] = useState<AdminBooking[]>([]);
+  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState(EMPTY);
+  const [loaded, setLoaded] = useState(false);
+  const load = useCallback(async () => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(filters)) if (v) p.set(k, v);
+    const r = await api(`/manage/bookings?${p.toString()}`);
+    if (r.ok) { setItems((r.data as { bookings: AdminBooking[] }).bookings); setLoaded(true); } else setMsg(errOf(r.data as Json));
+  }, [filters, setMsg]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void (async () => { const r = await api('/manage/organizations'); if (r.ok) setOrgs(r.data as Org[]); })(); }, []);
+  const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
+  const set = (k: keyof typeof EMPTY, v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  const filtered = Object.values(filters).some(Boolean);
+  return <>
+    <h2>الحجوزات ({items.length})</h2>
+    <p>كل الحجوزات على المنصة من كل العيادات. الإلغاء بيرجّع الميعاد متاح تاني للمرضى، والحذف بيشيل الحجز خلاص بعد ما يتلغي.</p>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      <input aria-label="بحث في الحجوزات" placeholder="رقم الحجز أو اسم/تليفون المريض أو الخدمة أو العيادة" value={search} onChange={(e) => setSearch(e.target.value)} style={{ padding: 6, minWidth: 240 }} />
+      <button type="button" onClick={() => set('search', search.trim())}>بحث</button>
+      <select aria-label="حالة الحجز" value={filters.status} onChange={(e) => set('status', e.target.value)}>
+        <option value="">كل الحالات</option>{Object.entries(BOOKING_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+      <select aria-label="عيادة الحجز" value={filters.organizationId} onChange={(e) => set('organizationId', e.target.value)}>
+        <option value="">كل العيادات</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>من <input aria-label="من تاريخ" type="date" value={filters.from} onChange={(e) => set('from', e.target.value)} /></label>
+      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>إلى <input aria-label="إلى تاريخ" type="date" value={filters.to} onChange={(e) => set('to', e.target.value)} /></label>
+      {filtered && <button type="button" onClick={() => { setSearch(''); setFilters(EMPTY); }}>مسح الفلاتر</button>}
+    </div>
+    <div className="results-list">{!loaded ? <p className="manage-message">جاري التحميل...</p> : items.length ? items.map((b) => {
+      const at = b.confirmedStartAt ?? b.preferredStartAt;
+      const canCancel = b.status === 'PENDING' || b.status === 'CONFIRMED';
+      return <article className="result-card" key={b.id}>
+        <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS[b.status] ?? b.status}</span></h2>
+        <p>{b.clinic.name} - {b.branch.name} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
+        <p>{b.publicReference} · {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'} · {b.patientPhoneSnapshot} · {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب موعد'} · {BOOKING_SOURCE[b.source] ?? b.source}</p>
+        {b.operationalNote ? <p>ملاحظة: {b.operationalNote}</p> : null}
+        {b.payment ? <p>دفع: {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'معلق' : b.payment.status} · {(b.payment.amountCents / 100).toFixed(2)} {b.payment.currency === 'EGP' ? 'جنيه' : b.payment.currency}</p> : null}
+        {b.cancellationReason ? <p>سبب الإلغاء: {b.cancellationReason}</p> : null}
+        <div className="result-meta">
+          {canCancel && <ReasonBtn label="إلغاء الحجز" danger onRun={async (reason) => { const r = await api(`/manage/bookings/${b.id}/cancel`, 'POST', { reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتلغى الحجز ورجع الميعاد متاح.'); void load(); return ''; }} />}
+          <DeleteBtn name={b.publicReference} onDelete={async (reason) => { const r = await api(`/manage/bookings/${b.id}`, 'DELETE', { reason, confirmName: b.publicReference }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الحجز.'); void load(); return ''; }} />
+        </div>
+      </article>;
+    }) : <div className="empty-state"><p>مفيش حجوزات مطابقة للفلاتر دي.</p></div>}</div>
   </>;
 }
 

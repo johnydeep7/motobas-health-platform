@@ -230,3 +230,11 @@ export type DirectoryListingHours = Prisma.DirectoryListingHoursModel
  * No patient identity, no booking detail; bookings themselves stay in bookings.
  */
 export type AnalyticsEvent = Prisma.AnalyticsEventModel
+/**
+ * Model RateLimitCounter
+ * Shared rate-limit counters: one row per bucket key, written by every API instance so a limit holds across processes
+ * and across restarts. Operational data only (a visitor address and a path, a count and a reset instant); rows are
+ * swept once their window has passed. The API also creates this table on first use, so a deployment that does not run
+ * migrations still counts into it.
+ */
+export type RateLimitCounter = Prisma.RateLimitCounterModel

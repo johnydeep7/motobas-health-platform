@@ -40,6 +40,8 @@ export type Service = {
   branch: { id: string; name: string; phone: string | null; organizationId?: string; village: { nameAr: string }; organization: { name: string } };
   doctor: { fullName: string } | null;
   nextSlotAt?: string | null; onlinePaymentAvailable?: boolean; price?: string | number | null;
+  /** What the API says a patient can do with it today: a slot, a request, or a phone call. */
+  bookingState?: string;
 };
 export type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 export type Created = { id: string; publicReference: string; status: string; mode: string; manageToken?: string; replayed: boolean; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
@@ -74,7 +76,7 @@ export type Clinic = {
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
   services: Array<{
     id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null;
-    nextSlotAt: string | null; onlinePaymentAvailable: boolean;
+    nextSlotAt: string | null; onlinePaymentAvailable: boolean; bookingState?: string;
     medicalService: { nameAr: string; category: string; description: string | null };
     doctor: { id: string; fullName: string } | null;
   }>;
@@ -94,7 +96,7 @@ export const getService = (serviceId: string) => call<ServiceDetail>(`/directory
 export type ListingBooking = {
   linked: boolean; organization?: { id: string; name: string; verification: string };
   branches?: Array<{ id: string; name: string }>;
-  services: Array<{ id: string; name: string; doctor: string | null; branch: string; branchId?: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null;
+  services: Array<{ id: string; name: string; doctor: string | null; branch: string; branchId?: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null; bookingState?: string;
     slots: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 export const getListingBooking = (listingId: string) => call<ListingBooking>(`/directory/listings/${listingId}/booking`);
@@ -156,6 +158,32 @@ export const staffAction = (_t: string, org: string, branch: string, id: string,
   authed<{ manageToken?: string; publicReference?: string }>(`${scope(org, branch)}/${id}/${action}`, { method: 'POST', body });
 export const staffSlots = (_t: string, org: string, branch: string, serviceId: string, date: string) =>
   authed<StaffSlot[]>(`/organizations/${org}/branches/${branch}/services/${serviceId}/schedule/slots?from=${date}&to=${date}`);
+
+// ---- the clinic's notification bell (docs/NOTIFICATIONS.md) ----
+export type StaffNotification = {
+  id: string; type: 'BOOKING_CREATED' | 'BOOKING_CANCELLED' | 'BOOKING_RESCHEDULED' | 'BOOKING_REMINDER' | 'MESSAGE_UNDELIVERED' | string;
+  title: string; body: string; createdAt: string; read: boolean;
+  bookingId: string | null; publicReference: string | null; organizationId: string; branchId: string | null;
+  data: Record<string, unknown>;
+};
+export type NotificationPage = { unreadCount: number; items: StaffNotification[]; nextBefore: string | null };
+/** The bell's list, newest first, with the unread count the badge shows. `before` pages to older items. */
+export const staffNotifications = (organizationId?: string, opts: { unreadOnly?: boolean; limit?: number; before?: string } = {}) => {
+  // Built by hand: React Native's URLSearchParams does not implement toString().
+  const parts: string[] = [];
+  if (organizationId) parts.push(`organizationId=${encodeURIComponent(organizationId)}`);
+  if (opts.unreadOnly) parts.push('unreadOnly=true');
+  if (opts.limit) parts.push(`limit=${opts.limit}`);
+  if (opts.before) parts.push(`before=${encodeURIComponent(opts.before)}`);
+  return authed<NotificationPage>(`/staff/notifications${parts.length ? `?${parts.join('&')}` : ''}`);
+};
+/** Cheap enough to poll: the badge only needs the number. */
+export const staffNotificationCount = (organizationId?: string) =>
+  authed<{ unread: number }>(`/staff/notifications/count${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`);
+export const staffNotificationRead = (id: string) =>
+  authed<{ id: string; read: boolean; unreadCount: number }>(`/staff/notifications/${id}/read`, { method: 'POST' });
+export const staffNotificationsReadAll = (scope: { organizationId?: string; branchId?: string } = {}) =>
+  authed<{ marked: number; unreadCount: number }>('/staff/notifications/read-all', { method: 'POST', body: scope });
 
 // ---- push registration (staff devices) ----
 export const registerDevice = (token: string, platform: 'android' | 'ios') => authed('/devices', { method: 'POST', body: { token, platform } });

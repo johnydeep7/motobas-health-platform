@@ -86,6 +86,61 @@ export function offerValidity(offer: { startsOn: string | null; endsOn: string |
 
 export type HourRow = { weekday: number; opensAt: string; closesAt: string };
 
+/** What a patient can do with a service, as the API reports it. */
+export type BookingState = 'BOOKABLE' | 'REQUEST' | 'CONTACT_ONLY' | 'NO_SLOTS';
+
+export type BookableService = {
+  bookingMode: string;
+  bookingState?: string | null;
+  nextSlotAt?: string | null;
+  slots?: unknown[] | null;
+};
+
+const STATES: BookingState[] = ['BOOKABLE', 'REQUEST', 'CONTACT_ONLY', 'NO_SLOTS'];
+
+/**
+ * What the patient can do with this service. The API sends `bookingState`; a page that only has the mode and the
+ * nearest slot works it out the same way, so a DIRECT service with no slot can never look bookable.
+ */
+export function bookingState(service: BookableService): BookingState {
+  if (service.bookingState && (STATES as string[]).includes(service.bookingState)) return service.bookingState as BookingState;
+  if (service.bookingMode === 'CONTACT_ONLY') return 'CONTACT_ONLY';
+  if (service.bookingMode === 'REQUEST') return 'REQUEST';
+  const hasSlot = Boolean(service.nextSlotAt) || (service.slots?.length ?? 0) > 0;
+  return hasSlot ? 'BOOKABLE' : 'NO_SLOTS';
+}
+
+/**
+ * The button and the sentence for each state. A booking link exists only where the API would accept the booking:
+ * a direct booking needs an open slot, and a contact-only service is a phone call.
+ */
+export function bookingCta(state: BookingState, serviceId: string): { label: string; href: string | null; note: string } {
+  switch (state) {
+    case 'BOOKABLE':
+      return { label: 'احجز', href: `/book?service=${serviceId}&mode=DIRECT`, note: 'اختار الميعاد المتاح وهيتأكد على طول.' };
+    case 'REQUEST':
+      return { label: 'اطلب حجز', href: `/book?service=${serviceId}&mode=REQUEST`, note: 'طلب حجز: اختار اليوم، والمكان هيتواصل معاك يأكد الميعاد.' };
+    case 'CONTACT_ONLY':
+      return { label: 'كلم المكان', href: null, note: 'الخدمة دي بتتم بالتواصل مع المكان، مفيش حجز أونلاين.' };
+    default:
+      return { label: 'كلم المكان', href: null, note: 'الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.' };
+  }
+}
+
+/** What the staff panel calls the place, so a laboratory is not sent looking for a clinic's screens. */
+export function facilityWord(type: string | null | undefined): string {
+  switch (type) {
+    case 'LABORATORY': return 'المعمل';
+    case 'RADIOLOGY': return 'مركز الأشعة';
+    case 'PHARMACY': return 'الصيدلية';
+    case 'OPTICS':
+    case 'MEDICAL_SUPPLIES': return 'المحل';
+    case 'HOSPITAL': return 'المستشفى';
+    case 'MEDICAL_COMPLEX': return 'المجمع';
+    default: return 'العيادة';
+  }
+}
+
 /**
  * The hours a patient should see. The published schedule rules win, because those are the hours the booking
  * screen actually generates appointments from; the free-text hours are the fallback for places with no schedule.

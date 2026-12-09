@@ -26,6 +26,11 @@ function staffApi(overrides: (url: string, init?: RequestInit) => Reply | undefi
   });
 }
 
+// The slot picker hides slots that have already started, so the fixture day has to move with the clock; a hardcoded
+// date makes this test rot the morning that date arrives.
+const slotDay = new Date(Date.now() + 24 * 60 * 60_000).toISOString().slice(0, 10);
+const slotAt = (time: string) => `${slotDay}T${time}:00Z`;
+
 describe('staff dashboard, signed in', () => {
   it('lists the branch bookings with the actions the role allows', async () => {
     staffApi();
@@ -108,7 +113,7 @@ describe('staff dashboard, signed in', () => {
 
   it('opens the slot picker for a pending request and confirms the chosen slot', async () => {
     const api = staffApi((url, init) => {
-      if (url.includes('/services/s1/schedule/slots')) return { body: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', capacity: 3, bookedCount: 1, status: 'OPEN' }, { id: 'sl2', startsAt: '2026-12-09T09:30:00Z', capacity: 1, bookedCount: 1, status: 'OPEN' }] };
+      if (url.includes('/services/s1/schedule/slots')) return { body: [{ id: 'sl1', startsAt: slotAt('09:00'), capacity: 3, bookedCount: 1, status: 'OPEN' }, { id: 'sl2', startsAt: slotAt('09:30'), capacity: 1, bookedCount: 1, status: 'OPEN' }] };
       if (init?.method === 'POST' && url.endsWith('/bk2/confirm')) return { body: {} };
       return undefined;
     });
@@ -118,7 +123,7 @@ describe('staff dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
     expect(await screen.findByText(/اختار موعد لـ سعاد فتحي/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: '2026-12-09' } });
+    fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: slotDay } });
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
 
     expect(await screen.findByText('تم تأكيد الحجز.')).toBeInTheDocument();
@@ -127,14 +132,14 @@ describe('staff dashboard, signed in', () => {
 
   it('says the slot was taken when confirming loses the race', async () => {
     staffApi((url, init) => {
-      if (url.includes('/services/s1/schedule/slots')) return { body: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', capacity: 3, bookedCount: 1, status: 'OPEN' }] };
+      if (url.includes('/services/s1/schedule/slots')) return { body: [{ id: 'sl1', startsAt: slotAt('09:00'), capacity: 3, bookedCount: 1, status: 'OPEN' }] };
       if (init?.method === 'POST' && url.endsWith('/bk2/confirm')) return { status: 409, body: {} };
       return undefined;
     });
     render(<StaffPage />);
     await screen.findByText('سعاد فتحي');
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
-    fireEvent.change(await screen.findByLabelText('اليوم'), { target: { value: '2026-12-09' } });
+    fireEvent.change(await screen.findByLabelText('اليوم'), { target: { value: slotDay } });
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
     expect(await screen.findByText('الموعد ده مبقاش متاح أو الحجز اتغير. اختار موعد تاني.')).toBeInTheDocument();
   });

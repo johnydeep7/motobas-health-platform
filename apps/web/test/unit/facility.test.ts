@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FACILITY_TYPE_AR, catalogHeading, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading,
+  FACILITY_TYPE_AR, bookingCta, bookingState, catalogHeading, facilityShape, facilityWord, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading,
 } from '../../app/_lib/facility';
 
 describe('facility page helpers', () => {
@@ -58,5 +58,37 @@ describe('facility page helpers', () => {
     expect(offerValidity({ startsOn: null, endsOn: '2026-12-12' })).toBe('لحد ١٢ ديسمبر');
     expect(offerValidity({ startsOn: '2026-12-01', endsOn: null })).toBe('من ١ ديسمبر');
     expect(offerValidity({ startsOn: null, endsOn: null })).toBe('');
+  });
+});
+
+describe('what a patient can do with a service', () => {
+  it('reads the state the API sends', () => {
+    expect(bookingState({ bookingMode: 'DIRECT', bookingState: 'BOOKABLE' })).toBe('BOOKABLE');
+    expect(bookingState({ bookingMode: 'DIRECT', bookingState: 'NO_SLOTS' })).toBe('NO_SLOTS');
+    expect(bookingState({ bookingMode: 'REQUEST', bookingState: 'REQUEST' })).toBe('REQUEST');
+    expect(bookingState({ bookingMode: 'CONTACT_ONLY', bookingState: 'CONTACT_ONLY' })).toBe('CONTACT_ONLY');
+  });
+
+  it('works the same state out from an older payload with no bookingState', () => {
+    expect(bookingState({ bookingMode: 'DIRECT', nextSlotAt: '2026-12-10T08:00:00.000Z' })).toBe('BOOKABLE');
+    expect(bookingState({ bookingMode: 'DIRECT', nextSlotAt: null })).toBe('NO_SLOTS');
+    expect(bookingState({ bookingMode: 'DIRECT', slots: [{ id: 's1' }] })).toBe('BOOKABLE');
+    expect(bookingState({ bookingMode: 'REQUEST', nextSlotAt: null })).toBe('REQUEST');
+    expect(bookingState({ bookingMode: 'CONTACT_ONLY', nextSlotAt: null })).toBe('CONTACT_ONLY');
+  });
+
+  it('offers a booking link only where the API would accept the booking', () => {
+    expect(bookingCta('BOOKABLE', 'sv1').href).toBe('/book?service=sv1&mode=DIRECT');
+    expect(bookingCta('REQUEST', 'sv1').href).toBe('/book?service=sv1&mode=REQUEST');
+    expect(bookingCta('CONTACT_ONLY', 'sv1').href).toBeNull();
+    expect(bookingCta('NO_SLOTS', 'sv1').href).toBeNull();
+  });
+
+  it('names the place in the panel the way its own owner would', () => {
+    expect(facilityWord('LABORATORY')).toBe('المعمل');
+    expect(facilityWord('RADIOLOGY')).toBe('مركز الأشعة');
+    expect(facilityWord('PHARMACY')).toBe('الصيدلية');
+    expect(facilityWord('CLINIC')).toBe('العيادة');
+    expect(facilityWord(null)).toBe('العيادة');
   });
 });

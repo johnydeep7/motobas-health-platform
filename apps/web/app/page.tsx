@@ -72,7 +72,7 @@ export default function HomePage() {
         <div className="section-heading"><h2 id="faq-title">أسئلة شائعة</h2></div>
         <div className="faq">{faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
       </section>
-      <footer><a href="/privacy">الخصوصية وبياناتك</a> · <a href="/trust">التوثيق والتقييمات</a> · <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">تواصل معانا</a><br />المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</footer>
+      <footer><a href="/privacy">الخصوصية وبياناتك</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/trust">التوثيق والتقييمات</a> · <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">تواصل معانا</a><br />المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</footer>
     </main>
   );
 }
