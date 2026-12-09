@@ -39,6 +39,9 @@ permissions:
   contents: read
 
 env:
+  # The hosted ubuntu-latest image has no usable KVM, and a current emulator refuses -accel off unless this is set.
+  # With it the emulator runs on TCG (software emulation): slower, but it boots and the flows run.
+  ANDROID_I_WANT_MY_TCG: 'yes'
   MAESTRO_RUNNER_VERSION: '1.1.31'
   CONDUCTOR_VERSION: '0.35.0'
   MAESTRO_RUNNER_NO_UPDATE_CHECK: '1'
@@ -46,7 +49,7 @@ env:
 jobs:
   app:
     name: App flows on an emulator (maestro-runner)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -140,7 +143,7 @@ jobs:
   conductor:
     name: Agent records a flow on the device (conductor)
     if: github.event_name == 'workflow_dispatch' && inputs.record
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -199,7 +202,7 @@ jobs:
   bench:
     name: JVM Maestro CLI against maestro-runner, same flows
     if: github.event_name == 'workflow_dispatch' && inputs.benchmark
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
