@@ -12,12 +12,10 @@ services:
     # which is how 0.43.1 reached production without its migration. A failing migration aborts the deploy and the
     # previous instance keeps serving, so this cannot take the site down.
     #
-    # Render runs a pre-deploy command only for paid services, private services and background workers, so on this
-    # Free instance that field is accepted and skipped. The start command therefore runs the same migration itself,
-    # before the server accepts traffic, with the same guarantee: a failing migration exits non-zero, the deploy
-    # fails, and the previous instance keeps serving. Keep both lines: the pre-deploy step takes over unchanged if
-    # the workspace ever moves to a paid instance.
-    preDeployCommand: npx prisma migrate deploy --schema prisma/schema.prisma
+    # Render's pre-deploy command is paid-only: on a Free service the field makes the whole Blueprint sync fail
+    # ("pre-deploy command is not supported for free tier services"), so it cannot live here while the plan is free.
+    # The start command therefore runs the migration itself, before the server accepts traffic, with the same
+    # guarantee: a failing migration exits non-zero, the deploy fails, and the previous instance keeps serving.
     startCommand: npx --no-install prisma migrate deploy --schema prisma/schema.prisma && node apps/api/dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
