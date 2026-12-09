@@ -97,7 +97,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
-            set -uo pipefail
+            # The emulator action runs this with /bin/sh, which has no pipefail: keep it to plain sh syntax.
             adb devices
             rc=0
             maestro-runner --app-file /tmp/app.apk test quality/e2e/flows/app \
@@ -197,7 +197,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
-            set -uo pipefail
+            # The emulator action runs this with /bin/sh, which has no pipefail: keep it to plain sh syntax.
             bash quality/e2e/conductor/agent-walk.sh /tmp/app.apk
             rc=$?
             echo "the walk exit: $rc"
@@ -274,7 +274,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
-            set -uo pipefail
+            # The emulator action runs this with /bin/sh, which has no pipefail: keep it to plain sh syntax.
             bash quality/e2e/bench/compare.sh /tmp/app.apk || true
 
       - name: Keep the numbers
