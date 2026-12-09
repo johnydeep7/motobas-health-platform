@@ -173,7 +173,7 @@ describe('admin panel: users', () => {
     await screen.findByText('المستخدمين (1)');
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الحساب' }));
     expect(await screen.findByText('اكتب سبب 5 حروف على الأقل.')).toBeInTheDocument();
-    expect(api.calls.some((c) => c.url.endsWith('/status'))).toBe(false);
+    expect(api.calls.some((c) => c.url.endsWith('/manage/users/u1/status'))).toBe(false);
   });
 
   it('sets a temporary password', async () => {

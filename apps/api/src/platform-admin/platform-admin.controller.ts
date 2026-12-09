@@ -2,7 +2,8 @@ import { BookingService } from '../booking/booking.service';
 import { BadRequestException, Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
-import { AdminLoginDto } from './dto/admin-login.dto';
+import { AdminLoginDto, AdminTotpLoginDto, TotpCodeDto } from './dto/admin-login.dto';
+import { clientIp } from '../common/client-ip';
 import { PaymentDestinationDto } from '../payments/payment-account.dto';
 import { ReviewDto } from './dto/review.dto';
 import { ListingReviewDto } from './dto/listing-review.dto';
@@ -16,7 +17,21 @@ export class PlatformAdminController {
 
   @Post('login')
   async login(@Body() body: AdminLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.service.login(body.email, body.password);
+    const result = await this.service.login(body.email, body.password, clientIp(req));
+    // Enrolled administrator: the password buys a challenge, not a session. No cookie is set until the code arrives.
+    if (result.totpRequired) return { totpRequired: true, challenge: result.challenge, expiresAt: result.expiresAt.toISOString() };
+    return this.finishLogin(result, req, res);
+  }
+
+  /** Step two of the sign-in: a code from the authenticator app, or one of the recovery codes. */
+  @Post('login/totp')
+  async loginTotp(@Body() body: AdminTotpLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const session = await this.service.completeTotpLogin(body.challenge, body.code, clientIp(req));
+    return this.finishLogin(session, req, res);
+  }
+
+  /** The session cookies and the body every successful sign-in answers with, whichever step finished it. */
+  private finishLogin(session: { token: string; expiresAt: Date; admin: { id: string; email: string; displayName: string } }, req: Request, res: Response) {
     const csrfToken = randomBytes(32).toString('base64url');
     res.cookie('motobas_csrf', csrfToken, { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/platform-admin', expires: session.expiresAt });
     res.cookie(PLATFORM_ADMIN_COOKIE, session.token, {
@@ -26,6 +41,30 @@ export class PlatformAdminController {
     // Browser clients on another origin cannot read the API-scoped CSRF cookie, so it is also returned. Native apps get a bearer token.
     return { admin: session.admin, expiresAt: session.expiresAt.toISOString(), csrfToken, ...(req.get('x-client-type') === 'mobile' ? { accessToken: session.token } : {}) };
   }
+
+  /** The security log right now: failed logins, refusals, and whether any of it is over the alert thresholds. */
+  @UseGuards(PlatformAdminGuard)
+  @Get('security/status')
+  @Header('Cache-Control', 'no-store')
+  securityStatus(@Req() req: PlatformAdminRequest) { return this.service.securityStatus(req.platformAdmin!.id); }
+
+  /** Starts the second-factor enrolment: returns the secret as an otpauth:// URI to render as a QR code, once. */
+  @UseGuards(PlatformAdminGuard)
+  @Post('security/totp/start')
+  startTotp(@Req() req: PlatformAdminRequest) { return this.service.startTotpEnrolment(req.platformAdmin!.id); }
+
+  /** The code proves the app works, so this is the moment the factor turns on and the recovery codes are issued. */
+  @UseGuards(PlatformAdminGuard)
+  @Post('security/totp/confirm')
+  confirmTotp(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.service.confirmTotpEnrolment(req.platformAdmin!.id, body.code); }
+
+  @UseGuards(PlatformAdminGuard)
+  @Post('security/totp/disable')
+  disableTotp(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.service.disableTotp(req.platformAdmin!.id, body.code); }
+
+  @UseGuards(PlatformAdminGuard)
+  @Post('security/recovery-codes')
+  regenerateRecoveryCodes(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.service.regenerateRecoveryCodes(req.platformAdmin!.id, body.code); }
 
   @UseGuards(PlatformAdminGuard)
   @Delete('logout')

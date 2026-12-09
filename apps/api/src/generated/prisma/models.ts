@@ -9,6 +9,9 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/PlatformAdmin'
+export type * from './models/PlatformAdminRecoveryCode'
+export type * from './models/PlatformAdminLoginChallenge'
+export type * from './models/SecurityEvent'
 export type * from './models/PlatformAdminSession'
 export type * from './models/User'
 export type * from './models/AuthSession'

@@ -5,6 +5,7 @@ import { apiBase } from '../../_lib/api-base';
 import { filterListings, hoursSummary } from '../../_lib/directory-admin';
 import LoginForm from '../../_components/LoginForm';
 import FacilityPagePanel from '../../_components/FacilityPagePanel';
+import SecurityPanel from '../../_components/SecurityPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 
@@ -196,28 +197,54 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'account'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'account' | 'security'>('orgs');
+  const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
+  // One look at the security log when the panel opens, so a running alert is visible without hunting for the tab.
+  useEffect(() => {
+    if (!authed) return;
+    void (async () => {
+      const r = await api('/security/status');
+      if (!r.ok) return;
+      const tripped = (r.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
+      setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
+    })();
+  }, [authed]);
+
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
+    if (!r.ok) return { ok: false, status: r.status };
+    // Password accepted, second factor required: hand the challenge back to the form, which asks for the code.
+    const challenge = (r.data as { challenge?: string }).challenge;
+    if ((r.data as { totpRequired?: boolean }).totpRequired && challenge) return { ok: false, status: r.status, totpChallenge: challenge };
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true);
+    return { ok: true, status: r.status };
+  }
+  async function loginTotp(challenge: string, code: string): Promise<LoginResult> {
+    let r: Awaited<ReturnType<typeof api>>;
+    try { r = await api('/login/totp', 'POST', { challenge, code }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
     setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true);
     return { ok: true, status: r.status };
   }
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
-  if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} checking={checking} /></main>;
+  if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
     { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
-    { title: 'التقارير وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['account', '🔐', 'حسابي والباسورد']] },
+    { title: 'التقارير والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin">مراجعة التوثيق</a><span>لوحة التحكم الكاملة</span></nav></header>
     <section className="results-head">
       <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, icon, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setMsg(''); }}><span aria-hidden="true">{icon}</span><span>{l}</span></button>)}</div></div>)}</nav>
+      {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
+        فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
+        <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>افتح</button>
+      </p>}
       {msg && <p className="manage-message admin-msg" role="status">{msg}</p>}
       {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
       {tab === 'pages' && <PagesTab setMsg={setMsg} />}
@@ -230,6 +257,7 @@ export default function ManagePage() {
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+      {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'account' && <AccountTab setMsg={setMsg} />}
     </section>
   </main>;

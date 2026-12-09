@@ -411,14 +411,6 @@ export type BranchHoursUncheckedUpdateManyWithoutBranchNestedInput = {
   deleteMany?: Prisma.BranchHoursScalarWhereInput | Prisma.BranchHoursScalarWhereInput[]
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type BranchHoursCreateWithoutBranchInput = {
   id?: string
   weekday: number

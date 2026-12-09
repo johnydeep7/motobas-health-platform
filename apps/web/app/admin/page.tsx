@@ -57,6 +57,17 @@ export default function AdminPage() {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
+    // Password accepted, second factor required: the form asks for the code and calls loginTotp with this challenge.
+    const challenge = (r.data as { challenge?: string }).challenge;
+    if ((r.data as { totpRequired?: boolean }).totpRequired && challenge) return { ok: false, status: r.status, totpChallenge: challenge };
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true); void load();
+    return { ok: true, status: r.status };
+  }
+  async function loginTotp(challenge: string, code: string): Promise<LoginResult> {
+    setMsg('');
+    let r: Awaited<ReturnType<typeof api>>;
+    try { r = await api('/login/totp', 'POST', { challenge, code }); } catch { return { ok: false, status: 0, networkError: true }; }
+    if (!r.ok) return { ok: false, status: r.status };
     setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true); void load();
     return { ok: true, status: r.status };
   }
@@ -79,7 +90,7 @@ export default function AdminPage() {
 
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin/manage">لوحة التحكم الكاملة</a><span>لوحة الإدارة</span></nav></header>
-    {!authed ? <LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} checking={checking}
+    {!authed ? <LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking}
       footer={msg ? <p className="manage-message">{msg}</p> : undefined} />
     : <section className="results-head">
       <h1>مراجعة التوثيق</h1>
