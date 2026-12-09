@@ -96,15 +96,13 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          # The emulator action runs this script one line at a time through /bin/sh: one command per line, no line
+          # continuations, no pipefail, and no shell variable survives from one line to the next. A failing line fails
+          # the step, which is what we want.
           script: |
-            # The emulator action runs this with /bin/sh, which has no pipefail: keep it to plain sh syntax.
             adb devices
-            rc=0
-            maestro-runner --app-file /tmp/app.apk test quality/e2e/flows/app \
-              --format junit --output reports --test-output-dir reports/full || rc=$?
-            echo "maestro-runner exit: $rc"
+            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --format junit --output reports/app-junit.xml --test-output-dir reports/full
             find reports -maxdepth 2 -type f | sort | head -40
-            exit $rc
 
       - name: Keep the report and the screenshots
         uses: actions/upload-artifact@v4
@@ -196,17 +194,14 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          # One command per line: the emulator action runs each line in its own /bin/sh, so nothing carries over.
           script: |
-            # The emulator action runs this with /bin/sh, which has no pipefail: keep it to plain sh syntax.
             bash quality/e2e/conductor/agent-walk.sh /tmp/app.apk
-            rc=$?
-            echo "the walk exit: $rc"
-            echo "== replay it with conductor, no agent in the loop"
+            echo "== replay the recorded flow with conductor, no agent in the loop"
             conductor run-flow quality/e2e/flows/app/04-home-to-place.recorded.yaml --benchmark || echo "conductor replay failed"
-            echo "== and the same YAML on maestro-runner"
-            maestro-runner test quality/e2e/flows/app/04-home-to-place.recorded.yaml --format junit --output reports/recorded.xml || echo "maestro-runner replay failed"
+            echo "== and the same recorded YAML on maestro-runner"
+            maestro-runner --driver-start-timeout 180 test quality/e2e/flows/app/04-home-to-place.recorded.yaml --format junit --output reports/recorded.xml || echo "maestro-runner replay failed"
             find reports -maxdepth 2 -type f | sort | head -20
-            exit 0
 
       - name: Keep the screenshots and the recorded flow
         uses: actions/upload-artifact@v4
