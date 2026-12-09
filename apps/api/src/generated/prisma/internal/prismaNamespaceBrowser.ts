@@ -52,6 +52,9 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   PlatformAdmin: 'PlatformAdmin',
+  PlatformAdminRecoveryCode: 'PlatformAdminRecoveryCode',
+  PlatformAdminLoginChallenge: 'PlatformAdminLoginChallenge',
+  SecurityEvent: 'SecurityEvent',
   PlatformAdminSession: 'PlatformAdminSession',
   User: 'User',
   AuthSession: 'AuthSession',
@@ -117,11 +120,50 @@ export const PlatformAdminScalarFieldEnum = {
   displayName: 'displayName',
   passwordHash: 'passwordHash',
   status: 'status',
+  totpSecret: 'totpSecret',
+  totpEnabledAt: 'totpEnabledAt',
+  totpLastCounter: 'totpLastCounter',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type PlatformAdminScalarFieldEnum = (typeof PlatformAdminScalarFieldEnum)[keyof typeof PlatformAdminScalarFieldEnum]
+
+
+export const PlatformAdminRecoveryCodeScalarFieldEnum = {
+  id: 'id',
+  adminId: 'adminId',
+  codeHash: 'codeHash',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PlatformAdminRecoveryCodeScalarFieldEnum = (typeof PlatformAdminRecoveryCodeScalarFieldEnum)[keyof typeof PlatformAdminRecoveryCodeScalarFieldEnum]
+
+
+export const PlatformAdminLoginChallengeScalarFieldEnum = {
+  id: 'id',
+  adminId: 'adminId',
+  tokenHash: 'tokenHash',
+  attempts: 'attempts',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PlatformAdminLoginChallengeScalarFieldEnum = (typeof PlatformAdminLoginChallengeScalarFieldEnum)[keyof typeof PlatformAdminLoginChallengeScalarFieldEnum]
+
+
+export const SecurityEventScalarFieldEnum = {
+  id: 'id',
+  kind: 'kind',
+  route: 'route',
+  ipHash: 'ipHash',
+  count: 'count',
+  bucketStart: 'bucketStart',
+  createdAt: 'createdAt'
+} as const
+
+export type SecurityEventScalarFieldEnum = (typeof SecurityEventScalarFieldEnum)[keyof typeof SecurityEventScalarFieldEnum]
 
 
 export const PlatformAdminSessionScalarFieldEnum = {

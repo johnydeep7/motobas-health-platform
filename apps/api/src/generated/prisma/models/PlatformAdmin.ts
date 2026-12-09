@@ -20,8 +20,18 @@ export type PlatformAdminModel = runtime.Types.Result.DefaultSelection<Prisma.$P
 
 export type AggregatePlatformAdmin = {
   _count: PlatformAdminCountAggregateOutputType | null
+  _avg: PlatformAdminAvgAggregateOutputType | null
+  _sum: PlatformAdminSumAggregateOutputType | null
   _min: PlatformAdminMinAggregateOutputType | null
   _max: PlatformAdminMaxAggregateOutputType | null
+}
+
+export type PlatformAdminAvgAggregateOutputType = {
+  totpLastCounter: number | null
+}
+
+export type PlatformAdminSumAggregateOutputType = {
+  totpLastCounter: bigint | null
 }
 
 export type PlatformAdminMinAggregateOutputType = {
@@ -30,6 +40,9 @@ export type PlatformAdminMinAggregateOutputType = {
   displayName: string | null
   passwordHash: string | null
   status: $Enums.PlatformAdminStatus | null
+  totpSecret: string | null
+  totpEnabledAt: Date | null
+  totpLastCounter: bigint | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -40,6 +53,9 @@ export type PlatformAdminMaxAggregateOutputType = {
   displayName: string | null
   passwordHash: string | null
   status: $Enums.PlatformAdminStatus | null
+  totpSecret: string | null
+  totpEnabledAt: Date | null
+  totpLastCounter: bigint | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -50,11 +66,22 @@ export type PlatformAdminCountAggregateOutputType = {
   displayName: number
   passwordHash: number
   status: number
+  totpSecret: number
+  totpEnabledAt: number
+  totpLastCounter: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
+
+export type PlatformAdminAvgAggregateInputType = {
+  totpLastCounter?: true
+}
+
+export type PlatformAdminSumAggregateInputType = {
+  totpLastCounter?: true
+}
 
 export type PlatformAdminMinAggregateInputType = {
   id?: true
@@ -62,6 +89,9 @@ export type PlatformAdminMinAggregateInputType = {
   displayName?: true
   passwordHash?: true
   status?: true
+  totpSecret?: true
+  totpEnabledAt?: true
+  totpLastCounter?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -72,6 +102,9 @@ export type PlatformAdminMaxAggregateInputType = {
   displayName?: true
   passwordHash?: true
   status?: true
+  totpSecret?: true
+  totpEnabledAt?: true
+  totpLastCounter?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -82,6 +115,9 @@ export type PlatformAdminCountAggregateInputType = {
   displayName?: true
   passwordHash?: true
   status?: true
+  totpSecret?: true
+  totpEnabledAt?: true
+  totpLastCounter?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -125,6 +161,18 @@ export type PlatformAdminAggregateArgs<ExtArgs extends runtime.Types.Extensions.
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: PlatformAdminAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: PlatformAdminSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: PlatformAdminMinAggregateInputType
@@ -155,6 +203,8 @@ export type PlatformAdminGroupByArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   _count?: PlatformAdminCountAggregateInputType | true
+  _avg?: PlatformAdminAvgAggregateInputType
+  _sum?: PlatformAdminSumAggregateInputType
   _min?: PlatformAdminMinAggregateInputType
   _max?: PlatformAdminMaxAggregateInputType
 }
@@ -165,9 +215,14 @@ export type PlatformAdminGroupByOutputType = {
   displayName: string
   passwordHash: string
   status: $Enums.PlatformAdminStatus
+  totpSecret: string | null
+  totpEnabledAt: Date | null
+  totpLastCounter: bigint | null
   createdAt: Date
   updatedAt: Date
   _count: PlatformAdminCountAggregateOutputType | null
+  _avg: PlatformAdminAvgAggregateOutputType | null
+  _sum: PlatformAdminSumAggregateOutputType | null
   _min: PlatformAdminMinAggregateOutputType | null
   _max: PlatformAdminMaxAggregateOutputType | null
 }
@@ -196,9 +251,14 @@ export type PlatformAdminWhereInput = {
   displayName?: Prisma.StringFilter<"PlatformAdmin"> | string
   passwordHash?: Prisma.StringFilter<"PlatformAdmin"> | string
   status?: Prisma.EnumPlatformAdminStatusFilter<"PlatformAdmin"> | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.StringNullableFilter<"PlatformAdmin"> | string | null
+  totpEnabledAt?: Prisma.DateTimeNullableFilter<"PlatformAdmin"> | Date | string | null
+  totpLastCounter?: Prisma.BigIntNullableFilter<"PlatformAdmin"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"PlatformAdmin"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PlatformAdmin"> | Date | string
   sessions?: Prisma.PlatformAdminSessionListRelationFilter
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeListRelationFilter
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeListRelationFilter
 }
 
 export type PlatformAdminOrderByWithRelationInput = {
@@ -207,9 +267,14 @@ export type PlatformAdminOrderByWithRelationInput = {
   displayName?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  totpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  totpEnabledAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  totpLastCounter?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   sessions?: Prisma.PlatformAdminSessionOrderByRelationAggregateInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeOrderByRelationAggregateInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeOrderByRelationAggregateInput
 }
 
 export type PlatformAdminWhereUniqueInput = Prisma.AtLeast<{
@@ -221,9 +286,14 @@ export type PlatformAdminWhereUniqueInput = Prisma.AtLeast<{
   displayName?: Prisma.StringFilter<"PlatformAdmin"> | string
   passwordHash?: Prisma.StringFilter<"PlatformAdmin"> | string
   status?: Prisma.EnumPlatformAdminStatusFilter<"PlatformAdmin"> | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.StringNullableFilter<"PlatformAdmin"> | string | null
+  totpEnabledAt?: Prisma.DateTimeNullableFilter<"PlatformAdmin"> | Date | string | null
+  totpLastCounter?: Prisma.BigIntNullableFilter<"PlatformAdmin"> | bigint | number | null
   createdAt?: Prisma.DateTimeFilter<"PlatformAdmin"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PlatformAdmin"> | Date | string
   sessions?: Prisma.PlatformAdminSessionListRelationFilter
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeListRelationFilter
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeListRelationFilter
 }, "id" | "email">
 
 export type PlatformAdminOrderByWithAggregationInput = {
@@ -232,11 +302,16 @@ export type PlatformAdminOrderByWithAggregationInput = {
   displayName?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  totpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
+  totpEnabledAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  totpLastCounter?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PlatformAdminCountOrderByAggregateInput
+  _avg?: Prisma.PlatformAdminAvgOrderByAggregateInput
   _max?: Prisma.PlatformAdminMaxOrderByAggregateInput
   _min?: Prisma.PlatformAdminMinOrderByAggregateInput
+  _sum?: Prisma.PlatformAdminSumOrderByAggregateInput
 }
 
 export type PlatformAdminScalarWhereWithAggregatesInput = {
@@ -248,6 +323,9 @@ export type PlatformAdminScalarWhereWithAggregatesInput = {
   displayName?: Prisma.StringWithAggregatesFilter<"PlatformAdmin"> | string
   passwordHash?: Prisma.StringWithAggregatesFilter<"PlatformAdmin"> | string
   status?: Prisma.EnumPlatformAdminStatusWithAggregatesFilter<"PlatformAdmin"> | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.StringNullableWithAggregatesFilter<"PlatformAdmin"> | string | null
+  totpEnabledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"PlatformAdmin"> | Date | string | null
+  totpLastCounter?: Prisma.BigIntNullableWithAggregatesFilter<"PlatformAdmin"> | bigint | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PlatformAdmin"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PlatformAdmin"> | Date | string
 }
@@ -258,9 +336,14 @@ export type PlatformAdminCreateInput = {
   displayName: string
   passwordHash: string
   status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   sessions?: Prisma.PlatformAdminSessionCreateNestedManyWithoutAdminInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeCreateNestedManyWithoutAdminInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeCreateNestedManyWithoutAdminInput
 }
 
 export type PlatformAdminUncheckedCreateInput = {
@@ -269,9 +352,14 @@ export type PlatformAdminUncheckedCreateInput = {
   displayName: string
   passwordHash: string
   status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   sessions?: Prisma.PlatformAdminSessionUncheckedCreateNestedManyWithoutAdminInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUncheckedCreateNestedManyWithoutAdminInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUncheckedCreateNestedManyWithoutAdminInput
 }
 
 export type PlatformAdminUpdateInput = {
@@ -280,9 +368,14 @@ export type PlatformAdminUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.PlatformAdminSessionUpdateManyWithoutAdminNestedInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUpdateManyWithoutAdminNestedInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUpdateManyWithoutAdminNestedInput
 }
 
 export type PlatformAdminUncheckedUpdateInput = {
@@ -291,9 +384,14 @@ export type PlatformAdminUncheckedUpdateInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sessions?: Prisma.PlatformAdminSessionUncheckedUpdateManyWithoutAdminNestedInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUncheckedUpdateManyWithoutAdminNestedInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUncheckedUpdateManyWithoutAdminNestedInput
 }
 
 export type PlatformAdminCreateManyInput = {
@@ -302,6 +400,9 @@ export type PlatformAdminCreateManyInput = {
   displayName: string
   passwordHash: string
   status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -312,6 +413,9 @@ export type PlatformAdminUpdateManyMutationInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -322,6 +426,9 @@ export type PlatformAdminUncheckedUpdateManyInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -332,8 +439,15 @@ export type PlatformAdminCountOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  totpSecret?: Prisma.SortOrder
+  totpEnabledAt?: Prisma.SortOrder
+  totpLastCounter?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type PlatformAdminAvgOrderByAggregateInput = {
+  totpLastCounter?: Prisma.SortOrder
 }
 
 export type PlatformAdminMaxOrderByAggregateInput = {
@@ -342,6 +456,9 @@ export type PlatformAdminMaxOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  totpSecret?: Prisma.SortOrder
+  totpEnabledAt?: Prisma.SortOrder
+  totpLastCounter?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -352,8 +469,15 @@ export type PlatformAdminMinOrderByAggregateInput = {
   displayName?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  totpSecret?: Prisma.SortOrder
+  totpEnabledAt?: Prisma.SortOrder
+  totpLastCounter?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type PlatformAdminSumOrderByAggregateInput = {
+  totpLastCounter?: Prisma.SortOrder
 }
 
 export type PlatformAdminScalarRelationFilter = {
@@ -369,8 +493,52 @@ export type EnumPlatformAdminStatusFieldUpdateOperationsInput = {
   set?: $Enums.PlatformAdminStatus
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
+export type NullableBigIntFieldUpdateOperationsInput = {
+  set?: bigint | number | null
+  increment?: bigint | number
+  decrement?: bigint | number
+  multiply?: bigint | number
+  divide?: bigint | number
+}
+
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type PlatformAdminCreateNestedOneWithoutRecoveryCodesInput = {
+  create?: Prisma.XOR<Prisma.PlatformAdminCreateWithoutRecoveryCodesInput, Prisma.PlatformAdminUncheckedCreateWithoutRecoveryCodesInput>
+  connectOrCreate?: Prisma.PlatformAdminCreateOrConnectWithoutRecoveryCodesInput
+  connect?: Prisma.PlatformAdminWhereUniqueInput
+}
+
+export type PlatformAdminUpdateOneRequiredWithoutRecoveryCodesNestedInput = {
+  create?: Prisma.XOR<Prisma.PlatformAdminCreateWithoutRecoveryCodesInput, Prisma.PlatformAdminUncheckedCreateWithoutRecoveryCodesInput>
+  connectOrCreate?: Prisma.PlatformAdminCreateOrConnectWithoutRecoveryCodesInput
+  upsert?: Prisma.PlatformAdminUpsertWithoutRecoveryCodesInput
+  connect?: Prisma.PlatformAdminWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlatformAdminUpdateToOneWithWhereWithoutRecoveryCodesInput, Prisma.PlatformAdminUpdateWithoutRecoveryCodesInput>, Prisma.PlatformAdminUncheckedUpdateWithoutRecoveryCodesInput>
+}
+
+export type PlatformAdminCreateNestedOneWithoutLoginChallengesInput = {
+  create?: Prisma.XOR<Prisma.PlatformAdminCreateWithoutLoginChallengesInput, Prisma.PlatformAdminUncheckedCreateWithoutLoginChallengesInput>
+  connectOrCreate?: Prisma.PlatformAdminCreateOrConnectWithoutLoginChallengesInput
+  connect?: Prisma.PlatformAdminWhereUniqueInput
+}
+
+export type PlatformAdminUpdateOneRequiredWithoutLoginChallengesNestedInput = {
+  create?: Prisma.XOR<Prisma.PlatformAdminCreateWithoutLoginChallengesInput, Prisma.PlatformAdminUncheckedCreateWithoutLoginChallengesInput>
+  connectOrCreate?: Prisma.PlatformAdminCreateOrConnectWithoutLoginChallengesInput
+  upsert?: Prisma.PlatformAdminUpsertWithoutLoginChallengesInput
+  connect?: Prisma.PlatformAdminWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlatformAdminUpdateToOneWithWhereWithoutLoginChallengesInput, Prisma.PlatformAdminUpdateWithoutLoginChallengesInput>, Prisma.PlatformAdminUncheckedUpdateWithoutLoginChallengesInput>
 }
 
 export type PlatformAdminCreateNestedOneWithoutSessionsInput = {
@@ -387,14 +555,171 @@ export type PlatformAdminUpdateOneRequiredWithoutSessionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PlatformAdminUpdateToOneWithWhereWithoutSessionsInput, Prisma.PlatformAdminUpdateWithoutSessionsInput>, Prisma.PlatformAdminUncheckedUpdateWithoutSessionsInput>
 }
 
+export type PlatformAdminCreateWithoutRecoveryCodesInput = {
+  id?: string
+  email: string
+  displayName: string
+  passwordHash: string
+  status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.PlatformAdminSessionCreateNestedManyWithoutAdminInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeCreateNestedManyWithoutAdminInput
+}
+
+export type PlatformAdminUncheckedCreateWithoutRecoveryCodesInput = {
+  id?: string
+  email: string
+  displayName: string
+  passwordHash: string
+  status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.PlatformAdminSessionUncheckedCreateNestedManyWithoutAdminInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUncheckedCreateNestedManyWithoutAdminInput
+}
+
+export type PlatformAdminCreateOrConnectWithoutRecoveryCodesInput = {
+  where: Prisma.PlatformAdminWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlatformAdminCreateWithoutRecoveryCodesInput, Prisma.PlatformAdminUncheckedCreateWithoutRecoveryCodesInput>
+}
+
+export type PlatformAdminUpsertWithoutRecoveryCodesInput = {
+  update: Prisma.XOR<Prisma.PlatformAdminUpdateWithoutRecoveryCodesInput, Prisma.PlatformAdminUncheckedUpdateWithoutRecoveryCodesInput>
+  create: Prisma.XOR<Prisma.PlatformAdminCreateWithoutRecoveryCodesInput, Prisma.PlatformAdminUncheckedCreateWithoutRecoveryCodesInput>
+  where?: Prisma.PlatformAdminWhereInput
+}
+
+export type PlatformAdminUpdateToOneWithWhereWithoutRecoveryCodesInput = {
+  where?: Prisma.PlatformAdminWhereInput
+  data: Prisma.XOR<Prisma.PlatformAdminUpdateWithoutRecoveryCodesInput, Prisma.PlatformAdminUncheckedUpdateWithoutRecoveryCodesInput>
+}
+
+export type PlatformAdminUpdateWithoutRecoveryCodesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.PlatformAdminSessionUpdateManyWithoutAdminNestedInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUpdateManyWithoutAdminNestedInput
+}
+
+export type PlatformAdminUncheckedUpdateWithoutRecoveryCodesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.PlatformAdminSessionUncheckedUpdateManyWithoutAdminNestedInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUncheckedUpdateManyWithoutAdminNestedInput
+}
+
+export type PlatformAdminCreateWithoutLoginChallengesInput = {
+  id?: string
+  email: string
+  displayName: string
+  passwordHash: string
+  status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.PlatformAdminSessionCreateNestedManyWithoutAdminInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeCreateNestedManyWithoutAdminInput
+}
+
+export type PlatformAdminUncheckedCreateWithoutLoginChallengesInput = {
+  id?: string
+  email: string
+  displayName: string
+  passwordHash: string
+  status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.PlatformAdminSessionUncheckedCreateNestedManyWithoutAdminInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUncheckedCreateNestedManyWithoutAdminInput
+}
+
+export type PlatformAdminCreateOrConnectWithoutLoginChallengesInput = {
+  where: Prisma.PlatformAdminWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlatformAdminCreateWithoutLoginChallengesInput, Prisma.PlatformAdminUncheckedCreateWithoutLoginChallengesInput>
+}
+
+export type PlatformAdminUpsertWithoutLoginChallengesInput = {
+  update: Prisma.XOR<Prisma.PlatformAdminUpdateWithoutLoginChallengesInput, Prisma.PlatformAdminUncheckedUpdateWithoutLoginChallengesInput>
+  create: Prisma.XOR<Prisma.PlatformAdminCreateWithoutLoginChallengesInput, Prisma.PlatformAdminUncheckedCreateWithoutLoginChallengesInput>
+  where?: Prisma.PlatformAdminWhereInput
+}
+
+export type PlatformAdminUpdateToOneWithWhereWithoutLoginChallengesInput = {
+  where?: Prisma.PlatformAdminWhereInput
+  data: Prisma.XOR<Prisma.PlatformAdminUpdateWithoutLoginChallengesInput, Prisma.PlatformAdminUncheckedUpdateWithoutLoginChallengesInput>
+}
+
+export type PlatformAdminUpdateWithoutLoginChallengesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.PlatformAdminSessionUpdateManyWithoutAdminNestedInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUpdateManyWithoutAdminNestedInput
+}
+
+export type PlatformAdminUncheckedUpdateWithoutLoginChallengesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.PlatformAdminSessionUncheckedUpdateManyWithoutAdminNestedInput
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUncheckedUpdateManyWithoutAdminNestedInput
+}
+
 export type PlatformAdminCreateWithoutSessionsInput = {
   id?: string
   email: string
   displayName: string
   passwordHash: string
   status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeCreateNestedManyWithoutAdminInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeCreateNestedManyWithoutAdminInput
 }
 
 export type PlatformAdminUncheckedCreateWithoutSessionsInput = {
@@ -403,8 +728,13 @@ export type PlatformAdminUncheckedCreateWithoutSessionsInput = {
   displayName: string
   passwordHash: string
   status?: $Enums.PlatformAdminStatus
+  totpSecret?: string | null
+  totpEnabledAt?: Date | string | null
+  totpLastCounter?: bigint | number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUncheckedCreateNestedManyWithoutAdminInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUncheckedCreateNestedManyWithoutAdminInput
 }
 
 export type PlatformAdminCreateOrConnectWithoutSessionsInput = {
@@ -429,8 +759,13 @@ export type PlatformAdminUpdateWithoutSessionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUpdateManyWithoutAdminNestedInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUpdateManyWithoutAdminNestedInput
 }
 
 export type PlatformAdminUncheckedUpdateWithoutSessionsInput = {
@@ -439,8 +774,13 @@ export type PlatformAdminUncheckedUpdateWithoutSessionsInput = {
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumPlatformAdminStatusFieldUpdateOperationsInput | $Enums.PlatformAdminStatus
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  totpLastCounter?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  recoveryCodes?: Prisma.PlatformAdminRecoveryCodeUncheckedUpdateManyWithoutAdminNestedInput
+  loginChallenges?: Prisma.PlatformAdminLoginChallengeUncheckedUpdateManyWithoutAdminNestedInput
 }
 
 
@@ -450,10 +790,14 @@ export type PlatformAdminUncheckedUpdateWithoutSessionsInput = {
 
 export type PlatformAdminCountOutputType = {
   sessions: number
+  recoveryCodes: number
+  loginChallenges: number
 }
 
 export type PlatformAdminCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | PlatformAdminCountOutputTypeCountSessionsArgs
+  recoveryCodes?: boolean | PlatformAdminCountOutputTypeCountRecoveryCodesArgs
+  loginChallenges?: boolean | PlatformAdminCountOutputTypeCountLoginChallengesArgs
 }
 
 /**
@@ -473,6 +817,20 @@ export type PlatformAdminCountOutputTypeCountSessionsArgs<ExtArgs extends runtim
   where?: Prisma.PlatformAdminSessionWhereInput
 }
 
+/**
+ * PlatformAdminCountOutputType without action
+ */
+export type PlatformAdminCountOutputTypeCountRecoveryCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlatformAdminRecoveryCodeWhereInput
+}
+
+/**
+ * PlatformAdminCountOutputType without action
+ */
+export type PlatformAdminCountOutputTypeCountLoginChallengesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlatformAdminLoginChallengeWhereInput
+}
+
 
 export type PlatformAdminSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -480,9 +838,14 @@ export type PlatformAdminSelect<ExtArgs extends runtime.Types.Extensions.Interna
   displayName?: boolean
   passwordHash?: boolean
   status?: boolean
+  totpSecret?: boolean
+  totpEnabledAt?: boolean
+  totpLastCounter?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   sessions?: boolean | Prisma.PlatformAdmin$sessionsArgs<ExtArgs>
+  recoveryCodes?: boolean | Prisma.PlatformAdmin$recoveryCodesArgs<ExtArgs>
+  loginChallenges?: boolean | Prisma.PlatformAdmin$loginChallengesArgs<ExtArgs>
   _count?: boolean | Prisma.PlatformAdminCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["platformAdmin"]>
 
@@ -492,6 +855,9 @@ export type PlatformAdminSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   displayName?: boolean
   passwordHash?: boolean
   status?: boolean
+  totpSecret?: boolean
+  totpEnabledAt?: boolean
+  totpLastCounter?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformAdmin"]>
@@ -502,6 +868,9 @@ export type PlatformAdminSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   displayName?: boolean
   passwordHash?: boolean
   status?: boolean
+  totpSecret?: boolean
+  totpEnabledAt?: boolean
+  totpLastCounter?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformAdmin"]>
@@ -512,13 +881,18 @@ export type PlatformAdminSelectScalar = {
   displayName?: boolean
   passwordHash?: boolean
   status?: boolean
+  totpSecret?: boolean
+  totpEnabledAt?: boolean
+  totpLastCounter?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PlatformAdminOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "displayName" | "passwordHash" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["platformAdmin"]>
+export type PlatformAdminOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "displayName" | "passwordHash" | "status" | "totpSecret" | "totpEnabledAt" | "totpLastCounter" | "createdAt" | "updatedAt", ExtArgs["result"]["platformAdmin"]>
 export type PlatformAdminInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sessions?: boolean | Prisma.PlatformAdmin$sessionsArgs<ExtArgs>
+  recoveryCodes?: boolean | Prisma.PlatformAdmin$recoveryCodesArgs<ExtArgs>
+  loginChallenges?: boolean | Prisma.PlatformAdmin$loginChallengesArgs<ExtArgs>
   _count?: boolean | Prisma.PlatformAdminCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PlatformAdminIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -528,6 +902,8 @@ export type $PlatformAdminPayload<ExtArgs extends runtime.Types.Extensions.Inter
   name: "PlatformAdmin"
   objects: {
     sessions: Prisma.$PlatformAdminSessionPayload<ExtArgs>[]
+    recoveryCodes: Prisma.$PlatformAdminRecoveryCodePayload<ExtArgs>[]
+    loginChallenges: Prisma.$PlatformAdminLoginChallengePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -535,6 +911,18 @@ export type $PlatformAdminPayload<ExtArgs extends runtime.Types.Extensions.Inter
     displayName: string
     passwordHash: string
     status: $Enums.PlatformAdminStatus
+    /**
+     * TOTP shared secret (base32). Set when enrolment starts; only trusted once totpEnabledAt is set.
+     */
+    totpSecret: string | null
+    /**
+     * When the administrator proved the authenticator app works. NULL means password-only sign-in, as before.
+     */
+    totpEnabledAt: Date | null
+    /**
+     * The last TOTP counter accepted, so a code cannot be presented twice.
+     */
+    totpLastCounter: bigint | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["platformAdmin"]>
@@ -932,6 +1320,8 @@ readonly fields: PlatformAdminFieldRefs;
 export interface Prisma__PlatformAdminClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   sessions<T extends Prisma.PlatformAdmin$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PlatformAdmin$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlatformAdminSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  recoveryCodes<T extends Prisma.PlatformAdmin$recoveryCodesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PlatformAdmin$recoveryCodesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlatformAdminRecoveryCodePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  loginChallenges<T extends Prisma.PlatformAdmin$loginChallengesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PlatformAdmin$loginChallengesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlatformAdminLoginChallengePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -966,6 +1356,9 @@ export interface PlatformAdminFieldRefs {
   readonly displayName: Prisma.FieldRef<"PlatformAdmin", 'String'>
   readonly passwordHash: Prisma.FieldRef<"PlatformAdmin", 'String'>
   readonly status: Prisma.FieldRef<"PlatformAdmin", 'PlatformAdminStatus'>
+  readonly totpSecret: Prisma.FieldRef<"PlatformAdmin", 'String'>
+  readonly totpEnabledAt: Prisma.FieldRef<"PlatformAdmin", 'DateTime'>
+  readonly totpLastCounter: Prisma.FieldRef<"PlatformAdmin", 'BigInt'>
   readonly createdAt: Prisma.FieldRef<"PlatformAdmin", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"PlatformAdmin", 'DateTime'>
 }
@@ -1382,6 +1775,54 @@ export type PlatformAdmin$sessionsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.PlatformAdminSessionScalarFieldEnum | Prisma.PlatformAdminSessionScalarFieldEnum[]
+}
+
+/**
+ * PlatformAdmin.recoveryCodes
+ */
+export type PlatformAdmin$recoveryCodesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlatformAdminRecoveryCode
+   */
+  select?: Prisma.PlatformAdminRecoveryCodeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlatformAdminRecoveryCode
+   */
+  omit?: Prisma.PlatformAdminRecoveryCodeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlatformAdminRecoveryCodeInclude<ExtArgs> | null
+  where?: Prisma.PlatformAdminRecoveryCodeWhereInput
+  orderBy?: Prisma.PlatformAdminRecoveryCodeOrderByWithRelationInput | Prisma.PlatformAdminRecoveryCodeOrderByWithRelationInput[]
+  cursor?: Prisma.PlatformAdminRecoveryCodeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlatformAdminRecoveryCodeScalarFieldEnum | Prisma.PlatformAdminRecoveryCodeScalarFieldEnum[]
+}
+
+/**
+ * PlatformAdmin.loginChallenges
+ */
+export type PlatformAdmin$loginChallengesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlatformAdminLoginChallenge
+   */
+  select?: Prisma.PlatformAdminLoginChallengeSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlatformAdminLoginChallenge
+   */
+  omit?: Prisma.PlatformAdminLoginChallengeOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlatformAdminLoginChallengeInclude<ExtArgs> | null
+  where?: Prisma.PlatformAdminLoginChallengeWhereInput
+  orderBy?: Prisma.PlatformAdminLoginChallengeOrderByWithRelationInput | Prisma.PlatformAdminLoginChallengeOrderByWithRelationInput[]
+  cursor?: Prisma.PlatformAdminLoginChallengeWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlatformAdminLoginChallengeScalarFieldEnum | Prisma.PlatformAdminLoginChallengeScalarFieldEnum[]
 }
 
 /**

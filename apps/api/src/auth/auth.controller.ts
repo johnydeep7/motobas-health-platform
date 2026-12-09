@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { LoginDto, RefreshDto, ChangePasswordDto } from './dto/login.dto';
 import { AuthService } from './auth.service';
 import { SessionAuthGuard, AuthenticatedRequest } from './guards/session-auth.guard';
+import { clientIp } from '../common/client-ip';
 
 const COOKIE_NAME = 'motobas_session';
 
@@ -13,7 +14,7 @@ export class AuthController {
 
   @Post('login')
   async login(@Body() body: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.auth.login(body.identifier, body.password, req.get('x-client-type') === 'mobile');
+    const session = await this.auth.login(body.identifier, body.password, req.get('x-client-type') === 'mobile', clientIp(req));
     const mobile = req.get('x-client-type') === 'mobile';
     const csrfToken = randomBytes(32).toString('base64url');
     res.cookie('motobas_csrf', csrfToken, { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1', expires: session.expiresAt });

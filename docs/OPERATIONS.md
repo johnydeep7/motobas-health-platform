@@ -45,6 +45,64 @@ Limitations worth knowing: the window is fixed (a caller can send a burst at a w
 request costs one round trip to the database (a few milliseconds in the same region, and only for the endpoints in the
 policy table in `apps/api/src/main.ts`). Neither is visible to a patient, and neither weakens the limit.
 
+## Security events, the watch, and the administrator's second factor
+
+Three failed logins and a wall of refused requests are the first sign of someone working on the platform, and until
+now the only thing that noticed was the rate limiter itself, in memory. Two things changed.
+
+**Every refusal is now counted.** A failed clinic login, a locked account, a refused administrator login, a wrong
+second-factor code and every request the limiter answers with 429 are written to `security_events`, one row per
+(kind, route, address hash, minute) with a count. The writes are buffered for ten seconds and folded, so an attack
+cannot turn itself into a write flood; the address is stored as a salted hash, never in the clear, and no patient data
+is involved. `SECURITY_EVENTS=off` turns the log off entirely, `SECURITY_EVENT_SALT` changes the hash.
+
+**The thresholds are in one file.** `ops/security-watch.json` holds the window and the per-kind limit, and it is read
+by two things: the API, which shows the counts and the alert state in the admin panel (تبويب «الأمان والتنبيهات») and
+the daily digest, and `.github/workflows/security-watch.yml`, which runs hourly, counts the same rows straight from
+the database and **fails the run** when a number is crossed. The failed run is the notification: GitHub emails the
+person who last touched that workflow, and the numbers are printed in the run summary. It reads the database directly
+on purpose, because the free API host sleeps and a sleeping server cannot report that it is under attack.
+
+That is also why the schedule is hourly rather than every five minutes: Actions bills a run as at least a full minute,
+so a half-hourly check would cost 1,440 minutes a month on a private repository. An alert can be up to an hour old in
+email; the panel is current the moment it is opened.
+
+To check it by hand:
+
+1. `SELECT kind, SUM(count), MAX(bucket_start) FROM security_events WHERE bucket_start > now() - interval '24 hours' GROUP BY 1;`
+2. Actions → Security watch → Run workflow. A clean run prints the 24-hour table and `no threshold crossed`.
+3. To see a failing run without waiting for a real attack, insert a row over the threshold
+   (`INSERT INTO security_events (kind, route, count, bucket_start) VALUES ('ADMIN_LOGIN_FAILED', '/api/v1/platform-admin/login', 99, now());`),
+   run the workflow, then delete it.
+
+**The second factor** is a TOTP code from any authenticator app (Google Authenticator, Authy, 1Password, the phone's
+own keychain) on the platform administrator account, the one that opens every clinic's data. It is off until the owner
+turns it on, and turning it on is a single visit to الأمان والتنبيهات → ابدأ التفعيل: the page shows a QR code, the
+owner scans it, types the six-digit code, and gets ten recovery codes shown once. Nothing is enforced before that code
+is accepted, so a half-finished enrolment cannot lock anybody out, and signing in with the password alone keeps working
+until it is finished.
+
+What the code changes once it is on:
+
+- The password step now returns a ten-minute challenge instead of a session; the session is issued when the code (or a
+  recovery code) is accepted. Five wrong codes kill the challenge and the sign-in starts again.
+- A code is single use. The counter it matched is stored on the account (`platform_admins.totp_last_counter`), and only
+  a later counter is accepted, so a code read over a shoulder is worthless once used.
+- Recovery codes are single use, stored hashed, and can be reissued from the same tab by typing a current code. Reissuing
+  kills the old list.
+- Turning the factor off, or reissuing recovery codes, needs a working code: a stolen session alone cannot remove it.
+
+**If the phone and the recovery codes are both lost**, the owner asks for it to be cleared and an operator with database
+access runs, after confirming it is really the owner:
+
+```sql
+UPDATE platform_admins SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_counter = NULL WHERE email = '...';
+DELETE FROM platform_admin_recovery_codes WHERE admin_id = (SELECT id FROM platform_admins WHERE email = '...');
+```
+
+Every one of these actions is in the audit log (`ADMIN_TOTP_ENABLED`, `ADMIN_TOTP_DISABLED`, `ADMIN_RECOVERY_CODE_USED`,
+`ADMIN_RECOVERY_CODES_REGENERATED`, `ADMIN_TOTP_ENROLMENT_STARTED`).
+
 ## Bookings in the admin panel
 `/admin/manage` → الحجوزات lists every booking on the platform across all clinics: one search box (reference, patient name or phone, service, doctor, clinic), and filters for status, clinic and a Cairo date range. Cancelling there is the clinic's own cancellation, so the slot goes back to available and any payment is settled the same way. Deleting needs a reason and the booking's reference typed, and is refused while the booking still holds a time (cancel first) or has a paid or refund-due payment; the audit entry keeps the reference, the patient, the clinic and the status it had. The public booking flow and the clinic panel are unchanged.
 

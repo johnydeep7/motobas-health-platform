@@ -1,0 +1,10 @@
+{
+  "_comment": "Read by two things: the API (apps/api/src/common/security-events.ts, which shows the counts and the alert state in the admin panel and the daily digest) and the GitHub Actions security watch (.github/workflows/security-watch.yml), which counts the same rows straight from the database and fails its run, and so emails the owner, when a number here is passed. Change the numbers here and both move together.",
+  "windowMinutes": 15,
+  "alertOn": {
+    "LOGIN_FAILED": 20,
+    "ADMIN_LOGIN_FAILED": 5,
+    "LOGIN_LOCKED": 3,
+    "RATE_LIMITED": 150
+  }
+}

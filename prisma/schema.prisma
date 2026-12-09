@@ -143,11 +143,63 @@ model PlatformAdmin {
   displayName  String              @map("display_name") @db.VarChar(120)
   passwordHash String              @map("password_hash") @db.VarChar(255)
   status       PlatformAdminStatus @default(ACTIVE)
+  /// TOTP shared secret (base32). Set when enrolment starts; only trusted once totpEnabledAt is set.
+  totpSecret     String?   @map("totp_secret") @db.VarChar(64)
+  /// When the administrator proved the authenticator app works. NULL means password-only sign-in, as before.
+  totpEnabledAt  DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  /// The last TOTP counter accepted, so a code cannot be presented twice.
+  totpLastCounter BigInt?  @map("totp_last_counter")
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
   sessions     PlatformAdminSession[]
+  recoveryCodes    PlatformAdminRecoveryCode[]
+  loginChallenges  PlatformAdminLoginChallenge[]
 
   @@map("platform_admins")
+}
+
+/// Ten single-use codes handed out once at enrolment: the way back in when the phone is lost or replaced.
+model PlatformAdminRecoveryCode {
+  id        String        @id @default(uuid()) @db.Uuid
+  adminId   String        @map("admin_id") @db.Uuid
+  codeHash  String        @map("code_hash") @db.VarChar(64)
+  usedAt    DateTime?     @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @map("created_at")
+  admin     PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, usedAt])
+  @@map("platform_admin_recovery_codes")
+}
+
+/// The half-finished sign-in between the password step and the code step. Short-lived, single use, attempt-limited.
+model PlatformAdminLoginChallenge {
+  id        String        @id @default(uuid()) @db.Uuid
+  adminId   String        @map("admin_id") @db.Uuid
+  tokenHash String        @unique @map("token_hash") @db.VarChar(64)
+  attempts  Int           @default(0)
+  expiresAt DateTime      @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @map("created_at")
+  admin     PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, expiresAt])
+  @@map("platform_admin_login_challenges")
+}
+
+/// Failed logins, locked accounts and refused requests, counted per route, address hash and minute. Read by the admin
+/// panel, the daily digest and the GitHub Actions security watch. Holds no patient data and no raw address.
+model SecurityEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  kind        String   @db.VarChar(40)
+  route       String   @db.VarChar(120)
+  ipHash      String   @default("") @map("ip_hash") @db.VarChar(64)
+  count       Int      @default(1)
+  bucketStart DateTime @map("bucket_start") @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([kind, route, ipHash, bucketStart])
+  @@index([bucketStart])
+  @@index([kind, bucketStart])
+  @@map("security_events")
 }
 
 model PlatformAdminSession {

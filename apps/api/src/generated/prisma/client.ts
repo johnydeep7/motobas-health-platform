@@ -45,6 +45,22 @@ export { Prisma }
  */
 export type PlatformAdmin = Prisma.PlatformAdminModel
 /**
+ * Model PlatformAdminRecoveryCode
+ * Ten single-use codes handed out once at enrolment: the way back in when the phone is lost or replaced.
+ */
+export type PlatformAdminRecoveryCode = Prisma.PlatformAdminRecoveryCodeModel
+/**
+ * Model PlatformAdminLoginChallenge
+ * The half-finished sign-in between the password step and the code step. Short-lived, single use, attempt-limited.
+ */
+export type PlatformAdminLoginChallenge = Prisma.PlatformAdminLoginChallengeModel
+/**
+ * Model SecurityEvent
+ * Failed logins, locked accounts and refused requests, counted per route, address hash and minute. Read by the admin
+ * panel, the daily digest and the GitHub Actions security watch. Holds no patient data and no raw address.
+ */
+export type SecurityEvent = Prisma.SecurityEventModel
+/**
  * Model PlatformAdminSession
  * 
  */

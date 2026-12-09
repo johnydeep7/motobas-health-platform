@@ -11,6 +11,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
 import { clientIp } from './common/client-ip';
 import { getRateStore } from './common/rate-limit';
+import { recordSecurityEvent } from './common/security-events';
 
 /**
  * The path the router will actually act on: lower case, no repeated slashes, no trailing slash. Express matches
@@ -53,6 +54,7 @@ async function bootstrap() {
     const policy = path === '/api/v1/auth/login' ? { limit: 8, window: 15 * 60_000 }
       : path === '/api/v1/auth/refresh' ? { limit: 30, window: 15 * 60_000 }
       : path === '/api/v1/platform-admin/login' ? { limit: 5, window: 15 * 60_000 }
+      : path === '/api/v1/platform-admin/login/totp' ? { limit: 8, window: 15 * 60_000 }
       : path === '/api/v1/bookings/otp/request' ? { limit: 6, window: 15 * 60_000 }
       : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
       : path === '/api/v1/public/clinic-signup' ? { limit: 4, window: 60 * 60_000 }
@@ -70,6 +72,8 @@ async function bootstrap() {
       if (count > policy.limit * rateMultiplier) {
         const retryAfterSeconds = Math.max(1, Math.ceil(resetInMs / 1000));
         const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60));
+        // A refusal is a security signal worth counting: a spike of them is what the watch and the panel alert on.
+        recordSecurityEvent('RATE_LIMITED', path, clientIp(req));
         res.setHeader('Retry-After', String(retryAfterSeconds));
         return res.status(429).json({
           statusCode: 429,

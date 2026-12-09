@@ -381,10 +381,6 @@ export type PlatformAdminSessionUncheckedUpdateManyWithoutAdminNestedInput = {
   deleteMany?: Prisma.PlatformAdminSessionScalarWhereInput | Prisma.PlatformAdminSessionScalarWhereInput[]
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type PlatformAdminSessionCreateWithoutAdminInput = {
   id?: string
   tokenHash: string
