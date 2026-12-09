@@ -1,0 +1,23 @@
+url: https://motobas-web.onrender.com/clinic/c26e73e1-25f8-4494-938f-9b9aaaaeae26
+name: Clinic page shows hours, services and booking entry
+tags:
+  - web
+  - journey
+---
+- launchApp
+- assertVisible:
+    text: ".*موثّق من الإدارة.*"
+- scrollUntilVisible:
+    element:
+      text: ".*مواعيد العمل.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: ".*مواعيد العمل.*"
+- scrollUntilVisible:
+    element:
+      text: ".*احجز.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: ".*احجز.*"

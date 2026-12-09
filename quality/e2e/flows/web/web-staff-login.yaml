@@ -1,0 +1,13 @@
+url: https://motobas-web.onrender.com/staff
+name: Staff login page renders
+tags:
+  - web
+  - journey
+---
+- launchApp
+- assertVisible:
+    text: ".*دخول الموظفين.*"
+- assertVisible:
+    text: ".*كلمة المرور.*"
+- assertVisible:
+    text: ".*دخول.*"

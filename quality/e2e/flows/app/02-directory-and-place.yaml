@@ -1,0 +1,48 @@
+# Home -> the medical directory -> an Arabic search -> a place page -> its hours.
+# Read-only: the directory is a public list and the place page is a public profile, so nothing is written.
+appId: com.motobas.health
+name: 02-directory-and-place
+tags:
+  - app
+  - journey
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
+# The directory entry sits in the card at the bottom of the home list.
+- scrollUntilVisible:
+    element:
+      text: "دليل الأماكن الطبية"
+    direction: DOWN
+    timeout: 60000
+# Two nodes carry this text: the card title and the button. The button is the second.
+- tapOn:
+    text: "دليل الأماكن الطبية"
+    index: 1
+- extendedWaitUntil:
+    visible: "ابحث في الدليل"
+    timeout: 90000
+- assertVisible: "دليل الخدمات الصحية المحلي"
+- takeScreenshot: 02-directory
+- tapOn: "اسم المكان أو الدكتور أو التخصص أو القرية"
+- inputText: "أسنان"
+- takeScreenshot: 03-directory-arabic-search
+- scrollUntilVisible:
+    element:
+      text: "كل التفاصيل"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "كل التفاصيل"
+- extendedWaitUntil:
+    visible: "صفحة المكان"
+    timeout: 90000
+- assertVisible: "البيانات"
+- takeScreenshot: 04-place-page
+- scrollUntilVisible:
+    element:
+      text: "مواعيد العمل"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: "مواعيد العمل"
+- takeScreenshot: 05-place-hours

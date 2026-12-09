@@ -1,0 +1,29 @@
+url: https://motobas-web.onrender.com/directory
+name: Directory filters by Arabic search and opens a place page
+tags:
+  - web
+  - journey
+---
+- launchApp
+- assertVisible:
+    text: ".*119 مكان.*"
+- tapOn:
+    text: ".*ابحث باسم المكان.*"
+- inputText: "أسنان"
+- scrollUntilVisible:
+    element:
+      text: ".*بيظهر .* من 119 مكان.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: ".*بيظهر .* من 119 مكان.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Aman.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: ".*Aman.*"
+    index: 0
+- assertVisible:
+    text: ".*افتح صفحة المكان.*"
