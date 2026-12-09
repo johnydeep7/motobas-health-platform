@@ -148,7 +148,7 @@ describe('place page: hours, booking and contact taps', () => {
     const slotLink = screen.getAllByRole('link').find((a) => (a.getAttribute('href') ?? '').startsWith('/book?service=s1'));
     expect(slotLink?.getAttribute('href')).toBe('/book?service=s1&mode=DIRECT');
     expect(screen.getByRole('link', { name: 'اطلب حجز' })).toHaveAttribute('href', '/book?service=s2&mode=REQUEST');
-    expect(screen.getByText('طلب حجز: العيادة هتتصل بيك تأكد الميعاد.')).toBeInTheDocument();
+    expect(screen.getByText('طلب حجز: اختار اليوم، والمكان هيتواصل معاك يأكد الميعاد.')).toBeInTheDocument();
   });
 
   it('says online booking is not open for a place that is not linked to a clinic', async () => {

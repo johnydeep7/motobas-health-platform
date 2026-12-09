@@ -156,7 +156,7 @@ describe('schedule panel', () => {
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
 
     expect(await screen.findByText('مواعيد العمل')).toBeInTheDocument();
-    expect(await screen.findByText(/مدة الكشف: 30 دقيقة/)).toBeInTheDocument();
+    expect(await screen.findByText(/مدة الخدمة: 30 دقيقة/)).toBeInTheDocument();
     expect(screen.getByText(/الأحد: من 10:00 إلى 14:00/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: '2' } });
@@ -442,7 +442,7 @@ describe('clinic profile panel', () => {
 
     expect(await screen.findByText('بيانات العيادة')).toBeInTheDocument();
     expect(screen.getByText('عيادة النور')).toBeInTheDocument();
-    expect((screen.getByLabelText('تعريف بالعيادة (اختياري)') as HTMLTextAreaElement).value).toBe('عيادة باطنة وأطفال');
+    expect((screen.getByLabelText('تعريف العيادة (اختياري)') as HTMLTextAreaElement).value).toBe('عيادة باطنة وأطفال');
     expect((screen.getByLabelText('الأحد من 1') as HTMLInputElement).value).toBe('09:00');
   });
 

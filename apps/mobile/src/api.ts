@@ -40,6 +40,8 @@ export type Service = {
   branch: { id: string; name: string; phone: string | null; organizationId?: string; village: { nameAr: string }; organization: { name: string } };
   doctor: { fullName: string } | null;
   nextSlotAt?: string | null; onlinePaymentAvailable?: boolean; price?: string | number | null;
+  /** What the API says a patient can do with it today: a slot, a request, or a phone call. */
+  bookingState?: string;
 };
 export type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 export type Created = { id: string; publicReference: string; status: string; mode: string; manageToken?: string; replayed: boolean; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
@@ -74,7 +76,7 @@ export type Clinic = {
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
   services: Array<{
     id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null;
-    nextSlotAt: string | null; onlinePaymentAvailable: boolean;
+    nextSlotAt: string | null; onlinePaymentAvailable: boolean; bookingState?: string;
     medicalService: { nameAr: string; category: string; description: string | null };
     doctor: { id: string; fullName: string } | null;
   }>;
@@ -94,7 +96,7 @@ export const getService = (serviceId: string) => call<ServiceDetail>(`/directory
 export type ListingBooking = {
   linked: boolean; organization?: { id: string; name: string; verification: string };
   branches?: Array<{ id: string; name: string }>;
-  services: Array<{ id: string; name: string; doctor: string | null; branch: string; branchId?: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null;
+  services: Array<{ id: string; name: string; doctor: string | null; branch: string; branchId?: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null; bookingState?: string;
     slots: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 export const getListingBooking = (listingId: string) => call<ListingBooking>(`/directory/listings/${listingId}/booking`);

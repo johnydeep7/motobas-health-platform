@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, View } from 'react-native';
 import { API_BASE, Clinic, getClinic, Service, trackEvent } from '../api';
-import { blockLabel, catalogHeading, cairoWeekdayToday, FACILITY_TYPE_AR, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading, WEEKDAYS_AR } from '../facility';
+import { blockLabel, bookingState, catalogHeading, cairoWeekdayToday, FACILITY_TYPE_AR, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading, WEEKDAYS_AR } from '../facility';
 import { Btn, Card, colors, Loading, Notice, T } from '../ui';
 
 const CATEGORY: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
@@ -59,7 +59,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
   const typeLabel = FACILITY_TYPE_AR[c.organization.type] ?? 'منشأة صحية';
   const catalog = catalogHeading(shape);
   const servicesHead = servicesHeading(shape);
-  const hasBookable = c.services.some((s) => s.bookingMode !== 'CONTACT_ONLY');
+  const hasBookable = c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s)));
 
   const services = <View style={{ gap: 12 }}>
     <View style={{ gap: 2 }}>
@@ -67,18 +67,22 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
       <T muted size={14}>{servicesHead.hint}</T>
     </View>
     {!c.services.length && <Notice text="مفيش خدمات متاحة للحجز دلوقتي. المكان موجود في الدليل، لكن لسه ما ضافش خدمات أو الإدارة ما فعّلتهمش." />}
-    {c.services.map((s) => <Card key={s.id}>
+    {c.services.map((s) => {
+      // A direct service with no published slot cannot be booked, so the card offers the phone instead of a dead form.
+      const state = bookingState(s);
+      return <Card key={s.id}>
       <T muted size={14}>{CATEGORY[s.medicalService.category] ?? 'خدمة'} · {MODE_AR[s.bookingMode] ?? s.bookingMode}</T>
       <T bold size={17}>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</T>
       {s.medicalService.description ? <T muted size={14}>{s.medicalService.description}</T> : null}
       <T>{s.price !== null ? `السعر: ${formatPrice(s.price, 'EGP')} (اتأكدنا منه مع المكان)` : 'السعر مش مؤكد عندنا. اسأل المكان قبل ما تروح.'}</T>
       {s.durationMinutes ? <T muted size={14}>الكشف حوالي {s.durationMinutes} دقيقة</T> : null}
-      {s.bookingMode === 'DIRECT' ? <T muted size={14}>{s.nextSlotAt ? `أقرب ميعاد: ${slotFmt(s.nextSlotAt)}` : 'مفيش مواعيد فاضية دلوقتي'}</T> : null}
+      {state === 'BOOKABLE' && s.nextSlotAt ? <T muted size={14}>أقرب ميعاد: {slotFmt(s.nextSlotAt)}</T> : null}
+      {state === 'NO_SLOTS' ? <T muted size={14}>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
       <T muted size={13}>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع كاش أو أونلاين' : 'الحجز مجاني، والدفع كاش في المكان'}</T>
-      {s.bookingMode === 'CONTACT_ONLY'
-        ? (c.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${c.phone}`)} /> : <T muted>تواصل مباشر مع المكان</T>)
-        : <Btn label={s.bookingMode === 'DIRECT' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(asService(s))} />}
-    </Card>)}
+      {state === 'BOOKABLE' || state === 'REQUEST'
+        ? <Btn label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(asService(s))} />
+        : c.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${c.phone}`)} /> : <T muted>تواصل مباشر مع المكان</T>}
+    </Card>; })}
   </View>;
 
   const catalogBlock = items.length ? <View style={{ gap: 10 }}>

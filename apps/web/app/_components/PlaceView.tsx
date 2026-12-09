@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { track } from '../_lib/track';
+import { bookingCta, bookingState } from '../_lib/facility';
 import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 
@@ -76,7 +77,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <h2>تعمل إيه لو محتاج خدمة أو ميعاد؟</h2>
         <ol style={{ paddingInlineStart: 20, lineHeight: 1.9 }}>
           <li>{l.phone ? <>اتصل على <a href={telHref(l.phone)} dir="ltr">{shownPhone(l.phone)}</a> واسأل عن المواعيد والسعر.</> : 'مفيش رقم منشور للمكان ده. اسأل في المنطقة أو دوّر على العنوان في الخريطة.'}</li>
-          <li>{booking?.linked && booking.services.some((sv) => (sv.slots?.length ?? 0) > 0)
+          <li>{booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)))
             ? 'الحجز أونلاين متاح تحت في «الخدمات المتاحة للحجز»: اختار الميعاد وكمّل بياناتك.'
             : <>الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، شوف <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</>}</li>
           <li>قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</li>
@@ -106,13 +107,18 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <h2>الخدمات المتاحة للحجز</h2>
       <p className="note">الحجز بيتم مع {booking.organization?.name} نفسها، ولو الميعاد متاح بيتأكد على طول.</p>
       {booking.services.map((sv) => {
-        const slots = sv.slots ?? [];
+        // The same state the facility's own page shows: a slot, a request, or a phone call. A contact-only service
+        // never gets a booking link, because the API would refuse it.
+        const state = bookingState(sv);
+        const cta = bookingCta(state, sv.id);
         return <div key={sv.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
           <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{sv.price !== null ? ` · ${sv.price} ${sv.currency}` : ''}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</p>
-          {slots.length
-            ? <div className="chips">{slots.map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=${sv.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST'}`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}</div>
-            : <p className="note">{sv.bookingMode === 'DIRECT' ? 'مفيش مواعيد فاضية في الـ14 يوم الجاية.' : 'طلب حجز: العيادة هتتصل بيك تأكد الميعاد.'}</p>}
-          {sv.bookingMode !== 'DIRECT' && <p><a className="chip" href={`/book?service=${sv.id}&mode=REQUEST`}>اطلب حجز</a></p>}
+          {state === 'BOOKABLE'
+            ? <div className="chips">{(sv.slots ?? []).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}</div>
+            : <p className="note">{cta.note}</p>}
+          {cta.href
+            ? <p><a className="chip" href={cta.href}>{cta.label}</a></p>
+            : state !== 'BOOKABLE' && l.phone ? <p><a className="chip" href={telHref(l.phone)}>{cta.label}</a></p> : null}
         </div>;
       })}
     </section>}
