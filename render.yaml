@@ -16,7 +16,9 @@ services:
     # ("pre-deploy command is not supported for free tier services"), so it cannot live here while the plan is free.
     # The start command therefore runs the migration itself, before the server accepts traffic, with the same
     # guarantee: a failing migration exits non-zero, the deploy fails, and the previous instance keeps serving.
-    startCommand: npx --no-install prisma migrate deploy --schema prisma/schema.prisma && node apps/api/dist/main.js
+    # The migration goes through scripts/migrate-deploy.mjs because the connection string arrives with paste
+    # artefacts (a leading newline or quotes) that pg tolerates and Prisma rejects.
+    startCommand: node scripts/migrate-deploy.mjs && node apps/api/dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
