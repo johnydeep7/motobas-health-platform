@@ -16,10 +16,28 @@ tags:
       text: "دليل الأماكن الطبية"
     direction: DOWN
     timeout: 60000
+# Let the list come to rest: tapping while it is still coasting lands on whatever card slid under the finger, and
+# the service cards carry book buttons. This flow must never touch a booking screen.
+- waitForAnimationToEnd:
+    timeout: 5000
 # Two nodes carry this text: the card title and the button. The button is the second.
 - tapOn:
     text: "دليل الأماكن الطبية"
     index: 1
+# If the tap still landed on a service card, step straight back out and take the directory button again. The only
+# button this flow ever presses on a booking screen is رجوع, so nothing is ever booked.
+- runFlow:
+    when:
+      visible: "تأكيد الحجز"
+    commands:
+      - tapOn:
+          text: "رجوع"
+          index: 0
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          text: "دليل الأماكن الطبية"
+          index: 1
 - extendedWaitUntil:
     visible: "ابحث في الدليل"
     timeout: 90000
@@ -33,7 +51,13 @@ tags:
       text: "كل التفاصيل"
     direction: DOWN
     timeout: 60000
-- tapOn: "كل التفاصيل"
+# Same reason as above: a coasting list moves the card out from under the tap, and the neighbours are اتصال (which
+# opens the dialer) and بيانات المكان.
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: "كل التفاصيل"
+    index: 0
 - extendedWaitUntil:
     visible: "صفحة المكان"
     timeout: 90000
