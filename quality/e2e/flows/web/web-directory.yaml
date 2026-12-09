@@ -7,8 +7,10 @@ tags:
 - launchApp
 - assertVisible:
     text: ".*119 مكان.*"
+# The search box is matched by its id, not by its placeholder: a placeholder is not text in the accessibility
+# tree, so a text selector for it finds nothing in the browser driver.
 - tapOn:
-    text: ".*ابحث باسم المكان.*"
+    id: "dir-q"
 - inputText: "أسنان"
 - scrollUntilVisible:
     element:
