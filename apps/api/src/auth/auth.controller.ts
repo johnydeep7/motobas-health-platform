@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import { LoginDto, RefreshDto, ChangePasswordDto } from './dto/login.dto';
@@ -50,6 +50,28 @@ export class AuthController {
   changePassword(@Req() req: AuthenticatedRequest, @Body() body: ChangePasswordDto) {
     const token = (req.cookies?.[COOKIE_NAME] as string | undefined) ?? /^Bearer (\S+)$/.exec((req as Request).get('authorization') ?? '')?.[1];
     return this.auth.changePassword(req.authUser!.id, body.currentPassword, body.newPassword, token);
+  }
+
+  /** What deleting this account would do, so the app can say it before it happens. */
+  @UseGuards(SessionAuthGuard)
+  @Get('account/deletion-impact')
+  @Header('Cache-Control', 'no-store')
+  deletionImpact(@Req() req: AuthenticatedRequest) {
+    return this.auth.deletionImpact(req.authUser!.id);
+  }
+
+  /**
+   * The staff member deletes their own account. Bearer clients (the app) are the target; a browser call carries the
+   * session cookie and is therefore behind the CSRF check in main.ts like every other unsafe method.
+   */
+  @UseGuards(SessionAuthGuard)
+  @Delete('account')
+  @Header('Cache-Control', 'no-store')
+  async deleteAccount(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
+    const result = await this.auth.deleteAccount(req.authUser!.id);
+    res.clearCookie(COOKIE_NAME, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1' });
+    res.clearCookie('motobas_csrf', { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1' });
+    return result;
   }
 
   @Post('logout')

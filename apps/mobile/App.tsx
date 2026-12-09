@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Service } from './src/api';
+import { API_MISCONFIGURED, type Service } from './src/api';
 import { trackEvent } from './src/api';
 import BookScreen from './src/screens/BookScreen';
 import MyBookingsScreen from './src/screens/MyBookingsScreen';
@@ -31,6 +31,9 @@ export default function App() {
  */
 function Root() {
   const insets = useSafeAreaInsets();
+  // A release build with no API address is not a working app, so it says that instead of showing an empty directory
+  // and looking like a broken product. scripts/check-api-url.mjs stops such a build before it is ever made.
+  if (API_MISCONFIGURED) return <ConfigError />;
   useState(() => { void trackEvent({ type: 'PAGE_VIEW' }); });
   const [tab, setTab] = useState<Tab>('search');
   const [booking, setBooking] = useState<Service | null>(null);
@@ -59,6 +62,14 @@ function Root() {
     </View>
     <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); setPlaceId(null); setDirectory(false); }}>
       <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontWeight: '700' }]}>{label}</Text></View></Pressable>)}</View>
+  </View>;
+}
+
+function ConfigError() {
+  const insets = useSafeAreaInsets();
+  return <View style={[styles.root, { padding: 24, paddingTop: insets.top + 24, gap: 12, justifyContent: 'center' }]}>
+    <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink, textAlign: 'right', writingDirection: 'rtl' }}>النسخة دي مش مضبوطة</Text>
+    <Text style={{ fontSize: 17, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' }}>عنوان السيرفر مش موجود في إعدادات البناء، فالتطبيق مش هيعرف يجيب البيانات. النسخة دي محتاجة بناء جديد من الإعدادات الصح.</Text>
   </View>;
 }
 

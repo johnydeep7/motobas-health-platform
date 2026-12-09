@@ -5,7 +5,7 @@ import { AuditActorType, BookingMode, BookingStatus, Prisma } from '../generated
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, PublicBookingMode, PublicPaymentMethod } from './create-booking.dto';
-import { normalizePhone } from './phone';
+import { isDeliverablePhone, normalizePhone } from './phone';
 import { OtpService, otpRequired } from '../messaging/otp.service';
 import { assertTransition } from './booking.state';
 import { PaymentsService } from '../payments/payments.service';
@@ -38,6 +38,16 @@ function pageSize(limit?: number) {
 /** Bookings whose appointment time falls in the range, whether that time is confirmed or still a preference. */
 function inRange(from?: Date, to?: Date): Prisma.BookingWhereInput {
   return from || to ? { OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }] } : {};
+}
+
+/** What an erased booking is left with: the appointment stays for the clinic, the person does not. */
+export const ERASED_NAME = 'محذوف';
+/**
+ * A phone placeholder that fits the 20-character column, is unique per booking so the (phone, idempotency key)
+ * constraint stays satisfied, and can never be dialled or messaged: it starts with X and carries no digits.
+ */
+export function erasedPhone(bookingId: string): string {
+  return `X${bookingId.replace(/-/g, '').slice(0, 12)}`;
 }
 
 export const MAX_ACTIVE_BOOKINGS_PER_PHONE = 5;
@@ -226,6 +236,44 @@ export class BookingService {
     const payment = await this.payments.summaryFor(booking.id);
     const history = await this.publicHistory(booking.id);
     return { paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: svc.price === null ? null : Number(svc.price), currency: svc.currency }, history, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
+  }
+
+  /**
+   * The patient's right to erasure, with no account to log into: whoever holds a booking's management token can wipe
+   * the personal details off it. The appointment itself stays, because the clinic's day and its own record keeping
+   * depend on it, so the reference, the times, the service and the status are kept and only the person is removed.
+   */
+  async erasePublic(reference: string, token: string) {
+    const booking = await this.findPublicManaged(reference, token);
+    return this.prisma.$transaction(async (tx) => {
+      const current = await tx.booking.findUnique({ where: { id: booking.id }, select: { id: true, patientProfileId: true, patientPhoneSnapshot: true, patientNameSnapshot: true, status: true } });
+      if (!current) throw new NotFoundException('Booking not found');
+      if (current.patientNameSnapshot === ERASED_NAME) return { erased: true, alreadyErased: true, publicReference: reference, status: current.status };
+      const phone = current.patientPhoneSnapshot;
+      await tx.booking.update({
+        where: { id: current.id },
+        data: { patientNameSnapshot: ERASED_NAME, patientPhoneSnapshot: erasedPhone(current.id), patientProfileId: null, operationalNote: null },
+      });
+      // The patient profile holds the name and the number on their own. It goes as soon as no booking points at it.
+      if (current.patientProfileId) {
+        const stillLinked = await tx.booking.count({ where: { patientProfileId: current.patientProfileId } });
+        if (stillLinked === 0) await tx.patientProfile.deleteMany({ where: { id: current.patientProfileId } });
+      }
+      // The clinic's bell keeps the item, so the appointment does not vanish from the day's list, but not the name.
+      const notes = await tx.staffNotification.findMany({ where: { bookingId: current.id }, select: { id: true, data: true } });
+      for (const note of notes) {
+        const data = (note.data ?? {}) as Record<string, unknown>;
+        if (data.patientName === ERASED_NAME) continue;
+        await tx.staffNotification.update({ where: { id: note.id }, data: { data: { ...data, patientName: ERASED_NAME } as Prisma.InputJsonValue } });
+      }
+      await tx.notificationLog.updateMany({ where: { bookingId: current.id }, data: { destinationMasked: '—' } });
+      // A reminder queued for tomorrow must not go out at all once the number is gone.
+      await tx.notificationOutbox.deleteMany({ where: { aggregateType: 'BOOKING', aggregateId: current.id, processedAt: null } });
+      await tx.phoneVerification.deleteMany({ where: { phone } });
+      await tx.consentRecord.deleteMany({ where: { phone } });
+      await this.recordTransition(tx, current.id, null, 'BOOKING_ANONYMIZED', current.status, current.status, 'Patient erased their details from the app');
+      return { erased: true, alreadyErased: false, publicReference: reference, status: current.status };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
   }
 
   /**

@@ -4,6 +4,7 @@ import { Membership, orgBranches, setTokens, staffAction, staffChangePassword, s
 import { clearStaff, loadStaff, saveStaff, StaffSession } from '../storage';
 import { registerForPush } from '../push';
 import DoctorScreen from './DoctorScreen';
+import AccountScreen from './AccountScreen';
 import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
@@ -38,6 +39,7 @@ export default function StaffScreen() {
   const [session, setSession] = useState<StaffSession | null>(null);
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState(false);
+  const [account, setAccount] = useState(false);
   const [reports, setReports] = useState(false);
   const [payments, setPayments] = useState(false);
   const [tab, setTab] = useState<'' | 'phone' | 'schedule' | 'password'>('');
@@ -86,17 +88,17 @@ export default function StaffScreen() {
   const canRun = anyRole('OWNER', 'MANAGER', 'RECEPTION'); const canManageHours = anyRole('OWNER', 'MANAGER');
   const isDoctor = anyRole('DOCTOR');
   return <View style={{ flex: 1 }}>
-    <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 12, paddingBottom: 0 }}><Bell count={unread} onPress={() => setNotifs((open) => !open)} /><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}<Chip label="كلمة المرور" active={tab === 'password'} onPress={() => { setTab('password'); setProfile(false); setReports(false); setPayments(false); }} /></View>
+    <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 12, paddingBottom: 0 }}><Bell count={unread} onPress={() => setNotifs((open) => !open)} /><Chip label="الحجوزات" active={!profile && !reports && !payments && !tab} onPress={() => { setTab(''); setProfile(false); setAccount(false); setReports(false); setPayments(false); }} /><Chip label="التقارير" active={reports} onPress={() => { setTab(''); setProfile(false); setAccount(false); setPayments(false); setReports(true); }} />{canRun && <Chip label="حجز تليفون" active={tab === 'phone'} onPress={() => { setTab('phone'); setProfile(false); setAccount(false); setReports(false); setPayments(false); }} />}{canManageHours && <Chip label="مواعيد العمل" active={tab === 'schedule'} onPress={() => { setTab('schedule'); setProfile(false); setAccount(false); setReports(false); setPayments(false); }} />}{ownerOrg && <Chip label="الدفع" active={payments} onPress={() => { setTab(''); setProfile(false); setAccount(false); setReports(false); setPayments(true); }} />}{isDoctor && <Chip label="ملفي وجدولي" active={profile} onPress={() => { setTab(''); setReports(false); setPayments(false); setProfile(true); }} />}<Chip label="كلمة المرور" active={tab === 'password'} onPress={() => { setTab('password'); setProfile(false); setAccount(false); setReports(false); setPayments(false); }} /><Chip label="الحساب" active={account} onPress={() => { setTab(''); setProfile(false); setReports(false); setPayments(false); setAccount(true); }} /></View>
     <View style={{ flex: 1 }}>{notifs
       ? <NotificationsScreen onBack={() => setNotifs(false)} onUnread={setUnread} onOpen={(item) => {
           setNotifs(false);
           if (!item.bookingId) return;
           setFocus({ bookingId: item.bookingId, organizationId: item.organizationId, branchId: item.branchId });
-          setTab(''); setProfile(false); setReports(false); setPayments(false);
+          setTab(''); setProfile(false); setAccount(false); setReports(false); setPayments(false);
         }} />
       : <>
         {session.notice ? <View style={{ paddingHorizontal: 12, paddingTop: 8 }}><Notice text={session.notice} /></View> : null}
-        {tab === 'password' ? <ChangePassword onDone={expire} /> : tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${first.organizationId}/branches/${first.branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} focus={focus} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}
+        {account ? <AccountScreen name={session.name} onExpired={expire} onDeleted={async () => { await clearStaff(); setTokens(null); setSession(null); }} /> : tab === 'password' ? <ChangePassword onDone={expire} /> : tab === 'phone' && first.branchId ? <PhoneBooking organizationId={first.organizationId} branchId={first.branchId} /> : tab === 'schedule' && first.branchId ? <ScheduleEditor organizationId={first.organizationId} branchId={first.branchId} /> : payments && ownerOrg ? <OwnerPaymentsScreen organizationId={ownerOrg} onExpired={expire} /> : reports ? <ScrollView><ReportsView fetcher={staffReport} base={`/bookings/organizations/${first.organizationId}/branches/${first.branchId}`} onExpired={expire} /></ScrollView> : profile ? <DoctorScreen onExpired={expire} /> : <Bookings session={session} focus={focus} onLogout={async () => { await staffLogout(session.refreshToken); setTokens(null); await clearStaff(); setSession(null); }} onExpired={expire} />}
       </>}</View>
   </View>;
 }

@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
@@ -116,6 +116,56 @@ export class AuthService {
       this.prisma.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } }),
     ]);
     return { success: true };
+  }
+
+  /**
+   * What deleting this account would do, in the words the app shows before anything happens. A clinic must never be
+   * left without an owner, and a clinic with appointments still to come must never be left without one either, so a
+   * sole owner is told to hand the clinic over first instead of losing the account and the clinic together.
+   */
+  async deletionImpact(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, memberships: { where: { status: 'ACTIVE' }, select: { organizationId: true, role: true, organization: { select: { name: true } } } } },
+    });
+    if (!user) throw new UnauthorizedException('Session expired or invalid');
+    const blockers: Array<{ code: string; organizationName: string; message: string }> = [];
+    for (const membership of user.memberships.filter((m) => m.role === 'OWNER')) {
+      const otherOwners = await this.prisma.organizationMembership.count({ where: { organizationId: membership.organizationId, role: 'OWNER', status: 'ACTIVE', userId: { not: userId } } });
+      if (otherOwners > 0) continue;
+      const clinicName = membership.organization.name;
+      const live = await this.prisma.booking.count({
+        where: { branchService: { branch: { organizationId: membership.organizationId } }, status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] }, OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null, preferredStartAt: { gte: new Date() } }] },
+      });
+      blockers.push(live > 0
+        ? { code: 'SOLE_OWNER_WITH_LIVE_BOOKINGS', organizationName: clinicName, message: `إنت المالك الوحيد لـ«${clinicName}» وفيه ${live} حجز جاي على العيادة. لو الحساب اتمسح، الحجوزات دي هتفضل من غير مالك. انقل ملكية العيادة لحساب تاني، أو كلم الدعم.` }
+        : { code: 'SOLE_OWNER', organizationName: clinicName, message: `إنت المالك الوحيد لـ«${clinicName}». حذف الحساب بيسيب العيادة من غير مالك. انقل الملكية لحساب تاني، أو كلم الدعم.` });
+    }
+    return {
+      canDelete: blockers.length === 0,
+      blockers,
+      memberships: user.memberships.map((m) => ({ organizationName: m.organization.name, role: m.role })),
+    };
+  }
+
+  /**
+   * The staff member deletes their own account. Everything that identifies them goes: the login, its sessions, the
+   * refresh tokens, the device tokens, the memberships. The audit row that says an account was deleted is the only
+   * thing kept, with no name, email or number in it, because the clinic needs to know why the account disappeared.
+   */
+  async deleteAccount(userId: string) {
+    const impact = await this.deletionImpact(userId);
+    if (!impact.canDelete) {
+      const first = impact.blockers[0];
+      throw new ConflictException({ code: first.code, message: first.message, blockers: impact.blockers });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
+      if (!user) throw new UnauthorizedException('Session expired or invalid');
+      await tx.auditLog.create({ data: { actorUserId: null, actorType: 'SYSTEM', action: 'USER_ACCOUNT_DELETED', entityType: 'USER', entityId: userId, metadata: { deletedBy: 'SELF_SERVICE' } } });
+      await tx.user.delete({ where: { id: userId } });
+      return { deleted: true };
+    }, { timeout: 10000 });
   }
 
   async logout(token: string, refreshToken?: string) {
