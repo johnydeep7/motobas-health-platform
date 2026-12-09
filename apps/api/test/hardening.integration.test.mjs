@@ -168,7 +168,7 @@ test('Redis rate limit is shared across API instances', { skip: !process.env.TES
 // The free hosting tier has no Redis, so the shared counters are rows in the platform database. Two API processes
 // against one database must share a bucket, and the bucket must survive a restart.
 test('rate limits are shared across API instances and survive a restart', async () => {
-  const env = { RATE_LIMIT_MULTIPLIER: '1', REDIS_URL: '', CLIENT_IP_HOPS: '2' };
+  const env = { RATE_LIMIT_MULTIPLIER: '1', REDIS_URL: '' };
   const first = await start(4117, env);
   await start(4118, env);
   const visitor = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.7`;

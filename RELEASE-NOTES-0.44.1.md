@@ -12,13 +12,13 @@ runs, with no paid service and no change to what a patient or a clinic sees.
   table is created on first use, which means a deployment works whether or not it runs migrations. `REDIS_URL` still
   takes precedence when a Redis exists, and a store that cannot be reached falls back to per-process counters with a
   warning in the log; a database problem can weaken a limit but never removes it.
-- **The limit is counted against the visitor, not against a Cloudflare edge.** Two proxies append to
-  `X-Forwarded-For` in front of the public hostnames: Cloudflare appends the visitor, and Render's load balancer
-  appends the Cloudflare edge address it received the request from. Reading the last entry (what the API did) keyed
-  every limit on an edge address that all visitors behind it share, and reading the first would let a caller pick its
-  own bucket. The visitor is now the entry `CLIENT_IP_HOPS` from the end (2 by default), in the API and in the web
-  middleware that signs the address for it. If the address it lands on is inside Cloudflare's published ranges the API
-  logs a warning, so a wrong hop count is visible instead of silent.
+- **The limit is counted against the visitor, not against a Cloudflare edge.** The proxies in front of the public
+  hostnames append to `X-Forwarded-For`: Cloudflare appends the visitor, and Render's fronting appends Cloudflare
+  addresses after it (the live deployment showed two different edge addresses per request). Reading the last entry
+  (what the API did) keyed every limit on an edge address that all visitors behind it share, and reading the first
+  would let a caller pick its own bucket. The visitor is now the rightmost entry that is neither a Cloudflare edge
+  address nor a private one, in the API and in the web middleware that signs the address for it; scanning from the
+  right means a prepended address can never be chosen. If only edge addresses are present the API says so in the log.
 - **`docs/OPERATIONS.md`** gains a short section on the address rule and on how to confirm it against a deployment:
   `SELECT key, count, reset_at FROM rate_limit_counters ORDER BY reset_at DESC LIMIT 5;` shows exactly which address
   each limit is keyed on.

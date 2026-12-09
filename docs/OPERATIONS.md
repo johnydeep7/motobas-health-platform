@@ -22,14 +22,25 @@
 
 Each limited endpoint is counted per `address:path`, and the address is the part worth getting right.
 
-Both public hostnames sit behind two proxies that append one entry each to `X-Forwarded-For`: Cloudflare appends the address that connected to it (the visitor), and Render's load balancer appends the Cloudflare edge address it received the request from. So the visitor is the entry **two from the end** (`CLIENT_IP_HOPS`, default 2). The last entry is a Cloudflare edge address shared by every visitor behind that edge, and anything a visitor prepends is ignored. `apps/api/src/common/client-ip.ts` and `apps/web/middleware.ts` both read it that way; the web middleware then passes the visitor address to the API signed with `INTERNAL_PROXY_SECRET`.
+The public hostnames sit behind proxies that append an entry each to `X-Forwarded-For`. Cloudflare appends the address
+that connected to it (the visitor), and Render's fronting appends Cloudflare addresses after that; the live deployment
+showed two different Cloudflare addresses per request, so the chain is longer and less stable than "one proxy, one
+entry" and counting hops from the end is the wrong rule. The visitor is therefore the **rightmost entry that is
+neither a Cloudflare edge address nor a private one**: scanning from the right means anything a caller prepends sits to
+the left of the entry the proxies wrote for it and can never be chosen. `apps/api/src/common/client-ip.ts` and
+`apps/web/middleware.ts` both apply it; the web middleware then passes the address to the API signed with
+`INTERNAL_PROXY_SECRET`.
 
-If a deployment ever gains or loses a proxy, set `CLIENT_IP_HOPS` to the new count. Two checks catch a wrong count:
+To confirm it against a deployment:
 
-1. The API logs `rate limits are counting a Cloudflare edge address ... check CLIENT_IP_HOPS` when the address it lands on is inside Cloudflare's published ranges.
-2. `SELECT key, count, reset_at FROM rate_limit_counters ORDER BY reset_at DESC LIMIT 5;` shows exactly which address a limit is keyed on. A Cloudflare range there (172.6x, 104.x, 162.158.x) means the count is wrong; a visitor address means it is right.
+1. `SELECT key, count, reset_at FROM rate_limit_counters ORDER BY reset_at DESC LIMIT 5;` shows exactly which address a
+   limit is keyed on. A visitor address is right; a Cloudflare range (172.6x, 104.x, 162.158.x) means the rule is
+   picking an edge.
+2. The API logs `rate limits are counting a Cloudflare edge address ...` when it has to fall back to one.
 
-Limitations worth knowing: the window is fixed (a caller can send a burst at a window boundary), and every limited request costs one round trip to the database (a few milliseconds in the same region, and only for the endpoints in the policy table in `apps/api/src/main.ts`). Neither is visible to a patient, and neither weakens the limit.
+Limitations worth knowing: the window is fixed (a caller can send a burst at a window boundary), and every limited
+request costs one round trip to the database (a few milliseconds in the same region, and only for the endpoints in the
+policy table in `apps/api/src/main.ts`). Neither is visible to a patient, and neither weakens the limit.
 
 ## Bookings in the admin panel
 `/admin/manage` → الحجوزات lists every booking on the platform across all clinics: one search box (reference, patient name or phone, service, doctor, clinic), and filters for status, clinic and a Cairo date range. Cancelling there is the clinic's own cancellation, so the slot goes back to available and any payment is settled the same way. Deleting needs a reason and the booking's reference typed, and is refused while the booking still holds a time (cancel first) or has a paid or refund-due payment; the audit entry keeps the reference, the patient, the clinic and the status it had. The public booking flow and the clinic panel are unchanged.

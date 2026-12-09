@@ -2,7 +2,7 @@
 // Run: node --test apps/api/test/client-ip.test.mjs (after `npm run build:api`)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clientIp, clientIpHops, isCloudflareEdge, normalizeAddress } from '../dist/common/client-ip.js';
+import { clientIp, isCloudflareEdge, isPrivateAddress, normalizeAddress } from '../dist/common/client-ip.js';
 
 const req = (headers = {}, ip = undefined) => ({
   get: (name) => headers[name.toLowerCase()],
@@ -10,31 +10,24 @@ const req = (headers = {}, ip = undefined) => ({
   socket: { remoteAddress: '10.0.0.1' },
 });
 
-// The chain the two public proxies leave behind: Cloudflare appends the visitor, Render appends the Cloudflare edge.
-test('the visitor is the entry before the edge address', () => {
+// What the live deployment leaves behind: the visitor first, then one or more Cloudflare edge addresses appended by
+// the proxies in front of the public hostname.
+test('the visitor is chosen even with an edge address after it', () => {
   assert.equal(clientIp(req({ 'x-forwarded-for': '203.0.113.9, 172.70.10.5' }, '172.70.10.5')), '203.0.113.9');
 });
 
-test('an address the caller prepends is ignored', () => {
+test('the visitor is chosen when the chain carries several edge addresses', () => {
+  assert.equal(clientIp(req({ 'x-forwarded-for': '203.0.113.9, 172.70.10.5, 162.158.1.1' }, '162.158.1.1')), '203.0.113.9');
+});
+
+test('an address the caller prepends is ignored, public or private', () => {
   assert.equal(clientIp(req({ 'x-forwarded-for': '10.9.9.9, 203.0.113.9, 172.70.10.5' }, '172.70.10.5')), '203.0.113.9');
+  assert.equal(clientIp(req({ 'x-forwarded-for': '198.18.7.7, 203.0.113.9, 172.70.10.5' }, '172.70.10.5')), '203.0.113.9');
 });
 
-test('a short chain falls back to what the platform reports, never to a caller-supplied entry', () => {
-  assert.equal(clientIp(req({ 'x-forwarded-for': '203.0.113.9' }, '203.0.113.9')), '203.0.113.9');
+test('a chain of edge addresses only falls back to what the platform reports', () => {
+  assert.equal(clientIp(req({ 'x-forwarded-for': '172.70.10.5, 162.158.1.1' }, '127.0.0.1')), '127.0.0.1');
   assert.equal(clientIp(req({}, '127.0.0.1')), '127.0.0.1');
-});
-
-test('the hop count follows CLIENT_IP_HOPS', () => {
-  const previous = process.env.CLIENT_IP_HOPS;
-  try {
-    process.env.CLIENT_IP_HOPS = '3';
-    assert.equal(clientIpHops(), 3);
-    assert.equal(clientIp(req({ 'x-forwarded-for': '10.9.9.9, 203.0.113.9, 172.70.10.5' }, '172.70.10.5')), '10.9.9.9');
-    process.env.CLIENT_IP_HOPS = 'not a number';
-    assert.equal(clientIpHops(), 2);
-  } finally {
-    if (previous === undefined) delete process.env.CLIENT_IP_HOPS; else process.env.CLIENT_IP_HOPS = previous;
-  }
 });
 
 test('the signed web-proxy address wins over the header chain', () => {
@@ -65,9 +58,14 @@ test('addresses are normalized, and anything that is not an address is rejected'
   assert.equal(normalizeAddress(''), undefined);
 });
 
-test('a Cloudflare edge address is recognised, so a wrong hop count is visible', () => {
+test('Cloudflare edge addresses and private addresses are recognised', () => {
   assert.equal(isCloudflareEdge('172.70.10.5'), true);
   assert.equal(isCloudflareEdge('104.16.132.229'), true);
+  assert.equal(isCloudflareEdge('162.158.1.1'), true);
+  assert.equal(isCloudflareEdge('2606:4700::1'), true);
   assert.equal(isCloudflareEdge('203.0.113.9'), false);
   assert.equal(isCloudflareEdge('2001:db8::1'), false);
+  assert.equal(isPrivateAddress('10.1.2.3'), true);
+  assert.equal(isPrivateAddress('172.20.0.5'), true);
+  assert.equal(isPrivateAddress('203.0.113.9'), false);
 });
