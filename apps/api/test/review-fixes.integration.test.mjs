@@ -85,6 +85,9 @@ test('the large body parser exists only on the two photo routes', async () => {
   const big = JSON.stringify({ data: 'x'.repeat(2_000_000), mimeType: 'image/png' });
   const fake = await fetch(API + '/anything/photos', { method: 'POST', headers: J, body: big });
   assert.equal(fake.status, 413, 'a path that only looks like a photo route no longer buys a 3 MB buffer');
+  const bookingTooBig = await fetch(API + '/bookings', { method: 'POST', headers: from('198.51.100.170'), body: big });
+  assert.equal(bookingTooBig.status, 413, 'and an oversized body is a 413 everywhere, not a bare 500');
+  assert.match((await bookingTooBig.json()).message, /too large/);
 
   // The real route shape still gets the larger parser, which is what it is for: the request reaches the guard.
   const real = await fetch(API + `/organizations/${randomUUID()}/branches/${randomUUID()}/photos`, { method: 'POST', headers: J, body: big });

@@ -30,11 +30,22 @@ async function bootstrap() {
   // A facility photo arrives as base64 JSON and is a few hundred kilobytes, so the two real photo routes get a larger
   // parser. Every other route keeps the small default, so an upload can never be used to push a large body at a
   // booking, and a path that only looks like a photo route no longer buys the large parser either.
+  //
+  // Both parsers are mounted here, not just the large one, so the refusal is a 413 that says what happened. Nest's own
+  // parser answers an oversized body with a bare 500, which tells the caller nothing and writes a stack trace for
+  // every oversized request a stranger sends. A body that is already parsed is skipped by the framework's parser.
   const photoBody = express.json({ limit: '3mb' });
-  app.use((req: any, res: any, next: () => void) => {
+  const smallBody = express.json({ limit: '100kb' });
+  app.use((req: any, res: any, next: (error?: unknown) => void) => {
     const path = String(req.path ?? '');
-    if (isPhotoUploadPath(path)) return photoBody(req, res, next);
-    next();
+    const parse = isPhotoUploadPath(path) ? photoBody : smallBody;
+    parse(req, res, (error?: { type?: string }) => {
+      if (!error) return next();
+      if (error.type === 'entity.too.large') {
+        return res.status(413).json({ statusCode: 413, message: 'Request body is too large', messageAr: 'البيانات المرسلة أكبر من المسموح.' });
+      }
+      return next(error);
+    });
   });
   const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',').map((origin) => origin.trim()).filter(Boolean);
   if (allowedOrigins.includes('*')) throw new Error('WEB_ORIGIN must be an explicit origin allow-list when credentials are enabled');
