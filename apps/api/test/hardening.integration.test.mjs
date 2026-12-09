@@ -172,7 +172,9 @@ test('rate limits are shared across API instances and survive a restart', async 
   const first = await start(4117, env);
   await start(4118, env);
   const visitor = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.7`;
-  // Two entries, the way the two public proxies leave the header: visitor first, Cloudflare edge last.
+  // Two entries, the way the proxies leave the header for a caller that arrives from inside the platform's own network
+  // (the web server, an internal caller): the address the proxy saw, then a Cloudflare edge. A visitor on the public
+  // hostnames has a public address there instead, and the second half of this test covers that shape.
   const hit = (port, chain = `${visitor}, 172.70.10.5`) => fetch(`http://127.0.0.1:${port}/api/v1/auth/login`, {
     method: 'POST', headers: { ...J, 'x-forwarded-for': chain }, body: JSON.stringify({ identifier: 'nobody@h.test', password: 'wrong-password-123' }),
   });
@@ -192,6 +194,19 @@ test('rate limits are shared across API instances and survive a restart', async 
   await new Promise((r) => setTimeout(r, 500));
   await start(4117, env);
   assert.equal((await hit(4117)).status, 429, 'a restarted instance still refuses inside the same window');
+
+  // The same rule for a real visitor: a public address, Cloudflare edge last. The address the proxies appended is the
+  // one counted, and a prepended address does not reset that bucket either. A different identifier, because the API
+  // locks an account after ten failed logins whatever address they come from, and this phase adds eight more.
+  const publicVisitor = `203.0.113.${10 + Math.floor(Math.random() * 200)}`;
+  const publicHit = (chain = `${publicVisitor}, 172.70.10.5`) => fetch('http://127.0.0.1:4118/api/v1/auth/login', {
+    method: 'POST', headers: { ...J, 'x-forwarded-for': chain }, body: JSON.stringify({ identifier: 'nobody-public@h.test', password: 'wrong-password-123' }),
+  });
+  const publicCodes = [];
+  for (let i = 0; i < 8; i++) publicCodes.push((await publicHit()).status);
+  assert.ok(publicCodes.every((c) => c === 401), `eight attempts allowed for a public visitor, got ${publicCodes.join()}`);
+  assert.equal((await publicHit()).status, 429);
+  assert.equal((await publicHit(`198.51.100.4, ${publicVisitor}, 172.70.10.5`)).status, 429, 'a spoofed prefix does not reset a public visitor\'s limit');
 });
 
 test('every API response carries the browser security headers', async () => {

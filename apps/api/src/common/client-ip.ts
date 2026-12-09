@@ -19,7 +19,12 @@ const digest = (value: string) => createHash('sha256').update(value).digest();
  * So instead of counting hops from the end (which is wrong the moment the number of proxies changes), the visitor is
  * the rightmost entry that is neither a Cloudflare edge address nor a private one. Scanning from the right is what
  * makes it safe: whatever a caller prepends sits to the left of the entry the proxies wrote for it, so it can never be
- * the one chosen. If every entry is an edge or private address, the platform's own view (req.ip) is used.
+ * the one chosen.
+ *
+ * When the chain holds no public address at all (a caller inside the platform's own network, the web server, or the
+ * test suite), the rightmost entry that is not an edge address is used. That entry is still one a proxy wrote, so a
+ * prepended address cannot reset the limit there either. Only a chain of nothing but edge addresses leaves the
+ * platform's own view (req.ip), which behind the proxies is itself the last entry they wrote.
  *
  * docs/OPERATIONS.md shows how to confirm this against a deployment: the counters table records the address each
  * limit is keyed on, so a Cloudflare range in there means the rule is wrong, and a visitor address means it is right.
@@ -117,10 +122,16 @@ export function clientIp(req: { get?: (name: string) => string | undefined; ip?:
     return String(forwarded).slice(0, 64);
   }
   const chain = (req.get?.('x-forwarded-for') ?? '').split(',').map((entry) => normalizeAddress(entry)).filter((entry): entry is string => Boolean(entry));
+  let nearestHop: string | undefined;
   for (let i = chain.length - 1; i >= 0; i -= 1) {
     const candidate = chain[i];
-    if (!isCloudflareEdge(candidate) && !isPrivateAddress(candidate)) return candidate;
+    if (isCloudflareEdge(candidate)) continue;
+    if (!isPrivateAddress(candidate)) return candidate;
+    // The rightmost entry a proxy wrote, kept in case the chain carries no public address at all. Not req.ip: behind
+    // TRUST_PROXY that is the leftmost entry, which the caller controls.
+    if (!nearestHop) nearestHop = candidate;
   }
+  if (nearestHop) return nearestHop;
   const fallback = normalizeAddress(req.ip) ?? normalizeAddress(req.socket?.remoteAddress);
   if (fallback && isCloudflareEdge(fallback)) warnEdgeAddress(fallback);
   return fallback ?? req.ip ?? 'unknown';

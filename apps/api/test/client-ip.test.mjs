@@ -25,6 +25,15 @@ test('an address the caller prepends is ignored, public or private', () => {
   assert.equal(clientIp(req({ 'x-forwarded-for': '198.18.7.7, 203.0.113.9, 172.70.10.5' }, '172.70.10.5')), '203.0.113.9');
 });
 
+// A caller that reaches the API from inside the platform's own network (the web server, a health check, this suite)
+// has no public address in the chain. The rightmost entry a proxy wrote is still the one counted, so a prepended
+// address cannot buy a fresh bucket; falling back to req.ip did, because behind TRUST_PROXY that is the leftmost entry.
+test('a private visitor is counted by the entry the proxies wrote, not by a prepended one', () => {
+  assert.equal(clientIp(req({ 'x-forwarded-for': '10.5.5.7, 172.70.10.5' }, '10.5.5.7')), '10.5.5.7');
+  assert.equal(clientIp(req({ 'x-forwarded-for': '10.9.9.9, 10.5.5.7, 172.70.10.5' }, '10.9.9.9')), '10.5.5.7');
+  assert.equal(clientIp(req({ 'x-forwarded-for': '10.9.9.9, 10.5.5.7' }, '10.9.9.9')), '10.5.5.7');
+});
+
 test('a chain of edge addresses only falls back to what the platform reports', () => {
   assert.equal(clientIp(req({ 'x-forwarded-for': '172.70.10.5, 162.158.1.1' }, '127.0.0.1')), '127.0.0.1');
   assert.equal(clientIp(req({}, '127.0.0.1')), '127.0.0.1');

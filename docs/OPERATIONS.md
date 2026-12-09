@@ -27,7 +27,10 @@ that connected to it (the visitor), and Render's fronting appends Cloudflare add
 showed two different Cloudflare addresses per request, so the chain is longer and less stable than "one proxy, one
 entry" and counting hops from the end is the wrong rule. The visitor is therefore the **rightmost entry that is
 neither a Cloudflare edge address nor a private one**: scanning from the right means anything a caller prepends sits to
-the left of the entry the proxies wrote for it and can never be chosen. `apps/api/src/common/client-ip.ts` and
+the left of the entry the proxies wrote for it and can never be chosen. A chain with no public address at all (a caller
+inside the platform's network, the web server, the test suite) is counted by the rightmost entry that is not an edge
+address, which is still one a proxy wrote; `req.ip` stands in only when every entry is an edge address.
+`apps/api/src/common/client-ip.ts` and
 `apps/web/middleware.ts` both apply it; the web middleware then passes the address to the API signed with
 `INTERNAL_PROXY_SECRET`.
 
