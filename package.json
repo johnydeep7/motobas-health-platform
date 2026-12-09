@@ -1,6 +1,6 @@
 {
   "name": "motobas-health-platform",
-  "version": "0.44.0",
+  "version": "0.44.1",
   "private": true,
   "workspaces": [
     "apps/api",
@@ -22,7 +22,7 @@
     "test:db:up": "bash scripts/test-db.sh up",
     "test:db:down": "bash scripts/test-db.sh down",
     "pretest:integration": "node scripts/assert-test-db.mjs",
-    "test:unit": "node --test apps/api/test/place-name.test.mjs",
+    "test:unit": "node --test apps/api/test/place-name.test.mjs apps/api/test/client-ip.test.mjs",
     "test:integration": "node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs",
     "pretest:integration:coverage": "node scripts/assert-test-db.mjs",
     "test:integration:coverage": "mkdir -p coverage && c8 --reporter=lcov --reporter=text-summary --report-dir=coverage --exclude='**/generated/**' --exclude='apps/api/test/**' node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs"
