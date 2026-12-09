@@ -22,6 +22,10 @@ const PATIENT = 'motobas.patient.v1';
 export type SavedPatient = { name: string; phone: string };
 export const loadPatient = () => read<SavedPatient | null>(PATIENT, null);
 export const savePatient = (p: SavedPatient) => SecureStore.setItemAsync(PATIENT, JSON.stringify(p));
+/** Forget the name and number this device remembered for the booking form. */
+export const clearPatient = () => SecureStore.deleteItemAsync(PATIENT);
+/** Forget every booking saved on this device, after their details have been erased on the server. */
+export const clearBookings = () => SecureStore.deleteItemAsync(BOOKINGS);
 export const loadStaff = () => read<StaffSession | null>(STAFF, null);
 export const saveStaff = (s: StaffSession) => SecureStore.setItemAsync(STAFF, JSON.stringify(s));
 export const clearStaff = () => SecureStore.deleteItemAsync(STAFF);

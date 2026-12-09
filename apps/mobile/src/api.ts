@@ -1,5 +1,15 @@
 // Thin client for the Motobas API (docs/MOBILE-CLIENT.md). Set EXPO_PUBLIC_API_BASE_URL for your server.
-export const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+/**
+ * Where the API lives. A release build must carry EXPO_PUBLIC_API_BASE_URL: eas.json sets it for every profile and
+ * scripts/check-api-url.mjs fails the EAS build when it is missing, so a shipped app can never point at a dead host.
+ * Only a development run falls back to the local server, and when a release build has nothing at all the app says so
+ * on screen instead of looking broken.
+ */
+const CONFIGURED_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+const LOCAL_DEV_BASE = 'http://localhost:4000/api/v1';
+/** True when this build has no usable API address: App.tsx shows that plainly rather than an empty directory. */
+export const API_MISCONFIGURED = !CONFIGURED_BASE && !__DEV__;
+export const API_BASE = CONFIGURED_BASE || LOCAL_DEV_BASE;
 
 export type ApiResult<T> = { ok: true; status: number; data: T } | { ok: false; status: number; data: { message?: string | string[] } };
 
@@ -110,6 +120,11 @@ export const otpVerify = (phone: string, code: string) => call<{ verificationTok
 export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey } });
 export const lookupBooking = (publicReference: string, manageToken: string) => call<Managed>('/bookings/manage/lookup', { body: { publicReference, manageToken } });
 export const cancelBooking = (publicReference: string, manageToken: string) => call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
+/**
+ * Erase the patient's details from one booking, using the same management token as the lookup. The appointment and its
+ * reference stay for the clinic; the name and the phone go. See docs/MOBILE-CLIENT.md.
+ */
+export const eraseBooking = (publicReference: string, manageToken: string) => call<{ erased: boolean; alreadyErased: boolean; publicReference: string; status: string }>('/bookings/manage/erase', { body: { publicReference, manageToken } });
 
 // ---- staff (bearer token, no cookies, no CSRF) ----
 export type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string }; branchName?: string | null };
@@ -151,6 +166,11 @@ export const staffLogin = (identifier: string, password: string) =>
   call<{ accessToken: string; refreshToken?: string; user: { displayName: string; memberships: Membership[] } }>('/auth/login', { body: { identifier, password }, headers: { 'X-Client-Type': 'mobile' } });
 export const staffLogout = (refreshToken?: string) => authed('/auth/logout', { method: 'POST', body: refreshToken ? { refreshToken } : undefined });
 export const staffChangePassword = (currentPassword: string, newPassword: string) => authed('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } });
+/** What deleting this account would do, in the words the screen shows before anything happens. */
+export type DeletionImpact = { canDelete: boolean; blockers: Array<{ code: string; organizationName: string; message: string }>; memberships: Array<{ organizationName: string; role: string }> };
+export const accountDeletionImpact = () => authed<DeletionImpact>('/auth/account/deletion-impact');
+/** Delete the signed-in staff account. Refused with 409 and an Arabic reason when the clinic would be left without an owner. */
+export const deleteStaffAccount = () => authed<{ deleted: boolean }>('/auth/account', { method: 'DELETE' });
 const scope = (org: string, branch: string) => `/bookings/organizations/${org}/branches/${branch}`;
 export const staffList = (_t: string, org: string, branch: string, status?: string) => authed<{ bookings: StaffBooking[] }>(`${scope(org, branch)}${status ? `?status=${status}` : ''}`);
 export const staffReport = (path: string) => authed<unknown>(path);

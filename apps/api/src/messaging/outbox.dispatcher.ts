@@ -7,6 +7,7 @@ import { MAX_ATTEMPTS, NO_CHANNEL } from './outbox-state';
 import { JobHeartbeatService } from '../common/job-heartbeat';
 import { TelegramNotLinkedError } from './telegram.service';
 import { StaffInboxService } from '../inbox/staff-inbox.service';
+import { isDeliverablePhone } from '../booking/phone';
 
 const TEXT: Record<string, string> = {
   BOOKING_CREATED: 'تم استلام حجزك في مطوبس. رقم الحجز: {ref}.',
@@ -104,7 +105,9 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
       try {
         if (item.aggregateType === 'BOOKING' && TEXT[item.eventType]) {
           const b = await this.prisma.booking.findUnique({ where: { id: item.aggregateId }, select: { publicReference: true, patientPhoneSnapshot: true, confirmedStartAt: true } });
-          if (b) {
+          // A booking whose patient erased their details carries a placeholder instead of a number. Nothing is sent,
+          // and the row is still marked processed below so it does not retry for ever.
+          if (b && isDeliverablePhone(b.patientPhoneSnapshot)) {
             const when = b.confirmedStartAt ? `الموعد: ${b.confirmedStartAt.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}.` : '';
             await this.provider.send({ to: b.patientPhoneSnapshot, channel: 'WHATSAPP', kind: 'NOTIFICATION', text: TEXT[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim() });
           }

@@ -103,6 +103,37 @@ DELETE FROM platform_admin_recovery_codes WHERE admin_id = (SELECT id FROM platf
 Every one of these actions is in the audit log (`ADMIN_TOTP_ENABLED`, `ADMIN_TOTP_DISABLED`, `ADMIN_RECOVERY_CODE_USED`,
 `ADMIN_RECOVERY_CODES_REGENERATED`, `ADMIN_TOTP_ENROLMENT_STARTED`).
 
+## Deletion requests (patients and staff)
+
+Two paths, both self-service, both in the app. This section is what an operator needs when someone writes in instead.
+
+**A patient** has no account. The app erases their details from each booking saved on their phone with
+`POST /bookings/manage/erase`, using the management token they already hold. What is kept and what goes:
+
+| Kept | Removed |
+|---|---|
+| The booking: reference, service, clinic, time, status, slot | The name (`patientNameSnapshot` becomes «محذوف») and the phone (a per-booking placeholder `X…`) |
+| The booking events and the audit trail | The patient profile row, once no booking points at it |
+| The clinic's bell item, so the day's list still adds up | The name inside the bell item's data, the masked destination in `notification_logs` |
+
+Also removed in the same transaction: queued messages for that booking (`notification_outbox` where `processed_at IS
+NULL`), `phone_verifications` and `consent_records` rows for that number. A queued reminder therefore never goes out, and
+the placeholder can never be messaged: `outbox.dispatcher.ts` only sends to a string that looks like a phone number.
+
+If a patient asks by phone or WhatsApp and their management token has expired, staff can reissue one
+(`POST .../reissue-token` in the panel) and send it to them, or delete the booking through the admin panel with a reason,
+which also writes the audit row.
+
+**A staff member** deletes their own account in the app: `DELETE /auth/account`. It is refused, with an Arabic
+explanation the app shows, when they are the only active owner of a clinic, and especially when that clinic has bookings
+still to come. The fix is always the same: add a second owner (the admin panel's members screen), then the person can
+delete the account themselves. Do not delete the last owner from the admin panel to work around it; the clinic would be
+left with nobody who can manage it.
+
+**What outlives an account**: one `audit_logs` row with `action = 'USER_ACCOUNT_DELETED'` and the user id in
+`entity_id`, no name, email or phone. It exists so the clinic can see why an account disappeared. Everything else that
+identified the person is deleted, not deactivated.
+
 ## Bookings in the admin panel
 `/admin/manage` → الحجوزات lists every booking on the platform across all clinics: one search box (reference, patient name or phone, service, doctor, clinic), and filters for status, clinic and a Cairo date range. Cancelling there is the clinic's own cancellation, so the slot goes back to available and any payment is settled the same way. Deleting needs a reason and the booking's reference typed, and is refused while the booking still holds a time (cancel first) or has a paid or refund-due payment; the audit entry keeps the reference, the patient, the clinic and the status it had. The public booking flow and the clinic panel are unchanged.
 

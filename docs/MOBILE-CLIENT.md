@@ -52,6 +52,33 @@ account, no external service, no table.
   the address ceilings are best effort there. The per-service ceiling counts created bookings, not attempts, which is
   what actually bounds a script and what keeps it from being turned against real patients.
 
+## Erasing a patient's details (no account)
+
+A patient has no login, so the proof that the data is theirs is the booking's management token, the same one the app
+already stores to show and cancel the booking.
+
+- `POST /bookings/manage/erase` with `{publicReference, manageToken}` removes the name and the phone from that booking.
+  The appointment stays: same reference, same time, same status, same slot, so the clinic still knows someone is coming.
+  The name becomes «محذوف» and the number becomes a placeholder that no message can be sent to. Also removed in the same
+  transaction: the patient profile if nothing else points at it, the name inside the clinic's bell items, the masked
+  destination in the notification log, any queued message for the booking, and the OTP and consent rows for that number.
+- The call is idempotent: a second call answers `{erased: true, alreadyErased: true}`.
+- A wrong or expired token answers 401, and nothing changes.
+- The app calls it once per saved booking, then clears the saved bookings and the remembered name and number from the
+  device. A booking whose token has expired is reported to the patient rather than hidden.
+
+## Deleting a staff account
+
+- `GET /auth/account/deletion-impact` (bearer) answers what deleting the signed-in account would do:
+  `{canDelete, blockers: [{code, organizationName, message}], memberships}`. `message` is the Arabic sentence the app
+  shows, so the wording stays in one place.
+- `DELETE /auth/account` (bearer) deletes the login, its sessions, its refresh tokens, its device tokens and its
+  memberships. The doctor profile is kept and simply loses its link to a login, so a clinic's doctors and their bookings
+  survive. One audit row is written (`USER_ACCOUNT_DELETED`) with no name, email or number in it.
+- Refused with 409 when the person is the only active owner of a clinic, and when that clinic has bookings still to
+  come: `{code: 'SOLE_OWNER_WITH_LIVE_BOOKINGS' | 'SOLE_OWNER', message, blockers}`. The app shows the message and the
+  support address; nothing is deleted.
+
 ## Web (browser) clients
 Cookie session (HttpOnly) plus CSRF: send the `csrfToken` from the login response in `X-CSRF-Token` on writes, and run the web app on an origin listed in `WEB_ORIGIN`.
 

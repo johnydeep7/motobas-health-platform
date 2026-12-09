@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList } from 'react-native';
+import { Alert, FlatList, View } from 'react-native';
 import { cancelBooking, lookupBooking, Managed } from '../api';
 import { loadBookings, removeBooking, SavedBooking } from '../storage';
 import { Btn, Card, fmtDateTime, Notice, statusAr, T } from '../ui';
+import { LegalLinks } from '../legal';
+import PrivacyScreen from './PrivacyScreen';
 
 type Row = SavedBooking & { info?: Managed; error?: boolean };
 
@@ -11,6 +13,8 @@ export default function MyBookingsScreen() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [failed, setFailed] = useState(0);
+  /** The patient's own data page: what is kept, what gets erased, and the erase itself. */
+  const [privacy, setPrivacy] = useState(false);
   const refresh = useCallback(async () => {
     setBusy(true);
     const saved = await loadBookings();
@@ -25,9 +29,14 @@ export default function MyBookingsScreen() {
       setMsg(r.ok ? 'تم الإلغاء.' : 'تعذر الإلغاء.'); void refresh();
     } }]);
   }
+  if (privacy) return <PrivacyScreen onBack={() => { setPrivacy(false); void refresh(); }} onChanged={() => void refresh()} />;
   return <FlatList data={rows} keyExtractor={(r) => r.ref} refreshing={busy} onRefresh={() => void refresh()} contentContainerStyle={{ padding: 16, gap: 12 }}
     ListHeaderComponent={<><Notice text={msg} />{failed > 0 ? <Notice text="بعض الحجوزات مش قادرين نحدّثها دلوقتي. اسحب لتحت عشان نحاول تاني." /> : null}</>}
     ListEmptyComponent={busy ? undefined : <Notice text="مفيش حجوزات محفوظة على الموبايل ده." />}
+    ListFooterComponent={<View style={{ gap: 12, paddingTop: 8 }}>
+      <Btn label="الخصوصية وبياناتي" kind="ghost" onPress={() => setPrivacy(true)} />
+      <LegalLinks />
+    </View>}
     renderItem={({ item }) => <Card>
       <T bold>{item.ref}</T>
       {item.info ? <>

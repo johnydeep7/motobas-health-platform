@@ -56,6 +56,16 @@ export class BookingController {
     return this.bookings.cancelPublic(body.publicReference, body.manageToken, body.reason);
   }
 
+  /**
+   * The patient wipes their own details off a booking, with the same management token that lets them see and cancel
+   * it. The appointment stays on the clinic's day, without a name or a number. Documented in docs/MOBILE-CLIENT.md.
+   */
+  @Post('manage/erase')
+  @Header('Cache-Control', 'no-store')
+  manageErase(@Body() body: PublicManageBookingDto) {
+    return this.bookings.erasePublic(body.publicReference, body.manageToken);
+  }
+
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/phone-booking')
