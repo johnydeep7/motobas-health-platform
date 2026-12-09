@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, Header, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
+import { clientIp } from '../common/client-ip';
 import { LoginDto, RefreshDto, ChangePasswordDto } from './dto/login.dto';
 import { AuthService } from './auth.service';
 import { SessionAuthGuard, AuthenticatedRequest } from './guards/session-auth.guard';
-import { clientIp } from '../common/client-ip';
 
 const COOKIE_NAME = 'motobas_session';
 
@@ -12,10 +12,12 @@ const COOKIE_NAME = 'motobas_session';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  // The body carries the CSRF token and, for a native client, the session token itself, so no cache may keep it.
   @Post('login')
+  @Header('Cache-Control', 'no-store')
   async login(@Body() body: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.auth.login(body.identifier, body.password, req.get('x-client-type') === 'mobile', clientIp(req));
     const mobile = req.get('x-client-type') === 'mobile';
+    const session = await this.auth.login(body.identifier, body.password, mobile, clientIp(req));
     const csrfToken = randomBytes(32).toString('base64url');
     res.cookie('motobas_csrf', csrfToken, { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1', expires: session.expiresAt });
     res.cookie(COOKIE_NAME, session.token, {
@@ -38,8 +40,10 @@ export class AuthController {
     return { accessToken: s.token, refreshToken: s.refreshToken, expiresAt: s.expiresAt.toISOString() };
   }
 
+  // Same reason as login: the CSRF token is in the body, so nothing in front of the API may keep it.
   @UseGuards(SessionAuthGuard)
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   me(@Req() req: AuthenticatedRequest) {
     // csrfToken lets a page reload restore the session: the cookie is HttpOnly-free but API-path scoped, so the SPA cannot read it itself.
     return { user: req.authUser, csrfToken: (req as unknown as { cookies?: Record<string, string> }).cookies?.motobas_csrf ?? null };

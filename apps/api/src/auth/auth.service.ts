@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { recordSecurityEvent } from '../common/security-events';
+import { LoginThrottle } from './login-throttle';
 
 const SESSION_HOURS = 12;
 const MOBILE_ACCESS_MINUTES = 30;
@@ -16,27 +17,22 @@ const DUMMY_HASH = argon2.hash(randomBytes(16).toString('hex'));
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Per-account brute-force guard, independent of client IP (which a proxy chain can blur or a caller can spoof).
-  private readonly failedLogins = new Map<string, { count: number; resetAt: number }>();
+  // Brute-force guard, keyed on the address and the account together. See LoginThrottle: an account-wide hard lock
+  // let a stranger lock a clinic out of its own panel by failing ten logins every quarter of an hour.
+  private readonly throttle = new LoginThrottle();
   private loginKey(identifier: string) { return identifier.trim().toLowerCase(); }
-  private assertNotLocked(key: string, ip?: string) {
-    const e = this.failedLogins.get(key);
-    if (e && e.resetAt <= Date.now()) this.failedLogins.delete(key);
-    else if (e && e.count >= 10) {
-      recordSecurityEvent('LOGIN_LOCKED', '/api/v1/auth/login', ip);
-      throw new HttpException('Too many failed attempts; retry later', HttpStatus.TOO_MANY_REQUESTS);
-    }
-  }
-  private noteFailure(key: string) {
-    if (this.failedLogins.size > 5000) this.failedLogins.clear();
-    const e = this.failedLogins.get(key);
-    if (!e || e.resetAt <= Date.now()) this.failedLogins.set(key, { count: 1, resetAt: Date.now() + 15 * 60_000 });
-    else e.count += 1;
-  }
 
-  async login(identifier: string, password: string, mobile = false, ip?: string) {
+  async login(identifier: string, password: string, mobile = false, address = '') {
     const lockKey = this.loginKey(identifier);
-    this.assertNotLocked(lockKey, ip);
+    let waitMs = 0;
+    try {
+      waitMs = this.throttle.gate(lockKey, address);
+    } catch (error) {
+      // A refusal is what the security watch counts; the throttle itself stays free of side effects.
+      recordSecurityEvent('LOGIN_LOCKED', '/api/v1/auth/login', address);
+      throw error;
+    }
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
     const normalized = identifier.trim().toLowerCase();
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: { equals: normalized, mode: 'insensitive' } }, { phone: identifier.trim() }] },
@@ -45,13 +41,13 @@ export class AuthService {
     });
     if (!user || user.status !== 'ACTIVE' || !user.passwordHash) {
       await argon2.verify(await DUMMY_HASH, password).catch(() => false); // equalize timing, avoid user enumeration
-      this.noteFailure(lockKey);
-      recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', ip);
+      this.throttle.noteFailure(lockKey, address);
+      recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', address);
       throw new UnauthorizedException('Invalid credentials');
     }
     const valid = await argon2.verify(user.passwordHash, password).catch(() => false);
-    if (!valid) { this.noteFailure(lockKey); recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', ip); throw new UnauthorizedException('Invalid credentials'); }
-    this.failedLogins.delete(lockKey);
+    if (!valid) { this.throttle.noteFailure(lockKey, address); recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', address); throw new UnauthorizedException('Invalid credentials'); }
+    this.throttle.noteSuccess(lockKey, address);
 
     const { passwordHash: _passwordHash, memberships, ...rest } = user;
     // The panel labels each membership with its branch; a null branch means the whole clinic.
