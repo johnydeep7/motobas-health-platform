@@ -78,6 +78,15 @@ jobs:
       - name: Wake the free API so the first screen is not a cold start
         run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
 
+      - name: Make KVM usable
+        # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
+        # takes longer to boot than the job allows. This is the same fix the repo's earlier emulator job used.
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+          ls -l /dev/kvm
+          /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
+
       - name: Install the app and run the flows on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -85,6 +94,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
             set -uo pipefail
@@ -168,6 +178,15 @@ jobs:
       - name: Wake the free API
         run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
 
+      - name: Make KVM usable
+        # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
+        # takes longer to boot than the job allows. This is the same fix the repo's earlier emulator job used.
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+          ls -l /dev/kvm
+          /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
+
       - name: Drive the app step by step and record the flow
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -175,6 +194,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
             set -uo pipefail
@@ -235,6 +255,15 @@ jobs:
       - name: Wake the free API
         run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
 
+      - name: Make KVM usable
+        # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
+        # takes longer to boot than the job allows. This is the same fix the repo's earlier emulator job used.
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+          ls -l /dev/kvm
+          /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
+
       - name: Time both runners on one emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -242,6 +271,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
             set -uo pipefail
