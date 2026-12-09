@@ -1,0 +1,57 @@
+# Keeps the two free Render services awake only during the hours the site is expected to be used.
+#
+# Why this shape: Render's free plan gives the workspace 750 instance hours a month and suspends every
+# service when they run out. Two services awake around the clock would need ~1488 hours. Awake 09:00-20:00
+# Cairo is ~682 hours, which leaves room for a visitor waking a service outside the window.
+#
+# UptimeRobot's maintenance windows are a paid feature, so the window is done by pausing and resuming the
+# monitors through its API. The schedule fires around the two boundaries and the job decides from the real
+# Cairo clock, so the window follows Cairo's daylight saving instead of drifting by an hour twice a year.
+name: Warm window
+
+on:
+  schedule:
+    - cron: '0 5-8,17-20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-window
+  cancel-in-progress: false
+
+jobs:
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pause or resume the monitors for the Cairo warm window
+        env:
+          UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UPTIMEROBOT_API_KEY:-}" ]; then
+            echo "UPTIMEROBOT_API_KEY is not set on this repository" >&2
+            exit 1
+          fi
+          hour=$(TZ=Africa/Cairo date +%H)
+          hour=$((10#$hour))
+          if [ "$hour" -ge 9 ] && [ "$hour" -lt 20 ]; then
+            status=1   # 1 = resume monitoring
+            echo "Cairo hour $hour: inside 09:00-20:00, resuming monitors"
+          else
+            status=0   # 0 = pause monitoring
+            echo "Cairo hour $hour: outside 09:00-20:00, pausing monitors"
+          fi
+          for id in 804860720 804861967; do
+            response=$(curl -sS --max-time 30 -X POST https://api.uptimerobot.com/v2/editMonitor \
+              --data-urlencode "api_key=$UPTIMEROBOT_API_KEY" \
+              --data-urlencode "id=$id" \
+              --data-urlencode "status=$status")
+            echo "monitor $id -> $response"
+            case "$response" in
+              *'"stat":"ok"'*) ;;
+              *) echo "monitor $id did not accept the change" >&2; exit 1 ;;
+            esac
+          done
