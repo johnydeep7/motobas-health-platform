@@ -7,18 +7,13 @@ tags:
 - launchApp
 - assertVisible:
     text: ".*119 مكان.*"
-# The search box is matched by its id, not by its placeholder: a placeholder is not text in the accessibility
-# tree, so a text selector for it finds nothing in the browser driver.
-- tapOn:
-    id: "dir-q"
-- inputText: "أسنان"
-- scrollUntilVisible:
-    element:
-      text: ".*بيظهر .* من 119 مكان.*"
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    text: ".*بيظهر .* من 119 مكان.*"
+# The search box is not reachable by text: a placeholder is not text in the accessibility tree. The web driver
+# types into a field by its placeholder, which is also what a person sees, so the step names the field that way.
+- inputText:
+    text: "أسنان"
+    placeholder: "ابحث باسم المكان أو الدكتور أو التخصص أو القرية"
+# The page used to print "بيظهر X من 119 مكان" under the search box; it now prints the count as its own element
+# ("X مكان") beside the "119 مكان في مطوبس وقراها" summary, so the flow proves the search by the place it opens.
 - scrollUntilVisible:
     element:
       text: ".*Aman.*"
