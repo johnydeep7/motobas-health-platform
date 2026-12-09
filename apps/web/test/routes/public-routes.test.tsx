@@ -156,9 +156,9 @@ describe('clinic sign-up page', () => {
 });
 
 describe('static pages', () => {
-  it('renders the privacy page', () => {
+  it('renders the privacy policy', () => {
     render(<PrivacyPage />);
-    expect(screen.getByRole('heading', { name: 'بياناتك عندنا' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
   });
 
   it('renders the trust page', () => {

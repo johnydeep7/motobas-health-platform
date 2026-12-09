@@ -253,3 +253,13 @@ a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.man
 .seo-checklist{display:grid;gap:6px;margin:8px 0;padding:0;list-style:none}
 .seo-checklist li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .seo-checklist li .hint{flex:1 1 100%;margin:0}
+
+/* The two policy pages (0.44): a wider measure than a form, room between sections, lists that read as lists. */
+.legal{max-width:760px}
+.legal .intro{font-size:15px}
+.legal-updated{color:var(--muted);font-size:13px;margin:0 0 18px}
+.legal section{margin-top:26px}
+.legal h2{font-size:19px;margin:0 0 8px}
+.legal p{margin:0 0 10px}
+.legal ul{margin:0 0 10px;padding-inline-start:22px}
+.legal li{margin:0 0 6px}
