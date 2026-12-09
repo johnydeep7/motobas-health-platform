@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Linking, Pressable, View } from 'react-nat
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
 import { Btn, Card, Chip, colors, Field, Notice, T } from '../ui';
 import { KIND_AR } from '../place';
+import { bookingState } from '../facility';
 
 type Phase = 'idle' | 'loading' | 'waking' | 'error';
 
@@ -86,14 +87,18 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
       <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال، وأي مكان متاح للحجز بيظهر مواعيده في صفحته.</T>
       <Btn label="دليل الأماكن الطبية" onPress={onDirectory} />
     </Card></View>}
-    renderItem={({ item }) => <Card>
+    renderItem={({ item }) => {
+      // The same rule the API applies: a published slot, a request, or a phone call.
+      const state = bookingState(item);
+      return <Card>
       <T bold size={17}>{item.medicalService.nameAr}</T>
       <T muted>{item.branch.organization.name} · {item.branch.name}</T>
       <T muted>{item.branch.village.nameAr}{item.doctor ? ` · د. ${item.doctor.fullName}` : ''}</T>
-      {item.bookingMode === 'DIRECT' ? <T muted>{item.nextSlotAt ? `أقرب ميعاد: ${new Date(item.nextSlotAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}` : 'مفيش مواعيد فاضية دلوقتي'}</T> : null}
-      {item.bookingMode === 'CONTACT_ONLY'
-        ? (item.branch.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${item.branch.phone}`)} /> : <T muted>تواصل مباشر مع مقدم الخدمة</T>)
-        : <Btn label={item.bookingMode === 'DIRECT' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(item)} />}
-      {item.branch.id ? <Btn label="بيانات العيادة" kind="ghost" onPress={() => onClinic(item.branch.id)} /> : null}
-    </Card>} />;
+      {state === 'BOOKABLE' && item.nextSlotAt ? <T muted>{`أقرب ميعاد: ${new Date(item.nextSlotAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}`}</T> : null}
+      {state === 'NO_SLOTS' ? <T muted>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
+      {state === 'BOOKABLE' || state === 'REQUEST'
+        ? <Btn label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(item)} />
+        : item.branch.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${item.branch.phone}`)} /> : <T muted>تواصل مباشر مع مقدم الخدمة</T>}
+      {item.branch.id ? <Btn label="بيانات المكان" kind="ghost" onPress={() => onClinic(item.branch.id)} /> : null}
+    </Card>; }} />;
 }

@@ -61,3 +61,8 @@ export function phoneLocal(phone: string): string {
 export const phoneTel = (phone: string) => 'tel:+20' + phoneLocal(phone).replace(/^0/, '');
 export const phoneIsMobile = (phone: string) => /^01[0125]\d{8}$/.test(phoneLocal(phone));
 export const phoneWa = (phone: string) => 'https://wa.me/20' + phoneLocal(phone).replace(/^0/, '');
+
+/** A WhatsApp chat with this phone and the message already typed, so reception sends a reminder in one tap. */
+export function whatsappTo(phone: string, text: string): string {
+  return phoneWa(phone) + '?text=' + encodeURIComponent(text);
+}

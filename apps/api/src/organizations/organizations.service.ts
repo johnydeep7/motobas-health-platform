@@ -52,6 +52,13 @@ export class OrganizationsService {
     return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes, isActive: r.isActive, price: r.price === null ? null : Number(r.price) }));
   }
 
+  /** One branch of this clinic, or a 404: the staff screens for the page, the catalogue and the photos all start here. */
+  async assertBranch(organizationId: string, branchId: string) {
+    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true, name: true } });
+    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    return branch;
+  }
+
   /** What the clinic has chosen to publish about one branch: intro, logo, photo links, opening hours and the map point. */
   async getBranchProfile(organizationId: string, branchId: string) {
     const branch = await this.prisma.branch.findFirst({
@@ -96,6 +103,13 @@ export class OrganizationsService {
     if (dto.organizationDescription !== undefined) orgData.description = this.cleanText(dto.organizationDescription, 1200);
     if (dto.logoUrl !== undefined) orgData.logoUrl = this.cleanText(dto.logoUrl, 500);
     const branchData: Prisma.BranchUpdateInput = {};
+    if (dto.addressLine !== undefined) {
+      const address = (dto.addressLine ?? '').trim();
+      if (address.length < 2) throw new BadRequestException('addressLine must be at least 2 characters');
+      branchData.addressLine = address;
+    }
+    // A phone number is optional; an empty string means "remove it", which the page then leaves out.
+    if (dto.phone !== undefined) branchData.phone = dto.phone === null ? null : (dto.phone.trim() === '' ? null : dto.phone.trim());
     if (dto.directions !== undefined) branchData.directions = this.cleanText(dto.directions, 500);
     if (dto.photoUrls !== undefined) branchData.photoUrls = dto.photoUrls.map((u) => u.trim()).filter(Boolean);
     if (dto.latitude !== undefined) branchData.latitude = nextLat === null ? null : new Prisma.Decimal(nextLat.toFixed(6));
@@ -150,6 +164,33 @@ export class OrganizationsService {
     });
     if (!organization) throw new NotFoundException('Organization not found');
     return organization;
+  }
+
+  /**
+   * The clinic's branches, for any active member of it.
+   *
+   * The full organization read is for owners and managers. A receptionist or a doctor who was added for the whole
+   * clinic still has to know which branch they are working on, so this read is open to every active member: it
+   * carries only what a staff screen needs to pick a branch, and a member tied to one branch sees just that one.
+   */
+  async listBranchesForMember(userId: string, organizationId: string) {
+    const membership = await this.prisma.organizationMembership.findFirst({
+      where: { userId, organizationId, status: MembershipStatus.ACTIVE },
+      select: { branchId: true, role: true },
+    });
+    if (!membership) throw new ForbiddenException('Not a member of this organization');
+    const branches = await this.prisma.branch.findMany({
+      where: { organizationId, ...(membership.branchId ? { id: membership.branchId } : {}) },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, addressLine: true, phone: true, isActive: true, village: { select: { nameAr: true } } },
+    });
+    return {
+      organizationId,
+      role: membership.role,
+      /** True when the membership covers the whole clinic, so the caller knows it may offer every branch. */
+      clinicWide: membership.branchId === null,
+      branches: branches.map((b) => ({ id: b.id, name: b.name, addressLine: b.addressLine, phone: b.phone, isActive: b.isActive, villageNameAr: b.village.nameAr })),
+    };
   }
 
   async createBranch(userId: string, organizationId: string, dto: CreateBranchDto) {

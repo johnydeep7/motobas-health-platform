@@ -7,6 +7,7 @@ import { DevicesController } from './devices.controller';
 import { TelegramService } from './telegram.service';
 import { TelegramController } from './telegram.controller';
 import { OutboxDispatcher } from './outbox.dispatcher';
+import { StaffInboxModule } from '../inbox/staff-inbox.module';
 
-@Module({ controllers: [OtpController, DevicesController, TelegramController], providers: [TelegramService, MessagingProvider, PushProvider, OtpService, OutboxDispatcher], exports: [OtpService, MessagingProvider, PushProvider] })
+@Module({ imports: [StaffInboxModule], controllers: [OtpController, DevicesController, TelegramController], providers: [TelegramService, MessagingProvider, PushProvider, OtpService, OutboxDispatcher], exports: [OtpService, MessagingProvider, PushProvider] })
 export class MessagingModule {}

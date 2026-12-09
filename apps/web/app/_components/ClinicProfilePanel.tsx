@@ -39,12 +39,13 @@ export function parseCoords(text: string): { lat: number; lng: number } | null {
  * The clinic fills in its own public page: a short intro, a logo link, photo links, opening hours and its point on the map.
  * Nothing here is required; whatever is left empty simply does not appear for patients.
  */
-export default function ClinicProfilePanel({ call, organizationId, branchId }: { call: Call; organizationId: string; branchId: string }) {
+export default function ClinicProfilePanel({ call, organizationId, branchId, placeWord = 'العيادة' }: { call: Call; organizationId: string; branchId: string; placeWord?: string }) {
   const base = `/organizations/${organizationId}/branches/${branchId}/profile`;
   const [loading, setLoading] = useState(true);
   const [intro, setIntro] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
-  const [photos, setPhotos] = useState('');
   const [directions, setDirections] = useState('');
   const [lat, setLat] = useState(''); const [lng, setLng] = useState('');
   const [mapLink, setMapLink] = useState('');
@@ -55,8 +56,9 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
 
   const apply = useCallback((p: Profile) => {
     setIntro(p.organization.description ?? '');
+    setAddress(p.branch.addressLine ?? '');
+    setPhone(p.branch.phone ?? '');
     setLogoUrl(p.organization.logoUrl ?? '');
-    setPhotos(p.branch.photoUrls.join('\n'));
     setDirections(p.branch.directions ?? '');
     setLat(p.branch.latitude === null ? '' : String(p.branch.latitude));
     setLng(p.branch.longitude === null ? '' : String(p.branch.longitude));
@@ -72,7 +74,7 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
 
   const load = useCallback(async () => {
     const r = await call(base);
-    if (r.ok) apply(r.data as Profile); else setMsg('تعذر تحميل بيانات العيادة.');
+    if (r.ok) apply(r.data as Profile); else setMsg(`تعذر تحميل بيانات ${placeWord}.`);
     setLoading(false);
   }, [call, base, apply]);
   useEffect(() => { void load(); }, [load]);
@@ -91,6 +93,8 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
     const lngNum = lng.trim() === '' ? null : Number(lng);
     if ((latNum === null) !== (lngNum === null)) { setMsg('حدد الموقع بالكامل أو امسحه بالكامل.'); return; }
     if (latNum !== null && (!Number.isFinite(latNum) || Math.abs(latNum) > 90 || !Number.isFinite(lngNum!) || Math.abs(lngNum!) > 180)) { setMsg('الإحداثيات غير صحيحة.'); return; }
+    if (address.trim().length < 2) { setMsg('اكتب عنوان المكان. العنوان هو أهم حاجة جوجل بيستخدمها عشان الناس تلاقيك.'); return; }
+    if (phone.trim() !== '' && !/^[0-9+ ]{6,20}$/.test(phone.trim())) { setMsg('التليفون لازم يكون أرقام بس، من 6 لـ20 رقم.'); return; }
     const hours: HourBlock[] = [];
     for (let d = 0; d < 7; d++) {
       for (const s of dayHours[d]) {
@@ -101,40 +105,44 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
         hours.push({ weekday: d, opensAt: s.from, closesAt: s.to });
       }
     }
-    const photoUrls = photos.split('\n').map((u) => u.trim()).filter(Boolean);
-    if (photoUrls.length > 6) { setMsg('أقصى عدد صور 6.'); return; }
-    if (photoUrls.some((u) => !/^https:\/\//i.test(u))) { setMsg('لينك الصورة لازم يبدأ بـ https://'); return; }
     setBusy(true);
     const r = await call(base, 'PATCH', {
       organizationDescription: intro.trim() === '' ? null : intro.trim(),
+      addressLine: address.trim(),
+      phone: phone.trim() === '' ? null : phone.trim(),
       logoUrl: logoUrl.trim() === '' ? null : logoUrl.trim(),
-      photoUrls, directions: directions.trim() === '' ? null : directions.trim(),
+      directions: directions.trim() === '' ? null : directions.trim(),
       latitude: latNum, longitude: lngNum, hours,
     });
     setBusy(false);
-    if (r.ok) { apply(r.data as Profile); setMsg('اتحفظ. البيانات دي ظاهرة دلوقتي للي يفتح صفحة العيادة.'); }
+    if (r.ok) { apply(r.data as Profile); setMsg(`اتحفظ. البيانات دي ظاهرة دلوقتي للي يفتح صفحة ${placeWord}.`); }
     else setMsg('تعذر الحفظ. راجع البيانات وجرب تاني.');
   }
 
   const setSlot = (day: number, idx: number, key: 'from' | 'to', value: string) =>
     setDayHours((cur) => cur.map((slots, d) => (d === day ? slots.map((s, i) => (i === idx ? { ...s, [key]: value } : s)) : slots)));
 
-  if (loading) return <div className="manage-message"><p>جاري تحميل بيانات العيادة...</p></div>;
+  if (loading) return <div className="manage-message"><p>جاري تحميل البيانات...</p></div>;
 
   return <div className="manage-message">
-    <h2>بيانات العيادة</h2>
-    <p className="hint">دي البيانات اللي المرضى بيشوفوها على صفحة العيادة: تعريف بسيط، صور، مواعيد العمل، ومكانها على الخريطة. أي خانة تسيبها فاضية مش هتظهر للناس.</p>
+    <h2>بيانات {placeWord}</h2>
+    <p className="hint">دي البيانات اللي المرضى بيشوفوها على صفحة {placeWord}: تعريف بسيط، صور، مواعيد العمل، ومكانها على الخريطة. أي خانة تسيبها فاضية مش هتظهر للناس.</p>
     {saved && <p className="hint">الفرع: <strong>{saved}</strong></p>}
 
-    <label className="field-label" htmlFor="intro">تعريف بالعيادة (اختياري)</label>
+    <label className="field-label" htmlFor="intro">{`تعريف ${placeWord} (اختياري)`}</label>
     <textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={1200} rows={4} style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid var(--line)', font: 'inherit' }} placeholder="مثلا: عيادة باطنة وأطفال، فريق من 3 أطباء، ومعمل تحاليل داخل العيادة." />
 
-    <label className="field-label" htmlFor="logo">لينك شعار العيادة (https)</label>
+    <label className="field-label" htmlFor="address">عنوان المكان</label>
+    <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} placeholder="مثلا: شارع الجمهورية، أمام مسجد النور" style={{ width: '100%' }} />
+    <p className="hint">العنوان والتليفون دول اللي جوجل بيعرضهم في نتيجة البحث، فاكتبهم زي ما المرضى يعرفوهم.</p>
+
+    <label className="field-label" htmlFor="phone">تليفون المكان</label>
+    <input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="01000000000" style={{ width: '100%' }} />
+
+    <label className="field-label" htmlFor="logo">لينك شعار المكان (https)</label>
     <input id="logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." inputMode="url" style={{ width: '100%' }} />
 
-    <label className="field-label" htmlFor="photos">صور العيادة (لينك في كل سطر، لحد 6 صور)</label>
-    <textarea id="photos" value={photos} onChange={(e) => setPhotos(e.target.value)} rows={3} placeholder={'https://...\nhttps://...'} style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid var(--line)', font: 'inherit', direction: 'ltr', textAlign: 'left' }} />
-    <p className="hint">اللينك لازم يكون لصورة على النت (https). مش بنرفع صور على سيرفراتنا عشان تفضل مجانية.</p>
+    <p className="hint">صور المكان ومنتجاته وعروضه بقت في شاشة <strong>صفحة المكان</strong>، عشان كل حاجة تبقى في مكان واحد.</p>
 
     <label className="field-label" htmlFor="directions">إزاي توصل (اختياري)</label>
     <input id="directions" value={directions} onChange={(e) => setDirections(e.target.value)} maxLength={500} placeholder="مثلا: فوق صيدلية النور، الدور الأول" style={{ width: '100%' }} />
@@ -152,8 +160,8 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
       </div>)}
     </div>
 
-    <h3>مكان العيادة على الخريطة</h3>
-    <p className="hint">افتح العيادة على جوجل مابس، اضغط "مشاركة" وانسخ اللينك، والصقه هنا. هنقرأ الإحداثيات منه.</p>
+    <h3>موقع المكان على الخريطة</h3>
+    <p className="hint">افتح المكان على جوجل مابس، اضغط "مشاركة" وانسخ اللينك، والصقه هنا. هنقرأ الإحداثيات منه.</p>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <input aria-label="لينك المكان" value={mapLink} onChange={(e) => setMapLink(e.target.value)} placeholder="https://maps.app.goo.gl/..." style={{ flex: 1, minWidth: 220, direction: 'ltr', textAlign: 'left' }} />
       <button type="button" onClick={useMapLink}>اقرأ الموقع</button>
@@ -166,7 +174,7 @@ export default function ClinicProfilePanel({ call, organizationId, branchId }: {
     {lat && lng && <p className="hint" dir="ltr" style={{ textAlign: 'right' }}>{lat}, {lng} · <a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">شوف المكان على الخريطة</a></p>}
 
     {msg && <p>{msg}</p>}
-    <button type="button" onClick={() => void save()} disabled={busy}>{busy ? 'جاري الحفظ...' : 'حفظ بيانات العيادة'}</button>
-    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={`/clinic?id=${branchId}`} target="_blank" rel="noopener noreferrer">افتح صفحة العيادة</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>
+    <button type="button" onClick={() => void save()} disabled={busy}>{busy ? 'جاري الحفظ...' : `حفظ بيانات ${placeWord}`}</button>
+    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={`/clinic/${branchId}`} target="_blank" rel="noopener noreferrer">افتح صفحة {placeWord}</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>
   </div>;
 }

@@ -3,14 +3,21 @@ import { Cairo } from 'next/font/google';
 import './globals.css';
 import './theme.css';
 import PublicAnalytics from './_components/PublicAnalytics';
+import { SITE_NAME } from './_lib/seo';
+import { siteUrl } from './_lib/site';
 
 const cairo = Cairo({ subsets: ['arabic', 'latin'], weight: ['400', '600', '700', '800'], display: 'swap', variable: '--font-cairo' });
 
+// Every canonical link, share card and sitemap entry is resolved against metadataBase, so the site keeps
+// pointing at its own address when it moves to a domain of its own: set NEXT_PUBLIC_SITE_URL.
 export const metadata: Metadata = {
-  title: 'دليل مطوبس الطبي',
-  description: 'ابحث عن الأطباء والعيادات ومعامل التحاليل ومراكز الأشعة في مطوبس وقراها.',
+  metadataBase: new URL(siteUrl()),
+  title: { default: 'دليل مطوبس الطبي', template: `%s | ${SITE_NAME}` },
+  description: 'ابحث عن الأطباء والعيادات ومعامل التحاليل ومراكز الأشعة في مطوبس وقراها، واحجز ميعادك من غير حساب.',
+  applicationName: SITE_NAME,
   referrer: 'no-referrer',
   robots: { index: true, follow: true },
+  openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url: '/' },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

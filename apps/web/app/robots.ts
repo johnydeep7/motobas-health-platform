@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next';
+import { absoluteUrl, siteUrl } from './_lib/site';
 
-/** Staff, admin and booking-management screens are not for search engines. */
+/** Staff, admin, booking and API screens are not for search engines; every public page is open. */
 export default function robots(): MetadataRoute.Robots {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: ['/admin', '/staff', '/provider', '/manage-booking', '/book'] }],
-    ...(site ? { sitemap: `${site.replace(/\/$/, '')}/sitemap.xml` } : {}),
+    rules: [{ userAgent: '*', allow: '/', disallow: ['/admin', '/staff', '/provider', '/manage-booking', '/book', '/api'] }],
+    sitemap: `${siteUrl()}/sitemap.xml`,
+    host: siteUrl(),
   };
 }

@@ -17,6 +17,11 @@ enum OrganizationType {
   LABORATORY
   RADIOLOGY
   INDIVIDUAL_PRACTICE
+  PHARMACY
+  HOSPITAL
+  MEDICAL_COMPLEX
+  OPTICS
+  MEDICAL_SUPPLIES
 }
 enum VerificationStatus {
   UNVERIFIED
@@ -93,6 +98,15 @@ enum NotificationStatus {
   DELIVERED
   FAILED
 }
+/// What a clinic's staff bell can show. Written by the notification outbox dispatcher, so the outbox stays the only
+/// source of events; the clinic-facing copy lives in staff_notifications and is read through the staff API.
+enum StaffNotificationType {
+  BOOKING_CREATED
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  BOOKING_REMINDER
+  MESSAGE_UNDELIVERED
+}
 enum ConsentPurpose {
   SERVICE_MESSAGES
   MARKETING
@@ -165,6 +179,7 @@ model User {
   refreshTokens   RefreshToken[]
   deviceTokens    DeviceToken[]
   auditEvents     AuditLog[]
+  notificationReads StaffNotificationRead[]
 
   @@map("users")
 }
@@ -242,6 +257,7 @@ model Organization {
   branches           Branch[]
   memberships        OrganizationMembership[]
   directoryListings  DirectoryListing[]
+  staffNotifications StaffNotification[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
@@ -266,6 +282,10 @@ model Branch {
   doctorLinks    DoctorOrganizationLink[]
   memberships    OrganizationMembership[]
   hours          BranchHours[]
+  photos         BranchPhoto[]
+  items          FacilityItem[]
+  offers         FacilityOffer[]
+  staffNotifications StaffNotification[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -285,6 +305,65 @@ model BranchHours {
   @@unique([branchId, weekday, opensAt])
   @@index([branchId, weekday])
   @@map("branch_hours")
+}
+
+/// A photo the facility uploaded for its own public page. The bytes live in the database because the platform runs
+/// on free hosting with no file storage; the public page reads them from a cacheable endpoint.
+model BranchPhoto {
+  id        String   @id @default(uuid()) @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  position  Int      @default(0)
+  mimeType  String   @map("mime_type") @db.VarChar(40)
+  byteSize  Int      @map("byte_size")
+  width     Int?
+  height    Int?
+  data      Bytes    @db.ByteA
+  createdAt DateTime @default(now()) @map("created_at")
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId, position])
+  @@map("branch_photos")
+}
+
+/// One line of a facility's own catalogue: a product a pharmacy sells, a department in a medical complex, or an extra
+/// item a clinic offers. Separate from bookable services, because an item carries no schedule and is never booked.
+model FacilityItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  branchId    String   @map("branch_id") @db.Uuid
+  nameAr      String   @map("name_ar") @db.VarChar(180)
+  description String?  @db.VarChar(600)
+  /// Free-text group the facility files the item under, e.g. "مستلزمات" or "الأقسام". Null means ungrouped.
+  categoryAr  String?  @map("category_ar") @db.VarChar(60)
+  price       Decimal? @db.Decimal(10, 2)
+  currency    String   @default("EGP") @db.VarChar(3)
+  /// The facility has it in stock right now; a patient sees «متوفر» or «غير متوفر».
+  isAvailable Boolean  @default(true) @map("is_available")
+  /// The facility hid it from its page without deleting it.
+  isVisible   Boolean  @default(true) @map("is_visible")
+  position    Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  branch      Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId, isVisible])
+  @@map("facility_items")
+}
+
+/// A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.
+model FacilityOffer {
+  id        String    @id @default(uuid()) @db.Uuid
+  branchId  String    @map("branch_id") @db.Uuid
+  titleAr   String    @map("title_ar") @db.VarChar(160)
+  details   String?   @db.VarChar(400)
+  startsOn  DateTime? @map("starts_on") @db.Date
+  endsOn    DateTime? @map("ends_on") @db.Date
+  isVisible Boolean   @default(true) @map("is_visible")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  branch    Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId, isVisible])
+  @@map("facility_offers")
 }
 
 model OrganizationMembership {
@@ -473,6 +552,7 @@ model Booking {
   slot                  AvailabilitySlot? @relation(fields: [slotId, branchServiceId], references: [id, branchServiceId])
   events                BookingEvent[]
   notifications         NotificationLog[]
+  staffNotifications    StaffNotification[]
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -485,6 +565,7 @@ model BookingEvent {
   id          String   @id @default(uuid()) @db.Uuid
   bookingId   String   @map("booking_id") @db.Uuid
   actorUserId String?  @map("actor_user_id") @db.Uuid
+  actorPlatformAdminId String? @map("actor_platform_admin_id") @db.Uuid
   eventType   String   @map("event_type") @db.VarChar(50)
   oldStatus   String?  @map("old_status") @db.VarChar(30)
   newStatus   String?  @map("new_status") @db.VarChar(30)
@@ -541,6 +622,43 @@ model NotificationLog {
   @@index([status, queuedAt])
   @@index([bookingId, queuedAt])
   @@map("notification_logs")
+}
+
+/// One thing the staff of a clinic should see in their in-app bell, e.g. a new booking for their branch.
+/// Written once per notification_outbox event (unique event_key), never by a second event source, so replaying the
+/// outbox cannot produce a duplicate. Read state is per staff member, in staff_notification_reads.
+model StaffNotification {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  /// The branch the event happened at. A member tied to a branch sees only their branch; a clinic-wide member sees all.
+  branchId       String?               @map("branch_id") @db.Uuid
+  bookingId      String?               @map("booking_id") @db.Uuid
+  type           StaffNotificationType
+  eventKey       String                @unique @map("event_key") @db.VarChar(180)
+  /// Everything the panel and the mobile app need to render the item and open the booking: reference, patient name,
+  /// service, times, reason. Arabic title and body are built by the API so every client shows the same words.
+  data           Json
+  createdAt      DateTime              @default(now()) @map("created_at")
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch?               @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  booking        Booking?              @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  reads          StaffNotificationRead[]
+
+  @@index([organizationId, branchId, createdAt])
+  @@index([createdAt])
+  @@map("staff_notifications")
+}
+
+model StaffNotificationRead {
+  notificationId String            @map("notification_id") @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  readAt         DateTime          @default(now()) @map("read_at")
+  notification   StaffNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([notificationId, userId])
+  @@index([userId, readAt])
+  @@map("staff_notification_reads")
 }
 
 model AuditLog {
@@ -692,6 +810,8 @@ model DirectoryListingHours {
   isClosed  Boolean          @default(false) @map("is_closed")
   opensAt   String?          @map("opens_at") @db.VarChar(5)
   closesAt  String?          @map("closes_at") @db.VarChar(5)
+  /** The closing time is on the next day (a pharmacy open 08:00 to 01:00). Never inferred from the times alone. */
+  endsNextDay Boolean        @default(false) @map("ends_next_day")
   listing   DirectoryListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@unique([listingId, weekday, opensAt])
@@ -713,4 +833,17 @@ model AnalyticsEvent {
   @@index([type, createdAt])
   @@index([organizationId, createdAt])
   @@map("analytics_events")
+}
+
+/// Shared rate-limit counters: one row per bucket key, written by every API instance so a limit holds across processes
+/// and across restarts. Operational data only (a visitor address and a path, a count and a reset instant); rows are
+/// swept once their window has passed. The API also creates this table on first use, so a deployment that does not run
+/// migrations still counts into it.
+model RateLimitCounter {
+  key     String   @id @db.VarChar(200)
+  count   Int      @default(0)
+  resetAt DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limit_counters")
 }

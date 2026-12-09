@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { AdminLoginDto } from './dto/admin-login.dto';
 import { PaymentDestinationDto } from '../payments/payment-account.dto';
 import { ReviewDto } from './dto/review.dto';
+import { ListingReviewDto } from './dto/listing-review.dto';
 import { ActivationDto } from './dto/activation.dto';
 import { PlatformAdminService } from './platform-admin.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
@@ -100,7 +101,7 @@ export class PlatformAdminController {
 
   @Post('directory-listings/:id/review')
   @UseGuards(PlatformAdminGuard)
-  reviewDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReviewDto) {
+  reviewDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingReviewDto) {
     return this.service.reviewDirectoryListing(req.platformAdmin!.id, id, body.decision, body.reason);
   }
 

@@ -38,11 +38,12 @@ before(async () => {
   const { OtpService } = await import(path.join(root, 'dist/messaging/otp.service.js'));
   const { MessagingProvider } = await import(path.join(root, 'dist/messaging/messaging.provider.js'));
   const { OutboxDispatcher } = await import(path.join(root, 'dist/messaging/outbox.dispatcher.js'));
+  const { StaffInboxService } = await import(path.join(root, 'dist/inbox/staff-inbox.service.js'));
   const { PushProvider } = await import(path.join(root, "dist/messaging/push.provider.js"));
   const ps = new PrismaService(); const prov = new MessagingProvider();
   sent = []; prov.send = async (m) => { sent.push(m); };
   svc = new BookingService(ps, new OtpService(ps, prov));
-  dispatcher = new OutboxDispatcher(ps, prov, new PushProvider());
+  dispatcher = new OutboxDispatcher(ps, prov, new PushProvider(), undefined, new StaffInboxService(ps));
 });
 after(async () => { child?.kill(); await prisma.$disconnect(); });
 

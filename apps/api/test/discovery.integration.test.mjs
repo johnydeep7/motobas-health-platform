@@ -15,13 +15,18 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let child; const ctx = {};
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', MESSAGING_PROVIDER: 'console', OUTBOX_INTERVAL_MS: '700', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
+  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', MESSAGING_PROVIDER: 'console', OUTBOX_INTERVAL_MS: '700', REMINDER_MIN_AGE_HOURS: '0', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
   for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
   const tag = randomUUID().slice(0, 6);
-  const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' + tag } });
-  const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' + tag } });
-  const v1 = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ضواحي-قرية-' + tag } });
-  const v2 = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'قرية-بدون-خدمة-' + tag } });
+  // Readable place names all the way up: /directory/areas hides a machine-generated district or
+  // governorate label too, so a fixture named after its random tag would come back with null labels.
+  const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
+  // Readable Arabic names: the public filters hide machine-generated names, so a fixture named after
+  // its random tag would be invisible to the very lists under test.
+  const v1 = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ضواحي قرية' } });
+  const v2 = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'قرية بدون خدمة' } });
+  const vJunk = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ق' + tag } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف ' + tag, category: 'CONSULTATION' } });
   const org = await prisma.organization.create({ data: { name: 'Org D ' + tag, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: v1.id, name: 'Br D ' + tag, addressLine: 'x', phone: '+201000000000' } });
@@ -30,14 +35,14 @@ before(async () => {
   await prisma.availabilitySlot.create({ data: { branchServiceId: svc.id, slotKey: 'd-' + tag, startsAt: soon, endsAt: new Date(soon.getTime() + 1800_000), capacity: 1, bookedCount: 0 } });
   const full = new Date(Date.now() + 2 * 3_600_000);
   await prisma.availabilitySlot.create({ data: { branchServiceId: svc.id, slotKey: 'f-' + tag, startsAt: full, endsAt: new Date(full.getTime() + 1800_000), capacity: 1, bookedCount: 1 } });
-  Object.assign(ctx, { tag, v1, v2, svc, branch, soon });
+  Object.assign(ctx, { tag, v1, v2, vJunk, svc, branch, soon });
 });
 after(async () => { child.kill(); await prisma.$disconnect(); });
 
 test('villages list includes the village; search by village name finds the service with nextSlotAt skipping the full slot', async () => {
   const v = await (await fetch(API + '/directory/villages')).json();
   assert.ok(v.items.some((x) => x.id === ctx.v1.id));
-  const s = await (await fetch(API + '/directory/services?q=' + encodeURIComponent('ضواحي-قرية-' + ctx.tag))).json();
+  const s = await (await fetch(API + '/directory/services?q=' + encodeURIComponent('ضواحي قرية'))).json();
   const item = s.items.find((x) => x.id === ctx.svc.id); assert.ok(item);
   assert.equal(new Date(item.nextSlotAt).getTime(), ctx.soon.getTime());
 });
@@ -46,9 +51,11 @@ test('clinic sign-up can pick any village: /directory/areas offers villages that
   const all = await (await fetch(API + '/directory/areas')).json();
   const row = all.items.find((x) => x.id === ctx.v2.id);
   assert.ok(row, 'a village with no branch is still offered for sign-up');
-  assert.equal(row.districtNameAr, 'مطوبس' + ctx.tag);
+  assert.equal(row.districtNameAr, 'مطوبس');
   const bookable = await (await fetch(API + '/directory/villages')).json();
   assert.ok(!bookable.items.some((x) => x.id === ctx.v2.id), 'and it stays out of the bookable area filter until it has a service');
+  // Hiding a machine-generated name must not hide a real village from sign-up: only the junk row goes.
+  assert.ok(!all.items.some((x) => x.id === ctx.vJunk.id), 'a code-named village is not offered for sign-up');
 });
 
 test('public service profile hides unverified price and rejects unknown ids', async () => {
@@ -67,8 +74,10 @@ test('a confirmed booking starting within 24h gets exactly one reminder per star
   const row = await prisma.booking.findUnique({ where: { publicReference: b.publicReference } });
   assert.equal(row.status, 'CONFIRMED');
   const key = `BOOKING_REMINDER:${row.id}:${row.confirmedStartAt.getTime()}`;
-  await new Promise((r) => setTimeout(r, 3000));
-  assert.equal(await prisma.notificationOutbox.count({ where: { eventKey: key } }), 1);
+  // The dispatcher also works through every other booking the shared database has due, so wait up to a minute for this one instead of a fixed pause.
+  let reminders = 0;
+  for (let i = 0; i < 120 && !reminders; i++) { reminders = await prisma.notificationOutbox.count({ where: { eventKey: key } }); if (!reminders) await new Promise((r) => setTimeout(r, 500)); }
+  assert.equal(reminders, 1);
   // a different start time (reschedule) is a different key; the old one stays single
   assert.equal(await prisma.notificationOutbox.count({ where: { aggregateId: row.id, eventType: 'BOOKING_REMINDER' } }), 1);
 });

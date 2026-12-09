@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
+import { BookingAbuseGuard, BookingTier } from './booking-abuse.guard';
+import { issueChallenge } from './booking-challenge';
 import { BookingService } from './booking.service';
 import { CancelBookingDto, ConfirmBookingDto, PublicCancelBookingDto, PublicManageBookingDto, PublicRescheduleBookingDto, RescheduleBookingDto } from './booking-lifecycle.dto';
 import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
@@ -11,12 +14,21 @@ import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
 export class BookingController {
   constructor(private readonly bookings: BookingService) {}
 
-  @Post()
+  /**
+   * The booking page's silent challenge: signed, short lived, single use, checked with one HMAC and one hash.
+   * No table, no account and no outside service, which is why it can be handed out to every visitor for free.
+   */
+  @Get('challenge')
   @Header('Cache-Control', 'no-store')
-  create(@Body() body: CreateBookingDto, @Headers('idempotency-key') headerKey?: string) {
-    const idempotencyKey = headerKey ?? body.idempotencyKey;
-    if (!idempotencyKey || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('Idempotency-Key must contain 16–128 safe characters');
-    return this.bookings.create({ ...body, idempotencyKey });
+  challenge() {
+    return issueChallenge();
+  }
+
+  @Post()
+  @UseGuards(BookingAbuseGuard)
+  @Header('Cache-Control', 'no-store')
+  create(@Body() body: CreateBookingDto, @Req() req: { bookingTier?: BookingTier }, @Headers('idempotency-key') headerKey?: string) {
+    return this.bookings.create({ ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey), clientTier: req.bookingTier });
   }
 
   @Post('manage/lookup')
@@ -48,9 +60,18 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/phone-booking')
   phoneBooking(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: StaffCreateBookingDto, @Headers('idempotency-key') headerKey?: string) {
-    const idempotencyKey = headerKey ?? body.idempotencyKey;
-    if (!idempotencyKey || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) throw new BadRequestException('Idempotency-Key must contain 16–128 safe characters');
-    return this.bookings.createForStaff(organizationId, branchId, { ...body, idempotencyKey });
+    return this.bookings.createForStaff(organizationId, branchId, { ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey) });
+  }
+
+  /**
+   * A caller that keeps one key per booking attempt (the web app and the patient app do) still sends its own key,
+   * so a retry cannot double-book. A caller with no cryptographic random source, such as the staff app on React
+   * Native, sends none and the API issues the key here instead of the client reaching for Math.random (Sonar S2245).
+   */
+  private resolveIdempotencyKey(provided?: string): string {
+    const key = provided?.trim() || randomUUID();
+    if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) throw new BadRequestException('Idempotency-Key must contain 16–128 safe characters');
+    return key;
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)

@@ -1,9 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiBase } from '../../_lib/api-base';
+import { filterListings, hoursSummary } from '../../_lib/directory-admin';
 import LoginForm from '../../_components/LoginForm';
+import FacilityPagePanel from '../../_components/FacilityPagePanel';
 import type { LoginResult } from '../../_components/LoginForm';
+import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 
 type Json = Record<string, unknown>;
 type Village = { id: string; nameAr: string; _count?: { branches: number } };
@@ -15,26 +18,24 @@ type Org = { id: string; name: string; type: string; verificationStatus: string;
 type MedSvc = { id: string; nameAr: string; nameEn: string | null; category: string; description: string | null; isActive: boolean; _count: { offerings: number } };
 type Doctor = { id: string; fullName: string; professionalBio: string | null; credentialRef: string | null; verification: string; specialties: { specialty: { id: string; nameAr: string } }[]; organizationLinks: { isActive: boolean; branch: { id: string; name: string; organization: { id: string; name: string } } }[]; _count: { services: number } };
 type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
-type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> };
-type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null };
+type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> };
+type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null; sources: Array<{ url?: string | null; label?: string | null }> | null };
 type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { id: string; role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
 type Payment = { id: string; status: string; amountCents: number; currency: string; provider: string; destination: string; paidAt: string | null; createdAt: string; bookingReference: string; bookingStatus: string; serviceName: string; branchName: string; organizationName: string };
+type AdminBooking = { id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; source: string; preferredStartAt: string | null; confirmedStartAt: string | null; confirmedEndAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; payment: { status: string; amountCents: number; currency: string; destination: string } | null; branch: { id: string; name: string; phone: string | null }; clinic: { id: string; name: string }; service: string; doctor: string | null; price: string | number | null; currency: string };
 type Analytics = { days: number; totals: { pageViews: Record<string, number>; providerViews: Record<string, number>; contactTaps: Record<string, number>; bookings: { bySourceStatus: { source: string; status: string; count: number }[] } }; perOrganization: { organizationId: string; name: string; views: number; contactTaps: Record<string, number> }[]; perListing: { directoryListingId: string; name: string; events: number }[]; bookingsPerOrganization: { organizationId: string; name: string; bookings: number; confirmed: number }[] };
 
-const ORG_TYPES: Record<string, string> = { CLINIC: 'عيادة', LABORATORY: 'معمل', RADIOLOGY: 'أشعة', INDIVIDUAL_PRACTICE: 'عيادة فردية' };
+const ORG_TYPES: Record<string, string> = { CLINIC: 'عيادة', LABORATORY: 'معمل', RADIOLOGY: 'أشعة', INDIVIDUAL_PRACTICE: 'عيادة فردية', PHARMACY: 'صيدلية', HOSPITAL: 'مستشفى', MEDICAL_COMPLEX: 'مجمع طبي', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
 const ORG_STATUS: Record<string, string> = { UNVERIFIED: 'غير موثقة', PENDING: 'قيد المراجعة', VERIFIED: 'موثقة', REJECTED: 'مرفوضة', SUSPENDED: 'موقوفة' };
 const CATEGORIES: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const ROLES: Record<string, string> = { OWNER: 'مالك', MANAGER: 'مدير', DOCTOR: 'طبيب', RECEPTION: 'استقبال', STAFF: 'موظف' };
 const KINDS: Record<string, string> = { HOSPITAL: 'مستشفى', CLINIC: 'عيادة', PHARMACY: 'صيدلية', DOCTOR: 'طبيب', LAB: 'معمل', RADIOLOGY: 'أشعة', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
+const BOOKING_STATUS: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'تمت الزيارة', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي' };
+const BOOKING_SOURCE: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة' };
 const WEEKDAYS: string[] = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-let csrfToken = '';
 
-async function api(path: string, method = 'GET', body?: unknown) {
-  const res = await fetch(`${apiBase}/platform-admin${path}`, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
+const api = apiClient('/platform-admin');
 
 function DeleteBtn({ name, onDelete, small }: { name: string; onDelete: (reason: string) => Promise<string>; small?: boolean }) {
   const [open, setOpen] = useState(false); const [confirm, setConfirm] = useState(''); const [reason, setReason] = useState(''); const [err, setErr] = useState('');
@@ -85,20 +86,23 @@ function EditBtn({ fields, onSave, needReason, small, label }: { fields: EField[
 }
 
 /** "09:00-14:00, 17:00-22:00" as the admin writes it. An empty field means the day's hours are unknown, not closed. */
-function parseWindows(text: string): { windows: Array<{ opensAt: string; closesAt: string }>; error: string } {
-  const windows: Array<{ opensAt: string; closesAt: string }> = [];
+function parseWindows(text: string): { windows: Array<{ opensAt: string; closesAt: string; endsNextDay: boolean }>; error: string } {
+  const windows: Array<{ opensAt: string; closesAt: string; endsNextDay: boolean }> = [];
   for (const part of text.split(/[،,]/).map((p) => p.trim()).filter(Boolean)) {
-    const m = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/.exec(part);
-    if (!m) return { windows: [], error: `اكتب الوقت بالشكل 09:00-14:00 (لقيته: ${part})` };
+    const m = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})(\+1)?$/.exec(part);
+    if (!m) return { windows: [], error: `اكتب الوقت بالشكل 09:00-14:00 (أو 08:00-01:00+1 لو بيفضل فاتح بعد نص الليل). لقيته: ${part}` };
     const [oh, om, ch, cm] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
     if (oh > 23 || ch > 23 || om > 59 || cm > 59) return { windows: [], error: `الوقت ${part} مش صحيح.` };
     const opensAt = `${String(oh).padStart(2, '0')}:${m[2]}`;
     const closesAt = `${String(ch).padStart(2, '0')}:${m[4]}`;
     if (closesAt === opensAt) return { windows: [], error: `وقت الفتح والإغلاق مش ممكن يكونوا نفس الحاجة (${part}).` };
-    // An earlier closing time means the place stays open past midnight (08:00-01:00); only one such period a day.
-    if (closesAt < opensAt && windows.some((w) => w.closesAt <= w.opensAt)) return { windows: [], error: 'فترة واحدة بس في اليوم ممكن تعدي نص الليل.' };
-    if (closesAt < opensAt && windows.length) return { windows: [], error: 'الفترة اللي بتعدي نص الليل لازم تكون لوحدها في اليوم.' };
-    windows.push({ opensAt, closesAt });
+    // Only an explicit +1 says the place stays open past midnight; anything else must close after it opens.
+    const endsNextDay = m[5] === '+1';
+    if (endsNextDay && closesAt > opensAt) return { windows: [], error: `لو كتبت +1 وقت الإغلاق لازم يكون قبل الفتح (${part}).` };
+    if (!endsNextDay && closesAt < opensAt) return { windows: [], error: `وقت الإغلاق لازم يكون بعد الفتح (${part}). لو المكان بيفضل فاتح بعد نص الليل اكتب +1 بعد الوقت زي 08:00-01:00+1.` };
+    if (endsNextDay && windows.some((w) => w.endsNextDay)) return { windows: [], error: 'فترة واحدة بس في اليوم ممكن تعدي نص الليل.' };
+    if (endsNextDay && windows.length) return { windows: [], error: 'الفترة اللي بتعدي نص الليل لازم تكون لوحدها في اليوم.' };
+    windows.push({ opensAt, closesAt, endsNextDay });
   }
   return { windows, error: '' };
 }
@@ -119,13 +123,13 @@ function HoursBtn({ listing, onSaved, setMsg }: { listing: Listing; onSaved: () 
       const d = listing.hours?.days.find((x) => x.weekday === i);
       if (!d) return { closed: false, text: '' };
       if (d.closed) return { closed: true, text: '' };
-      return { closed: false, text: d.windows.map((w) => `${w.opensAt}-${w.closesAt}`).join(', ') };
+      return { closed: false, text: d.windows.map((w) => `${w.opensAt}-${w.closesAt}${w.endsNextDay ? '+1' : ''}`).join(', ') };
     }));
     setNote(listing.hours?.note ?? ''); setReason(''); setErr(''); setOpen(true);
   }
   async function save() {
     if (reason.trim().length < 5) { setErr('اكتب سبب التعديل (5 حروف على الأقل).'); return; }
-    const payloadDays: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> }> = [];
+    const payloadDays: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay: boolean }> }> = [];
     for (let i = 0; i < 7; i++) {
       const day = days[i];
       if (day.closed) { payloadDays.push({ weekday: i, closed: true, windows: [] }); continue; }
@@ -144,7 +148,7 @@ function HoursBtn({ listing, onSaved, setMsg }: { listing: Listing; onSaved: () 
   if (!open) return <button type="button" onClick={start}>{listing.hours ? 'المواعيد ✓' : 'المواعيد'}</button>;
   return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 6, border: '1px solid #1a7f5a', borderRadius: 8, padding: 8, margin: 4, minWidth: 280 }}>
     <strong style={{ fontSize: 13 }}>مواعيد العمل</strong>
-    <span style={{ fontSize: 12, color: '#555' }}>كل يوم: وقت الفتح والإغلاق زي 09:00-14:00، وفترة تانية بعد فاصلة لو فيه. سيب اليوم فاضي لو المواعيد مش منشورة، وعلّم «مقفول» لو المكان بيقفل اليوم ده. لو وقت الإغلاق قبل الفتح (زي 08:00-01:00) معناها إنه بيفضل فاتح بعد نص الليل.</span>
+    <span style={{ fontSize: 12, color: '#555' }}>كل يوم: وقت الفتح والإغلاق زي 09:00-14:00، وفترة تانية بعد فاصلة لو فيه. سيب اليوم فاضي لو المواعيد مش منشورة، وعلّم «مقفول» لو المكان بيقفل اليوم ده. لو بيفضل فاتح بعد نص الليل اكتب +1 بعد وقت الإغلاق زي 08:00-01:00+1.</span>
     {listing.hours?.checkedAt ? <span style={{ fontSize: 12, color: '#555' }}>آخر مراجعة للمواعيد: {new Date(`${listing.hours.checkedAt}T12:00:00+02:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' })}</span> : null}
     {WEEKDAYS.map((day, i) => <span key={day} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       <span style={{ width: 60, fontSize: 12 }}>{day}</span>
@@ -192,22 +196,22 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'users' | 'payments' | 'analytics' | 'account'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'account'>('orgs');
   const [msg, setMsg] = useState('');
-  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); } setChecking(false); })(); }, []);
+  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? ''; setAuthed(true);
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true);
     return { ok: true, status: r.status };
   }
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
   if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
-    { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
+    { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
     { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['places', '📍', 'القرى والمراكز']] },
-    { title: 'الناس والمدفوعات', tabs: [['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
+    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
     { title: 'التقارير وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
   return <main className="shell manage-page">
@@ -216,17 +220,47 @@ export default function ManagePage() {
       <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, icon, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setMsg(''); }}><span aria-hidden="true">{icon}</span><span>{l}</span></button>)}</div></div>)}</nav>
       {msg && <p className="manage-message admin-msg" role="status">{msg}</p>}
       {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
+      {tab === 'pages' && <PagesTab setMsg={setMsg} />}
       {tab === 'services' && <ServicesTab setMsg={setMsg} />}
       {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
       {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
       {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
       {tab === 'places' && <PlacesTab setMsg={setMsg} />}
+      {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
       {tab === 'account' && <AccountTab setMsg={setMsg} />}
     </section>
   </main>;
+}
+
+/** Every facility's public page, branch by branch: photos, catalogue, offers. The admin can fix anything here. */
+function PagesTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [open, setOpen] = useState('');
+  const [q, setQ] = useState('');
+  const load = useCallback(async () => { const r = await api('/manage/organizations'); if (r.ok) setOrgs(r.data as Org[]); else setMsg('تعذر تحميل المنشآت.'); }, [setMsg]);
+  useEffect(() => { void load(); }, [load]);
+  const adminCall = useCallback((path: string, method?: string, body?: unknown) => api(`/manage${path}`, method, body), []);
+  const term = q.trim();
+  const shown = term ? orgs.filter((o) => o.name.includes(term) || o.branches.some((b) => b.name.includes(term))) : orgs;
+  return <>
+    <h2>صفحات المنشآت</h2>
+    <p className="hint">الصفحة اللي المرضى بيشوفوها لكل فرع: الصور، المنتجات أو الأقسام والأسعار، والعروض. تقدر تعدّل أي حاجة هنا حتى لو المنشأة ما عدّلتهاش بنفسها.</p>
+    <input aria-label="ابحث عن منشأة" placeholder="ابحث باسم المنشأة أو الفرع" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, marginBottom: 8 }} />
+    {shown.length ? <div className="results-list">{shown.map((o) => <article className="result-card" key={o.id}>
+      <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
+      {o.branches.length ? o.branches.map((b) => <div key={b.id} style={{ borderTop: '1px solid #e3e9ec', paddingTop: 8, marginTop: 8 }}>
+        <p><strong>{b.name}</strong> · {b.village.nameAr} · {b.isActive ? 'مفعّل' : 'غير مفعّل'}</p>
+        <div className="result-meta">
+          <button type="button" onClick={() => setOpen(open === b.id ? '' : b.id)}>{open === b.id ? 'إغلاق' : 'الصور والمنتجات والعروض'}</button>
+          <a href={`/clinic/${b.id}`} target="_blank" rel="noopener noreferrer">افتح الصفحة</a>
+        </div>
+        {open === b.id && <FacilityPagePanel call={adminCall} branchId={b.id} organizationId={o.id} admin title={`صفحة ${b.name}`} />}
+      </div>) : <p className="hint">المنشأة ملهاش فروع لسه، فمفيش صفحة تظهر للمرضى.</p>}
+    </article>)}</div> : <div className="empty-state"><p>مفيش منشآت مطابقة.</p></div>}
+  </>;
 }
 
 function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
@@ -412,18 +446,85 @@ function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
   </>;
 }
 
+const LISTING_STATUS: Record<string, string> = { VERIFIED: 'ظاهر على الموقع', UNVERIFIED: 'ظاهر (بياناته لسه مش متأكدة)', REJECTED: 'مخفي من الموقع', SUSPENDED: 'مخفي من الموقع' };
+const LISTING_STATUS_FILTERS: [string, string][] = [['ALL', 'الكل'], ['VERIFIED', 'ظاهر'], ['UNVERIFIED', 'غير متأكد'], ['SUSPENDED', 'مخفي'], ['REJECTED', 'مرفوض']];
+
+/** The public sources a place was gathered from, so the owner can check a row before he verifies it. */
+function ListingSources({ listing }: { listing: Listing }) {
+  const sources = listing.sources ?? [];
+  if (!sources.length) return <p className="note">مفيش مصادر مسجلة للمكان ده.</p>;
+  return <p className="note" style={{ wordBreak: 'break-word' }}>
+    المصادر: {sources.map((s, i) => <span key={`${s.url ?? s.label ?? ''}-${i}`}>
+      {s.label ? `${s.label} ` : ''}{s.url ? <a href={s.url} target="_blank" rel="noreferrer noopener">{s.url}</a> : 'بدون لينك'}{i < sources.length - 1 ? ' · ' : ''}
+    </span>)}
+  </p>;
+}
+
 function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
   const [orgs, setOrgs] = useState<Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>>([]);
   const [pick, setPick] = useState<Record<string, string>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [f, setF] = useState({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' });
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('ALL');
+  const [bulkReason, setBulkReason] = useState('');
+  const [bulkNote, setBulkNote] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [toggling, setToggling] = useState<Record<string, boolean>>({});
   const load = useCallback(async () => {
+    setLoading(true);
     const [r, o] = await Promise.all([api('/manage/directory-listings'), api('/manage/organizations')]);
-    if (r.ok) setItems((r.data as { items: Listing[] }).items);
+    const rows = (r.data as { items?: unknown }).items;
+    if (r.ok && Array.isArray(rows)) { setItems(rows as Listing[]); setErr(''); }
+    // A failed request used to leave the section saying "الدليل (0)", which reads as an empty directory.
+    else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل الدليل (${r.status}). جرّب تاني.`);
     if (o.ok) setOrgs(o.data as Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>);
+    setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
+  const shown = useMemo(() => filterListings(items, { q, status }), [items, q, status]);
+  const hidden = items.filter((l) => l.verificationStatus === 'SUSPENDED' || l.verificationStatus === 'REJECTED').length;
+  const unconfirmed = items.filter((l) => l.verificationStatus === 'UNVERIFIED').length;
+  // Only places nobody has confirmed yet: a hidden place stays hidden until the owner shows it on purpose.
+  const pending = shown.filter((l) => l.verificationStatus === 'UNVERIFIED');
+  /** The switch next to a place's name: it leaves the public pages, or comes back. Every toggle is audited. */
+  async function toggleVisibility(listing: Listing) {
+    const active = listing.verificationStatus === 'SUSPENDED' || listing.verificationStatus === 'REJECTED';
+    setToggling((t) => ({ ...t, [listing.id]: true }));
+    const r = await api(`/manage/directory-listings/${listing.id}/visibility`, 'POST', { active });
+    setToggling((t) => ({ ...t, [listing.id]: false }));
+    if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+    setMsg(active ? `ظهر ${listing.nameAr} على الموقع.` : `اتخفى ${listing.nameAr} من الموقع، وصفحته بقت مش متاحة.`);
+    void load();
+  }
+  async function review(listing: Listing, decision: 'VERIFIED' | 'UNVERIFIED', reason: string): Promise<string> {
+    const r = await api(`/directory-listings/${listing.id}/review`, 'POST', { decision, reason });
+    if (!r.ok) return errOf(r.data as Json);
+    setMsg(decision === 'VERIFIED' ? `اتوثّق ${listing.nameAr}.` : `رجع ${listing.nameAr} غير موثق.`);
+    void load();
+    return '';
+  }
+  /** Verifies every unverified place the filters currently show, one audited review per place. */
+  async function bulkVerify() {
+    const reason = bulkReason.trim();
+    if (reason.length < 5) { setBulkNote('اكتب سبب 5 حروف على الأقل.'); return; }
+    const targets = pending.slice();
+    if (!targets.length) return;
+    setBulkBusy(true); setBulkNote(`جاري التوثيق 0/${targets.length}...`);
+    let ok = 0; const failed: string[] = [];
+    for (const listing of targets) {
+      const r = await api(`/directory-listings/${listing.id}/review`, 'POST', { decision: 'VERIFIED', reason });
+      if (r.ok) ok++; else failed.push(listing.nameAr);
+      setBulkNote(`جاري التوثيق ${ok + failed.length}/${targets.length}...`);
+    }
+    setBulkBusy(false);
+    setBulkNote(failed.length ? `اتوثّق ${ok} من ${targets.length}. فشل: ${failed.slice(0, 3).join('، ')}${failed.length > 3 ? ' وغيرهم' : ''}` : `اتوثّق ${ok} مكان.`);
+    setMsg(`اتوثّق ${ok} من ${targets.length} مكان من لوحة التحكم.`);
+    setBulkReason(''); void load();
+  }
   return <>
     <h2>إضافة مكان للدليل</h2>
     <p>القاعدة: مصدر عام لكل مكان (لينك أو اسم المصدر). الأماكن الجديدة تبدأ غير موثقة.</p>
@@ -439,39 +540,70 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <input aria-label="اسم المصدر" placeholder="اسم المصدر" value={f.sourceLabel} onChange={(e) => setF({ ...f, sourceLabel: e.target.value })} style={{ padding: 8 }} />
       <button type="button" onClick={async () => { const loc = f.mapUrl.trim() ? parseMapLink(f.mapUrl) : null; if (f.mapUrl.trim() && !loc) { setMsg('مش قادر أقرا الموقع من اللينك. الصق لينك طويل من جوجل ماب أو اكتب الإحداثيات كده: 31.30,30.60.'); return; } const r = await api('/manage/directory-listings', 'POST', { ...(loc ?? {}), kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' }); void load(); }}>إضافة</button>
     </div>
-    <h2>الدليل ({items.length})</h2>
-    <div className="results-list">{items.map((l) => <article className="result-card" key={l.id}>
-      <h2>{l.nameAr} <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {l.verificationStatus === 'VERIFIED' ? 'موثق' : l.verificationStatus === 'REJECTED' ? 'مرفوض' : 'غير موثق'}</span></h2>
-      <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
-      <p>{l.organization ? <span className="result-type">مربوط بمنشأة: {l.organization.name}</span> : <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>}</p>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>
-        <select aria-label="المنشأة" value={pick[l.id] ?? ''} onChange={(e) => setPick({ ...pick, [l.id]: e.target.value })}>
-          <option value="">اختار المنشأة...</option>
-          {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}{l.nameAr && o.name.includes(l.nameAr) ? ' (تشابه في الاسم)' : ''}</option>)}
-        </select>
-        <input aria-label="سبب الربط" placeholder="سبب الربط (5 حروف+)" value={why[l.id] ?? ''} onChange={(e) => setWhy({ ...why, [l.id]: e.target.value })} style={{ padding: 6 }} />
-        <button type="button" onClick={async () => {
-          const reason = (why[l.id] ?? '').trim();
-          if (!pick[l.id]) { setMsg('اختار المنشأة الأول.'); return; }
-          if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; }
-          const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', { organizationId: pick[l.id], reason });
-          if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
-          setMsg('اتربط المكان بالمنشأة. صفحة المكان هتعرض مواعيدها المتاحة.');
-          setPick({ ...pick, [l.id]: '' }); setWhy({ ...why, [l.id]: '' }); void load();
-        }}>ربط بمنشأة</button>
-        {l.organization && <button type="button" className="danger-button" onClick={async () => {
-          const reason = (why[l.id] ?? '').trim();
-          if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل قبل فك الربط.'); return; }
-          const r = await api(`/manage/directory-listings/${l.id}/unlink`, 'POST', { reason });
-          if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
-          setMsg('اتفك الربط. المكان رجع معلومات بس.'); setWhy({ ...why, [l.id]: '' }); void load();
-        }}>فك الربط</button>}
+    <h2>{loading || err ? 'الدليل' : `الدليل (${items.length})`}</h2>
+    {loading && <p className="manage-message" role="status">جاري تحميل الدليل...</p>}
+    {!loading && err && <div className="manage-panel" role="alert">
+      <p style={{ color: '#b00', margin: 0 }}>{err}</p>
+      <button type="button" onClick={() => void load()}>جرّب تاني</button>
+    </div>}
+    {!loading && !err && <>
+      <p>الإجمالي {items.length} · ظاهر على الموقع {items.length - hidden} · مخفي {hidden}{unconfirmed ? ` · غير متأكد ${unconfirmed}` : ''}</p>
+      <p className="note">جمب اسم كل مكان زرّين: «إخفاء من الموقع» بيشيله من الدليل ومن صفحته على طول (وممكن ترجّعه بـ«إظهار على الموقع»)، و«تعديل» بيفتح بياناته كلها.</p>
+      <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input aria-label="بحث في الدليل" placeholder="دوّر بالاسم أو التخصص أو القرية أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, flex: 1, minWidth: 220 }} />
+        <select aria-label="فلتر الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>{LISTING_STATUS_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <span className="note">ظاهر {shown.length}</span>
       </div>
-      <div className="result-meta">
-        <HoursBtn listing={l} setMsg={setMsg} onSaved={() => void load()} />
-        <EditBtn needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
-      </div>
-    </article>)}</div>
+      {pending.length > 0 && <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', borderColor: '#1a7f5a' }}>
+        <strong style={{ fontSize: 13 }}>توثيق كل غير الموثقين الظاهرين ({pending.length})</strong>
+        <input aria-label="سبب التوثيق الجماعي" placeholder="سبب التوثيق (5 حروف على الأقل)" value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} style={{ padding: 6, flex: 1, minWidth: 220 }} />
+        <button type="button" disabled={bulkBusy} onClick={() => void bulkVerify()}>{bulkBusy ? 'جاري التوثيق...' : `توثيق ${pending.length}`}</button>
+        {bulkNote && <span className="note" role="status">{bulkNote}</span>}
+      </div>}
+      <div className="results-list">{shown.map((l) => <article className="result-card" key={l.id}>
+        <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {l.nameAr}
+          <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {LISTING_STATUS[l.verificationStatus] ?? l.verificationStatus}</span>
+          <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} disabled={!!toggling[l.id]} onClick={() => void toggleVisibility(l)}>
+            {toggling[l.id] ? '...' : l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED' ? 'إخفاء من الموقع' : 'إظهار على الموقع'}
+          </button>
+          <EditBtn small needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} />
+        </h2>
+        <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
+        <p>{l.organization ? <span className="result-type">مربوط بمنشأة: {l.organization.name}</span> : <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>}</p>
+        <ListingSources listing={l} />
+        <p className="note">المواعيد: {hoursSummary(l.hours)}</p>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>
+          <select aria-label="المنشأة" value={pick[l.id] ?? ''} onChange={(e) => setPick({ ...pick, [l.id]: e.target.value })}>
+            <option value="">اختار المنشأة...</option>
+            {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}{l.nameAr && o.name.includes(l.nameAr) ? ' (تشابه في الاسم)' : ''}</option>)}
+          </select>
+          <input aria-label="سبب الربط" placeholder="سبب الربط (5 حروف+)" value={why[l.id] ?? ''} onChange={(e) => setWhy({ ...why, [l.id]: e.target.value })} style={{ padding: 6 }} />
+          <button type="button" onClick={async () => {
+            const reason = (why[l.id] ?? '').trim();
+            if (!pick[l.id]) { setMsg('اختار المنشأة الأول.'); return; }
+            if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; }
+            const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', { organizationId: pick[l.id], reason });
+            if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+            setMsg('اتربط المكان بالمنشأة. صفحة المكان هتعرض مواعيدها المتاحة.');
+            setPick({ ...pick, [l.id]: '' }); setWhy({ ...why, [l.id]: '' }); void load();
+          }}>ربط بمنشأة</button>
+          {l.organization && <button type="button" className="danger-button" onClick={async () => {
+            const reason = (why[l.id] ?? '').trim();
+            if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل قبل فك الربط.'); return; }
+            const r = await api(`/manage/directory-listings/${l.id}/unlink`, 'POST', { reason });
+            if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+            setMsg('اتفك الربط. المكان رجع معلومات بس.'); setWhy({ ...why, [l.id]: '' }); void load();
+          }}>فك الربط</button>}
+        </div>
+        <div className="result-meta">
+          {(l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED') && <ReasonBtn label={l.verificationStatus === 'VERIFIED' ? 'إرجاع لغير موثق' : 'توثيق'} onRun={(reason) => review(l, l.verificationStatus === 'VERIFIED' ? 'UNVERIFIED' : 'VERIFIED', reason)} />}
+          <HoursBtn listing={l} setMsg={setMsg} onSaved={() => void load()} />
+          <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
+        </div>
+      </article>)}</div>
+      {shown.length === 0 && <p className="manage-message">مفيش مكان مطابق للبحث أو الفلتر.</p>}
+    </>}
   </>;
 }
 
@@ -542,6 +674,64 @@ function PaymentsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <p>{p.serviceName} · {(p.amountCents / 100).toFixed(2)} {p.currency === 'EGP' ? 'جنيه' : p.currency} · حجز {p.bookingReference} · {p.destination === 'PLATFORM' ? 'على حساب المنصة' : 'على حساب العيادة'}</p>
       <p>{fmt.format(new Date(p.createdAt))}{p.paidAt ? ` · اتدفع ${fmt.format(new Date(p.paidAt))}` : ''}</p>
     </article>) : <div className="empty-state"><p>مفيش مدفوعات في الفترة دي.</p></div>}</div>
+  </>;
+}
+
+/**
+ * Every booking on the platform, across all clinics. The owner can search by reference, patient name or phone,
+ * service or clinic, filter by status, clinic and date, then cancel one (its time goes back to available) or
+ * delete one that no longer holds a time. The clinic panel and the public flow are untouched.
+ */
+function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const EMPTY = { search: '', status: '', organizationId: '', from: '', to: '' };
+  const [items, setItems] = useState<AdminBooking[]>([]);
+  const [orgs, setOrgs] = useState<Org[]>([]);
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState(EMPTY);
+  const [loaded, setLoaded] = useState(false);
+  const load = useCallback(async () => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(filters)) if (v) p.set(k, v);
+    const r = await api(`/manage/bookings?${p.toString()}`);
+    if (r.ok) { setItems((r.data as { bookings: AdminBooking[] }).bookings); setLoaded(true); } else setMsg(errOf(r.data as Json));
+  }, [filters, setMsg]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void (async () => { const r = await api('/manage/organizations'); if (r.ok) setOrgs(r.data as Org[]); })(); }, []);
+  const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
+  const set = (k: keyof typeof EMPTY, v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  const filtered = Object.values(filters).some(Boolean);
+  return <>
+    <h2>الحجوزات ({items.length})</h2>
+    <p>كل الحجوزات على المنصة من كل العيادات. الإلغاء بيرجّع الميعاد متاح تاني للمرضى، والحذف بيشيل الحجز خلاص بعد ما يتلغي.</p>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      <input aria-label="بحث في الحجوزات" placeholder="رقم الحجز أو اسم/تليفون المريض أو الخدمة أو العيادة" value={search} onChange={(e) => setSearch(e.target.value)} style={{ padding: 6, minWidth: 240 }} />
+      <button type="button" onClick={() => set('search', search.trim())}>بحث</button>
+      <select aria-label="حالة الحجز" value={filters.status} onChange={(e) => set('status', e.target.value)}>
+        <option value="">كل الحالات</option>{Object.entries(BOOKING_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+      <select aria-label="عيادة الحجز" value={filters.organizationId} onChange={(e) => set('organizationId', e.target.value)}>
+        <option value="">كل العيادات</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+      </select>
+      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>من <input aria-label="من تاريخ" type="date" value={filters.from} onChange={(e) => set('from', e.target.value)} /></label>
+      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>إلى <input aria-label="إلى تاريخ" type="date" value={filters.to} onChange={(e) => set('to', e.target.value)} /></label>
+      {filtered && <button type="button" onClick={() => { setSearch(''); setFilters(EMPTY); }}>مسح الفلاتر</button>}
+    </div>
+    <div className="results-list">{!loaded ? <p className="manage-message">جاري التحميل...</p> : items.length ? items.map((b) => {
+      const at = b.confirmedStartAt ?? b.preferredStartAt;
+      const canCancel = b.status === 'PENDING' || b.status === 'CONFIRMED';
+      return <article className="result-card" key={b.id}>
+        <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS[b.status] ?? b.status}</span></h2>
+        <p>{b.clinic.name} - {b.branch.name} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
+        <p>{b.publicReference} · {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'} · {b.patientPhoneSnapshot} · {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب موعد'} · {BOOKING_SOURCE[b.source] ?? b.source}</p>
+        {b.operationalNote ? <p>ملاحظة: {b.operationalNote}</p> : null}
+        {b.payment ? <p>دفع: {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'معلق' : b.payment.status} · {(b.payment.amountCents / 100).toFixed(2)} {b.payment.currency === 'EGP' ? 'جنيه' : b.payment.currency}</p> : null}
+        {b.cancellationReason ? <p>سبب الإلغاء: {b.cancellationReason}</p> : null}
+        <div className="result-meta">
+          {canCancel && <ReasonBtn label="إلغاء الحجز" danger onRun={async (reason) => { const r = await api(`/manage/bookings/${b.id}/cancel`, 'POST', { reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتلغى الحجز ورجع الميعاد متاح.'); void load(); return ''; }} />}
+          <DeleteBtn name={b.publicReference} onDelete={async (reason) => { const r = await api(`/manage/bookings/${b.id}`, 'DELETE', { reason, confirmName: b.publicReference }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الحجز.'); void load(); return ''; }} />
+        </div>
+      </article>;
+    }) : <div className="empty-state"><p>مفيش حجوزات مطابقة للفلاتر دي.</p></div>}</div>
   </>;
 }
 

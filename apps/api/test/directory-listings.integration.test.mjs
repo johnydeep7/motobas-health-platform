@@ -132,6 +132,44 @@ test('admin only: list, counts, verify -> public, re-import keeps the decision',
   assert.equal((await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(spec))).json()).count, 0);
 });
 
+test('the show/hide switch next to a name: hidden leaves the public directory, shown comes back', async () => {
+  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
+  assert.ok(lr.ok, 'admin login ' + lr.status);
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
+  const listing = await prisma.directoryListing.findFirst({ where: { key: { startsWith: tag }, verificationStatus: 'UNVERIFIED' } });
+  assert.ok(listing, 'an untouched fixture place exists');
+  const publicCount = async () => (await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json()).count;
+  // This suite runs with DIRECTORY_SHOW_UNVERIFIED=false, so the place is made public the normal way first.
+  const rv = await fetch(API + `/platform-admin/directory-listings/${listing.id}/review`, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'VERIFIED', reason: 'confirmed by phone with the provider' }) });
+  assert.ok(rv.ok, 'review ' + rv.status);
+  const before = await publicCount();
+  assert.ok(before >= 1, 'the place is public before it is hidden');
+  const visibility = (active) => fetch(API + `/platform-admin/manage/directory-listings/${listing.id}/visibility`, { method: 'POST', headers: H, body: JSON.stringify({ active }) });
+
+  const hide = await visibility(false);
+  assert.ok(hide.ok, 'hide ' + hide.status);
+  assert.equal((await prisma.directoryListing.findUnique({ where: { id: listing.id } })).verificationStatus, 'SUSPENDED');
+  assert.equal(await publicCount(), before - 1, 'a hidden place is off the public page');
+  assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_DEACTIVATED' } }), 1);
+  const auditRow = await prisma.auditLog.findFirst({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_DEACTIVATED' } });
+  assert.ok(auditRow.reason.length >= 3, 'the switch is audited with a reason even when nobody typed one');
+
+  const show = await visibility(true);
+  assert.ok(show.ok, 'show ' + show.status);
+  const row = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(row.verificationStatus, 'VERIFIED');
+  assert.ok(row.verifiedAt, 'showing a place records when it was confirmed');
+  assert.equal(await publicCount(), before, 'the place is back on the public page');
+  assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_ACTIVATED' } }), 1);
+
+  // The switch is admin-only, and it answers 404 for a place that does not exist.
+  assert.equal((await fetch(API + `/platform-admin/manage/directory-listings/${listing.id}/visibility`, { method: 'POST', headers: J, body: JSON.stringify({ active: false }) })).status, 401);
+  assert.equal((await visibility(false)).ok, true);
+  const missing = await fetch(API + '/platform-admin/manage/directory-listings/00000000-0000-4000-8000-000000000000/visibility', { method: 'POST', headers: H, body: JSON.stringify({ active: false }) });
+  assert.equal(missing.status, 404);
+  assert.equal((await visibility(true)).ok, true);
+});
+
 test('opening hours: an admin saves the week, the public listing carries it, impossible weeks are refused', async () => {
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
   assert.ok(lr.ok, 'admin login ' + lr.status);
@@ -152,7 +190,7 @@ test('opening hours: an admin saves the week, the public listing carries it, imp
   assert.ok(ok.ok, 'hours saved ' + ok.status);
   const saved = await ok.json();
   assert.equal(saved.hours.days.length, 7);
-  assert.deepEqual(saved.hours.days[0].windows, [{ opensAt: '09:00', closesAt: '14:00' }, { opensAt: '17:00', closesAt: '22:00' }]);
+  assert.deepEqual(saved.hours.days[0].windows, [{ opensAt: '09:00', closesAt: '14:00', endsNextDay: false }, { opensAt: '17:00', closesAt: '22:00', endsNextDay: false }]);
   assert.equal(saved.hours.days[5].closed, true);
   assert.deepEqual(saved.hours.days[1], { weekday: 1, closed: false, windows: [] }, 'a day nobody published stays unknown, not closed');
   assert.equal(saved.hours.note, 'الفترة المسائية بالتليفون');
@@ -177,9 +215,55 @@ test('opening hours: an admin saves the week, the public listing carries it, imp
   const audit = await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_HOURS_UPDATED' } });
   assert.equal(audit, 1);
 
+  // A window that ends after midnight is accepted only when it says so, and comes back flagged.
+  assert.ok((await save({ days: [{ weekday: 2, closed: false, windows: [{ opensAt: '08:00', closesAt: '01:00', endsNextDay: true }] }] })).ok);
+  const overnightRow = (await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json()).bySpecialty[listing.specialtyAr].find((x) => x.id === listing.id);
+  assert.deepEqual(overnightRow.hours.days[2].windows, [{ opensAt: '08:00', closesAt: '01:00', endsNextDay: true }]);
+  assert.equal((await save({ days: [{ weekday: 2, closed: false, windows: [{ opensAt: '08:00', closesAt: '01:00', endsNextDay: false }] }] })).status, 400, 'a past-midnight window without the flag is refused');
+
   // Clearing the week removes every row and puts the place back to "hours unknown".
   assert.ok((await save({ days: [] })).ok);
   assert.equal(await prisma.directoryListingHours.count({ where: { listingId: listing.id } }), 0);
   const cleared = await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent(listing.specialtyAr))).json();
   assert.equal((cleared.bySpecialty[listing.specialtyAr] ?? []).find((x) => x.id === listing.id).hours, null);
+});
+
+test('a place can be sent back to unverified, and the manage list carries its sources', async () => {
+  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
+  assert.ok(lr.ok, 'admin login ' + lr.status);
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
+  const created = await fetch(API + '/platform-admin/manage/directory-listings', { method: 'POST', headers: H, body: JSON.stringify({
+    kind: 'PHARMACY', nameAr: `صيدلية مراجعة ${tag}`, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
+    sources: [{ url: 'https://example.test/pharmacy', label: 'دليل تجريبي' }],
+  }) });
+  assert.ok(created.ok, 'create ' + created.status);
+  const listing = await created.json();
+  const url = API + `/platform-admin/directory-listings/${listing.id}/review`;
+
+  const verified = await fetch(url, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'VERIFIED', reason: 'تأكيد من صاحب المنصة' }) });
+  assert.ok(verified.ok, 'verify ' + verified.status);
+  let row = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(row.verificationStatus, 'VERIFIED');
+  assert.ok(row.verifiedAt, 'a verification records when it happened');
+  assert.ok(row.verifiedBy, 'a verification records who did it');
+
+  const back = await fetch(url, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'UNVERIFIED', reason: 'المعلومة اتغيرت ومحتاجة مراجعة تانية' }) });
+  assert.ok(back.ok, 'unverify ' + back.status);
+  row = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(row.verificationStatus, 'UNVERIFIED');
+  assert.equal(row.verifiedAt, null, 'sending it back clears when it was verified');
+  assert.equal(row.verifiedBy, null, 'sending it back clears who verified it');
+  assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_UNVERIFIED' } }), 1);
+  const pub = await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent('صيدلية'))).json();
+  assert.ok(!(pub.bySpecialty['صيدلية'] ?? []).some((x) => x.id === listing.id), 'an unverified place is not public');
+
+  const shortReason = await fetch(url, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'UNVERIFIED', reason: 'لا' }) });
+  assert.equal(shortReason.status, 400, 'a decision without a real reason is refused');
+  const badDecision = await fetch(url, { method: 'POST', headers: H, body: JSON.stringify({ decision: 'MAYBE', reason: 'تأكيد من صاحب المنصة' }) });
+  assert.equal(badDecision.status, 400, 'only the three known decisions are accepted');
+
+  const list = await (await fetch(API + '/platform-admin/manage/directory-listings', { headers: H })).json();
+  const mine = list.items.find((i) => i.id === listing.id);
+  assert.equal(mine.sources.length, 1, 'the panel gets the sources so the owner can check a row');
+  assert.equal(mine.sources[0].url, 'https://example.test/pharmacy');
 });

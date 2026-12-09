@@ -28,6 +28,7 @@ export type BookingEventMinAggregateOutputType = {
   id: string | null
   bookingId: string | null
   actorUserId: string | null
+  actorPlatformAdminId: string | null
   eventType: string | null
   oldStatus: string | null
   newStatus: string | null
@@ -39,6 +40,7 @@ export type BookingEventMaxAggregateOutputType = {
   id: string | null
   bookingId: string | null
   actorUserId: string | null
+  actorPlatformAdminId: string | null
   eventType: string | null
   oldStatus: string | null
   newStatus: string | null
@@ -50,6 +52,7 @@ export type BookingEventCountAggregateOutputType = {
   id: number
   bookingId: number
   actorUserId: number
+  actorPlatformAdminId: number
   eventType: number
   oldStatus: number
   newStatus: number
@@ -64,6 +67,7 @@ export type BookingEventMinAggregateInputType = {
   id?: true
   bookingId?: true
   actorUserId?: true
+  actorPlatformAdminId?: true
   eventType?: true
   oldStatus?: true
   newStatus?: true
@@ -75,6 +79,7 @@ export type BookingEventMaxAggregateInputType = {
   id?: true
   bookingId?: true
   actorUserId?: true
+  actorPlatformAdminId?: true
   eventType?: true
   oldStatus?: true
   newStatus?: true
@@ -86,6 +91,7 @@ export type BookingEventCountAggregateInputType = {
   id?: true
   bookingId?: true
   actorUserId?: true
+  actorPlatformAdminId?: true
   eventType?: true
   oldStatus?: true
   newStatus?: true
@@ -171,6 +177,7 @@ export type BookingEventGroupByOutputType = {
   id: string
   bookingId: string
   actorUserId: string | null
+  actorPlatformAdminId: string | null
   eventType: string
   oldStatus: string | null
   newStatus: string | null
@@ -204,6 +211,7 @@ export type BookingEventWhereInput = {
   id?: Prisma.UuidFilter<"BookingEvent"> | string
   bookingId?: Prisma.UuidFilter<"BookingEvent"> | string
   actorUserId?: Prisma.UuidNullableFilter<"BookingEvent"> | string | null
+  actorPlatformAdminId?: Prisma.UuidNullableFilter<"BookingEvent"> | string | null
   eventType?: Prisma.StringFilter<"BookingEvent"> | string
   oldStatus?: Prisma.StringNullableFilter<"BookingEvent"> | string | null
   newStatus?: Prisma.StringNullableFilter<"BookingEvent"> | string | null
@@ -217,6 +225,7 @@ export type BookingEventOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
   actorUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  actorPlatformAdminId?: Prisma.SortOrderInput | Prisma.SortOrder
   eventType?: Prisma.SortOrder
   oldStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   newStatus?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -233,6 +242,7 @@ export type BookingEventWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.BookingEventWhereInput | Prisma.BookingEventWhereInput[]
   bookingId?: Prisma.UuidFilter<"BookingEvent"> | string
   actorUserId?: Prisma.UuidNullableFilter<"BookingEvent"> | string | null
+  actorPlatformAdminId?: Prisma.UuidNullableFilter<"BookingEvent"> | string | null
   eventType?: Prisma.StringFilter<"BookingEvent"> | string
   oldStatus?: Prisma.StringNullableFilter<"BookingEvent"> | string | null
   newStatus?: Prisma.StringNullableFilter<"BookingEvent"> | string | null
@@ -246,6 +256,7 @@ export type BookingEventOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
   actorUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  actorPlatformAdminId?: Prisma.SortOrderInput | Prisma.SortOrder
   eventType?: Prisma.SortOrder
   oldStatus?: Prisma.SortOrderInput | Prisma.SortOrder
   newStatus?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -264,6 +275,7 @@ export type BookingEventScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"BookingEvent"> | string
   bookingId?: Prisma.UuidWithAggregatesFilter<"BookingEvent"> | string
   actorUserId?: Prisma.UuidNullableWithAggregatesFilter<"BookingEvent"> | string | null
+  actorPlatformAdminId?: Prisma.UuidNullableWithAggregatesFilter<"BookingEvent"> | string | null
   eventType?: Prisma.StringWithAggregatesFilter<"BookingEvent"> | string
   oldStatus?: Prisma.StringNullableWithAggregatesFilter<"BookingEvent"> | string | null
   newStatus?: Prisma.StringNullableWithAggregatesFilter<"BookingEvent"> | string | null
@@ -275,6 +287,7 @@ export type BookingEventScalarWhereWithAggregatesInput = {
 export type BookingEventCreateInput = {
   id?: string
   actorUserId?: string | null
+  actorPlatformAdminId?: string | null
   eventType: string
   oldStatus?: string | null
   newStatus?: string | null
@@ -288,6 +301,7 @@ export type BookingEventUncheckedCreateInput = {
   id?: string
   bookingId: string
   actorUserId?: string | null
+  actorPlatformAdminId?: string | null
   eventType: string
   oldStatus?: string | null
   newStatus?: string | null
@@ -299,6 +313,7 @@ export type BookingEventUncheckedCreateInput = {
 export type BookingEventUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   actorUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  actorPlatformAdminId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eventType?: Prisma.StringFieldUpdateOperationsInput | string
   oldStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   newStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -312,6 +327,7 @@ export type BookingEventUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   actorUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  actorPlatformAdminId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eventType?: Prisma.StringFieldUpdateOperationsInput | string
   oldStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   newStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -324,6 +340,7 @@ export type BookingEventCreateManyInput = {
   id?: string
   bookingId: string
   actorUserId?: string | null
+  actorPlatformAdminId?: string | null
   eventType: string
   oldStatus?: string | null
   newStatus?: string | null
@@ -335,6 +352,7 @@ export type BookingEventCreateManyInput = {
 export type BookingEventUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   actorUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  actorPlatformAdminId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eventType?: Prisma.StringFieldUpdateOperationsInput | string
   oldStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   newStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -347,6 +365,7 @@ export type BookingEventUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   bookingId?: Prisma.StringFieldUpdateOperationsInput | string
   actorUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  actorPlatformAdminId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eventType?: Prisma.StringFieldUpdateOperationsInput | string
   oldStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   newStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -369,6 +388,7 @@ export type BookingEventCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
   actorUserId?: Prisma.SortOrder
+  actorPlatformAdminId?: Prisma.SortOrder
   eventType?: Prisma.SortOrder
   oldStatus?: Prisma.SortOrder
   newStatus?: Prisma.SortOrder
@@ -381,6 +401,7 @@ export type BookingEventMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
   actorUserId?: Prisma.SortOrder
+  actorPlatformAdminId?: Prisma.SortOrder
   eventType?: Prisma.SortOrder
   oldStatus?: Prisma.SortOrder
   newStatus?: Prisma.SortOrder
@@ -392,6 +413,7 @@ export type BookingEventMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   bookingId?: Prisma.SortOrder
   actorUserId?: Prisma.SortOrder
+  actorPlatformAdminId?: Prisma.SortOrder
   eventType?: Prisma.SortOrder
   oldStatus?: Prisma.SortOrder
   newStatus?: Prisma.SortOrder
@@ -444,6 +466,7 @@ export type BookingEventUncheckedUpdateManyWithoutBookingNestedInput = {
 export type BookingEventCreateWithoutBookingInput = {
   id?: string
   actorUserId?: string | null
+  actorPlatformAdminId?: string | null
   eventType: string
   oldStatus?: string | null
   newStatus?: string | null
@@ -455,6 +478,7 @@ export type BookingEventCreateWithoutBookingInput = {
 export type BookingEventUncheckedCreateWithoutBookingInput = {
   id?: string
   actorUserId?: string | null
+  actorPlatformAdminId?: string | null
   eventType: string
   oldStatus?: string | null
   newStatus?: string | null
@@ -496,6 +520,7 @@ export type BookingEventScalarWhereInput = {
   id?: Prisma.UuidFilter<"BookingEvent"> | string
   bookingId?: Prisma.UuidFilter<"BookingEvent"> | string
   actorUserId?: Prisma.UuidNullableFilter<"BookingEvent"> | string | null
+  actorPlatformAdminId?: Prisma.UuidNullableFilter<"BookingEvent"> | string | null
   eventType?: Prisma.StringFilter<"BookingEvent"> | string
   oldStatus?: Prisma.StringNullableFilter<"BookingEvent"> | string | null
   newStatus?: Prisma.StringNullableFilter<"BookingEvent"> | string | null
@@ -507,6 +532,7 @@ export type BookingEventScalarWhereInput = {
 export type BookingEventCreateManyBookingInput = {
   id?: string
   actorUserId?: string | null
+  actorPlatformAdminId?: string | null
   eventType: string
   oldStatus?: string | null
   newStatus?: string | null
@@ -518,6 +544,7 @@ export type BookingEventCreateManyBookingInput = {
 export type BookingEventUpdateWithoutBookingInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   actorUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  actorPlatformAdminId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eventType?: Prisma.StringFieldUpdateOperationsInput | string
   oldStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   newStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -529,6 +556,7 @@ export type BookingEventUpdateWithoutBookingInput = {
 export type BookingEventUncheckedUpdateWithoutBookingInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   actorUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  actorPlatformAdminId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eventType?: Prisma.StringFieldUpdateOperationsInput | string
   oldStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   newStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -540,6 +568,7 @@ export type BookingEventUncheckedUpdateWithoutBookingInput = {
 export type BookingEventUncheckedUpdateManyWithoutBookingInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   actorUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  actorPlatformAdminId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   eventType?: Prisma.StringFieldUpdateOperationsInput | string
   oldStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   newStatus?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -554,6 +583,7 @@ export type BookingEventSelect<ExtArgs extends runtime.Types.Extensions.Internal
   id?: boolean
   bookingId?: boolean
   actorUserId?: boolean
+  actorPlatformAdminId?: boolean
   eventType?: boolean
   oldStatus?: boolean
   newStatus?: boolean
@@ -567,6 +597,7 @@ export type BookingEventSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   id?: boolean
   bookingId?: boolean
   actorUserId?: boolean
+  actorPlatformAdminId?: boolean
   eventType?: boolean
   oldStatus?: boolean
   newStatus?: boolean
@@ -580,6 +611,7 @@ export type BookingEventSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   id?: boolean
   bookingId?: boolean
   actorUserId?: boolean
+  actorPlatformAdminId?: boolean
   eventType?: boolean
   oldStatus?: boolean
   newStatus?: boolean
@@ -593,6 +625,7 @@ export type BookingEventSelectScalar = {
   id?: boolean
   bookingId?: boolean
   actorUserId?: boolean
+  actorPlatformAdminId?: boolean
   eventType?: boolean
   oldStatus?: boolean
   newStatus?: boolean
@@ -601,7 +634,7 @@ export type BookingEventSelectScalar = {
   createdAt?: boolean
 }
 
-export type BookingEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bookingId" | "actorUserId" | "eventType" | "oldStatus" | "newStatus" | "reason" | "metadata" | "createdAt", ExtArgs["result"]["bookingEvent"]>
+export type BookingEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bookingId" | "actorUserId" | "actorPlatformAdminId" | "eventType" | "oldStatus" | "newStatus" | "reason" | "metadata" | "createdAt", ExtArgs["result"]["bookingEvent"]>
 export type BookingEventInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   booking?: boolean | Prisma.BookingDefaultArgs<ExtArgs>
 }
@@ -621,6 +654,7 @@ export type $BookingEventPayload<ExtArgs extends runtime.Types.Extensions.Intern
     id: string
     bookingId: string
     actorUserId: string | null
+    actorPlatformAdminId: string | null
     eventType: string
     oldStatus: string | null
     newStatus: string | null
@@ -1054,6 +1088,7 @@ export interface BookingEventFieldRefs {
   readonly id: Prisma.FieldRef<"BookingEvent", 'String'>
   readonly bookingId: Prisma.FieldRef<"BookingEvent", 'String'>
   readonly actorUserId: Prisma.FieldRef<"BookingEvent", 'String'>
+  readonly actorPlatformAdminId: Prisma.FieldRef<"BookingEvent", 'String'>
   readonly eventType: Prisma.FieldRef<"BookingEvent", 'String'>
   readonly oldStatus: Prisma.FieldRef<"BookingEvent", 'String'>
   readonly newStatus: Prisma.FieldRef<"BookingEvent", 'String'>

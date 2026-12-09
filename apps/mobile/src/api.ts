@@ -40,6 +40,8 @@ export type Service = {
   branch: { id: string; name: string; phone: string | null; organizationId?: string; village: { nameAr: string }; organization: { name: string } };
   doctor: { fullName: string } | null;
   nextSlotAt?: string | null; onlinePaymentAvailable?: boolean; price?: string | number | null;
+  /** What the API says a patient can do with it today: a slot, a request, or a phone call. */
+  bookingState?: string;
 };
 export type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 export type Created = { id: string; publicReference: string; status: string; mode: string; manageToken?: string; replayed: boolean; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
@@ -48,25 +50,37 @@ export type Managed = { publicReference: string; status: string; mode: string; c
 export type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
 export const searchServices = (q: string, villageId?: string, timeoutMs?: number) =>
   call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`, { timeoutMs });
-export type ListingHours = { note: string | null; checkedAt: string | null; days: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string }> }> };
+export type ListingHours = { note: string | null; checkedAt: string | null; days: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> }> };
 export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED'; hours?: ListingHours | null };
 export type Listings = { count: number; verified: number; unverified: number; bySpecialty: Record<string, Listing[]> };
 /** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */
 export const getListings = (timeoutMs?: number) => call<Listings>('/directory/listings', { timeoutMs });
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');
+export type FacilityItem = { id: string; nameAr: string; description: string | null; categoryAr: string | null; price: number | null; currency: string; isAvailable: boolean };
+export type FacilityOffer = { id: string; titleAr: string; details: string | null; startsOn: string | null; endsOn: string | null };
+/** The place's own page content: catalogue, running offers, uploaded photos, and the hours its schedule adds up to. */
+export type Facility = {
+  shape: 'SERVICES' | 'TESTS' | 'PRODUCTS' | 'DEPARTMENTS';
+  photos: Array<{ id: string; url: string }>;
+  items: FacilityItem[];
+  offers: FacilityOffer[];
+  publishedHours: Array<{ weekday: number; opensAt: string; closesAt: string }>;
+  hasPublishedSchedule: boolean;
+};
 export type Clinic = {
   id: string; name: string; addressLine: string; phone: string | null; directions: string | null;
   latitude: number | null; longitude: number | null; photoUrls: string[];
   village: { nameAr: string; district: { nameAr: string } };
-  organization: { id: string; name: string; type: string; description: string | null; logoUrl: string | null };
+  organization: { id: string; name: string; type: string; description: string | null; logoUrl: string | null; verifiedAt?: string | null };
   hours: Array<{ weekday: number; opensAt: string; closesAt: string }>;
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
   services: Array<{
     id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null;
-    nextSlotAt: string | null; onlinePaymentAvailable: boolean;
+    nextSlotAt: string | null; onlinePaymentAvailable: boolean; bookingState?: string;
     medicalService: { nameAr: string; category: string; description: string | null };
     doctor: { id: string; fullName: string } | null;
   }>;
+  facility?: Facility;
 };
 export const getClinic = (branchId: string) => call<Clinic>(`/directory/clinics/${branchId}`);
 /** Everything the booking screen and the confirmation need about one service: who offers it, where, and what to do before the visit. */
@@ -81,7 +95,8 @@ export const getService = (serviceId: string) => call<ServiceDetail>(`/directory
 /** A directory place that is linked to an organisation: its bookable services and the open times in the next 14 days. */
 export type ListingBooking = {
   linked: boolean; organization?: { id: string; name: string; verification: string };
-  services: Array<{ id: string; name: string; doctor: string | null; branch: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null;
+  branches?: Array<{ id: string; name: string }>;
+  services: Array<{ id: string; name: string; doctor: string | null; branch: string; branchId?: string; bookingMode: string; price: number | null; currency: string; durationMinutes: number | null; bookingState?: string;
     slots: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 export const getListingBooking = (listingId: string) => call<ListingBooking>(`/directory/listings/${listingId}/booking`);
@@ -97,7 +112,13 @@ export const lookupBooking = (publicReference: string, manageToken: string) => c
 export const cancelBooking = (publicReference: string, manageToken: string) => call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
 
 // ---- staff (bearer token, no cookies, no CSRF) ----
-export type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
+export type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string }; branchName?: string | null };
+/**
+ * The branches of one clinic, for any active member of it. A membership with no branch covers the whole clinic, and
+ * the staff screens land it on the first branch it returns.
+ */
+export type OrgBranches = { organizationId: string; role: string; clinicWide: boolean; branches: Array<{ id: string; name: string; addressLine: string; phone: string | null; isActive: boolean; villageNameAr: string }> };
+export const orgBranches = (organizationId: string) => authed<OrgBranches>(`/organizations/${organizationId}/branches`);
 export type StaffBooking = { paymentMethod?: string; payment?: { status: string; amountCents: number } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; branchServiceId: string };
 export type StaffSlot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
 export type Tokens = { access: string; refresh?: string };
@@ -137,6 +158,32 @@ export const staffAction = (_t: string, org: string, branch: string, id: string,
   authed<{ manageToken?: string; publicReference?: string }>(`${scope(org, branch)}/${id}/${action}`, { method: 'POST', body });
 export const staffSlots = (_t: string, org: string, branch: string, serviceId: string, date: string) =>
   authed<StaffSlot[]>(`/organizations/${org}/branches/${branch}/services/${serviceId}/schedule/slots?from=${date}&to=${date}`);
+
+// ---- the clinic's notification bell (docs/NOTIFICATIONS.md) ----
+export type StaffNotification = {
+  id: string; type: 'BOOKING_CREATED' | 'BOOKING_CANCELLED' | 'BOOKING_RESCHEDULED' | 'BOOKING_REMINDER' | 'MESSAGE_UNDELIVERED' | string;
+  title: string; body: string; createdAt: string; read: boolean;
+  bookingId: string | null; publicReference: string | null; organizationId: string; branchId: string | null;
+  data: Record<string, unknown>;
+};
+export type NotificationPage = { unreadCount: number; items: StaffNotification[]; nextBefore: string | null };
+/** The bell's list, newest first, with the unread count the badge shows. `before` pages to older items. */
+export const staffNotifications = (organizationId?: string, opts: { unreadOnly?: boolean; limit?: number; before?: string } = {}) => {
+  // Built by hand: React Native's URLSearchParams does not implement toString().
+  const parts: string[] = [];
+  if (organizationId) parts.push(`organizationId=${encodeURIComponent(organizationId)}`);
+  if (opts.unreadOnly) parts.push('unreadOnly=true');
+  if (opts.limit) parts.push(`limit=${opts.limit}`);
+  if (opts.before) parts.push(`before=${encodeURIComponent(opts.before)}`);
+  return authed<NotificationPage>(`/staff/notifications${parts.length ? `?${parts.join('&')}` : ''}`);
+};
+/** Cheap enough to poll: the badge only needs the number. */
+export const staffNotificationCount = (organizationId?: string) =>
+  authed<{ unread: number }>(`/staff/notifications/count${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`);
+export const staffNotificationRead = (id: string) =>
+  authed<{ id: string; read: boolean; unreadCount: number }>(`/staff/notifications/${id}/read`, { method: 'POST' });
+export const staffNotificationsReadAll = (scope: { organizationId?: string; branchId?: string } = {}) =>
+  authed<{ marked: number; unreadCount: number }>('/staff/notifications/read-all', { method: 'POST', body: scope });
 
 // ---- push registration (staff devices) ----
 export const registerDevice = (token: string, platform: 'android' | 'ios') => authed('/devices', { method: 'POST', body: { token, platform } });

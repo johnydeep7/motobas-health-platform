@@ -1,7 +1,9 @@
 import { Type } from 'class-transformer';
+import { OrganizationType } from '../../generated/prisma/client';
 import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 
-const ORG_TYPES = ['CLINIC', 'LABORATORY', 'RADIOLOGY', 'INDIVIDUAL_PRACTICE'] as const;
+/** Read from the Prisma enum so a new organization type can never be rejected here. */
+const ORG_TYPES = Object.values(OrganizationType);
 const ORG_STATUSES = ['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
 const CATEGORIES = ['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER'] as const;
 const MODES = ['DIRECT', 'REQUEST', 'CONTACT_ONLY'] as const;
@@ -50,7 +52,7 @@ export class BranchUpdateDto {
   @IsOptional() @IsString() @Length(2, 160) name?: string;
   @IsOptional() @IsString() @Length(2, 300) addressLine?: string;
   @IsOptional() @IsString() @MaxLength(500) directions?: string;
-  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string;
+  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
 }
@@ -64,6 +66,7 @@ export class OrganizationCreateDto {
 export class OrganizationUpdateDto {
   @IsOptional() @IsString() @Length(2, 180) name?: string;
   @IsOptional() @IsIn(ORG_TYPES as unknown as string[]) type?: (typeof ORG_TYPES)[number];
+  @IsOptional() @IsString() @MaxLength(1200) description?: string | null;
 }
 export class OrganizationStatusDto {
   @IsIn(ORG_STATUSES as unknown as string[]) status!: (typeof ORG_STATUSES)[number];
@@ -167,10 +170,21 @@ export class ListingUpdateDto {
   @IsString() @Length(5, 500) reason!: string;
 }
 
+/**
+ * One switch from the directory list: the place is shown on the public pages or hidden from them.
+ * Hiding is not deleting: every field stays, and the audit log records who hid it and when.
+ */
+export class ListingVisibilityDto {
+  @IsBoolean() active!: boolean;
+  @IsOptional() @IsString() @Length(3, 500) reason?: string;
+}
+
 /** One open window of one weekday, as HH:MM in the place's own local time. */
 export class ListingHoursWindowDto {
   @IsString() @Matches(/^([01]?\d|2[0-3]):[0-5]\d$/) opensAt!: string;
   @IsString() @Matches(/^([01]?\d|2[0-3]):[0-5]\d$/) closesAt!: string;
+  /** True when the window runs past midnight, so a closing time earlier than its opening time is a late night, not a mistake. */
+  @IsOptional() @IsBoolean() endsNextDay?: boolean;
 }
 
 /** One weekday: closed, open for one or more windows, or nothing at all when its hours are unknown. */

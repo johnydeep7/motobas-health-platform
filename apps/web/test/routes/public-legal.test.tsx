@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import PrivacyPage, { metadata as privacyMetadata } from '../../app/privacy/page';
+import TermsPage, { metadata as termsMetadata } from '../../app/terms/page';
+import sitemap from '../../app/sitemap';
+import { mockFetch } from '../helpers/fetch';
+
+vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
+
+const SITE = 'https://motobas-web.onrender.com';
+
+afterEach(() => { vi.unstubAllEnvs(); });
+
+describe('the privacy policy', () => {
+  it('says what is collected, why, how long it is kept and how to have it deleted', () => {
+    render(<PrivacyPage />);
+
+    expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
+    expect(screen.getByText(/رقم 151 لسنة 2020/)).toBeInTheDocument();
+    expect(screen.getByText(/24 شهر/)).toBeInTheDocument();
+    expect(screen.getByText(/بيانات الكارت مش بتوصل لسيرفراتنا/)).toBeInTheDocument();
+    expect(screen.getByText(/تطلب مسح بياناتك/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /johanydeep779@gmail\.com/ })).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
+  });
+
+  it('no longer calls itself a draft and links to the terms', () => {
+    render(<PrivacyPage />);
+
+    expect(screen.queryByText(/نص مبدئي/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'اقرأ كمان شروط الاستخدام' })).toHaveAttribute('href', '/terms');
+    expect(screen.getByText(/آخر تحديث: 9 ديسمبر 2026/)).toBeInTheDocument();
+  });
+
+  it('tells search engines to index it at its own address', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    expect(privacyMetadata.robots).toEqual({ index: true, follow: true });
+    expect(privacyMetadata.alternates?.canonical).toBe(`${SITE}/privacy`);
+  });
+});
+
+describe('the terms of use', () => {
+  it('covers booking, payment, the emergency number and that the site is not medical advice', () => {
+    render(<TermsPage />);
+
+    expect(screen.getByRole('heading', { name: 'شروط الاستخدام' })).toBeInTheDocument();
+    expect(screen.getByText(/مش بديل عن الكشف عند دكتور/)).toBeInTheDocument();
+    expect(screen.getByText(/اتصل بالإسعاف على 123/)).toBeInTheDocument();
+    expect(screen.getByText(/الحجز بيفضل «طلب» لحد ما العيادة تأكده/)).toBeInTheDocument();
+    expect(screen.getByText(/الحجز مجاني للمريض/)).toBeInTheDocument();
+    expect(screen.getByText(/قانون جمهورية مصر العربية/)).toBeInTheDocument();
+  });
+
+  it('links back to the privacy policy', () => {
+    render(<TermsPage />);
+    expect(screen.getByRole('link', { name: 'اقرأ كمان سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');
+  });
+
+  it('tells search engines to index it at its own address', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    expect(termsMetadata.robots).toEqual({ index: true, follow: true });
+    expect(termsMetadata.alternates?.canonical).toBe(`${SITE}/terms`);
+  });
+});
+
+describe('the sitemap', () => {
+  it('lists both policy pages so a crawler can reach them', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ body: { items: [] } }));
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain(`${SITE}/privacy`);
+    expect(urls).toContain(`${SITE}/terms`);
+  });
+});

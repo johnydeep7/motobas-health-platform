@@ -3,7 +3,10 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MessagingProvider } from './messaging.provider';
 import { PushProvider } from './push.provider';
+import { MAX_ATTEMPTS, NO_CHANNEL } from './outbox-state';
+import { JobHeartbeatService } from '../common/job-heartbeat';
 import { TelegramNotLinkedError } from './telegram.service';
+import { StaffInboxService } from '../inbox/staff-inbox.service';
 
 const TEXT: Record<string, string> = {
   BOOKING_CREATED: 'تم استلام حجزك في مطوبس. رقم الحجز: {ref}.',
@@ -13,30 +16,51 @@ const TEXT: Record<string, string> = {
   BOOKING_REMINDER: 'تذكير بموعدك في مطوبس. رقم الحجز: {ref}. {when}',
   BOOKING_EXPIRED: 'انتهت صلاحية طلب الحجز {ref} لأنه لم يتم الرد عليه. يمكنك إرسال طلب جديد.',
 };
-const MAX_ATTEMPTS = 6;
 
 @Injectable()
 export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OutboxDispatcher.name);
   private timer?: NodeJS.Timeout;
-  constructor(private readonly prisma: PrismaService, private readonly provider: MessagingProvider, private readonly push: PushProvider) {}
+  constructor(private readonly prisma: PrismaService, private readonly provider: MessagingProvider, private readonly push: PushProvider, private readonly heartbeat: JobHeartbeatService, private readonly inbox: StaffInboxService) {}
 
   onModuleInit() {
     if (process.env.DISABLE_OUTBOX_DISPATCHER === 'true') return;
-    this.timer = setInterval(() => { this.enqueueReminders().then(() => this.dispatchBatch()).catch((e) => this.logger.error(e)); }, Number(process.env.OUTBOX_INTERVAL_MS) || 30_000);
+    this.timer = setInterval(() => void this.tick(), Number(process.env.OUTBOX_INTERVAL_MS) || 30_000);
     this.timer.unref();
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
+  /** One pass: queue what became due, then send what is queued. The result is reported as a heartbeat either way. */
+  private async tick(): Promise<void> {
+    try {
+      const queued = await this.enqueueReminders();
+      const sent = await this.dispatchBatch();
+      this.heartbeat.beat('notification-outbox', true, `queued ${queued}, sent ${sent}${this.provider.canDeliver ? '' : ' (no channel configured)'}`);
+    } catch (e) {
+      this.heartbeat.beat('notification-outbox', false, (e as Error).message);
+      this.logger.error(e);
+    }
+  }
+
   /**
    * Queues one reminder for each confirmed booking that starts within REMINDER_HOURS (default 24).
    * The event key includes the start time, so a rescheduled booking gets a fresh reminder and a booking never gets two for the same time.
+   * A booking made less than REMINDER_MIN_AGE_HOURS ago is skipped: the patient has just had the confirmation, and a
+   * "reminder" minutes later reads like a duplicate. It is still picked up on a later pass while the visit is in range.
    */
   async enqueueReminders(): Promise<number> {
     const hours = Number(process.env.REMINDER_HOURS) || 24;
+    const rawMinAge = process.env.REMINDER_MIN_AGE_HOURS;
+    const parsedMinAge = rawMinAge === undefined || rawMinAge.trim() === '' ? NaN : Number(rawMinAge);
+    // 0 is a valid setting (no minimum age), so only an unset, blank or invalid value falls back to the default of 3.
+    const minAgeHours = Number.isFinite(parsedMinAge) && parsedMinAge >= 0 ? parsedMinAge : 3;
     const now = new Date();
     const due = await this.prisma.booking.findMany({
-      where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: new Date(now.getTime() + hours * 3_600_000) } },
+      where: {
+        status: 'CONFIRMED',
+        confirmedStartAt: { gt: now, lte: new Date(now.getTime() + hours * 3_600_000) },
+        createdAt: { lte: new Date(now.getTime() - minAgeHours * 3_600_000) },
+      },
       select: { id: true, confirmedStartAt: true }, take: 200,
     });
     let n = 0;
@@ -66,6 +90,17 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
     for (const id of rows) {
       const item = await this.prisma.notificationOutbox.findUnique({ where: { id } });
       if (!item) continue;
+      // The clinic's bell is fed from this same outbox row, before any delivery attempt: an in-app notification must
+      // exist even when no messaging channel does, because that is the only way the clinic hears about the booking.
+      await this.inbox.recordFromOutbox(item).catch((e) => this.logger.warn(`staff inbox: ${(e as Error).message}`));
+      // Nothing can leave the building without a channel. Record that once instead of burning six retries on it,
+      // so the operations panel can say plainly that patient messages have nowhere to go, and the clinic's bell can
+      // tell staff to call the patient.
+      if (!this.provider.canDeliver) {
+        await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: NO_CHANNEL } });
+        await this.inbox.recordUndelivered(item, NO_CHANNEL).catch((e) => this.logger.warn(`staff inbox: ${(e as Error).message}`));
+        continue;
+      }
       try {
         if (item.aggregateType === 'BOOKING' && TEXT[item.eventType]) {
           const b = await this.prisma.booking.findUnique({ where: { id: item.aggregateId }, select: { publicReference: true, patientPhoneSnapshot: true, confirmedStartAt: true } });
@@ -78,6 +113,7 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
         await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: null } });
         sent += 1;
       } catch (e) {
+        await this.inbox.recordUndelivered(item, e instanceof TelegramNotLinkedError ? 'patient not linked to Telegram' : String((e as Error).message)).catch((err) => this.logger.warn(`staff inbox: ${(err as Error).message}`));
         if (e instanceof TelegramNotLinkedError) { await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: 'patient not linked to Telegram' } }); continue; }
         const attempts = item.attemptCount + 1;
         await this.prisma.notificationOutbox.update({ where: { id }, data: { attemptCount: attempts, lastError: String((e as Error).message).slice(0, 500), availableAt: new Date(Date.now() + Math.min(2 ** attempts, 60) * 60_000) } });

@@ -18,6 +18,13 @@ export class MessagingProvider {
   constructor(private readonly telegram: TelegramService) {}
   get name(): string { return process.env.MESSAGING_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'none' : 'console'); }
 
+  /** True when a patient message can actually leave the building on the configured provider. */
+  get canDeliver(): boolean {
+    const provider = this.name;
+    if (provider === 'telegram' || provider === 'webhook') return true;
+    return provider === 'console' && process.env.NODE_ENV !== 'production';
+  }
+
   async send(message: OutboundMessage): Promise<void> {
     const provider = this.name;
     if (provider === 'console') {

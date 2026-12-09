@@ -1,12 +1,17 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { AdminManageService } from './admin-manage.service';
+import { FacilityPageService } from '../facility/facility.service';
+import {
+  FacilityDeleteDto, FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
+} from '../facility/facility.dto';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { BookingService } from '../booking/booking.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto,
-  MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
+  ListingVisibilityDto, MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
   OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
 
@@ -14,7 +19,69 @@ import {
 @UseGuards(PlatformAdminGuard)
 @Controller('platform-admin/manage')
 export class AdminManageController {
-  constructor(private readonly manage: AdminManageService, private readonly analytics: AnalyticsService) {}
+  constructor(
+    private readonly manage: AdminManageService,
+    private readonly facility: FacilityPageService,
+    private readonly analytics: AnalyticsService,
+    private readonly bookings: BookingService,
+  ) {}
+
+  // ---------- A facility's own page: catalogue, offers, photos ----------
+
+  /** The same page content the facility sees in its own account, so the admin can fix anything the facility left wrong. */
+  @Get('branches/:branchId/page')
+  async facilityPage(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
+    const [items, offers, photos, seo] = await Promise.all([
+      this.facility.listItems(branchId), this.facility.listOffers(branchId), this.facility.listPhotos(branchId),
+      this.facility.seoReadiness(branchId),
+    ]);
+    return { items, offers, photos, seo };
+  }
+
+  @Post('branches/:branchId/items')
+  createFacilityItem(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: FacilityItemCreateDto) {
+    return this.facility.createItem(branchId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Patch('branches/:branchId/items/:itemId')
+  updateFacilityItem(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('itemId', new ParseUUIDPipe()) itemId: string, @Body() body: FacilityItemUpdateDto) {
+    return this.facility.updateItem(branchId, itemId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Delete('branches/:branchId/items/:itemId')
+  deleteFacilityItem(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('itemId', new ParseUUIDPipe()) itemId: string, @Body() body: FacilityDeleteDto) {
+    return this.facility.deleteItem(branchId, itemId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
+
+  @Post('branches/:branchId/offers')
+  createFacilityOffer(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: FacilityOfferCreateDto) {
+    return this.facility.createOffer(branchId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Patch('branches/:branchId/offers/:offerId')
+  updateFacilityOffer(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('offerId', new ParseUUIDPipe()) offerId: string, @Body() body: FacilityOfferUpdateDto) {
+    return this.facility.updateOffer(branchId, offerId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Delete('branches/:branchId/offers/:offerId')
+  deleteFacilityOffer(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('offerId', new ParseUUIDPipe()) offerId: string, @Body() body: FacilityDeleteDto) {
+    return this.facility.deleteOffer(branchId, offerId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
+
+  @Get('branches/:branchId/photos')
+  facilityPhotos(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
+    return this.facility.listPhotos(branchId);
+  }
+
+  @Post('branches/:branchId/photos')
+  addFacilityPhoto(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Body() body: FacilityPhotoUploadDto) {
+    return this.facility.addPhoto(branchId, body, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
+  @Delete('branches/:branchId/photos/:photoId')
+  deleteFacilityPhoto(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string, @Body() body: FacilityDeleteDto) {
+    return this.facility.deletePhoto(branchId, photoId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
+  }
 
   // ---------- Organizations ----------
   @Get('organizations') listOrganizations() { return this.manage.listOrganizations(); }
@@ -127,6 +194,10 @@ export class AdminManageController {
   @Patch('directory-listings/:id') updateDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingUpdateDto) {
     return this.manage.updateDirectoryListing(req.platformAdmin!.id, id, body);
   }
+  /** The one-click switch next to a place's name: show it on the public pages, or hide it from them. */
+  @Post('directory-listings/:id/visibility') setDirectoryListingVisibility(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingVisibilityDto) {
+    return this.manage.setDirectoryListingVisibility(req.platformAdmin!.id, id, body.active, body.reason);
+  }
   /** The whole week of opening hours at once; an empty week clears them, so a place with no published hours says so. */
   @Put('directory-listings/:id/hours') setDirectoryListingHours(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingHoursDto) {
     return this.manage.setDirectoryListingHours(req.platformAdmin!.id, id, body);
@@ -173,6 +244,30 @@ export class AdminManageController {
 
   // ---------- Analytics ----------
   @Get('analytics') analyticsStats(@Query('days') days?: string) { return this.analytics.stats(days ? Number(days) : 30); }
+
+  // ---------- Bookings: every booking on the platform ----------
+
+  /** One page of bookings across every clinic, filtered by text, status, clinic, branch or a Cairo date range. */
+  @Get('bookings')
+  listBookings(
+    @Req() req: PlatformAdminRequest,
+    @Query('search') search?: string, @Query('status') status?: string, @Query('organizationId') organizationId?: string,
+    @Query('branchId') branchId?: string, @Query('from') from?: string, @Query('to') to?: string, @Query('limit') limit?: string,
+  ) {
+    return this.bookings.listForAdmin({ search, status, organizationId, branchId, from, to, limit: limit ? Number(limit) : undefined }, req.platformAdmin!.id);
+  }
+
+  /** The clinic's own cancellation, done by the administrator: the slot goes back to available. */
+  @Post('bookings/:id/cancel')
+  cancelBooking(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReasonDto) {
+    return this.bookings.cancelForAdmin(req.platformAdmin!.id, id, body.reason);
+  }
+
+  /** Removes a booking that no longer holds a slot and took no money. Kept in the audit log with what it was. */
+  @Delete('bookings/:id')
+  deleteBooking(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.bookings.deleteForAdmin(req.platformAdmin!.id, id, body);
+  }
 
   // ---------- Payments ----------
   @Get('payments') listPayments(@Query('status') status?: string, @Query('organizationId') organizationId?: string, @Query('days') days?: string) {

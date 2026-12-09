@@ -1,33 +1,49 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, View } from 'react-native';
-import { Clinic, getClinic, Service } from '../api';
-import { Btn, Card, colors, Notice, T } from '../ui';
+import { API_BASE, Clinic, getClinic, Service, trackEvent } from '../api';
+import { blockLabel, bookingState, catalogHeading, cairoWeekdayToday, FACILITY_TYPE_AR, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading, WEEKDAYS_AR } from '../facility';
+import { Btn, Card, colors, Loading, Notice, T } from '../ui';
 
-const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const CATEGORY: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
-const blockLabel = (h: { opensAt: string; closesAt: string }) => `${clock(h.opensAt)} إلى ${clock(h.closesAt)}`;
-const clock = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); if (!Number.isFinite(h)) return hhmm; const sfx = h < 12 ? 'ص' : 'م'; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${sfx}`; };
-const cairoToday = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(new Date()));
+const MODE_AR: Record<string, string> = { DIRECT: 'حجز مباشر بميعاد', REQUEST: 'طلب حجز يأكده الاستقبال', CONTACT_ONLY: 'تواصل مع العيادة' };
+const slotFmt = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
-/** One clinic's public page on the phone: what the clinic published about itself, its doctors and its services. */
+/**
+ * One place's page on the phone, with the same content as the web page: the place's own catalogue (services for a
+ * clinic, products for a pharmacy, departments for a complex), its prices and what is available, its running offers,
+ * its photos, its hours and the services a patient can book from here.
+ */
 export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: string; onBack: () => void; onBook: (s: Service) => void }) {
   const [c, setC] = useState<Clinic | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  const [today] = useState(() => cairoWeekdayToday());
   const load = useCallback(async () => {
+    setState('loading');
     const r = await getClinic(branchId);
-    if (r.ok) { setC(r.data); setState('ok'); } else setState('error');
+    if (r.ok) {
+      setC(r.data); setState('ok');
+      void trackEvent({ type: 'PROVIDER_VIEW', organizationId: r.data.organization.id });
+    } else setState('error');
   }, [branchId]);
   useEffect(() => { void load(); }, [load]);
 
-  if (state === 'loading') return <View style={{ padding: 16 }}><T muted>جاري التحميل...</T></View>;
+  const facility = c?.facility;
+  const shape = facilityShape(c?.organization.type);
+  const shown = useMemo(() => hoursToShow(facility?.publishedHours, c?.hours), [facility, c]);
+  const todayHours = useMemo(() => shown.rows.filter((h) => h.weekday === today), [shown, today]);
+  /** Photos the place uploaded itself first, then the links it published: the same order the web page shows. */
+  const gallery = useMemo(() => {
+    if (!c) return [] as string[];
+    return [...(c.facility?.photos ?? []).map((p) => `${API_BASE}${p.url}`), ...c.photoUrls];
+  }, [c]);
+
+  if (state === 'loading') return <View style={{ padding: 16, gap: 10 }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><Loading /></View>;
   if (state === 'error' || !c) return <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
-    <Notice text="تعذر تحميل بيانات العيادة. لو الصفحة مش منشورة، الإدارة لسه ما وثّقتش العيادة أو الفرع مش مفعّل." />
+    <Notice text="تعذر تحميل بيانات المكان. لو الصفحة مش منشورة، الإدارة لسه ما وثّقتش المكان أو الفرع مش مفعّل." />
     <Btn label="إعادة المحاولة" onPress={() => void load()} />
   </ScrollView>;
 
-  const today = cairoToday();
-  const todayHours = c.hours.filter((h) => h.weekday === today);
   const mapUrl = c.latitude !== null && c.longitude !== null
     ? `https://www.google.com/maps/search/?api=1&query=${c.latitude}%2C${c.longitude}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.organization.name} ${c.addressLine} ${c.village.nameAr} مطوبس`)}`;
@@ -38,60 +54,133 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
     doctor: s.doctor ? { fullName: s.doctor.fullName } : null,
     nextSlotAt: s.nextSlotAt, onlinePaymentAvailable: s.onlinePaymentAvailable, price: s.price,
   });
+  const items = facility?.items ?? [];
+  const offers = facility?.offers ?? [];
+  const typeLabel = FACILITY_TYPE_AR[c.organization.type] ?? 'منشأة صحية';
+  const catalog = catalogHeading(shape);
+  const servicesHead = servicesHeading(shape);
+  const hasBookable = c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s)));
+
+  const services = <View style={{ gap: 12 }}>
+    <View style={{ gap: 2 }}>
+      <T bold size={20}>{servicesHead.title}</T>
+      <T muted size={14}>{servicesHead.hint}</T>
+    </View>
+    {!c.services.length && <Notice text="مفيش خدمات متاحة للحجز دلوقتي. المكان موجود في الدليل، لكن لسه ما ضافش خدمات أو الإدارة ما فعّلتهمش." />}
+    {c.services.map((s) => {
+      // A direct service with no published slot cannot be booked, so the card offers the phone instead of a dead form.
+      const state = bookingState(s);
+      return <Card key={s.id}>
+      <T muted size={14}>{CATEGORY[s.medicalService.category] ?? 'خدمة'} · {MODE_AR[s.bookingMode] ?? s.bookingMode}</T>
+      <T bold size={17}>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</T>
+      {s.medicalService.description ? <T muted size={14}>{s.medicalService.description}</T> : null}
+      <T>{s.price !== null ? `السعر: ${formatPrice(s.price, 'EGP')} (اتأكدنا منه مع المكان)` : 'السعر مش مؤكد عندنا. اسأل المكان قبل ما تروح.'}</T>
+      {s.durationMinutes ? <T muted size={14}>الكشف حوالي {s.durationMinutes} دقيقة</T> : null}
+      {state === 'BOOKABLE' && s.nextSlotAt ? <T muted size={14}>أقرب ميعاد: {slotFmt(s.nextSlotAt)}</T> : null}
+      {state === 'NO_SLOTS' ? <T muted size={14}>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
+      <T muted size={13}>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع كاش أو أونلاين' : 'الحجز مجاني، والدفع كاش في المكان'}</T>
+      {state === 'BOOKABLE' || state === 'REQUEST'
+        ? <Btn label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(asService(s))} />
+        : c.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${c.phone}`)} /> : <T muted>تواصل مباشر مع المكان</T>}
+    </Card>; })}
+  </View>;
+
+  const catalogBlock = items.length ? <View style={{ gap: 10 }}>
+    <View style={{ gap: 2 }}>
+      <T bold size={20}>{catalog.title}</T>
+      <T muted size={14}>{catalog.hint}</T>
+    </View>
+    <Card>
+      {groupItems(items).map((group, gi) => <View key={group.category ?? 'other'} style={{ gap: 8, borderTopWidth: gi ? 1 : 0, borderTopColor: colors.line, paddingTop: gi ? 12 : 0 }}>
+        {group.category ? <T bold size={16} style={{ color: colors.brand }}>{group.category}</T> : null}
+        {group.items.map((item, idx) => <View key={item.id} style={{ gap: 4, borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: idx ? 8 : 0 }}>
+          <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', gap: 8 }}>
+            <T bold size={16} style={{ flexShrink: 1 }}>{item.nameAr}</T>
+            <T size={15} bold style={{ color: colors.brand }}>{formatPrice(item.price, item.currency)}</T>
+          </View>
+          {item.description ? <T muted size={14}>{item.description}</T> : null}
+          <T size={13} bold style={{ alignSelf: 'flex-end', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: item.isAvailable ? colors.soft : '#fde8e8', color: item.isAvailable ? colors.brandDark : colors.danger }}>
+            {item.isAvailable ? 'متوفر' : 'غير متوفر'}
+          </T>
+        </View>)}
+      </View>)}
+    </Card>
+  </View> : null;
 
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
+
     <Card>
       <View style={{ flexDirection: 'row-reverse', gap: 12, alignItems: 'center' }}>
         {c.organization.logoUrl ? <Image source={{ uri: c.organization.logoUrl }} accessibilityLabel={`شعار ${c.organization.name}`} style={{ width: 60, height: 60, borderRadius: 16, backgroundColor: colors.wash }} /> : null}
         <View style={{ flex: 1 }}>
+          <T muted size={14}>{typeLabel} · موثّق من الإدارة</T>
           <T bold size={20}>{c.organization.name}</T>
           <T muted>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</T>
-          <T muted size={13}>موثّق من الإدارة</T>
         </View>
       </View>
-      <T bold size={15}>النهاردة: {todayHours.length ? todayHours.map(blockLabel).join('، ') : 'المواعيد مش مسجلة. كلم العيادة.'}</T>
+      {todayHours.length
+        ? <T bold size={15} style={{ color: colors.brand }}>النهاردة: {todayHours.map(blockLabel).join('، ')}</T>
+        : <T muted size={14}>{shown.source === 'none' ? 'مواعيد العمل النهاردة مش مسجلة. كلم المكان قبل ما تروح.' : 'النهاردة مش من ضمن أيام العمل المسجلة. كلم المكان قبل ما تروح.'}</T>}
       <T>{c.addressLine}</T>
-      {c.directions ? <T muted>{c.directions}</T> : null}
     </Card>
 
-    {c.photoUrls.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {c.photoUrls.map((url) => <Image key={url} source={{ uri: url }} accessibilityLabel={`صورة من ${c.organization.name}`} style={{ width: 220, height: 150, borderRadius: 14, backgroundColor: colors.wash }} />)}
+    {gallery.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      {gallery.map((url) => <Image key={url} source={{ uri: url }} accessibilityLabel={`صورة من ${c.organization.name}`} style={{ width: 220, height: 150, borderRadius: 14, backgroundColor: colors.wash }} />)}
     </ScrollView>}
 
-    <View style={{ flexDirection: 'row-reverse', gap: 8 }}>
+    {offers.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      {offers.map((offer) => <View key={offer.id} style={{ width: 260, gap: 6, backgroundColor: '#fff8ea', borderWidth: 1, borderColor: '#f3d79a', borderRadius: 14, padding: 14 }}>
+        <T size={12} bold style={{ alignSelf: 'flex-end', backgroundColor: colors.accent, color: '#3d2a00', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 }}>عرض</T>
+        <T bold size={16}>{offer.titleAr}</T>
+        {offer.details ? <T size={14}>{offer.details}</T> : null}
+        {offerValidity(offer) ? <T muted size={13}>{offerValidity(offer)}</T> : null}
+      </View>)}
+    </ScrollView>}
+
+    <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
       {c.phone ? <Btn label="اتصل" onPress={() => void Linking.openURL(`tel:${c.phone}`)} /> : null}
       <Btn label="الموقع على الخريطة" kind="ghost" onPress={() => void Linking.openURL(mapUrl)} />
     </View>
 
-    {c.organization.description ? <Card><T bold>عن العيادة</T><T>{c.organization.description}</T></Card> : null}
+    <Card>
+      <T bold>عن المكان</T>
+      {c.organization.description ? <T>{c.organization.description}</T> : <T muted size={14}>المكان لسه ما كتبش تعريف بنفسه. البيانات اللي فوق مسجلة من الإدارة.</T>}
+      <T><T bold size={15}>العنوان: </T>{c.addressLine}، {c.village.nameAr}، مركز {c.village.district.nameAr}</T>
+      {c.directions ? <T><T bold size={15}>إزاي توصل: </T>{c.directions}</T> : null}
+      {c.phone ? <T><T bold size={15}>التليفون: </T>{c.phone}</T> : null}
+    </Card>
 
     <Card>
       <T bold>مواعيد العمل</T>
-      {c.hours.length ? DAYS.map((day, idx) => {
-        const blocks = c.hours.filter((h) => h.weekday === idx);
-        return <T key={day} bold={idx === today} muted={idx !== today}>{day}: {blocks.length ? blocks.map(blockLabel).join('، ') : 'مش مسجل'}</T>;
-      }) : <T muted>العيادة لسه ما سجلتش مواعيد العمل.</T>}
+      {shown.rows.length ? <>
+        {WEEKDAYS_AR.map((day, idx) => {
+          const blocks = shown.rows.filter((h) => h.weekday === idx);
+          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: 6 }}>
+            <T size={15} bold={idx === today}>{day}{idx === today ? ' (النهاردة)' : ''}</T>
+            <T size={15} bold={idx === today} muted={!blocks.length}>{blocks.length ? blocks.map(blockLabel).join('، ') : 'مش مسجل'}</T>
+          </View>;
+        })}
+        <T muted size={13}>{shown.source === 'published'
+          ? 'المواعيد دي هي المواعيد المنشورة للحجز، وبتتحدّث لوحدها لما المكان يغيّر جدول العمل.'
+          : 'المواعيد دي سجلها المكان. لو حصل تغيير في يوم عطلة أو عيد، كلمهم قبل ما تروح.'}</T>
+      </> : <T muted size={14}>المكان لسه ما سجلش مواعيد العمل. كلمه تعرف الميعاد.</T>}
     </Card>
+
+    {/* A pharmacy leads with its products and a complex with its departments; a clinic leads with its services. */}
+    {shape === 'PRODUCTS' || shape === 'DEPARTMENTS' ? <>{catalogBlock}{services}</> : <>{services}{catalogBlock}</>}
 
     {c.doctors.length > 0 && <Card>
       <T bold>الأطباء</T>
       {c.doctors.map((d) => <View key={d.id} style={{ gap: 2, marginTop: 6 }}>
         <T bold>د. {d.fullName}</T>
         {d.specialties.length ? <T muted size={14}>{d.specialties.join('، ')}</T> : null}
-        {d.professionalBio ? <T size={14}>{d.professionalBio}</T> : null}
+        {d.professionalBio ? <T size={14}>{d.professionalBio}</T> : <T muted size={13}>الطبيب لسه ما كتبش نبذة عنه.</T>}
       </View>)}
     </Card>}
 
-    <T bold size={18}>الخدمات والحجز</T>
-    {!c.services.length && <Notice text="مفيش خدمات متاحة للحجز في العيادة دي دلوقتي." />}
-    {c.services.map((s) => <Card key={s.id}>
-      <T bold size={17}>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</T>
-      <T muted>{CATEGORY[s.medicalService.category] ?? 'خدمة'} · {s.price !== null ? `${s.price} جنيه` : 'السعر مش مؤكد، اسأل العيادة'}</T>
-      {s.bookingMode === 'DIRECT' ? <T muted>{s.nextSlotAt ? `أقرب ميعاد: ${new Date(s.nextSlotAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}` : 'مفيش مواعيد فاضية دلوقتي'}</T> : null}
-      {s.bookingMode === 'CONTACT_ONLY'
-        ? (c.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${c.phone}`)} /> : <T muted>تواصل مباشر مع العيادة</T>)
-        : <Btn label={s.bookingMode === 'DIRECT' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(asService(s))} />}
-    </Card>)}
+    <T muted size={13}>{hasBookable
+      ? 'الحجز بيتم مع المكان نفسه، ولو الميعاد متاح بيتأكد على طول. المعلومات دي للاسترشاد ومش بديل عن استشارة طبيب.'
+      : 'المعلومات دي للاسترشاد فقط ومش بديل عن استشارة طبيب. المواعيد والأسعار بتتأكد من المكان نفسه.'}</T>
   </ScrollView>;
 }

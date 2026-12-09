@@ -69,7 +69,7 @@ export default function ProviderPage() {
             ? <a href={mapLink(d.branch.latitude, d.branch.longitude)} target="_blank" rel="noopener noreferrer">العيادة على الخريطة</a>
             : <a href={addressMapLink(d.branch.organization.name, d.branch.addressLine, d.branch.village.nameAr)} target="_blank" rel="noopener noreferrer">دوّر على العنوان في الخرايط</a>}
           {' · '}
-          <a href={`/clinic?id=${d.branch.id}`}>كل بيانات العيادة ومواعيدها</a>
+          <a href={`/clinic/${d.branch.id}`}>كل بيانات العيادة ومواعيدها</a>
         </p>
       </div>
     </section>}

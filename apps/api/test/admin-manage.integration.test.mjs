@@ -114,9 +114,11 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
   assert.ok((await call(H, 'DELETE', `/platform-admin/manage/doctors/${doc.id}`, { reason: 'حذف تجريبي للطبيب', confirmName: `د ${tag}` })).ok);
   assert.ok((await call(H, 'DELETE', `/platform-admin/manage/specialties/${sp.id}`, { reason: 'حذف تجريبي للتخصص', confirmName: `تخصص ${tag}` })).ok);
   // Places
-  const v2 = await (await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: `V2 ${tag}` })).json();
-  assert.ok(v2.id);
-  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/villages/${v2.id}`, { reason: 'حذف قرية تجريبية', confirmName: `V2 ${tag}` })).ok);
+  const v2 = await (await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: 'قرية الشهداء' })).json();
+  assert.ok(v2.id, 'a readable Arabic village name is accepted');
+  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/villages/${v2.id}`, { reason: 'حذف قرية تجريبية', confirmName: 'قرية الشهداء' })).ok);
+  // A generated code is refused here too, so the filter never has to hide what the admin path stores.
+  assert.equal((await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: `V2 ${tag}` })).status, 400, 'generated code refused as a village name');
   const blockedDist = await call(H, 'DELETE', `/platform-admin/manage/districts/${ctx.dist.id}`, { reason: 'حذف مركز تجريبي', confirmName: `D-${tag}` });
   assert.equal(blockedDist.status, 409, 'district with villages cannot be deleted');
   // Listing
@@ -143,11 +145,13 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
     { type: 'PAGE_VIEW', source: 'WEBSITE' }, { type: 'PROVIDER_VIEW', source: 'APP', organizationId: ctx.ownerUserId }, { type: 'CONTACT_TAP', contactKind: 'CALL' },
   ] }) });
   assert.ok(tr.ok, 'track ' + tr.status);
+  assert.equal((await tr.json()).recorded, 2, 'the ghost organization id is dropped, the other two events are kept');
   const stats = await (await call(H, 'GET', '/platform-admin/manage/analytics?days=7')).json();
   assert.equal(stats.days, 7);
   assert.ok(stats.totals.pageViews.WEBSITE >= 1, 'page view counted');
   assert.ok(stats.totals.contactTaps.CALL >= 1, 'contact tap counted');
-  assert.equal(stats.totals.providerViews.APP ?? 0, 0, 'ghost organization id is not counted');
+  // The live database carries other traffic, so the ghost id is checked where it would surface: as an organization.
+  assert.ok(!stats.perOrganization.some((r) => r.organizationId === ctx.ownerUserId), 'ghost organization id is not counted');
 });
 
 test('admin-created owner logs in with the platform default password and can change it', async () => {

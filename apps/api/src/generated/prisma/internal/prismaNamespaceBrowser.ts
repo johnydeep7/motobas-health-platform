@@ -62,6 +62,9 @@ export const ModelName = {
   Organization: 'Organization',
   Branch: 'Branch',
   BranchHours: 'BranchHours',
+  BranchPhoto: 'BranchPhoto',
+  FacilityItem: 'FacilityItem',
+  FacilityOffer: 'FacilityOffer',
   OrganizationMembership: 'OrganizationMembership',
   DoctorProfile: 'DoctorProfile',
   Specialty: 'Specialty',
@@ -77,6 +80,8 @@ export const ModelName = {
   NotificationOutbox: 'NotificationOutbox',
   ConsentRecord: 'ConsentRecord',
   NotificationLog: 'NotificationLog',
+  StaffNotification: 'StaffNotification',
+  StaffNotificationRead: 'StaffNotificationRead',
   AuditLog: 'AuditLog',
   PhoneVerification: 'PhoneVerification',
   RefreshToken: 'RefreshToken',
@@ -86,7 +91,8 @@ export const ModelName = {
   PaymentAccount: 'PaymentAccount',
   DirectoryListing: 'DirectoryListing',
   DirectoryListingHours: 'DirectoryListingHours',
-  AnalyticsEvent: 'AnalyticsEvent'
+  AnalyticsEvent: 'AnalyticsEvent',
+  RateLimitCounter: 'RateLimitCounter'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -239,6 +245,54 @@ export const BranchHoursScalarFieldEnum = {
 } as const
 
 export type BranchHoursScalarFieldEnum = (typeof BranchHoursScalarFieldEnum)[keyof typeof BranchHoursScalarFieldEnum]
+
+
+export const BranchPhotoScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  position: 'position',
+  mimeType: 'mimeType',
+  byteSize: 'byteSize',
+  width: 'width',
+  height: 'height',
+  data: 'data',
+  createdAt: 'createdAt'
+} as const
+
+export type BranchPhotoScalarFieldEnum = (typeof BranchPhotoScalarFieldEnum)[keyof typeof BranchPhotoScalarFieldEnum]
+
+
+export const FacilityItemScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  nameAr: 'nameAr',
+  description: 'description',
+  categoryAr: 'categoryAr',
+  price: 'price',
+  currency: 'currency',
+  isAvailable: 'isAvailable',
+  isVisible: 'isVisible',
+  position: 'position',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilityItemScalarFieldEnum = (typeof FacilityItemScalarFieldEnum)[keyof typeof FacilityItemScalarFieldEnum]
+
+
+export const FacilityOfferScalarFieldEnum = {
+  id: 'id',
+  branchId: 'branchId',
+  titleAr: 'titleAr',
+  details: 'details',
+  startsOn: 'startsOn',
+  endsOn: 'endsOn',
+  isVisible: 'isVisible',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilityOfferScalarFieldEnum = (typeof FacilityOfferScalarFieldEnum)[keyof typeof FacilityOfferScalarFieldEnum]
 
 
 export const OrganizationMembershipScalarFieldEnum = {
@@ -404,6 +458,7 @@ export const BookingEventScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
   actorUserId: 'actorUserId',
+  actorPlatformAdminId: 'actorPlatformAdminId',
   eventType: 'eventType',
   oldStatus: 'oldStatus',
   newStatus: 'newStatus',
@@ -461,6 +516,29 @@ export const NotificationLogScalarFieldEnum = {
 } as const
 
 export type NotificationLogScalarFieldEnum = (typeof NotificationLogScalarFieldEnum)[keyof typeof NotificationLogScalarFieldEnum]
+
+
+export const StaffNotificationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  branchId: 'branchId',
+  bookingId: 'bookingId',
+  type: 'type',
+  eventKey: 'eventKey',
+  data: 'data',
+  createdAt: 'createdAt'
+} as const
+
+export type StaffNotificationScalarFieldEnum = (typeof StaffNotificationScalarFieldEnum)[keyof typeof StaffNotificationScalarFieldEnum]
+
+
+export const StaffNotificationReadScalarFieldEnum = {
+  notificationId: 'notificationId',
+  userId: 'userId',
+  readAt: 'readAt'
+} as const
+
+export type StaffNotificationReadScalarFieldEnum = (typeof StaffNotificationReadScalarFieldEnum)[keyof typeof StaffNotificationReadScalarFieldEnum]
 
 
 export const AuditLogScalarFieldEnum = {
@@ -597,7 +675,8 @@ export const DirectoryListingHoursScalarFieldEnum = {
   weekday: 'weekday',
   isClosed: 'isClosed',
   opensAt: 'opensAt',
-  closesAt: 'closesAt'
+  closesAt: 'closesAt',
+  endsNextDay: 'endsNextDay'
 } as const
 
 export type DirectoryListingHoursScalarFieldEnum = (typeof DirectoryListingHoursScalarFieldEnum)[keyof typeof DirectoryListingHoursScalarFieldEnum]
@@ -614,6 +693,15 @@ export const AnalyticsEventScalarFieldEnum = {
 } as const
 
 export type AnalyticsEventScalarFieldEnum = (typeof AnalyticsEventScalarFieldEnum)[keyof typeof AnalyticsEventScalarFieldEnum]
+
+
+export const RateLimitCounterScalarFieldEnum = {
+  key: 'key',
+  count: 'count',
+  resetAt: 'resetAt'
+} as const
+
+export type RateLimitCounterScalarFieldEnum = (typeof RateLimitCounterScalarFieldEnum)[keyof typeof RateLimitCounterScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -7,19 +7,16 @@ import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
 import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
+import AutomationPanel from '../_components/AutomationPanel';
 import { apiBase } from '../_lib/api-base';
+import { apiClient, getCsrfToken, setCsrfToken } from '../_lib/api-client';
 
 type Org = { id: string; name: string; type: string; verificationStatus: string; branches: Array<{ id: string; name: string; addressLine: string; village: { nameAr: string } }> };
 type Doctor = { id: string; fullName: string; verification: string; credentialRef: string | null; specialties: Array<{ specialty: { nameAr: string } }> };
 type Branch = { id: string; name: string; isActive: boolean; canActivate: boolean; village: { nameAr: string }; organization: { id: string; name: string; verificationStatus: string }; services: Array<{ id: string; isActive: boolean; canActivate: boolean; medicalService: { nameAr: string }; doctor: { fullName: string } | null }> };
 type Dash = { organizationsPending: number; organizationsVerified: number; doctorsPending: number; branchesInactive: number; servicesInactive: number };
-let csrfToken = ''; // returned by the login response; the cookie is scoped to the admin API path
 
-async function api(path: string, method = 'GET', body?: unknown) {
-  const res = await fetch(`${apiBase}/platform-admin${path}`, { method, credentials: 'include', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}) }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
+const api = apiClient('/platform-admin');
 
 export default function AdminPage() {
   const [checking, setChecking] = useState(true);
@@ -28,6 +25,7 @@ export default function AdminPage() {
   const [orgs, setOrgs] = useState<Org[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showExtras, setShowExtras] = useState(false); const [showOv, setShowOv] = useState(false);
+  const [showAutomation, setShowAutomation] = useState(false);
   const [showReports, setShowReports] = useState(false); const [repOrg, setRepOrg] = useState('');
   const loadRep = useCallback(async (path: string) => { const r = await api(path); return { ok: r.ok, data: r.data }; }, []);
   const loadExtra = useCallback((path: string, method = 'GET', body?: unknown) => api(path, method, body), []);
@@ -47,7 +45,7 @@ export default function AdminPage() {
     void (async () => {
       try {
         const r = await api('/health');
-        if (alive && r.ok) { csrfToken = (r.data as { csrfToken?: string | null }).csrfToken ?? ''; setAuthed(true); void load(); }
+        if (alive && r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); void load(); }
       } catch { /* not signed in */ }
       if (alive) setChecking(false);
     })();
@@ -59,7 +57,7 @@ export default function AdminPage() {
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
     if (!r.ok) return { ok: false, status: r.status };
-    csrfToken = (r.data as { csrfToken?: string }).csrfToken ?? ''; setAuthed(true); void load();
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true); void load();
     return { ok: true, status: r.status };
   }
   async function review(kind: 'organizations' | 'doctors', id: string, decision: 'VERIFIED' | 'REJECTED') {
@@ -77,7 +75,7 @@ export default function AdminPage() {
     setMsg(r.ok ? (active ? 'تم التفعيل.' : 'تم الإيقاف.') : 'العملية رفضت. تأكد إن المنشأة والطبيب موثقين.');
     if (r.ok) { setReasons((x) => ({ ...x, [key]: '' })); void load(); }
   }
-  async function logout() { await api('/logout', 'DELETE'); csrfToken = ''; setAuthed(false); setDash(null); setOrgs([]); setDoctors([]); setBranches([]); }
+  async function logout() { await api('/logout', 'DELETE'); setCsrfToken(''); setAuthed(false); setDash(null); setOrgs([]); setDoctors([]); setBranches([]); }
 
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin/manage">لوحة التحكم الكاملة</a><span>لوحة الإدارة</span></nav></header>
@@ -89,10 +87,12 @@ export default function AdminPage() {
       {dash && <p>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified} · أطباء ينتظرون: {dash.doctorsPending}</p>}
       <button type="button" onClick={() => setShowOv(!showOv)}>{showOv ? 'إخفاء الملخص' : 'ملخص المنصة وسجل المراجعة'}</button>
       <button type="button" onClick={() => setShowReports(!showReports)}>{showReports ? 'إخفاء التقارير' : 'تقارير الحجوزات والإحصائيات'}</button>
+      <button type="button" onClick={() => setShowAutomation(!showAutomation)}>{showAutomation ? 'إخفاء حالة الأتمتة' : 'حالة الأتمتة والتقرير اليومي'}</button>
       <button type="button" onClick={() => setShowExtras(!showExtras)}>{showExtras ? 'إخفاء الدفع والدليل' : 'الدفع ودليل الأماكن'}</button>
       <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
       {msg && <p className="manage-message">{msg}</p>}
       {showOv && <AdminOverview call={loadRep} />}
+      {showAutomation && <AutomationPanel call={loadRep} />}
       {showExtras && <AdminPaymentsDirectory call={loadExtra} />}
       {showReports && <>
         <label htmlFor="rep-org">العيادة</label>

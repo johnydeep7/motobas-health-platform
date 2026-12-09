@@ -96,6 +96,23 @@ export type Branch = Prisma.BranchModel
  */
 export type BranchHours = Prisma.BranchHoursModel
 /**
+ * Model BranchPhoto
+ * A photo the facility uploaded for its own public page. The bytes live in the database because the platform runs
+ * on free hosting with no file storage; the public page reads them from a cacheable endpoint.
+ */
+export type BranchPhoto = Prisma.BranchPhotoModel
+/**
+ * Model FacilityItem
+ * One line of a facility's own catalogue: a product a pharmacy sells, a department in a medical complex, or an extra
+ * item a clinic offers. Separate from bookable services, because an item carries no schedule and is never booked.
+ */
+export type FacilityItem = Prisma.FacilityItemModel
+/**
+ * Model FacilityOffer
+ * A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.
+ */
+export type FacilityOffer = Prisma.FacilityOfferModel
+/**
  * Model OrganizationMembership
  * 
  */
@@ -171,6 +188,18 @@ export type ConsentRecord = Prisma.ConsentRecordModel
  */
 export type NotificationLog = Prisma.NotificationLogModel
 /**
+ * Model StaffNotification
+ * One thing the staff of a clinic should see in their in-app bell, e.g. a new booking for their branch.
+ * Written once per notification_outbox event (unique event_key), never by a second event source, so replaying the
+ * outbox cannot produce a duplicate. Read state is per staff member, in staff_notification_reads.
+ */
+export type StaffNotification = Prisma.StaffNotificationModel
+/**
+ * Model StaffNotificationRead
+ * 
+ */
+export type StaffNotificationRead = Prisma.StaffNotificationReadModel
+/**
  * Model AuditLog
  * 
  */
@@ -223,3 +252,11 @@ export type DirectoryListingHours = Prisma.DirectoryListingHoursModel
  * No patient identity, no booking detail; bookings themselves stay in bookings.
  */
 export type AnalyticsEvent = Prisma.AnalyticsEventModel
+/**
+ * Model RateLimitCounter
+ * Shared rate-limit counters: one row per bucket key, written by every API instance so a limit holds across processes
+ * and across restarts. Operational data only (a visitor address and a path, a count and a reset instant); rows are
+ * swept once their window has passed. The API also creates this table on first use, so a deployment that does not run
+ * migrations still counts into it.
+ */
+export type RateLimitCounter = Prisma.RateLimitCounterModel

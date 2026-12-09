@@ -22,7 +22,12 @@ export const OrganizationType = {
   CLINIC: 'CLINIC',
   LABORATORY: 'LABORATORY',
   RADIOLOGY: 'RADIOLOGY',
-  INDIVIDUAL_PRACTICE: 'INDIVIDUAL_PRACTICE'
+  INDIVIDUAL_PRACTICE: 'INDIVIDUAL_PRACTICE',
+  PHARMACY: 'PHARMACY',
+  HOSPITAL: 'HOSPITAL',
+  MEDICAL_COMPLEX: 'MEDICAL_COMPLEX',
+  OPTICS: 'OPTICS',
+  MEDICAL_SUPPLIES: 'MEDICAL_SUPPLIES'
 } as const
 
 export type OrganizationType = (typeof OrganizationType)[keyof typeof OrganizationType]
@@ -147,6 +152,17 @@ export const NotificationStatus = {
 } as const
 
 export type NotificationStatus = (typeof NotificationStatus)[keyof typeof NotificationStatus]
+
+
+export const StaffNotificationType = {
+  BOOKING_CREATED: 'BOOKING_CREATED',
+  BOOKING_CANCELLED: 'BOOKING_CANCELLED',
+  BOOKING_RESCHEDULED: 'BOOKING_RESCHEDULED',
+  BOOKING_REMINDER: 'BOOKING_REMINDER',
+  MESSAGE_UNDELIVERED: 'MESSAGE_UNDELIVERED'
+} as const
+
+export type StaffNotificationType = (typeof StaffNotificationType)[keyof typeof StaffNotificationType]
 
 
 export const ConsentPurpose = {

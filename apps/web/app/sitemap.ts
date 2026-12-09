@@ -1,9 +1,39 @@
 import type { MetadataRoute } from 'next';
+import { listDirectoryPlaces, listFacilityPages } from './_lib/facility-data';
+import { absoluteUrl } from './_lib/site';
 
-/** Emitted only when NEXT_PUBLIC_SITE_URL is configured; a sitemap needs absolute URLs. */
-export default function sitemap(): MetadataRoute.Sitemap {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!site) return [];
-  const paths = ['/', '/search', '/trust', '/privacy', ...(process.env.PUBLIC_DIRECTORY_ENABLED === 'true' ? ['/directory'] : [])];
-  return paths.map((p) => ({ url: new URL(p, site).toString(), changeFrequency: 'weekly' as const, priority: p === '/' ? 1 : 0.7 }));
+// The sitemap lists live pages, so it is built per request rather than baked in at build time: a place
+// added or published a minute ago is already in it.
+export const dynamic = 'force-dynamic';
+
+/** Every public page on the site: the fixed ones, each facility's page, and each directory place. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
+  const entries: MetadataRoute.Sitemap = [
+    { url: absoluteUrl('/'), changeFrequency: 'weekly', priority: 1 },
+    { url: absoluteUrl('/search'), changeFrequency: 'weekly', priority: 0.8 },
+    { url: absoluteUrl('/register-clinic'), changeFrequency: 'monthly', priority: 0.5 },
+    { url: absoluteUrl('/trust'), changeFrequency: 'monthly', priority: 0.4 },
+    { url: absoluteUrl('/privacy'), changeFrequency: 'monthly', priority: 0.3 },
+    { url: absoluteUrl('/terms'), changeFrequency: 'monthly', priority: 0.3 },
+  ];
+  if (directoryOn) entries.push({ url: absoluteUrl('/directory'), changeFrequency: 'daily', priority: 0.9 });
+
+  const facilities = await listFacilityPages();
+  for (const facility of facilities) {
+    entries.push({
+      url: absoluteUrl(`/clinic/${facility.id}`),
+      ...(facility.updatedAt ? { lastModified: new Date(facility.updatedAt) } : {}),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    });
+  }
+
+  if (directoryOn) {
+    const places = await listDirectoryPlaces();
+    for (const place of places) {
+      entries.push({ url: absoluteUrl(`/directory/place/${place.id}`), changeFrequency: 'monthly', priority: 0.6 });
+    }
+  }
+  return entries;
 }

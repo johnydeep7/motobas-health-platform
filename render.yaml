@@ -8,7 +8,17 @@ services:
     plan: free
     region: frankfurt
     buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api
-    startCommand: node apps/api/dist/main.js
+    # The code and the schema ship together: without this a deploy that adds a column starts against the old schema,
+    # which is how 0.43.1 reached production without its migration. A failing migration aborts the deploy and the
+    # previous instance keeps serving, so this cannot take the site down.
+    #
+    # Render's pre-deploy command is paid-only: on a Free service the field makes the whole Blueprint sync fail
+    # ("pre-deploy command is not supported for free tier services"), so it cannot live here while the plan is free.
+    # The start command therefore runs the migration itself, before the server accepts traffic, with the same
+    # guarantee: a failing migration exits non-zero, the deploy fails, and the previous instance keeps serving.
+    # The migration goes through scripts/migrate-deploy.mjs because the connection string arrives with paste
+    # artefacts (a leading newline or quotes) that pg tolerates and Prisma rejects.
+    startCommand: node scripts/migrate-deploy.mjs && node apps/api/dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV

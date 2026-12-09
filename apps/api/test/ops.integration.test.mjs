@@ -131,3 +131,13 @@ test('admin overview and audit log: counts only, admin-only, no patient data', a
   const au = await (await fetch(API + '/platform-admin/audit-log?limit=5', H)).json();
   assert.ok(Array.isArray(au.entries) && au.entries.length <= 5); assert.ok(au.entries.every((e) => !('metadata' in e)));
 });
+
+test('staff phone booking with no client key: the API issues one', async () => {
+  const mk = (h) => prisma.availabilitySlot.create({ data: { branchServiceId: c.A.svc.id, slotKey: randomUUID(), startsAt: hrs(h), endsAt: hrs(h + 0.5), capacity: 1 } });
+  const book = (slotId, patientPhone) => call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId, patientName: 'مريض بلا مفتاح', patientPhone });
+  const s1 = await mk(30), s2 = await mk(31);
+  const a = await book(s1.id, '+201011110011'); assert.equal(a.status, 201); const first = await a.json(); assert.equal(first.status, 'CONFIRMED'); assert.ok(first.manageToken);
+  const b = await book(s2.id, '+201011110012'); assert.equal(b.status, 201); assert.notEqual((await b.json()).publicReference, first.publicReference);
+  const short = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId: s1.id, patientName: 'مريض', patientPhone: '+201011110013' }, { 'idempotency-key': 'short' });
+  assert.equal(short.status, 400);
+});

@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import HomeSearch from './_components/HomeSearch';
+import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { SUPPORT_EMAIL } from './_lib/support';
 const icons: Record<string, React.ReactNode> = {
   doc: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a4 4 0 0 0 8 0v-1"/><circle cx="18" cy="12" r="2"/></svg>' }} />,
@@ -32,9 +34,13 @@ export const dynamic = 'force-dynamic';
 
 const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 
+/** The home page carries the site's own name, description, canonical link and share card. */
+export function generateMetadata(): Metadata { return homeMetadata(); }
+
 export default function HomePage() {
   return (
     <main className="shell">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd()) }} />
       <header className="topbar"><strong>دليل مطوبس الطبي</strong><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/register-clinic">سجّل عيادتك</a><a href="/staff">دخول الموظفين</a><span>مطوبس · كفر الشيخ</span></nav></header>
       <section className="hero">
         <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
@@ -66,7 +72,7 @@ export default function HomePage() {
         <div className="section-heading"><h2 id="faq-title">أسئلة شائعة</h2></div>
         <div className="faq">{faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
       </section>
-      <footer><a href="/privacy">الخصوصية وبياناتك</a> · <a href="/trust">التوثيق والتقييمات</a> · <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">تواصل معانا</a><br />المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</footer>
+      <footer><a href="/privacy">الخصوصية وبياناتك</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/trust">التوثيق والتقييمات</a> · <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">تواصل معانا</a><br />المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</footer>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 {
   "name": "motobas-health-platform",
-  "version": "0.36.0",
+  "version": "0.44.2",
   "private": true,
   "workspaces": [
     "apps/api",
@@ -19,15 +19,26 @@
     "admin:create": "node scripts/create-platform-admin.mjs",
     "directory:import": "node scripts/import-directory.mjs",
     "db:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
-    "test:integration": "node --test --test-concurrency=1 apps/api/test/booking.integration.test.mjs apps/api/test/staff.integration.test.mjs apps/api/test/members.integration.test.mjs apps/api/test/hardening.integration.test.mjs apps/api/test/telegram.integration.test.mjs apps/api/test/screens.integration.test.mjs apps/api/test/discovery.integration.test.mjs apps/api/test/payments.integration.test.mjs apps/api/test/clinic-payments.integration.test.mjs apps/api/test/reports.integration.test.mjs apps/api/test/directory-listings.integration.test.mjs apps/api/test/admin-manage.integration.test.mjs",
-    "test:integration:coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info apps/api/test/*.integration.test.mjs"
+    "test:db:up": "bash scripts/test-db.sh up",
+    "test:db:down": "bash scripts/test-db.sh down",
+    "pretest:integration": "node scripts/assert-test-db.mjs",
+    "test:unit": "node --test apps/api/test/place-name.test.mjs apps/api/test/client-ip.test.mjs apps/api/test/booking-state.test.mjs",
+    "test:integration": "node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs",
+    "pretest:integration:coverage": "node scripts/assert-test-db.mjs",
+    "test:integration:coverage": "mkdir -p coverage && c8 --reporter=lcov --reporter=text-summary --report-dir=coverage --exclude='**/generated/**' --exclude='apps/api/test/**' node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs"
   },
   "engines": {
-    "node": ">=20.11 <25"
+    "node": ">=22.12 <25"
   },
   "overrides": {
     "@prisma/config": {
       "effect": "3.22.5"
     }
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "c8": "^12.0.0",
+    "embedded-postgres": "19.0.0-beta.20",
+    "vitest": "^5.1.2"
   }
 }

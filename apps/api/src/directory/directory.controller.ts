@@ -1,12 +1,17 @@
-import { BadRequestException, Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { DirectoryService } from './directory.service';
+import { FacilityPageService } from '../facility/facility.service';
 
 @Controller('directory')
 export class DirectoryController {
-  constructor(private readonly directory: DirectoryService) {}
+  constructor(
+    private readonly directory: DirectoryService,
+    private readonly facility: FacilityPageService,
+  ) {}
 
   @Get('services/:serviceId/slots')
-  listPublicSlots(@Param('serviceId') serviceId: string, @Query('date') date?: string) {
+  listPublicSlots(@Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Query('date') date?: string) {
     if (!date) throw new BadRequestException('date query parameter is required (YYYY-MM-DD)');
     return this.directory.listPublicSlots(serviceId, date);
   }
@@ -29,6 +34,21 @@ export class DirectoryController {
   /** Public page of one clinic: what the clinic publishes, its doctors and its bookable services. */
   @Get('clinics/:branchId')
   getClinic(@Param('branchId', new ParseUUIDPipe()) branchId: string) { return this.directory.getPublicClinic(branchId); }
+
+  /** Every facility with a public page, for the sitemap. */
+  @Get('places')
+  places() { return this.directory.listPublicPlaces(); }
+
+  /** One photo a facility uploaded for its page. Cached hard: a photo never changes once it is stored. */
+  @Get('branches/:branchId/photos/:photoId')
+  async photo(@Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string, @Res() res: Response) {
+    const photo = await this.facility.readPhoto(branchId, photoId);
+    res.setHeader('Content-Type', photo.mimeType);
+    res.setHeader('Content-Length', String(photo.data.length));
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.setHeader('Content-Disposition', 'inline');
+    res.end(photo.data);
+  }
 
   @Get('services/:serviceId')
   getService(@Param('serviceId', new ParseUUIDPipe()) serviceId: string) { return this.directory.getPublicService(serviceId); }

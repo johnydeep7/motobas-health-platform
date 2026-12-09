@@ -1,0 +1,38 @@
+# Runs the APK check on an emulator. This file lives here so it is version-controlled; it has to sit at
+# .github/workflows/verify-apk.yml (added through the GitHub web editor, because the build agent's token has no
+# `workflow` scope). It fires on a push to the throwaway branch verify/apk, so a run is one empty commit; the APK
+# itself comes from the verify-apk release asset `app.apk`, which keeps the download out of this file.
+name: verify-apk
+on:
+  push:
+    branches: [verify/apk]
+  workflow_dispatch:
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the APK from the release
+        run: |
+          set -euo pipefail
+          url="https://github.com/${{ github.repository }}/releases/download/verify-apk/app.apk"
+          curl -fL --retry 3 -o /tmp/app.apk "$url"
+          ls -l /tmp/app.apk
+      - name: Install and drive it on an emulator
+        env:
+          MOTOBAS_OWNER_EMAIL: parity.owner@motobas.test
+          MOTOBAS_OWNER_PASSWORD: __PASSWORD__
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          script: python3 quality/apk-verify/drive.py --apk /tmp/app.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk-verification
+          path: /tmp/shots

@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+import { SUPPORT_EMAIL } from '../_lib/support';
+
+/** One section of a policy page: a heading, then paragraphs and/or a list. */
+export type LegalBlock = { heading: string; paragraphs?: ReactNode[]; bullets?: ReactNode[] };
+
+/**
+ * The page both policies share: same card, same heading rhythm, same contact block, and a link to its
+ * partner page. One copy of the shell means the privacy policy and the terms cannot drift apart.
+ */
+export function LegalDoc({ eyebrow, title, updated, intro, blocks, other }: {
+  eyebrow: string;
+  title: string;
+  /** The date the text last changed, in Arabic, e.g. "9 ديسمبر 2026". */
+  updated: string;
+  intro: ReactNode;
+  blocks: LegalBlock[];
+  /** The sibling policy, linked at the end so a reader can move between the two. */
+  other: { href: string; label: string };
+}) {
+  return <main className="shell manage-page">
+    <header className="topbar">
+      <a href="/" className="brand">دليل مطوبس الطبي</a>
+      <nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><a href="/trust">التوثيق</a></nav>
+    </header>
+    <article className="manage-panel legal">
+      <p className="eyebrow">{eyebrow}</p>
+      <h1>{title}</h1>
+      <p className="legal-updated">آخر تحديث: {updated} · النسخة 1.0</p>
+      <p className="intro">{intro}</p>
+      {blocks.map((block) => <section key={block.heading}>
+        <h2>{block.heading}</h2>
+        {block.paragraphs?.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+        {block.bullets && <ul>{block.bullets.map((item, index) => <li key={index}>{item}</li>)}</ul>}
+      </section>)}
+      <section>
+        <h2>التواصل معانا</h2>
+        <p>لأي سؤال، أو طلب بخصوص بياناتك، أو شكوى، ابعت على <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">{SUPPORT_EMAIL}</a>. بنرد على كل رسالة.</p>
+        <p><a href={other.href}>{other.label}</a></p>
+      </section>
+    </article>
+  </main>;
+}

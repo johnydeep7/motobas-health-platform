@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
+import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import type {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto, MedicalServiceDto,
@@ -97,6 +98,7 @@ export class AdminManageService {
     const data: Record<string, unknown> = {};
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.type !== undefined) data.type = dto.type;
+    if (dto.description !== undefined) data.description = dto.description === null ? null : dto.description.trim() || null;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({ where: { id }, data });
@@ -333,7 +335,8 @@ export class AdminManageService {
         account = { userId: user.id, email, ...((dto.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD) ? {} : { temporaryPassword }) };
       }
       await this.audit(tx, adminId, 'DOCTOR_CREATED', 'DoctorProfile', doctor.id, undefined, { fullName: doctor.fullName, verification: doctor.verification, withLogin: !!account });
-      return { doctor, account };
+      // Flat doctor fields plus the login that was created: callers read the doctor directly and the account separately.
+      return { ...doctor, account };
     });
   }
 
@@ -384,7 +387,8 @@ export class AdminManageService {
   async deleteDoctor(adminId: string, id: string, dto: DeleteDto) {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { id }, select: { id: true, fullName: true } });
     if (!doctor) throw new NotFoundException('Doctor not found');
-    this.assertConfirm(dto.confirmName, doctor.fullName);
+    // The name is stored without its "د." title, but the admin reads it on screen as "د. <name>", so the confirmation accepts either form.
+    this.assertConfirm(cleanDoctorName(dto.confirmName), doctor.fullName);
     const upcoming = await this.prisma.booking.count({ where: {
       branchService: { doctorId: id }, status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] }, OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }],
     } });
@@ -449,9 +453,9 @@ export class AdminManageService {
   async listDirectoryListings() {
     const rows = await this.prisma.directoryListing.findMany({
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true,
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true, sources: true,
         verificationStatus: true, organizationId: true, organization: { select: { id: true, name: true } },
-        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true } } },
+        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     return { items: rows.map(({ hours, hoursNote, hoursCheckedAt, ...row }) => ({ ...row, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) })) };
   }
@@ -499,6 +503,27 @@ export class AdminManageService {
   }
 
   /**
+   * The switch next to a place's name: whether it appears on the public pages at all. Hiding keeps every field and
+   * only takes the place out of the directory (and its page), so the owner can put it back with one click.
+   */
+  async setDirectoryListingVisibility(adminId: string, id: string, active: boolean, reason?: string) {
+    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, verificationStatus: true } });
+    if (!current) throw new NotFoundException('Listing not found');
+    // VERIFIED is the state the public directory reads as a live place; SUSPENDED is the one it leaves out.
+    const status = active ? VerificationStatus.VERIFIED : VerificationStatus.SUSPENDED;
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.directoryListing.update({ where: { id }, data: {
+        verificationStatus: status,
+        ...(active ? { verifiedAt: new Date(), verifiedBy: adminId } : {}),
+      } });
+      await this.audit(tx, adminId, active ? 'DIRECTORY_LISTING_ACTIVATED' : 'DIRECTORY_LISTING_DEACTIVATED', 'DirectoryListing', id,
+        reason?.trim() || (active ? 'إظهار المكان على الموقع من لوحة التحكم' : 'إخفاء المكان من الموقع من لوحة التحكم'),
+        { listing: current.nameAr, previousStatus: current.verificationStatus, newStatus: status });
+      return updated;
+    });
+  }
+
+  /**
    * Replaces the whole week of a place's opening hours. Nothing is invented here: a day the admin left empty stays
    * unknown, a closed day carries no time, and the audit log records who changed what.
    */
@@ -538,6 +563,7 @@ export class AdminManageService {
   }
 
   async createDistrict(adminId: string, dto: DistrictDto) {
+    if (!isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const gov = await this.prisma.governorate.findUnique({ where: { id: dto.governorateId }, select: { id: true } });
     if (!gov) throw new BadRequestException('Unknown governorate');
     return this.prisma.$transaction(async (tx) => {
@@ -548,6 +574,7 @@ export class AdminManageService {
   }
 
   async updateDistrict(adminId: string, id: string, dto: DistrictUpdateDto) {
+    if (!isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const current = await this.prisma.district.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('District not found');
     return this.prisma.$transaction(async (tx) => {
@@ -571,6 +598,7 @@ export class AdminManageService {
   }
 
   async createVillage(adminId: string, dto: VillageDto) {
+    if (!isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const district = await this.prisma.district.findUnique({ where: { id: dto.districtId }, select: { id: true } });
     if (!district) throw new BadRequestException('Unknown district');
     return this.prisma.$transaction(async (tx) => {
@@ -581,6 +609,7 @@ export class AdminManageService {
   }
 
   async updateVillage(adminId: string, id: string, dto: VillageUpdateDto) {
+    if (dto.nameAr !== undefined && !isReadablePlaceName(dto.nameAr)) throw new BadRequestException(PLACE_NAME_ERROR);
     const current = await this.prisma.village.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('Village not found');
     if (dto.districtId) {

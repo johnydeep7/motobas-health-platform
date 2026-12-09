@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -10,6 +10,8 @@ import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-bra
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
 import { UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
+import { FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto } from '../facility/facility.dto';
+import { FacilityPageService } from '../facility/facility.service';
 import type { MembershipRole } from '../generated/prisma/client';
 
 const MANAGEMENT_ROLES = ['OWNER', 'MANAGER'];
@@ -17,7 +19,10 @@ const MANAGEMENT_ROLES = ['OWNER', 'MANAGER'];
 @Controller('organizations')
 @UseGuards(SessionAuthGuard)
 export class OrganizationsController {
-  constructor(private readonly organizations: OrganizationsService) {}
+  constructor(
+    private readonly organizations: OrganizationsService,
+    private readonly facility: FacilityPageService,
+  ) {}
 
   @Post()
   create(@Req() req: AuthenticatedRequest, @Body() body: CreateOrganizationDto) {
@@ -29,6 +34,15 @@ export class OrganizationsController {
   @OrganizationRoles(...MANAGEMENT_ROLES)
   get(@Param('organizationId') organizationId: string) {
     return this.organizations.getOrganization(organizationId);
+  }
+
+  /**
+   * The clinic's branches for any active member, so a clinic-wide receptionist or doctor can land on a branch and
+   * reach the services, hours and phone-booking screens. `get` above stays owners-and-managers only.
+   */
+  @Get(':organizationId/branches')
+  listBranches(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string) {
+    return this.organizations.listBranchesForMember(req.authUser!.id, organizationId);
   }
 
   @Post(':organizationId/branches')
@@ -91,6 +105,95 @@ export class OrganizationsController {
   @OrganizationRoles(...MANAGEMENT_ROLES)
   listMembers(@Param('organizationId') organizationId: string) {
     return this.organizations.listMembers(organizationId);
+  }
+
+  // ---------- The facility's own page: catalogue, offers and uploaded photos ----------
+
+  /** Everything the facility's own screens need for its public page, in one read. */
+  @Get(':organizationId/branches/:branchId/page')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async getFacilityPage(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    const [items, offers, photos, seo] = await Promise.all([
+      this.facility.listItems(branchId),
+      this.facility.listOffers(branchId),
+      this.facility.listPhotos(branchId),
+      this.facility.seoReadiness(branchId),
+    ]);
+    return { items, offers, photos, seo };
+  }
+
+  @Post(':organizationId/branches/:branchId/items')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async createItem(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: FacilityItemCreateDto) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.createItem(branchId, body, { kind: 'USER', userId: req.authUser!.id });
+  }
+
+  @Patch(':organizationId/branches/:branchId/items/:itemId')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async updateItem(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('itemId') itemId: string, @Body() body: FacilityItemUpdateDto) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.updateItem(branchId, itemId, body, { kind: 'USER', userId: req.authUser!.id });
+  }
+
+  @Delete(':organizationId/branches/:branchId/items/:itemId')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async deleteItem(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('itemId') itemId: string) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.deleteItem(branchId, itemId, { kind: 'USER', userId: req.authUser!.id });
+  }
+
+  @Post(':organizationId/branches/:branchId/offers')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async createOffer(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: FacilityOfferCreateDto) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.createOffer(branchId, body, { kind: 'USER', userId: req.authUser!.id });
+  }
+
+  @Patch(':organizationId/branches/:branchId/offers/:offerId')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async updateOffer(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('offerId') offerId: string, @Body() body: FacilityOfferUpdateDto) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.updateOffer(branchId, offerId, body, { kind: 'USER', userId: req.authUser!.id });
+  }
+
+  @Delete(':organizationId/branches/:branchId/offers/:offerId')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async deleteOffer(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('offerId') offerId: string) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.deleteOffer(branchId, offerId, { kind: 'USER', userId: req.authUser!.id });
+  }
+
+  @Get(':organizationId/branches/:branchId/photos')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async listPhotos(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.listPhotos(branchId);
+  }
+
+  @Post(':organizationId/branches/:branchId/photos')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async addPhoto(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: FacilityPhotoUploadDto) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.addPhoto(branchId, body, { kind: 'USER', userId: req.authUser!.id });
+  }
+
+  @Delete(':organizationId/branches/:branchId/photos/:photoId')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async deletePhoto(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('photoId') photoId: string) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.deletePhoto(branchId, photoId, { kind: 'USER', userId: req.authUser!.id });
   }
 
   @Post(':organizationId/members')

@@ -3,11 +3,18 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ServiceCategory, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
+import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
+import { isReadablePlaceName } from '../common/place-name';
+import { FacilityPageService } from '../facility/facility.service';
 
 @Injectable()
 export class DirectoryService {
-  constructor(private readonly prisma: PrismaService, private readonly payments: PaymentsService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentsService,
+    private readonly facility: FacilityPageService,
+  ) {}
 
   async listPublicServices(filters: { query?: string; villageId?: string; category?: string }) {
     const q = filters.query?.trim();
@@ -53,7 +60,14 @@ export class DirectoryService {
     });
     const nextSlots = await this.nextSlotMap(rows.map((r) => r.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([...new Set(rows.map((r) => r.branch.organizationId))]);
-    return { items: rows.map(({ acceptsOnlinePayment, priceVerifiedAt, ...r }) => ({ ...r, price: priceVerifiedAt ? r.price : null, onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: r.price, priceVerifiedAt }, onlineOrgs.has(r.branch.organizationId)), nextSlotAt: nextSlots.get(r.id) ?? null })), count: rows.length, limit: 50 };
+    return { items: rows.map(({ acceptsOnlinePayment, priceVerifiedAt, ...r }) => {
+      const nextSlotAt = nextSlots.get(r.id) ?? null;
+      return {
+        ...r, price: priceVerifiedAt ? r.price : null,
+        onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: r.price, priceVerifiedAt }, onlineOrgs.has(r.branch.organizationId)),
+        nextSlotAt, bookingState: publicBookingState(r.bookingMode, nextSlotAt),
+      };
+    }), count: rows.length, limit: 50 };
   }
 
   /** Villages and towns that currently have at least one bookable service, for the area filter. */
@@ -73,7 +87,7 @@ export class DirectoryService {
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
       select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true,
-        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true } } },
+        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
     const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));
@@ -103,6 +117,13 @@ export class DirectoryService {
       select: { id: true, bookingMode: true, price: true, currency: true, durationMinutes: true,
         medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } }, branch: { select: { id: true, name: true } } },
     });
+    // The place's own page (catalogue, offers, photos) lives on a branch, so a linked place points at its branches even
+    // when it has nothing to book yet: a pharmacy still has products to show.
+    const branches = await this.prisma.branch.findMany({
+      where: { organizationId: org.id, isActive: true },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    });
     const slots = rows.length ? await this.prisma.availabilitySlot.findMany({
       where: { branchServiceId: { in: rows.map((r) => r.id) }, status: 'OPEN', startsAt: { gt: now, lt: until } },
       orderBy: { startsAt: 'asc' }, take: 400,
@@ -113,21 +134,31 @@ export class DirectoryService {
     return {
       linked: true,
       organization: { id: org.id, name: org.name, verification: org.verificationStatus },
+      branches,
       services: rows.map((r) => ({
-        id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name,
+        id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name, branchId: r.branch.id,
         bookingMode: r.bookingMode, price: r.price === null ? null : Number(r.price), currency: r.currency, durationMinutes: r.durationMinutes,
         slots: (byService.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount })),
+        bookingState: publicBookingState(r.bookingMode, byService.get(r.id)?.[0]?.startsAt ?? null),
       })),
     };
   }
 
   /** Every village in the platform's districts. Used by forms (clinic sign-up) that must offer a place even before it has a bookable service. */
+  /** Public filter values. Rows whose stored name is a generated code are left out: a patient must never see one. */
   async listAreas() {
     const rows = await this.prisma.village.findMany({
       orderBy: [{ district: { nameAr: 'asc' } }, { nameAr: 'asc' }],
       select: { id: true, nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } },
     });
-    return { items: rows.map((v) => ({ id: v.id, nameAr: v.nameAr, districtNameAr: v.district.nameAr, governorateNameAr: v.district.governorate.nameAr })) };
+    return {
+      items: rows.filter((v) => isReadablePlaceName(v.nameAr)).map((v) => ({
+        id: v.id,
+        nameAr: v.nameAr,
+        districtNameAr: isReadablePlaceName(v.district.nameAr) ? v.district.nameAr : null,
+        governorateNameAr: isReadablePlaceName(v.district.governorate.nameAr) ? v.district.governorate.nameAr : null,
+      })),
+    };
   }
 
   async listVillages() {
@@ -140,7 +171,12 @@ export class DirectoryService {
       const cur = m.get(b.villageId) ?? { id: b.villageId, nameAr: b.village.nameAr, districtNameAr: b.village.district.nameAr, serviceCount: 0 };
       cur.serviceCount += b._count.services; m.set(b.villageId, cur);
     }
-    return { items: [...m.values()].sort((a, b) => b.serviceCount - a.serviceCount || a.nameAr.localeCompare(b.nameAr, 'ar')) };
+    return {
+      items: [...m.values()]
+        .filter((v) => isReadablePlaceName(v.nameAr))
+        .map((v) => ({ ...v, districtNameAr: isReadablePlaceName(v.districtNameAr) ? v.districtNameAr : null }))
+        .sort((a, b) => b.serviceCount - a.serviceCount || a.nameAr.localeCompare(b.nameAr, 'ar')),
+    };
   }
 
   /** Earliest open future slot per service (one query), so patients can see "next available" without opening each service. */
@@ -196,7 +232,8 @@ export class DirectoryService {
       latitude: rest.branch.latitude === null ? null : Number(rest.branch.latitude),
       longitude: rest.branch.longitude === null ? null : Number(rest.branch.longitude),
     };
-    return { ...rest, branch, onlinePaymentAvailable, price: priceVerifiedAt ? price : null, priceVerifiedAt, nextSlotAt: next.get(row.id) ?? null };
+    const nextSlotAt = next.get(row.id) ?? null;
+    return { ...rest, branch, onlinePaymentAvailable, price: priceVerifiedAt ? price : null, priceVerifiedAt, nextSlotAt, bookingState: publicBookingState(row.bookingMode, nextSlotAt) };
   }
 
   /**
@@ -230,13 +267,19 @@ export class DirectoryService {
     if (!branch) throw new NotFoundException('Clinic not found');
     const nextSlots = await this.nextSlotMap(branch.services.map((sv) => sv.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([branch.organization.id]);
-    const services = branch.services.map(({ acceptsOnlinePayment, priceVerifiedAt, ...sv }) => ({
-      ...sv,
-      price: priceVerifiedAt ? sv.price : null,
-      priceVerifiedAt,
-      onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
-      nextSlotAt: nextSlots.get(sv.id) ?? null,
-    }));
+    // The facility's own content: catalogue, running offers, uploaded photos and the hours its published
+    // schedule adds up to. Shaped by the place's type, so a pharmacy page leads with products.
+    const facilityPage = await this.facility.publicPage(branch.id, branch.organization.type);
+    const services = branch.services.map(({ acceptsOnlinePayment, priceVerifiedAt, ...sv }) => {
+      const nextSlotAt = nextSlots.get(sv.id) ?? null;
+      return {
+        ...sv,
+        price: priceVerifiedAt ? sv.price : null,
+        priceVerifiedAt,
+        onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
+        nextSlotAt, bookingState: publicBookingState(sv.bookingMode, nextSlotAt),
+      };
+    });
     // A doctor can be linked to the branch without a bookable service yet; list each verified doctor once.
     const doctors = new Map<string, { id: string; fullName: string; professionalBio: string | null; specialties: string[] }>();
     const addDoctor = (d: { id: string; fullName: string; professionalBio: string | null; specialties: { specialty: { nameAr: string } }[] } | null) => {
@@ -250,6 +293,26 @@ export class DirectoryService {
       longitude: branch.longitude === null ? null : Number(branch.longitude),
       photoUrls: branch.photoUrls, village: branch.village, organization: branch.organization, hours: branch.hours,
       doctors: [...doctors.values()], services,
+      facility: facilityPage,
+    };
+  }
+
+  /**
+   * Every facility that has a public page: an active branch of a verified organisation, the same rule
+   * getPublicClinic applies. The sitemap is built from this, so it lists a place exactly when it is reachable.
+   */
+  async listPublicPlaces() {
+    const rows = await this.prisma.branch.findMany({
+      where: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      orderBy: [{ organization: { name: 'asc' } }, { name: 'asc' }],
+      select: { id: true, name: true, organization: { select: { name: true, type: true, updatedAt: true } }, village: { select: { nameAr: true } } },
+    });
+    return {
+      count: rows.length,
+      items: rows.map((r) => ({
+        id: r.id, name: r.name, organizationName: r.organization.name, type: r.organization.type,
+        villageNameAr: r.village.nameAr, updatedAt: r.organization.updatedAt,
+      })),
     };
   }
 

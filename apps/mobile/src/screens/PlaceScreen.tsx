@@ -3,6 +3,7 @@ import { Linking, ScrollView, Share, View } from 'react-native';
 import { getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
 import { Btn, Card, colors, Notice, T } from '../ui';
 import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
+import { bookingState } from '../facility';
 
 const slotFmt = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -10,10 +11,11 @@ const slotFmt = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZon
  * One directory place on the phone, worded like the web page: what we know, how to reach it, and — when the place is
  * linked to an organisation that has open times — the services the customer can book straight from here.
  */
-export default function PlaceScreen({ listingId, onBack, onBook }: {
+export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }: {
   listingId: string;
   onBack: () => void;
   onBook: (service: Service, presetSlot?: { id: string; startsAt: string }) => void;
+  onOpenClinic: (branchId: string) => void;
 }) {
   const [l, setL] = useState<Listing | null>(null);
   const [booking, setBooking] = useState<ListingBooking | null>(null);
@@ -40,7 +42,9 @@ export default function PlaceScreen({ listingId, onBack, onBook }: {
 
   const unverified = l.verification !== 'VERIFIED';
   const open = (url: string) => void Linking.openURL(url);
-  const bookable = !!booking?.linked && booking.services.some((sv) => sv.slots.length > 0);
+  // A request-based service needs no slot, so the section appears for it too; a direct one without a slot does not
+  // pretend to be bookable.
+  const bookable = !!booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)));
   const mapUrl = typeof l.latitude === 'number' && typeof l.longitude === 'number'
     ? `https://www.google.com/maps/search/?api=1&query=${l.latitude}%2C${l.longitude}`
     : mapsHref(l.nameAr, l.addressText ?? '', l.villageNameAr);
@@ -110,17 +114,26 @@ export default function PlaceScreen({ listingId, onBack, onBook }: {
       <T>٣. قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</T>
     </Card>
 
+    {booking?.linked && (booking.branches?.length ?? 0) > 0 ? <Card>
+      <T bold size={18}>صفحة المكان</T>
+      <T muted size={14}>شوف اللي المكان بينشره بنفسه: الكتالوج والأسعار والعروض والصور.</T>
+      {booking!.branches!.map((b) => <Btn key={b.id} label={booking!.branches!.length > 1 ? `افتح صفحة ${b.name}` : 'افتح صفحة المكان'} onPress={() => onOpenClinic(b.id)} />)}
+    </Card> : null}
+
     {bookable ? <Card>
       <T bold size={18}>الخدمات المتاحة للحجز</T>
       <T muted size={14}>الحجز بيتم مع {booking?.organization?.name} نفسها، ولو الميعاد متاح بيتأكد على طول.</T>
-      {booking!.services.map((sv) => <View key={sv.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
+      {booking!.services.map((sv) => {
+        const state = bookingState(sv);
+        return <View key={sv.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
         <T bold>{sv.name}{sv.doctor ? ` · د. ${sv.doctor}` : ''}</T>
         <T muted size={14}>{sv.price !== null ? `${sv.price} ${sv.currency}` : 'السعر مش مؤكد، اسأل العيادة'}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</T>
         {sv.slots.length ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
           {sv.slots.map((slot) => <Btn key={slot.id} label={slotFmt(slot.startsAt)} kind="ghost" onPress={() => onBook(asService(sv), { id: slot.id, startsAt: slot.startsAt })} />)}
-        </View> : <T muted size={14}>{sv.bookingMode === 'DIRECT' ? 'مفيش مواعيد فاضية في الـ14 يوم الجاية.' : 'طلب حجز: العيادة هتتصل بيك تأكد الميعاد.'}</T>}
-        {sv.bookingMode !== 'DIRECT' && sv.bookingMode !== 'CONTACT_ONLY' ? <Btn label="اطلب حجز" onPress={() => onBook(asService(sv))} /> : null}
-      </View>)}
+        </View> : <T muted size={14}>{state === 'REQUEST' ? 'طلب حجز: المكان هيتواصل معاك يأكد الميعاد.' : state === 'CONTACT_ONLY' ? 'الخدمة دي بتتم بالتواصل مع المكان.' : 'مفيش مواعيد فاضية في الـ14 يوم الجاية.'}</T>}
+        {state === 'REQUEST' ? <Btn label="اطلب حجز" onPress={() => onBook(asService(sv))} /> : null}
+        {(state === 'CONTACT_ONLY' || state === 'NO_SLOTS') && l.phone ? <Btn label="اتصال" kind="ghost" onPress={() => open(`tel:${l.phone}`)} /> : null}
+      </View>; })}
     </Card> : null}
 
     <Card>

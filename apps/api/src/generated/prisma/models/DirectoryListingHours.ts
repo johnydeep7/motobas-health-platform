@@ -42,6 +42,7 @@ export type DirectoryListingHoursMinAggregateOutputType = {
   isClosed: boolean | null
   opensAt: string | null
   closesAt: string | null
+  endsNextDay: boolean | null
 }
 
 export type DirectoryListingHoursMaxAggregateOutputType = {
@@ -51,6 +52,7 @@ export type DirectoryListingHoursMaxAggregateOutputType = {
   isClosed: boolean | null
   opensAt: string | null
   closesAt: string | null
+  endsNextDay: boolean | null
 }
 
 export type DirectoryListingHoursCountAggregateOutputType = {
@@ -60,6 +62,7 @@ export type DirectoryListingHoursCountAggregateOutputType = {
   isClosed: number
   opensAt: number
   closesAt: number
+  endsNextDay: number
   _all: number
 }
 
@@ -79,6 +82,7 @@ export type DirectoryListingHoursMinAggregateInputType = {
   isClosed?: true
   opensAt?: true
   closesAt?: true
+  endsNextDay?: true
 }
 
 export type DirectoryListingHoursMaxAggregateInputType = {
@@ -88,6 +92,7 @@ export type DirectoryListingHoursMaxAggregateInputType = {
   isClosed?: true
   opensAt?: true
   closesAt?: true
+  endsNextDay?: true
 }
 
 export type DirectoryListingHoursCountAggregateInputType = {
@@ -97,6 +102,7 @@ export type DirectoryListingHoursCountAggregateInputType = {
   isClosed?: true
   opensAt?: true
   closesAt?: true
+  endsNextDay?: true
   _all?: true
 }
 
@@ -193,6 +199,7 @@ export type DirectoryListingHoursGroupByOutputType = {
   isClosed: boolean
   opensAt: string | null
   closesAt: string | null
+  endsNextDay: boolean
   _count: DirectoryListingHoursCountAggregateOutputType | null
   _avg: DirectoryListingHoursAvgAggregateOutputType | null
   _sum: DirectoryListingHoursSumAggregateOutputType | null
@@ -225,6 +232,7 @@ export type DirectoryListingHoursWhereInput = {
   isClosed?: Prisma.BoolFilter<"DirectoryListingHours"> | boolean
   opensAt?: Prisma.StringNullableFilter<"DirectoryListingHours"> | string | null
   closesAt?: Prisma.StringNullableFilter<"DirectoryListingHours"> | string | null
+  endsNextDay?: Prisma.BoolFilter<"DirectoryListingHours"> | boolean
   listing?: Prisma.XOR<Prisma.DirectoryListingScalarRelationFilter, Prisma.DirectoryListingWhereInput>
 }
 
@@ -235,6 +243,7 @@ export type DirectoryListingHoursOrderByWithRelationInput = {
   isClosed?: Prisma.SortOrder
   opensAt?: Prisma.SortOrderInput | Prisma.SortOrder
   closesAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsNextDay?: Prisma.SortOrder
   listing?: Prisma.DirectoryListingOrderByWithRelationInput
 }
 
@@ -249,6 +258,7 @@ export type DirectoryListingHoursWhereUniqueInput = Prisma.AtLeast<{
   isClosed?: Prisma.BoolFilter<"DirectoryListingHours"> | boolean
   opensAt?: Prisma.StringNullableFilter<"DirectoryListingHours"> | string | null
   closesAt?: Prisma.StringNullableFilter<"DirectoryListingHours"> | string | null
+  endsNextDay?: Prisma.BoolFilter<"DirectoryListingHours"> | boolean
   listing?: Prisma.XOR<Prisma.DirectoryListingScalarRelationFilter, Prisma.DirectoryListingWhereInput>
 }, "id" | "listingId_weekday_opensAt">
 
@@ -259,6 +269,7 @@ export type DirectoryListingHoursOrderByWithAggregationInput = {
   isClosed?: Prisma.SortOrder
   opensAt?: Prisma.SortOrderInput | Prisma.SortOrder
   closesAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsNextDay?: Prisma.SortOrder
   _count?: Prisma.DirectoryListingHoursCountOrderByAggregateInput
   _avg?: Prisma.DirectoryListingHoursAvgOrderByAggregateInput
   _max?: Prisma.DirectoryListingHoursMaxOrderByAggregateInput
@@ -276,6 +287,7 @@ export type DirectoryListingHoursScalarWhereWithAggregatesInput = {
   isClosed?: Prisma.BoolWithAggregatesFilter<"DirectoryListingHours"> | boolean
   opensAt?: Prisma.StringNullableWithAggregatesFilter<"DirectoryListingHours"> | string | null
   closesAt?: Prisma.StringNullableWithAggregatesFilter<"DirectoryListingHours"> | string | null
+  endsNextDay?: Prisma.BoolWithAggregatesFilter<"DirectoryListingHours"> | boolean
 }
 
 export type DirectoryListingHoursCreateInput = {
@@ -284,6 +296,7 @@ export type DirectoryListingHoursCreateInput = {
   isClosed?: boolean
   opensAt?: string | null
   closesAt?: string | null
+  endsNextDay?: boolean
   listing: Prisma.DirectoryListingCreateNestedOneWithoutHoursInput
 }
 
@@ -294,6 +307,7 @@ export type DirectoryListingHoursUncheckedCreateInput = {
   isClosed?: boolean
   opensAt?: string | null
   closesAt?: string | null
+  endsNextDay?: boolean
 }
 
 export type DirectoryListingHoursUpdateInput = {
@@ -302,6 +316,7 @@ export type DirectoryListingHoursUpdateInput = {
   isClosed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   opensAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   closesAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endsNextDay?: Prisma.BoolFieldUpdateOperationsInput | boolean
   listing?: Prisma.DirectoryListingUpdateOneRequiredWithoutHoursNestedInput
 }
 
@@ -312,6 +327,7 @@ export type DirectoryListingHoursUncheckedUpdateInput = {
   isClosed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   opensAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   closesAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endsNextDay?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type DirectoryListingHoursCreateManyInput = {
@@ -321,6 +337,7 @@ export type DirectoryListingHoursCreateManyInput = {
   isClosed?: boolean
   opensAt?: string | null
   closesAt?: string | null
+  endsNextDay?: boolean
 }
 
 export type DirectoryListingHoursUpdateManyMutationInput = {
@@ -329,6 +346,7 @@ export type DirectoryListingHoursUpdateManyMutationInput = {
   isClosed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   opensAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   closesAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endsNextDay?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type DirectoryListingHoursUncheckedUpdateManyInput = {
@@ -338,6 +356,7 @@ export type DirectoryListingHoursUncheckedUpdateManyInput = {
   isClosed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   opensAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   closesAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endsNextDay?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type DirectoryListingHoursListRelationFilter = {
@@ -363,6 +382,7 @@ export type DirectoryListingHoursCountOrderByAggregateInput = {
   isClosed?: Prisma.SortOrder
   opensAt?: Prisma.SortOrder
   closesAt?: Prisma.SortOrder
+  endsNextDay?: Prisma.SortOrder
 }
 
 export type DirectoryListingHoursAvgOrderByAggregateInput = {
@@ -376,6 +396,7 @@ export type DirectoryListingHoursMaxOrderByAggregateInput = {
   isClosed?: Prisma.SortOrder
   opensAt?: Prisma.SortOrder
   closesAt?: Prisma.SortOrder
+  endsNextDay?: Prisma.SortOrder
 }
 
 export type DirectoryListingHoursMinOrderByAggregateInput = {
@@ -385,6 +406,7 @@ export type DirectoryListingHoursMinOrderByAggregateInput = {
   isClosed?: Prisma.SortOrder
   opensAt?: Prisma.SortOrder
   closesAt?: Prisma.SortOrder
+  endsNextDay?: Prisma.SortOrder
 }
 
 export type DirectoryListingHoursSumOrderByAggregateInput = {
@@ -439,6 +461,7 @@ export type DirectoryListingHoursCreateWithoutListingInput = {
   isClosed?: boolean
   opensAt?: string | null
   closesAt?: string | null
+  endsNextDay?: boolean
 }
 
 export type DirectoryListingHoursUncheckedCreateWithoutListingInput = {
@@ -447,6 +470,7 @@ export type DirectoryListingHoursUncheckedCreateWithoutListingInput = {
   isClosed?: boolean
   opensAt?: string | null
   closesAt?: string | null
+  endsNextDay?: boolean
 }
 
 export type DirectoryListingHoursCreateOrConnectWithoutListingInput = {
@@ -485,6 +509,7 @@ export type DirectoryListingHoursScalarWhereInput = {
   isClosed?: Prisma.BoolFilter<"DirectoryListingHours"> | boolean
   opensAt?: Prisma.StringNullableFilter<"DirectoryListingHours"> | string | null
   closesAt?: Prisma.StringNullableFilter<"DirectoryListingHours"> | string | null
+  endsNextDay?: Prisma.BoolFilter<"DirectoryListingHours"> | boolean
 }
 
 export type DirectoryListingHoursCreateManyListingInput = {
@@ -493,6 +518,7 @@ export type DirectoryListingHoursCreateManyListingInput = {
   isClosed?: boolean
   opensAt?: string | null
   closesAt?: string | null
+  endsNextDay?: boolean
 }
 
 export type DirectoryListingHoursUpdateWithoutListingInput = {
@@ -501,6 +527,7 @@ export type DirectoryListingHoursUpdateWithoutListingInput = {
   isClosed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   opensAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   closesAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endsNextDay?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type DirectoryListingHoursUncheckedUpdateWithoutListingInput = {
@@ -509,6 +536,7 @@ export type DirectoryListingHoursUncheckedUpdateWithoutListingInput = {
   isClosed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   opensAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   closesAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endsNextDay?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type DirectoryListingHoursUncheckedUpdateManyWithoutListingInput = {
@@ -517,6 +545,7 @@ export type DirectoryListingHoursUncheckedUpdateManyWithoutListingInput = {
   isClosed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   opensAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   closesAt?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endsNextDay?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 
@@ -528,6 +557,7 @@ export type DirectoryListingHoursSelect<ExtArgs extends runtime.Types.Extensions
   isClosed?: boolean
   opensAt?: boolean
   closesAt?: boolean
+  endsNextDay?: boolean
   listing?: boolean | Prisma.DirectoryListingDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["directoryListingHours"]>
 
@@ -538,6 +568,7 @@ export type DirectoryListingHoursSelectCreateManyAndReturn<ExtArgs extends runti
   isClosed?: boolean
   opensAt?: boolean
   closesAt?: boolean
+  endsNextDay?: boolean
   listing?: boolean | Prisma.DirectoryListingDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["directoryListingHours"]>
 
@@ -548,6 +579,7 @@ export type DirectoryListingHoursSelectUpdateManyAndReturn<ExtArgs extends runti
   isClosed?: boolean
   opensAt?: boolean
   closesAt?: boolean
+  endsNextDay?: boolean
   listing?: boolean | Prisma.DirectoryListingDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["directoryListingHours"]>
 
@@ -558,9 +590,10 @@ export type DirectoryListingHoursSelectScalar = {
   isClosed?: boolean
   opensAt?: boolean
   closesAt?: boolean
+  endsNextDay?: boolean
 }
 
-export type DirectoryListingHoursOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "listingId" | "weekday" | "isClosed" | "opensAt" | "closesAt", ExtArgs["result"]["directoryListingHours"]>
+export type DirectoryListingHoursOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "listingId" | "weekday" | "isClosed" | "opensAt" | "closesAt" | "endsNextDay", ExtArgs["result"]["directoryListingHours"]>
 export type DirectoryListingHoursInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   listing?: boolean | Prisma.DirectoryListingDefaultArgs<ExtArgs>
 }
@@ -583,6 +616,10 @@ export type $DirectoryListingHoursPayload<ExtArgs extends runtime.Types.Extensio
     isClosed: boolean
     opensAt: string | null
     closesAt: string | null
+    /**
+     * * The closing time is on the next day (a pharmacy open 08:00 to 01:00). Never inferred from the times alone.
+     */
+    endsNextDay: boolean
   }, ExtArgs["result"]["directoryListingHours"]>
   composites: {}
 }
@@ -1013,6 +1050,7 @@ export interface DirectoryListingHoursFieldRefs {
   readonly isClosed: Prisma.FieldRef<"DirectoryListingHours", 'Boolean'>
   readonly opensAt: Prisma.FieldRef<"DirectoryListingHours", 'String'>
   readonly closesAt: Prisma.FieldRef<"DirectoryListingHours", 'String'>
+  readonly endsNextDay: Prisma.FieldRef<"DirectoryListingHours", 'Boolean'>
 }
     
 

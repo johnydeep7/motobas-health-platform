@@ -1,14 +1,15 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiBase } from '../_lib/api-base';
 import { normalizeDigits, normalizePhone } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
+import { answerBookingChallenge } from '../_lib/booking-challenge';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
-type ServiceDetail = { medicalService: { nameAr: string }; preparationInstructions: string | null; branch: { name: string; addressLine: string; organization: { name: string }; village: { nameAr: string } } };
+type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organization: { name: string }; village: { nameAr: string } } };
 type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
 const cairoDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() + i * 86400_000)); // computed in the browser, never at build time
@@ -24,7 +25,10 @@ async function post(path: string, body: unknown, headers: Record<string, string>
 function BookForm() {
   const params = useSearchParams();
   const serviceId = params.get('service') ?? '';
-  const mode: 'DIRECT' | 'REQUEST' = params.get('mode') === 'REQUEST' ? 'REQUEST' : 'DIRECT';
+  const queryMode: 'DIRECT' | 'REQUEST' = params.get('mode') === 'REQUEST' ? 'REQUEST' : 'DIRECT';
+  // The link decides how the page starts; the service itself decides what it can accept. A shared or stale link that
+  // says DIRECT for a service that only takes requests would otherwise fail at the last step.
+  const [mode, setMode] = useState<'DIRECT' | 'REQUEST'>(queryMode);
   const [days, setDays] = useState<string[]>([]);
   const [date, setDate] = useState('');
   const [slotsLoading, setSlotsLoading] = useState(mode === 'DIRECT');
@@ -45,6 +49,14 @@ function BookForm() {
   const [saveMsg, setSaveMsg] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
+  // The silent challenge is answered while the patient fills the form, so pressing the button feels instant.
+  const challenge = useRef<{ answer: Record<string, string>; at: number }>({ answer: {}, at: 0 });
+  const refreshChallenge = () => {
+    void answerBookingChallenge(apiBase).then((answer) => {
+      if (Object.keys(answer).length) challenge.current = { answer, at: Date.now() };
+    });
+  };
+  useEffect(() => { refreshChallenge(); }, []);
   const [serviceMissing, setServiceMissing] = useState(false);
 
   const [payMethod, setPayMethod] = useState<'CASH_AT_CLINIC' | 'ONLINE'>('CASH_AT_CLINIC');
@@ -52,7 +64,7 @@ function BookForm() {
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
+    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
   }, [serviceId]);
   useEffect(() => { const d = makeDays(); setDays(d); setDate(d[0]); }, []);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
@@ -83,7 +95,12 @@ function BookForm() {
     e.preventDefault(); setBusy(true); setMsg('');
     const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
     if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
-    const r = await post('/bookings', body, { 'Idempotency-Key': idemKey });
+    // Fresh answer if the one prepared while typing is stale; an empty answer still books, on the API's tighter limits.
+    const ready = challenge.current;
+    const answer = ready.at !== 0 && Date.now() - ready.at < 60_000 ? ready.answer : await answerBookingChallenge(apiBase);
+    challenge.current = { answer: {}, at: 0 };
+    const r = await post('/bookings', body, { 'Idempotency-Key': idemKey, ...answer });
+    refreshChallenge();
     setBusy(false);
     if (r.ok) { try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ } setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date); setResult(r.data as Result); return; }
     setVtoken('');
@@ -127,16 +144,21 @@ function BookForm() {
     <p style={{ margin: '8px 0 0' }}>يمكن اللينك قديم أو الخدمة اتشالت. جرّب تدور عليها من جديد.</p>
     <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث عن خدمة تانية</a></p>
   </div>;
+  if (detail?.bookingMode === 'CONTACT_ONLY') return <div className="manage-message" role="alert" style={{ marginTop: 0 }}>
+    <strong>الخدمة دي بتتم بالتواصل مع المكان، مفيش حجز أونلاين عليها.</strong>
+    <p style={{ margin: '8px 0 0' }}>{detail.branch.organization.name}{detail.branch.phone ? <> · <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}</p>
+    <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث عن خدمة تانية</a></p>
+  </div>;
   return <form className="manage-form" onSubmit={submit}>
     {context}
-    <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختار يوم وميعاد وخلاص.' : 'طلب حجز: اختار اليوم المناسب والعيادة هتتصل بيك لتأكيد الوقت.'}</p>
+    <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختار يوم وميعاد وخلاص.' : 'طلب حجز: اختار اليوم المناسب والمكان هيتصل بيك لتأكيد الوقت.'}</p>
     <span className="field-label" id="days-l">اختار اليوم</span>
     <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d, i) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d, i)}</button>)}</div>
     {mode === 'DIRECT' && <>
       <span className="field-label" id="slots-l">المواعيد المتاحة</span>
-      {slotsLoading ? <p className="manage-message">جاري تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">مفيش مواعيد متاحة في اليوم ده. جرب يوم تاني.</p>}
+      {slotsLoading ? <p className="manage-message">جاري تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">مفيش مواعيد متاحة في اليوم ده. جرب يوم تاني{detail?.branch.phone ? <>, أو كلم المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
     </>}
-    <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الكشف ${priceText})` : ''}</span>
+    <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}</span>
     <div className="chips" role="radiogroup" aria-labelledby="pay-l">
       <button type="button" role="radio" aria-checked={payMethod === 'CASH_AT_CLINIC' || !canOnline} className={`chip${payMethod === 'CASH_AT_CLINIC' || !canOnline ? ' on' : ''}`} onClick={() => setPayMethod('CASH_AT_CLINIC')}>كاش في العيادة</button>
       {canOnline && <button type="button" role="radio" aria-checked={payMethod === 'ONLINE'} className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`} onClick={() => setPayMethod('ONLINE')}>دفع أونلاين</button>}
