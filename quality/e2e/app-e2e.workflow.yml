@@ -20,9 +20,9 @@
 # version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
 name: app-e2e
 
-# Run by hand, never on a push: an emulator run is about 7 minutes of the private repository's free Actions minutes,
-# and the app build in front of it is 15-20 more, so a branch push must not start one. Dispatch it when a change needs
-# proving, with the inputs below.
+# Runs itself again: on a push to main that touches the app or these flows, nightly at 04:30 Cairo, and by hand. While
+# the repository was private an emulator run cost about 7 of the free Actions minutes and the app build in front of it
+# 15-20 more, so the trigger was temporarily manual only; minutes are free now that the repository is public.
 on:
   workflow_dispatch:
     inputs:
@@ -34,6 +34,14 @@ on:
         description: Re-record the conductor flow from a live agent session
         type: boolean
         default: false
+  push:
+    branches: [main]
+    paths:
+      - 'quality/e2e/**'
+      - 'apps/mobile/**'
+      - '.github/workflows/app-e2e.yml'
+  schedule:
+    - cron: '30 2 * * *'
 
 permissions:
   contents: read

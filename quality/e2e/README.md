@@ -43,11 +43,11 @@ artifact. The build is cached on `apps/mobile/**`, so it runs only when the app 
 restores it in seconds. It is a separate job because the gradle build fills a runner's disk and the emulator needs
 about 4 GB free for its AVD; in one job the emulator failed to launch with "not enough disk space".
 
-Both workflows are manual only: nothing starts on a push or on a pull request. An emulator run is about 7 minutes of
-the private repository's free Actions minutes, and the app build in front of it is 15-20 more, so a branch push must
-not start one. Dispatch `app-e2e` from the Actions tab when a change needs proving. Two inputs exist for the jobs that
-are not worth running every time: `benchmark` (the JVM comparison) and `record` (re-record the conductor flow from a
-live session).
+The workflows run themselves: `app-e2e` on a push to main that touches the app or these flows, nightly at 04:30 Cairo,
+and by hand; SonarQube on every push to main and every pull request. While the repository was private these were manual
+only, because an emulator run is about 7 minutes of the free Actions minutes and the app build in front of it 15-20
+more; minutes are free for a public repository. Two inputs exist for the jobs that are not worth running every time:
+`benchmark` (the JVM comparison) and `record` (re-record the conductor flow from a live session).
 
 ## Recording a flow with an agent
 
