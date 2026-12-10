@@ -43,6 +43,33 @@ tags:
     start: "50%,75%"
     end: "50%,30%"
     duration: 500
+# The list clamps at its end, so extra swipes are harmless. Four were enough when this flow was written; the list
+# has more service cards now and four left the footer card below the fold (run 48460249295 failed the tap that
+# followed). Six more guarantee the card is in view.
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
 - tapOn:
     id: "home-directory-open"
 - extendedWaitUntil:

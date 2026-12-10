@@ -196,6 +196,24 @@ jobs:
       - name: Lint the flows
         run: maestro-runner lint quality/e2e/flows/web
 
+      - name: Wake the free host before the first flow
+        # The site sleeps on the free plan and its first request after an idle spell can take a minute. The first flow of
+        # the first size used to eat that wait and fail its opening assertion: on 2026-12-10 two flows failed at 412x915
+        # and every later size passed in under a second because the host was awake by then. Warm every URL the flows
+        # use, so no flow pays the cold start.
+        run: |
+          set -uo pipefail
+          urls=$(grep -rho 'https://motobas-[a-z]*\.onrender\.com[^ "]*' quality/e2e/flows/web | sort -u)
+          echo "$urls" | while read -r url; do
+            [ -z "$url" ] && continue
+            for i in $(seq 1 24); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url" || true)
+              echo "$url -> $code (attempt $i)"
+              if [ "$code" = "200" ]; then break; fi
+              sleep 5
+            done
+          done
+
       - name: Run the seven Arabic flows at phone and desktop sizes
         run: |
           set -uo pipefail
