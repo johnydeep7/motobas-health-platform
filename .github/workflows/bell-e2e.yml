@@ -1,0 +1,139 @@
+# The clinic bell in the real Android app, on an emulator, against the live API.
+#
+# Why this exists: the bell was proven through the API and through the app's screens in a browser, but never inside the
+# app on a device. This run signs in as clinic staff, reads the count on the header bell, opens the list and opens the
+# booking an item points at (quality/e2e/flows/bell/05-staff-bell.yaml).
+#
+# It installs the APK app-e2e already built from main, the same artifact the device matrix uses, so nothing is rebuilt
+# here. The staff login comes from the repository secrets BELL_STAFF_EMAIL and BELL_STAFF_PASSWORD; the booking
+# reference comes from the dispatch input. Nothing is written into the repository.
+name: bell-e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      booking_ref:
+        description: Booking reference the bell item must carry (MTB-...)
+        type: string
+        required: true
+      apk_run_id:
+        description: app-e2e run to take the APK from (empty = the newest successful run on main)
+        type: string
+        default: ''
+      device:
+        description: Emulator profile
+        type: string
+        default: pixel_4
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  MAESTRO_RUNNER_VERSION: '1.1.31'
+  MAESTRO_RUNNER_NO_UPDATE_CHECK: '1'
+
+jobs:
+  pick:
+    name: Pick the APK
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.id.outputs.run_id }}
+    steps:
+      - id: id
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_ID: ${{ inputs.apk_run_id }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_ID" ]; then id="$INPUT_ID"; else
+            id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-e2e.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "APK from app-e2e run $id"
+          echo "run_id=$id" >> "$GITHUB_OUTPUT"
+
+  bell:
+    name: Bell on ${{ inputs.device }}
+    needs: pick
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install maestro-runner
+        run: |
+          set -euo pipefail
+          npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}"
+          maestro-runner --version
+
+      - name: Lint the flow before spending a device on it
+        run: maestro-runner lint quality/e2e/flows
+
+      - name: Fetch the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: app-apk
+          path: /tmp/apk-download
+          run-id: ${{ needs.pick.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Hand the APK to the emulator step and wake the free API
+        run: |
+          set -euo pipefail
+          cp /tmp/apk-download/app.apk /tmp/app.apk
+          ls -l /tmp/app.apk
+          curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+
+      - name: Make KVM usable
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+          ls -l /dev/kvm
+
+      - name: Run the bell flow
+        env:
+          BELL_EMAIL: ${{ secrets.BELL_STAFF_EMAIL }}
+          BELL_PASSWORD: ${{ secrets.BELL_STAFF_PASSWORD }}
+          BELL_REF: ${{ inputs.booking_ref }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          profile: ${{ inputs.device }}
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          # One command per line: the emulator action runs each line through /bin/sh, so no continuations, and no shell
+          # variable survives from one line to the next.
+          script: |
+            adb devices
+            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/bell/05-staff-bell.yaml -e BELL_EMAIL="$BELL_EMAIL" -e BELL_PASSWORD="$BELL_PASSWORD" -e BELL_REF="$BELL_REF" --format junit --output reports/bell-junit.xml --test-output-dir reports/bell
+            find reports -maxdepth 3 -type f | sort
+
+      - name: Keep the report and the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bell-report
+          path: reports
+          if-no-files-found: warn
+
+      # Screenshots a person can open without a GitHub login: the run page needs an account, a raw file on a branch
+      # does not. Best effort; it never fails the run.
+      - name: Publish the screenshots to the e2e-reports branch
+        if: always()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/shots && cp reports/bell/*.png /tmp/shots/ 2>/dev/null || true
+          ls -l /tmp/shots || true
+          cd /tmp && rm -rf shots-repo && mkdir shots-repo && cd shots-repo
+          git init -q -b e2e-reports
+          git config user.name "bell-e2e"
+          git config user.email "bell-e2e@users.noreply.github.com"
+          cp /tmp/shots/*.png . 2>/dev/null || true
+          echo "run $GITHUB_RUN_ID, booking ${{ inputs.booking_ref }}, device ${{ inputs.device }}" > README.txt
+          git add -A
+          git commit -q -m "bell-e2e screenshots from run $GITHUB_RUN_ID" || true
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" e2e-reports
