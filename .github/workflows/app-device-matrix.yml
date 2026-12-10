@@ -61,8 +61,8 @@ jobs:
           - { profile: 'Nexus 6', api: 31 }
           - { profile: 'Nexus 6P', api: 31 }
           - { profile: 'Nexus 7', api: 30 }
-          - { profile: 'Nexus 9', api: 31, portrait: '1536x2048' }
-          - { profile: 'Nexus 10', api: 30, portrait: '1600x2560' }
+          - { profile: 'Nexus 9', api: 31 }
+          - { profile: 'Nexus 10', api: 30 }
           - { profile: 'pixel', api: 29 }
           - { profile: 'pixel_xl', api: 30 }
           - { profile: 'pixel_2', api: 31 }
@@ -75,7 +75,7 @@ jobs:
           - { profile: 'pixel_4_xl', api: 31 }
           - { profile: 'pixel_5', api: 34 }
           - { profile: 'pixel_6', api: 34 }
-          - { profile: 'pixel_c', api: 33, portrait: '1800x2560' }
+          - { profile: 'pixel_c', api: 33 }
     steps:
       - name: Skip devices that were not asked for
         id: gate
@@ -126,18 +126,6 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
             adb devices
-            # The app is portrait-locked (apps/mobile/app.json) and a tablet profile has a landscape-natural
-            # display, so it boots landscape: the accessibility tree then reports the app's portrait frame
-            # against the landscape screen and every tap below the fold lands outside it (element rect not
-            # tappable ... center=(800,2402) screen=2560x1600). Neither settings put system user_rotation nor
-            # wm user-rotation works on this image (runs 48610145976, 48611576037), so those profiles carry a
-            # portrait display override instead and the app then fills a display whose coordinates agree.
-            if [ -n "${{ matrix.portrait }}" ]; then
-              adb shell wm size ${{ matrix.portrait }}
-              adb shell wm density reset
-              sleep 3
-            fi
-            adb shell wm size
             maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --format junit --output reports/app-junit.xml --test-output-dir reports/full
             find reports -maxdepth 2 -type f | sort | head -40
 
