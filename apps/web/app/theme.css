@@ -266,8 +266,11 @@ a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.man
 
 /* Announcements the owner writes in the admin panel (0.46). A bar sits in the flow above the page; a modal floats
    over it. Both appear only after the page has painted, so neither can delay the first screen. */
-.announcement-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;padding:10px 16px;background:var(--brand);color:#fff;font-size:15px;line-height:1.6}
-.announcement-bar .announcement-text{flex:1 1 260px;text-align:center}
+.announcement-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:8px 12px;background:var(--brand);color:#fff;font-size:15px;line-height:1.55}
+/* One row on a phone: the words take what is left, the button and the × never wrap onto a line of their own. */
+.announcement-bar .announcement-text{flex:1 1 auto;min-width:0;text-align:start}
+.announcement-bar .announcement-action,.announcement-bar .announcement-close{flex:0 0 auto}
+@media (max-width:420px){.announcement-bar{font-size:14px;gap:8px}.announcement-bar .announcement-action{padding:8px 12px;font-size:13px}}
 .announcement-action{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 18px;border:0;border-radius:999px;background:var(--accent);color:#3a2600;font:inherit;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
 .announcement-action:hover{filter:brightness(.96)}
 .announcement-bar .announcement-action{background:#fff;color:var(--brand-dark)}
