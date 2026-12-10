@@ -1,0 +1,70 @@
+# Home -> the medical directory -> an Arabic search -> a place page -> its hours.
+# Read-only: the directory is a public list and the place page is a public profile, so nothing is written.
+#
+# The directory entry is the footer card of the home list. maestro-runner could not resolve that card on the 320x640
+# emulator by its text: scrollUntilVisible reported no progress, and tapOn by text and by index both missed even with
+# the card scrolled into view. The card's button now carries the testID home-directory-open (see
+# apps/mobile/src/screens/SearchScreen.tsx) and this flow taps that id instead of the text.
+appId: com.motobas.health
+name: 02-directory-and-place
+tags:
+  - app
+  - journey
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
+# The list is empty until the free API answers, and it re-renders when the services arrive, which resets the scroll
+# position. Wait for a service card before touching the list.
+- extendedWaitUntil:
+    visible: "احجز موعد|بيانات العيادة|تواصل مباشر مع مقدم الخدمة"
+    timeout: 150000
+# scrollUntilVisible gives up on this list ("scrolling down made no progress"), so swipe to the end instead: the list
+# clamps there and the footer card sits fully in view above the tab bar.
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- tapOn:
+    id: "home-directory-open"
+- extendedWaitUntil:
+    visible: "ابحث في الدليل"
+    timeout: 90000
+- assertVisible: "دليل الخدمات الصحية المحلي"
+- takeScreenshot: 02-directory
+- tapOn: "اسم المكان أو الدكتور أو التخصص أو القرية"
+- inputText: "أسنان"
+- takeScreenshot: 03-directory-arabic-search
+- scrollUntilVisible:
+    element:
+      text: "كل التفاصيل"
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    text: "كل التفاصيل"
+    index: 0
+- extendedWaitUntil:
+    visible: "صفحة المكان"
+    timeout: 90000
+- assertVisible: "البيانات"
+- takeScreenshot: 04-place-page
+- scrollUntilVisible:
+    element:
+      text: "مواعيد العمل"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: "مواعيد العمل"
+- takeScreenshot: 05-place-hours

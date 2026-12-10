@@ -9,11 +9,14 @@
 #   - assertVisible: "ابحث في الدليل"
 #   - tapOn: "عيادة"
 #
-# Three things were added afterwards so it replays without the agent's hands, and nothing else changed:
+# Four things were added afterwards so it replays without the agent's hands, and nothing else changed:
 #   - the appId/name header, which a standalone flow needs;
-#   - the two swipes that bring the directory card (the home list's footer) into view: the recorder captures taps
-#     and assertions, not the scroll the agent did first;
-#   - index on the directory tap, because two nodes carry that text (the card title and its button).
+#   - a wait for the brand instead of an immediate assertion, because the free API can be asleep on a cold start;
+#   - the swipes that bring the directory card (the home list's footer) into view: the recorder captures taps and
+#     assertions, not the scroll the agent did first;
+#   - id: home-directory-open in place of the recorded text tap. maestro-runner could not resolve that card by its
+#     text on the 320x640 emulator (tapOn by text and by index both missed), so the app carries a testID on the card's
+#     button and the replay taps the id.
 appId: com.motobas.health
 name: 04-home-to-place-recorded
 tags:
@@ -21,7 +24,9 @@ tags:
   - recorded
 ---
 - launchApp
-- assertVisible: "دليل مطوبس الطبي"
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
 - swipe:
     start: "50%,75%"
     end: "50%,30%"
@@ -39,8 +44,9 @@ tags:
     end: "50%,30%"
     duration: 500
 - tapOn:
-    text: "دليل الأماكن الطبية"
-    index: 0
-- assertVisible: "ابحث في الدليل"
+    id: "home-directory-open"
+- extendedWaitUntil:
+    visible: "ابحث في الدليل"
+    timeout: 90000
 - tapOn: "عيادة"
 - takeScreenshot: 08-recorded-directory-clinics

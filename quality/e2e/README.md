@@ -37,6 +37,10 @@ npx maestro-runner@1.1.31 --app-file app.apk test quality/e2e/flows/app
 npx maestro-runner@1.1.31 --platform web test quality/e2e/flows/web --window-size 412x915
 ```
 
+The app job builds its own APK from the branch it is testing: a release build on the Expo template's debug keystore,
+with the JS bundle inside it and `EXPO_PUBLIC_API_BASE_URL` set to the production API. The build is cached on
+`apps/mobile/**`, so it runs only when the app source changes and every other run restores it in seconds.
+
 The workflows run themselves: on a push that touches this directory or the mobile app, nightly at 04:30 Cairo, and by
 hand. Two manual inputs exist for the jobs that are not worth running every time: `benchmark` (the JVM comparison) and
 `record` (re-record the conductor flow from a live session).
