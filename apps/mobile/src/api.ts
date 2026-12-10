@@ -110,7 +110,7 @@ export type ListingBooking = {
     slots: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 export const getListingBooking = (listingId: string) => call<ListingBooking>(`/directory/listings/${listingId}/booking`);
-export const listSlots = (serviceId: string, date: string) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`);
+export const listSlots = (serviceId: string, date: string, timeoutMs?: number) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`, { timeoutMs });
 export const otpConfig = () => call<{ required: boolean }>('/bookings/otp/config');
 // Privacy-safe usage counters: no patient data, just the event kind.
 export const trackEvent = (event: { type: 'PAGE_VIEW' | 'PROVIDER_VIEW' | 'CONTACT_TAP'; contactKind?: 'CALL' | 'WHATSAPP' | 'DIRECTIONS'; organizationId?: string; directoryListingId?: string }) =>
