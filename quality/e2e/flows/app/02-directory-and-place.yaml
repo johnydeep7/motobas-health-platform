@@ -24,11 +24,20 @@ tags:
           when:
             visible: "ابحث عن طبيب أو خدمة أو معمل"
           commands:
-            - scrollUntilVisible:
-                element:
-                  text: "دليل الأماكن الطبية"
-                direction: DOWN
-                timeout: 30000
+            # scrollUntilVisible does not find this card even when it is on screen, so swipe to the end of the list
+            # instead: the list clamps there, which leaves the footer card and its button fully in view.
+            - swipe:
+                direction: UP
+                duration: 400
+            - swipe:
+                direction: UP
+                duration: 400
+            - swipe:
+                direction: UP
+                duration: 400
+            - swipe:
+                direction: UP
+                duration: 400
             # Two nodes carry this text: the card title and the button. The button is the second.
             - tapOn:
                 text: "دليل الأماكن الطبية"
