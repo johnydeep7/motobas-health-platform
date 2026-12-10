@@ -240,3 +240,45 @@ export const AnnouncementTrigger = {
 } as const
 
 export type AnnouncementTrigger = (typeof AnnouncementTrigger)[keyof typeof AnnouncementTrigger]
+
+
+export const InboundMessageKind = {
+  CONTACT: 'CONTACT',
+  PARTNER: 'PARTNER'
+} as const
+
+export type InboundMessageKind = (typeof InboundMessageKind)[keyof typeof InboundMessageKind]
+
+
+export const ContactTopic = {
+  BOOKING: 'BOOKING',
+  CLINIC_ACCOUNT: 'CLINIC_ACCOUNT',
+  DIRECTORY_DATA: 'DIRECTORY_DATA',
+  PAYMENT: 'PAYMENT',
+  OTHER: 'OTHER'
+} as const
+
+export type ContactTopic = (typeof ContactTopic)[keyof typeof ContactTopic]
+
+
+export const PartnerType = {
+  CLINIC: 'CLINIC',
+  LAB: 'LAB',
+  PHARMACY: 'PHARMACY',
+  RADIOLOGY: 'RADIOLOGY',
+  MARKETING: 'MARKETING',
+  OTHER: 'OTHER'
+} as const
+
+export type PartnerType = (typeof PartnerType)[keyof typeof PartnerType]
+
+
+export const InboundMessageStatus = {
+  NEW: 'NEW',
+  READ: 'READ',
+  ANSWERED: 'ANSWERED',
+  CLOSED: 'CLOSED',
+  SPAM: 'SPAM'
+} as const
+
+export type InboundMessageStatus = (typeof InboundMessageStatus)[keyof typeof InboundMessageStatus]

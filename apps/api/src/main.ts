@@ -66,6 +66,10 @@ async function bootstrap() {
       : path === '/api/v1/bookings/otp/request' ? { limit: 6, window: 15 * 60_000 }
       : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
       : path === '/api/v1/public/clinic-signup' ? { limit: 4, window: 60 * 60_000 }
+      // The two public forms. A person writes one message; five an hour from one address is already generous, and
+      // a script that ignores that is stored as spam by the service rather than being refused here.
+      : path === '/api/v1/public/contact' ? { limit: 5, window: 60 * 60_000 }
+      : path === '/api/v1/public/partner' ? { limit: 5, window: 60 * 60_000 }
       : path === '/api/v1/bookings/challenge' ? { limit: 60, window: 15 * 60_000 }
       : path === '/api/v1/bookings' ? { limit: 60, window: 15 * 60_000 }
       : path === '/api/v1/analytics/track' ? { limit: 120, window: 60_000 }

@@ -8,6 +8,8 @@ import FacilityPagePanel from '../../_components/FacilityPagePanel';
 import SecurityPanel from '../../_components/SecurityPanel';
 import AnnouncementsPanel from '../../_components/AnnouncementsPanel';
 import PasswordAction from '../../_components/PasswordAction';
+import AdminInboxPanel from '../../_components/AdminInboxPanel';
+import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 
@@ -199,8 +201,9 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'account' | 'security'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
+  const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
   useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
   // One look at the security log when the panel opens, so a running alert is visible without hunting for the tab.
@@ -212,6 +215,22 @@ export default function ManagePage() {
       const tripped = (r.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
       setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
     })();
+  }, [authed]);
+
+  // A message that came in through /contact or /partner is something he has to answer, so the panel says so on open
+  // and then every minute it stays open: no email, no push service, nothing to buy.
+  useEffect(() => {
+    if (!authed) return;
+    let stopped = false;
+    const check = async () => {
+      const r = await api('/manage/inbox/unread');
+      if (stopped || !r.ok) return;
+      const data = r.data as { new?: number; latest?: { name?: string; kind?: string } | null };
+      setInboxAlert(data.new ? { count: data.new, who: data.latest?.name ?? '' } : null);
+    };
+    void check();
+    const timer = setInterval(() => { void check(); }, 60_000);
+    return () => { stopped = true; clearInterval(timer); };
   }, [authed]);
 
   async function login(email: string, password: string): Promise<LoginResult> {
@@ -236,8 +255,8 @@ export default function ManagePage() {
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
     { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['places', '📍', 'القرى والمراكز']] },
-    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
-    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['announcements', '📣', 'الإعلانات'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
+    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
+    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin">مراجعة التوثيق</a><span>لوحة التحكم الكاملة</span></nav></header>
@@ -246,6 +265,10 @@ export default function ManagePage() {
       {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
         فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
         <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>افتح</button>
+      </p>}
+      {inboxAlert && <p role="status" className="manage-message admin-msg" style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}>
+        وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
+        <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>افتح الرسائل</button>
       </p>}
       {msg && <p className="manage-message admin-msg" role="status">{msg}</p>}
       {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
@@ -260,6 +283,8 @@ export default function ManagePage() {
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
       {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
+      {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
+      {tab === 'contact' && <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'account' && <AccountTab setMsg={setMsg} />}
     </section>

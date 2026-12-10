@@ -4,6 +4,7 @@ import { adminActivation, adminBranches, AdminBranch, adminDashboard, adminLogin
 import ReportsView from './ReportsView';
 import AdminPaymentsView from './AdminPaymentsView';
 import { Btn, Card, Chip, Field, Notice, T } from '../ui';
+import { registerAdminPush } from '../push';
 
 type Item = { kind: 'organizations' | 'doctors'; id: string; title: string; lines: string[] };
 
@@ -33,6 +34,8 @@ export default function AdminScreen() {
     setBusy(false);
     if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى شوية.' : r.status === 0 ? 'مفيش اتصال.' : 'بيانات الدخول غلط.'); return; }
     setAdminToken(r.data.accessToken); setPw(''); setAuthed(true);
+    // The bell on this phone: one alert when a message arrives from the site, nothing else.
+    void registerAdminPush();
   }
   async function review(it: Item, decision: 'VERIFIED' | 'REJECTED') {
     const run = async () => {

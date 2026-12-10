@@ -847,6 +847,74 @@ export type EnumAnnouncementTriggerWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel>
 }
 
+export type EnumInboundMessageKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageKind | Prisma.EnumInboundMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageKindFilter<$PrismaModel> | $Enums.InboundMessageKind
+}
+
+export type EnumPartnerTypeNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.PartnerType | Prisma.EnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPartnerTypeNullableFilter<$PrismaModel> | $Enums.PartnerType | null
+}
+
+export type EnumContactTopicNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.ContactTopic | Prisma.EnumContactTopicFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumContactTopicNullableFilter<$PrismaModel> | $Enums.ContactTopic | null
+}
+
+export type EnumInboundMessageStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageStatus | Prisma.EnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel> | $Enums.InboundMessageStatus
+}
+
+export type EnumInboundMessageKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageKind | Prisma.EnumInboundMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageKindWithAggregatesFilter<$PrismaModel> | $Enums.InboundMessageKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInboundMessageKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInboundMessageKindFilter<$PrismaModel>
+}
+
+export type EnumPartnerTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PartnerType | Prisma.EnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPartnerTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.PartnerType | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPartnerTypeNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPartnerTypeNullableFilter<$PrismaModel>
+}
+
+export type EnumContactTopicNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ContactTopic | Prisma.EnumContactTopicFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumContactTopicNullableWithAggregatesFilter<$PrismaModel> | $Enums.ContactTopic | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumContactTopicNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumContactTopicNullableFilter<$PrismaModel>
+}
+
+export type EnumInboundMessageStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageStatus | Prisma.EnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageStatusWithAggregatesFilter<$PrismaModel> | $Enums.InboundMessageStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1622,6 +1690,74 @@ export type NestedEnumAnnouncementTriggerWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel>
+}
+
+export type NestedEnumInboundMessageKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageKind | Prisma.EnumInboundMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageKindFilter<$PrismaModel> | $Enums.InboundMessageKind
+}
+
+export type NestedEnumPartnerTypeNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.PartnerType | Prisma.EnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPartnerTypeNullableFilter<$PrismaModel> | $Enums.PartnerType | null
+}
+
+export type NestedEnumContactTopicNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.ContactTopic | Prisma.EnumContactTopicFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumContactTopicNullableFilter<$PrismaModel> | $Enums.ContactTopic | null
+}
+
+export type NestedEnumInboundMessageStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageStatus | Prisma.EnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel> | $Enums.InboundMessageStatus
+}
+
+export type NestedEnumInboundMessageKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageKind | Prisma.EnumInboundMessageKindFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageKind[] | Prisma.ListEnumInboundMessageKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageKindWithAggregatesFilter<$PrismaModel> | $Enums.InboundMessageKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInboundMessageKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInboundMessageKindFilter<$PrismaModel>
+}
+
+export type NestedEnumPartnerTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PartnerType | Prisma.EnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.PartnerType[] | Prisma.ListEnumPartnerTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumPartnerTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.PartnerType | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPartnerTypeNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPartnerTypeNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumContactTopicNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ContactTopic | Prisma.EnumContactTopicFieldRefInput<$PrismaModel> | null
+  in?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.ContactTopic[] | Prisma.ListEnumContactTopicFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumContactTopicNullableWithAggregatesFilter<$PrismaModel> | $Enums.ContactTopic | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumContactTopicNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumContactTopicNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumInboundMessageStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboundMessageStatus | Prisma.EnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboundMessageStatus[] | Prisma.ListEnumInboundMessageStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboundMessageStatusWithAggregatesFilter<$PrismaModel> | $Enums.InboundMessageStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel>
 }
 
 

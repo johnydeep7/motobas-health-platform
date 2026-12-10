@@ -287,3 +287,9 @@ a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.man
 .install-actions .announcement-action{background:var(--brand);color:#fff}
 .announcement-link{color:var(--brand-dark);font-weight:700;font-size:14px;text-decoration:underline;min-height:40px;display:inline-flex;align-items:center}
 .install-hint{font-size:13px;color:var(--muted)}
+
+/* The two public forms (contact, partner): the message box is a field like every other one, not a browser default.
+   Same height, border, radius and focus ring as the inputs above it, using the tokens rather than new values. */
+.manage-form textarea{width:100%;min-height:132px;padding:12px;border:1.5px solid #cfdde2;border-radius:var(--r-btn);font:inherit;font-size:17px;line-height:1.7;background:#fff;color:var(--ink);resize:vertical}
+.manage-form textarea:focus{border-color:var(--brand);box-shadow:var(--ring);outline:0}
+.manage-form input[type=checkbox]{min-height:0}

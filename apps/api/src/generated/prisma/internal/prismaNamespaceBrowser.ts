@@ -96,7 +96,10 @@ export const ModelName = {
   DirectoryListingHours: 'DirectoryListingHours',
   AnalyticsEvent: 'AnalyticsEvent',
   Announcement: 'Announcement',
-  RateLimitCounter: 'RateLimitCounter'
+  RateLimitCounter: 'RateLimitCounter',
+  InboundMessage: 'InboundMessage',
+  SiteContactSettings: 'SiteContactSettings',
+  PlatformAdminDeviceToken: 'PlatformAdminDeviceToken'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -766,6 +769,54 @@ export const RateLimitCounterScalarFieldEnum = {
 } as const
 
 export type RateLimitCounterScalarFieldEnum = (typeof RateLimitCounterScalarFieldEnum)[keyof typeof RateLimitCounterScalarFieldEnum]
+
+
+export const InboundMessageScalarFieldEnum = {
+  id: 'id',
+  kind: 'kind',
+  name: 'name',
+  phone: 'phone',
+  city: 'city',
+  partnerType: 'partnerType',
+  topic: 'topic',
+  message: 'message',
+  status: 'status',
+  adminNote: 'adminNote',
+  spamScore: 'spamScore',
+  spamReason: 'spamReason',
+  senderHash: 'senderHash',
+  readAt: 'readAt',
+  answeredAt: 'answeredAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InboundMessageScalarFieldEnum = (typeof InboundMessageScalarFieldEnum)[keyof typeof InboundMessageScalarFieldEnum]
+
+
+export const SiteContactSettingsScalarFieldEnum = {
+  id: 'id',
+  publicEmail: 'publicEmail',
+  publicPhone: 'publicPhone',
+  whatsappNumber: 'whatsappNumber',
+  extraLines: 'extraLines',
+  updatedAt: 'updatedAt',
+  updatedBy: 'updatedBy'
+} as const
+
+export type SiteContactSettingsScalarFieldEnum = (typeof SiteContactSettingsScalarFieldEnum)[keyof typeof SiteContactSettingsScalarFieldEnum]
+
+
+export const PlatformAdminDeviceTokenScalarFieldEnum = {
+  id: 'id',
+  adminId: 'adminId',
+  token: 'token',
+  platform: 'platform',
+  createdAt: 'createdAt',
+  lastSeenAt: 'lastSeenAt'
+} as const
+
+export type PlatformAdminDeviceTokenScalarFieldEnum = (typeof PlatformAdminDeviceTokenScalarFieldEnum)[keyof typeof PlatformAdminDeviceTokenScalarFieldEnum]
 
 
 export const SortOrder = {

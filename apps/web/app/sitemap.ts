@@ -14,6 +14,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl('/search'), changeFrequency: 'weekly', priority: 0.8 },
     { url: absoluteUrl('/register-clinic'), changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteUrl('/trust'), changeFrequency: 'monthly', priority: 0.4 },
+    // Who runs the directory, and the two forms: a partner and a person with a problem both arrive from search.
+    { url: absoluteUrl('/about'), changeFrequency: 'monthly', priority: 0.6 },
+    { url: absoluteUrl('/contact'), changeFrequency: 'monthly', priority: 0.5 },
+    { url: absoluteUrl('/partner'), changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteUrl('/privacy'), changeFrequency: 'monthly', priority: 0.3 },
     { url: absoluteUrl('/terms'), changeFrequency: 'monthly', priority: 0.3 },
     // Google Play links to this one from the store listing's data deletion section, so it is a public page.
