@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import { createBooking, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
+import { createBooking, COLD_START_TIMEOUT_MS, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
 import { loadPatient, saveBooking, savePatient } from '../storage';
-import { Btn, Card, Chip, dayLabel, Field, fmtDateTime, fmtTime, nextDays, Notice, T } from '../ui';
+import { Btn, Card, Chip, dayLabel, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, T, Waking } from '../ui';
 
 const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
 /** Arabic-Indic digits to ASCII, so ٠١٠... is accepted like 010... */
@@ -27,6 +27,9 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
   const [detail, setDetail] = useState<ServiceDetail | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotErr, setSlotErr] = useState('');
+  const [slotPhase, setSlotPhase] = useState<'loading' | 'waking' | 'idle' | 'error'>('loading');
+  /** True until a slot list arrives: the first call may have to wait for the free host to wake up. */
+  const slotCold = useRef(true);
   const [slotRetry, setSlotRetry] = useState(0);
   const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
@@ -55,14 +58,18 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
   useEffect(() => { void loadPatient().then((p) => { if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } }); }, []);
   useEffect(() => {
     if (!direct) return;
-    setSlots([]); setSlotId(''); setSlotErr('');
-    void listSlots(service.id, date).then((r) => {
+    setSlots([]); setSlotId(''); setSlotErr(''); setSlotPhase('loading');
+    const slow = setTimeout(() => setSlotPhase((p) => (p === 'loading' ? 'waking' : p)), 3000);
+    void listSlots(service.id, date, slotCold.current ? COLD_START_TIMEOUT_MS : undefined).then((r) => {
+      clearTimeout(slow);
       if (r.ok) {
+        slotCold.current = false;
         setSlots(r.data.items);
+        setSlotPhase('idle');
         const wanted = preset.current && r.data.items.find((s) => s.id === preset.current!.id);
         if (wanted) { setSlotId(wanted.id); preset.current = undefined; }
         else if (r.data.items.length) setSlotId(r.data.items[0].id);
-      } else setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'تعذر تحميل المواعيد. جرّب تاني.');
+      } else { setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'تعذر تحميل المواعيد. جرّب تاني.'); setSlotPhase('error'); }
     });
   }, [date, direct, service.id, slotRetry]);
 
@@ -124,9 +131,13 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {days.map((d) => <Chip key={d} label={dayLabel(d)} active={d === date} onPress={() => setDate(d)} />)}
     </ScrollView>
-    {direct ? (slotErr
+    {direct ? (slotPhase === 'waking'
+      ? <Waking />
+      : slotErr
       ? <><Notice text={slotErr} /><Btn label="إعادة المحاولة" kind="ghost" onPress={() => setSlotRetry((n) => n + 1)} /></>
-      : slots.length
+      : slotPhase === 'loading'
+        ? <Loading />
+        : slots.length
         ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{slots.map((sl) => <Chip key={sl.id} label={fmtTime(sl.startsAt)} active={sl.id === slotId} onPress={() => setSlotId(sl.id)} />)}</View>
         : <Notice text="مفيش مواعيد متاحة في اليوم ده." />)
       : <Notice text="ده طلب حجز: المنشأة هتأكد معاك الوقت المناسب بعد ما تبعت الطلب." />}

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, FlatList, Linking, Pressable, View } from 'react-native';
+import { Dimensions, FlatList, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
-import { Btn, Card, Chip, ChipRow, colors, Field, Notice, T } from '../ui';
+import { Btn, Card, Chip, ChipRow, colors, Field, Notice, T, Waking } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
 
@@ -68,11 +68,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
       {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}
       <ChipRow>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</ChipRow>
       {phase === 'loading' && !items.length ? <T muted>جاري التحميل...</T> : null}
-      {phase === 'waking' ? <Card>
-        <T bold>بنجهّز السيرفر...</T>
-        <T muted size={14}>أول فتح بعد فترة سكون بياخد لحد دقيقة على الاستضافة المجانية. استنى شوية، مفيش داعي تقفل التطبيق.</T>
-        <ActivityIndicator color={colors.brand} />
-      </Card> : null}
+      {phase === 'waking' ? <Waking /> : null}
       {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void run(q, villageId)} /></> : null}
       {noResults ? <Notice text={q.trim() ? 'مفيش نتائج مطابقة. جرّب اسم أو تخصص أو قرية تانية.' : 'مفيش خدمات متاحة للحجز دلوقتي. دليل الأماكن تحت فيه عيادات ومعامل تتصل بيها.'} /> : null}
       {placeMatches.length > 0 ? <View style={{ gap: 8 }}>

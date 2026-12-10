@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, Listing, Listings, trackEvent } from '../api';
-import { Btn, Card, Chip, colors, Field, Loading, Notice, T } from '../ui';
+import { Btn, Card, Chip, colors, Field, Loading, Notice, T, Waking } from '../ui';
 
 const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
@@ -19,7 +19,7 @@ const mapsHref = (name: string, village: string) => 'https://www.google.com/maps
 /** Browse-only list of medical places, same wording as the web directory. Each card opens the place's own page. */
 export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
   const [data, setData] = useState<Listings | null>(null);
-  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading');
+  const [state, setState] = useState<'loading' | 'waking' | 'ok' | 'error'>('loading');
   const [msg, setMsg] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [kind, setKind] = useState('');
@@ -28,7 +28,10 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
 
   const load = useCallback(async () => {
     setState('loading');
+    // The first call after the free host has been idle can take a minute: say so instead of a bare spinner.
+    const slow = setTimeout(() => setState((s) => (s === 'loading' ? 'waking' : s)), 3000);
     const r = await getListings(COLD_START_TIMEOUT_MS);
+    clearTimeout(slow);
     if (r.ok) { setData(r.data); setState('ok'); return; }
     setMsg(isTimeout(r) ? 'السيرفر مش بيرد. أول تشغيل بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'تعذر تحميل الدليل.');
     setState('error');
@@ -65,6 +68,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
     <T muted size={14}>دليل الخدمات الصحية المحلي</T>
     <T bold size={24}>دليل الأماكن الطبية</T>
     {state === 'loading' ? <Loading /> : null}
+    {state === 'waking' ? <Waking /> : null}
     {state === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></> : null}
     {state === 'ok' ? <>
       <T muted>{countLine}</T>

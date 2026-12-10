@@ -39,6 +39,15 @@ export const Card = ({ children, highlight, tight }: { children: ReactNode; high
 /** One loading look for every screen, so a slow first call never shows an empty page. */
 export const Loading = ({ text = 'جاري التحميل...' }: { text?: string }) =>
   <View style={{ padding: 24, gap: 10, alignItems: 'center' }}><ActivityIndicator color={colors.brand} /><T muted>{text}</T></View>;
+/**
+ * Shown instead of the plain spinner when the first call is taking more than a few seconds: on the free host the server
+ * sleeps and the first request can take a minute, so the screen says what is happening rather than looking dead.
+ */
+export const Waking = () => <Card>
+  <T bold>بنجهّز السيرفر...</T>
+  <T muted size={14}>أول فتح بعد فترة سكون بياخد لحد دقيقة على الاستضافة المجانية. استنى شوية، مفيش داعي تقفل التطبيق.</T>
+  <ActivityIndicator color={colors.brand} />
+</Card>;
 export const Notice = ({ text }: { text: string }) => text ? <View style={s.notice} accessibilityRole="alert" accessibilityLiveRegion="polite"><T>{text}</T></View> : null;
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
   <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: 16 }}>{label}</Text></Pressable>;
