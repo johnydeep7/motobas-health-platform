@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
@@ -182,6 +182,23 @@ test('a recovery code signs in once and then stops working', async () => {
   const second = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
   const reuse = await adminLoginTotp(API, second.challenge, recovery);
   assert.equal(reuse.status, 401, 'a used recovery code is dead');
+});
+
+test('a recovery code is still a recovery code when its digits add up to six', async () => {
+  // Base32 recovery codes carry letters, but a few hundred of them per thousand also carry exactly six digits, and one
+  // of those used to be read as an authenticator code and refused. This row is such a code, stored the way enrolment
+  // stores one.
+  const code = '2A3B4-5C6D7';
+  const digest = createHash('sha256').update(totp.normalizeRecoveryCode(code)).digest('hex');
+  await prisma.platformAdminRecoveryCode.create({ data: { adminId: ctx.admin.id, codeHash: digest } });
+
+  const login = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
+  const first = await adminLoginTotp(API, login.challenge, code);
+  assert.equal(first.status, 201, 'a recovery code with six digits in it signs in');
+  assert.ok((await first.json()).accessToken);
+
+  const again = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
+  assert.equal((await adminLoginTotp(API, again.challenge, code)).status, 401, 'and it is single use like any other');
 });
 
 test('recovery codes can be reissued, and the old list dies with it', async () => {

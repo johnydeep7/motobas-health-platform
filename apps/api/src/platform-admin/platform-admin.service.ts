@@ -12,6 +12,15 @@ import { settleDirectoryClaim } from './directory-claim-outcome';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const codeDigest = (code: string) => createHash('sha256').update(normalizeRecoveryCode(code)).digest('hex');
+/**
+ * A code from the authenticator app is six digits and nothing else. Anything carrying a letter is a recovery code,
+ * even when its digits happen to add up to six: recovery codes are base32, so one in every few hundred carries
+ * exactly six digit characters and used to be read as an app code and refused.
+ */
+const looksLikeTotpCode = (code: string) => {
+  const raw = String(code ?? '').trim();
+  return !/[A-Za-z]/.test(raw) && raw.replace(/\D/g, '').length === TOTP_DIGITS;
+};
 const SESSION_HOURS = 4;
 const MAX_FAILED_LOGINS = 10;
 const LOCKOUT_MS = 15 * 60_000;
@@ -111,13 +120,13 @@ export class PlatformAdminService {
     const admin = challenge.admin;
     const digits = String(code ?? '').replace(/\D/g, '');
     let accepted = false;
-    if (admin.totpSecret && digits.length === TOTP_DIGITS) {
+    if (admin.totpSecret && looksLikeTotpCode(code)) {
       const result = verifyTotp(admin.totpSecret, digits, { lastCounter: Number(admin.totpLastCounter ?? 0) });
       if (result.ok && result.counter) {
         await this.prisma.platformAdmin.update({ where: { id: admin.id }, data: { totpLastCounter: BigInt(result.counter) } });
         accepted = true;
       }
-    } else if (digits.length !== TOTP_DIGITS) {
+    } else {
       accepted = await this.consumeRecoveryCode(admin.id, code);
     }
     if (!accepted) {
@@ -203,9 +212,9 @@ export class PlatformAdminService {
     if (!admin?.totpEnabledAt) throw new BadRequestException('Two-step verification is not on');
     const digits = String(code ?? '').replace(/\D/g, '');
     let accepted = false;
-    if (admin.totpSecret && digits.length === TOTP_DIGITS) {
+    if (admin.totpSecret && looksLikeTotpCode(code)) {
       accepted = verifyTotp(admin.totpSecret, digits, { lastCounter: Number(admin.totpLastCounter ?? 0) }).ok;
-    } else if (digits.length !== TOTP_DIGITS) {
+    } else {
       accepted = await this.consumeRecoveryCode(adminId, code);
     }
     if (!accepted) {
