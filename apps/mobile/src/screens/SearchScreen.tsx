@@ -64,7 +64,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
   // doing that would leave an empty band under every list.)
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 16 + insets.bottom }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <Field hideLabel={short} label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
+      <Field testID="home-search-input" hideLabel={short} label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
       {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}
       <ChipRow>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</ChipRow>
       {phase === 'loading' && !items.length ? <T muted>جاري التحميل...</T> : null}
@@ -86,10 +86,10 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
         </Pressable>)}
       </View> : null}
     </View>}
-    ListFooterComponent={<View style={{ marginTop: 4 }}><Card>
+    ListFooterComponent={<View style={{ marginTop: 4 }}><Card testID="home-directory-card">
       <T bold size={17}>دليل الأماكن الطبية</T>
       <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال، وأي مكان متاح للحجز بيظهر مواعيده في صفحته.</T>
-      <Btn label="دليل الأماكن الطبية" onPress={onDirectory} />
+      <Btn testID="home-directory-open" label="دليل الأماكن الطبية" onPress={onDirectory} />
     </Card></View>}
     renderItem={({ item }) => {
       // The same rule the API applies: a published slot, a request, or a phone call.
@@ -101,10 +101,10 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
       {state === 'BOOKABLE' && item.nextSlotAt ? <T muted>{`أقرب ميعاد: ${new Date(item.nextSlotAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}`}</T> : null}
       {state === 'NO_SLOTS' ? <T muted>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
       {state === 'BOOKABLE' || state === 'REQUEST'
-        ? <Btn label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(item)} />
+        ? <Btn testID="service-book-button" label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(item)} />
         : item.branch.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${item.branch.phone}`)} /> : <T muted>تواصل مباشر مع مقدم الخدمة</T>}
       {item.branch.id ? (short
-        ? <Pressable accessibilityRole="link" accessibilityLabel="بيانات المكان" hitSlop={10} onPress={() => onClinic(item.branch.id)}><T muted size={14} style={{ textDecorationLine: 'underline' }}>بيانات المكان</T></Pressable>
-        : <Btn label="بيانات المكان" kind="ghost" onPress={() => onClinic(item.branch.id)} />) : null}
+        ? <Pressable testID="service-branch-details" accessibilityRole="link" accessibilityLabel="بيانات المكان" hitSlop={10} onPress={() => onClinic(item.branch.id)}><T muted size={14} style={{ textDecorationLine: 'underline' }}>بيانات المكان</T></Pressable>
+        : <Btn testID="service-branch-details" label="بيانات المكان" kind="ghost" onPress={() => onClinic(item.branch.id)} />) : null}
     </Card>; }} />;
 }

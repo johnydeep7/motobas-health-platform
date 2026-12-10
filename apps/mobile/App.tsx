@@ -60,7 +60,7 @@ function Root() {
       {tab === 'staff' && <StaffScreen />}
       {tab === 'admin' && <AdminScreen />}
     </View>
-    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); setPlaceId(null); setDirectory(false); }}>
+    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} testID={`tab-${k}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); setPlaceId(null); setDirectory(false); }}>
       <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontWeight: '700' }]}>{label}</Text></View></Pressable>)}</View>
   </View>;
 }

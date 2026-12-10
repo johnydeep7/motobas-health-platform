@@ -12,9 +12,9 @@ export const TAB_BAR_HEIGHT = 56;
 export const T = ({ children, style, bold, muted, size, lines }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number; lines?: number }) =>
   <Text numberOfLines={lines} style={[rtl, { color: muted ? colors.muted : colors.ink, fontWeight: bold ? '700' : '400', fontSize: size ?? 16 }, style]}>{children}</Text>;
 
-export function Btn({ label, onPress, kind = 'primary', disabled, busy }: { label: string; onPress: () => void; kind?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean }) {
+export function Btn({ label, onPress, kind = 'primary', disabled, busy, testID }: { label: string; onPress: () => void; kind?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean; testID?: string }) {
   const bg = kind === 'danger' ? colors.danger : kind === 'ghost' ? colors.white : colors.brand;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} onPress={onPress} disabled={disabled || busy} style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled || busy ? 0.5 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: colors.line }]}>
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} onPress={onPress} disabled={disabled || busy} style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled || busy ? 0.5 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: colors.line }]}>
     {busy ? <ActivityIndicator color={colors.white} /> : <Text style={{ color: kind === 'ghost' ? colors.brand : colors.white, fontWeight: '700', fontSize: 17 }}>{label}</Text>}
   </Pressable>;
 }
@@ -35,7 +35,7 @@ export const ChipRow = ({ children }: { children: ReactNode }) =>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 1 }}>{children}</ScrollView>;
 
 /** `tight` is for short screens only: the same card with less padding and tighter spacing, so its main button clears the tab bar. */
-export const Card = ({ children, highlight, tight }: { children: ReactNode; highlight?: boolean; tight?: boolean }) => <View style={[s.card, tight && s.cardTight, highlight && s.cardOn]}>{children}</View>;
+export const Card = ({ children, highlight, tight, testID }: { children: ReactNode; highlight?: boolean; tight?: boolean; testID?: string }) => <View testID={testID} style={[s.card, tight && s.cardTight, highlight && s.cardOn]}>{children}</View>;
 /** One loading look for every screen, so a slow first call never shows an empty page. */
 export const Loading = ({ text = 'جاري التحميل...' }: { text?: string }) =>
   <View style={{ padding: 24, gap: 10, alignItems: 'center' }}><ActivityIndicator color={colors.brand} /><T muted>{text}</T></View>;
