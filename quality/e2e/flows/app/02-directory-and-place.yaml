@@ -70,8 +70,10 @@ tags:
 # (apps/mobile/src/screens/DirectoryScreen.tsx). Two app changes made this reachable on a 320x640 screen: the chip rows
 # pass a vertical drag on to the page (nestedScrollEnabled) instead of swallowing it, and the five-line data-source
 # note moved below the results so the list starts on the first screen instead of under the fold.
+# The count line reads "51 مكان بالفلتر ده من 119 مكان", and maestro matches the whole node text as a regex, so the
+# pattern has to cover the numbers around the phrase.
 - extendedWaitUntil:
-    visible: "مكان بالفلتر ده"
+    visible: ".*مكان بالفلتر ده.*"
     timeout: 60000
 - scrollUntilVisible:
     element:
