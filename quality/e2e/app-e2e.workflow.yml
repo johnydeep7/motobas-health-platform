@@ -6,7 +6,8 @@
 #
 # conductor (github.com/DouweBos/conductor, MIT) lets an agent drive the app on the emulator and record what worked
 # as a flow. quality/e2e/conductor/agent-walk.sh is that session; the flow it records is committed under
-# quality/e2e/flows/app/ and replayed by the app job on every run, with no agent in the loop.
+# quality/e2e/flows/app/ and replayed by the app job on every run, with no agent in the loop. Its recorder needs a
+# one-line patch in 0.35.0 (see the patch step and DouweBos/conductor#21).
 #
 # Nothing here writes to the live site: the app flows open screens and read them, no flow books, and the web flows
 # only render public pages.
@@ -162,6 +163,32 @@ jobs:
           npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}" "@houwert/conductor@${CONDUCTOR_VERSION}"
           conductor --version
           maestro-runner --version
+
+      - name: Patch conductor 0.35.0 so its own flow recorder is reachable
+        # CONDUCTOR_VERSION above is an exact version (0.35.0), not a range. conductor 0.35.0 advertises `flow
+        # record` in its help (the table is keyed 'flow record') but its command guard looks up COMMAND_HELP['flow'],
+        # so every `conductor flow record ...` exits with "Unknown command: flow" before the branch that implements
+        # it. Upstream report: https://github.com/DouweBos/conductor/issues/21
+        #
+        # The guard line is grepped for before anything is replaced and the replace insists on exactly one match,
+        # so a version bump breaks this step loudly instead of patching the wrong line. Drop this step when the
+        # issue is fixed and the pin moves.
+        run: |
+          set -euo pipefail
+          cli="$(npm root -g)/@houwert/conductor/dist/index.js"
+          test -f "$cli"
+          grep -qF "if (!NO_DEVICE_COMMANDS.has(command) && !COMMAND_HELP[command]) {" "$cli"
+          python3 - "$cli" <<'PY'
+          import sys
+          path = sys.argv[1]
+          old = "if (!NO_DEVICE_COMMANDS.has(command) && !COMMAND_HELP[command]) {"
+          new = "if (!NO_DEVICE_COMMANDS.has(command) && !COMMAND_HELP[command] && command !== 'flow') {"
+          src = open(path, encoding='utf-8').read()
+          if src.count(old) != 1:
+              sys.exit(f"expected exactly one conductor guard line, found {src.count(old)}")
+          open(path, 'w', encoding='utf-8').write(src.replace(old, new))
+          PY
+          conductor flow record status
 
       - name: Fetch the shipped APK
         env:
