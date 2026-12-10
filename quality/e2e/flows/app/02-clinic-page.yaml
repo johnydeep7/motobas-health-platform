@@ -17,9 +17,14 @@ tags:
     timeout: 120000
 # The list is empty until the free API answers, and it re-renders when the services arrive.
 - extendedWaitUntil:
-    visible: "بيانات العيادة"
-    timeout: 120000
+    visible: "احجز موعد|بيانات العيادة|تواصل مباشر مع مقدم الخدمة"
+    timeout: 150000
 - takeScreenshot: 02-home-services
+# On this 320x640 screen the card's second button sits at the very bottom edge, where the run does not count it as
+# visible. One swipe brings it up above the tab bar.
+- swipe:
+    direction: UP
+    duration: 400
 - tapOn:
     text: "بيانات العيادة"
     index: 0
