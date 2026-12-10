@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, PublicBookingMode, PublicPaymentMethod } from './create-booking.dto';
 import { isDeliverablePhone, normalizePhone } from './phone';
 import { OtpService, otpRequired } from '../messaging/otp.service';
+import { OutboxDispatcher } from '../messaging/outbox.dispatcher';
 import { assertTransition } from './booking.state';
 import { PaymentsService } from '../payments/payments.service';
 import { getRateStore } from '../common/rate-limit';
@@ -72,7 +73,7 @@ export function computePendingExpiry(now: Date, preferredStartAt?: Date | null):
 @Injectable()
 export class BookingService {
   private readonly logger = new Logger(BookingService.name);
-  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher) {}
 
   async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string }, staff = false) {
     const phone = normalizePhone(input.patientPhone);
@@ -144,6 +145,9 @@ export class BookingService {
         await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
         return booking;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+      // The clinic's bell is fed from the outbox row this transaction just wrote. Without this the row waits for the
+      // dispatcher's next 30 second tick, so a receptionist heard about a booking up to half a minute late.
+      this.outbox.kick();
       // One-time secret: only the original HTTPS response receives it; only its hash is persisted.
       let payment: Awaited<ReturnType<PaymentsService['startOnlinePayment']>> | undefined;
       if (input.paymentMethod === 'ONLINE') {
