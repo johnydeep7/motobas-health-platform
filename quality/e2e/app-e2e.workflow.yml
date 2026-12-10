@@ -169,9 +169,9 @@ jobs:
           # the step, which is what we want.
           script: |
             adb devices
-            # known-gap is excluded: 02-directory-and-place cannot reach the directory results on a 320x640 screen,
-            # see "Known gaps" in quality/e2e/README.md. It still runs by hand with --include-tags known-gap.
-            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --exclude-tags known-gap --format junit --output reports/app-junit.xml --test-output-dir reports/full
+            # Every app flow runs: the directory flow that used to be tagged known-gap passes now that the chip rows
+            # pass a vertical drag on to the page and the data-source note sits below the results.
+            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --format junit --output reports/app-junit.xml --test-output-dir reports/full
             find reports -maxdepth 2 -type f | sort | head -40
 
       - name: Keep the report and the screenshots

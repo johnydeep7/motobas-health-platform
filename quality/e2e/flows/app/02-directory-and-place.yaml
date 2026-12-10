@@ -2,15 +2,13 @@
 # Read-only: the directory is a public list and the place page is a public profile, so nothing is written.
 #
 # The directory entry is the footer card of the home list. maestro-runner could not resolve that card on the 320x640
-# emulator by its text: scrollUntilVisible reported no progress, and tapOn by text and by index both missed even with
-# the card scrolled into view. The card's button now carries the testID home-directory-open (see
+# emulator by its text, so the card's button carries the testID home-directory-open (see
 # apps/mobile/src/screens/SearchScreen.tsx) and this flow taps that id instead of the text.
 appId: com.motobas.health
 name: 02-directory-and-place
 tags:
   - app
   - journey
-  - known-gap
 ---
 - launchApp
 - extendedWaitUntil:
@@ -67,18 +65,21 @@ tags:
 # the keyboard, not the list (run 48462933930). Dismiss it before scrolling.
 - hideKeyboard
 - takeScreenshot: 03-directory-arabic-search
-# The directory's own results sit under a horizontally scrolling row of specialty chips, which swallowed every swipe
-# and made the "كل التفاصيل" card unreachable by text (runs 48464467987 and 48465650554). The first place card now
-# carries the testID directory-place-first (apps/mobile/src/screens/SearchScreen.tsx), so this flow waits for the
-# section, nudges the list once from the middle of the screen, and taps the card by its id.
+# This is the directory screen's own search, not the home screen's: the filtered count line is the assertion that the
+# Arabic query narrowed the list, and the first card is tapped by the testID it now carries
+# (apps/mobile/src/screens/DirectoryScreen.tsx). Two app changes made this reachable on a 320x640 screen: the chip rows
+# pass a vertical drag on to the page (nestedScrollEnabled) instead of swallowing it, and the five-line data-source
+# note moved below the results so the list starts on the first screen instead of under the fold.
 - extendedWaitUntil:
-    visible: "أماكن من الدليل"
+    visible: "مكان بالفلتر ده"
     timeout: 60000
-- swipe:
-    direction: UP
-    duration: 400
+- scrollUntilVisible:
+    element:
+      id: "directory-list-first"
+    direction: DOWN
+    timeout: 60000
 - tapOn:
-    id: "directory-place-first"
+    id: "directory-list-first"
     index: 0
 # "كل التفاصيل" opens the clinic profile. The flow used to wait for "صفحة المكان", but on this screen that string is
 # the heading of a section near the bottom, so it never counts as visible and the wait timed out at 90s while the page

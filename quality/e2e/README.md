@@ -63,18 +63,23 @@ bash quality/e2e/conductor/agent-walk.sh app.apk
 
 The file it writes lands in `flows/app/` and the next run replays it like any other flow.
 
-## Known gaps
+## Fixed on 2026-12-10: the directory flow on a short screen
 
-- **`flows/app/02-directory-and-place.yaml` fails on the 320x640 emulator, at its search step.** Everything before it
-  passes: home, the directory card, the Arabic search text, and the count of matches. The step after the search does not:
-  the directory screen puts a horizontally scrolling specialty-chip row where the vertical swipe lands, so the result
-  cards never come into reach and the tap on "كل التفاصيل" does not leave the screen. Two runs on 2026-12-10 (48464467987,
-  48465650554) show the same hierarchy at the failure: still the directory, chips scrolled sideways, the count line
-  unchanged. `scrollUntilVisible` and explicit swipes were both tried. Fixing it needs either a testID on the first
-  result card (an app change) or a different way into the results, such as tapping a specialty chip. Until then this flow
-  It carries the `known-gap` tag and the app job excludes that tag, so the job is green on the four flows that pass;
-  it still runs on demand with `--include-tags known-gap`. The directory search is covered by the web flows
-  (`web-search`, `web-directory`).
+`flows/app/02-directory-and-place.yaml` used to fail on the 320x640 emulator at its search step: the directory screen
+put a horizontally scrolling specialty-chip row where the vertical swipe landed, the result cards never came into
+reach, and the tap on "كل التفاصيل" never left the screen (runs 48464467987 and 48465650554).
+
+Three changes close it, and none of them is a test-only workaround:
+
+- the chip rows (the directory screen's own, and the shared `ChipRow` on the search screen) set `nestedScrollEnabled`,
+  so a vertical drag that starts on a chip scrolls the page instead of being swallowed by the sideways scroller;
+- the five-line data-source note moved from above the results to the bottom of the page. On a 320dp screen it filled
+  most of the viewport, so the first result card started below the fold;
+- the first result card's button carries the testID `directory-list-first`, so the flow taps it by id instead of
+  guessing coordinates.
+
+No flow carries the `known-gap` tag any more, so the app job runs all five app flows.
+
 - **The first web flow of a run needs a warm host.** The free site sleeps, so the web job curls every URL the flows use
   before the first flow. Without that step the first size fails its opening assertion while every later size passes.
 

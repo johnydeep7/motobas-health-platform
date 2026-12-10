@@ -44,6 +44,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
   const kinds = useMemo(() => [...new Set(all.map((l) => l.kind))], [all]);
   const shown = all.filter((l) => (!specialty || l.specialtyAr === specialty) && (!kind || l.kind === kind) && (!village || l.villageNameAr === village)
     && (!q.trim() || norm(`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`).includes(norm(q))));
+  const firstGroup = shown.length ? shown[0].specialtyAr : '';
   const groups = new Map<string, Listing[]>();
   for (const l of shown) { const list = groups.get(l.specialtyAr) ?? []; list.push(l); groups.set(l.specialtyAr, list); }
   const filtered = !!(specialty || kind || village || q.trim());
@@ -57,7 +58,8 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
   const Chips = ({ items, active, onPick, allLabel }: { items: Array<[string, string]>; active: string; onPick: (v: string) => void; allLabel: string }) => {
     const ref = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
     const list: Array<[string, string]> = [['', allLabel], ...items];
-    return <ScrollView ref={ref as never} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 8, flexDirection: 'row' }} style={{ flexGrow: 0 }}>
+    // nestedScrollEnabled: a vertical drag that starts on this row must scroll the page, not be eaten by the row.
+    return <ScrollView ref={ref as never} horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} onContentSizeChange={() => ref.current?.scrollToEnd({ animated: false })} contentContainerStyle={{ gap: 8, flexDirection: 'row' }} style={{ flexGrow: 0 }}>
       {[...list].reverse().map(([v, label]) => <Chip key={v || '_all'} label={label} active={active === v} onPress={() => onPick(active === v ? '' : v)} />)}
     </ScrollView>;
   };
@@ -72,14 +74,13 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
     {state === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></> : null}
     {state === 'ok' ? <>
       <T muted>{countLine}</T>
-      <Notice text="الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر." />
       <Field label="ابحث في الدليل" value={q} onChangeText={setQ} placeholder="اسم المكان أو الدكتور أو التخصص أو القرية" />
       {specialties.length > 0 ? <Chips allLabel="كل التخصصات" items={specialties.map((x) => [x, x])} active={specialty} onPick={setSpecialty} /> : null}
       {kinds.length > 1 ? <Chips allLabel="كل الأنواع" items={kinds.map((k) => [k, KIND_AR[k] ?? k])} active={kind} onPick={setKind} /> : null}
       {villages.length > 1 ? <Chips allLabel="كل الأماكن" items={villages.map((x) => [x, x])} active={village} onPick={setVillage} /> : null}
       {groups.size ? [...groups.entries()].map(([sp, items]) => <View key={sp} style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}><T bold size={20}>{sp}</T><T muted size={14}>{items.length} مكان</T></View>
-        {items.map((l) => <Card key={l.id}>
+        {items.map((l, i) => <Card key={l.id}>
           <Row>
             <T muted size={14} style={{ backgroundColor: colors.soft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>{KIND_AR[l.kind] ?? l.kind}</T>
             {l.verification !== 'VERIFIED' ? <T size={14} bold style={{ backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}
@@ -92,7 +93,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
             {l.phone ? <Btn label="اتصال" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }); open(telHref(l.phone as string)); }} /> : null}
             {l.phone && isMobile(l.phone) ? <Btn label="واتساب" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }); open(waHref(l.phone as string)); }} /> : null}
             <Btn label="الخريطة" kind="ghost" onPress={() => open(mapsHref(l.nameAr, l.villageNameAr))} />
-            <Btn label="كل التفاصيل" onPress={() => onOpen(l.id)} />
+            <Btn testID={sp === firstGroup && i === 0 ? 'directory-list-first' : undefined} label="كل التفاصيل" onPress={() => onOpen(l.id)} />
           </Row>
         </Card>)}
       </View>) : <Card>
@@ -100,6 +101,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
         <T muted>{all.length ? 'جرّب تخصص تاني أو تشيل فلتر القرية.' : 'الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.'}</T>
         <Btn label="ابحث في الخدمات المتاحة" onPress={onBack} />
       </Card>}
+      <Notice text="الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر." />
       <T muted size={13}>المعلومات دي للاسترشاد فقط ومش بديل عن استشارة طبيب. المواعيد والأسعار بتتأكد من المكان نفسه.</T>
     </> : null}
   </ScrollView>;
