@@ -48,7 +48,6 @@ jobs:
           fi
 
           WINDOW="$(jq -r '.windowMinutes' ops/security-watch.json)"
-          echo "window: last ${WINDOW} minutes"
 
           # The table is created by the API on first use and by the migration, so a brand new deployment may not have
           # one yet. Nothing has ever been refused there, so there is nothing to report.
@@ -57,16 +56,8 @@ jobs:
             exit 0
           fi
 
-          psql "$DATABASE_URL" -c "
-            SELECT kind, SUM(count)::int AS events, MAX(bucket_start) AS last_seen
-            FROM security_events
-            WHERE bucket_start > now() - interval '24 hours'
-            GROUP BY kind ORDER BY 2 DESC" > /tmp/day.txt
-          echo "### Security events in the last 24 hours" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          cat /tmp/day.txt >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          cat /tmp/day.txt
+          # Nothing below prints a kind, a total or a timestamp. The numbers are database-derived and this log can be
+          # public, so the run reports only whether a threshold was crossed; the admin panel shows the figures.
 
           # One row per kind that has a threshold, summed over the window.
           psql "$DATABASE_URL" -At -F '|' -c "
@@ -81,16 +72,12 @@ jobs:
             limit="$(jq -r --arg k "$kind" '.alertOn[$k] // empty' ops/security-watch.json)"
             [ -n "$limit" ] || continue
             if [ "$total" -ge "$limit" ]; then
-              echo "ALERT: ${kind} = ${total} in the last ${WINDOW} minutes (threshold ${limit})"
-              echo "- **ALERT** \`${kind}\`: ${total} in the last ${WINDOW} minutes (threshold ${limit})" >> "$GITHUB_STEP_SUMMARY"
               tripped=$((tripped + 1))
-            else
-              echo "ok: ${kind} = ${total} (threshold ${limit})"
             fi
           done < /tmp/window.txt
 
           if [ "$tripped" -gt 0 ]; then
-            echo "::error::${tripped} security threshold(s) crossed. Details in the run summary and in the admin panel under الأمان والتنبيهات."
+            echo "::error::A security threshold was crossed. Open the admin panel under الأمان والتنبيهات for the numbers."
             exit 1
           fi
-          echo "no threshold crossed"
+          echo "security watch ran; no threshold crossed"
