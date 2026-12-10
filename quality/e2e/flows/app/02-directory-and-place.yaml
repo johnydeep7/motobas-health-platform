@@ -91,9 +91,16 @@ tags:
 # the fold, while maestro's own scroll swipes from the middle of the screen, which is above the cards on this screen
 # size: it reported "scrolling down made no progress" and the button never came into view (run 48580829215). Drag from
 # inside the list area first, then let scrollUntilVisible confirm the card before tapping it.
+# Run 48587192692 (main, 5e4d0e3): the install banner added by the announcements change takes about 66px at the top,
+# so the first "كل التفاصيل" button sat at y=644 on a 640px screen, below the tab bar. One drag was no longer enough.
+# Drag twice from inside the list; the second drag is harmless when the button is already on screen.
 - swipe:
-    start: "50%,87%"
-    end: "50%,45%"
+    start: "50%,80%"
+    end: "50%,30%"
+    duration: 800
+- swipe:
+    start: "50%,80%"
+    end: "50%,30%"
     duration: 800
 - extendedWaitUntil:
     visible:
