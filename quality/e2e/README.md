@@ -41,9 +41,11 @@ The app job builds its own APK from the branch it is testing: a release build on
 with the JS bundle inside it and `EXPO_PUBLIC_API_BASE_URL` set to the production API. The build is cached on
 `apps/mobile/**`, so it runs only when the app source changes and every other run restores it in seconds.
 
-The workflows run themselves: on a push that touches this directory or the mobile app, nightly at 04:30 Cairo, and by
-hand. Two manual inputs exist for the jobs that are not worth running every time: `benchmark` (the JVM comparison) and
-`record` (re-record the conductor flow from a live session).
+Both workflows are manual only: nothing starts on a push or on a pull request. An emulator run is about 7 minutes of
+the private repository's free Actions minutes, and the app build in front of it is 15-20 more, so a branch push must
+not start one. Dispatch `app-e2e` from the Actions tab when a change needs proving. Two inputs exist for the jobs that
+are not worth running every time: `benchmark` (the JVM comparison) and `record` (re-record the conductor flow from a
+live session).
 
 ## Recording a flow with an agent
 
