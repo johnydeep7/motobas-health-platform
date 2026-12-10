@@ -11,6 +11,7 @@ import ServicesPanel from '../_components/ServicesPanel';
 import ClinicProfilePanel from '../_components/ClinicProfilePanel';
 import FacilityPagePanel from '../_components/FacilityPagePanel';
 import NotificationBell from '../_components/NotificationBell';
+import TodayPanel from '../_components/TodayPanel';
 import type { StaffNotification } from '../_components/NotificationBell';
 import { apiBase } from '../_lib/api-base';
 import { whatsappTo } from '../_lib/clinic';
@@ -67,7 +68,7 @@ export default function StaffPage() {
   const [status, setStatus] = useState('');
   const [msg, setMsg] = useState('');
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
-  const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'password'>('list');
+  const [view, setView] = useState<'today' | 'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'password'>('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
   const [pwPrompt, setPwPrompt] = useState(false);
   // The branch lookup below lands the account on its first branch; it must not take the password screen away from
@@ -112,7 +113,7 @@ export default function StaffPage() {
       if (start.endsWith('|ALL')) {
         const landed = `${start.split('|')[0]}|${extra[0].branchId}`;
         setScope((cur) => (cur === start ? landed : cur));
-        setStatus(''); if (!pwPromptRef.current) setView('list');
+        setStatus(''); if (!pwPromptRef.current) setView('today');
         void load(landed, '');
       }
     })();
@@ -221,8 +222,10 @@ export default function StaffPage() {
       footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>
       {msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head">
-      <h1>الحجوزات</h1>
+      <h1>{view === 'today' ? 'شاشة اليوم' : 'الحجوزات'}</h1>
       <div className="staff-tabs">
+        <button type="button" aria-pressed={view === 'today'} onClick={() => { setView('today'); setMsg(''); }}>شاشة اليوم</button>
+        <button type="button" aria-pressed={view === 'list'} onClick={() => { setView('list'); setMsg(''); }}>كل الحجوزات</button>
         <select value={scope} onChange={(e) => pickScope(e.target.value)}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{m.organization.name} ({m.role}){m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}</option>)}</select>
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
         <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">بياناتي ومواعيدي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
@@ -235,6 +238,7 @@ export default function StaffPage() {
       {clinicWide && branchPanel && (orgBranches.length
         ? <div className="manage-message"><label>الفرع اللي بتشتغل عليه: <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>{orgBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
         : <p className="manage-message">المنشأة ملهاش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة المنصة تضيف فرع.</p>)}
+      {view === 'today' && panelBranchId && !clinicWide ? <TodayPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''} onChanged={() => void load(scope, status)} /> : null}
       {view === 'services' && canManage && panelBranchId ? <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
       {view === 'phone' && canBook && panelBranchId ? <PhoneBookingPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} onDone={() => { if (!clinicWide) void load(scope, status); }} /> : null}
       {view === 'schedule' && canManage && panelBranchId ? <SchedulePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} /> : null}

@@ -611,12 +611,33 @@ model Booking {
   events                BookingEvent[]
   notifications         NotificationLog[]
   staffNotifications    StaffNotification[]
+  pushSubscriptions     PatientPushSubscription[]
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
   @@index([branchServiceId, status, createdAt])
   @@index([patientPhoneSnapshot, createdAt])
   @@map("bookings")
+}
+
+/// One browser that asked to be reminded about one booking. Free and self-hosted: the reminder goes through the
+/// browser's own push service, so the platform needs no SMS or WhatsApp account to reach a patient.
+/// A row belongs to the booking, not to a patient account (a booking needs no account), and it dies with the booking.
+model PatientPushSubscription {
+  id                 String    @id @default(uuid()) @db.Uuid
+  bookingId          String    @map("booking_id") @db.Uuid
+  endpoint           String    @unique @db.VarChar(500)
+  p256dh             String    @db.VarChar(200)
+  auth               String    @db.VarChar(100)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  lastSeenAt         DateTime  @default(now()) @map("last_seen_at")
+  /// The appointment instant this device was last reminded for: a reschedule reminds again, a repeat never does.
+  eveningRemindedFor DateTime? @map("evening_reminded_for") @db.Timestamptz(3)
+  hourRemindedFor    DateTime? @map("hour_reminded_for") @db.Timestamptz(3)
+  booking            Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("patient_push_subscriptions")
 }
 
 model BookingEvent {

@@ -97,12 +97,12 @@ describe('the staff panel and the bell', () => {
     fireEvent.click(await screen.findByRole('button', { name: /الإشعارات/ }));
     fireEvent.click(await screen.findByText('طلب حجز جديد'));
 
-    const card = await waitFor(() => {
+    // The day screen shows the same booking while the panel is on it, so the highlighted card is the one to look for.
+    await waitFor(() => {
       const el = document.querySelector('[data-booking="bk1"]');
       expect(el).not.toBeNull();
-      return el as HTMLElement;
+      expect(el?.className).toContain('result-card-focus');
     });
-    await waitFor(() => expect(card.className).toContain('result-card-focus'));
     expect(window.location.search).toContain('booking=bk1');
     expect(window.location.search).toContain('branch=b1');
   });

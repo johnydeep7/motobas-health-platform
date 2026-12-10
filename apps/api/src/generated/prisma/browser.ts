@@ -162,6 +162,13 @@ export type AvailabilitySlot = Prisma.AvailabilitySlotModel
  */
 export type Booking = Prisma.BookingModel
 /**
+ * Model PatientPushSubscription
+ * One browser that asked to be reminded about one booking. Free and self-hosted: the reminder goes through the
+ * browser's own push service, so the platform needs no SMS or WhatsApp account to reach a patient.
+ * A row belongs to the booking, not to a patient account (a booking needs no account), and it dies with the booking.
+ */
+export type PatientPushSubscription = Prisma.PatientPushSubscriptionModel
+/**
  * Model BookingEvent
  * 
  */

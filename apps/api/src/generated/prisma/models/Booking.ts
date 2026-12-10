@@ -333,6 +333,7 @@ export type BookingWhereInput = {
   events?: Prisma.BookingEventListRelationFilter
   notifications?: Prisma.NotificationLogListRelationFilter
   staffNotifications?: Prisma.StaffNotificationListRelationFilter
+  pushSubscriptions?: Prisma.PatientPushSubscriptionListRelationFilter
 }
 
 export type BookingOrderByWithRelationInput = {
@@ -366,6 +367,7 @@ export type BookingOrderByWithRelationInput = {
   events?: Prisma.BookingEventOrderByRelationAggregateInput
   notifications?: Prisma.NotificationLogOrderByRelationAggregateInput
   staffNotifications?: Prisma.StaffNotificationOrderByRelationAggregateInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionOrderByRelationAggregateInput
 }
 
 export type BookingWhereUniqueInput = Prisma.AtLeast<{
@@ -403,6 +405,7 @@ export type BookingWhereUniqueInput = Prisma.AtLeast<{
   events?: Prisma.BookingEventListRelationFilter
   notifications?: Prisma.NotificationLogListRelationFilter
   staffNotifications?: Prisma.StaffNotificationListRelationFilter
+  pushSubscriptions?: Prisma.PatientPushSubscriptionListRelationFilter
 }, "id" | "publicReference" | "patientPhoneSnapshot_idempotencyKey">
 
 export type BookingOrderByWithAggregationInput = {
@@ -490,6 +493,7 @@ export type BookingCreateInput = {
   events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateInput = {
@@ -520,6 +524,7 @@ export type BookingUncheckedCreateInput = {
   events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUpdateInput = {
@@ -549,6 +554,7 @@ export type BookingUpdateInput = {
   events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateInput = {
@@ -579,6 +585,7 @@ export type BookingUncheckedUpdateInput = {
   events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateManyInput = {
@@ -896,6 +903,20 @@ export type EnumPaymentMethodFieldUpdateOperationsInput = {
   set?: $Enums.PaymentMethod
 }
 
+export type BookingCreateNestedOneWithoutPushSubscriptionsInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutPushSubscriptionsInput, Prisma.BookingUncheckedCreateWithoutPushSubscriptionsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutPushSubscriptionsInput
+  connect?: Prisma.BookingWhereUniqueInput
+}
+
+export type BookingUpdateOneRequiredWithoutPushSubscriptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.BookingCreateWithoutPushSubscriptionsInput, Prisma.BookingUncheckedCreateWithoutPushSubscriptionsInput>
+  connectOrCreate?: Prisma.BookingCreateOrConnectWithoutPushSubscriptionsInput
+  upsert?: Prisma.BookingUpsertWithoutPushSubscriptionsInput
+  connect?: Prisma.BookingWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookingUpdateToOneWithWhereWithoutPushSubscriptionsInput, Prisma.BookingUpdateWithoutPushSubscriptionsInput>, Prisma.BookingUncheckedUpdateWithoutPushSubscriptionsInput>
+}
+
 export type BookingCreateNestedOneWithoutEventsInput = {
   create?: Prisma.XOR<Prisma.BookingCreateWithoutEventsInput, Prisma.BookingUncheckedCreateWithoutEventsInput>
   connectOrCreate?: Prisma.BookingCreateOrConnectWithoutEventsInput
@@ -982,6 +1003,7 @@ export type BookingCreateWithoutPatientInput = {
   events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutPatientInput = {
@@ -1011,6 +1033,7 @@ export type BookingUncheckedCreateWithoutPatientInput = {
   events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutPatientInput = {
@@ -1094,6 +1117,7 @@ export type BookingCreateWithoutBranchServiceInput = {
   events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutBranchServiceInput = {
@@ -1122,6 +1146,7 @@ export type BookingUncheckedCreateWithoutBranchServiceInput = {
   events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutBranchServiceInput = {
@@ -1176,6 +1201,7 @@ export type BookingCreateWithoutSlotInput = {
   events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutSlotInput = {
@@ -1204,6 +1230,7 @@ export type BookingUncheckedCreateWithoutSlotInput = {
   events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutSlotInput = {
@@ -1232,6 +1259,140 @@ export type BookingUpdateManyWithWhereWithoutSlotInput = {
   data: Prisma.XOR<Prisma.BookingUpdateManyMutationInput, Prisma.BookingUncheckedUpdateManyWithoutSlotInput>
 }
 
+export type BookingCreateWithoutPushSubscriptionsInput = {
+  id?: string
+  publicReference: string
+  patientNameSnapshot: string
+  patientPhoneSnapshot: string
+  status?: $Enums.BookingStatus
+  mode: $Enums.BookingMode
+  source?: $Enums.BookingSource
+  preferredStartAt?: Date | string | null
+  confirmedStartAt?: Date | string | null
+  confirmedEndAt?: Date | string | null
+  operationalNote?: string | null
+  idempotencyKey: string
+  manageTokenHash: string
+  manageTokenExpiresAt: Date | string
+  cancellationReason?: string | null
+  expiresAt?: Date | string | null
+  paymentMethod?: $Enums.PaymentMethod
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  payments?: Prisma.PaymentCreateNestedManyWithoutBookingInput
+  patient?: Prisma.PatientProfileCreateNestedOneWithoutBookingsInput
+  branchService: Prisma.BranchServiceCreateNestedOneWithoutBookingsInput
+  slot?: Prisma.AvailabilitySlotCreateNestedOneWithoutBookingsInput
+  events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
+  staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+}
+
+export type BookingUncheckedCreateWithoutPushSubscriptionsInput = {
+  id?: string
+  publicReference: string
+  patientProfileId?: string | null
+  patientNameSnapshot: string
+  patientPhoneSnapshot: string
+  branchId: string
+  branchServiceId: string
+  slotId?: string | null
+  status?: $Enums.BookingStatus
+  mode: $Enums.BookingMode
+  source?: $Enums.BookingSource
+  preferredStartAt?: Date | string | null
+  confirmedStartAt?: Date | string | null
+  confirmedEndAt?: Date | string | null
+  operationalNote?: string | null
+  idempotencyKey: string
+  manageTokenHash: string
+  manageTokenExpiresAt: Date | string
+  cancellationReason?: string | null
+  expiresAt?: Date | string | null
+  paymentMethod?: $Enums.PaymentMethod
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
+  events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
+  notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
+  staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+}
+
+export type BookingCreateOrConnectWithoutPushSubscriptionsInput = {
+  where: Prisma.BookingWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookingCreateWithoutPushSubscriptionsInput, Prisma.BookingUncheckedCreateWithoutPushSubscriptionsInput>
+}
+
+export type BookingUpsertWithoutPushSubscriptionsInput = {
+  update: Prisma.XOR<Prisma.BookingUpdateWithoutPushSubscriptionsInput, Prisma.BookingUncheckedUpdateWithoutPushSubscriptionsInput>
+  create: Prisma.XOR<Prisma.BookingCreateWithoutPushSubscriptionsInput, Prisma.BookingUncheckedCreateWithoutPushSubscriptionsInput>
+  where?: Prisma.BookingWhereInput
+}
+
+export type BookingUpdateToOneWithWhereWithoutPushSubscriptionsInput = {
+  where?: Prisma.BookingWhereInput
+  data: Prisma.XOR<Prisma.BookingUpdateWithoutPushSubscriptionsInput, Prisma.BookingUncheckedUpdateWithoutPushSubscriptionsInput>
+}
+
+export type BookingUpdateWithoutPushSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  publicReference?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNameSnapshot?: Prisma.StringFieldUpdateOperationsInput | string
+  patientPhoneSnapshot?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  mode?: Prisma.EnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  preferredStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmedStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmedEndAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  operationalNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  manageTokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  manageTokenExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.PaymentUpdateManyWithoutBookingNestedInput
+  patient?: Prisma.PatientProfileUpdateOneWithoutBookingsNestedInput
+  branchService?: Prisma.BranchServiceUpdateOneRequiredWithoutBookingsNestedInput
+  slot?: Prisma.AvailabilitySlotUpdateOneWithoutBookingsNestedInput
+  events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
+  staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+}
+
+export type BookingUncheckedUpdateWithoutPushSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  publicReference?: Prisma.StringFieldUpdateOperationsInput | string
+  patientProfileId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patientNameSnapshot?: Prisma.StringFieldUpdateOperationsInput | string
+  patientPhoneSnapshot?: Prisma.StringFieldUpdateOperationsInput | string
+  branchId?: Prisma.StringFieldUpdateOperationsInput | string
+  branchServiceId?: Prisma.StringFieldUpdateOperationsInput | string
+  slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumBookingStatusFieldUpdateOperationsInput | $Enums.BookingStatus
+  mode?: Prisma.EnumBookingModeFieldUpdateOperationsInput | $Enums.BookingMode
+  source?: Prisma.EnumBookingSourceFieldUpdateOperationsInput | $Enums.BookingSource
+  preferredStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmedStartAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  confirmedEndAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  operationalNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  manageTokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  manageTokenExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cancellationReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  paymentMethod?: Prisma.EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
+  events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
+  notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
+  staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+}
+
 export type BookingCreateWithoutEventsInput = {
   id?: string
   publicReference: string
@@ -1258,6 +1419,7 @@ export type BookingCreateWithoutEventsInput = {
   slot?: Prisma.AvailabilitySlotCreateNestedOneWithoutBookingsInput
   notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutEventsInput = {
@@ -1287,6 +1449,7 @@ export type BookingUncheckedCreateWithoutEventsInput = {
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutEventsInput = {
@@ -1331,6 +1494,7 @@ export type BookingUpdateWithoutEventsInput = {
   slot?: Prisma.AvailabilitySlotUpdateOneWithoutBookingsNestedInput
   notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutEventsInput = {
@@ -1360,6 +1524,7 @@ export type BookingUncheckedUpdateWithoutEventsInput = {
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateWithoutNotificationsInput = {
@@ -1388,6 +1553,7 @@ export type BookingCreateWithoutNotificationsInput = {
   slot?: Prisma.AvailabilitySlotCreateNestedOneWithoutBookingsInput
   events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutNotificationsInput = {
@@ -1417,6 +1583,7 @@ export type BookingUncheckedCreateWithoutNotificationsInput = {
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutNotificationsInput = {
@@ -1461,6 +1628,7 @@ export type BookingUpdateWithoutNotificationsInput = {
   slot?: Prisma.AvailabilitySlotUpdateOneWithoutBookingsNestedInput
   events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutNotificationsInput = {
@@ -1490,6 +1658,7 @@ export type BookingUncheckedUpdateWithoutNotificationsInput = {
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateWithoutStaffNotificationsInput = {
@@ -1518,6 +1687,7 @@ export type BookingCreateWithoutStaffNotificationsInput = {
   slot?: Prisma.AvailabilitySlotCreateNestedOneWithoutBookingsInput
   events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutStaffNotificationsInput = {
@@ -1547,6 +1717,7 @@ export type BookingUncheckedCreateWithoutStaffNotificationsInput = {
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutBookingInput
   events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutStaffNotificationsInput = {
@@ -1591,6 +1762,7 @@ export type BookingUpdateWithoutStaffNotificationsInput = {
   slot?: Prisma.AvailabilitySlotUpdateOneWithoutBookingsNestedInput
   events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutStaffNotificationsInput = {
@@ -1620,6 +1792,7 @@ export type BookingUncheckedUpdateWithoutStaffNotificationsInput = {
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutBookingNestedInput
   events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateWithoutPaymentsInput = {
@@ -1648,6 +1821,7 @@ export type BookingCreateWithoutPaymentsInput = {
   events?: Prisma.BookingEventCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionCreateNestedManyWithoutBookingInput
 }
 
 export type BookingUncheckedCreateWithoutPaymentsInput = {
@@ -1677,6 +1851,7 @@ export type BookingUncheckedCreateWithoutPaymentsInput = {
   events?: Prisma.BookingEventUncheckedCreateNestedManyWithoutBookingInput
   notifications?: Prisma.NotificationLogUncheckedCreateNestedManyWithoutBookingInput
   staffNotifications?: Prisma.StaffNotificationUncheckedCreateNestedManyWithoutBookingInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedCreateNestedManyWithoutBookingInput
 }
 
 export type BookingCreateOrConnectWithoutPaymentsInput = {
@@ -1721,6 +1896,7 @@ export type BookingUpdateWithoutPaymentsInput = {
   events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutPaymentsInput = {
@@ -1750,6 +1926,7 @@ export type BookingUncheckedUpdateWithoutPaymentsInput = {
   events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingCreateManyPatientInput = {
@@ -1803,6 +1980,7 @@ export type BookingUpdateWithoutPatientInput = {
   events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutPatientInput = {
@@ -1832,6 +2010,7 @@ export type BookingUncheckedUpdateWithoutPatientInput = {
   events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutPatientInput = {
@@ -1909,6 +2088,7 @@ export type BookingUpdateWithoutBranchServiceInput = {
   events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutBranchServiceInput = {
@@ -1937,6 +2117,7 @@ export type BookingUncheckedUpdateWithoutBranchServiceInput = {
   events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutBranchServiceInput = {
@@ -2013,6 +2194,7 @@ export type BookingUpdateWithoutSlotInput = {
   events?: Prisma.BookingEventUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateWithoutSlotInput = {
@@ -2041,6 +2223,7 @@ export type BookingUncheckedUpdateWithoutSlotInput = {
   events?: Prisma.BookingEventUncheckedUpdateManyWithoutBookingNestedInput
   notifications?: Prisma.NotificationLogUncheckedUpdateManyWithoutBookingNestedInput
   staffNotifications?: Prisma.StaffNotificationUncheckedUpdateManyWithoutBookingNestedInput
+  pushSubscriptions?: Prisma.PatientPushSubscriptionUncheckedUpdateManyWithoutBookingNestedInput
 }
 
 export type BookingUncheckedUpdateManyWithoutSlotInput = {
@@ -2077,6 +2260,7 @@ export type BookingCountOutputType = {
   events: number
   notifications: number
   staffNotifications: number
+  pushSubscriptions: number
 }
 
 export type BookingCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2084,6 +2268,7 @@ export type BookingCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   events?: boolean | BookingCountOutputTypeCountEventsArgs
   notifications?: boolean | BookingCountOutputTypeCountNotificationsArgs
   staffNotifications?: boolean | BookingCountOutputTypeCountStaffNotificationsArgs
+  pushSubscriptions?: boolean | BookingCountOutputTypeCountPushSubscriptionsArgs
 }
 
 /**
@@ -2124,6 +2309,13 @@ export type BookingCountOutputTypeCountStaffNotificationsArgs<ExtArgs extends ru
   where?: Prisma.StaffNotificationWhereInput
 }
 
+/**
+ * BookingCountOutputType without action
+ */
+export type BookingCountOutputTypeCountPushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PatientPushSubscriptionWhereInput
+}
+
 
 export type BookingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2156,6 +2348,7 @@ export type BookingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   events?: boolean | Prisma.Booking$eventsArgs<ExtArgs>
   notifications?: boolean | Prisma.Booking$notificationsArgs<ExtArgs>
   staffNotifications?: boolean | Prisma.Booking$staffNotificationsArgs<ExtArgs>
+  pushSubscriptions?: boolean | Prisma.Booking$pushSubscriptionsArgs<ExtArgs>
   _count?: boolean | Prisma.BookingCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["booking"]>
 
@@ -2252,6 +2445,7 @@ export type BookingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   events?: boolean | Prisma.Booking$eventsArgs<ExtArgs>
   notifications?: boolean | Prisma.Booking$notificationsArgs<ExtArgs>
   staffNotifications?: boolean | Prisma.Booking$staffNotificationsArgs<ExtArgs>
+  pushSubscriptions?: boolean | Prisma.Booking$pushSubscriptionsArgs<ExtArgs>
   _count?: boolean | Prisma.BookingCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BookingIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2275,6 +2469,7 @@ export type $BookingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     events: Prisma.$BookingEventPayload<ExtArgs>[]
     notifications: Prisma.$NotificationLogPayload<ExtArgs>[]
     staffNotifications: Prisma.$StaffNotificationPayload<ExtArgs>[]
+    pushSubscriptions: Prisma.$PatientPushSubscriptionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2701,6 +2896,7 @@ export interface Prisma__BookingClient<T, Null = never, ExtArgs extends runtime.
   events<T extends Prisma.Booking$eventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$eventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.Booking$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   staffNotifications<T extends Prisma.Booking$staffNotificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$staffNotificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffNotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pushSubscriptions<T extends Prisma.Booking$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Booking$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PatientPushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3285,6 +3481,30 @@ export type Booking$staffNotificationsArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.StaffNotificationScalarFieldEnum | Prisma.StaffNotificationScalarFieldEnum[]
+}
+
+/**
+ * Booking.pushSubscriptions
+ */
+export type Booking$pushSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PatientPushSubscription
+   */
+  select?: Prisma.PatientPushSubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PatientPushSubscription
+   */
+  omit?: Prisma.PatientPushSubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PatientPushSubscriptionInclude<ExtArgs> | null
+  where?: Prisma.PatientPushSubscriptionWhereInput
+  orderBy?: Prisma.PatientPushSubscriptionOrderByWithRelationInput | Prisma.PatientPushSubscriptionOrderByWithRelationInput[]
+  cursor?: Prisma.PatientPushSubscriptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PatientPushSubscriptionScalarFieldEnum | Prisma.PatientPushSubscriptionScalarFieldEnum[]
 }
 
 /**

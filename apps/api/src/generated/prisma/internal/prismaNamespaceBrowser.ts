@@ -79,6 +79,7 @@ export const ModelName = {
   ScheduleException: 'ScheduleException',
   AvailabilitySlot: 'AvailabilitySlot',
   Booking: 'Booking',
+  PatientPushSubscription: 'PatientPushSubscription',
   BookingEvent: 'BookingEvent',
   NotificationOutbox: 'NotificationOutbox',
   ConsentRecord: 'ConsentRecord',
@@ -500,6 +501,21 @@ export const BookingScalarFieldEnum = {
 } as const
 
 export type BookingScalarFieldEnum = (typeof BookingScalarFieldEnum)[keyof typeof BookingScalarFieldEnum]
+
+
+export const PatientPushSubscriptionScalarFieldEnum = {
+  id: 'id',
+  bookingId: 'bookingId',
+  endpoint: 'endpoint',
+  p256dh: 'p256dh',
+  auth: 'auth',
+  createdAt: 'createdAt',
+  lastSeenAt: 'lastSeenAt',
+  eveningRemindedFor: 'eveningRemindedFor',
+  hourRemindedFor: 'hourRemindedFor'
+} as const
+
+export type PatientPushSubscriptionScalarFieldEnum = (typeof PatientPushSubscriptionScalarFieldEnum)[keyof typeof PatientPushSubscriptionScalarFieldEnum]
 
 
 export const BookingEventScalarFieldEnum = {

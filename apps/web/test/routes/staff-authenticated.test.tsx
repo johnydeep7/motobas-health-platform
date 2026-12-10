@@ -20,11 +20,26 @@ function staffApi(overrides: (url: string, init?: RequestInit) => Reply | undefi
     if (override) return override;
     if (url.endsWith('/auth/me')) return { body: { csrfToken: 'csrf-1', user: { memberships: [membership] } } };
     if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }] } };
+    if (url.includes('/branches/b1/day')) return { body: dayReport([booking, pendingBooking]) };
     if (url.includes('/bookings/organizations/o1/branches/b1?status=PENDING')) return { body: { bookings: [pendingBooking] } };
     if (url.includes('/bookings/organizations/o1/branches/b1')) return { body: { bookings: [booking, pendingBooking] } };
     return undefined;
   });
 }
+
+/** The day screen reads the same bookings as the list, in the shape the day endpoint returns. */
+const asDay = (b: typeof booking) => ({ ...b, service: 'كشف باطنة', doctor: null });
+const dayReport = (items: Array<typeof booking>) => ({
+  date: '2026-12-07', timeZone: 'Africa/Cairo', truncated: false, hours: [],
+  totals: { bookings: items.length, activeBookings: items.length, distinctPatients: items.length, byStatus: items.reduce<Record<string, number>>((acc, b) => ({ ...acc, [b.status]: (acc[b.status] ?? 0) + 1 }), {}) },
+  byBranch: [], bookings: items.map(asDay),
+});
+
+/** Reception lands on the day screen, so a test that needs the full list opens it first. */
+const openList = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'كل الحجوزات' }));
+  await screen.findByRole('heading', { name: 'الحجوزات' });
+};
 
 // The slot picker hides slots that have already started, so the fixture day has to move with the clock; a hardcoded
 // date makes this test rot the morning that date arrives.
@@ -36,7 +51,8 @@ describe('staff dashboard, signed in', () => {
     staffApi();
     render(<StaffPage />);
 
-    expect(await screen.findByRole('heading', { name: 'الحجوزات' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'شاشة اليوم' })).toBeInTheDocument();
+    await openList();
     expect(await screen.findByText('محمد علي')).toBeInTheDocument();
     expect(screen.getByText('سعاد فتحي')).toBeInTheDocument();
     expect(screen.getAllByText('مؤكد').length).toBeGreaterThan(0);
@@ -65,6 +81,7 @@ describe('staff dashboard, signed in', () => {
     });
     render(<StaffPage />);
     await screen.findByText('محمد علي');
+    await openList();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'رمز إدارة جديد' })[0]);
 
@@ -82,6 +99,7 @@ describe('staff dashboard, signed in', () => {
     });
     render(<StaffPage />);
     await screen.findByText('محمد علي');
+    await openList();
 
     fireEvent.click(screen.getByRole('button', { name: 'تمت الزيارة' }));
     await waitFor(() => expect(urls(api.calls).some((u) => u.endsWith('/bk1/complete'))).toBe(true));
@@ -95,6 +113,7 @@ describe('staff dashboard, signed in', () => {
     staffApi((url, init) => (init?.method === 'POST' && url.endsWith('/bk1/complete') ? { status: 409, body: {} } : undefined));
     render(<StaffPage />);
     await screen.findByText('محمد علي');
+    await openList();
     fireEvent.click(screen.getByRole('button', { name: 'تمت الزيارة' }));
     expect(await screen.findByText('مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.')).toBeInTheDocument();
   });
@@ -105,6 +124,7 @@ describe('staff dashboard, signed in', () => {
     const api = staffApi((url, init) => (init?.method === 'POST' && url.endsWith('/bk1/cancel') ? { body: {} } : undefined));
     render(<StaffPage />);
     await screen.findByText('محمد علي');
+    await openList();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'إلغاء' })[0]);
     expect(confirm).toHaveBeenCalledWith('إلغاء الحجز MTB-1234567890؟');
@@ -119,6 +139,7 @@ describe('staff dashboard, signed in', () => {
     });
     render(<StaffPage />);
     await screen.findByText('سعاد فتحي');
+    await openList();
 
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
     expect(await screen.findByText(/اختار موعد لـ سعاد فتحي/)).toBeInTheDocument();
@@ -138,6 +159,7 @@ describe('staff dashboard, signed in', () => {
     });
     render(<StaffPage />);
     await screen.findByText('سعاد فتحي');
+    await openList();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
     fireEvent.change(await screen.findByLabelText('اليوم'), { target: { value: slotDay } });
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
@@ -151,7 +173,7 @@ describe('staff dashboard, signed in', () => {
       return undefined;
     });
     render(<StaffPage />);
-    await screen.findByText('محمد علي');
+    await openList();
     fireEvent.click(screen.getByRole('button', { name: 'التقارير والإحصائيات' }));
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'الحجوزات' })).toBeInTheDocument();
@@ -314,6 +336,7 @@ describe('staff dashboard, signed in', () => {
   it('shows the empty state with the setup steps for a new branch', async () => {
     staffApi((url) => (url.includes('/bookings/organizations/o1/branches/b1') ? { body: { bookings: [] } } : undefined));
     render(<StaffPage />);
+    await openList();
     expect(await screen.findByRole('heading', { name: 'مفيش حجوزات لسه' })).toBeInTheDocument();
     expect(screen.getByText(/عشان المرضى يقدروا يحجزوا:/)).toBeInTheDocument();
   });

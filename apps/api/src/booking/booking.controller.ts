@@ -91,6 +91,14 @@ export class BookingController {
     return this.bookings.confirm(organizationId, branchId, bookingId, body.slotId, req.authUser!.id, body.reason);
   }
 
+  /** «وصل» on the reception's day screen: the patient is in the waiting room. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/check-in')
+  checkIn(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+    return this.bookings.checkIn(organizationId, branchId, bookingId, req.authUser!.id);
+  }
+
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/complete')

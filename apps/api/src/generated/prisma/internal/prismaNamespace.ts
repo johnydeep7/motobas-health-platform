@@ -425,6 +425,7 @@ export const ModelName = {
   ScheduleException: 'ScheduleException',
   AvailabilitySlot: 'AvailabilitySlot',
   Booking: 'Booking',
+  PatientPushSubscription: 'PatientPushSubscription',
   BookingEvent: 'BookingEvent',
   NotificationOutbox: 'NotificationOutbox',
   ConsentRecord: 'ConsentRecord',
@@ -462,7 +463,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
+    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "patientPushSubscription" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2538,6 +2539,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PatientPushSubscription: {
+      payload: Prisma.$PatientPushSubscriptionPayload<ExtArgs>
+      fields: Prisma.PatientPushSubscriptionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PatientPushSubscriptionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PatientPushSubscriptionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>
+        }
+        findFirst: {
+          args: Prisma.PatientPushSubscriptionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PatientPushSubscriptionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>
+        }
+        findMany: {
+          args: Prisma.PatientPushSubscriptionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>[]
+        }
+        create: {
+          args: Prisma.PatientPushSubscriptionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>
+        }
+        createMany: {
+          args: Prisma.PatientPushSubscriptionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PatientPushSubscriptionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>[]
+        }
+        delete: {
+          args: Prisma.PatientPushSubscriptionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>
+        }
+        update: {
+          args: Prisma.PatientPushSubscriptionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>
+        }
+        deleteMany: {
+          args: Prisma.PatientPushSubscriptionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PatientPushSubscriptionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PatientPushSubscriptionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>[]
+        }
+        upsert: {
+          args: Prisma.PatientPushSubscriptionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PatientPushSubscriptionPayload>
+        }
+        aggregate: {
+          args: Prisma.PatientPushSubscriptionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePatientPushSubscription>
+        }
+        groupBy: {
+          args: Prisma.PatientPushSubscriptionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PatientPushSubscriptionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PatientPushSubscriptionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PatientPushSubscriptionCountAggregateOutputType> | number
+        }
+      }
+    }
     BookingEvent: {
       payload: Prisma.$BookingEventPayload<ExtArgs>
       fields: Prisma.BookingEventFieldRefs
@@ -4588,6 +4663,21 @@ export const BookingScalarFieldEnum = {
 export type BookingScalarFieldEnum = (typeof BookingScalarFieldEnum)[keyof typeof BookingScalarFieldEnum]
 
 
+export const PatientPushSubscriptionScalarFieldEnum = {
+  id: 'id',
+  bookingId: 'bookingId',
+  endpoint: 'endpoint',
+  p256dh: 'p256dh',
+  auth: 'auth',
+  createdAt: 'createdAt',
+  lastSeenAt: 'lastSeenAt',
+  eveningRemindedFor: 'eveningRemindedFor',
+  hourRemindedFor: 'hourRemindedFor'
+} as const
+
+export type PatientPushSubscriptionScalarFieldEnum = (typeof PatientPushSubscriptionScalarFieldEnum)[keyof typeof PatientPushSubscriptionScalarFieldEnum]
+
+
 export const BookingEventScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
@@ -5671,6 +5761,7 @@ export type GlobalOmitConfig = {
   scheduleException?: Prisma.ScheduleExceptionOmit
   availabilitySlot?: Prisma.AvailabilitySlotOmit
   booking?: Prisma.BookingOmit
+  patientPushSubscription?: Prisma.PatientPushSubscriptionOmit
   bookingEvent?: Prisma.BookingEventOmit
   notificationOutbox?: Prisma.NotificationOutboxOmit
   consentRecord?: Prisma.ConsentRecordOmit

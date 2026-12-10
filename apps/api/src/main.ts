@@ -77,6 +77,8 @@ async function bootstrap() {
       : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 }
       // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
       // enough that one caller cannot sit on the free instance with a loop.
+      // A patient turns reminders on once or twice per booking; this only stops a script from writing rows.
+      : path.startsWith('/api/v1/public/patient-reminders/') ? { limit: 30, window: 15 * 60_000 }
       : path.startsWith('/api/v1/directory/') ? { limit: 240, window: 60_000 }
       // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
       // and unauthenticated, so it gets a ceiling like the other public reads.
