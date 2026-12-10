@@ -12,8 +12,9 @@
 # Nothing here writes to the live site: the app flows open screens and read them, no flow books, and the web flows
 # only render public pages.
 #
-# The app job builds its own APK from the branch it is testing (cached on apps/mobile, so it only runs when the app
-# source changes) because the flows target testIDs the shipped release APK predates.
+# A separate job builds the APK from the commit under test (cached on apps/mobile, so it only runs when the app source
+# changes) and hands it to the emulator job as an artifact, because the flows target testIDs the shipped release APK
+# predates and because the gradle build and the emulator cannot share one runner's disk.
 #
 # This file is created through the GitHub web editor because the build token carries no `workflow` scope. The
 # version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
@@ -46,28 +47,18 @@ env:
   MAESTRO_RUNNER_NO_UPDATE_CHECK: '1'
 
 jobs:
-  app:
-    name: App flows on an emulator (maestro-runner)
+  apk:
+    name: Build the app APK
     runs-on: ubuntu-22.04
-    timeout-minutes: 70
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install maestro-runner (npm, no JVM, no account)
-        run: |
-          set -euo pipefail
-          npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}"
-          maestro-runner --version
-          if command -v java >/dev/null; then java -version 2>&1 | head -1; else echo "no JVM on this runner, and none is needed"; fi
-
-      - name: Lint every flow before spending a device on it
-        run: maestro-runner lint quality/e2e/flows
-
       # The flows target testIDs that the shipped release APK (apk-1.0.6) predates, so this job builds the APK from
-      # the branch it is testing instead of downloading one. It is a release build signed with the Expo template's
-      # debug keystore: self-contained, with the JS bundle inside the APK, so no Metro server is needed. The build is
-      # cached on the app source, so it runs only when apps/mobile changed and every other run restores it in seconds.
-      - name: Restore the APK built from this branch's app source
+      # the commit it is testing. It is a release build signed with the Expo template's debug keystore: self-contained,
+      # with the JS bundle inside the APK, so no Metro server is needed. The build is cached on the app source, so it
+      # runs only when apps/mobile changed and every other run restores it in seconds.
+      - name: Restore the APK built from this commit's app source
         id: apk-cache
         uses: actions/cache@v4
         with:
@@ -87,7 +78,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build the APK from this branch
+      - name: Build the APK from this commit
         if: steps.apk-cache.outputs.cache-hit != 'true'
         env:
           # The same address the EAS production profile ships (apps/mobile/eas.json), so the built APK talks to the
@@ -104,10 +95,44 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/.apk-cache/app.apk"
           ls -l "$GITHUB_WORKSPACE/.apk-cache/app.apk"
 
+      - name: Keep the APK for the emulator job
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-apk
+          path: .apk-cache/app.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  app:
+    # Its own runner on purpose: the gradle build fills a runner's disk, and the emulator needs about 4 GB free for its
+    # AVD. Built in the same job, the emulator failed to launch with "not enough disk space" and no flow ever ran.
+    name: App flows on an emulator (maestro-runner)
+    needs: apk
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install maestro-runner (npm, no JVM, no account)
+        run: |
+          set -euo pipefail
+          npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}"
+          maestro-runner --version
+          if command -v java >/dev/null; then java -version 2>&1 | head -1; else echo "no JVM on this runner, and none is needed"; fi
+
+      - name: Lint every flow before spending a device on it
+        run: maestro-runner lint quality/e2e/flows
+
+      - name: Fetch the APK built from this commit
+        uses: actions/download-artifact@v4
+        with:
+          name: app-apk
+          path: /tmp/apk-download
+
       - name: Hand the APK to the emulator step
         run: |
           set -euo pipefail
-          cp .apk-cache/app.apk /tmp/app.apk
+          cp /tmp/apk-download/app.apk /tmp/app.apk
           ls -l /tmp/app.apk
 
       - name: Wake the free API so the first screen is not a cold start
