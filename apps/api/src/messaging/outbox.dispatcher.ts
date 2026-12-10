@@ -8,6 +8,7 @@ import { JobHeartbeatService } from '../common/job-heartbeat';
 import { TelegramNotLinkedError } from './telegram.service';
 import { StaffInboxService } from '../inbox/staff-inbox.service';
 import { isDeliverablePhone } from '../booking/phone';
+import { sqlTable } from '../common/db-schema';
 
 const TEXT: Record<string, string> = {
   BOOKING_CREATED: 'تم استلام حجزك في مطوبس. رقم الحجز: {ref}.',
@@ -80,7 +81,7 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
     let sent = 0;
     const rows = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-        SELECT id FROM notification_outbox
+        SELECT id FROM ${Prisma.raw(sqlTable('notification_outbox'))}
         WHERE processed_at IS NULL AND available_at <= NOW() AND attempt_count < ${MAX_ATTEMPTS}
         ORDER BY created_at LIMIT ${limit} FOR UPDATE SKIP LOCKED`);
       const ids = claimed.map((r) => r.id);
@@ -94,6 +95,12 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
       // The clinic's bell is fed from this same outbox row, before any delivery attempt: an in-app notification must
       // exist even when no messaging channel does, because that is the only way the clinic hears about the booking.
       await this.inbox.recordFromOutbox(item).catch((e) => this.logger.warn(`staff inbox: ${(e as Error).message}`));
+      // The clinic's phone is a staff surface, not a patient message: the push goes out whether or not a patient
+      // messaging channel exists, or a clinic whose only channel is the app never hears about a booking at all.
+      // Best-effort and before the delivery gate below, so a push failure cannot change how the message is recorded.
+      if (item.eventType === 'BOOKING_CREATED' && item.aggregateType === 'BOOKING') {
+        await this.pushToStaff(item.aggregateId).catch((e) => this.logger.warn(`push failed: ${(e as Error).message}`));
+      }
       // Nothing can leave the building without a channel. Record that once instead of burning six retries on it,
       // so the operations panel can say plainly that patient messages have nowhere to go, and the clinic's bell can
       // tell staff to call the patient.
@@ -112,7 +119,6 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
             await this.provider.send({ to: b.patientPhoneSnapshot, channel: 'WHATSAPP', kind: 'NOTIFICATION', text: TEXT[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim() });
           }
         }
-        if (item.eventType === 'BOOKING_CREATED' && item.aggregateType === 'BOOKING') await this.pushToStaff(item.aggregateId).catch((e) => this.logger.warn(`push failed: ${(e as Error).message}`));
         await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: null } });
         sent += 1;
       } catch (e) {
