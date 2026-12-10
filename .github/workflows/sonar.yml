@@ -1,4 +1,9 @@
-# Static analysis of the platform on every push to main and every pull request into main.
+# Static analysis of the platform, run by hand or once a week, never on a push.
+#
+# Why manual: a scan costs about 9 minutes of the private repository's free Actions minutes (the integration suite and
+# the web suite both run inside it to produce real coverage), and it used to fire on every push to main and every pull
+# request. That was the second largest consumer of minutes in a single night. The weekly run keeps the trend alive;
+# dispatch it by hand before a release.
 # The API integration suite runs against a throwaway PostgreSQL service first and writes an
 # lcov report, the web app's own suite writes a second one, and the scan imports both, so
 # SonarQube measures real coverage instead of reporting zero.
@@ -6,11 +11,9 @@
 name: SonarQube Cloud analysis
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1' # Mondays 03:00 UTC = 05:00 Cairo
 
 permissions:
   contents: read
