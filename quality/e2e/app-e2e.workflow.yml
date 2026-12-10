@@ -237,7 +237,7 @@ jobs:
           name: conductor-recording
           path: |
             /tmp/shots
-            quality/e2e/flows/app/04-home-to-place.recorded.yaml
+            /tmp/04-home-to-place.recorded.yaml
             reports
           if-no-files-found: warn
 
