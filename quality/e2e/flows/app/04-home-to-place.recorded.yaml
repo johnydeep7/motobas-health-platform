@@ -36,7 +36,7 @@ tags:
     duration: 400
 - tapOn:
     text: "دليل الأماكن الطبية"
-    index: 1
+    index: 0
 - assertVisible: "ابحث في الدليل"
 - tapOn: "عيادة"
 - takeScreenshot: 08-recorded-directory-clinics

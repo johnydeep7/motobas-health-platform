@@ -43,7 +43,7 @@ tags:
             # Two nodes carry this text: the card title and its button. The button is the second.
             - tapOn:
                 text: "دليل الأماكن الطبية"
-                index: 1
+                index: 0
 # If a tap landed on a service card instead, step straight back out: the only button this flow presses on a booking
 # screen is رجوع, so nothing is ever booked.
 - runFlow:
