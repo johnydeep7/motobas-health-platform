@@ -12,7 +12,7 @@ import PlaceScreen from './src/screens/PlaceScreen';
 import ClinicScreen from './src/screens/ClinicScreen';
 import AdminScreen from './src/screens/AdminScreen';
 import StaffScreen from './src/screens/StaffScreen';
-import { colors } from './src/ui';
+import { colors, TAB_BAR_HEIGHT } from './src/ui';
 
 type Tab = 'search' | 'mine' | 'staff' | 'admin';
 // The admin tab is hidden from patients unless the build sets EXPO_PUBLIC_SHOW_ADMIN=true (use it for an internal admin build).
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   header: { paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.white },
   brand: { fontSize: 20, fontWeight: '700', color: colors.ink, textAlign: 'right', writingDirection: 'rtl' },
   tabs: { flexDirection: 'row-reverse', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, minHeight: 56 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, minHeight: TAB_BAR_HEIGHT },
   tabText: { color: colors.muted, fontSize: 16 },
   tabPill: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999 },
   tabPillOn: { backgroundColor: colors.soft },

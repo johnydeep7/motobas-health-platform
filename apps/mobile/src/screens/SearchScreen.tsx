@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
-import { Btn, Card, Chip, colors, Field, Notice, T } from '../ui';
+import { Btn, Card, Chip, ChipRow, colors, Field, Notice, T } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
 
@@ -52,13 +53,17 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
     return places.filter((l) => norm(`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`).includes(text)).slice(0, 5);
   }, [places, q]);
 
+  const insets = useSafeAreaInsets();
   const busy = phase === 'loading' || phase === 'waking';
   const noResults = phase === 'idle' && !items.length && !placeMatches.length;
-  return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12 }} refreshing={busy} onRefresh={() => void run(q, villageId)}
+  // The last card keeps the safe-area inset below it, so its buttons are never jammed against the tab bar or the
+  // system gesture area. (The tab bar is a sibling of this list, not an overlay, so its own height is not added here:
+  // doing that would leave an empty band under every list.)
+  return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 16 + insets.bottom }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
       <Field label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
-      {villages.length > 0 ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</View> : null}
-      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</View>
+      {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}
+      <ChipRow>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</ChipRow>
       {phase === 'loading' && !items.length ? <T muted>جاري التحميل...</T> : null}
       {phase === 'waking' ? <Card>
         <T bold>بنجهّز السيرفر...</T>

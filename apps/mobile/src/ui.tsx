@@ -1,11 +1,13 @@
 import { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
 export const colors = { ink: '#10252f', muted: '#465b66', line: '#dbe6ea', brand: '#0f6b66', brandDark: '#0a4a47', accent: '#f2a93b', soft: '#e3f3ef', wash: '#f1f7f7', danger: '#a83232', white: '#fff' };
 /** Shared shape tokens so the app matches the web theme: 16 cards, 14 buttons and fields. */
 export const shape = { rCard: 16, rBtn: 14, rPill: 999 };
 const lift = { shadowColor: '#0b2a30', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 };
 export const rtl = { writingDirection: 'rtl' as const, textAlign: 'right' as const };
+/** The bottom tab bar's own height, so a scrolling screen can leave room for it instead of guessing. */
+export const TAB_BAR_HEIGHT = 56;
 
 export const T = ({ children, style, bold, muted, size }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number }) =>
   <Text style={[rtl, { color: muted ? colors.muted : colors.ink, fontWeight: bold ? '700' : '400', fontSize: size ?? 16 }, style]}>{children}</Text>;
@@ -21,6 +23,15 @@ export const Field = (p: TextInputProps & { label: string }) => <View style={{ g
   <T bold size={15}>{p.label}</T>
   <TextInput accessibilityLabel={p.label} {...p} placeholderTextColor={colors.muted} style={[s.input, rtl, p.style]} />
 </View>;
+
+/**
+ * One row of chips that scrolls sideways instead of wrapping. Two wrapped rows of specialty chips cost about 76 points
+ * on a short phone, which was exactly enough to push a service card's احجز موعد below the fold: the one button a
+ * patient came for. The chips stay in a plain left-to-right row so the first one is on screen and the rest are one swipe
+ * away; a right-to-left row would put its leading chips off the left edge of a scroll view, where they cannot be reached.
+ */
+export const ChipRow = ({ children }: { children: ReactNode }) =>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 1 }}>{children}</ScrollView>;
 
 export const Card = ({ children, highlight }: { children: ReactNode; highlight?: boolean }) => <View style={[s.card, highlight && s.cardOn]}>{children}</View>;
 /** One loading look for every screen, so a slow first call never shows an empty page. */
