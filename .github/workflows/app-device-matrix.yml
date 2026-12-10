@@ -61,8 +61,8 @@ jobs:
           - { profile: 'Nexus 6', api: 31 }
           - { profile: 'Nexus 6P', api: 31 }
           - { profile: 'Nexus 7', api: 30 }
-          - { profile: 'Nexus 9', api: 31 }
-          - { profile: 'Nexus 10', api: 30 }
+          - { profile: 'Nexus 9', api: 31, rot: 1 }
+          - { profile: 'Nexus 10', api: 30, rot: 1 }
           - { profile: 'pixel', api: 29 }
           - { profile: 'pixel_xl', api: 30 }
           - { profile: 'pixel_2', api: 31 }
@@ -75,7 +75,7 @@ jobs:
           - { profile: 'pixel_4_xl', api: 31 }
           - { profile: 'pixel_5', api: 34 }
           - { profile: 'pixel_6', api: 34 }
-          - { profile: 'pixel_c', api: 33 }
+          - { profile: 'pixel_c', api: 33, rot: 1 }
     steps:
       - name: Skip devices that were not asked for
         id: gate
@@ -126,10 +126,16 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
             adb devices
+            # The app is portrait-locked (apps/mobile/app.json). A tablet profile has a landscape-natural
+            # display, so user_rotation 0 leaves it landscape; the accessibility tree then reports the app's
+            # portrait frame against a landscape screen and every tap below the fold lands outside it:
+            # element rect not tappable ... center=(800,2402) screen=2560x1600. Those three profiles carry
+            # rot: 1 in the matrix below, which turns them 90 degrees to portrait.
             adb shell settings put system accelerometer_rotation 0
-            adb shell settings put system user_rotation 0
-            sleep 2
+            adb shell settings put system user_rotation ${{ matrix.rot || 0 }}
+            sleep 3
             adb shell wm size
+            adb shell dumpsys window displays | grep -E cur= | head -2
             maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --format junit --output reports/app-junit.xml --test-output-dir reports/full
             find reports -maxdepth 2 -type f | sort | head -40
 
