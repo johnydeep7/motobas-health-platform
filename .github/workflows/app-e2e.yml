@@ -19,6 +19,9 @@
 # version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
 name: app-e2e
 
+# Run by hand, never on a push: an emulator run is about 7 minutes of the private repository's free Actions minutes,
+# and the app build in front of it is 15-20 more, so a branch push must not start one. Dispatch it when a change needs
+# proving, with the inputs below.
 on:
   workflow_dispatch:
     inputs:
@@ -30,14 +33,6 @@ on:
         description: Re-record the conductor flow from a live agent session
         type: boolean
         default: false
-  push:
-    branches: [main, ci/free-app-testing]
-    paths:
-      - 'quality/e2e/**'
-      - 'apps/mobile/**'
-      - '.github/workflows/app-e2e.yml'
-  schedule:
-    - cron: '30 2 * * *'
 
 permissions:
   contents: read
