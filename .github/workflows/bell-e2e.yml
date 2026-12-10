@@ -108,8 +108,9 @@ jobs:
           # variable survives from one line to the next.
           script: |
             adb devices
-            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/bell/05-staff-bell.yaml -e BELL_EMAIL="$BELL_EMAIL" -e BELL_PASSWORD="$BELL_PASSWORD" -e BELL_REF="$BELL_REF" --format junit --output reports/bell-junit.xml --test-output-dir reports/bell
-            find reports -maxdepth 3 -type f | sort
+            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/bell/05-staff-bell.yaml -e BELL_EMAIL="$BELL_EMAIL" -e BELL_PASSWORD="$BELL_PASSWORD" -e BELL_REF="$BELL_REF" --format junit --output reports/bell-junit.xml --test-output-dir reports/bell || { echo "MAESTRO EXITED NON-ZERO"; cat reports/bell-junit.xml 2>/dev/null; find reports -type f | sort; exit 1; }
+            echo "=== junit:"; cat reports/bell-junit.xml 2>/dev/null || echo "no junit written"
+            echo "=== files:"; find reports -type f | sort
 
       - name: Keep the report and the screenshots
         if: always()
@@ -126,8 +127,9 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          mkdir -p /tmp/shots && cp reports/bell/*.png /tmp/shots/ 2>/dev/null || true
-          ls -l /tmp/shots || true
+          mkdir -p /tmp/shots
+          find reports -name '*.png' -exec cp {} /tmp/shots/ \; 2>/dev/null || true
+          ls -l /tmp/shots
           cd /tmp && rm -rf shots-repo && mkdir shots-repo && cd shots-repo
           git init -q -b e2e-reports
           git config user.name "bell-e2e"
