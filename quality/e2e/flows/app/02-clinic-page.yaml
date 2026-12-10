@@ -1,0 +1,43 @@
+# Home -> the clinic page of the first service -> back.
+# Read-only: the clinic page is a public profile, and the only buttons this flow presses are بيانات العيادة and رجوع.
+# It never taps اتصال or anything that books.
+#
+# The medical directory card at the bottom of the home list is not covered here: on the 320x640 emulator its button
+# never came fully into view even after twenty scrolls (the title and paragraph showed, the button stayed under the
+# tab bar), so a flow that taps it cannot be made to pass. The directory screen is still covered by the web flows.
+appId: com.motobas.health
+name: 02-clinic-page
+tags:
+  - app
+  - journey
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
+# The list is empty until the free API answers, and it re-renders when the services arrive.
+- extendedWaitUntil:
+    visible: "بيانات العيادة"
+    timeout: 120000
+- takeScreenshot: 02-home-services
+- tapOn:
+    text: "بيانات العيادة"
+    index: 0
+- extendedWaitUntil:
+    visible: "عن المكان"
+    timeout: 90000
+- assertVisible: "مواعيد العمل"
+- takeScreenshot: 03-clinic-page
+- scrollUntilVisible:
+    element:
+      text: "العنوان: .*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 04-clinic-address
+- tapOn:
+    text: "رجوع"
+    index: 0
+- extendedWaitUntil:
+    visible: "ابحث عن طبيب أو خدمة أو معمل"
+    timeout: 60000
+- takeScreenshot: 05-back-home
