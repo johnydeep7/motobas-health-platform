@@ -1,0 +1,117 @@
+# Many-address capacity run for the Motobas API.
+#
+# Why this file exists: the API rate-limits per source address, so a single runner measures the guard, not the server.
+# Each shard here runs on its own GitHub Actions runner, which means its own source address, so the shards together
+# are load the per-address limiter cannot refuse. The aggregate is the server measurement; one shard's 429s are the
+# guard working, and that distinction is kept in the table.
+#
+# The repository is public, so these minutes are free. Nothing here changes the product: every booking a shard makes
+# is cancelled by the same iteration, and the steps stop themselves through k6 abort thresholds instead of running away.
+#
+# Copy this file to .github/workflows/load-fanout.yml (a token without the `workflow` scope cannot push that path).
+name: load-fanout
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: Concurrency per shard, comma separated, one step per value
+        default: '1,5,10,20'
+      hold:
+        description: How long each step holds
+        default: '40s'
+      write_every:
+        description: One real booking every N seconds in each shard (0 disables writes)
+        default: '8'
+
+permissions:
+  contents: read
+
+env:
+  K6_VERSION: '0.54.0'
+  BASE: 'https://motobas-api.onrender.com/api/v1'
+
+jobs:
+  shard:
+    name: shard ${{ matrix.shard }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    # Eight runners, eight source addresses. Fewer shards means less real capacity measured; more means a longer queue
+    # than a free account can start at once.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install k6
+        run: |
+          curl -sSL "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/k6-v${K6_VERSION}-linux-amd64.tar.gz" | tar xz
+          sudo mv "k6-v${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
+          k6 version
+
+      # The shards must push at the same time or the steps overlap and the table means nothing: every job waits for the
+      # next half minute before it starts, so the spread between shards stays under 30 seconds.
+      - name: Start together
+        run: |
+          target=$(( ($(date +%s) / 30 + 1) * 30 ))
+          now=$(date +%s)
+          echo "waiting $((target - now))s for the shared start"
+          sleep $((target - now))
+
+      - name: Steps
+        env:
+          STEPS: ${{ inputs.steps }}
+          HOLD: ${{ inputs.hold }}
+          WRITE_EVERY: ${{ inputs.write_every }}
+        run: |
+          mkdir -p out
+          n=0
+          for vus in $(echo "$STEPS" | tr ',' ' '); do
+            echo "== step $n: $vus VUs per shard =="
+            k6 run \
+              -e VUS="$vus" -e HOLD="$HOLD" -e WRITE_EVERY="$WRITE_EVERY" -e SHARD="${{ matrix.shard }}" -e BASE="$BASE" \
+              --summary-export "out/step-${n}-shard-${{ matrix.shard }}-summary.json" \
+              --out "json=out/step-${n}-shard-${{ matrix.shard }}.json" \
+              quality/e2e/load/staircase.js || echo "step $n ended early (abort threshold or error), keeping its samples"
+            n=$((n + 1))
+            # A pause between steps so one step does not poison the next.
+            sleep 20
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out
+          retention-days: 7
+
+  aggregate:
+    name: aggregate
+    needs: shard
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: raw
+
+      - name: Flatten and merge
+        run: |
+          mkdir -p merged
+          find raw -name 'step-*-shard-*.json' -exec cp {} merged/ \;
+          ls merged | head -20
+          node quality/e2e/load/aggregate.mjs merged
+
+      - name: Publish the table
+        run: cat merged/aggregate.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: load-aggregate
+          path: merged/aggregate.md
+          retention-days: 7
