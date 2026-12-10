@@ -332,7 +332,7 @@ export class PlatformAdminService {
     const d = Math.min(Math.max(Math.floor(days) || 30, 1), 90);
     // One definition of "a booking" for every number below, the same one the analytics report uses: the appointment
     // date in Cairo (the confirmed time, or the time the patient asked for when it is still a request). The window is
-    // the last d days up to the end of today; appointments after today are counted apart as "upcoming", so a booking
+    // the last d days up to the end of today; appointments after today are counted apart as "upcoming" (active bookings only, like the analytics report), so a booking
     // made today for next week is neither lost nor mixed into past days.
     const cairoDay = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     const todayKey = cairoDay(Date.now());
@@ -351,7 +351,7 @@ export class PlatformAdminService {
       this.prisma.booking.groupBy({ by: ['status'], where: inWindow, _count: { _all: true } }),
       this.prisma.booking.groupBy({ by: ['source'], where: inWindow, _count: { _all: true } }),
       this.prisma.booking.count({ where: appt(todayStart, tomorrowStart) }),
-      this.prisma.booking.count({ where: appt(tomorrowStart) }),
+      this.prisma.booking.count({ where: { AND: [appt(tomorrowStart), { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'] } }] } }),
       this.prisma.booking.count({ where: { createdAt: { gte: since } } }),
       this.prisma.organization.count({ where: { createdAt: { gte: since } } }),
       this.prisma.user.count({ where: { createdAt: { gte: since } } }),
