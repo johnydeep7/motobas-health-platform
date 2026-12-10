@@ -62,7 +62,11 @@ tags:
 - tapOn: "اسم المكان أو الدكتور أو التخصص أو القرية"
 - inputText: "أسنان"
 # The keyboard stays up after typing and covers the results, so the scroll below made no progress: the swipe hit
-# the keyboard, not the list (run 48462933930). Dismiss it before scrolling.
+# the keyboard, not the list (run 48462933930). One hideKeyboard is not enough: the field takes focus back while the
+# keyboard animates, so the first call finds no keyboard to dismiss (run 48580829215 logged "the keyboard does not
+# belong to the focused window") and the results stayed behind it. Wait for the screen to settle, then hide twice.
+- waitForAnimationToEnd
+- hideKeyboard
 - hideKeyboard
 - takeScreenshot: 03-directory-arabic-search
 # This is the directory screen's own search, not the home screen's: the filtered count line is the assertion that the
@@ -75,11 +79,19 @@ tags:
 - extendedWaitUntil:
     visible: ".*مكان بالفلتر ده.*"
     timeout: 60000
+# On a 320x640 screen the first result card sits just under the three chip rows and its "كل التفاصيل" button is below
+# the fold, while maestro's own scroll swipes from the middle of the screen, which is above the cards on this screen
+# size: it reported "scrolling down made no progress" and the button never came into view (run 48580829215). Drag from
+# inside the list area first, then let scrollUntilVisible confirm the card before tapping it.
+- swipe:
+    start: "50%,80%"
+    end: "50%,40%"
+    duration: 600
 - scrollUntilVisible:
     element:
       id: "directory-list-first"
     direction: DOWN
-    timeout: 60000
+    timeout: 30000
 - tapOn:
     id: "directory-list-first"
     index: 0
