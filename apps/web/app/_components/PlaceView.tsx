@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import ClaimPlaceForm from './ClaimPlaceForm';
 import { track } from '../_lib/track';
 import { bookingCta, bookingState } from '../_lib/facility';
 import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
@@ -133,5 +134,11 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <p><a className="chip" href={addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">دوّر على المكان في الخرايط</a></p>
       </>}
     </section>
+
+    {/* A place that already belongs to a clinic has its own page, so there is nothing to claim. */}
+    {!booking?.linked && <section className="result-card" id="claim" style={{ marginTop: 16 }}>
+      <h2>هل دي عيادتك؟</h2>
+      <ClaimPlaceForm listing={l} />
+    </section>}
   </main>;
 }

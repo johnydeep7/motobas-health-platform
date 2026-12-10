@@ -4,6 +4,7 @@ import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
+import { settleDirectoryClaim } from './directory-claim-outcome';
 import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import type {
@@ -126,8 +127,12 @@ export class AdminManageService {
         await tx.branch.updateMany({ where: { organizationId: id }, data: { isActive: false } });
         await tx.branchService.updateMany({ where: { branchId: { in: branches.map((b) => b.id) } }, data: { isActive: false } });
       }
+      // A place that asked for its page is linked (and a missing phone filled) by this same approval, never earlier.
+      const claim = dto.status === 'VERIFIED' || dto.status === 'REJECTED'
+        ? await settleDirectoryClaim(tx, id, dto.status, { type: 'ADMIN', id: adminId, reason: dto.reason })
+        : null;
       await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, { previousStatus: current.verificationStatus });
-      return updated;
+      return { ...updated, claim };
     });
   }
 
@@ -443,6 +448,30 @@ export class AdminManageService {
       await this.audit(tx, adminId, 'SPECIALTY_DELETED', 'Specialty', id, dto.reason, { nameAr: specialty.nameAr });
       return { deleted: true };
     });
+  }
+
+  // ---------- Directory claims ----------
+  /**
+   * Owners asking for their place's page, newest first. Each row carries the organisation and account the claim
+   * created, so the admin can approve it in the existing organisation review (which is what links the place).
+   */
+  async listDirectoryClaims(status?: string) {
+    const wanted = status === 'PENDING' || status === 'APPROVED' || status === 'REJECTED' ? status : undefined;
+    const [rows, grouped] = await Promise.all([
+      this.prisma.directoryClaim.findMany({
+        where: wanted ? { status: wanted } : {},
+        orderBy: { createdAt: 'desc' }, take: 200,
+        select: {
+          id: true, status: true, contactName: true, contactPhone: true, contactEmail: true,
+          submittedPlacePhone: true, specialtyAr: true, message: true, createdAt: true, decidedAt: true,
+          listing: { select: { id: true, nameAr: true, kind: true, villageNameAr: true, phone: true, organizationId: true } },
+          organization: { select: { id: true, name: true, verificationStatus: true } },
+          user: { select: { id: true, displayName: true, email: true, phone: true } },
+        },
+      }),
+      this.prisma.directoryClaim.groupBy({ by: ['status'], _count: { _all: true } }),
+    ]);
+    return { items: rows, counts: Object.fromEntries(grouped.map((row) => [row.status, row._count._all])) };
   }
 
   // ---------- Directory listings ----------

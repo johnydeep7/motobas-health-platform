@@ -222,6 +222,7 @@ export type UserWhereInput = {
   deviceTokens?: Prisma.DeviceTokenListRelationFilter
   auditEvents?: Prisma.AuditLogListRelationFilter
   notificationReads?: Prisma.StaffNotificationReadListRelationFilter
+  directoryClaims?: Prisma.DirectoryClaimListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -242,6 +243,7 @@ export type UserOrderByWithRelationInput = {
   deviceTokens?: Prisma.DeviceTokenOrderByRelationAggregateInput
   auditEvents?: Prisma.AuditLogOrderByRelationAggregateInput
   notificationReads?: Prisma.StaffNotificationReadOrderByRelationAggregateInput
+  directoryClaims?: Prisma.DirectoryClaimOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -265,6 +267,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   deviceTokens?: Prisma.DeviceTokenListRelationFilter
   auditEvents?: Prisma.AuditLogListRelationFilter
   notificationReads?: Prisma.StaffNotificationReadListRelationFilter
+  directoryClaims?: Prisma.DirectoryClaimListRelationFilter
 }, "id" | "phone" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -315,6 +318,7 @@ export type UserCreateInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -335,6 +339,7 @@ export type UserUncheckedCreateInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -355,6 +360,7 @@ export type UserUpdateInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -375,6 +381,7 @@ export type UserUncheckedUpdateInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -585,6 +592,22 @@ export type UserUpdateOneRequiredWithoutDeviceTokensNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDeviceTokensInput, Prisma.UserUpdateWithoutDeviceTokensInput>, Prisma.UserUncheckedUpdateWithoutDeviceTokensInput>
 }
 
+export type UserCreateNestedOneWithoutDirectoryClaimsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDirectoryClaimsInput, Prisma.UserUncheckedCreateWithoutDirectoryClaimsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDirectoryClaimsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutDirectoryClaimsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDirectoryClaimsInput, Prisma.UserUncheckedCreateWithoutDirectoryClaimsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDirectoryClaimsInput
+  upsert?: Prisma.UserUpsertWithoutDirectoryClaimsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDirectoryClaimsInput, Prisma.UserUpdateWithoutDirectoryClaimsInput>, Prisma.UserUncheckedUpdateWithoutDirectoryClaimsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   phone?: string | null
@@ -602,6 +625,7 @@ export type UserCreateWithoutSessionsInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -621,6 +645,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -656,6 +681,7 @@ export type UserUpdateWithoutSessionsInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -675,6 +701,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPatientProfileInput = {
@@ -694,6 +721,7 @@ export type UserCreateWithoutPatientProfileInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPatientProfileInput = {
@@ -713,6 +741,7 @@ export type UserUncheckedCreateWithoutPatientProfileInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPatientProfileInput = {
@@ -748,6 +777,7 @@ export type UserUpdateWithoutPatientProfileInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPatientProfileInput = {
@@ -767,6 +797,7 @@ export type UserUncheckedUpdateWithoutPatientProfileInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMembershipsInput = {
@@ -786,6 +817,7 @@ export type UserCreateWithoutMembershipsInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMembershipsInput = {
@@ -805,6 +837,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMembershipsInput = {
@@ -840,6 +873,7 @@ export type UserUpdateWithoutMembershipsInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMembershipsInput = {
@@ -859,6 +893,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDoctorProfileInput = {
@@ -878,6 +913,7 @@ export type UserCreateWithoutDoctorProfileInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDoctorProfileInput = {
@@ -897,6 +933,7 @@ export type UserUncheckedCreateWithoutDoctorProfileInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDoctorProfileInput = {
@@ -932,6 +969,7 @@ export type UserUpdateWithoutDoctorProfileInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDoctorProfileInput = {
@@ -951,6 +989,7 @@ export type UserUncheckedUpdateWithoutDoctorProfileInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationReadsInput = {
@@ -970,6 +1009,7 @@ export type UserCreateWithoutNotificationReadsInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationReadsInput = {
@@ -989,6 +1029,7 @@ export type UserUncheckedCreateWithoutNotificationReadsInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationReadsInput = {
@@ -1024,6 +1065,7 @@ export type UserUpdateWithoutNotificationReadsInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationReadsInput = {
@@ -1043,6 +1085,7 @@ export type UserUncheckedUpdateWithoutNotificationReadsInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuditEventsInput = {
@@ -1062,6 +1105,7 @@ export type UserCreateWithoutAuditEventsInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuditEventsInput = {
@@ -1081,6 +1125,7 @@ export type UserUncheckedCreateWithoutAuditEventsInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuditEventsInput = {
@@ -1116,6 +1161,7 @@ export type UserUpdateWithoutAuditEventsInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditEventsInput = {
@@ -1135,6 +1181,7 @@ export type UserUncheckedUpdateWithoutAuditEventsInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRefreshTokensInput = {
@@ -1154,6 +1201,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -1173,6 +1221,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1208,6 +1257,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -1227,6 +1277,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDeviceTokensInput = {
@@ -1246,6 +1297,7 @@ export type UserCreateWithoutDeviceTokensInput = {
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDeviceTokensInput = {
@@ -1265,6 +1317,7 @@ export type UserUncheckedCreateWithoutDeviceTokensInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDeviceTokensInput = {
@@ -1300,6 +1353,7 @@ export type UserUpdateWithoutDeviceTokensInput = {
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDeviceTokensInput = {
@@ -1319,6 +1373,103 @@ export type UserUncheckedUpdateWithoutDeviceTokensInput = {
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDirectoryClaimsInput = {
+  id?: string
+  phone?: string | null
+  email?: string | null
+  passwordHash?: string | null
+  passwordChangeRequired?: boolean
+  status?: $Enums.UserStatus
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutUserInput
+  doctorProfile?: Prisma.DoctorProfileCreateNestedOneWithoutUserInput
+  patientProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
+  sessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
+  auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDirectoryClaimsInput = {
+  id?: string
+  phone?: string | null
+  email?: string | null
+  passwordHash?: string | null
+  passwordChangeRequired?: boolean
+  status?: $Enums.UserStatus
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutUserInput
+  doctorProfile?: Prisma.DoctorProfileUncheckedCreateNestedOneWithoutUserInput
+  patientProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
+  auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDirectoryClaimsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDirectoryClaimsInput, Prisma.UserUncheckedCreateWithoutDirectoryClaimsInput>
+}
+
+export type UserUpsertWithoutDirectoryClaimsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDirectoryClaimsInput, Prisma.UserUncheckedUpdateWithoutDirectoryClaimsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDirectoryClaimsInput, Prisma.UserUncheckedCreateWithoutDirectoryClaimsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDirectoryClaimsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDirectoryClaimsInput, Prisma.UserUncheckedUpdateWithoutDirectoryClaimsInput>
+}
+
+export type UserUpdateWithoutDirectoryClaimsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.OrganizationMembershipUpdateManyWithoutUserNestedInput
+  doctorProfile?: Prisma.DoctorProfileUpdateOneWithoutUserNestedInput
+  patientProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
+  auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDirectoryClaimsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutUserNestedInput
+  doctorProfile?: Prisma.DoctorProfileUncheckedUpdateOneWithoutUserNestedInput
+  patientProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
+  auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1333,6 +1484,7 @@ export type UserCountOutputType = {
   deviceTokens: number
   auditEvents: number
   notificationReads: number
+  directoryClaims: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1342,6 +1494,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   deviceTokens?: boolean | UserCountOutputTypeCountDeviceTokensArgs
   auditEvents?: boolean | UserCountOutputTypeCountAuditEventsArgs
   notificationReads?: boolean | UserCountOutputTypeCountNotificationReadsArgs
+  directoryClaims?: boolean | UserCountOutputTypeCountDirectoryClaimsArgs
 }
 
 /**
@@ -1396,6 +1549,13 @@ export type UserCountOutputTypeCountNotificationReadsArgs<ExtArgs extends runtim
   where?: Prisma.StaffNotificationReadWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDirectoryClaimsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DirectoryClaimWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1415,6 +1575,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   deviceTokens?: boolean | Prisma.User$deviceTokensArgs<ExtArgs>
   auditEvents?: boolean | Prisma.User$auditEventsArgs<ExtArgs>
   notificationReads?: boolean | Prisma.User$notificationReadsArgs<ExtArgs>
+  directoryClaims?: boolean | Prisma.User$directoryClaimsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1464,6 +1625,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   deviceTokens?: boolean | Prisma.User$deviceTokensArgs<ExtArgs>
   auditEvents?: boolean | Prisma.User$auditEventsArgs<ExtArgs>
   notificationReads?: boolean | Prisma.User$notificationReadsArgs<ExtArgs>
+  directoryClaims?: boolean | Prisma.User$directoryClaimsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1480,6 +1642,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     deviceTokens: Prisma.$DeviceTokenPayload<ExtArgs>[]
     auditEvents: Prisma.$AuditLogPayload<ExtArgs>[]
     notificationReads: Prisma.$StaffNotificationReadPayload<ExtArgs>[]
+    directoryClaims: Prisma.$DirectoryClaimPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1893,6 +2056,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   deviceTokens<T extends Prisma.User$deviceTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$deviceTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeviceTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditEvents<T extends Prisma.User$auditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$auditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notificationReads<T extends Prisma.User$notificationReadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationReadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffNotificationReadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  directoryClaims<T extends Prisma.User$directoryClaimsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$directoryClaimsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DirectoryClaimPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2503,6 +2667,30 @@ export type User$notificationReadsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.StaffNotificationReadScalarFieldEnum | Prisma.StaffNotificationReadScalarFieldEnum[]
+}
+
+/**
+ * User.directoryClaims
+ */
+export type User$directoryClaimsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DirectoryClaim
+   */
+  select?: Prisma.DirectoryClaimSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DirectoryClaim
+   */
+  omit?: Prisma.DirectoryClaimOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DirectoryClaimInclude<ExtArgs> | null
+  where?: Prisma.DirectoryClaimWhereInput
+  orderBy?: Prisma.DirectoryClaimOrderByWithRelationInput | Prisma.DirectoryClaimOrderByWithRelationInput[]
+  cursor?: Prisma.DirectoryClaimWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DirectoryClaimScalarFieldEnum | Prisma.DirectoryClaimScalarFieldEnum[]
 }
 
 /**
