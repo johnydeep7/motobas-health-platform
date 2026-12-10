@@ -37,9 +37,11 @@ npx maestro-runner@1.1.31 --app-file app.apk test quality/e2e/flows/app
 npx maestro-runner@1.1.31 --platform web test quality/e2e/flows/web --window-size 412x915
 ```
 
-The app job builds its own APK from the branch it is testing: a release build on the Expo template's debug keystore,
-with the JS bundle inside it and `EXPO_PUBLIC_API_BASE_URL` set to the production API. The build is cached on
-`apps/mobile/**`, so it runs only when the app source changes and every other run restores it in seconds.
+A separate `apk` job builds the APK from the commit under test: a release build on the Expo template's debug keystore,
+with the JS bundle inside it and `EXPO_PUBLIC_API_BASE_URL` set to the production API, handed to the emulator job as an
+artifact. The build is cached on `apps/mobile/**`, so it runs only when the app source changes and every other run
+restores it in seconds. It is a separate job because the gradle build fills a runner's disk and the emulator needs
+about 4 GB free for its AVD; in one job the emulator failed to launch with "not enough disk space".
 
 Both workflows are manual only: nothing starts on a push or on a pull request. An emulator run is about 7 minutes of
 the private repository's free Actions minutes, and the app build in front of it is 15-20 more, so a branch push must

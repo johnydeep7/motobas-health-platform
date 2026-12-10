@@ -5,8 +5,11 @@ tags:
   - journey
 ---
 - launchApp
-- assertVisible:
-    text: ".*موثّق من الإدارة.*"
+# The free host sleeps, and a cold first request can take a minute. An assertVisible gives up after about five seconds,
+# which is not enough for a cold page: wait for the badge the way the app flows wait for their first screen.
+- extendedWaitUntil:
+    visible: ".*موثّق من الإدارة.*"
+    timeout: 120000
 - scrollUntilVisible:
     element:
       text: ".*مواعيد العمل.*"
