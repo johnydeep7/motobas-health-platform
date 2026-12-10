@@ -796,6 +796,57 @@ export type FloatNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedFloatNullableFilter<$PrismaModel>
 }
 
+export type EnumAnnouncementAudienceFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementAudience | Prisma.EnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementAudienceFilter<$PrismaModel> | $Enums.AnnouncementAudience
+}
+
+export type EnumAnnouncementStyleFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementStyle | Prisma.EnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementStyleFilter<$PrismaModel> | $Enums.AnnouncementStyle
+}
+
+export type EnumAnnouncementTriggerFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementTrigger | Prisma.EnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel> | $Enums.AnnouncementTrigger
+}
+
+export type EnumAnnouncementAudienceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementAudience | Prisma.EnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementAudienceWithAggregatesFilter<$PrismaModel> | $Enums.AnnouncementAudience
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnouncementAudienceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnouncementAudienceFilter<$PrismaModel>
+}
+
+export type EnumAnnouncementStyleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementStyle | Prisma.EnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementStyleWithAggregatesFilter<$PrismaModel> | $Enums.AnnouncementStyle
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnouncementStyleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnouncementStyleFilter<$PrismaModel>
+}
+
+export type EnumAnnouncementTriggerWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementTrigger | Prisma.EnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementTriggerWithAggregatesFilter<$PrismaModel> | $Enums.AnnouncementTrigger
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1520,6 +1571,57 @@ export type NestedFloatNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _min?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _max?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumAnnouncementAudienceFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementAudience | Prisma.EnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementAudienceFilter<$PrismaModel> | $Enums.AnnouncementAudience
+}
+
+export type NestedEnumAnnouncementStyleFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementStyle | Prisma.EnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementStyleFilter<$PrismaModel> | $Enums.AnnouncementStyle
+}
+
+export type NestedEnumAnnouncementTriggerFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementTrigger | Prisma.EnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel> | $Enums.AnnouncementTrigger
+}
+
+export type NestedEnumAnnouncementAudienceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementAudience | Prisma.EnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementAudienceWithAggregatesFilter<$PrismaModel> | $Enums.AnnouncementAudience
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnouncementAudienceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnouncementAudienceFilter<$PrismaModel>
+}
+
+export type NestedEnumAnnouncementStyleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementStyle | Prisma.EnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementStyle[] | Prisma.ListEnumAnnouncementStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementStyleWithAggregatesFilter<$PrismaModel> | $Enums.AnnouncementStyle
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnouncementStyleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnouncementStyleFilter<$PrismaModel>
+}
+
+export type NestedEnumAnnouncementTriggerWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnouncementTrigger | Prisma.EnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnouncementTrigger[] | Prisma.ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnouncementTriggerWithAggregatesFilter<$PrismaModel> | $Enums.AnnouncementTrigger
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnouncementTriggerFilter<$PrismaModel>
 }
 
 

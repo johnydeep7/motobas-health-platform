@@ -441,6 +441,7 @@ export const ModelName = {
   DirectoryListing: 'DirectoryListing',
   DirectoryListingHours: 'DirectoryListingHours',
   AnalyticsEvent: 'AnalyticsEvent',
+  Announcement: 'Announcement',
   RateLimitCounter: 'RateLimitCounter'
 } as const
 
@@ -457,7 +458,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent" | "rateLimitCounter"
+    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent" | "announcement" | "rateLimitCounter"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3717,6 +3718,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Announcement: {
+      payload: Prisma.$AnnouncementPayload<ExtArgs>
+      fields: Prisma.AnnouncementFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AnnouncementFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AnnouncementFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>
+        }
+        findFirst: {
+          args: Prisma.AnnouncementFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AnnouncementFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>
+        }
+        findMany: {
+          args: Prisma.AnnouncementFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>[]
+        }
+        create: {
+          args: Prisma.AnnouncementCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>
+        }
+        createMany: {
+          args: Prisma.AnnouncementCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AnnouncementCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>[]
+        }
+        delete: {
+          args: Prisma.AnnouncementDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>
+        }
+        update: {
+          args: Prisma.AnnouncementUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>
+        }
+        deleteMany: {
+          args: Prisma.AnnouncementDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AnnouncementUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AnnouncementUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>[]
+        }
+        upsert: {
+          args: Prisma.AnnouncementUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnouncementPayload>
+        }
+        aggregate: {
+          args: Prisma.AnnouncementAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAnnouncement>
+        }
+        groupBy: {
+          args: Prisma.AnnouncementGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AnnouncementGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AnnouncementCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AnnouncementCountAggregateOutputType> | number
+        }
+      }
+    }
     RateLimitCounter: {
       payload: Prisma.$RateLimitCounterPayload<ExtArgs>
       fields: Prisma.RateLimitCounterFieldRefs
@@ -4447,10 +4522,30 @@ export const AnalyticsEventScalarFieldEnum = {
   organizationId: 'organizationId',
   directoryListingId: 'directoryListingId',
   contactKind: 'contactKind',
+  detail: 'detail',
   createdAt: 'createdAt'
 } as const
 
 export type AnalyticsEventScalarFieldEnum = (typeof AnalyticsEventScalarFieldEnum)[keyof typeof AnalyticsEventScalarFieldEnum]
+
+
+export const AnnouncementScalarFieldEnum = {
+  id: 'id',
+  bodyAr: 'bodyAr',
+  audience: 'audience',
+  style: 'style',
+  trigger: 'trigger',
+  buttonLabel: 'buttonLabel',
+  buttonUrl: 'buttonUrl',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  isActive: 'isActive',
+  dismissible: 'dismissible',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AnnouncementScalarFieldEnum = (typeof AnnouncementScalarFieldEnum)[keyof typeof AnnouncementScalarFieldEnum]
 
 
 export const RateLimitCounterScalarFieldEnum = {
@@ -4914,6 +5009,48 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
     
 
+
+/**
+ * Reference to a field of type 'AnnouncementAudience'
+ */
+export type EnumAnnouncementAudienceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementAudience'>
+    
+
+
+/**
+ * Reference to a field of type 'AnnouncementAudience[]'
+ */
+export type ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementAudience[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AnnouncementStyle'
+ */
+export type EnumAnnouncementStyleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementStyle'>
+    
+
+
+/**
+ * Reference to a field of type 'AnnouncementStyle[]'
+ */
+export type ListEnumAnnouncementStyleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementStyle[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AnnouncementTrigger'
+ */
+export type EnumAnnouncementTriggerFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementTrigger'>
+    
+
+
+/**
+ * Reference to a field of type 'AnnouncementTrigger[]'
+ */
+export type ListEnumAnnouncementTriggerFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementTrigger[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -5109,6 +5246,7 @@ export type GlobalOmitConfig = {
   directoryListing?: Prisma.DirectoryListingOmit
   directoryListingHours?: Prisma.DirectoryListingHoursOmit
   analyticsEvent?: Prisma.AnalyticsEventOmit
+  announcement?: Prisma.AnnouncementOmit
   rateLimitCounter?: Prisma.RateLimitCounterOmit
 }
 

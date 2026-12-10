@@ -79,6 +79,24 @@ already stores to show and cancel the booking.
   come: `{code: 'SOLE_OWNER_WITH_LIVE_BOOKINGS' | 'SOLE_OWNER', message, blockers}`. The app shows the message and the
   support address; nothing is deleted.
 
+## Announcements (0.46.0)
+
+The owner writes these in the platform panel (`/admin/manage` → الإعلانات); the site and the app only read them.
+
+- Public: `GET /announcements?audience=web|app`. Only what is live right now: switched on, inside its date window if it
+  has one, and meant for that audience (`BOTH` reaches both). At most five, newest first. `Cache-Control: public,
+  max-age=30`, so the read is cheap on a free instance and a change can take half a minute to reach a device.
+- The clients fetch it after the page has painted and never block on it, so an announcement cannot slow or break a page.
+  A dismissal is remembered on the device, not on the server: there is no identity here to remember it against.
+- Writing: `/platform-admin/manage/announcements` (admin session): `GET` list with 30-day counters, `POST` create,
+  `PATCH /:id`, `POST /:id/active {active, reason}`, `DELETE /:id {reason, confirmName}` (the typed words must match the
+  announcement text). Every change writes an audit row, and a delete keeps the words in it.
+- Counters come from `analytics_events`: `ANNOUNCEMENT_VIEW`, `ANNOUNCEMENT_DISMISS`, `ANNOUNCEMENT_CLICK` with the
+  announcement id in `detail` (an id or a short tag only; free text is refused). The panel shows seen / dismissed /
+  clicked per announcement over 30 days, next to `INSTALL_TAP`, `APP_INSTALLED` and `SAVED_BOOKING_OPEN`.
+- Nothing is pushed: no notification service, no paid provider. A client that is closed simply sees the announcement the
+  next time it opens.
+
 ## Web (browser) clients
 Cookie session (HttpOnly) plus CSRF: send the `csrfToken` from the login response in `X-CSRF-Token` on writes, and run the web app on an origin listed in `WEB_ORIGIN`.
 

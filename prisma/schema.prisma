@@ -880,10 +880,14 @@ model AnalyticsEvent {
   organizationId     String?  @map("organization_id") @db.Uuid
   directoryListingId String?  @map("directory_listing_id") @db.Uuid
   contactKind        String?  @map("contact_kind") @db.VarChar(10)
+  /// Which announcement, install prompt or saved booking a counter belongs to: an id, never a person. Empty for the
+  /// page and provider counters that existed before it.
+  detail             String?  @db.VarChar(80)
   createdAt          DateTime @default(now()) @map("created_at")
 
   @@index([type, createdAt])
   @@index([organizationId, createdAt])
+  @@index([type, detail, createdAt])
   @@map("analytics_events")
 }
 
@@ -891,6 +895,54 @@ model AnalyticsEvent {
 /// and across restarts. Operational data only (a visitor address and a path, a count and a reset instant); rows are
 /// swept once their window has passed. The API also creates this table on first use, so a deployment that does not run
 /// migrations still counts into it.
+/// Where an announcement is meant to be read. The web page asks for WEB, the app asks for APP, and BOTH answers either.
+enum AnnouncementAudience {
+  WEB
+  APP
+  BOTH
+}
+
+/// A bar across the top of the page, or a modal that opens with it.
+enum AnnouncementStyle {
+  BAR
+  MODAL
+}
+
+/// When a client may show it. PAGE_LOAD is the plain announcement. AFTER_BOOKING is the "install or download the app"
+/// kind: it only appears once the visitor has actually done something (booked), never on a desktop, and never again on
+/// a device that dismissed it. The words are still the owner's; only the moment is decided by the client.
+enum AnnouncementTrigger {
+  PAGE_LOAD
+  AFTER_BOOKING
+}
+
+/// A message the platform owner writes in the admin panel and visitors read inside the page or the app. In-page only:
+/// no push service, no message queue, no cost. The owner switches one off at any time, and the public read endpoint
+/// answers with nothing at all when there is no live announcement, so a quiet platform pays nothing for this.
+model Announcement {
+  id          String               @id @default(uuid()) @db.Uuid
+  /// The words the visitor reads: Arabic, plain text, no markup.
+  bodyAr      String               @map("body_ar") @db.VarChar(500)
+  audience    AnnouncementAudience @default(BOTH)
+  style       AnnouncementStyle    @default(BAR)
+  trigger     AnnouncementTrigger  @default(PAGE_LOAD)
+  /// The optional button. A label without a link (or a link without a label) is never rendered as a dead end.
+  buttonLabel String?              @map("button_label") @db.VarChar(60)
+  buttonUrl   String?              @map("button_url") @db.VarChar(500)
+  /// When it starts and stops showing. No dates means "from now until the owner switches it off".
+  startsAt    DateTime?            @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime?            @map("ends_at") @db.Timestamptz(3)
+  /// The owner's on/off switch: off hides it everywhere at once without losing what was written.
+  isActive    Boolean              @default(true) @map("is_active")
+  /// Whether a visitor may close it for good on their device. A non-dismissible one still closes for this page view.
+  dismissible Boolean              @default(true)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  @@index([isActive, audience, startsAt, endsAt])
+  @@map("announcements")
+}
+
 model RateLimitCounter {
   key     String   @id @db.VarChar(200)
   count   Int      @default(0)

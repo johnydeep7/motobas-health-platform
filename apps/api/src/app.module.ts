@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module';
 import { AutomationModule } from './automation/automation.module';
 import { JobHeartbeatModule } from './common/job-heartbeat';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { AnnouncementsModule } from './announcements/announcements.module';
 import { BookingModule } from './booking/booking.module';
 import { DirectoryModule } from './directory/directory.module';
 import { HealthModule } from './health/health.module';
@@ -14,5 +15,5 @@ import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { SchedulingModule } from './scheduling/scheduling.module';
 import { StaffInboxModule } from './inbox/staff-inbox.module';
 
-@Module({ imports: [JobHeartbeatModule, PrismaModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule, StaffInboxModule] })
+@Module({ imports: [JobHeartbeatModule, PrismaModule, AnnouncementsModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule, StaffInboxModule] })
 export class AppModule {}

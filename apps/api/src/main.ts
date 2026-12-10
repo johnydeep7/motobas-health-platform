@@ -73,7 +73,10 @@ async function bootstrap() {
       : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 }
       // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
       // enough that one caller cannot sit on the free instance with a loop.
-      : path.startsWith('/api/v1/directory/') ? { limit: 240, window: 60_000 } : null;
+      : path.startsWith('/api/v1/directory/') ? { limit: 240, window: 60_000 }
+      // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
+      // and unauthenticated, so it gets a ceiling like the other public reads.
+      : path === '/api/v1/announcements' ? { limit: 120, window: 60_000 } : null;
     if (policy) {
       const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);

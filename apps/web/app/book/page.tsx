@@ -7,6 +7,10 @@ import { apiBase } from '../_lib/api-base';
 import { normalizeDigits, normalizePhone } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
 import { answerBookingChallenge } from '../_lib/booking-challenge';
+import { markBookedNow } from '../_lib/announcements';
+import { saveBookingHere } from '../_lib/saved-booking';
+import AddToCalendar from '../_components/AddToCalendar';
+import { BOOKED_EVENT } from '../_components/InstallPrompt';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organization: { name: string }; village: { nameAr: string } } };
@@ -102,7 +106,20 @@ function BookForm() {
     const r = await post('/bookings', body, { 'Idempotency-Key': idemKey, ...answer });
     refreshChallenge();
     setBusy(false);
-    if (r.ok) { try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ } setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date); setResult(r.data as Result); return; }
+    if (r.ok) {
+      // The name and the number are remembered for the next booking on this device; the reference and the management
+      // token are remembered too, so "إدارة الحجز" opens this booking instead of asking for the code again. All three
+      // stay in this browser only, and the manage page has a button that forgets them.
+      try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ }
+      const created = r.data as Result;
+      saveBookingHere(created.publicReference, created.manageToken);
+      markBookedNow();
+      // The install offer listens for this: it appears on the confirmation screen, without a page reload.
+      window.dispatchEvent(new Event(BOOKED_EVENT));
+      setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date);
+      setResult(created);
+      return;
+    }
     setVtoken('');
     setMsg(r.status === 409 ? 'الموعد ده اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : 'تعذر إتمام الحجز. راجع البيانات.');
   }
@@ -129,6 +146,17 @@ function BookForm() {
     <p><strong>{mode === 'DIRECT' ? 'موعد الزيارة:' : 'اليوم المطلوب (لسه مش مؤكد):'}</strong> {mode === 'DIRECT' ? visitDate(receiptWhen) : (receiptWhen ? new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' }) : 'غير محدد')}</p>
     <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
     <p>رمز الإدارة: <strong dir="ltr" style={{ overflowWrap: 'anywhere', unicodeBidi: 'isolate' }}>{result.manageToken}</strong></p>
+    <p className="chips">
+      <a className="chip" href="/manage-booking">حجوزاتي · افتح الحجز من غير رمز</a>
+      {mode === 'DIRECT' && receiptWhen && <AddToCalendar
+        reference={result.publicReference}
+        start={receiptWhen}
+        summary={`زيارة: ${detail?.medicalService.nameAr ?? 'عيادة'} - ${detail?.branch.organization.name ?? ''}`}
+        location={detail ? `${detail.branch.name}، ${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : undefined}
+        description={`رقم الحجز: ${result.publicReference}`}
+      />}
+    </p>
+    <p className="security-note">الحجز محفوظ على الجهاز ده، فتقدر تفتحه من «إدارة الحجز» من غير ما تكتب الرمز تاني.</p>
     <div className="chips"><button type="button" className="chip" onClick={() => void keepBooking(false)}>انسخ بيانات الحجز</button><button type="button" className="chip" onClick={() => void keepBooking(true)}>مشاركة بيانات الإدارة الخاصة</button></div>
     <p className="security-note">المشاركة الخاصة فيها رمز الإدارة وبتسمح للي يستلمها يغيّر أو يلغي الحجز. شاركها مع شخص موثوق فقط.</p>
     {saveMsg && <p role="status" className="manage-message">{saveMsg}</p>}

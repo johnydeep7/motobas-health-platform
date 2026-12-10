@@ -215,3 +215,28 @@ export const PlatformAdminStatus = {
 } as const
 
 export type PlatformAdminStatus = (typeof PlatformAdminStatus)[keyof typeof PlatformAdminStatus]
+
+
+export const AnnouncementAudience = {
+  WEB: 'WEB',
+  APP: 'APP',
+  BOTH: 'BOTH'
+} as const
+
+export type AnnouncementAudience = (typeof AnnouncementAudience)[keyof typeof AnnouncementAudience]
+
+
+export const AnnouncementStyle = {
+  BAR: 'BAR',
+  MODAL: 'MODAL'
+} as const
+
+export type AnnouncementStyle = (typeof AnnouncementStyle)[keyof typeof AnnouncementStyle]
+
+
+export const AnnouncementTrigger = {
+  PAGE_LOAD: 'PAGE_LOAD',
+  AFTER_BOOKING: 'AFTER_BOOKING'
+} as const
+
+export type AnnouncementTrigger = (typeof AnnouncementTrigger)[keyof typeof AnnouncementTrigger]

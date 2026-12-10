@@ -18,6 +18,18 @@ const read = async <T,>(key: string, fallback: T): Promise<T> => { try { const v
 export const loadBookings = () => read<SavedBooking[]>(BOOKINGS, []);
 export async function saveBooking(b: SavedBooking) { const all = (await loadBookings()).filter((x) => x.ref !== b.ref); await SecureStore.setItemAsync(BOOKINGS, JSON.stringify([b, ...all].slice(0, 50))); }
 export async function removeBooking(ref: string) { await SecureStore.setItemAsync(BOOKINGS, JSON.stringify((await loadBookings()).filter((x) => x.ref !== ref))); }
+const DISMISSED = 'motobas.dismissed-announcements.v1';
+/** The announcements this device closed for good. Kept next to the booking data, in the same secure store. */
+export const loadDismissedAnnouncements = () => read<string[]>(DISMISSED, []);
+export async function dismissAnnouncement(id: string) {
+  const ids = (await loadDismissedAnnouncements()).filter((x) => x !== id);
+  await SecureStore.setItemAsync(DISMISSED, JSON.stringify([id, ...ids].slice(0, 50)));
+}
+const BOOKED = 'motobas.booked.v1';
+/** A booking really went through on this device. A timestamp, not an identity. */
+export const markBooked = () => SecureStore.setItemAsync(BOOKED, new Date().toISOString());
+export const hasBooked = async () => Boolean(await read<string | null>(BOOKED, null));
+
 const PATIENT = 'motobas.patient.v1';
 export type SavedPatient = { name: string; phone: string };
 export const loadPatient = () => read<SavedPatient | null>(PATIENT, null);

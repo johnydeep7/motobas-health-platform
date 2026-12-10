@@ -95,6 +95,7 @@ export const ModelName = {
   DirectoryListing: 'DirectoryListing',
   DirectoryListingHours: 'DirectoryListingHours',
   AnalyticsEvent: 'AnalyticsEvent',
+  Announcement: 'Announcement',
   RateLimitCounter: 'RateLimitCounter'
 } as const
 
@@ -731,10 +732,30 @@ export const AnalyticsEventScalarFieldEnum = {
   organizationId: 'organizationId',
   directoryListingId: 'directoryListingId',
   contactKind: 'contactKind',
+  detail: 'detail',
   createdAt: 'createdAt'
 } as const
 
 export type AnalyticsEventScalarFieldEnum = (typeof AnalyticsEventScalarFieldEnum)[keyof typeof AnalyticsEventScalarFieldEnum]
+
+
+export const AnnouncementScalarFieldEnum = {
+  id: 'id',
+  bodyAr: 'bodyAr',
+  audience: 'audience',
+  style: 'style',
+  trigger: 'trigger',
+  buttonLabel: 'buttonLabel',
+  buttonUrl: 'buttonUrl',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  isActive: 'isActive',
+  dismissible: 'dismissible',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AnnouncementScalarFieldEnum = (typeof AnnouncementScalarFieldEnum)[keyof typeof AnnouncementScalarFieldEnum]
 
 
 export const RateLimitCounterScalarFieldEnum = {

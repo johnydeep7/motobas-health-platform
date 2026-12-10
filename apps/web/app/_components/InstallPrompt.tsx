@@ -1,0 +1,101 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Announcement, dismissedAnnouncementIds, fetchLiveAnnouncements, hasBookedOnThisDevice, isPhone, rememberAnnouncementDismissed } from '../_lib/announcements';
+import { track } from '../_lib/track';
+
+/**
+ * The "install the app" offer, shown only when it can actually mean something.
+ *
+ * It waits for three things and then appears once: the visitor is on a phone, they have really booked on this device,
+ * and they have not closed it before. A desktop visitor never sees it, and a first-time visitor never sees it before
+ * they have done anything. The words are the owner's: a live announcement with the AFTER_BOOKING trigger replaces the
+ * default sentence, and its optional button is his (the APK, a page, anything). The install button itself is the
+ * browser's own install prompt, so nothing is downloaded from a store and nothing costs anything.
+ *
+ * The site is a PWA: on Android it installs from Chrome's own prompt, on iPhone from Safari's Share menu. That is what
+ * makes this free where a Play account is not.
+ */
+const SEEN = 'motobas.install-prompt-seen.v1';
+const DEFAULT_KEY = 'pwa-install';
+/** The booking page fires this the moment a booking really went through, so the offer can appear without a reload. */
+export const BOOKED_EVENT = 'motobas:booked';
+
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: 'accepted' | 'dismissed' }> };
+
+const isStandalone = () => {
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  } catch { return false; }
+};
+const isIos = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+export default function InstallPrompt() {
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
+  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
+  const [shown, setShown] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (event: Event) => { event.preventDefault(); setInstallEvent(event as InstallPromptEvent); };
+    const onInstalled = () => { track({ type: 'APP_INSTALLED', detail: DEFAULT_KEY }); setShown(false); };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
+  }, []);
+
+  const check = useCallback(async () => {
+    if (!isPhone() || isStandalone() || !hasBookedOnThisDevice()) return;
+    const gone = dismissedAnnouncementIds();
+    const list = await fetchLiveAnnouncements('web');
+    const offer = list.find((a) => a.trigger === 'AFTER_BOOKING' && !gone.includes(a.id)) ?? null;
+    const key = offer?.id ?? DEFAULT_KEY;
+    if (gone.includes(key)) return;
+    // Once per visit, so a patient browsing after booking is not asked on every page. Closing it is permanent.
+    try { if (sessionStorage.getItem(SEEN) === key) return; sessionStorage.setItem(SEEN, key); } catch { /* ignore */ }
+    setAnnouncement(offer);
+    setShown(true);
+    // "Saw it" only counts for an announcement the owner wrote; the built-in fallback is not his wording.
+    if (offer) track({ type: 'ANNOUNCEMENT_VIEW', detail: offer.id });
+  }, []);
+
+  useEffect(() => {
+    void check();
+    const onBooked = () => void check();
+    window.addEventListener(BOOKED_EVENT, onBooked);
+    return () => window.removeEventListener(BOOKED_EVENT, onBooked);
+  }, [check]);
+
+  if (!shown || dismissed) return null;
+
+  const key = announcement?.id ?? DEFAULT_KEY;
+  const close = () => {
+    rememberAnnouncementDismissed(key);
+    if (announcement) track({ type: 'ANNOUNCEMENT_DISMISS', detail: key });
+    setDismissed(true);
+  };
+
+  const install = async () => {
+    track({ type: 'INSTALL_TAP', detail: key });
+    if (installEvent) {
+      await installEvent.prompt().catch(() => undefined);
+      const choice = await installEvent.userChoice?.catch(() => undefined);
+      if (choice?.outcome === 'dismissed') setInstallEvent(null);
+      return;
+    }
+    // No browser prompt (iPhone, or Chrome that already declined once): say where the button is instead.
+    setHint(true);
+  };
+
+  return <div className="install-prompt" role="region" aria-label="تثبيت التطبيق">
+    <span className="announcement-text">{announcement?.text ?? 'ثبّت دليل مطوبس الطبي على شاشتك الرئيسية، وافتحه زي أي تطبيق من غير ما تنزّل حاجة.'}</span>
+    <span className="install-actions">
+      <button type="button" className="announcement-action" onClick={() => void install()}>ثبّت التطبيق</button>
+      {announcement?.button && <a className="announcement-link" href={announcement.button.url} target="_blank" rel="noopener noreferrer"
+        onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: key })}>{announcement.button.label}</a>}
+      <button type="button" className="announcement-close" aria-label="إغلاق" onClick={close}>×</button>
+    </span>
+    {hint && <span className="install-hint">{isIos() ? 'من سفاري: زرار المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</span>}
+  </div>;
+}
