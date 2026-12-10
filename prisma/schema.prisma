@@ -220,6 +220,9 @@ model User {
   phone           String?      @unique @db.VarChar(20)
   email           String?      @unique @db.VarChar(254)
   passwordHash    String?      @map("password_hash") @db.VarChar(255)
+  // Set when the platform admin gives an account its password. The panel asks that person to choose their own at the
+  // next sign-in, and the flag clears when they do. It never blocks the password that was set.
+  passwordChangeRequired Boolean @default(false) @map("password_change_required")
   status          UserStatus   @default(INVITED)
   displayName     String       @map("display_name") @db.VarChar(120)
   createdAt       DateTime     @default(now()) @map("created_at")

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
@@ -16,6 +16,7 @@ import { apiBase } from '../_lib/api-base';
 import { whatsappTo } from '../_lib/clinic';
 import { apiClient, getCsrfToken, setCsrfToken } from '../_lib/api-client';
 import { facilityWord } from '../_lib/facility';
+import { PASSWORD_RULE_AR, typedPasswordProblem } from '../_lib/password';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string; type?: string }; branchName?: string };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string };
@@ -40,7 +41,8 @@ function PasswordPanel({ call, onDone }: { call: (path: string, method?: string,
   const [busy, setBusy] = useState(false);
   async function submit() {
     setMsg('');
-    if (newPassword.length < 12) { setMsg('كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.'); return; }
+    const problem = typedPasswordProblem(newPassword);
+    if (problem) { setMsg(problem); return; }
     if (newPassword !== confirm) { setMsg('تأكيد كلمة المرور مش مطابق.'); return; }
     setBusy(true);
     const r = await call('/auth/change-password', 'POST', { currentPassword, newPassword });
@@ -50,7 +52,7 @@ function PasswordPanel({ call, onDone }: { call: (path: string, method?: string,
   }
   return <div className="manage-message"><strong>تغيير كلمة المرور</strong><br />
     <input type="password" aria-label="كلمة المرور الحالية" placeholder="كلمة المرور الحالية" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} style={{ margin: 4 }} /><br />
-    <input type="password" aria-label="كلمة المرور الجديدة" placeholder="كلمة المرور الجديدة (12 حرف على الأقل)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ margin: 4 }} /><br />
+    <input type="password" aria-label="كلمة المرور الجديدة" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ margin: 4 }} /><br />
     <input type="password" aria-label="تأكيد كلمة المرور" placeholder="تأكيد كلمة المرور الجديدة" value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ margin: 4 }} /><br />
     <button type="button" disabled={busy} onClick={() => void submit()}>حفظ</button>
     {msg && <p>{msg}</p>}
@@ -66,6 +68,11 @@ export default function StaffPage() {
   const [msg, setMsg] = useState('');
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
   const [view, setView] = useState<'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'password'>('list');
+  // True while the account is running on a password the platform admin set: the panel asks for its own password.
+  const [pwPrompt, setPwPrompt] = useState(false);
+  // The branch lookup below lands the account on its first branch; it must not take the password screen away from
+  // someone the admin just handed a password to.
+  const pwPromptRef = useRef(false);
   const [issued, setIssued] = useState<{ ref: string; token: string } | null>(null);
   const [focusBooking, setFocusBooking] = useState('');
   const [branches, setBranches] = useState<{ id: string; name: string; organizationId: string }[]>([]);
@@ -73,12 +80,14 @@ export default function StaffPage() {
 
   const load = useCallback(async (s: string, st: string) => {
     const [org, branch] = s.split('|'); if (!org || !branch) return;
-    if (branch === 'ALL') { setBookings([]); setView('reports'); return; }
+    if (branch === 'ALL') { setBookings([]); if (!pwPromptRef.current) setView('reports'); return; }
     const r = await api(`/bookings/organizations/${org}/branches/${branch}${st ? `?status=${st}` : ''}`);
     if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings); else setMsg('تعذر تحميل الحجوزات.');
   }, []);
 
-  const enter = useCallback((user: { memberships: Membership[] }) => {
+  const enter = useCallback((user: { memberships: Membership[]; passwordChangeRequired?: boolean }) => {
+    // The admin set this password for them, so the first thing they see is the offer to choose their own.
+    if (user.passwordChangeRequired) { pwPromptRef.current = true; setPwPrompt(true); setView('password'); }
     const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
     setMemberships(ms);
     const start = ms[0] ? `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}` : '';
@@ -103,7 +112,7 @@ export default function StaffPage() {
       if (start.endsWith('|ALL')) {
         const landed = `${start.split('|')[0]}|${extra[0].branchId}`;
         setScope((cur) => (cur === start ? landed : cur));
-        setStatus(''); setView('list');
+        setStatus(''); if (!pwPromptRef.current) setView('list');
         void load(landed, '');
       }
     })();
@@ -203,7 +212,7 @@ export default function StaffPage() {
     if (branch === 'ALL') setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
     void load(value, status);
   }
-  async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); }
+  async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); setPwPrompt(false); pwPromptRef.current = false; }
 
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</header>
@@ -218,6 +227,7 @@ export default function StaffPage() {
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
         <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">بياناتي ومواعيدي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
       {msg && <p className="manage-message">{msg}</p>}
+      {pwPrompt && <p className="manage-message"><strong>الباسورد اللي بتدخل بيه اتعمله لك من إدارة المنصة.</strong> اختار باسورد خاص بيك من «كلمة المرور» عشان يبقى الحساب ليك لوحدك.</p>}
       {picker && <div className="manage-message"><strong>اختار موعد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
         {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" style={{ margin: 4 }} onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
         <button type="button" style={{ margin: 4 }} onClick={() => setPicker(null)}>إغلاق</button></div>}
@@ -232,7 +242,10 @@ export default function StaffPage() {
       {view === 'facility' && canManage && panelBranchId ? <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
       {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
       {view === 'reports' ? <ReportsPanel load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
-      {view === 'password' ? <PasswordPanel call={api3} onDone={(m) => setMsg(m)} /> : null}
+      {view === 'password' ? <>
+        {pwPrompt && <p className="manage-message">اكتب الباسورد اللي استلمته من الإدارة في خانة «الحالية»، وباسوردك الجديد مرتين.</p>}
+        <PasswordPanel call={api3} onDone={(m) => { pwPromptRef.current = false; setPwPrompt(false); setMsg(m); }} />
+      </> : null}
       {view === 'list' && <div className="results-list">{bookings.length ? bookings.map((b) => <article className={`result-card${focusBooking === b.id ? ' result-card-focus' : ''}`} key={b.id} data-booking={b.id}>
         <h2>{b.patientNameSnapshot} <span className="result-type">{STATUS_AR[b.status] ?? b.status}</span></h2><p>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</p>
         <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>

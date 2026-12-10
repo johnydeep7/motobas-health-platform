@@ -176,17 +176,44 @@ describe('admin panel: users', () => {
     expect(api.calls.some((c) => c.url.endsWith('/manage/users/u1/status'))).toBe(false);
   });
 
-  it('sets a temporary password', async () => {
-    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/manage/users/u1/password') ? { body: {} } : undefined));
+  it('sets a password the admin types, refusing a short one and stating the rule', async () => {
+    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/manage/users/u1/password') ? { body: { reset: true, generated: false } } : undefined));
     await openTab('المستخدمين');
     await screen.findByText('المستخدمين (1)');
 
-    fireEvent.change(screen.getByLabelText('سبب إجراء المستخدم'), { target: { value: 'طلب المستخدم' } });
-    fireEvent.change(screen.getByLabelText('باسورد مؤقت جديد'), { target: { value: 'Temp-1234567890' } });
-    fireEvent.click(screen.getByRole('button', { name: 'إعادة تعيين الباسورد' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين باسورد' }));
+    fireEvent.click(screen.getByLabelText('أكتبه أنا'));
+    expect(screen.getByText('كلمة المرور لازم تكون 12 حرف على الأقل.')).toBeInTheDocument();
 
-    expect(await screen.findByText('اتعين الباسورد المؤقت وخرج المستخدم من كل الأجهزة.')).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ temporaryPassword: 'Temp-1234567890', reason: 'طلب المستخدم' });
+    fireEvent.change(screen.getByLabelText('الباسورد الجديد'), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText('سبب تغيير الباسورد'), { target: { value: 'طلب المستخدم' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين الباسورد' }));
+
+    expect(await screen.findByText('كلمة المرور لازم تكون 12 حرف على الأقل. المكتوب 5 حرف بس.')).toBeInTheDocument();
+    expect(api.calls.some((c) => c.url.endsWith('/manage/users/u1/password'))).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('الباسورد الجديد'), { target: { value: 'Clinic-Own-2026' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين الباسورد' }));
+
+    expect(await screen.findByText(/اتعين الباسورد على حساب mona@example.com/)).toBeInTheDocument();
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'typed', temporaryPassword: 'Clinic-Own-2026', reason: 'طلب المستخدم' });
+  });
+
+  it('generates a strong password and shows it once, with a copy button and a warning', async () => {
+    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/manage/users/u1/password') ? { body: { reset: true, generated: true, password: 'Kd9-xR2!mQ7pLw4ZtBn8' } } : undefined));
+    await openTab('المستخدمين');
+    await screen.findByText('المستخدمين (1)');
+
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين باسورد' }));
+    fireEvent.change(screen.getByLabelText('سبب تغيير الباسورد'), { target: { value: 'باسورد جديد للمالك' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين الباسورد' }));
+
+    const issued = await screen.findByLabelText('الباسورد الجديد');
+    expect(issued).toHaveValue('Kd9-xR2!mQ7pLw4ZtBn8');
+    expect(screen.getByText(/هيظهر مرة واحدة بس/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'نسخ الباسورد' })).toBeInTheDocument();
+    expect(screen.getByText(/السيرفر مش بيحتفظ بيه غير مشفّر/)).toBeInTheDocument();
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'generate', reason: 'باسورد جديد للمالك' });
   });
 
   it('revokes a membership with a reason', async () => {

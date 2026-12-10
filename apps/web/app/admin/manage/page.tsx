@@ -7,6 +7,7 @@ import LoginForm from '../../_components/LoginForm';
 import FacilityPagePanel from '../../_components/FacilityPagePanel';
 import SecurityPanel from '../../_components/SecurityPanel';
 import AnnouncementsPanel from '../../_components/AnnouncementsPanel';
+import PasswordAction from '../../_components/PasswordAction';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 
@@ -343,7 +344,7 @@ function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
       <p>الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'} · الأعضاء: {o._count.memberships}</p>
       <div className="result-meta" style={{ flexWrap: 'wrap' }}>
-        <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق.'); void load(); return ''; }} />
+        <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق. تحت، جنب كل عضو، تقدر تحدد باسورد المالك دلوقتي.'); setExpanded(o.id); void loadMembers(o.id); void load(); return ''; }} />
         <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الإيقاف (الفروع والخدمات اتوقفت).'); void load(); return ''; }} />
         <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الرفض.'); void load(); return ''; }} />
         <EditBtn fields={[{ key: 'name', label: 'الاسم', value: o.name }, { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) }]} onSave={async (c, reason) => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={o.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت المنشأة.'); void load(); return ''; }} />
@@ -359,6 +360,7 @@ function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <AddBranch orgId={o.id} villages={allVillages} reload={load} setMsg={setMsg} />
         <h3>الأعضاء</h3>
         {members.map((m) => <p key={m.id}>{m.displayName} ({m.email ?? m.userId}) · {ROLES[m.role] ?? m.role}{m.branchName ? ` · ${m.branchName}` : ''} · {m.status === 'ACTIVE' ? 'نشط' : m.status === 'REVOKED' ? 'موقوف' : 'مدعو'}
+          {' '}<PasswordAction small account={m.email ?? m.displayName} onSubmit={async (body) => { const r = await api(`/manage/users/${m.userId}/password`, 'POST', body); if (!r.ok) return { ok: false, message: errOf(r.data as Json) }; return { ok: true, password: (r.data as { password?: string }).password }; }} />
           {' '}<ReasonBtn label={m.status === 'ACTIVE' ? 'إيقاف العضو' : 'تفعيل العضو'} danger={m.status === 'ACTIVE'} onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/members/${m.id}/status`, 'POST', { status: m.status === 'ACTIVE' ? 'REVOKED' : 'ACTIVE', reason }); if (!r.ok) return errOf(r.data as Json); void loadMembers(o.id); return ''; }} /></p>)}
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           <input aria-label="إيميل العضو" placeholder="إيميل العضو" value={memberForm.email} onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })} style={{ padding: 6 }} />
@@ -662,7 +664,7 @@ function PlacesTab({ setMsg }: { setMsg: (m: string) => void }) {
 }
 
 function UsersTab({ setMsg }: { setMsg: (m: string) => void }) {
-  const [items, setItems] = useState<UserRow[]>([]); const [pw, setPw] = useState<Record<string, string>>({}); const [rs, setRs] = useState<Record<string, string>>({});
+  const [items, setItems] = useState<UserRow[]>([]); const [rs, setRs] = useState<Record<string, string>>({});
   const load = useCallback(async () => { const r = await api('/manage/users'); if (r.ok) setItems(r.data as UserRow[]); }, []);
   useEffect(() => { void load(); }, [load]);
   return <>
@@ -678,8 +680,7 @@ function UsersTab({ setMsg }: { setMsg: (m: string) => void }) {
       <div className="result-meta" style={{ flexWrap: 'wrap' }}>
         <input aria-label="سبب إجراء المستخدم" placeholder="سبب القرار (5 حروف+)" value={rs[u.id] ?? ''} onChange={(e) => setRs({ ...rs, [u.id]: e.target.value })} style={{ padding: 6 }} />
         <button type="button" className={u.status === 'ACTIVE' ? 'danger-button' : undefined} onClick={async () => { const reason = (rs[u.id] ?? '').trim(); if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; } const r = await api(`/manage/users/${u.id}/status`, 'POST', { status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE', reason }); setMsg(r.ok ? (u.status === 'ACTIVE' ? 'اتوقف الحساب وخرج من كل الأجهزة.' : 'اتفعل الحساب.') : errOf(r.data as Json)); void load(); }}>{u.status === 'ACTIVE' ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>
-        <input aria-label="باسورد مؤقت جديد" placeholder="باسورد مؤقت جديد (12 حرف+)" value={pw[u.id] ?? ''} onChange={(e) => setPw({ ...pw, [u.id]: e.target.value })} style={{ padding: 6 }} />
-        <button type="button" onClick={async () => { const reason = (rs[u.id] ?? '').trim(); if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; } const r = await api(`/manage/users/${u.id}/password`, 'POST', { temporaryPassword: pw[u.id] ?? '', reason }); setMsg(r.ok ? 'اتعين الباسورد المؤقت وخرج المستخدم من كل الأجهزة.' : errOf(r.data as Json)); void load(); }}>إعادة تعيين الباسورد</button>
+        <PasswordAction account={u.email ?? u.phone ?? u.displayName} onSubmit={async (body) => { const r = await api(`/manage/users/${u.id}/password`, 'POST', body); if (!r.ok) return { ok: false, message: errOf(r.data as Json) }; return { ok: true, password: (r.data as { password?: string }).password }; }} />
         <EditBtn needReason fields={[{ key: 'displayName', label: 'الاسم', value: u.displayName }, { key: 'email', label: 'الإيميل', value: u.email }, { key: 'phone', label: 'الموبايل', value: u.phone }]} onSave={async (c, reason) => { const r = await api(`/manage/users/${u.id}`, 'PATCH', { ...c, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={u.email ?? u.phone ?? u.displayName} onDelete={async (reason) => { const r = await api(`/manage/users/${u.id}`, 'DELETE', { reason, confirmName: u.email ?? u.phone ?? u.displayName }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المستخدم.'); void load(); return ''; }} />
       </div>
     </article>)}</div>

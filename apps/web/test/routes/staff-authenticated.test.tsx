@@ -205,7 +205,7 @@ describe('staff dashboard, signed in', () => {
     fireEvent.change(screen.getByLabelText('كلمة المرور الحالية'), { target: { value: 'old-password-1' } });
     fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'short' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
-    expect(await screen.findByText('كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.')).toBeInTheDocument();
+    expect(await screen.findByText('كلمة المرور لازم تكون 12 حرف على الأقل. المكتوب 5 حرف بس.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'a-long-enough-password' } });
     fireEvent.change(screen.getByLabelText('تأكيد كلمة المرور'), { target: { value: 'a-different-password' } });
@@ -216,6 +216,16 @@ describe('staff dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByText('اتغيرت كلمة المرور. أي جهاز تاني هيسجل خروج.')).toBeInTheDocument();
     expect(urls(api.calls).filter((u) => u.endsWith('/auth/change-password')).length).toBe(1);
+  });
+
+  it('asks an account whose password the admin set to choose its own at the first sign-in', async () => {
+    staffApi((url) => (url.endsWith('/auth/me') ? { body: { csrfToken: 'csrf-1', user: { memberships: [membership], passwordChangeRequired: true } } } : undefined));
+    render(<StaffPage />);
+
+    expect(await screen.findByText(/الباسورد اللي بتدخل بيه اتعمله لك من إدارة المنصة/)).toBeInTheDocument();
+    // The change screen opens by itself, so choosing a password is the next thing they do.
+    expect(await screen.findByLabelText('كلمة المرور الحالية')).toBeInTheDocument();
+    expect(screen.getByText(/اكتب الباسورد اللي استلمته من الإدارة/)).toBeInTheDocument();
   });
 
   it('signs out and returns to the login form', async () => {
