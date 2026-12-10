@@ -63,6 +63,20 @@ bash quality/e2e/conductor/agent-walk.sh app.apk
 
 The file it writes lands in `flows/app/` and the next run replays it like any other flow.
 
+## Known gaps
+
+- **`flows/app/02-directory-and-place.yaml` fails on the 320x640 emulator, at its search step.** Everything before it
+  passes: home, the directory card, the Arabic search text, and the count of matches. The step after the search does not:
+  the directory screen puts a horizontally scrolling specialty-chip row where the vertical swipe lands, so the result
+  cards never come into reach and the tap on "كل التفاصيل" does not leave the screen. Two runs on 2026-12-10 (48464467987,
+  48465650554) show the same hierarchy at the failure: still the directory, chips scrolled sideways, the count line
+  unchanged. `scrollUntilVisible` and explicit swipes were both tried. Fixing it needs either a testID on the first
+  result card (an app change) or a different way into the results, such as tapping a specialty chip. Until then this flow
+  is the one red item in the app job, and the directory search is covered by the web flows (`web-search`,
+  `web-directory`), which pass at all three sizes.
+- **The first web flow of a run needs a warm host.** The free site sleeps, so the web job curls every URL the flows use
+  before the first flow. Without that step the first size fails its opening assertion while every later size passes.
+
 ## What this does not cover
 
 - **Booking.** Creating a booking writes to the live database, so no flow does it. Booking is covered by the API
