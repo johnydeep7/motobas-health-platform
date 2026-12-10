@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   referrer: 'no-referrer',
   robots: { index: true, follow: true },
+  // Google Search Console ownership of https://motobas-web.onrender.com (URL-prefix property).
+  verification: { google: 'sef0s_TXUUc5OkJBquDst-LWaqy1bNXgGsEjTWP8D4w' },
   openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url: '/' },
 };
 
