@@ -330,22 +330,38 @@ export class PlatformAdminService {
   /** Key numbers for the owner of the platform. Counts only: no patient names, phones or booking details. */
   async overview(days = 30) {
     const d = Math.min(Math.max(Math.floor(days) || 30, 1), 90);
+    // One definition of "a booking" for every number below, the same one the analytics report uses: the appointment
+    // date in Cairo (the confirmed time, or the time the patient asked for when it is still a request). The window is
+    // the last d days up to the end of today; appointments after today are counted apart as "upcoming", so a booking
+    // made today for next week is neither lost nor mixed into past days.
+    const cairoDay = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const todayKey = cairoDay(Date.now());
+    const fromKey = cairoDay(Date.now() - (d - 1) * 86400_000);
+    const start = new Date(`${fromKey}T00:00:00+02:00`);
+    const todayStart = new Date(`${todayKey}T00:00:00+02:00`);
+    const tomorrowStart = new Date(todayStart.getTime() + 86400_000);
     const since = new Date(Date.now() - d * 86400_000);
-    const todayStart = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) + 'T00:00:00+02:00');
-    const [orgByStatus, bookingByStatus, bySource, todayCount, newOrgs, users, listings, activeBranches, topServices] = await Promise.all([
+    const appt = (gte: Date, lt?: Date) => ({ OR: [
+      { confirmedStartAt: { gte, ...(lt ? { lt } : {}) } },
+      { confirmedStartAt: null, preferredStartAt: { gte, ...(lt ? { lt } : {}) } },
+    ] });
+    const inWindow = appt(start, tomorrowStart);
+    const [orgByStatus, bookingByStatus, bySource, todayCount, upcoming, madeInWindow, newOrgs, users, listings, activeBranches, topServices] = await Promise.all([
       this.prisma.organization.groupBy({ by: ['verificationStatus'], _count: { _all: true } }),
-      this.prisma.booking.groupBy({ by: ['status'], where: { createdAt: { gte: since } }, _count: { _all: true } }),
-      this.prisma.booking.groupBy({ by: ['source'], where: { createdAt: { gte: since } }, _count: { _all: true } }),
-      this.prisma.booking.count({ where: { createdAt: { gte: todayStart } } }),
+      this.prisma.booking.groupBy({ by: ['status'], where: inWindow, _count: { _all: true } }),
+      this.prisma.booking.groupBy({ by: ['source'], where: inWindow, _count: { _all: true } }),
+      this.prisma.booking.count({ where: appt(todayStart, tomorrowStart) }),
+      this.prisma.booking.count({ where: appt(tomorrowStart) }),
+      this.prisma.booking.count({ where: { createdAt: { gte: since } } }),
       this.prisma.organization.count({ where: { createdAt: { gte: since } } }),
       this.prisma.user.count({ where: { createdAt: { gte: since } } }),
       this.prisma.directoryListing.count(),
       this.prisma.branch.count({ where: { isActive: true } }),
-      this.prisma.booking.groupBy({ by: ['branchServiceId'], where: { createdAt: { gte: since } }, _count: { _all: true }, orderBy: { _count: { branchServiceId: 'desc' } }, take: 5 }),
+      this.prisma.booking.groupBy({ by: ['branchServiceId'], where: inWindow, _count: { _all: true }, orderBy: { _count: { branchServiceId: 'desc' } }, take: 5 }),
     ]);
-    const perDayRows = await this.prisma.$queryRaw<Array<{ day: string; n: number }>>`SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, count(*)::int AS n FROM ${Prisma.raw(sqlTable('bookings'))} WHERE created_at >= ${since} GROUP BY 1`;
+    const perDayRows = await this.prisma.$queryRaw<Array<{ day: string; n: number }>>`SELECT to_char(COALESCE(confirmed_start_at, preferred_start_at) AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, count(*)::int AS n FROM ${Prisma.raw(sqlTable('bookings'))} WHERE COALESCE(confirmed_start_at, preferred_start_at) >= ${start} AND COALESCE(confirmed_start_at, preferred_start_at) < ${tomorrowStart} GROUP BY 1`;
     const perDay = new Map(perDayRows.map((r) => [r.day, Number(r.n)]));
-    const daily = Array.from({ length: d }, (_, i) => { const date = new Date(Date.now() - (d - 1 - i) * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); return { date, bookings: perDay.get(date) ?? 0 }; });
+    const daily = Array.from({ length: d }, (_, i) => { const date = cairoDay(Date.now() - (d - 1 - i) * 86400_000); return { date, bookings: perDay.get(date) ?? 0 }; });
     const names = await this.prisma.branchService.findMany({ where: { id: { in: topServices.map((t) => t.branchServiceId) } }, select: { id: true, medicalService: { select: { nameAr: true } } } });
     const nm = new Map(names.map((n) => [n.id, n.medicalService.nameAr]));
     const st = Object.fromEntries(bookingByStatus.map((b) => [b.status, b._count._all])) as Record<string, number>;
@@ -353,9 +369,10 @@ export class PlatformAdminService {
     const closed = (st.COMPLETED ?? 0) + (st.NO_SHOW ?? 0);
     return {
       days: d, daily,
+      window: { from: fromKey, to: todayKey, basis: 'APPOINTMENT_DATE', timeZone: 'Africa/Cairo' },
       clinicsByStatus: Object.fromEntries(orgByStatus.map((o) => [o.verificationStatus, o._count._all])),
       activeBranches, directoryListings: listings, newClinics: newOrgs, newAccounts: users,
-      bookings: { total, today: todayCount, byStatus: st, bySource: Object.fromEntries(bySource.map((b) => [b.source, b._count._all])) },
+      bookings: { total, today: todayCount, upcoming, madeInWindow, byStatus: st, bySource: Object.fromEntries(bySource.map((b) => [b.source, b._count._all])) },
       rates: { noShowPct: closed ? Math.round(((st.NO_SHOW ?? 0) / closed) * 100) : null, cancelPct: total ? Math.round(((st.CANCELLED ?? 0) / total) * 100) : null },
       topServices: topServices.map((t) => ({ name: nm.get(t.branchServiceId) ?? '', bookings: t._count._all })),
     };

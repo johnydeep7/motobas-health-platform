@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 type Ov = { days: number; daily: Array<{ date: string; bookings: number }>; clinicsByStatus: Record<string, number>; activeBranches: number; directoryListings: number; newClinics: number; newAccounts: number;
-  bookings: { total: number; today: number; byStatus: Record<string, number>; bySource: Record<string, number> }; rates: { noShowPct: number | null; cancelPct: number | null }; topServices: Array<{ name: string; bookings: number }> };
+  window?: { from: string; to: string }; bookings: { total: number; today: number; upcoming?: number; byStatus: Record<string, number>; bySource: Record<string, number> }; rates: { noShowPct: number | null; cancelPct: number | null }; topServices: Array<{ name: string; bookings: number }> };
 const AUDIT_AR: Record<string, string> = {
   ORGANIZATION_VERIFIED: 'اعتماد منشأة', ORGANIZATION_SUSPENDED: 'إيقاف منشأة', ORGANIZATION_REJECTED: 'رفض منشأة', ORGANIZATION_CREATED: 'إنشاء منشأة', CLINIC_SELF_SIGNUP: 'تسجيل عيادة جديدة',
   DOCTOR_PROFILE_CREATED: 'إضافة طبيب', DOCTOR_BIO_UPDATED: 'تعديل نبذة طبيب', DOCTOR_VERIFIED: 'اعتماد طبيب', DOCTOR_SUSPENDED: 'إيقاف طبيب', DOCTOR_REJECTED: 'رفض طبيب',
@@ -52,10 +52,11 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
     <label htmlFor="ov-days">الفترة</label>
     <select id="ov-days" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>آخر 7 أيام</option><option value={30}>آخر 30 يوم</option><option value={90}>آخر 90 يوم</option></select>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: '12px 0' }}>
-      {stat('حجوزات النهاردة', ov.bookings.today)}{stat(`حجوزات آخر ${ov.days} يوم`, ov.bookings.total)}
+      {stat('مواعيد النهاردة', ov.bookings.today)}{stat(`مواعيد آخر ${ov.days} يوم`, ov.bookings.total)}{ov.bookings.upcoming === undefined ? null : stat('مواعيد جاية', ov.bookings.upcoming)}
       {stat('نسبة عدم الحضور', ov.rates.noShowPct === null ? 'لا بيانات' : `${ov.rates.noShowPct}%`)}{stat('نسبة الإلغاء', ov.rates.cancelPct === null ? 'لا بيانات' : `${ov.rates.cancelPct}%`)}
       {stat('عيادات جديدة', ov.newClinics)}{stat('حسابات جديدة', ov.newAccounts)}{stat('فروع مفعلة', ov.activeBranches)}{stat('أماكن في الدليل', ov.directoryListings)}
     </div>
+    {ov.window && <p style={{ fontSize: 13 }}>الأرقام بتعد المواعيد حسب يوم الموعد (بتوقيت القاهرة) من {ov.window.from} لحد {ov.window.to}، والمواعيد الجاية بعد كده بتتعد لوحدها.</p>}
     <Bars data={ov.daily.map((d) => ({ k: d.date, v: d.bookings }))} label={`الحجوزات كل يوم (آخر ${ov.days} يوم)`} />
     <HBars label="الحجوزات حسب الحالة" rows={Object.entries(ov.bookings.byStatus).map(([k, v]) => ({ k, name: STATUS_AR[k] ?? k, v }))} />
     <HBars label="أكتر الخدمات حجزًا" rows={ov.topServices.map((t) => ({ k: t.name, name: t.name, v: t.bookings }))} />
