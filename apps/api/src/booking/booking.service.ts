@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, PublicBookingMode, PublicPaymentMethod } from './create-booking.dto';
 import { isDeliverablePhone, normalizePhone } from './phone';
 import { OtpService, otpRequired } from '../messaging/otp.service';
+import { OutboxDispatcher } from '../messaging/outbox.dispatcher';
 import { assertTransition } from './booking.state';
 import { PaymentsService } from '../payments/payments.service';
 import { getRateStore } from '../common/rate-limit';
@@ -72,7 +73,7 @@ export function computePendingExpiry(now: Date, preferredStartAt?: Date | null):
 @Injectable()
 export class BookingService {
   private readonly logger = new Logger(BookingService.name);
-  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService) {}
+  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher) {}
 
   async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string }, staff = false) {
     const phone = normalizePhone(input.patientPhone);
@@ -149,6 +150,9 @@ export class BookingService {
         await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
         return booking;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+      // The clinic's bell is fed from the outbox row this transaction just wrote. Without this the row waits for the
+      // dispatcher's next 30 second tick, so a receptionist heard about a booking up to half a minute late.
+      this.outbox.kick();
       // One-time secret: only the original HTTPS response receives it; only its hash is persisted.
       let payment: Awaited<ReturnType<PaymentsService['startOnlinePayment']>> | undefined;
       if (input.paymentMethod === 'ONLINE') {
@@ -540,7 +544,7 @@ export class BookingService {
   }
 
   private async cancelInternal(bookingId: string, actorUserId: string | null, reason?: string, scope?: { organizationId: string; branchId: string }, adminId?: string) {
-    return this.prisma.$transaction(async (tx) => {
+    const cancelled = await this.prisma.$transaction(async (tx) => {
       const current = scope ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId) : await tx.booking.findUnique({ where: { id: bookingId } });
       if (!current) throw new NotFoundException('Booking not found');
       if (!CANCELLABLE.includes(current.status)) throw new ConflictException(`Booking in ${current.status} status cannot be cancelled`);
@@ -552,6 +556,9 @@ export class BookingService {
       await this.enqueue(tx, bookingId, 'BOOKING_CANCELLED');
       return { id: bookingId, status: BookingStatus.CANCELLED };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+    // The freed slot and the cancelled appointment are both news the clinic wants at once, not on the next 30s tick.
+    this.outbox.kick();
+    return cancelled;
   }
 
   /**
