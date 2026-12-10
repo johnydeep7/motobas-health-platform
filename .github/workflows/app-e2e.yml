@@ -225,9 +225,9 @@ jobs:
           script: |
             bash quality/e2e/conductor/agent-walk.sh /tmp/app.apk || echo "the walk did not finish its steps; the recording it wrote is still in the artifact"
             echo "== replay the recorded flow with conductor, no agent in the loop"
-            conductor run-flow quality/e2e/flows/app/04-home-to-place.recorded.yaml --benchmark || echo "conductor replay failed"
+            conductor run-flow quality/e2e/flows/pending/04-home-to-place.recorded.yaml --benchmark || echo "conductor replay failed"
             echo "== and the same recorded YAML on maestro-runner"
-            maestro-runner --driver-start-timeout 180 test quality/e2e/flows/app/04-home-to-place.recorded.yaml --format junit --output reports/recorded.xml || echo "maestro-runner replay failed"
+            maestro-runner --driver-start-timeout 180 test quality/e2e/flows/pending/04-home-to-place.recorded.yaml --format junit --output reports/recorded.xml || echo "maestro-runner replay failed"
             find reports -maxdepth 2 -type f | sort | head -20
 
       - name: Keep the screenshots and the recorded flow
