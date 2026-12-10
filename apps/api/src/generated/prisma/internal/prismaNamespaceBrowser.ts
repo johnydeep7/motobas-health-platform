@@ -97,7 +97,9 @@ export const ModelName = {
   AnalyticsEvent: 'AnalyticsEvent',
   Announcement: 'Announcement',
   RateLimitCounter: 'RateLimitCounter',
-  InboundMessage: 'InboundMessage'
+  InboundMessage: 'InboundMessage',
+  SiteContactSettings: 'SiteContactSettings',
+  PlatformAdminDeviceToken: 'PlatformAdminDeviceToken'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -790,6 +792,31 @@ export const InboundMessageScalarFieldEnum = {
 } as const
 
 export type InboundMessageScalarFieldEnum = (typeof InboundMessageScalarFieldEnum)[keyof typeof InboundMessageScalarFieldEnum]
+
+
+export const SiteContactSettingsScalarFieldEnum = {
+  id: 'id',
+  publicEmail: 'publicEmail',
+  publicPhone: 'publicPhone',
+  whatsappNumber: 'whatsappNumber',
+  extraLines: 'extraLines',
+  updatedAt: 'updatedAt',
+  updatedBy: 'updatedBy'
+} as const
+
+export type SiteContactSettingsScalarFieldEnum = (typeof SiteContactSettingsScalarFieldEnum)[keyof typeof SiteContactSettingsScalarFieldEnum]
+
+
+export const PlatformAdminDeviceTokenScalarFieldEnum = {
+  id: 'id',
+  adminId: 'adminId',
+  token: 'token',
+  platform: 'platform',
+  createdAt: 'createdAt',
+  lastSeenAt: 'lastSeenAt'
+} as const
+
+export type PlatformAdminDeviceTokenScalarFieldEnum = (typeof PlatformAdminDeviceTokenScalarFieldEnum)[keyof typeof PlatformAdminDeviceTokenScalarFieldEnum]
 
 
 export const SortOrder = {

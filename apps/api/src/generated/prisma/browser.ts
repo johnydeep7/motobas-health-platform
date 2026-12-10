@@ -264,3 +264,16 @@ export type RateLimitCounter = Prisma.RateLimitCounterModel
  * email: the panel is where he works, and a message he cannot see there is a message he never got.
  */
 export type InboundMessage = Prisma.InboundMessageModel
+/**
+ * Model SiteContactSettings
+ * The site's own contact details, written by the owner in the panel instead of in the code. One row. A field left
+ * empty is simply not rendered, so no phone or WhatsApp number is ever invented for him, and changing how visitors
+ * reach him is a form in the panel, not a deploy.
+ */
+export type SiteContactSettings = Prisma.SiteContactSettingsModel
+/**
+ * Model PlatformAdminDeviceToken
+ * A phone that asked for the owner's alerts. Registered from the admin build of the app with the administrator
+ * session, and it only ever receives "a message arrived", never the message itself.
+ */
+export type PlatformAdminDeviceToken = Prisma.PlatformAdminDeviceTokenModel

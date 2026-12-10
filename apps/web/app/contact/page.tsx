@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import InboundForm from '../_components/InboundForm';
 import SiteFooter from '../_components/SiteFooter';
 import { absoluteUrl } from '../_lib/site';
-import { SUPPORT_EMAIL } from '../_lib/support';
+import { getSiteContact, lineHref, telHref, whatsappHref } from '../_lib/site-contact';
 
 const TITLE = 'تواصل ودعم';
 const DESCRIPTION = 'ابعت رسالة لإدارة دليل مطوبس الطبي: مشكلة في حجز، حساب عيادة، معلومة غلط في الدليل، أو دفع. بنرد على الرقم اللي تكتبه.';
@@ -15,28 +15,51 @@ export const metadata: Metadata = {
   openGraph: { type: 'website', locale: 'ar_EG', siteName: 'دليل مطوبس الطبي', url: absoluteUrl('/contact'), title: TITLE, description: DESCRIPTION },
 };
 
-const direct = [
-  {
-    title: 'إدارة الحجز',
-    text: 'لو معاك رقم الحجز ورمزه، تقدر تتابع الحجز أو تلغيه بنفسك من غير ما تستنى حد يرد عليك.',
-    href: '/manage-booking',
-    link: 'افتح إدارة الحجز',
-  },
-  {
-    title: 'دخول العيادات والمعامل',
-    text: 'لو عندك حساب مكان على المنصة وكلمة المرور مش شغالة، مدير المنشأة هو اللي يعيد ضبطها لك من صفحة الفريق.',
-    href: '/staff',
-    link: 'دخول الموظفين',
-  },
-  {
-    title: 'البريد الإلكتروني',
-    text: 'لأي شكوى أو موضوع مش داخل في الخانات اللي فوق. اكتب فيه رقم المتابعة لو الرسالة بعتها من هنا قبل كده.',
-    href: `mailto:${SUPPORT_EMAIL}`,
-    link: SUPPORT_EMAIL,
-  },
-];
+type Route = { title: string; text?: string; href?: string; link: string; ltr?: boolean };
 
-export default function ContactPage() {
+/**
+ * The ways to reach him that are not the form. The first two are pages on this site and are always here; the rest come
+ * from the panel, so a phone, a WhatsApp number or a line he writes himself appears as soon as he saves it, and a line
+ * he clears stops showing. A form that is the only door is not support.
+ */
+export default async function ContactPage() {
+  const contact = await getSiteContact();
+  const direct: Route[] = [
+    {
+      title: 'إدارة الحجز',
+      text: 'لو معاك رقم الحجز ورمزه، تقدر تتابع الحجز أو تلغيه بنفسك من غير ما تستنى حد يرد عليك.',
+      href: '/manage-booking',
+      link: 'افتح إدارة الحجز',
+    },
+    {
+      title: 'دخول العيادات والمعامل',
+      text: 'لو عندك حساب مكان على المنصة وكلمة المرور مش شغالة، مدير المنشأة هو اللي يعيد ضبطها لك من صفحة الفريق.',
+      href: '/staff',
+      link: 'دخول الموظفين',
+    },
+    ...(contact.publicEmail ? [{
+      title: 'البريد الإلكتروني',
+      text: 'لأي شكوى أو موضوع مش داخل في الخانات اللي فوق. اكتب فيه رقم المتابعة لو الرسالة بعتها من هنا قبل كده.',
+      href: `mailto:${contact.publicEmail}`,
+      link: contact.publicEmail,
+      ltr: true,
+    }] : []),
+    ...(contact.publicPhone ? [{
+      title: 'التليفون',
+      text: 'اتصل بينا في مواعيد العمل. لو محدش رد، ابعت رسالة من الفورم وهنكلمك على الرقم اللي تكتبه.',
+      href: telHref(contact.publicPhone),
+      link: contact.publicPhone,
+      ltr: true,
+    }] : []),
+    ...(contact.publicWhatsapp ? [{
+      title: 'واتساب',
+      text: 'نفس الرقم على واتساب. ابعت رسالتك ومعاها رقم المتابعة لو عندك.',
+      href: whatsappHref(contact.publicWhatsapp),
+      link: 'افتح واتساب',
+    }] : []),
+    ...contact.extraLines.map((line) => ({ title: line.label, href: lineHref(line.value), link: line.value, ltr: !lineHref(line.value) || lineHref(line.value)!.startsWith('mailto:') })),
+  ];
+
   return <main className="shell manage-page">
     <header className="topbar">
       <a href="/" className="brand">دليل مطوبس الطبي</a>
@@ -65,12 +88,12 @@ export default function ContactPage() {
       <div className="cards">
         {direct.map((item) => <article className="category" key={item.title}>
           <h3>{item.title}</h3>
-          <p>{item.text}</p>
-          <p><a href={item.href} dir={item.href.startsWith('mailto:') ? 'ltr' : undefined}>{item.link}</a></p>
+          {item.text && <p>{item.text}</p>}
+          <p>{item.href ? <a href={item.href} dir={item.ltr ? 'ltr' : undefined}>{item.link}</a> : <span dir={item.ltr ? 'ltr' : undefined}>{item.link}</span>}</p>
         </article>)}
       </div>
     </section>
 
-    <SiteFooter />
+    <SiteFooter contact={contact} />
   </main>;
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import SiteFooter from '../_components/SiteFooter';
 import { absoluteUrl } from '../_lib/site';
+import { getSiteContact } from '../_lib/site-contact';
 import { getSiteStats } from '../_lib/site-stats';
 
 // The numbers on this page are counted from the live directory, so the page is rebuilt when they could have changed
@@ -35,7 +36,7 @@ const audiences = [
 const format = (value: number) => new Intl.NumberFormat('ar-EG').format(value);
 
 export default async function AboutPage() {
-  const stats = await getSiteStats();
+  const [stats, contact] = await Promise.all([getSiteStats(), getSiteContact()]);
   const numbers = [
     stats ? { value: stats.places, label: 'مكان طبي في الدليل' } : null,
     stats && stats.clinics > 0 ? { value: stats.clinics, label: 'عيادة ومعمل بصفحة على المنصة' } : null,
@@ -111,6 +112,6 @@ export default async function AboutPage() {
       </p>
     </section>
 
-    <SiteFooter />
+    <SiteFooter contact={contact} />
   </main>;
 }

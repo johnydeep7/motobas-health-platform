@@ -443,7 +443,9 @@ export const ModelName = {
   AnalyticsEvent: 'AnalyticsEvent',
   Announcement: 'Announcement',
   RateLimitCounter: 'RateLimitCounter',
-  InboundMessage: 'InboundMessage'
+  InboundMessage: 'InboundMessage',
+  SiteContactSettings: 'SiteContactSettings',
+  PlatformAdminDeviceToken: 'PlatformAdminDeviceToken'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -459,7 +461,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage"
+    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3941,6 +3943,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SiteContactSettings: {
+      payload: Prisma.$SiteContactSettingsPayload<ExtArgs>
+      fields: Prisma.SiteContactSettingsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SiteContactSettingsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SiteContactSettingsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>
+        }
+        findFirst: {
+          args: Prisma.SiteContactSettingsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SiteContactSettingsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>
+        }
+        findMany: {
+          args: Prisma.SiteContactSettingsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>[]
+        }
+        create: {
+          args: Prisma.SiteContactSettingsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>
+        }
+        createMany: {
+          args: Prisma.SiteContactSettingsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SiteContactSettingsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>[]
+        }
+        delete: {
+          args: Prisma.SiteContactSettingsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>
+        }
+        update: {
+          args: Prisma.SiteContactSettingsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>
+        }
+        deleteMany: {
+          args: Prisma.SiteContactSettingsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SiteContactSettingsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SiteContactSettingsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>[]
+        }
+        upsert: {
+          args: Prisma.SiteContactSettingsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SiteContactSettingsPayload>
+        }
+        aggregate: {
+          args: Prisma.SiteContactSettingsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSiteContactSettings>
+        }
+        groupBy: {
+          args: Prisma.SiteContactSettingsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SiteContactSettingsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SiteContactSettingsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SiteContactSettingsCountAggregateOutputType> | number
+        }
+      }
+    }
+    PlatformAdminDeviceToken: {
+      payload: Prisma.$PlatformAdminDeviceTokenPayload<ExtArgs>
+      fields: Prisma.PlatformAdminDeviceTokenFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlatformAdminDeviceTokenFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlatformAdminDeviceTokenFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>
+        }
+        findFirst: {
+          args: Prisma.PlatformAdminDeviceTokenFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlatformAdminDeviceTokenFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>
+        }
+        findMany: {
+          args: Prisma.PlatformAdminDeviceTokenFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>[]
+        }
+        create: {
+          args: Prisma.PlatformAdminDeviceTokenCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>
+        }
+        createMany: {
+          args: Prisma.PlatformAdminDeviceTokenCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlatformAdminDeviceTokenCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>[]
+        }
+        delete: {
+          args: Prisma.PlatformAdminDeviceTokenDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>
+        }
+        update: {
+          args: Prisma.PlatformAdminDeviceTokenUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>
+        }
+        deleteMany: {
+          args: Prisma.PlatformAdminDeviceTokenDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlatformAdminDeviceTokenUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlatformAdminDeviceTokenUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>[]
+        }
+        upsert: {
+          args: Prisma.PlatformAdminDeviceTokenUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformAdminDeviceTokenPayload>
+        }
+        aggregate: {
+          args: Prisma.PlatformAdminDeviceTokenAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlatformAdminDeviceToken>
+        }
+        groupBy: {
+          args: Prisma.PlatformAdminDeviceTokenGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlatformAdminDeviceTokenGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlatformAdminDeviceTokenCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlatformAdminDeviceTokenCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4654,6 +4804,31 @@ export const InboundMessageScalarFieldEnum = {
 } as const
 
 export type InboundMessageScalarFieldEnum = (typeof InboundMessageScalarFieldEnum)[keyof typeof InboundMessageScalarFieldEnum]
+
+
+export const SiteContactSettingsScalarFieldEnum = {
+  id: 'id',
+  publicEmail: 'publicEmail',
+  publicPhone: 'publicPhone',
+  whatsappNumber: 'whatsappNumber',
+  extraLines: 'extraLines',
+  updatedAt: 'updatedAt',
+  updatedBy: 'updatedBy'
+} as const
+
+export type SiteContactSettingsScalarFieldEnum = (typeof SiteContactSettingsScalarFieldEnum)[keyof typeof SiteContactSettingsScalarFieldEnum]
+
+
+export const PlatformAdminDeviceTokenScalarFieldEnum = {
+  id: 'id',
+  adminId: 'adminId',
+  token: 'token',
+  platform: 'platform',
+  createdAt: 'createdAt',
+  lastSeenAt: 'lastSeenAt'
+} as const
+
+export type PlatformAdminDeviceTokenScalarFieldEnum = (typeof PlatformAdminDeviceTokenScalarFieldEnum)[keyof typeof PlatformAdminDeviceTokenScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -5404,6 +5579,8 @@ export type GlobalOmitConfig = {
   announcement?: Prisma.AnnouncementOmit
   rateLimitCounter?: Prisma.RateLimitCounterOmit
   inboundMessage?: Prisma.InboundMessageOmit
+  siteContactSettings?: Prisma.SiteContactSettingsOmit
+  platformAdminDeviceToken?: Prisma.PlatformAdminDeviceTokenOmit
 }
 
 /* Types for Logging */

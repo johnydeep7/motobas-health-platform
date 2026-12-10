@@ -47,7 +47,7 @@ const clinic = {
 describe('home page', () => {
   it('renders the hero with a working search box', async () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
-    render(<HomePage />);
+    render(await HomePage());
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('الخدمة الطبية المناسبة');
     expect(screen.getByLabelText('اسم الطبيب أو التخصص أو الخدمة')).toBeInTheDocument();
     expect(screen.getByRole('search')).toBeInTheDocument();

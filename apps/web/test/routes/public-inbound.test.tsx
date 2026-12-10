@@ -12,8 +12,8 @@ const SITE = 'https://motobas-web.onrender.com';
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
 describe('the contact page', () => {
-  it('carries the form he asked for: name, phone, a small set of choices and a message', () => {
-    render(<ContactPage />);
+  it('carries the form he asked for: name, phone, a small set of choices and a message', async () => {
+    render(await ContactPage());
 
     expect(screen.getByRole('heading', { name: 'ابعتلنا رسالة' })).toBeInTheDocument();
     expect(screen.getByLabelText('الاسم')).toBeRequired();
@@ -25,11 +25,11 @@ describe('the contact page', () => {
     expect(choices).toEqual(['مشكلة في حجز', 'حساب عيادة أو معمل', 'معلومة غلط في الدليل', 'دفع أو استرجاع', 'حاجة تانية']);
   });
 
-  it('gives the ways to reach him directly, without making the form the only door', () => {
-    render(<ContactPage />);
+  it('gives the ways to reach him directly, without making the form the only door', async () => {
+    render(await ContactPage());
 
     expect(screen.getByRole('heading', { name: 'طرق تانية للتواصل' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'johanydeep779@gmail.com' })).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
+    expect(screen.getAllByRole('link', { name: 'johanydeep779@gmail.com' })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
     expect(screen.getByRole('link', { name: 'افتح إدارة الحجز' })).toHaveAttribute('href', '/manage-booking');
     expect(screen.getByRole('link', { name: 'دخول الموظفين' })).toHaveAttribute('href', '/staff');
   });
@@ -42,8 +42,8 @@ describe('the contact page', () => {
 });
 
 describe('the partner page', () => {
-  it('offers one form that fits every kind of partner, including the ones with no type', () => {
-    render(<PartnerPage />);
+  it('offers one form that fits every kind of partner, including the ones with no type', async () => {
+    render(await PartnerPage());
 
     expect(screen.getByRole('heading', { name: 'كن شريك نجاح' })).toBeInTheDocument();
     expect(screen.getByLabelText('الاسم')).toBeRequired();
@@ -56,8 +56,8 @@ describe('the partner page', () => {
     expect(screen.getByText(/مش بنرفض حد عشان نوعه مش موجود/)).toBeInTheDocument();
   });
 
-  it('still points a clinic at the self-signup page it already has', () => {
-    render(<PartnerPage />);
+  it('still points a clinic at the self-signup page it already has', async () => {
+    render(await PartnerPage());
     expect(screen.getByRole('link', { name: 'عيادة أو معمل؟ سجّله بنفسك' })).toHaveAttribute('href', '/register-clinic');
   });
 
@@ -130,8 +130,8 @@ describe('the about page', () => {
 });
 
 describe('the footer and the sitemap', () => {
-  it('links the three new pages from the footer on every page that carries it', () => {
-    render(<ContactPage />);
+  it('links the three new pages from the footer on every page that carries it', async () => {
+    render(await ContactPage());
     const footer = document.querySelector('footer');
     expect(footer).not.toBeNull();
     expect(footer).toHaveTextContent('عن مطوبس');

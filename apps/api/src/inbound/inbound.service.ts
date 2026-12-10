@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
+import { AdminPushService } from '../admin-alerts/admin-push.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizePhone } from '../booking/phone';
 import { InboundNoteDto, InboundStatusDto, InboundSubmissionDto } from './inbound.dto';
@@ -29,7 +30,7 @@ export type SubmissionMeta = { ip: string | null; userAgent?: string | null };
  */
 @Injectable()
 export class InboundService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly adminPush: AdminPushService) {}
 
   /**
    * The sender's address as a stable, non-reversible handle. It is used for one thing: recognising that the same
@@ -103,6 +104,9 @@ export class InboundService {
       },
       select: { id: true, createdAt: true, status: true },
     });
+    // The bell on his phone. Sent after the row is stored and never awaited: a push that fails, or a phone with no
+    // Expo service reachable, must not make the person's message look like it did not go through.
+    if (row.status === 'NEW') void this.adminPush.inboundArrived({ id: row.id, kind });
     return { id: row.id, reference: this.reference(row.id), receivedAt: row.createdAt, duplicate: false };
   }
 

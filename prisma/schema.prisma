@@ -154,6 +154,7 @@ model PlatformAdmin {
   sessions     PlatformAdminSession[]
   recoveryCodes    PlatformAdminRecoveryCode[]
   loginChallenges  PlatformAdminLoginChallenge[]
+  deviceTokens     PlatformAdminDeviceToken[]
 
   @@map("platform_admins")
 }
@@ -1023,4 +1024,39 @@ model InboundMessage {
   @@index([kind, status, createdAt])
   @@index([senderHash, createdAt])
   @@map("inbound_messages")
+}
+
+/// The site's own contact details, written by the owner in the panel instead of in the code. One row. A field left
+/// empty is simply not rendered, so no phone or WhatsApp number is ever invented for him, and changing how visitors
+/// reach him is a form in the panel, not a deploy.
+model SiteContactSettings {
+  id             String   @id @default("site") @db.VarChar(20)
+  /// The address shown on /contact and in the footer. Null hides the line.
+  publicEmail    String?  @map("public_email") @db.VarChar(254)
+  /// As he writes it for a visitor: 010… or +20…. Null hides the line.
+  publicPhone    String?  @map("public_phone") @db.VarChar(30)
+  /// The WhatsApp number in international form (digits only after the +), used to build the wa.me link.
+  whatsappNumber String?  @map("whatsapp_number") @db.VarChar(30)
+  /// Lines he adds himself: [{ label, value }]. A value that starts with http is shown as a link.
+  extraLines     Json?    @map("extra_lines")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  /// The administrator whose last save this was, kept for the audit trail beside the log row.
+  updatedBy      String?  @map("updated_by") @db.Uuid
+
+  @@map("site_contact_settings")
+}
+
+/// A phone that asked for the owner's alerts. Registered from the admin build of the app with the administrator
+/// session, and it only ever receives "a message arrived", never the message itself.
+model PlatformAdminDeviceToken {
+  id         String        @id @default(uuid()) @db.Uuid
+  adminId    String        @map("admin_id") @db.Uuid
+  token      String        @unique @db.VarChar(255)
+  platform   String        @db.VarChar(20)
+  createdAt  DateTime      @default(now()) @map("created_at")
+  lastSeenAt DateTime      @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  admin      PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("platform_admin_device_tokens")
 }
