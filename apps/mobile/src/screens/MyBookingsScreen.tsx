@@ -3,7 +3,7 @@ import { Alert, FlatList, View } from 'react-native';
 import { cancelBooking, lookupBooking, Managed } from '../api';
 import { loadBookings, removeBooking, SavedBooking } from '../storage';
 import { Btn, Card, fmtDateTime, Notice, statusAr, T } from '../ui';
-import { LegalLinks } from '../legal';
+import { LegalLinks, MedicalNotice } from '../legal';
 import PrivacyScreen from './PrivacyScreen';
 
 type Row = SavedBooking & { info?: Managed; error?: boolean };
@@ -34,6 +34,7 @@ export default function MyBookingsScreen() {
     ListHeaderComponent={<><Notice text={msg} />{failed > 0 ? <Notice text="بعض الحجوزات مش قادرين نحدّثها دلوقتي. اسحب لتحت عشان نحاول تاني." /> : null}</>}
     ListEmptyComponent={busy ? undefined : <Notice text="مفيش حجوزات محفوظة على الموبايل ده." />}
     ListFooterComponent={<View style={{ gap: 12, paddingTop: 8 }}>
+      <MedicalNotice />
       <Btn label="الخصوصية وبياناتي" kind="ghost" onPress={() => setPrivacy(true)} />
       <LegalLinks />
     </View>}

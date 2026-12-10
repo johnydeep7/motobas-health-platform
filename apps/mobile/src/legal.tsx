@@ -27,8 +27,22 @@ export function LegalLinks() {
   </View>;
 }
 
+/**
+ * The medical boundary, said inside the app and not only on the website: a store reviewer looks for it, and the person
+ * who just picked a slot is the one who most needs to read it. The wording is the terms page's wording, so the app and
+ * `/terms` cannot drift apart, and it is deliberately short: it sits above the confirm button on a short phone.
+ */
+export function MedicalNotice() {
+  return <View style={s.med} accessibilityRole="summary">
+    <T bold size={14}>الحجز مش نصيحة طبية</T>
+    <T muted size={13}>التطبيق دليل وحجز مواعيد. المعلومات والأسعار والمواعيد للاسترشاد بس، ومش بديل عن الكشف عند دكتور.</T>
+    <T muted size={13}>لو الحالة طارئة، اتصل بالإسعاف على 123 فورًا، أو روح أقرب مستشفى. التطبيق مش وسيلة طوارئ.</T>
+  </View>;
+}
+
 const s = StyleSheet.create({
   wrap: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' },
   row: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, minHeight: 52 },
   sep: { height: 1, backgroundColor: colors.line },
+  med: { backgroundColor: colors.wash, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, gap: 4 },
 });

@@ -36,6 +36,7 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other }: {
       <section>
         <h2>التواصل معانا</h2>
         <p>لأي سؤال، أو طلب بخصوص بياناتك، أو شكوى، ابعت على <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">{SUPPORT_EMAIL}</a>. بنرد على كل رسالة.</p>
+        <p>عايز تمسح بياناتك؟ كل الطرق وشروطها مكتوبة في <a href="/delete-account">صفحة حذف البيانات</a>.</p>
         <p><a href={other.href}>{other.label}</a></p>
       </section>
     </article>
