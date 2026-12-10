@@ -11,5 +11,6 @@ export class RefreshDto {
 
 export class ChangePasswordDto {
   @IsString() @Length(1, 200) currentPassword!: string;
-  @IsString() @Length(12, 200) newPassword!: string;
+  /** Length is judged by the shared password policy in the service, so the refusal carries the rule in Arabic. */
+  @IsString() @MaxLength(200) newPassword!: string;
 }

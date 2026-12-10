@@ -30,7 +30,10 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
     this.timer = setInterval(() => void this.tick(), Number(process.env.OUTBOX_INTERVAL_MS) || 30_000);
     this.timer.unref();
   }
-  onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+    if (this.kickTimer) clearTimeout(this.kickTimer);
+  }
 
   private kickTimer?: NodeJS.Timeout;
 
@@ -41,7 +44,7 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
    * bookings costs one pass rather than one per booking. The interval stays as the safety net for reminders and retries.
    */
   kick(delayMs = 250): void {
-    if (this.kickTimer) return;
+    if (process.env.DISABLE_OUTBOX_DISPATCHER === 'true' || this.kickTimer) return;
     this.kickTimer = setTimeout(() => {
       this.kickTimer = undefined;
       void this.dispatchBatch()

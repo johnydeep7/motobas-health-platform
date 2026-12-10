@@ -29,6 +29,7 @@ export type UserMinAggregateOutputType = {
   phone: string | null
   email: string | null
   passwordHash: string | null
+  passwordChangeRequired: boolean | null
   status: $Enums.UserStatus | null
   displayName: string | null
   createdAt: Date | null
@@ -40,6 +41,7 @@ export type UserMaxAggregateOutputType = {
   phone: string | null
   email: string | null
   passwordHash: string | null
+  passwordChangeRequired: boolean | null
   status: $Enums.UserStatus | null
   displayName: string | null
   createdAt: Date | null
@@ -51,6 +53,7 @@ export type UserCountAggregateOutputType = {
   phone: number
   email: number
   passwordHash: number
+  passwordChangeRequired: number
   status: number
   displayName: number
   createdAt: number
@@ -64,6 +67,7 @@ export type UserMinAggregateInputType = {
   phone?: true
   email?: true
   passwordHash?: true
+  passwordChangeRequired?: true
   status?: true
   displayName?: true
   createdAt?: true
@@ -75,6 +79,7 @@ export type UserMaxAggregateInputType = {
   phone?: true
   email?: true
   passwordHash?: true
+  passwordChangeRequired?: true
   status?: true
   displayName?: true
   createdAt?: true
@@ -86,6 +91,7 @@ export type UserCountAggregateInputType = {
   phone?: true
   email?: true
   passwordHash?: true
+  passwordChangeRequired?: true
   status?: true
   displayName?: true
   createdAt?: true
@@ -170,6 +176,7 @@ export type UserGroupByOutputType = {
   phone: string | null
   email: string | null
   passwordHash: string | null
+  passwordChangeRequired: boolean
   status: $Enums.UserStatus
   displayName: string
   createdAt: Date
@@ -202,6 +209,7 @@ export type UserWhereInput = {
   phone?: Prisma.StringNullableFilter<"User"> | string | null
   email?: Prisma.StringNullableFilter<"User"> | string | null
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  passwordChangeRequired?: Prisma.BoolFilter<"User"> | boolean
   status?: Prisma.EnumUserStatusFilter<"User"> | $Enums.UserStatus
   displayName?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -221,6 +229,7 @@ export type UserOrderByWithRelationInput = {
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrderInput | Prisma.SortOrder
   passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordChangeRequired?: Prisma.SortOrder
   status?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -243,6 +252,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  passwordChangeRequired?: Prisma.BoolFilter<"User"> | boolean
   status?: Prisma.EnumUserStatusFilter<"User"> | $Enums.UserStatus
   displayName?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -262,6 +272,7 @@ export type UserOrderByWithAggregationInput = {
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   email?: Prisma.SortOrderInput | Prisma.SortOrder
   passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordChangeRequired?: Prisma.SortOrder
   status?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -279,6 +290,7 @@ export type UserScalarWhereWithAggregatesInput = {
   phone?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   email?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   passwordHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  passwordChangeRequired?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   status?: Prisma.EnumUserStatusWithAggregatesFilter<"User"> | $Enums.UserStatus
   displayName?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -290,6 +302,7 @@ export type UserCreateInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -309,6 +322,7 @@ export type UserUncheckedCreateInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -328,6 +342,7 @@ export type UserUpdateInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -347,6 +362,7 @@ export type UserUncheckedUpdateInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -366,6 +382,7 @@ export type UserCreateManyInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -377,6 +394,7 @@ export type UserUpdateManyMutationInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -388,6 +406,7 @@ export type UserUncheckedUpdateManyInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -399,6 +418,7 @@ export type UserCountOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
+  passwordChangeRequired?: Prisma.SortOrder
   status?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -410,6 +430,7 @@ export type UserMaxOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
+  passwordChangeRequired?: Prisma.SortOrder
   status?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -421,6 +442,7 @@ export type UserMinOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
+  passwordChangeRequired?: Prisma.SortOrder
   status?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -435,6 +457,10 @@ export type UserScalarRelationFilter = {
 export type UserNullableScalarRelationFilter = {
   is?: Prisma.UserWhereInput | null
   isNot?: Prisma.UserWhereInput | null
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type EnumUserStatusFieldUpdateOperationsInput = {
@@ -564,6 +590,7 @@ export type UserCreateWithoutSessionsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -582,6 +609,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -616,6 +644,7 @@ export type UserUpdateWithoutSessionsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -634,6 +663,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -652,6 +682,7 @@ export type UserCreateWithoutPatientProfileInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -670,6 +701,7 @@ export type UserUncheckedCreateWithoutPatientProfileInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -704,6 +736,7 @@ export type UserUpdateWithoutPatientProfileInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -722,6 +755,7 @@ export type UserUncheckedUpdateWithoutPatientProfileInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -740,6 +774,7 @@ export type UserCreateWithoutMembershipsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -758,6 +793,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -792,6 +828,7 @@ export type UserUpdateWithoutMembershipsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -810,6 +847,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -828,6 +866,7 @@ export type UserCreateWithoutDoctorProfileInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -846,6 +885,7 @@ export type UserUncheckedCreateWithoutDoctorProfileInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -880,6 +920,7 @@ export type UserUpdateWithoutDoctorProfileInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -898,6 +939,7 @@ export type UserUncheckedUpdateWithoutDoctorProfileInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -916,6 +958,7 @@ export type UserCreateWithoutNotificationReadsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -934,6 +977,7 @@ export type UserUncheckedCreateWithoutNotificationReadsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -968,6 +1012,7 @@ export type UserUpdateWithoutNotificationReadsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -986,6 +1031,7 @@ export type UserUncheckedUpdateWithoutNotificationReadsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1004,6 +1050,7 @@ export type UserCreateWithoutAuditEventsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -1022,6 +1069,7 @@ export type UserUncheckedCreateWithoutAuditEventsInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -1056,6 +1104,7 @@ export type UserUpdateWithoutAuditEventsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1074,6 +1123,7 @@ export type UserUncheckedUpdateWithoutAuditEventsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1092,6 +1142,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -1110,6 +1161,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -1144,6 +1196,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1162,6 +1215,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1180,6 +1234,7 @@ export type UserCreateWithoutDeviceTokensInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -1198,6 +1253,7 @@ export type UserUncheckedCreateWithoutDeviceTokensInput = {
   phone?: string | null
   email?: string | null
   passwordHash?: string | null
+  passwordChangeRequired?: boolean
   status?: $Enums.UserStatus
   displayName: string
   createdAt?: Date | string
@@ -1232,6 +1288,7 @@ export type UserUpdateWithoutDeviceTokensInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1250,6 +1307,7 @@ export type UserUncheckedUpdateWithoutDeviceTokensInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1344,6 +1402,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   phone?: boolean
   email?: boolean
   passwordHash?: boolean
+  passwordChangeRequired?: boolean
   status?: boolean
   displayName?: boolean
   createdAt?: boolean
@@ -1364,6 +1423,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   phone?: boolean
   email?: boolean
   passwordHash?: boolean
+  passwordChangeRequired?: boolean
   status?: boolean
   displayName?: boolean
   createdAt?: boolean
@@ -1375,6 +1435,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   phone?: boolean
   email?: boolean
   passwordHash?: boolean
+  passwordChangeRequired?: boolean
   status?: boolean
   displayName?: boolean
   createdAt?: boolean
@@ -1386,13 +1447,14 @@ export type UserSelectScalar = {
   phone?: boolean
   email?: boolean
   passwordHash?: boolean
+  passwordChangeRequired?: boolean
   status?: boolean
   displayName?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "phone" | "email" | "passwordHash" | "status" | "displayName" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "phone" | "email" | "passwordHash" | "passwordChangeRequired" | "status" | "displayName" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   memberships?: boolean | Prisma.User$membershipsArgs<ExtArgs>
   doctorProfile?: boolean | Prisma.User$doctorProfileArgs<ExtArgs>
@@ -1424,6 +1486,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     phone: string | null
     email: string | null
     passwordHash: string | null
+    passwordChangeRequired: boolean
     status: $Enums.UserStatus
     displayName: string
     createdAt: Date
@@ -1863,6 +1926,7 @@ export interface UserFieldRefs {
   readonly phone: Prisma.FieldRef<"User", 'String'>
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
+  readonly passwordChangeRequired: Prisma.FieldRef<"User", 'Boolean'>
   readonly status: Prisma.FieldRef<"User", 'UserStatus'>
   readonly displayName: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>

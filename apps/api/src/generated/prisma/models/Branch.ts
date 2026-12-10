@@ -676,10 +676,6 @@ export type BranchUpdatephotoUrlsInput = {
   push?: string | string[]
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type BranchCreateNestedOneWithoutHoursInput = {
   create?: Prisma.XOR<Prisma.BranchCreateWithoutHoursInput, Prisma.BranchUncheckedCreateWithoutHoursInput>
   connectOrCreate?: Prisma.BranchCreateOrConnectWithoutHoursInput

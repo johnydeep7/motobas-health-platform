@@ -1,9 +1,10 @@
-import { ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { recordSecurityEvent } from '../common/security-events';
 import { LoginThrottle } from './login-throttle';
+import { passwordProblem } from './password-policy';
 
 const SESSION_HOURS = 12;
 const MOBILE_ACCESS_MINUTES = 30;
@@ -36,7 +37,7 @@ export class AuthService {
     const normalized = identifier.trim().toLowerCase();
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: { equals: normalized, mode: 'insensitive' } }, { phone: identifier.trim() }] },
-      select: { id: true, email: true, phone: true, displayName: true, passwordHash: true, status: true,
+      select: { id: true, email: true, phone: true, displayName: true, passwordHash: true, status: true, passwordChangeRequired: true,
         memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, status: true, branch: { select: { name: true } }, organization: { select: { name: true, type: true, verificationStatus: true } } } } },
     });
     if (!user || user.status !== 'ACTIVE' || !user.passwordHash) {
@@ -99,14 +100,21 @@ export class AuthService {
     if (row) await this.revokeFamily(row.familyId);
   }
 
+  /**
+   * The account's own password change, from the clinic panel or the app. The same rule as everywhere else applies, and
+   * the answer states it instead of silently refusing. A successful change clears the first-sign-in prompt.
+   */
   async changePassword(userId: string, currentPassword: string, newPassword: string, currentToken?: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, passwordHash: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, displayName: true, passwordHash: true } });
     if (!user?.passwordHash) throw new UnauthorizedException('Invalid credentials');
     const valid = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!valid) throw new UnauthorizedException('Invalid credentials');
+    const problem = passwordProblem(newPassword, user);
+    if (problem) throw new BadRequestException(problem);
+    if (newPassword === currentPassword) throw new BadRequestException('كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.');
     const now = new Date();
     await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await argon2.hash(newPassword) } }),
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await argon2.hash(newPassword), passwordChangeRequired: false } }),
       // Revoke every other browser session and all mobile refresh tokens; the session that changed the password stays.
       this.prisma.authSession.updateMany({ where: { userId: user.id, revokedAt: null, ...(currentToken ? { tokenHash: { not: hashToken(currentToken) } } : {}) }, data: { revokedAt: now } }),
       this.prisma.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } }),
