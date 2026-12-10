@@ -7,6 +7,7 @@ import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
 import { isReadablePlaceName } from '../common/place-name';
 import { FacilityPageService } from '../facility/facility.service';
+import { sqlTable } from '../common/db-schema';
 
 @Injectable()
 export class DirectoryService {
@@ -195,7 +196,7 @@ export class DirectoryService {
       });
       if (slot && slot.bookedCount < slot.capacity) { out.set(r.branchServiceId, slot.startsAt); continue; }
       const open = await this.prisma.$queryRaw<Array<{ starts_at: Date }>>(Prisma.sql`
-        SELECT starts_at FROM availability_slots WHERE branch_service_id = ${r.branchServiceId}::uuid AND status = 'OPEN' AND starts_at > NOW() AND booked_count < capacity ORDER BY starts_at LIMIT 1`);
+        SELECT starts_at FROM ${Prisma.raw(sqlTable('availability_slots'))} WHERE branch_service_id = ${r.branchServiceId}::uuid AND status = 'OPEN' AND starts_at > NOW() AND booked_count < capacity ORDER BY starts_at LIMIT 1`);
       if (open[0]) out.set(r.branchServiceId, open[0].starts_at);
     }
     return out;

@@ -5,6 +5,7 @@ import { MessagingProvider } from '../messaging/messaging.provider';
 import { PushProvider } from '../messaging/push.provider';
 import { JobHeartbeatService } from '../common/job-heartbeat';
 import { MAX_ATTEMPTS, NO_CHANNEL } from '../messaging/outbox-state';
+import { sqlTable } from '../common/db-schema';
 
 export { NO_CHANNEL };
 
@@ -104,7 +105,7 @@ export class AutomationService {
       this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: NO_CHANNEL } }),
       this.prisma.$queryRaw<Array<{ error: string; n: number }>>(Prisma.sql`
         SELECT last_error AS error, count(*)::int AS n
-        FROM notification_outbox
+        FROM ${Prisma.raw(sqlTable('notification_outbox'))}
         WHERE processed_at >= ${since} AND last_error IS NOT NULL AND last_error <> ${NO_CHANNEL}
         GROUP BY 1 ORDER BY 2 DESC LIMIT 3`),
       this.prisma.booking.count({ where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: in24 } } }),
@@ -163,34 +164,34 @@ export class AutomationService {
 
     const [byCreated, byVisit, places, orgs, patients, notes, top, upcoming] = await Promise.all([
       this.prisma.$queryRaw<Array<{ status: string; n: number }>>(Prisma.sql`
-        SELECT status::text AS status, count(*)::int AS n FROM bookings
+        SELECT status::text AS status, count(*)::int AS n FROM ${Prisma.raw(sqlTable('bookings'))}
         WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date GROUP BY 1`),
       this.prisma.$queryRaw<Array<{ status: string; n: number }>>(Prisma.sql`
-        SELECT status::text AS status, count(*)::int AS n FROM bookings
+        SELECT status::text AS status, count(*)::int AS n FROM ${Prisma.raw(sqlTable('bookings'))}
         WHERE (confirmed_start_at AT TIME ZONE ${CAIRO})::date = ${date}::date GROUP BY 1`),
       this.prisma.$queryRaw<Array<{ n: number }>>(Prisma.sql`
-        SELECT count(*)::int AS n FROM directory_listings WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
+        SELECT count(*)::int AS n FROM ${Prisma.raw(sqlTable('directory_listings'))} WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
       this.prisma.$queryRaw<Array<{ n: number }>>(Prisma.sql`
-        SELECT count(*)::int AS n FROM organizations WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
+        SELECT count(*)::int AS n FROM ${Prisma.raw(sqlTable('organizations'))} WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
       this.prisma.$queryRaw<Array<{ n: number }>>(Prisma.sql`
-        SELECT count(*)::int AS n FROM patient_profiles WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
+        SELECT count(*)::int AS n FROM ${Prisma.raw(sqlTable('patient_profiles'))} WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
       this.prisma.$queryRaw<Array<{ reminders_sent: number; failed: number; no_channel: number; queued: number }>>(Prisma.sql`
         SELECT
           count(*) FILTER (WHERE processed_at IS NOT NULL AND last_error IS NULL AND event_type = 'BOOKING_REMINDER')::int AS reminders_sent,
           count(*) FILTER (WHERE last_error IS NOT NULL AND last_error <> ${NO_CHANNEL})::int AS failed,
           count(*) FILTER (WHERE last_error = ${NO_CHANNEL})::int AS no_channel,
           count(*) FILTER (WHERE processed_at IS NULL)::int AS queued
-        FROM notification_outbox WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
+        FROM ${Prisma.raw(sqlTable('notification_outbox'))} WHERE ((created_at AT TIME ZONE 'UTC') AT TIME ZONE ${CAIRO})::date = ${date}::date`),
       this.prisma.$queryRaw<Array<{ name: string; bookings: number }>>(Prisma.sql`
         SELECT o.name AS name, count(*)::int AS bookings
-        FROM bookings b
-        JOIN branch_services bs ON bs.id = b.branch_service_id
-        JOIN branches br ON br.id = bs.branch_id
-        JOIN organizations o ON o.id = br.organization_id
+        FROM ${Prisma.raw(sqlTable('bookings'))} b
+        JOIN ${Prisma.raw(sqlTable('branch_services'))} bs ON bs.id = b.branch_service_id
+        JOIN ${Prisma.raw(sqlTable('branches'))} br ON br.id = bs.branch_id
+        JOIN ${Prisma.raw(sqlTable('organizations'))} o ON o.id = br.organization_id
         WHERE (b.confirmed_start_at AT TIME ZONE ${CAIRO})::date = ${date}::date
         GROUP BY 1 ORDER BY 2 DESC LIMIT 5`),
       this.prisma.$queryRaw<Array<{ n: number }>>(Prisma.sql`
-        SELECT count(*)::int AS n FROM bookings
+        SELECT count(*)::int AS n FROM ${Prisma.raw(sqlTable('bookings'))}
         WHERE status IN ('CONFIRMED', 'CHECKED_IN') AND confirmed_start_at > now()
           AND (confirmed_start_at AT TIME ZONE ${CAIRO})::date = (now() AT TIME ZONE ${CAIRO})::date`),
     ]);

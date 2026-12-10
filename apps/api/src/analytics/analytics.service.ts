@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '../generated/prisma/client';
+import { sqlTable } from '../common/db-schema';
 import type { TrackEventDto } from './analytics.controller';
 
 @Injectable()
@@ -41,18 +43,18 @@ export class AnalyticsService {
       this.prisma.$queryRaw<Array<{ organizationId: string; name: string; bookings: number; confirmed: number }>>`
         SELECT o.id AS "organizationId", o.name AS name, count(b.id)::int AS bookings,
                count(b.id) FILTER (WHERE b.status IN ('CONFIRMED','CHECKED_IN','COMPLETED'))::int AS confirmed
-        FROM bookings b
-        JOIN branch_services bs ON bs.id = b.branch_service_id AND bs.branch_id = b.branch_id
-        JOIN branches br ON br.id = b.branch_id
-        JOIN organizations o ON o.id = br.organization_id
+        FROM ${Prisma.raw(sqlTable('bookings'))} b
+        JOIN ${Prisma.raw(sqlTable('branch_services'))} bs ON bs.id = b.branch_service_id AND bs.branch_id = b.branch_id
+        JOIN ${Prisma.raw(sqlTable('branches'))} br ON br.id = b.branch_id
+        JOIN ${Prisma.raw(sqlTable('organizations'))} o ON o.id = br.organization_id
         WHERE b.created_at >= ${since}
         GROUP BY o.id, o.name ORDER BY bookings DESC LIMIT 100`,
       this.prisma.$queryRaw<Array<{ day: string; type: string; n: number }>>`
         SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, type, count(*)::int AS n
-        FROM analytics_events WHERE created_at >= ${since} GROUP BY 1, 2`,
+        FROM ${Prisma.raw(sqlTable('analytics_events'))} WHERE created_at >= ${since} GROUP BY 1, 2`,
       this.prisma.$queryRaw<Array<{ day: string; source: string; n: number }>>`
         SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, source, count(*)::int AS n
-        FROM bookings WHERE created_at >= ${since} GROUP BY 1, 2`,
+        FROM ${Prisma.raw(sqlTable('bookings'))} WHERE created_at >= ${since} GROUP BY 1, 2`,
     ]);
     const orgIds = [...new Set([...perOrgViews, ...perOrgTaps].map((r) => r.organizationId).filter((x): x is string => !!x))];
     const listingIds = perListing.map((r) => r.directoryListingId).filter((x): x is string => !!x);

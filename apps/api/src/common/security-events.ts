@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Pool } from 'pg';
+import { sqlTable } from './db-schema';
 
 /**
  * A durable record of the security events the platform already reacts to: failed logins, a locked account and the
@@ -61,7 +62,8 @@ export function loadSecurityThresholds(): SecurityThresholds {
   return FALLBACK_THRESHOLDS;
 }
 
-const TABLE_DDL = `CREATE TABLE IF NOT EXISTS security_events (
+const EVENTS = sqlTable('security_events');
+const TABLE_DDL = `CREATE TABLE IF NOT EXISTS ${EVENTS} (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kind varchar(40) NOT NULL,
   route varchar(120) NOT NULL,
@@ -72,8 +74,8 @@ const TABLE_DDL = `CREATE TABLE IF NOT EXISTS security_events (
   CONSTRAINT security_events_unique UNIQUE (kind, route, ip_hash, bucket_start)
 )`;
 const INDEX_DDL = [
-  'CREATE INDEX IF NOT EXISTS security_events_bucket_idx ON security_events (bucket_start)',
-  'CREATE INDEX IF NOT EXISTS security_events_kind_bucket_idx ON security_events (kind, bucket_start)',
+  `CREATE INDEX IF NOT EXISTS security_events_bucket_idx ON ${EVENTS} (bucket_start)`,
+  `CREATE INDEX IF NOT EXISTS security_events_kind_bucket_idx ON ${EVENTS} (kind, bucket_start)`,
 ];
 const MINUTE_MS = 60_000;
 /** A flush every ten seconds keeps a minute's worth of a slow attack to one row per route and address. */
@@ -165,8 +167,8 @@ export class SecurityEventLog {
       values.push(row.kind, row.route, row.ipHash, new Date(row.bucketStart).toISOString(), row.count);
       return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}::timestamptz, $${base + 5}::int)`;
     });
-    const sql = `INSERT INTO security_events (kind, route, ip_hash, bucket_start, count) VALUES ${tuples.join(', ')}
-      ON CONFLICT (kind, route, ip_hash, bucket_start) DO UPDATE SET count = security_events.count + EXCLUDED.count`;
+    const sql = `INSERT INTO ${EVENTS} (kind, route, ip_hash, bucket_start, count) VALUES ${tuples.join(', ')}
+      ON CONFLICT (kind, route, ip_hash, bucket_start) DO UPDATE SET count = ${EVENTS}.count + EXCLUDED.count`;
     try {
       await this.ensure();
       await this.pool.query(sql, values);

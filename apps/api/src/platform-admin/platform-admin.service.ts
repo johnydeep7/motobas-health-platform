@@ -4,6 +4,8 @@ import * as argon2 from 'argon2';
 import { AuditActorType, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
+import { Prisma } from '../generated/prisma/client';
+import { sqlTable } from '../common/db-schema';
 import { loadSecurityThresholds, recordSecurityEvent, SECURITY_EVENT_KINDS, type SecurityEventKind } from '../common/security-events';
 import { generateRecoveryCodes, generateSecret, normalizeRecoveryCode, otpauthUri, TOTP_DIGITS, verifyTotp } from '../common/totp';
 
@@ -341,7 +343,7 @@ export class PlatformAdminService {
       this.prisma.branch.count({ where: { isActive: true } }),
       this.prisma.booking.groupBy({ by: ['branchServiceId'], where: { createdAt: { gte: since } }, _count: { _all: true }, orderBy: { _count: { branchServiceId: 'desc' } }, take: 5 }),
     ]);
-    const perDayRows = await this.prisma.$queryRaw<Array<{ day: string; n: number }>>`SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, count(*)::int AS n FROM bookings WHERE created_at >= ${since} GROUP BY 1`;
+    const perDayRows = await this.prisma.$queryRaw<Array<{ day: string; n: number }>>`SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, count(*)::int AS n FROM ${Prisma.raw(sqlTable('bookings'))} WHERE created_at >= ${since} GROUP BY 1`;
     const perDay = new Map(perDayRows.map((r) => [r.day, Number(r.n)]));
     const daily = Array.from({ length: d }, (_, i) => { const date = new Date(Date.now() - (d - 1 - i) * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); return { date, bookings: perDay.get(date) ?? 0 }; });
     const names = await this.prisma.branchService.findMany({ where: { id: { in: topServices.map((t) => t.branchServiceId) } }, select: { id: true, medicalService: { select: { nameAr: true } } } });

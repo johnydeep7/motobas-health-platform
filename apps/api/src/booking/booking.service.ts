@@ -10,6 +10,7 @@ import { OtpService, otpRequired } from '../messaging/otp.service';
 import { assertTransition } from './booking.state';
 import { PaymentsService } from '../payments/payments.service';
 import { getRateStore } from '../common/rate-limit';
+import { sqlTable } from '../common/db-schema';
 import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -117,7 +118,7 @@ export class BookingService {
         let slot: { id: string; startsAt: Date; endsAt: Date } | null = null;
         if (input.mode === PublicBookingMode.DIRECT) {
           const allocated = await tx.$queryRaw<Array<{ id: string; starts_at: Date; ends_at: Date }>>(Prisma.sql`
-            UPDATE availability_slots SET booked_count = booked_count + 1
+            UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count + 1
             WHERE id = ${input.slotId}::uuid AND branch_service_id = ${input.branchServiceId}::uuid
               AND status = 'OPEN' AND starts_at > NOW() AND booked_count < capacity
             RETURNING id, starts_at, ends_at`);
@@ -556,7 +557,7 @@ export class BookingService {
 
   private async allocateSlot(tx: Prisma.TransactionClient, branchServiceId: string, slotId: string) {
     const rows = await tx.$queryRaw<Array<{ id: string; starts_at: Date; ends_at: Date }>>(Prisma.sql`
-      UPDATE availability_slots SET booked_count = booked_count + 1
+      UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count + 1
       WHERE id = ${slotId}::uuid AND branch_service_id = ${branchServiceId}::uuid
         AND status = 'OPEN' AND starts_at > NOW() AND booked_count < capacity
       RETURNING id, starts_at, ends_at`);
@@ -565,7 +566,7 @@ export class BookingService {
   }
 
   private async releaseSlot(tx: Prisma.TransactionClient, slotId: string) {
-    const released = await tx.$executeRaw(Prisma.sql`UPDATE availability_slots SET booked_count = booked_count - 1 WHERE id = ${slotId}::uuid AND booked_count > 0`);
+    const released = await tx.$executeRaw(Prisma.sql`UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count - 1 WHERE id = ${slotId}::uuid AND booked_count > 0`);
     if (released !== 1) throw new ConflictException('Slot capacity could not be released safely');
   }
 
