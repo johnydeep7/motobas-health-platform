@@ -10,11 +10,15 @@ tags:
 - extendedWaitUntil:
     visible: "دليل مطوبس الطبي"
     timeout: 120000
-# The directory entry is the footer card of the home list, and that list re-renders when the services arrive, which
-# puts the scroll position back at the top. So scroll and tap as one unit and repeat until the directory opens,
-# rather than scrolling once and hoping the card is still under the finger a moment later.
+# The service list is still empty here, and it re-renders when the services arrive, which puts the scroll position
+# back at the top. Wait for a service card before touching the list, or the footer card slides away under the tap.
+- extendedWaitUntil:
+    visible: "احجز موعد|بيانات العيادة|تواصل مباشر مع مقدم الخدمة"
+    timeout: 120000
+# The directory entry is the footer card of the home list. Scroll and tap as one unit and repeat until the
+# directory opens, because the card can still move between the two steps.
 - repeat:
-    times: 4
+    times: 3
     commands:
       - runFlow:
           when:
@@ -22,15 +26,13 @@ tags:
           commands:
             - scrollUntilVisible:
                 element:
-                  text: "أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها.*"
+                  text: "دليل الأماكن الطبية"
                 direction: DOWN
                 timeout: 30000
-            # Two nodes carry the button's text: the card title and the button itself. The button is the one under
-            # the card's paragraph, which is what this selects.
+            # Two nodes carry this text: the card title and the button. The button is the second.
             - tapOn:
                 text: "دليل الأماكن الطبية"
-                below:
-                  text: "أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها.*"
+                index: 1
 # If a tap landed on a service card instead, step straight back out: the only button this flow ever presses on a
 # booking screen is رجوع, so nothing is ever booked.
 - runFlow:
