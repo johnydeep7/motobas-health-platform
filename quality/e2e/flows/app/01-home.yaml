@@ -1,0 +1,19 @@
+# The first screen a patient sees, on a cold install: the brand, the Arabic search box, the three tabs and a
+# specialty chip. Read-only. It asserts and screenshots; it never books and never signs in.
+appId: com.motobas.health
+name: 01-home
+tags:
+  - app
+  - smoke
+---
+- launchApp
+# A free-tier API can be asleep, and the app says "بنجهّز السيرفر..." until it answers.
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
+- assertVisible: "ابحث عن طبيب أو خدمة أو معمل"
+- assertVisible: "بحث"
+- assertVisible: "حجوزاتي"
+- assertVisible: "الفريق"
+- assertVisible: "أسنان"
+- takeScreenshot: 01-home

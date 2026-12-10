@@ -1,0 +1,13 @@
+url: https://motobas-web.onrender.com/manage-booking
+name: Patient booking tracking form renders
+tags:
+  - web
+  - journey
+---
+- launchApp
+- assertVisible:
+    text: ".*متابعة الحجز.*"
+- assertVisible:
+    text: ".*رقم الحجز.*"
+- assertVisible:
+    text: ".*رمز إدارة الحجز.*"

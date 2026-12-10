@@ -1,0 +1,24 @@
+# The other two tabs: حجوزاتي on a fresh install (its empty state) and the staff sign-in screen.
+# Read-only: no credentials are typed, so the bell behind the sign-in is not touched here.
+appId: com.motobas.health
+name: 03-tabs
+tags:
+  - app
+  - smoke
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
+- tapOn: "حجوزاتي"
+- extendedWaitUntil:
+    visible: "مفيش حجوزات محفوظة على الموبايل ده."
+    timeout: 45000
+- takeScreenshot: 06-my-bookings
+- tapOn: "الفريق"
+- extendedWaitUntil:
+    visible: "دخول الموظفين"
+    timeout: 45000
+- assertVisible: "البريد أو الموبايل"
+- assertVisible: "كلمة المرور"
+- takeScreenshot: 07-staff-login

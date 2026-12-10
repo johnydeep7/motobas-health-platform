@@ -1,0 +1,25 @@
+url: https://motobas-web.onrender.com/book?service=af7dc543-e5ab-4f8f-982b-da79beab6c52&mode=DIRECT
+name: Booking form renders service, day picker and confirm button
+tags:
+  - web
+  - journey
+---
+- launchApp
+- assertVisible:
+    text: ".*احجز موعدك.*"
+- assertVisible:
+    text: ".*Aman Dental Center.*"
+- scrollUntilVisible:
+    element:
+      text: "بكرة"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "بكرة"
+- scrollUntilVisible:
+    element:
+      text: ".*تأكيد الحجز.*"
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    text: ".*تأكيد الحجز.*"

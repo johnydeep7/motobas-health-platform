@@ -1,0 +1,12 @@
+{
+  "version": "0.35.0",
+  "skills": [
+    "conductor-create-flow",
+    "conductor-device-interact",
+    "conductor-device-setup",
+    "conductor-inspect",
+    "conductor-metro-debugger",
+    "conductor-native",
+    "conductor-profiler"
+  ]
+}
