@@ -150,3 +150,17 @@ jobs:
             exit 1
           fi
           echo "confirmed: both monitors are ${label}d"
+
+          # A second warmer. UptimeRobot checks every five minutes, but a free Render instance can still be
+          # spun down or restarted under it (a 502 gap on 2026-12-10 11:05-11:20 outlived three checks), so
+          # every fire during the window also hits both services itself and fails the run when one is not 200.
+          if [ "$state" = 1 ]; then
+            for url in https://motobas-api.onrender.com/api/v1/health https://motobas-web.onrender.com/; do
+              code=$(curl -sS -o /dev/null -w "%{http_code} %{time_total}s" --max-time 70 "$url" || echo "no-answer")
+              echo "keep-warm ${url} -> ${code}"
+              case "$code" in
+                200*) ;;
+                *) echo "keep-warm ${url} did not answer 200: ${code}" >&2; exit 1 ;;
+              esac
+            done
+          fi
