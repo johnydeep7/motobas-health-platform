@@ -147,10 +147,9 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          set -euo pipefail
           mkdir -p /tmp/shots
-          find reports -name '*.png' -exec cp {} /tmp/shots/ \; 2>/dev/null || true
-          ls -l /tmp/shots
+          find reports -name '*.png' -print -exec cp {} /tmp/shots/ \; 2>/dev/null || true
+          ls -l /tmp/shots || true
           cd /tmp && rm -rf shots-repo && mkdir shots-repo && cd shots-repo
           git init -q -b e2e-reports
           git config user.name "bell-e2e"
