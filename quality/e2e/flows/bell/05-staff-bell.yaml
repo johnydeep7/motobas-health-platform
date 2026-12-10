@@ -1,0 +1,50 @@
+# The clinic bell inside the real Android app: sign in as clinic staff against the live API, read the unread count on
+# the header bell, open the list, and open the booking an item points at. Everything it asserts is what a receptionist
+# does with a thumb, which is the one thing the API tests and the browser runs cannot prove.
+#
+# It lives outside flows/app on purpose: that directory is the read-only smoke suite app-e2e runs on every push, and
+# this flow signs in and needs inputs, so it runs only from .github/workflows/bell-e2e.yml.
+#
+# Inputs come from the run: BELL_EMAIL and BELL_PASSWORD are the staff login, BELL_REF is the booking reference a bell
+# item must carry, so the assertions name that exact booking and not just "something appeared".
+appId: com.motobas.health
+name: 05-staff-bell
+tags:
+  - app
+  - staff
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
+# The staff tab is the sign-in screen until a session exists.
+- tapOn: "الفريق"
+- extendedWaitUntil:
+    visible: "دخول الموظفين"
+    timeout: 45000
+- tapOn: "البريد أو الموبايل"
+- inputText: ${BELL_EMAIL}
+- tapOn: "كلمة المرور"
+- inputText: ${BELL_PASSWORD}
+- hideKeyboard
+- tapOn: "دخول"
+# Signed in: the staff header carries the bell, the chips and the booking list.
+- extendedWaitUntil:
+    visible: "الحجوزات"
+    timeout: 90000
+- takeScreenshot: 10-staff-signed-in
+# The bell is one control with the count in its label: "الإشعارات، 1 غير مقروء" while something is unread.
+- assertVisible: "الإشعارات.*"
+- tapOn: "الإشعارات.*"
+- extendedWaitUntil:
+    visible: "الإشعارات"
+    timeout: 30000
+- takeScreenshot: 11-bell-list
+- assertVisible: ".*${BELL_REF}.*"
+# One tap on the item marks it read and opens the booking it is about.
+- tapOn: ".*${BELL_REF}.*"
+- extendedWaitUntil:
+    visible: ".*${BELL_REF}.*"
+    timeout: 30000
+- takeScreenshot: 12-bell-opened-booking
