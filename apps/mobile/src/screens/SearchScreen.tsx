@@ -73,7 +73,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
       {noResults ? <Notice text={q.trim() ? 'مفيش نتائج مطابقة. جرّب اسم أو تخصص أو قرية تانية.' : 'مفيش خدمات متاحة للحجز دلوقتي. دليل الأماكن تحت فيه عيادات ومعامل تتصل بيها.'} /> : null}
       {placeMatches.length > 0 ? <View style={{ gap: 8 }}>
         <T bold size={17}>أماكن من الدليل</T>
-        {placeMatches.map((l) => <Pressable key={l.id} accessibilityRole="button" accessibilityLabel={l.nameAr} onPress={() => onPlace(l.id)}>
+        {placeMatches.map((l, i) => <Pressable key={l.id} testID={i === 0 ? 'directory-place-first' : undefined} accessibilityRole="button" accessibilityLabel={l.nameAr} onPress={() => onPlace(l.id)}>
           <Card>
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
               <T muted size={14} style={{ backgroundColor: colors.soft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>{KIND_AR[l.kind] ?? l.kind}</T>
