@@ -9,8 +9,8 @@ export const rtl = { writingDirection: 'rtl' as const, textAlign: 'right' as con
 /** The bottom tab bar's own height, so a scrolling screen can leave room for it instead of guessing. */
 export const TAB_BAR_HEIGHT = 56;
 
-export const T = ({ children, style, bold, muted, size }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number }) =>
-  <Text style={[rtl, { color: muted ? colors.muted : colors.ink, fontWeight: bold ? '700' : '400', fontSize: size ?? 16 }, style]}>{children}</Text>;
+export const T = ({ children, style, bold, muted, size, lines }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number; lines?: number }) =>
+  <Text numberOfLines={lines} style={[rtl, { color: muted ? colors.muted : colors.ink, fontWeight: bold ? '700' : '400', fontSize: size ?? 16 }, style]}>{children}</Text>;
 
 export function Btn({ label, onPress, kind = 'primary', disabled, busy }: { label: string; onPress: () => void; kind?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean }) {
   const bg = kind === 'danger' ? colors.danger : kind === 'ghost' ? colors.white : colors.brand;
@@ -19,8 +19,9 @@ export function Btn({ label, onPress, kind = 'primary', disabled, busy }: { labe
   </Pressable>;
 }
 
-export const Field = (p: TextInputProps & { label: string }) => <View style={{ gap: 6 }}>
-  <T bold size={15}>{p.label}</T>
+/** `hideLabel` drops the visible caption on very short screens; the input keeps it as its accessibility label. */
+export const Field = (p: TextInputProps & { label: string; hideLabel?: boolean }) => <View style={{ gap: 6 }}>
+  {p.hideLabel ? null : <T bold size={15}>{p.label}</T>}
   <TextInput accessibilityLabel={p.label} {...p} placeholderTextColor={colors.muted} style={[s.input, rtl, p.style]} />
 </View>;
 
@@ -33,7 +34,8 @@ export const Field = (p: TextInputProps & { label: string }) => <View style={{ g
 export const ChipRow = ({ children }: { children: ReactNode }) =>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 1 }}>{children}</ScrollView>;
 
-export const Card = ({ children, highlight }: { children: ReactNode; highlight?: boolean }) => <View style={[s.card, highlight && s.cardOn]}>{children}</View>;
+/** `tight` is for short screens only: the same card with less padding and tighter spacing, so its main button clears the tab bar. */
+export const Card = ({ children, highlight, tight }: { children: ReactNode; highlight?: boolean; tight?: boolean }) => <View style={[s.card, tight && s.cardTight, highlight && s.cardOn]}>{children}</View>;
 /** One loading look for every screen, so a slow first call never shows an empty page. */
 export const Loading = ({ text = 'جاري التحميل...' }: { text?: string }) =>
   <View style={{ padding: 24, gap: 10, alignItems: 'center' }}><ActivityIndicator color={colors.brand} /><T muted>{text}</T></View>;
@@ -62,6 +64,7 @@ const s = StyleSheet.create({
   btn: { minHeight: 52, borderRadius: shape.rBtn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
   input: { borderWidth: 1, borderColor: '#cfdde2', borderRadius: shape.rBtn, padding: 14, minHeight: 50, fontSize: 18, backgroundColor: colors.white, color: colors.ink },
   card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: 16, gap: 8, ...lift },
+  cardTight: { padding: 11, gap: 4 },
   cardOn: { borderColor: colors.brand, borderWidth: 2, backgroundColor: colors.soft },
   notice: { backgroundColor: '#e9f3f2', borderRadius: 10, padding: 12 },
   chip: { borderWidth: 1, borderColor: colors.line, borderRadius: shape.rPill, paddingHorizontal: 16, paddingVertical: 10, minHeight: 46, justifyContent: 'center', backgroundColor: colors.white },
