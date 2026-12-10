@@ -27,6 +27,11 @@ tags:
 - extendedWaitUntil:
     visible: "دليل مطوبس الطبي"
     timeout: 120000
+# The list is empty until the free API answers. Without this wait the swipes below land on an empty screen and do
+# nothing, so the directory card is never reached: run 48463691094 failed the tap for exactly that reason.
+- extendedWaitUntil:
+    visible: "احجز موعد|بيانات المكان"
+    timeout: 150000
 # The directory card is the footer of the home list. Ask for the card's id first. The swipes below are the fallback:
 # the list clamps at its end and the card then sits fully in view above the tab bar. Four swipes were enough when this
 # flow was written; the list has more service cards now, so the count is six.

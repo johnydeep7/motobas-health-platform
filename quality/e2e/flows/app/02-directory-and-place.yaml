@@ -74,8 +74,11 @@ tags:
 - tapOn:
     text: "كل التفاصيل"
     index: 0
+# "كل التفاصيل" opens the clinic profile. The flow used to wait for "صفحة المكان", but on this screen that string is
+# the heading of a section near the bottom, so it never counts as visible and the wait timed out at 90s while the page
+# was in fact loaded (run 48463691094). Wait for the top of the page instead.
 - extendedWaitUntil:
-    visible: "صفحة المكان"
+    visible: "البيانات"
     timeout: 90000
 - assertVisible: "البيانات"
 - takeScreenshot: 04-place-page
@@ -86,3 +89,9 @@ tags:
     timeout: 60000
 - assertVisible: "مواعيد العمل"
 - takeScreenshot: 05-place-hours
+# The place page itself: the clinic profile only links to it, so open it and keep a screenshot of what the link leads to.
+- tapOn: "افتح صفحة المكان"
+- extendedWaitUntil:
+    visible: "شارك"
+    timeout: 90000
+- takeScreenshot: 06-place-page
