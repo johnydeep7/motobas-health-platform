@@ -69,7 +69,9 @@ export function buildAnalytics(rows: AnalyticsRow[], daysIn: number, now = new D
     if (confidence === 'low') insights.push('التوقعات مبنية على بيانات قليلة، اعتبرها تقدير تقريبي.');
   }
   return {
-    days, from: start, to: end,
+    days, from: start, to: end, basis: 'APPOINTMENT_DATE' as const,
+    // Appointments after the window's last day are real bookings too; the overview reports the same figure as "upcoming".
+    upcoming: rows.filter((r) => ACTIVE.has(r.status) && cairoDayKey(r.at) > end).length,
     totals: { bookings: inRange.length, activeBookings: totalActive, distinctPatients: patientsInRange.size, returningPatients: returning, newPatients: patientsInRange.size - returning, byStatus },
     rates, daily, weekdays, hours: hours.filter((h) => h.bookings > 0 || (h.hour >= 8 && h.hour <= 22)), services, trendPct,
     peak: { cells: peakCells, max: peakMax, weekdays: WD_AR },

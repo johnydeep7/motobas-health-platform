@@ -127,6 +127,10 @@ test('admin overview and audit log: counts only, admin-only, no patient data', a
   assert.equal((await fetch(API + '/platform-admin/overview', { headers: { 'x-client-type': 'mobile', authorization: `Bearer ${c.tok.mgrA}` } })).status, 401);
   const ov = await (await fetch(API + '/platform-admin/overview?days=7', H)).json();
   assert.equal(ov.days, 7); assert.ok(ov.clinicsByStatus.VERIFIED >= 2); assert.equal(typeof ov.bookings.total, 'number'); assert.equal(ov.daily.length, 7); assert.ok(ov.daily.every((d) => /^\d{4}-\d\d-\d\d$/.test(d.date)));
+  // One definition of a booking, labelled: appointment date in Cairo, last 7 days up to today, upcoming counted apart.
+  assert.equal(ov.window.basis, 'APPOINTMENT_DATE'); assert.equal(ov.window.to, ov.daily.at(-1).date); assert.equal(ov.window.from, ov.daily[0].date);
+  assert.equal(typeof ov.bookings.upcoming, 'number'); assert.equal(typeof ov.bookings.madeInWindow, 'number');
+  assert.equal(ov.daily.reduce((n, d) => n + d.bookings, 0), ov.bookings.total, 'the daily bars add up to the total');
   const txt = JSON.stringify(ov); assert.ok(!/patientName|patientPhone|\+20|@/.test(txt));
   const au = await (await fetch(API + '/platform-admin/audit-log?limit=5', H)).json();
   assert.ok(Array.isArray(au.entries) && au.entries.length <= 5); assert.ok(au.entries.every((e) => !('metadata' in e)));
