@@ -94,14 +94,23 @@ tags:
 # Run 48587192692 (main, 5e4d0e3): the install banner added by the announcements change takes about 66px at the top,
 # so the first "كل التفاصيل" button sat at y=644 on a 640px screen, below the tab bar. One drag was no longer enough.
 # Drag twice from inside the list; the second drag is harmless when the button is already on screen.
+# Run 48606207628 (the 21-profile matrix): the second drag is harmless only on the short screens. On the taller
+# profiles one drag already brings the card fully into view, and the second drag carries it off the top, where the
+# button never comes back, so this flow failed on 9 of the 21 profiles for a flow bug and not an app one. Drag once,
+# then drag again only while the button is still off screen.
 - swipe:
     start: "50%,80%"
     end: "50%,30%"
     duration: 800
-- swipe:
-    start: "50%,80%"
-    end: "50%,30%"
-    duration: 800
+- runFlow:
+    when:
+      notVisible:
+        id: "directory-list-first"
+    commands:
+      - swipe:
+          start: "50%,80%"
+          end: "50%,30%"
+          duration: 800
 - extendedWaitUntil:
     visible:
       id: "directory-list-first"
