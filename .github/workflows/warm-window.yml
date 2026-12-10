@@ -104,7 +104,7 @@ jobs:
             --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
             --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
             --data-urlencode "format=json")
-          echo "$current" | jq -r '.monitors[] | "monitor \(.id) is \(if .status=0 then "paused" else "active" end) (status \(.status))"'
+          echo "$current" | jq -r '.monitors[] | "monitor \(.id) is \(if .status==0 then "paused" else "active" end) (status \(.status))"'
 
           for id in $MONITORS; do
             status=$(echo "$current" | jq -r --arg id "$id" '.monitors[] | select(.id == ($id|tonumber)) | .status')
@@ -144,7 +144,7 @@ jobs:
             done
             [ "$mismatched" = 0 ] && break
           done
-          echo "$after" | jq -r '.monitors[] | "monitor \(.id) now \(if .status=0 then "paused" else "active" end) (status \(.status))"'
+          echo "$after" | jq -r '.monitors[] | "monitor \(.id) now \(if .status==0 then "paused" else "active" end) (status \(.status))"'
           if [ "$mismatched" != 0 ]; then
             echo "monitors did not reach the ${label}d state" >&2
             exit 1
