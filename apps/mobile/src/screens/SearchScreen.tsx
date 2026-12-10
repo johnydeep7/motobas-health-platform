@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Dimensions, FlatList, Linking, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
-import { Btn, Card, Chip, colors, Field, Notice, T } from '../ui';
+import { Btn, Card, Chip, ChipRow, colors, Field, Notice, T } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
 
@@ -52,13 +53,20 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
     return places.filter((l) => norm(`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`).includes(text)).slice(0, 5);
   }, [places, q]);
 
+  const insets = useSafeAreaInsets();
+  // On a very short screen (the old 320x480 class) there is not enough room for the full card above the tab bar, so the
+  // card tightens and its secondary action becomes a link. Normal screens keep the card exactly as it is.
+  const [short] = useState(() => Dimensions.get('window').height < 560);
   const busy = phase === 'loading' || phase === 'waking';
   const noResults = phase === 'idle' && !items.length && !placeMatches.length;
-  return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12 }} refreshing={busy} onRefresh={() => void run(q, villageId)}
+  // The last card keeps the safe-area inset below it, so its buttons are never jammed against the tab bar or the
+  // system gesture area. (The tab bar is a sibling of this list, not an overlay, so its own height is not added here:
+  // doing that would leave an empty band under every list.)
+  return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 16 + insets.bottom }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <Field label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
-      {villages.length > 0 ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</View> : null}
-      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</View>
+      <Field hideLabel={short} label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
+      {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}
+      <ChipRow>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</ChipRow>
       {phase === 'loading' && !items.length ? <T muted>جاري التحميل...</T> : null}
       {phase === 'waking' ? <Card>
         <T bold>بنجهّز السيرفر...</T>
@@ -90,15 +98,17 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
     renderItem={({ item }) => {
       // The same rule the API applies: a published slot, a request, or a phone call.
       const state = bookingState(item);
-      return <Card>
-      <T bold size={17}>{item.medicalService.nameAr}</T>
-      <T muted>{item.branch.organization.name} · {item.branch.name}</T>
+      return <Card tight={short}>
+      <T bold size={short ? 15 : 17}>{item.medicalService.nameAr}</T>
+      <T muted lines={short ? 2 : undefined}>{item.branch.organization.name} · {item.branch.name}</T>
       <T muted>{item.branch.village.nameAr}{item.doctor ? ` · د. ${item.doctor.fullName}` : ''}</T>
       {state === 'BOOKABLE' && item.nextSlotAt ? <T muted>{`أقرب ميعاد: ${new Date(item.nextSlotAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}`}</T> : null}
       {state === 'NO_SLOTS' ? <T muted>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
       {state === 'BOOKABLE' || state === 'REQUEST'
         ? <Btn label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(item)} />
         : item.branch.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${item.branch.phone}`)} /> : <T muted>تواصل مباشر مع مقدم الخدمة</T>}
-      {item.branch.id ? <Btn label="بيانات المكان" kind="ghost" onPress={() => onClinic(item.branch.id)} /> : null}
+      {item.branch.id ? (short
+        ? <Pressable accessibilityRole="link" accessibilityLabel="بيانات المكان" hitSlop={10} onPress={() => onClinic(item.branch.id)}><T muted size={14} style={{ textDecorationLine: 'underline' }}>بيانات المكان</T></Pressable>
+        : <Btn label="بيانات المكان" kind="ghost" onPress={() => onClinic(item.branch.id)} />) : null}
     </Card>; }} />;
 }

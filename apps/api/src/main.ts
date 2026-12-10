@@ -10,19 +10,15 @@ import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
 import { clientIp } from './common/client-ip';
+import { isPhotoUploadPath, normalizePath } from './common/request-path';
 import { getRateStore } from './common/rate-limit';
 import { recordSecurityEvent } from './common/security-events';
 
 /**
- * The path the router will actually act on: lower case, no repeated slashes, no trailing slash. Express matches
- * /API/V1/AUTH/LOGIN and /api/v1/auth/login/ to the same handler, so the rate-limit policy and the CSRF check have
- * to read the same path, or a caller gets an uncounted second bucket by changing the case of a URL.
+ * The path the router will actually act on, from common/request-path: lower case, no repeated slashes, no trailing
+ * slash. The rate-limit policy, the CSRF check and the photo body all read the same path, so a caller cannot get an
+ * uncounted bucket, or a 3 MB parser on a path with no route, by changing the case of a URL.
  */
-const normalizePath = (path: string): string => {
-  const lowered = path.toLowerCase().replace(/\/{2,}/g, '/');
-  return lowered.length > 1 ? lowered.replace(/\/+$/, '') : lowered;
-};
-
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // Behind a reverse proxy set TRUST_PROXY (e.g. 1) so req.ip is the real client IP for rate limiting.
@@ -31,13 +27,25 @@ async function bootstrap() {
   app.disable('x-powered-by');
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());
-  // A facility photo arrives as base64 JSON and is a few hundred kilobytes, so the photo routes get a larger parser.
-  // Every other route keeps the small default, so an upload can never be used to push a large body at a booking.
+  // A facility photo arrives as base64 JSON and is a few hundred kilobytes, so the two real photo routes get a larger
+  // parser. Every other route keeps the small default, so an upload can never be used to push a large body at a
+  // booking, and a path that only looks like a photo route no longer buys the large parser either.
+  //
+  // Both parsers are mounted here, not just the large one, so the refusal is a 413 that says what happened. Nest's own
+  // parser answers an oversized body with a bare 500, which tells the caller nothing and writes a stack trace for
+  // every oversized request a stranger sends. A body that is already parsed is skipped by the framework's parser.
   const photoBody = express.json({ limit: '3mb' });
-  app.use((req: any, res: any, next: () => void) => {
+  const smallBody = express.json({ limit: '100kb' });
+  app.use((req: any, res: any, next: (error?: unknown) => void) => {
     const path = String(req.path ?? '');
-    if (/\/photos$/.test(path)) return photoBody(req, res, next);
-    next();
+    const parse = isPhotoUploadPath(path) ? photoBody : smallBody;
+    parse(req, res, (error?: { type?: string }) => {
+      if (!error) return next();
+      if (error.type === 'entity.too.large') {
+        return res.status(413).json({ statusCode: 413, message: 'Request body is too large', messageAr: 'البيانات المرسلة أكبر من المسموح.' });
+      }
+      return next(error);
+    });
   });
   const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',').map((origin) => origin.trim()).filter(Boolean);
   if (allowedOrigins.includes('*')) throw new Error('WEB_ORIGIN must be an explicit origin allow-list when credentials are enabled');

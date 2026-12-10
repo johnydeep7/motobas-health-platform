@@ -14,6 +14,9 @@ import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
+// How far ahead a patient may ask for a date. The slot generator only offers the coming weeks, so a request further
+// out than this is either a typo or someone parking a date in the clinic's lists.
+const MAX_PREFERRED_DAYS = 60;
 const CANCELLABLE: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED];
 /** Statuses that still hold the appointment time, so the booking cannot be deleted before it is cancelled. */
 const HOLDING_SLOT: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN];
@@ -81,6 +84,9 @@ export class BookingService {
     if (input.mode === PublicBookingMode.REQUEST && input.slotId) throw new BadRequestException('REQUEST booking cannot reserve a slot');
     if (input.mode === PublicBookingMode.REQUEST && !input.preferredStartAt) throw new BadRequestException('REQUEST booking requires preferredStartAt');
     if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() <= Date.now()) throw new BadRequestException('preferredStartAt must be in the future');
+    // A request is a date the clinic will look at, not a reservation held open for years: without a ceiling a single
+    // caller can put 2031 into every list, report and reminder the clinic reads.
+    if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() > Date.now() + MAX_PREFERRED_DAYS * DAY_MS) throw new BadRequestException(`preferredStartAt must be within ${MAX_PREFERRED_DAYS} days`);
 
     const manageToken = randomBytes(32).toString('base64url');
     const manageTokenHash = hash(manageToken);
