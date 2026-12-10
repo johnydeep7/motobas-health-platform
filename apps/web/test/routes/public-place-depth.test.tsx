@@ -127,9 +127,10 @@ describe('place page: hours, booking and contact taps', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'اتصل' }));
 
-    const sent = api.calls.find((c) => c.url.endsWith('/analytics/track'));
+    // The place page also counts its own view first; the tap is the event that carries the contact kind.
+    const sent = api.calls.find((c) => c.url.endsWith('/analytics/track') && JSON.parse(String(c.init?.body)).type === 'CONTACT_TAP');
     expect(sent?.init?.method).toBe('POST');
-    expect(JSON.parse(String(sent?.init?.body))).toEqual({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: 'l1' });
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: 'l1', channel: 'DIRECT' });
   });
 
   it('offers the bookable slots of a linked place and a request form when it is not direct', async () => {

@@ -1,15 +1,22 @@
 import { Body, Controller, Post } from '@nestjs/common';
-import { ArrayMaxSize, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateIf } from 'class-validator';
 import { AnalyticsService } from './analytics.service';
 
 /**
- * Every counter the site and the app may report. Still counts only: no name, no number, no free text. The last ones are
- * the owner's new questions (does the wording work, does the install prompt land, do people come back to their
- * booking), and `detail` carries the announcement id or a short tag so the answer can be per announcement.
+ * Every counter the site and the app may report. Still counts only: no name, no number, no free text about a person.
+ * The last ones are the funnel the owner asked for (a search, a place page, a booking started, a booking confirmed)
+ * and `channel` is where the visitor arrived from, so he can see whether WhatsApp groups, Facebook or Google bring
+ * the bookings. `detail` carries the announcement id, a step or the words someone searched for.
  */
-const TYPES = ['PAGE_VIEW', 'PROVIDER_VIEW', 'CONTACT_TAP', 'ANNOUNCEMENT_VIEW', 'ANNOUNCEMENT_DISMISS', 'ANNOUNCEMENT_CLICK', 'INSTALL_TAP', 'APP_INSTALLED', 'SAVED_BOOKING_OPEN'] as const;
+const TYPES = [
+  'PAGE_VIEW', 'PROVIDER_VIEW', 'CONTACT_TAP', 'ANNOUNCEMENT_VIEW', 'ANNOUNCEMENT_DISMISS', 'ANNOUNCEMENT_CLICK',
+  'INSTALL_TAP', 'APP_INSTALLED', 'SAVED_BOOKING_OPEN',
+  'SEARCH', 'PLACE_VIEW', 'BOOKING_STARTED', 'BOOKING_CONFIRMED',
+] as const;
 const SOURCES = ['WEBSITE', 'APP'] as const;
 const CONTACT_KINDS = ['CALL', 'WHATSAPP', 'DIRECTIONS'] as const;
+/** Where a visit came from. A tagged link (?src=) wins over the referrer, and anything else is OTHER. */
+const CHANNELS = ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'GOOGLE', 'DIRECT', 'OTHER'] as const;
 
 export class TrackEventDto {
   @IsIn(TYPES as unknown as string[]) type!: (typeof TYPES)[number];
@@ -17,9 +24,13 @@ export class TrackEventDto {
   @IsOptional() @IsUUID() organizationId?: string;
   @IsOptional() @IsUUID() directoryListingId?: string;
   @IsOptional() @IsIn(CONTACT_KINDS as unknown as string[]) contactKind?: (typeof CONTACT_KINDS)[number];
+  @IsOptional() @IsIn(CHANNELS as unknown as string[]) channel?: (typeof CHANNELS)[number];
   @IsOptional() @IsString() @MaxLength(200) path?: string;
-  /** Which announcement, install prompt or saved booking this belongs to. An id or a short tag, never a person. */
-  @IsOptional() @IsString() @MaxLength(80) @Matches(/^[A-Za-z0-9:_.-]{1,80}$/) detail?: string;
+  /** Which announcement, install prompt, booking step or search this belongs to. An id, a step name or the words typed. */
+  @IsOptional() @IsString() @MaxLength(80)
+  @ValidateIf((o: TrackEventDto) => o.type !== 'SEARCH')
+  @Matches(/^[A-Za-z0-9:_.-]{1,80}$/)
+  detail?: string;
 }
 
 /** Privacy-safe usage counters. No patient identity is accepted or stored. */

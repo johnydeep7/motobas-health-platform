@@ -5,9 +5,25 @@ import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
+import { cairoDayStart, openStateNow } from './open-now';
+import { matchesArabicQuery } from '../common/arabic-search';
 import { isReadablePlaceName } from '../common/place-name';
 import { FacilityPageService } from '../facility/facility.service';
 import { sqlTable } from '../common/db-schema';
+
+/** The words a patient types for a kind of place, so «صيدلية» and «معمل» find the places themselves and not only
+ *  the bookable services of a clinic. Display labels live in the web app; these are for matching only. */
+const KIND_SEARCH_LABEL: Record<string, string> = {
+  DOCTOR: 'طبيب دكتور عيادة',
+  CLINIC: 'عيادة مركز طبي',
+  PHARMACY: 'صيدلية صيدليات',
+  LAB: 'معمل معامل تحاليل مختبر',
+  RADIOLOGY: 'أشعة مركز أشعة',
+  HOSPITAL: 'مستشفى',
+  FAMILY_HEALTH_UNIT: 'وحدة صحية طب الأسرة',
+  OPTICS: 'نظارات بصريات',
+  MEDICAL_SUPPLIES: 'مستلزمات طبية',
+};
 
 @Injectable()
 export class DirectoryService {
@@ -74,8 +90,10 @@ export class DirectoryService {
   /** Villages and towns that currently have at least one bookable service, for the area filter. */
   /** Information-only listings. REJECTED rows are never public. UNVERIFIED rows are included by default because the
    *  owner asked for places gathered from public sources to be listed before they are confirmed; set
-   *  DIRECTORY_SHOW_UNVERIFIED=false to go back to verified-only. No source URLs or internal notes are ever returned. */
-  async listPublicListings(f: { specialty?: string; village?: string; kind?: string }) {
+   *  DIRECTORY_SHOW_UNVERIFIED=false to go back to verified-only. No source URLs or internal notes are ever returned.
+   *  `q` is the visitor's own words: it matches the name, the specialty, the kind, the village and the address with
+   *  Arabic spelling folded, so «صيدلية» and «معمل» reach the places the directory already holds. */
+  async listPublicListings(f: { specialty?: string; village?: string; kind?: string; q?: string }) {
     const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const rows = await this.prisma.directoryListing.findMany({
       where: {
@@ -93,11 +111,71 @@ export class DirectoryService {
     // Confirmed places come first inside each specialty; the rest keep their name order.
     const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));
     // hours stays null when nobody published any, so the page can say the hours are unknown instead of showing a blank table.
-    const items = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, ...r }) => ({ ...r, verification: verificationStatus, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) }));
+    const now = new Date();
+    const withHours = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, ...r }) => {
+      const publicHours = toPublicHours(hours, hoursNote, hoursCheckedAt);
+      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now) };
+    });
+    const query = f.q?.trim();
+    const items = query
+      ? withHours.filter((l) => matchesArabicQuery(
+        [l.nameAr, l.specialtyAr, l.villageNameAr, l.addressText ?? '', KIND_SEARCH_LABEL[l.kind] ?? l.kind].join(' '), query))
+      : withHours;
     const bySpecialty: Record<string, typeof items> = {};
     for (const r of items) (bySpecialty[r.specialtyAr] ??= []).push(r);
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;
     return { count: items.length, verified, unverified: items.length - verified, bySpecialty };
+  }
+
+  /**
+   * «أقرب ميعاد النهاردة»: the next open slots of the day, one per service, earliest first. Real rows from
+   * availability_slots, so the strip can only ever show a time a patient can actually book; a day with nothing
+   * left answers with an empty list and the page says so instead of inventing a time.
+   */
+  async listTodaySlots(limit = 6) {
+    const now = new Date();
+    const dayStart = cairoDayStart(now);
+    const dayEnd = new Date(dayStart.getTime() + 86_400_000);
+    const slots = await this.prisma.availabilitySlot.findMany({
+      where: {
+        status: 'OPEN',
+        startsAt: { gt: now, lt: dayEnd },
+        branchService: {
+          isActive: true,
+          branch: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+          medicalService: { isActive: true },
+        },
+      },
+      orderBy: { startsAt: 'asc' },
+      take: 200,
+      select: {
+        id: true, startsAt: true, capacity: true, bookedCount: true,
+        branchService: { select: {
+          id: true, bookingMode: true,
+          medicalService: { select: { nameAr: true } },
+          doctor: { select: { fullName: true, verification: true } },
+          branch: { select: { id: true, name: true, village: { select: { nameAr: true } }, organization: { select: { name: true } } } },
+        } },
+      },
+    });
+    const seen = new Set<string>();
+    const items = [];
+    for (const slot of slots) {
+      if (slot.bookedCount >= slot.capacity) continue;
+      const service = slot.branchService;
+      // A doctor the admin has not verified is not offered to patients anywhere else, so not here either.
+      if (service.doctor && service.doctor.verification !== VerificationStatus.VERIFIED) continue;
+      if (seen.has(service.id)) continue;
+      seen.add(service.id);
+      items.push({
+        slotId: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount,
+        serviceId: service.id, serviceName: service.medicalService.nameAr, doctor: service.doctor?.fullName ?? null,
+        bookingMode: service.bookingMode, branchId: service.branch.id, branchName: service.branch.name,
+        organizationName: service.branch.organization.name, villageNameAr: service.branch.village.nameAr,
+      });
+      if (items.length >= Math.min(Math.max(limit, 1), 20)) break;
+    }
+    return { date: dayStart.toISOString().slice(0, 10), items };
   }
 
   /**

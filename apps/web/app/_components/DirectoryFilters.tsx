@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-export type FilterItem = { id: string; kind: string; specialtyAr: string; villageNameAr: string; search: string };
+export type FilterItem = { id: string; kind: string; specialtyAr: string; villageNameAr: string; search: string; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null };
 
 const norm = (s: string) => s.toLowerCase()
   .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
@@ -21,25 +21,29 @@ type Opt = { value: string; label: string; count: number };
 export default function DirectoryFilters({ items, kindLabels, initial }: {
   items: FilterItem[];
   kindLabels: Record<string, string>;
-  initial: { kind?: string; specialty?: string; village?: string };
+  initial: { kind?: string; specialty?: string; village?: string; q?: string; openNow?: boolean };
 }) {
   const [kind, setKind] = useState(initial.kind ?? '');
   const [specialty, setSpecialty] = useState(initial.specialty ?? '');
   const [village, setVillage] = useState(initial.village ?? '');
-  const [q, setQ] = useState('');
+  const [openOnly, setOpenOnly] = useState(initial.openNow === true);
+  const [q, setQ] = useState(initial.q ?? '');
 
   const hay = useMemo(() => items.map((i) => ({ ...i, hay: norm(i.search) })), [items]);
   const needle = norm(q);
 
-  const hit = (i: (typeof hay)[number], dims: { kind?: string; specialty?: string; village?: string }) =>
+  const hit = (i: (typeof hay)[number], dims: { kind?: string; specialty?: string; village?: string; openOnly?: boolean }) =>
     (!dims.kind || i.kind === dims.kind)
     && (!dims.specialty || i.specialtyAr === dims.specialty)
     && (!dims.village || i.villageNameAr === dims.village)
+    && (!dims.openOnly || i.openNow === 'OPEN')
     && (!needle || i.hay.includes(needle));
 
   const visible = useMemo(() => new Set(
-    hay.filter((i) => hit(i, { kind, specialty, village })).map((i) => i.id),
-  ), [hay, kind, specialty, village, needle]);
+    hay.filter((i) => hit(i, { kind, specialty, village, openOnly })).map((i) => i.id),
+  ), [hay, kind, specialty, village, openOnly, needle]);
+  /** How many places are open right now, so the filter never promises more than it can show. */
+  const openCount = useMemo(() => hay.filter((i) => i.openNow === 'OPEN').length, [hay]);
 
   const kinds: Opt[] = useMemo(() => {
     const seen = new Map<string, number>();
@@ -62,7 +66,7 @@ export default function DirectoryFilters({ items, kindLabels, initial }: {
       .map(([value, count]) => ({ value, label: value, count }));
   }, [hay, kind, specialty, needle]);
 
-  const filtering = Boolean(kind || specialty || village || needle);
+  const filtering = Boolean(kind || specialty || village || needle || openOnly);
 
   useEffect(() => {
     for (const card of Array.from(document.querySelectorAll<HTMLElement>('[data-dir-card]'))) {
@@ -83,11 +87,13 @@ export default function DirectoryFilters({ items, kindLabels, initial }: {
     if (kind) u.set('kind', kind);
     if (specialty) u.set('specialty', specialty);
     if (village) u.set('village', village);
+    if (openOnly) u.set('open', '1');
+    if (needle) u.set('q', q);
     const s = u.toString();
     try { window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory'); } catch { /* ignore */ }
-  }, [kind, specialty, village]);
+  }, [kind, specialty, village, openOnly, needle, q]);
 
-  const reset = () => { setKind(''); setSpecialty(''); setVillage(''); setQ(''); };
+  const reset = () => { setKind(''); setSpecialty(''); setVillage(''); setOpenOnly(false); setQ(''); };
 
   const group = (label: string, allLabel: string, options: Opt[], value: string, onChange: (v: string) => void) => {
     if (options.length < 2) return null;
@@ -114,6 +120,14 @@ export default function DirectoryFilters({ items, kindLabels, initial }: {
       <input id="dir-q" type="search" value={q} autoComplete="off" placeholder="ابحث باسم المكان أو الدكتور أو التخصص أو القرية" onChange={(e) => setQ(e.target.value)} />
       {q && <button type="button" onClick={() => setQ('')}>مسح</button>}
     </div>
+    {openCount > 0 && <div className="dir-filter-group">
+      <h3 className="dir-filter-label">مفتوح دلوقتي</h3>
+      <div className="dir-filter-row" role="group" aria-label="مفتوح دلوقتي">
+        <button type="button" className="dir-filter-tab" aria-pressed={openOnly} data-dir-open-toggle onClick={() => setOpenOnly((v) => !v)}>
+          مفتوح دلوقتي<span className="n">{openCount}</span>
+        </button>
+      </div>
+    </div>}
     {group('نوع المكان', 'كل الأنواع', kinds, kind, setKind)}
     {group('التخصص', 'كل التخصصات', specialties, specialty, setSpecialty)}
     {group('القرية أو البلد', 'كل الأماكن', villages, village, setVillage)}

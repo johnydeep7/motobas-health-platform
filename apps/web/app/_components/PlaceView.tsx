@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ClaimPlaceForm from './ClaimPlaceForm';
 import { track } from '../_lib/track';
 import { bookingCta, bookingState } from '../_lib/facility';
-import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
+import { openNowLabel } from '../_lib/kinds';
 
 type HoursWindow = PlaceHourWindow;
 
@@ -29,11 +30,14 @@ const readDate = (iso: string) => new Date(`${iso}T12:00:00+02:00`).toLocaleDate
  */
 export default function PlaceView({ listing: l, booking, pageUrl }: { listing: SeoPlace; booking: PlaceBooking | null; pageUrl: string }) {
   const [today] = useState(() => cairoWeekday());
+  // A place page view is a funnel step of its own: the visitor searched, then opened a place.
+  useEffect(() => { track({ type: 'PLACE_VIEW', directoryListingId: l.id }); }, [l.id]);
   // A Decimal can arrive as a string, so the point is read as a number either way.
   const lat = l.latitude === null || l.latitude === undefined ? null : Number(l.latitude);
   const lng = l.longitude === null || l.longitude === undefined ? null : Number(l.longitude);
   const hasPoint = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
   const unverified = l.verification !== 'VERIFIED';
+  const openNow = openNowLabel(l.openNow);
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
   return <main className="shell search-page">
@@ -42,7 +46,8 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <div style={{ flex: 1, minWidth: 220 }}>
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
         <h1 style={{ margin: '2px 0 4px' }}>{l.nameAr}</h1>
-        <p style={{ margin: 0, color: 'var(--muted)' }}>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
+        <p style={{ margin: 0, color: 'var(--muted)' }}>{joinAddress([l.villageNameAr, l.addressText])}</p>
+        {openNow && <p style={{ margin: '6px 0 0', fontWeight: 700, color: openNow.tone === 'open' ? 'var(--brand)' : 'var(--muted)' }}><span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span></p>}
         {unverified && <p style={{ margin: '8px 0 0' }}><span className="badge-unverified">لسه بيتأكد</span></p>}
       </div>
       <div className="chips" style={{ margin: 0 }}>
@@ -81,7 +86,11 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
           <li>{booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)))
             ? 'الحجز أونلاين متاح تحت في «الخدمات المتاحة للحجز»: اختار الميعاد وكمّل بياناتك.'
             : <>الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، شوف <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</>}</li>
-          <li>قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</li>
+          <li>{l.openNow === 'OPEN'
+            ? 'المكان مفتوح دلوقتي حسب المواعيد المنشورة. خد معاك أي تحاليل أو أشعة قديمة.'
+            : l.openNow === 'CLOSED'
+              ? 'المكان مقفول دلوقتي حسب المواعيد المنشورة. اتصل تعرف أقرب وقت يفتح.'
+              : 'قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.'}</li>
         </ol>
       </section>
     </div>

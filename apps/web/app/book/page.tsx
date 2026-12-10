@@ -13,9 +13,10 @@ import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink } from '../_lib/clinic';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
+import { track } from '../_lib/track';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
-type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organization: { name: string }; village: { nameAr: string } } };
+type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
 type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
 const cairoDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() + i * 86400_000)); // computed in the browser, never at build time
@@ -64,13 +65,18 @@ function BookForm() {
   };
   useEffect(() => { refreshChallenge(); }, []);
   const [serviceMissing, setServiceMissing] = useState(false);
+  // One BOOKING_STARTED per visit, however often the detail is re-read.
+  const started = useRef(false);
 
   const [payMethod, setPayMethod] = useState<'CASH_AT_CLINIC' | 'ONLINE'>('CASH_AT_CLINIC');
   const [canOnline, setCanOnline] = useState(false);
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : ''); } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
+    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : '');
+        // Funnel step: the patient opened the booking form for this service. Counted once per page load.
+        if (!started.current) { started.current = true; track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId }); }
+      } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
   }, [serviceId]);
   useEffect(() => { const d = makeDays(); setDays(d); setDate(d[0]); }, []);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
@@ -116,6 +122,8 @@ function BookForm() {
       const created = r.data as Result;
       saveBookingHere(created.publicReference, created.manageToken);
       markBookedNow();
+      // The last funnel step: a booking that really exists, with the channel the visitor arrived from.
+      track({ type: 'BOOKING_CONFIRMED', detail: created.status === 'CONFIRMED' ? 'CONFIRMED' : 'REQUEST', organizationId: detail?.branch.organizationId });
       // The install offer listens for this: it appears on the confirmation screen, without a page reload.
       window.dispatchEvent(new Event(BOOKED_EVENT));
       setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date);

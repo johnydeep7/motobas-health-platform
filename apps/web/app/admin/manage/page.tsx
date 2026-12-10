@@ -30,12 +30,14 @@ type UserRow = { id: string; email: string | null; phone: string | null; display
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
 type Payment = { id: string; status: string; amountCents: number; currency: string; provider: string; destination: string; paidAt: string | null; createdAt: string; bookingReference: string; bookingStatus: string; serviceName: string; branchName: string; organizationName: string };
 type AdminBooking = { id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; source: string; preferredStartAt: string | null; confirmedStartAt: string | null; confirmedEndAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; payment: { status: string; amountCents: number; currency: string; destination: string } | null; branch: { id: string; name: string; phone: string | null }; clinic: { id: string; name: string }; service: string; doctor: string | null; price: string | number | null; currency: string };
-type Analytics = { days: number; totals: { pageViews: Record<string, number>; providerViews: Record<string, number>; contactTaps: Record<string, number>; bookings: { bySourceStatus: { source: string; status: string; count: number }[] } }; perOrganization: { organizationId: string; name: string; views: number; contactTaps: Record<string, number> }[]; perListing: { directoryListingId: string; name: string; events: number }[]; bookingsPerOrganization: { organizationId: string; name: string; bookings: number; confirmed: number }[] };
+type FunnelRow = { channel: string; searches: number; placeViews: number; bookingStarted: number; bookingConfirmed: number };
+type Analytics = { days: number; totals: { pageViews: Record<string, number>; providerViews: Record<string, number>; contactTaps: Record<string, number>; bookings: { bySourceStatus: { source: string; status: string; count: number }[] } }; perOrganization: { organizationId: string; name: string; views: number; contactTaps: Record<string, number> }[]; perListing: { directoryListingId: string; name: string; events: number }[]; bookingsPerOrganization: { organizationId: string; name: string; bookings: number; confirmed: number }[]; funnel?: { searches: number; placeViews: number; bookingStarted: number; bookingConfirmed: number }; channels?: FunnelRow[]; topSearches?: { words: string; count: number }[] };
 
 const ORG_TYPES: Record<string, string> = { CLINIC: 'عيادة', LABORATORY: 'معمل', RADIOLOGY: 'أشعة', INDIVIDUAL_PRACTICE: 'عيادة فردية', PHARMACY: 'صيدلية', HOSPITAL: 'مستشفى', MEDICAL_COMPLEX: 'مجمع طبي', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
 const ORG_STATUS: Record<string, string> = { UNVERIFIED: 'غير موثقة', PENDING: 'قيد المراجعة', VERIFIED: 'موثقة', REJECTED: 'مرفوضة', SUSPENDED: 'موقوفة' };
 const CATEGORIES: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const ROLES: Record<string, string> = { OWNER: 'مالك', MANAGER: 'مدير', DOCTOR: 'طبيب', RECEPTION: 'استقبال', STAFF: 'موظف' };
+const CHANNEL_AR: Record<string, string> = { WHATSAPP: 'واتساب', FACEBOOK: 'فيسبوك', INSTAGRAM: 'انستجرام', TIKTOK: 'تيك توك', GOOGLE: 'جوجل', DIRECT: 'مباشر', OTHER: 'مصدر تاني', UNKNOWN: 'مش متسجل' };
 const KINDS: Record<string, string> = { HOSPITAL: 'مستشفى', CLINIC: 'عيادة', PHARMACY: 'صيدلية', DOCTOR: 'طبيب', LAB: 'معمل', RADIOLOGY: 'أشعة', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية' };
 const BOOKING_STATUS: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'تمت الزيارة', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي' };
 const BOOKING_SOURCE: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة' };
@@ -874,6 +876,8 @@ function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const confirmedBySource = new Map<string, number>();
   for (const b of t.bookings.bySourceStatus) if (['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status)) confirmedBySource.set(b.source, (confirmedBySource.get(b.source) ?? 0) + b.count);
   const SRC: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة' };
+  /** A step-to-step rate; a step nobody reached is shown as a dash rather than as 0%, which reads like a failure. */
+  const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—');
   return <>
     <h2>الزيارات والحجوزات (آخر {days} يوم)</h2>
     <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
@@ -886,6 +890,20 @@ function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <p><strong>الحجوزات:</strong> {[...bookingsBySource.entries()].map(([s, n]) => `${SRC[s] ?? s}: ${n}`).join(' · ') || 'لا يوجد'}</p>
       <p><strong>اتأكدت/اتعملت:</strong> {[...confirmedBySource.entries()].map(([s, n]) => `${SRC[s] ?? s}: ${n}`).join(' · ') || 'لا يوجد'}</p>
     </div>
+    {data.funnel && <><h2>من البحث للحجز</h2>
+      <div className="manage-panel">
+        <p><strong>بحث:</strong> {data.funnel.searches} · <strong>فتح صفحة مكان:</strong> {data.funnel.placeViews} · <strong>بدأ حجز:</strong> {data.funnel.bookingStarted} · <strong>حجز اتأكد:</strong> {data.funnel.bookingConfirmed}</p>
+        <p className="note">التحويل: من البحث لصفحة المكان {pct(data.funnel.placeViews, data.funnel.searches)} · من صفحة المكان لبدء الحجز {pct(data.funnel.bookingStarted, data.funnel.placeViews)} · من بدء الحجز للتأكيد {pct(data.funnel.bookingConfirmed, data.funnel.bookingStarted)}</p>
+      </div></>}
+    {data.channels && data.channels.length > 0 && <><h2>الزيارات بتيجي منين</h2>
+      <div className="manage-panel">
+        <table className="clinic-hours"><thead><tr><th>المصدر</th><th>بحث</th><th>صفحة مكان</th><th>بدأ حجز</th><th>حجز اتأكد</th></tr></thead><tbody>
+          {data.channels.map((c) => <tr key={c.channel}><th scope="row">{CHANNEL_AR[c.channel] ?? c.channel}</th><td>{c.searches}</td><td>{c.placeViews}</td><td>{c.bookingStarted}</td><td>{c.bookingConfirmed}</td></tr>)}
+        </tbody></table>
+        <p className="note">المصدر بيتسجل من لينك عليه <code dir="ltr">?src=whatsapp</code> أو <code dir="ltr">?src=facebook</code> أو من الصفحة اللي الزائر جاي منها (جوجل، فيسبوك، واتساب). «مش متسجل» يعني العدادات القديمة اللي اتسجلت قبل ما المصدر يتسجل.</p>
+      </div></>}
+    {data.topSearches && data.topSearches.length > 0 && <><h2>أكتر اللي بيتكتب في البحث</h2>
+      <div className="manage-panel"><p>{data.topSearches.map((s) => `${s.words} (${s.count})`).join(' · ')}</p></div></>}
     <h2>زيارات كل منشأة</h2>
     <div className="results-list">{data.perOrganization.length ? data.perOrganization.map((o) => { const bk = data.bookingsPerOrganization.find((b) => b.organizationId === o.organizationId); return <article className="result-card" key={o.organizationId}>
       <h2>{o.name}</h2>

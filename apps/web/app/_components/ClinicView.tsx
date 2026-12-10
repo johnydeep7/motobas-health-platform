@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
-import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
 import { FACILITY_TYPE_AR, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading } from '../_lib/facility';
 import type { ClinicPageData } from '../_lib/facility-data';
 
@@ -102,7 +102,8 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         {c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && <a className="chip on" href="#services">احجز</a>}
         {items.length > 0 && <a className="chip" href="#catalog">{shape === 'PRODUCTS' ? 'المنتجات' : 'الأقسام'}</a>}
         {c.phone && <a className="chip" href={`tel:${c.phone}`}>اتصل</a>}
-        <a className="chip" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">ابعت على واتساب</a>
+        {/* A share sheet with no recipient is "share", not "message this clinic": the call and WhatsApp chips do that. */}
+        <a className="chip" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك</a>
       </div>
     </section>
 
@@ -125,7 +126,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         {c.organization.description
           ? <p style={{ whiteSpace: 'pre-line' }}>{c.organization.description}</p>
           : <p className="note">المكان لسه ما كتبش تعريف بنفسه. البيانات اللي فوق مسجلة من الإدارة.</p>}
-        <p><strong>العنوان:</strong> {c.addressLine}، {c.village.nameAr}، مركز {c.village.district.nameAr}، {c.village.district.governorate.nameAr}</p>
+        <p><strong>العنوان:</strong> {joinAddress([c.addressLine, c.village.nameAr, `مركز ${c.village.district.nameAr}`, c.village.district.governorate.nameAr])}</p>
         {c.directions && <p><strong>إزاي توصل:</strong> {c.directions}</p>}
         {c.phone && <p dir="ltr" style={{ textAlign: 'right' }}><strong>التليفون:</strong> {c.phone}</p>}
       </section>

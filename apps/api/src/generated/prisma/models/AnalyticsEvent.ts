@@ -32,6 +32,7 @@ export type AnalyticsEventMinAggregateOutputType = {
   organizationId: string | null
   directoryListingId: string | null
   contactKind: string | null
+  channel: string | null
   detail: string | null
   createdAt: Date | null
 }
@@ -43,6 +44,7 @@ export type AnalyticsEventMaxAggregateOutputType = {
   organizationId: string | null
   directoryListingId: string | null
   contactKind: string | null
+  channel: string | null
   detail: string | null
   createdAt: Date | null
 }
@@ -54,6 +56,7 @@ export type AnalyticsEventCountAggregateOutputType = {
   organizationId: number
   directoryListingId: number
   contactKind: number
+  channel: number
   detail: number
   createdAt: number
   _all: number
@@ -67,6 +70,7 @@ export type AnalyticsEventMinAggregateInputType = {
   organizationId?: true
   directoryListingId?: true
   contactKind?: true
+  channel?: true
   detail?: true
   createdAt?: true
 }
@@ -78,6 +82,7 @@ export type AnalyticsEventMaxAggregateInputType = {
   organizationId?: true
   directoryListingId?: true
   contactKind?: true
+  channel?: true
   detail?: true
   createdAt?: true
 }
@@ -89,6 +94,7 @@ export type AnalyticsEventCountAggregateInputType = {
   organizationId?: true
   directoryListingId?: true
   contactKind?: true
+  channel?: true
   detail?: true
   createdAt?: true
   _all?: true
@@ -173,6 +179,7 @@ export type AnalyticsEventGroupByOutputType = {
   organizationId: string | null
   directoryListingId: string | null
   contactKind: string | null
+  channel: string | null
   detail: string | null
   createdAt: Date
   _count: AnalyticsEventCountAggregateOutputType | null
@@ -205,6 +212,7 @@ export type AnalyticsEventWhereInput = {
   organizationId?: Prisma.UuidNullableFilter<"AnalyticsEvent"> | string | null
   directoryListingId?: Prisma.UuidNullableFilter<"AnalyticsEvent"> | string | null
   contactKind?: Prisma.StringNullableFilter<"AnalyticsEvent"> | string | null
+  channel?: Prisma.StringNullableFilter<"AnalyticsEvent"> | string | null
   detail?: Prisma.StringNullableFilter<"AnalyticsEvent"> | string | null
   createdAt?: Prisma.DateTimeFilter<"AnalyticsEvent"> | Date | string
 }
@@ -216,6 +224,7 @@ export type AnalyticsEventOrderByWithRelationInput = {
   organizationId?: Prisma.SortOrderInput | Prisma.SortOrder
   directoryListingId?: Prisma.SortOrderInput | Prisma.SortOrder
   contactKind?: Prisma.SortOrderInput | Prisma.SortOrder
+  channel?: Prisma.SortOrderInput | Prisma.SortOrder
   detail?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -230,6 +239,7 @@ export type AnalyticsEventWhereUniqueInput = Prisma.AtLeast<{
   organizationId?: Prisma.UuidNullableFilter<"AnalyticsEvent"> | string | null
   directoryListingId?: Prisma.UuidNullableFilter<"AnalyticsEvent"> | string | null
   contactKind?: Prisma.StringNullableFilter<"AnalyticsEvent"> | string | null
+  channel?: Prisma.StringNullableFilter<"AnalyticsEvent"> | string | null
   detail?: Prisma.StringNullableFilter<"AnalyticsEvent"> | string | null
   createdAt?: Prisma.DateTimeFilter<"AnalyticsEvent"> | Date | string
 }, "id">
@@ -241,6 +251,7 @@ export type AnalyticsEventOrderByWithAggregationInput = {
   organizationId?: Prisma.SortOrderInput | Prisma.SortOrder
   directoryListingId?: Prisma.SortOrderInput | Prisma.SortOrder
   contactKind?: Prisma.SortOrderInput | Prisma.SortOrder
+  channel?: Prisma.SortOrderInput | Prisma.SortOrder
   detail?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.AnalyticsEventCountOrderByAggregateInput
@@ -258,6 +269,7 @@ export type AnalyticsEventScalarWhereWithAggregatesInput = {
   organizationId?: Prisma.UuidNullableWithAggregatesFilter<"AnalyticsEvent"> | string | null
   directoryListingId?: Prisma.UuidNullableWithAggregatesFilter<"AnalyticsEvent"> | string | null
   contactKind?: Prisma.StringNullableWithAggregatesFilter<"AnalyticsEvent"> | string | null
+  channel?: Prisma.StringNullableWithAggregatesFilter<"AnalyticsEvent"> | string | null
   detail?: Prisma.StringNullableWithAggregatesFilter<"AnalyticsEvent"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"AnalyticsEvent"> | Date | string
 }
@@ -269,6 +281,7 @@ export type AnalyticsEventCreateInput = {
   organizationId?: string | null
   directoryListingId?: string | null
   contactKind?: string | null
+  channel?: string | null
   detail?: string | null
   createdAt?: Date | string
 }
@@ -280,6 +293,7 @@ export type AnalyticsEventUncheckedCreateInput = {
   organizationId?: string | null
   directoryListingId?: string | null
   contactKind?: string | null
+  channel?: string | null
   detail?: string | null
   createdAt?: Date | string
 }
@@ -291,6 +305,7 @@ export type AnalyticsEventUpdateInput = {
   organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   directoryListingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contactKind?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   detail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -302,6 +317,7 @@ export type AnalyticsEventUncheckedUpdateInput = {
   organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   directoryListingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contactKind?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   detail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -313,6 +329,7 @@ export type AnalyticsEventCreateManyInput = {
   organizationId?: string | null
   directoryListingId?: string | null
   contactKind?: string | null
+  channel?: string | null
   detail?: string | null
   createdAt?: Date | string
 }
@@ -324,6 +341,7 @@ export type AnalyticsEventUpdateManyMutationInput = {
   organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   directoryListingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contactKind?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   detail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -335,6 +353,7 @@ export type AnalyticsEventUncheckedUpdateManyInput = {
   organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   directoryListingId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contactKind?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  channel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   detail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -346,6 +365,7 @@ export type AnalyticsEventCountOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   directoryListingId?: Prisma.SortOrder
   contactKind?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   detail?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -357,6 +377,7 @@ export type AnalyticsEventMaxOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   directoryListingId?: Prisma.SortOrder
   contactKind?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   detail?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -368,6 +389,7 @@ export type AnalyticsEventMinOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   directoryListingId?: Prisma.SortOrder
   contactKind?: Prisma.SortOrder
+  channel?: Prisma.SortOrder
   detail?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -381,6 +403,7 @@ export type AnalyticsEventSelect<ExtArgs extends runtime.Types.Extensions.Intern
   organizationId?: boolean
   directoryListingId?: boolean
   contactKind?: boolean
+  channel?: boolean
   detail?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["analyticsEvent"]>
@@ -392,6 +415,7 @@ export type AnalyticsEventSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   organizationId?: boolean
   directoryListingId?: boolean
   contactKind?: boolean
+  channel?: boolean
   detail?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["analyticsEvent"]>
@@ -403,6 +427,7 @@ export type AnalyticsEventSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   organizationId?: boolean
   directoryListingId?: boolean
   contactKind?: boolean
+  channel?: boolean
   detail?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["analyticsEvent"]>
@@ -414,11 +439,12 @@ export type AnalyticsEventSelectScalar = {
   organizationId?: boolean
   directoryListingId?: boolean
   contactKind?: boolean
+  channel?: boolean
   detail?: boolean
   createdAt?: boolean
 }
 
-export type AnalyticsEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "type" | "source" | "organizationId" | "directoryListingId" | "contactKind" | "detail" | "createdAt", ExtArgs["result"]["analyticsEvent"]>
+export type AnalyticsEventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "type" | "source" | "organizationId" | "directoryListingId" | "contactKind" | "channel" | "detail" | "createdAt", ExtArgs["result"]["analyticsEvent"]>
 
 export type $AnalyticsEventPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "AnalyticsEvent"
@@ -430,6 +456,11 @@ export type $AnalyticsEventPayload<ExtArgs extends runtime.Types.Extensions.Inte
     organizationId: string | null
     directoryListingId: string | null
     contactKind: string | null
+    /**
+     * Where the visitor arrived from, as one short tag (WHATSAPP, FACEBOOK, GOOGLE, OTHER, DIRECT). First touch wins,
+     * so a visit that starts in a WhatsApp group and books an hour later is still counted for WhatsApp.
+     */
+    channel: string | null
     /**
      * Which announcement, install prompt or saved booking a counter belongs to: an id, never a person. Empty for the
      * page and provider counters that existed before it.
@@ -865,6 +896,7 @@ export interface AnalyticsEventFieldRefs {
   readonly organizationId: Prisma.FieldRef<"AnalyticsEvent", 'String'>
   readonly directoryListingId: Prisma.FieldRef<"AnalyticsEvent", 'String'>
   readonly contactKind: Prisma.FieldRef<"AnalyticsEvent", 'String'>
+  readonly channel: Prisma.FieldRef<"AnalyticsEvent", 'String'>
   readonly detail: Prisma.FieldRef<"AnalyticsEvent", 'String'>
   readonly createdAt: Prisma.FieldRef<"AnalyticsEvent", 'DateTime'>
 }

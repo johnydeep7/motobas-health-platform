@@ -3,13 +3,14 @@ import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
 import DirectoryFilters from '../_components/DirectoryFilters';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { openNowLabel } from '../_lib/kinds';
 import { directoryJsonLd, directoryMetadata, jsonLdScript } from '../_lib/seo';
 import type { SeoPlace } from '../_lib/seo';
 
 export const dynamic = 'force-dynamic';
 
-type SearchParams = Promise<{ specialty?: string; village?: string; kind?: string }>;
-type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED' };
+type SearchParams = Promise<{ specialty?: string; village?: string; kind?: string; q?: string; open?: string }>;
+type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null };
 type Listings = { items: Listing[]; verified: number; unverified: number };
 
 const KIND_AR: Record<string, string> = {
@@ -68,9 +69,11 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
     kind: pick(params.kind, [...new Set(all.items.map((l) => l.kind))]),
     specialty: pick(params.specialty, [...new Set(all.items.map((l) => l.specialtyAr))]),
     village: pick(params.village, [...new Set(all.items.map((l) => l.villageNameAr))]),
+    q: (params.q ?? '').slice(0, 60),
+    openNow: params.open === '1',
   };
   const filterItems = all.items.map((l) => ({
-    id: l.id, kind: l.kind, specialtyAr: l.specialtyAr, villageNameAr: l.villageNameAr,
+    id: l.id, kind: l.kind, specialtyAr: l.specialtyAr, villageNameAr: l.villageNameAr, openNow: l.openNow,
     search: `${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`,
   }));
   const groups = new Map<string, Listing[]>();
@@ -94,6 +97,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         <div className="directory-grid">{items.map((l) => <article className="result-card" key={l.id} data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
           <div>
             <span className="result-type">{KIND_AR[l.kind] ?? l.kind}</span>
+            {openNowLabel(l.openNow) && <span className={`open-now ${openNowLabel(l.openNow)!.tone}`} data-open-now={l.openNow}>{openNowLabel(l.openNow)!.text}</span>}
             {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}
             <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
             <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>

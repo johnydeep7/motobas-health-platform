@@ -17,8 +17,15 @@ export class DirectoryController {
   }
 
   @Get('listings')
-  listings(@Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string) {
-    return this.directory.listPublicListings({ specialty, village, kind });
+  listings(@Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string) {
+    return this.directory.listPublicListings({ specialty, village, kind, q });
+  }
+
+  /** «أقرب ميعاد النهاردة»: the next bookable slots of today, one per service. */
+  @Get('today-slots')
+  todaySlots(@Query('limit') limit?: string) {
+    const n = Number(limit);
+    return this.directory.listTodaySlots(Number.isFinite(n) && n > 0 ? Math.floor(n) : 6);
   }
 
   /** What a visitor can book at this place, once an admin has linked it to an organisation. */
