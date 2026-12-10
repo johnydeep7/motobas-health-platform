@@ -11,7 +11,11 @@ tags:
     visible: "دليل مطوبس الطبي"
     timeout: 120000
 # A previous flow can leave the keyboard up, and then this tap lands on it: run 48462933930 reported "Element found
-# but keyboard is covering it" and the flow failed in two seconds.
+# but keyboard is covering it" and the flow failed in two seconds. Run 48577036018 showed the same thing again when the
+# directory flow before this one left its search field focused: the hide below ran before the field took focus back, so
+# wait for the screen to settle and hide a second time immediately before the tap.
+- waitForAnimationToEnd
+- hideKeyboard
 - hideKeyboard
 - tapOn: "حجوزاتي"
 - extendedWaitUntil:

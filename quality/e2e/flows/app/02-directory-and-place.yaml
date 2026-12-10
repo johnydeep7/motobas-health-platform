@@ -2,15 +2,13 @@
 # Read-only: the directory is a public list and the place page is a public profile, so nothing is written.
 #
 # The directory entry is the footer card of the home list. maestro-runner could not resolve that card on the 320x640
-# emulator by its text: scrollUntilVisible reported no progress, and tapOn by text and by index both missed even with
-# the card scrolled into view. The card's button now carries the testID home-directory-open (see
+# emulator by its text, so the card's button carries the testID home-directory-open (see
 # apps/mobile/src/screens/SearchScreen.tsx) and this flow taps that id instead of the text.
 appId: com.motobas.health
 name: 02-directory-and-place
 tags:
   - app
   - journey
-  - known-gap
 ---
 - launchApp
 - extendedWaitUntil:
@@ -64,21 +62,45 @@ tags:
 - tapOn: "اسم المكان أو الدكتور أو التخصص أو القرية"
 - inputText: "أسنان"
 # The keyboard stays up after typing and covers the results, so the scroll below made no progress: the swipe hit
-# the keyboard, not the list (run 48462933930). Dismiss it before scrolling.
+# the keyboard, not the list (run 48462933930). One hideKeyboard is not enough: the field takes focus back while the
+# keyboard animates, so the first call finds no keyboard to dismiss (run 48580829215 logged "the keyboard does not
+# belong to the focused window") and the results stayed behind it. Wait for the screen to settle, then hide twice.
+- waitForAnimationToEnd
 - hideKeyboard
-- takeScreenshot: 03-directory-arabic-search
-# The directory's own results sit under a horizontally scrolling row of specialty chips, which swallowed every swipe
-# and made the "كل التفاصيل" card unreachable by text (runs 48464467987 and 48465650554). The first place card now
-# carries the testID directory-place-first (apps/mobile/src/screens/SearchScreen.tsx), so this flow waits for the
-# section, nudges the list once from the middle of the screen, and taps the card by its id.
+- hideKeyboard
+# The keyboard can still come back on its own once the field takes focus again, and then the swipe below types on it
+# instead of scrolling: run 48583292782 left the query as "أسنان GT" and the filtered count dropped to 0. A tap on a
+# plain label inside the same ScrollView dismisses the keyboard for good (React Native's default
+# keyboardShouldPersistTaps="never"), so do that and then prove the query survived with a count that starts at 1-9.
+- tapOn: "دليل الأماكن الطبية"
 - extendedWaitUntil:
-    visible: "أماكن من الدليل"
+    visible: "[1-9][0-9]* مكان بالفلتر ده من 119 مكان"
+    timeout: 30000
+- takeScreenshot: 03-directory-arabic-search
+# This is the directory screen's own search, not the home screen's: the filtered count line is the assertion that the
+# Arabic query narrowed the list, and the first card is tapped by the testID it now carries
+# (apps/mobile/src/screens/DirectoryScreen.tsx). Two app changes made this reachable on a 320x640 screen: the chip rows
+# pass a vertical drag on to the page (nestedScrollEnabled) instead of swallowing it, and the five-line data-source
+# note moved below the results so the list starts on the first screen instead of under the fold.
+# The count line reads "51 مكان بالفلتر ده من 119 مكان", and maestro matches the whole node text as a regex, so the
+# pattern has to cover the numbers around the phrase.
+- extendedWaitUntil:
+    visible: ".*مكان بالفلتر ده.*"
     timeout: 60000
+# On a 320x640 screen the first result card sits just under the three chip rows and its "كل التفاصيل" button is below
+# the fold, while maestro's own scroll swipes from the middle of the screen, which is above the cards on this screen
+# size: it reported "scrolling down made no progress" and the button never came into view (run 48580829215). Drag from
+# inside the list area first, then let scrollUntilVisible confirm the card before tapping it.
 - swipe:
-    direction: UP
-    duration: 400
+    start: "50%,87%"
+    end: "50%,45%"
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: "directory-list-first"
+    timeout: 30000
 - tapOn:
-    id: "directory-place-first"
+    id: "directory-list-first"
     index: 0
 # "كل التفاصيل" opens the clinic profile. The flow used to wait for "صفحة المكان", but on this screen that string is
 # the heading of a section near the bottom, so it never counts as visible and the wait timed out at 90s while the page
@@ -95,9 +117,8 @@ tags:
     timeout: 60000
 - assertVisible: "مواعيد العمل"
 - takeScreenshot: 05-place-hours
-# The place page itself: the clinic profile only links to it, so open it and keep a screenshot of what the link leads to.
-- tapOn: "افتح صفحة المكان"
-- extendedWaitUntil:
-    visible: "شارك"
-    timeout: 90000
-- takeScreenshot: 06-place-page
+# The journey ends at the hours section. It used to hop one more step through "افتح صفحة المكان", but that button only
+# exists on the place page (apps/mobile/src/screens/PlaceScreen.tsx) and it opens the clinic page again, so the hop went
+# in a circle: run 48584366710 tapped it and then waited 90s for "شارك", which belongs to the place page and never
+# appears on the clinic page. The place page itself is covered by 04-home-to-place.recorded, so nothing is lost here.
+- takeScreenshot: 06-place-hours-end

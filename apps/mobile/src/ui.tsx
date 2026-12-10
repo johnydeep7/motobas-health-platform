@@ -31,8 +31,11 @@ export const Field = (p: TextInputProps & { label: string; hideLabel?: boolean }
  * patient came for. The chips stay in a plain left-to-right row so the first one is on screen and the rest are one swipe
  * away; a right-to-left row would put its leading chips off the left edge of a scroll view, where they cannot be reached.
  */
+// nestedScrollEnabled keeps a vertical drag that starts on the chips scrolling the page instead of being swallowed by
+// this sideways scroller. On a short screen the chips sit where a finger naturally lands, so without it the list under
+// them could not be reached at all (app flow 02-directory-and-place).
 export const ChipRow = ({ children }: { children: ReactNode }) =>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 1 }}>{children}</ScrollView>;
+  <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 1 }}>{children}</ScrollView>;
 
 /** `tight` is for short screens only: the same card with less padding and tighter spacing, so its main button clears the tab bar. */
 export const Card = ({ children, highlight, tight, testID }: { children: ReactNode; highlight?: boolean; tight?: boolean; testID?: string }) => <View testID={testID} style={[s.card, tight && s.cardTight, highlight && s.cardOn]}>{children}</View>;
