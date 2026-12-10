@@ -1,0 +1,342 @@
+# UI tests for the app and the site, on the fully free toolchain.
+#
+# maestro-runner (github.com/devicelab-dev/maestro-runner, Apache-2.0) is one Go binary installed from npm. It runs
+# Maestro YAML flows unchanged, needs no JVM, and runs them in parallel across devices when there are several. It
+# replaces the Maestro CLI plus setup-java pair the old job needed.
+#
+# conductor (github.com/DouweBos/conductor, MIT) lets an agent drive the app on the emulator and record what worked
+# as a flow. quality/e2e/conductor/agent-walk.sh is that session; the flow it records is committed under
+# quality/e2e/flows/app/ and replayed by the app job on every run, with no agent in the loop. Its recorder needs a
+# one-line patch in 0.35.0 (see the patch step and DouweBos/conductor#21).
+#
+# Nothing here writes to the live site: the app flows open screens and read them, no flow books, and the web flows
+# only render public pages.
+#
+# The app job builds its own APK from the branch it is testing (cached on apps/mobile, so it only runs when the app
+# source changes) because the flows target testIDs the shipped release APK predates.
+#
+# This file is created through the GitHub web editor because the build token carries no `workflow` scope. The
+# version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
+name: app-e2e
+
+# Run by hand, never on a push: an emulator run is about 7 minutes of the private repository's free Actions minutes,
+# and the app build in front of it is 15-20 more, so a branch push must not start one. Dispatch it when a change needs
+# proving, with the inputs below.
+on:
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        description: Also time the JVM Maestro CLI against maestro-runner on the same flows
+        type: boolean
+        default: false
+      record:
+        description: Re-record the conductor flow from a live agent session
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # The hosted ubuntu-latest image has no usable KVM, and a current emulator refuses -accel off unless this is set.
+  # With it the emulator runs on TCG (software emulation): slower, but it boots and the flows run.
+  ANDROID_I_WANT_MY_TCG: 'yes'
+  MAESTRO_RUNNER_VERSION: '1.1.31'
+  CONDUCTOR_VERSION: '0.35.0'
+  MAESTRO_RUNNER_NO_UPDATE_CHECK: '1'
+
+jobs:
+  app:
+    name: App flows on an emulator (maestro-runner)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install maestro-runner (npm, no JVM, no account)
+        run: |
+          set -euo pipefail
+          npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}"
+          maestro-runner --version
+          if command -v java >/dev/null; then java -version 2>&1 | head -1; else echo "no JVM on this runner, and none is needed"; fi
+
+      - name: Lint every flow before spending a device on it
+        run: maestro-runner lint quality/e2e/flows
+
+      # The flows target testIDs that the shipped release APK (apk-1.0.6) predates, so this job builds the APK from
+      # the branch it is testing instead of downloading one. It is a release build signed with the Expo template's
+      # debug keystore: self-contained, with the JS bundle inside the APK, so no Metro server is needed. The build is
+      # cached on the app source, so it runs only when apps/mobile changed and every other run restores it in seconds.
+      - name: Restore the APK built from this branch's app source
+        id: apk-cache
+        uses: actions/cache@v4
+        with:
+          path: .apk-cache
+          key: app-apk-${{ hashFiles('apps/mobile/**') }}
+
+      - name: Set up Node 22 for the build
+        if: steps.apk-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up JDK 17 for the build
+        if: steps.apk-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the APK from this branch
+        if: steps.apk-cache.outputs.cache-hit != 'true'
+        env:
+          # The same address the EAS production profile ships (apps/mobile/eas.json), so the built APK talks to the
+          # real API instead of falling back to localhost.
+          EXPO_PUBLIC_API_BASE_URL: https://motobas-api.onrender.com/api/v1
+        run: |
+          set -euo pipefail
+          cd apps/mobile
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p "$GITHUB_WORKSPACE/.apk-cache"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/.apk-cache/app.apk"
+          ls -l "$GITHUB_WORKSPACE/.apk-cache/app.apk"
+
+      - name: Hand the APK to the emulator step
+        run: |
+          set -euo pipefail
+          cp .apk-cache/app.apk /tmp/app.apk
+          ls -l /tmp/app.apk
+
+      - name: Wake the free API so the first screen is not a cold start
+        run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+
+      - name: Make KVM usable
+        # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
+        # takes longer to boot than the job allows. This is the same fix the repo's earlier emulator job used.
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+          ls -l /dev/kvm
+          /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
+
+      - name: Install the app and run the flows on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          # The emulator action runs this script one line at a time through /bin/sh: one command per line, no line
+          # continuations, no pipefail, and no shell variable survives from one line to the next. A failing line fails
+          # the step, which is what we want.
+          script: |
+            adb devices
+            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --format junit --output reports/app-junit.xml --test-output-dir reports/full
+            find reports -maxdepth 2 -type f | sort | head -40
+
+      - name: Keep the report and the screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-e2e-report
+          path: reports
+          if-no-files-found: warn
+
+  web:
+    name: Arabic web flows at three sizes (maestro-runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install maestro-runner (npm, no JVM, no account)
+        run: |
+          set -euo pipefail
+          npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}"
+          maestro-runner --version
+
+      - name: Lint the flows
+        run: maestro-runner lint quality/e2e/flows/web
+
+      - name: Run the seven Arabic flows at phone and desktop sizes
+        run: |
+          set -uo pipefail
+          rc=0
+          for size in 412x915 390x844 1280x800; do
+            echo "== $size"
+            maestro-runner --platform web test quality/e2e/flows/web --window-size "$size" \
+              --format junit --output "reports/web-$size.xml" --test-output-dir "reports/full-$size" || rc=$?
+          done
+          find reports -maxdepth 2 -type f | sort | head -40
+          exit $rc
+
+      - name: Keep the reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-e2e-report
+          path: reports
+          if-no-files-found: warn
+
+  conductor:
+    name: Agent records a flow on the device (conductor)
+    if: github.event_name == 'workflow_dispatch' && inputs.record
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install conductor and maestro-runner
+        run: |
+          set -euo pipefail
+          npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}" "@houwert/conductor@${CONDUCTOR_VERSION}"
+          conductor --version
+          maestro-runner --version
+
+      - name: Patch conductor 0.35.0 so its own flow recorder is reachable
+        # CONDUCTOR_VERSION above is an exact version (0.35.0), not a range. conductor 0.35.0 advertises `flow
+        # record` in its help (the table is keyed 'flow record') but its command guard looks up COMMAND_HELP['flow'],
+        # so every `conductor flow record ...` exits with "Unknown command: flow" before the branch that implements
+        # it. Upstream report: https://github.com/DouweBos/conductor/issues/21
+        #
+        # The guard line is grepped for before anything is replaced and the replace insists on exactly one match,
+        # so a version bump breaks this step loudly instead of patching the wrong line. Drop this step when the
+        # issue is fixed and the pin moves.
+        run: |
+          set -euo pipefail
+          cli="$(npm root -g)/@houwert/conductor/dist/index.js"
+          test -f "$cli"
+          grep -qF "if (!NO_DEVICE_COMMANDS.has(command) && !COMMAND_HELP[command]) {" "$cli"
+          python3 - "$cli" <<'PY'
+          import sys
+          path = sys.argv[1]
+          old = "if (!NO_DEVICE_COMMANDS.has(command) && !COMMAND_HELP[command]) {"
+          new = "if (!NO_DEVICE_COMMANDS.has(command) && !COMMAND_HELP[command] && command !== 'flow') {"
+          src = open(path, encoding='utf-8').read()
+          if src.count(old) != 1:
+              sys.exit(f"expected exactly one conductor guard line, found {src.count(old)}")
+          open(path, 'w', encoding='utf-8').write(src.replace(old, new))
+          PY
+          conductor flow record status
+
+      - name: Fetch the shipped APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apk
+          gh release download apk-1.0.6 --pattern app.apk --dir /tmp/apk --repo "$GITHUB_REPOSITORY" --clobber \
+            || curl -fL --retry 3 -o /tmp/apk/app.apk "${{ vars.MOTOBAS_APK_URL || 'https://expo.dev/artifacts/eas/ogz_4M39k22ru2J_VvTkC-kirNJ8GTX1WJqthJJTRxA.apk' }}"
+          mv /tmp/apk/app.apk /tmp/app.apk
+
+      - name: Wake the free API
+        run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+
+      - name: Make KVM usable
+        # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
+        # takes longer to boot than the job allows. This is the same fix the repo's earlier emulator job used.
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+          ls -l /dev/kvm
+          /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
+
+      - name: Drive the app step by step and record the flow
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          # One command per line: the emulator action runs each line in its own /bin/sh, so nothing carries over.
+          script: |
+            bash quality/e2e/conductor/agent-walk.sh /tmp/app.apk || echo "the walk did not finish its steps; the recording it wrote is still in the artifact"
+            echo "== replay the recorded flow with conductor, no agent in the loop"
+            conductor run-flow quality/e2e/flows/pending/04-home-to-place.recorded.yaml --benchmark || echo "conductor replay failed"
+            echo "== and the same recorded YAML on maestro-runner"
+            maestro-runner --driver-start-timeout 180 test quality/e2e/flows/pending/04-home-to-place.recorded.yaml --format junit --output reports/recorded.xml || echo "maestro-runner replay failed"
+            find reports -maxdepth 2 -type f | sort | head -20
+
+      - name: Keep the screenshots and the recorded flow
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conductor-recording
+          path: |
+            /tmp/shots
+            /tmp/04-home-to-place.recorded.yaml
+            reports
+          if-no-files-found: warn
+
+  bench:
+    name: JVM Maestro CLI against maestro-runner, same flows
+    if: github.event_name == 'workflow_dispatch' && inputs.benchmark
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The JVM path needs Java, which is the point of the comparison
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install both runners
+        run: |
+          set -euo pipefail
+          npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}"
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version || true
+          maestro-runner --version
+
+      - name: Fetch the shipped APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/apk
+          gh release download apk-1.0.6 --pattern app.apk --dir /tmp/apk --repo "$GITHUB_REPOSITORY" --clobber \
+            || curl -fL --retry 3 -o /tmp/apk/app.apk "${{ vars.MOTOBAS_APK_URL || 'https://expo.dev/artifacts/eas/ogz_4M39k22ru2J_VvTkC-kirNJ8GTX1WJqthJJTRxA.apk' }}"
+          mv /tmp/apk/app.apk /tmp/app.apk
+
+      - name: Wake the free API
+        run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+
+      - name: Make KVM usable
+        # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
+        # takes longer to boot than the job allows. This is the same fix the repo's earlier emulator job used.
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+          ls -l /dev/kvm
+          /usr/local/lib/android/sdk/emulator/emulator -accel-check || true
+
+      - name: Time both runners on one emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          script: |
+            # The emulator action runs this with /bin/sh, which has no pipefail: keep it to plain sh syntax.
+            bash quality/e2e/bench/compare.sh /tmp/app.apk || true
+
+      - name: Keep the numbers
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark
+          path: /tmp/bench
+          if-no-files-found: warn

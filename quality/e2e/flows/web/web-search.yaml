@@ -1,0 +1,13 @@
+url: https://motobas-web.onrender.com/search
+name: Service search page renders results and filters
+tags:
+  - web
+  - journey
+---
+- launchApp
+- assertVisible:
+    text: ".*نتائج البحث.*"
+- assertVisible:
+    text: ".*كل الخدمات المتاحة.*"
+- assertVisible:
+    text: ".*أسنان.*"

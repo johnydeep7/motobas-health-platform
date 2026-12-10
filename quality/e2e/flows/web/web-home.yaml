@@ -1,0 +1,11 @@
+url: https://motobas-web.onrender.com
+name: Home page loads in a phone-sized browser
+tags:
+  - web
+  - smoke
+---
+- launchApp
+- assertVisible:
+    text: ".*دليل الأماكن.*"
+- assertVisible:
+    text: ".*ابحث عن طبيب أو عيادة.*"

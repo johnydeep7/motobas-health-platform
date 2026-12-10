@@ -1,0 +1,52 @@
+# Recorded by conductor 0.35.0 from a live agent session on an Android emulator (quality/e2e/conductor/agent-walk.sh).
+# The agent drove the app one act at a time and the recorder wrote the steps below. This file is what the app job
+# replays on every run, with no agent in the loop.
+#
+# What the recording wrote, verbatim:
+#   - launchApp: {appId: com.motobas.health}
+#   - assertVisible: "دليل مطوبس الطبي"
+#   - tapOn: "دليل الأماكن الطبية"
+#   - assertVisible: "ابحث في الدليل"
+#   - tapOn: "عيادة"
+#
+# Four things were added afterwards so it replays without the agent's hands, and nothing else changed:
+#   - the appId/name header, which a standalone flow needs;
+#   - a wait for the brand instead of an immediate assertion, because the free API can be asleep on a cold start;
+#   - the swipes that bring the directory card (the home list's footer) into view: the recorder captures taps and
+#     assertions, not the scroll the agent did first;
+#   - id: home-directory-open in place of the recorded text tap. maestro-runner could not resolve that card by its
+#     text on the 320x640 emulator (tapOn by text and by index both missed), so the app carries a testID on the card's
+#     button and the replay taps the id.
+appId: com.motobas.health
+name: 04-home-to-place-recorded
+tags:
+  - app
+  - recorded
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "دليل مطوبس الطبي"
+    timeout: 120000
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- tapOn:
+    id: "home-directory-open"
+- extendedWaitUntil:
+    visible: "ابحث في الدليل"
+    timeout: 90000
+- tapOn: "عيادة"
+- takeScreenshot: 08-recorded-directory-clinics
