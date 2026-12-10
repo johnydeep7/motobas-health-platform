@@ -66,11 +66,21 @@ tags:
 # the keyboard, not the list (run 48462933930). Dismiss it before scrolling.
 - hideKeyboard
 - takeScreenshot: 03-directory-arabic-search
-- scrollUntilVisible:
-    element:
-      text: "كل التفاصيل"
-    direction: DOWN
-    timeout: 60000
+# scrollUntilVisible gives up here: its swipe lands on the horizontally scrolling specialty chips, which never move
+# vertically, so the runner reports "no progress after 2 scrolls" (run 48464467987). Swipe from inside the results area
+# instead, above the chips row, which the list clamps at its end.
+- swipe:
+    start: "50%,60%"
+    end: "50%,25%"
+    duration: 500
+- swipe:
+    start: "50%,60%"
+    end: "50%,25%"
+    duration: 500
+- swipe:
+    start: "50%,60%"
+    end: "50%,25%"
+    duration: 500
 - tapOn:
     text: "كل التفاصيل"
     index: 0
