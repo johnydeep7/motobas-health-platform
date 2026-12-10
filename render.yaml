@@ -40,6 +40,15 @@ services:
         value: "false"
       - key: MESSAGING_PROVIDER
         value: console
+      # Free patient reminders (Web Push). A VAPID key pair the API signs with; without it the site simply does not
+      # offer the reminder button. Generate once with `npx web-push generate-vapid-keys` and paste both values in the
+      # dashboard, never in the repo. The subject is only a contact the push service can reach.
+      - key: WEB_PUSH_PUBLIC_KEY
+        sync: false
+      - key: WEB_PUSH_PRIVATE_KEY
+        sync: false
+      - key: WEB_PUSH_SUBJECT
+        sync: false
 
   - type: web
     name: motobas-web

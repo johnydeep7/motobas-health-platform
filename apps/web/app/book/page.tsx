@@ -10,6 +10,8 @@ import { answerBookingChallenge } from '../_lib/booking-challenge';
 import { markBookedNow } from '../_lib/announcements';
 import { saveBookingHere } from '../_lib/saved-booking';
 import AddToCalendar from '../_components/AddToCalendar';
+import PatientReminders from '../_components/PatientReminders';
+import { addressMapLink } from '../_lib/clinic';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
@@ -129,6 +131,7 @@ function BookForm() {
     <p><strong>الخدمة:</strong> {detail.medicalService.nameAr}</p>
     <p><strong>العيادة:</strong> {detail.branch.organization.name} · {detail.branch.name}</p>
     <p><strong>العنوان:</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}</p>
+    <p><a className="chip" href={addressMapLink(detail.branch.organization.name, detail.branch.addressLine, detail.branch.village.nameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات على الخريطة</a></p>
     {detail.preparationInstructions && <p><strong>قبل الزيارة:</strong> {detail.preparationInstructions}</p>}
   </div>;
   async function keepBooking(share: boolean) {
@@ -156,6 +159,7 @@ function BookForm() {
         description={`رقم الحجز: ${result.publicReference}`}
       />}
     </p>
+    <PatientReminders reference={result.publicReference} token={result.manageToken} start={mode === 'DIRECT' ? receiptWhen : null} />
     <p className="security-note">الحجز محفوظ على الجهاز ده، فتقدر تفتحه من «إدارة الحجز» من غير ما تكتب الرمز تاني.</p>
     <div className="chips"><button type="button" className="chip" onClick={() => void keepBooking(false)}>انسخ بيانات الحجز</button><button type="button" className="chip" onClick={() => void keepBooking(true)}>مشاركة بيانات الإدارة الخاصة</button></div>
     <p className="security-note">المشاركة الخاصة فيها رمز الإدارة وبتسمح للي يستلمها يغيّر أو يلغي الحجز. شاركها مع شخص موثوق فقط.</p>

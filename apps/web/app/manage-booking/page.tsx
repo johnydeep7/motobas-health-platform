@@ -8,6 +8,8 @@ import { arValidity, arMsg } from '../_lib/ar-validate';
 import { loadSavedBooking, forgetSavedBooking } from '../_lib/saved-booking';
 import { track } from '../_lib/track';
 import AddToCalendar from '../_components/AddToCalendar';
+import PatientReminders from '../_components/PatientReminders';
+import { addressMapLink } from '../_lib/clinic';
 
 type ManagedBooking = {
   publicReference: string;
@@ -180,6 +182,10 @@ export default function ManageBookingPage() {
             description={`رقم الحجز: ${booking.publicReference}`}
           /></>}
         </p>
+        {booking.status === 'CONFIRMED' && booking.confirmedStartAt && <>
+          <p className="chips"><a className="chip" href={addressMapLink(booking.service?.clinicName ?? 'العيادة', booking.service?.address ?? '', '')} target="_blank" rel="noopener noreferrer">الاتجاهات على الخريطة</a></p>
+          <PatientReminders reference={booking.publicReference} token={token} start={booking.confirmedStartAt} />
+        </>}
         {booking.status === 'PENDING' && <p><strong>الموعد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
         {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}

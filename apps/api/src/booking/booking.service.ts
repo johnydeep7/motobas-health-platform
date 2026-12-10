@@ -206,6 +206,23 @@ export class BookingService {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
   }
 
+  /**
+   * Reception marks the patient as arrived. The state machine allows CONFIRMED -> CHECKED_IN and nothing else, so a
+   * cancelled or expired booking cannot be walked back into the waiting room. Pressing it twice is not an error: the
+   * second press simply reports the status that is already there.
+   */
+  async checkIn(organizationId: string, branchId: string, bookingId: string, actorUserId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
+      if (current.status === BookingStatus.CHECKED_IN) return { id: bookingId, status: current.status };
+      if (current.status !== BookingStatus.CONFIRMED) throw new ConflictException('Only a confirmed booking can be checked in');
+      const changed = await tx.booking.updateMany({ where: { id: bookingId, status: BookingStatus.CONFIRMED }, data: { status: BookingStatus.CHECKED_IN } });
+      if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+      await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CHECKED_IN', current.status, BookingStatus.CHECKED_IN);
+      return { id: bookingId, status: BookingStatus.CHECKED_IN };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+  }
+
   async cancelForStaff(organizationId: string, branchId: string, bookingId: string, actorUserId: string, reason?: string) {
     return this.cancelInternal(bookingId, actorUserId, reason, { organizationId, branchId });
   }
