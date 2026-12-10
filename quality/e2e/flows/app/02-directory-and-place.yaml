@@ -20,27 +20,15 @@ tags:
 - extendedWaitUntil:
     visible: "احجز موعد|بيانات العيادة|تواصل مباشر مع مقدم الخدمة"
     timeout: 150000
-# scrollUntilVisible gives up on this list ("scrolling down made no progress"), so swipe to the end instead: the list
-# clamps there and the footer card sits fully in view above the tab bar.
-- swipe:
-    start: "50%,75%"
-    end: "50%,30%"
-    duration: 500
-- swipe:
-    start: "50%,75%"
-    end: "50%,30%"
-    duration: 500
-- swipe:
-    start: "50%,75%"
-    end: "50%,30%"
-    duration: 500
-- swipe:
-    start: "50%,75%"
-    end: "50%,30%"
-    duration: 500
-# The list clamps at its end, so extra swipes are harmless. Four were enough when this flow was written; the list
-# has more service cards now and four left the footer card below the fold (run 48460249295 failed the tap that
-# followed). Six more guarantee the card is in view.
+# The directory card is the footer of the home list. Ask for the card's id first. The swipes below are the fallback:
+# the list clamps at its end and the card then sits fully in view above the tab bar. Four swipes were enough when this
+# flow was written; the list has more service cards now, so the count is six.
+- scrollUntilVisible:
+    element:
+      id: "home-directory-card"
+    direction: DOWN
+    timeout: 60000
+    optional: true
 - swipe:
     start: "50%,75%"
     end: "50%,30%"
