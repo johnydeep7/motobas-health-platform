@@ -126,6 +126,10 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           script: |
             adb devices
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            sleep 2
+            adb shell wm size
             maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --format junit --output reports/app-junit.xml --test-output-dir reports/full
             find reports -maxdepth 2 -type f | sort | head -40
 
