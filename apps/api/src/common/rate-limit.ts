@@ -1,5 +1,6 @@
 import Redis from 'ioredis';
 import { Pool } from 'pg';
+import { sqlTable } from './db-schema';
 
 export interface RateResult { count: number; resetInMs: number; }
 export interface RateStore {
@@ -67,23 +68,24 @@ export class RedisRateStore implements RateStore {
  * unreachable the store falls back to per-process counters and says so in the log, so a database problem can weaken a
  * limit but can never remove it. This is documented in docs/OPERATIONS.md.
  */
-const TABLE_DDL = `CREATE TABLE IF NOT EXISTS rate_limit_counters (
+const COUNTERS = sqlTable('rate_limit_counters');
+const TABLE_DDL = `CREATE TABLE IF NOT EXISTS ${COUNTERS} (
   key varchar(200) PRIMARY KEY,
   count integer NOT NULL DEFAULT 0,
   reset_at timestamptz(3) NOT NULL
 )`;
-const INDEX_DDL = 'CREATE INDEX IF NOT EXISTS rate_limit_counters_reset_at_idx ON rate_limit_counters (reset_at)';
+const INDEX_DDL = `CREATE INDEX IF NOT EXISTS rate_limit_counters_reset_at_idx ON ${COUNTERS} (reset_at)`;
 
 // One statement: the row is created on first sight, and after its window passes it starts again from 1.
-const HIT_SQL = `INSERT INTO rate_limit_counters AS c (key, count, reset_at)
+const HIT_SQL = `INSERT INTO ${COUNTERS} AS c (key, count, reset_at)
 VALUES ($1, 1, now() + ($2::bigint * interval '1 millisecond'))
 ON CONFLICT (key) DO UPDATE SET
   count = CASE WHEN c.reset_at <= now() THEN 1 ELSE c.count + 1 END,
   reset_at = CASE WHEN c.reset_at <= now() THEN now() + ($2::bigint * interval '1 millisecond') ELSE c.reset_at END
 RETURNING c.count AS count,
   GREATEST(1, CEIL(EXTRACT(EPOCH FROM (c.reset_at - now())) * 1000))::int AS reset_in_ms`;
-const PEEK_SQL = 'SELECT count FROM rate_limit_counters WHERE key = $1 AND reset_at > now()';
-const PRUNE_SQL = "DELETE FROM rate_limit_counters WHERE reset_at < now() - interval '10 minutes'";
+const PEEK_SQL = `SELECT count FROM ${COUNTERS} WHERE key = $1 AND reset_at > now()`;
+const PRUNE_SQL = `DELETE FROM ${COUNTERS} WHERE reset_at < now() - interval '10 minutes'`;
 
 export class PostgresRateStore implements RateStore {
   private readonly pool: Pool;
