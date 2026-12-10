@@ -127,8 +127,26 @@ jobs:
             esac
           done
 
-          after=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
-            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
-            --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
-            --data-urlencode "format=json")
-          echo "$after" | jq -r '.monitors[] | "monitor \(.id) now \(if .status=0 then "paused" else "active" end)"'
+          # Confirm the change. UptimeRobot needs a few seconds before getMonitors reports it, so poll
+          # briefly instead of trusting the first read, and fail the run when the state never lands.
+          mismatched=1
+          for attempt in 1 2 3 4 5 6; do
+            sleep 5
+            after=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
+              --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+              --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
+              --data-urlencode "format=json")
+            mismatched=0
+            for id in $MONITORS; do
+              status=$(echo "$after" | jq -r --arg id "$id" '.monitors[] | select(.id == ($id|tonumber)) | .status')
+              active=$([ "$status" = 0 ] && echo 0 || echo 1)
+              [ "$active" = "$state" ] || mismatched=1
+            done
+            [ "$mismatched" = 0 ] && break
+          done
+          echo "$after" | jq -r '.monitors[] | "monitor \(.id) now \(if .status=0 then "paused" else "active" end) (status \(.status))"'
+          if [ "$mismatched" != 0 ]; then
+            echo "monitors did not reach the ${label}d state" >&2
+            exit 1
+          fi
+          echo "confirmed: both monitors are ${label}d"
