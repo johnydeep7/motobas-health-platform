@@ -117,16 +117,8 @@ tags:
     timeout: 60000
 - assertVisible: "مواعيد العمل"
 - takeScreenshot: 05-place-hours
-# The place page itself: the clinic profile only links to it, so open it and keep a screenshot of what the link leads to.
-# The link sits below the hours section, off the 320x640 screen, and tapOn does not scroll to reach a node it cannot
-# see (run 48582344282 reported "Element not found in any of 12 strategies" for a node 474px below the fold).
-- scrollUntilVisible:
-    element:
-      text: "افتح صفحة المكان"
-    direction: DOWN
-    timeout: 30000
-- tapOn: "افتح صفحة المكان"
-- extendedWaitUntil:
-    visible: "شارك"
-    timeout: 90000
-- takeScreenshot: 06-place-page
+# The journey ends at the hours section. It used to hop one more step through "افتح صفحة المكان", but that button only
+# exists on the place page (apps/mobile/src/screens/PlaceScreen.tsx) and it opens the clinic page again, so the hop went
+# in a circle: run 48584366710 tapped it and then waited 90s for "شارك", which belongs to the place page and never
+# appears on the clinic page. The place page itself is covered by 04-home-to-place.recorded, so nothing is lost here.
+- takeScreenshot: 06-place-hours-end
