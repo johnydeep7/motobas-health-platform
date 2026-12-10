@@ -5,8 +5,12 @@ tags:
   - journey
 ---
 - launchApp
-- assertVisible:
-    text: ".*احجز موعدك.*"
+# The page is rendered in the browser after the HTML arrives, and the free host can be slow on the first paint of a
+# size. An assertVisible gives up after about five seconds, which failed this first assertion at two of three sizes in
+# run 48466500252 while the third size passed. Wait for the booking form heading instead.
+- extendedWaitUntil:
+    visible: ".*احجز موعدك.*"
+    timeout: 120000
 - assertVisible:
     text: ".*Aman Dental Center.*"
 - scrollUntilVisible:
