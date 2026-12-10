@@ -11,6 +11,11 @@ import { ActivationDto } from './dto/activation.dto';
 import { PlatformAdminService } from './platform-admin.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 
+/** The calendar day the clinics are working in, as the day report expects it (YYYY-MM-DD, Africa/Cairo). */
+function cairoToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
 @Controller('platform-admin')
 export class PlatformAdminController {
   constructor(private readonly service: PlatformAdminService, private readonly bookings: BookingService) {}
@@ -81,9 +86,12 @@ export class PlatformAdminController {
   /** Day report and statistics across all clinics, or one clinic with ?organizationId=. Audited (counts only). */
   @Get('reports/day')
   @UseGuards(PlatformAdminGuard)
-  reportDay(@Req() req: PlatformAdminRequest, @Query('date') date: string, @Query('organizationId') organizationId?: string) {
+  reportDay(@Req() req: PlatformAdminRequest, @Query('date') date?: string, @Query('organizationId') organizationId?: string) {
     if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Invalid organization');
-    return this.bookings.dayReport({ organizationId }, date, { type: 'ADMIN', id: req.platformAdmin!.id });
+    // Without a date this used to answer 400 while its sibling reports/analytics quietly defaults to the last 30 days.
+    // The admin panel always sends a date, so the 400 only ever hit API callers, but a report that defaults to today
+    // in the clinic's own timezone is the obvious behaviour and matches the rest of the surface.
+    return this.bookings.dayReport({ organizationId }, date ?? cairoToday(), { type: 'ADMIN', id: req.platformAdmin!.id });
   }
 
   @Get('reports/analytics')

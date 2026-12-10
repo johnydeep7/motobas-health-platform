@@ -32,6 +32,25 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
+  private kickTimer?: NodeJS.Timeout;
+
+  /**
+   * Run one dispatch pass now instead of waiting for the next tick. The clinic's bell is fed from the same outbox row,
+   * so a 30 second interval meant a receptionist heard about a booking half a minute after the patient made it.
+   * A pass scheduled here is coalesced: while one is pending, more kicks do not queue more passes, so a burst of
+   * bookings costs one pass rather than one per booking. The interval stays as the safety net for reminders and retries.
+   */
+  kick(delayMs = 250): void {
+    if (this.kickTimer) return;
+    this.kickTimer = setTimeout(() => {
+      this.kickTimer = undefined;
+      void this.dispatchBatch()
+        .then((sent) => this.heartbeat.beat('notification-outbox', true, `kicked, sent ${sent}`))
+        .catch((e) => { this.heartbeat.beat('notification-outbox', false, (e as Error).message); this.logger.error(e); });
+    }, delayMs);
+    this.kickTimer.unref();
+  }
+
   /** One pass: queue what became due, then send what is queued. The result is reported as a heartbeat either way. */
   private async tick(): Promise<void> {
     try {
