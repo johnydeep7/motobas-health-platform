@@ -59,8 +59,8 @@ that touches the live server.
 | 4 | Verify developer identity and contact details | Ahmed | ID and card, then the email and phone codes | 0 | after 3 |
 | 5 | Choose the public support email | Ahmed | one address that will be printed on the listing | 0 | the app currently uses `johanydeep779@gmail.com` (`apps/mobile/src/legal.tsx`) |
 | 6 | Create the review demo clinic and its staff login on production | agent, with his OK | a clinic, one branch, one service, two bookings, one staff login (email and password), written review steps | 0 | blocked on his approval to add data to the live server |
-| 7 | Add the medical disclaimer and the emergency number inside the app | agent | one screen or footer line: not medical advice, not emergency care, call 123 | 0 | not started |
-| 8 | Build the web page at `/delete-account` and deploy it | agent | a page under `apps/web/app/`, linked from `/privacy`; `https://motobas-web.onrender.com/delete-account` answers 404 today | 0 | not started |
+| 7 | Add the medical disclaimer and the emergency number inside the app | agent | one notice above «تأكيد الحجز», on the confirmation screen and in the footer of «حجوزاتي» | 0 | done: `apps/mobile/src/legal.tsx` `MedicalNotice` |
+| 8 | Build the web page at `/delete-account` and deploy it | agent | `apps/web/app/delete-account/`, linked from `/privacy`, `/terms` and the sitemap | 0 | done: `https://motobas-web.onrender.com/delete-account` once this merges |
 | 9 | Bump the version and build the production AAB | agent runs it, Ahmed approves the build | `npx eas-cli build -p android --profile production`, `versionCode` 10; the `eas-build-post-install` hook refuses a build whose API URL is missing, not https, or loopback | 0 on the free plan | not started |
 | 10 | Check the artifact before uploading | agent | package `com.motobas.health`, `versionCode` 10, `targetSdk` 36, API URL `https://motobas-api.onrender.com/api/v1`, release not debug | 0 | after 9 |
 | 11 | Install that exact build from internal testing and walk the review script on a real phone | Ahmed on the device, agent writes the script | the internal testing track, up to 100 testers | 0 | after 3 |
@@ -117,8 +117,8 @@ tick "Medical Device Apps": the app is not a regulated device and makes no diagn
 every app, including apps with no health features, so it cannot be skipped.
 
 **Data deletion.** Two questions. Does the app let users delete their account: yes, in the app. Web link where deletion
-can be requested: the `/delete-account` page from step 8, which does not exist yet. The form will not accept a missing
-or dead link.
+can be requested: `https://motobas-web.onrender.com/delete-account`, which explains the three routes (in the app, from
+the page with the booking's own management code, or by email) and says what is kept.
 
 **News app, government app, financial features, COVID-19 contact tracing.** No to all four.
 
@@ -135,10 +135,12 @@ What exists today:
 - A staff account deletes itself from «الحساب» → «حذف حسابي», through `DELETE /auth/account`, and is refused when the
   person is the only owner of a clinic that still has bookings to come.
 
-What is missing is the web link, because Play wants a deletion route for people who no longer have the app installed.
-The page has to load without error, name the app or the developer as it appears on the listing, and offer a real way to
-ask for deletion: a form, a mailto, or the steps written out. The retention sentence is the one already in
-`docs/OPERATIONS.md`: bookings are kept for the clinic's records without the patient's name and number.
+What is missing is nothing any more: the web page exists at `/delete-account`, because Play wants a deletion route for
+people who no longer have the app installed. It offers three routes and is honest about which one applies: the in-app
+erase, a self-service form that takes the booking reference and management code (the same pair the manage-booking page
+uses, valid until 7 days after the appointment), and a prefilled email request for anyone without the code, answered
+within 30 days. The retention sentence is the one already in `docs/OPERATIONS.md`: bookings are kept for the clinic's
+records without the patient's name and number.
 
 ## The Arabic listing
 
@@ -210,7 +212,10 @@ the demo account are the same as on Play.
   `https://motobas-web.onrender.com/privacy` and `/terms`. Linked from inside the app (`apps/mobile/src/legal.tsx`).
 - API and web deployed and answering: `https://motobas-api.onrender.com/api/v1` and `https://motobas-web.onrender.com`.
 - Android APKs built and distributed directly, which is the free route and stays available.
-- Account deletion inside the app, for patients and for staff (see above).
+- Account deletion inside the app, for patients and for staff, plus the web page Play asks for at `/delete-account`
+  (see above).
+- The medical boundary said inside the app: bookings are not medical advice, emergencies go to 123 or the nearest
+  hospital, in `MedicalNotice` above the confirm button, on the confirmation screen and in «حجوزاتي».
 - No sensitive permissions, no advertising SDK, no tracking SDK, no `expo-updates`. Twelve runtime dependencies, all
   Expo and React Native. This is what keeps the data safety form short and the review boring.
 - HTTPS only, and the build fails without an https API address (`apps/mobile/scripts/check-api-url.mjs`).
@@ -231,7 +236,7 @@ the demo account are the same as on Play.
 5. No screenshots exist in the repo. They have to be captured from the real app.
 6. There is no record in the repo that 1.0.7 has been run on a physical Android phone.
 7. The demo clinic needs his approval, because it is data on the live server.
-8. `/delete-account` and the in-app disclaimer are not built.
+8. The demo clinic needs his approval, because it is data on the live server.
 9. `app.json` has no splash configuration, so the default Expo splash shows and `assets/splash-icon.png` is unused.
    Cosmetic, not a rejection risk, but it is what a reviewer sees first.
 

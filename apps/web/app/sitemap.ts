@@ -16,6 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl('/trust'), changeFrequency: 'monthly', priority: 0.4 },
     { url: absoluteUrl('/privacy'), changeFrequency: 'monthly', priority: 0.3 },
     { url: absoluteUrl('/terms'), changeFrequency: 'monthly', priority: 0.3 },
+    // Google Play links to this one from the store listing's data deletion section, so it is a public page.
+    { url: absoluteUrl('/delete-account'), changeFrequency: 'monthly', priority: 0.3 },
   ];
   if (directoryOn) entries.push({ url: absoluteUrl('/directory'), changeFrequency: 'daily', priority: 0.9 });
 

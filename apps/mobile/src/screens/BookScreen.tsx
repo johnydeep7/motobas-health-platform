@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { createBooking, COLD_START_TIMEOUT_MS, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
 import { loadPatient, saveBooking, savePatient } from '../storage';
+import { MedicalNotice } from '../legal';
 import { Btn, Card, Chip, dayLabel, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, T, Waking } from '../ui';
 
 const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
@@ -120,6 +121,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     <T>رقم الحجز: {done.publicReference}</T>
     {done.payment ? <><Btn label={`ادفع ${(done.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي`} onPress={() => void Linking.openURL(done.payment!.checkoutUrl)} /><T muted>الحجز بيتلغي لو الدفع ما اتمش في المهلة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</T></> : <T muted>الدفع كاش في العيادة.</T>}
     <T muted>اتحفظ في "حجوزاتي" على الموبايل، ومنها تقدر تتابعه أو تلغيه.</T>
+    <MedicalNotice />
     <Btn label="حجوزاتي" onPress={onDone} />
   </Card></ScrollView>;
 
@@ -152,6 +154,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     <Notice text={msg} />
     {botUrl ? <Btn label="افتح بوت تليجرام" onPress={() => void Linking.openURL(botUrl)} /> : null}
     {!ready && !busy ? <T muted>{otpOn && !vtoken ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : !phoneOk ? 'اكتب رقم موبايل صحيح.' : !slotId && direct ? 'اختار ميعاد.' : 'اكتب اسمك.'}</T> : null}
+    <MedicalNotice />
     <Btn label="تأكيد الحجز" onPress={() => void submit()} disabled={!ready} busy={busy} />
   </ScrollView>;
 }
