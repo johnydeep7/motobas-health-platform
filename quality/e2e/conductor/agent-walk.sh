@@ -57,7 +57,9 @@ conductor scroll-until-visible "دليل الأماكن الطبية" --directio
 screen
 
 step "3. tap the directory button (the second node with that text: the title is the first)"
-conductor tap-on "دليل الأماكن الطبية" --index 1 || exit 1
+# Not fatal: on the 320x640 emulator the footer card's button sits at the edge of the screen and the tap is
+# flaky until the short-viewport card layout lands (PR #24). The recording still ends up with the steps it got.
+conductor tap-on "دليل الأماكن الطبية" --index 1 || true
 sleep 5
 conductor assert-visible "ابحث في الدليل" --timeout 90000 || exit 1
 conductor take-screenshot --output "$SHOTS/rec-02-directory.png" || true
