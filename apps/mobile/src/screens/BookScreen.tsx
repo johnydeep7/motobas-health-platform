@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { createBooking, COLD_START_TIMEOUT_MS, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
-import { loadPatient, saveBooking, savePatient } from '../storage';
+import { loadPatient, markBooked, saveBooking, savePatient } from '../storage';
+import { AfterBookingOffers } from '../announcements';
 import { MedicalNotice } from '../legal';
 import { Btn, Card, Chip, dayLabel, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, T, Waking } from '../ui';
 
@@ -97,6 +98,8 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     setBusy(false);
     if (r.ok) {
       void savePatient({ name: name.trim(), phone: normalizeDigits(phone).replace(/[\s()-]/g, '') });
+      // A real booking on this phone: it is what lets a "download the app" style announcement wait for something real.
+      void markBooked();
       if (r.data.manageToken) await saveBooking({ ref: r.data.publicReference, token: r.data.manageToken, savedAt: new Date().toISOString() });
       setConfirmedStartAt(direct ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : '');
       setRequestedDay(direct ? '' : date);
@@ -121,6 +124,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     <T>رقم الحجز: {done.publicReference}</T>
     {done.payment ? <><Btn label={`ادفع ${(done.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي`} onPress={() => void Linking.openURL(done.payment!.checkoutUrl)} /><T muted>الحجز بيتلغي لو الدفع ما اتمش في المهلة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</T></> : <T muted>الدفع كاش في العيادة.</T>}
     <T muted>اتحفظ في "حجوزاتي" على الموبايل، ومنها تقدر تتابعه أو تلغيه.</T>
+    <AfterBookingOffers />
     <MedicalNotice />
     <Btn label="حجوزاتي" onPress={onDone} />
   </Card></ScrollView>;

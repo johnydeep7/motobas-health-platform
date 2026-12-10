@@ -247,10 +247,14 @@ export type DirectoryListingHours = Prisma.DirectoryListingHoursModel
  */
 export type AnalyticsEvent = Prisma.AnalyticsEventModel
 /**
+ * Model Announcement
+ * A message the platform owner writes in the admin panel and visitors read inside the page or the app. In-page only:
+ * no push service, no message queue, no cost. The owner switches one off at any time, and the public read endpoint
+ * answers with nothing at all when there is no live announcement, so a quiet platform pays nothing for this.
+ */
+export type Announcement = Prisma.AnnouncementModel
+/**
  * Model RateLimitCounter
- * Shared rate-limit counters: one row per bucket key, written by every API instance so a limit holds across processes
- * and across restarts. Operational data only (a visitor address and a path, a count and a reset instant); rows are
- * swept once their window has passed. The API also creates this table on first use, so a deployment that does not run
- * migrations still counts into it.
+ * 
  */
 export type RateLimitCounter = Prisma.RateLimitCounterModel

@@ -4,6 +4,9 @@ import { Prisma } from '../generated/prisma/client';
 import { sqlTable } from '../common/db-schema';
 import type { TrackEventDto } from './analytics.controller';
 
+/** The counters this service accepts. Anything else in a payload is ignored, exactly as before. */
+const COUNTED_TYPES = ['PAGE_VIEW', 'PROVIDER_VIEW', 'CONTACT_TAP', 'ANNOUNCEMENT_VIEW', 'ANNOUNCEMENT_DISMISS', 'ANNOUNCEMENT_CLICK', 'INSTALL_TAP', 'APP_INSTALLED', 'SAVED_BOOKING_OPEN'];
+
 @Injectable()
 export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -11,10 +14,12 @@ export class AnalyticsService {
   async track(dto: TrackEventDto) { return this.trackMany([dto]); }
 
   async trackMany(events: TrackEventDto[]) {
-    const rows: Array<{ type: string; source: string; organizationId?: string; directoryListingId?: string; contactKind?: string }> = [];
+    const rows: Array<{ type: string; source: string; organizationId?: string; directoryListingId?: string; contactKind?: string; detail?: string }> = [];
     for (const e of events) {
-      if (!e || !['PAGE_VIEW', 'PROVIDER_VIEW', 'CONTACT_TAP'].includes(e.type)) continue;
+      if (!e || !COUNTED_TYPES.includes(e.type)) continue;
       const row: (typeof rows)[number] = { type: e.type, source: e.source === 'APP' ? 'APP' : 'WEBSITE' };
+      // The tag is validated for shape by the DTO; nothing free-form and nothing about a person is stored.
+      if (e.detail) row.detail = e.detail.slice(0, 80);
       if (e.type === 'CONTACT_TAP') {
         if (!e.contactKind || !['CALL', 'WHATSAPP', 'DIRECTIONS'].includes(e.contactKind)) continue;
         row.contactKind = e.contactKind;
@@ -73,6 +78,17 @@ export class AnalyticsService {
         providerViews: Object.fromEntries(byTypeSource.filter((r) => r.type === 'PROVIDER_VIEW').map((r) => [r.source, r._count._all])),
         contactTaps: Object.fromEntries(taps.map((r) => [r.contactKind ?? 'UNKNOWN', r._count._all])),
         bookings: { bySourceStatus: bookingsBySource.map((r) => ({ source: r.source, status: r.status, count: r._count._all })) },
+        // The owner's own questions: does the announcement wording work, and does the install prompt land.
+        announcements: {
+          seen: byTypeSource.filter((r) => r.type === 'ANNOUNCEMENT_VIEW').reduce((n, r) => n + r._count._all, 0),
+          dismissed: byTypeSource.filter((r) => r.type === 'ANNOUNCEMENT_DISMISS').reduce((n, r) => n + r._count._all, 0),
+          clicked: byTypeSource.filter((r) => r.type === 'ANNOUNCEMENT_CLICK').reduce((n, r) => n + r._count._all, 0),
+        },
+        installs: {
+          tapped: byTypeSource.filter((r) => r.type === 'INSTALL_TAP').reduce((n, r) => n + r._count._all, 0),
+          installed: byTypeSource.filter((r) => r.type === 'APP_INSTALLED').reduce((n, r) => n + r._count._all, 0),
+        },
+        savedBookingOpens: byTypeSource.filter((r) => r.type === 'SAVED_BOOKING_OPEN').reduce((n, r) => n + r._count._all, 0),
       },
       perOrganization: perOrgViews.map((r) => ({
         organizationId: r.organizationId, name: orgName.get(r.organizationId!) ?? r.organizationId, views: r._count._all,

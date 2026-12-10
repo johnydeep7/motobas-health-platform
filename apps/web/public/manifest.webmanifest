@@ -1,0 +1,24 @@
+{
+  "name": "دليل مطوبس الطبي",
+  "short_name": "مطوبس الطبي",
+  "description": "دليل الأماكن الطبية في مطوبس وقرى كفر الشيخ، وحجز مواعيد العيادات من غير حساب.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f7f7",
+  "theme_color": "#0f6b66",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "ابحث عن دكتور أو عيادة", "url": "/search" },
+    { "name": "دليل الأماكن الطبية", "url": "/directory" },
+    { "name": "إدارة حجزي", "url": "/manage-booking" }
+  ]
+}

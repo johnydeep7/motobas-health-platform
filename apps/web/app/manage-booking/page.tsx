@@ -5,6 +5,9 @@ import type { FormEvent } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { normalizeDigits } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
+import { loadSavedBooking, forgetSavedBooking } from '../_lib/saved-booking';
+import { track } from '../_lib/track';
+import AddToCalendar from '../_components/AddToCalendar';
 
 type ManagedBooking = {
   publicReference: string;
@@ -46,6 +49,9 @@ export default function ManageBookingPage() {
   const [moving, setMoving] = useState(false);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  /** True when this booking came from the reference the browser kept, so the code form can stay out of the way. */
+  const [fromSaved, setFromSaved] = useState(false);
+  const [showForm, setShowForm] = useState(true);
 
   const lookup = useCallback(async (ref: string, tok: string) => {
     setBusy(true); setMessage(''); setBooking(null);
@@ -62,10 +68,24 @@ export default function ManageBookingPage() {
   }, []);
 
   // The link written on the confirmation page keeps the secret after "#", which browsers never send to the server.
+  // With no link, the booking this browser made is opened straight away: the patient booked once, and asking them to
+  // copy a code they no longer have is the moment they give up and phone the clinic.
   useEffect(() => {
     const h = new URLSearchParams(window.location.hash.slice(1)); const r = h.get('r'); const t = h.get('t');
-    if (r && t) { setReference(r); setToken(t); void lookup(r, t); }
+    if (r && t) { setReference(r); setToken(t); void lookup(r, t); return; }
+    const saved = loadSavedBooking();
+    if (!saved) return;
+    setReference(saved.reference); setToken(saved.token);
+    setFromSaved(true); setShowForm(false);
+    track({ type: 'SAVED_BOOKING_OPEN', detail: 'manage-page' });
+    void lookup(saved.reference, saved.token);
   }, [lookup]);
+
+  const forget = () => {
+    forgetSavedBooking();
+    setFromSaved(false); setShowForm(true); setBooking(null); setReference(''); setToken('');
+    setMessage('مسحنا الحجز المحفوظ من الجهاز. اكتب رقم الحجز ورمز الإدارة لو محتاج ترجع له.');
+  };
 
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void lookup(reference, token); }
 
@@ -128,14 +148,20 @@ export default function ManageBookingPage() {
     <section className="manage-panel">
       <p className="eyebrow">الخدمات الذاتية للمريض</p>
       <h1>متابعة الحجز</h1>
-      <p className="intro">أدخل رقم الحجز ورمز الإدارة الذي ظهر لك عند إنشاء الحجز. لا ترسل الرمز لأي شخص ولا تضعه في رابط أو رسالة عامة.</p>
-      <form className="manage-form" onSubmit={submit}>
+      {fromSaved && <p className="manage-message" role="status">فتحنا الحجز اللي عملته من الجهاز ده. مفيش داعي تكتب الرمز تاني.
+        <span className="chips" style={{ marginTop: 8 }}>
+          <button type="button" className="chip" onClick={() => setShowForm((v) => !v)}>{showForm ? 'إخفاء' : 'حجز تاني'}</button>
+          <button type="button" className="chip" onClick={forget}>امسح الحجز المحفوظ من الجهاز</button>
+        </span>
+      </p>}
+      {showForm && <p className="intro">أدخل رقم الحجز ورمز الإدارة الذي ظهر لك عند إنشاء الحجز. لا ترسل الرمز لأي شخص ولا تضعه في رابط أو رسالة عامة.</p>}
+      {showForm && <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
         <input id="reference" value={reference} onChange={e => setReference(normalizeDigits(e.target.value))} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" {...arValidity(arMsg.reference)} />
         <label htmlFor="token">رمز إدارة الحجز</label>
         <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" {...arValidity(arMsg.token)} />
         <button type="submit" disabled={busy}>{busy ? 'جارٍ التحقق...' : 'عرض حالة الحجز'}</button>
-      </form>
+      </form>}
       {message && <p className="manage-message" role="status">{message}</p>}
       {booking && <section className="booking-summary" aria-live="polite">
         <h2>تفاصيل الحجز</h2>
@@ -144,7 +170,16 @@ export default function ManageBookingPage() {
         <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : 'يتحدد في العيادة'}</p>
         <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${(booking.payment.amountCents / 100).toFixed(2)} جنيه)` : 'كاش في العيادة'}</p>
         <p><strong>نوع الحجز:</strong> {booking.mode === 'DIRECT' ? 'حجز مباشر' : 'طلب حجز'}</p>
-        <p><strong>موعد الزيارة:</strong> {date(booking.confirmedStartAt)}</p>
+        <p><strong>موعد الزيارة:</strong> {date(booking.confirmedStartAt)}
+          {booking.confirmedStartAt && booking.status !== 'CANCELLED' && <> <AddToCalendar
+            reference={booking.publicReference}
+            start={booking.confirmedStartAt}
+            end={booking.confirmedEndAt}
+            summary={`زيارة: ${booking.service?.name ?? 'عيادة'}${booking.service?.clinicName ? ` - ${booking.service.clinicName}` : ''}`}
+            location={booking.service?.address}
+            description={`رقم الحجز: ${booking.publicReference}`}
+          /></>}
+        </p>
         {booking.status === 'PENDING' && <p><strong>الموعد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
         {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_MISCONFIGURED, type Service } from './src/api';
 import { trackEvent } from './src/api';
+import Announcements from './src/announcements';
 import BookScreen from './src/screens/BookScreen';
 import MyBookingsScreen from './src/screens/MyBookingsScreen';
 import SearchScreen from './src/screens/SearchScreen';
@@ -46,6 +47,8 @@ function Root() {
   return <View style={styles.root}>
     <StatusBar style="dark" />
     <View style={[styles.header, { paddingTop: insets.top + 12 }]}><Text style={styles.brand}>دليل مطوبس الطبي</Text></View>
+    {/* What the owner published for the app, if anything: one small read after the first screen has drawn. */}
+    <Announcements />
     <View style={{ flex: 1 }}>
       {tab === 'search' && (booking
         ? <BookScreen service={booking} presetSlot={presetSlot} onBack={() => setBooking(null)} onDone={() => { setBooking(null); setTab('mine'); }} />

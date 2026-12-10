@@ -126,9 +126,14 @@ export class BookingService {
           slot = { id: allocated[0].id, startsAt: allocated[0].starts_at, endsAt: allocated[0].ends_at };
           manageTokenExpiresAt = computeManageTokenExpiry(now, slot.startsAt);
         }
+        // A returning patient is the same person. One patient record per phone is found (or made) here and every
+        // booking from that number points at it, so the clinic's lists and the reports show one patient rather than a
+        // new row per visit. The advisory lock taken above already serialises two bookings of the same number, so this
+        // cannot create a second record for one phone.
+        const patientProfileId = await this.patientProfileFor(tx, phone, input.patientName.trim());
         const booking = await tx.booking.create({
           data: {
-            publicReference, patientNameSnapshot: input.patientName.trim(), patientPhoneSnapshot: phone,
+            publicReference, patientProfileId, patientNameSnapshot: input.patientName.trim(), patientPhoneSnapshot: phone,
             branchId: service.branchId, branchServiceId: service.id, slotId: slot?.id,
             status: input.mode === PublicBookingMode.DIRECT ? BookingStatus.CONFIRMED : BookingStatus.PENDING,
             mode: input.mode as unknown as BookingMode, source: staff ? 'PHONE' : 'WEBSITE', paymentMethod: wantsOnline ? 'ONLINE' : 'CASH_AT_CLINIC',
@@ -547,6 +552,20 @@ export class BookingService {
       await this.enqueue(tx, bookingId, 'BOOKING_CANCELLED');
       return { id: bookingId, status: BookingStatus.CANCELLED };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+  }
+
+  /**
+   * The patient record for this phone, created once and reused by every later booking from it.
+   *
+   * The name is only written when the record is created: a family can book from one phone under different names, and
+   * each booking already carries its own name snapshot for the clinic. Rewriting the record's name on every booking
+   * would quietly change who the earlier visits belong to.
+   */
+  private async patientProfileFor(tx: Prisma.TransactionClient, phone: string, fullName: string): Promise<string> {
+    const existing = await tx.patientProfile.findFirst({ where: { phone }, orderBy: { createdAt: 'asc' }, select: { id: true } });
+    if (existing) return existing.id;
+    const created = await tx.patientProfile.create({ data: { fullName, phone }, select: { id: true } });
+    return created.id;
   }
 
   private async getScopedBooking(tx: Prisma.TransactionClient, organizationId: string, branchId: string, bookingId: string) {

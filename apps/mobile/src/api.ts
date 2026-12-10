@@ -113,8 +113,17 @@ export const getListingBooking = (listingId: string) => call<ListingBooking>(`/d
 export const listSlots = (serviceId: string, date: string, timeoutMs?: number) => call<{ items: Slot[] }>(`/directory/services/${serviceId}/slots?date=${date}`, { timeoutMs });
 export const otpConfig = () => call<{ required: boolean }>('/bookings/otp/config');
 // Privacy-safe usage counters: no patient data, just the event kind.
-export const trackEvent = (event: { type: 'PAGE_VIEW' | 'PROVIDER_VIEW' | 'CONTACT_TAP'; contactKind?: 'CALL' | 'WHATSAPP' | 'DIRECTIONS'; organizationId?: string; directoryListingId?: string }) =>
-  call<{ recorded: number }>('/analytics/track', { body: { ...event, source: 'APP' } }).catch(() => ({ ok: false as const, status: 0, data: {} }));
+export const trackEvent = (event: {
+  type: 'PAGE_VIEW' | 'PROVIDER_VIEW' | 'CONTACT_TAP' | 'ANNOUNCEMENT_VIEW' | 'ANNOUNCEMENT_DISMISS' | 'ANNOUNCEMENT_CLICK';
+  contactKind?: 'CALL' | 'WHATSAPP' | 'DIRECTIONS'; organizationId?: string; directoryListingId?: string; detail?: string;
+}) => call<{ recorded: number }>('/analytics/track', { body: { ...event, source: 'APP' } }).catch(() => ({ ok: false as const, status: 0, data: {} }));
+
+/**
+ * The owner's announcements for the app. Same endpoint the site reads, with the app audience; the answer is empty when
+ * nothing is live, which is the normal case and costs one small request.
+ */
+export type Announcement = { id: string; text: string; style: 'BAR' | 'MODAL'; trigger: 'PAGE_LOAD' | 'AFTER_BOOKING'; dismissible: boolean; button: { label: string; url: string } | null };
+export const listAnnouncements = () => call<Announcement[]>('/announcements?audience=app', { timeoutMs: 15000 });
 export const otpRequest = (phone: string) => call<{ sent: boolean }>('/bookings/otp/request', { body: { phone } });
 export const otpVerify = (phone: string, code: string) => call<{ verificationToken: string }>('/bookings/otp/verify', { body: { phone, code } });
 export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey } });

@@ -263,3 +263,27 @@ a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.man
 .legal p{margin:0 0 10px}
 .legal ul{margin:0 0 10px;padding-inline-start:22px}
 .legal li{margin:0 0 6px}
+
+/* Announcements the owner writes in the admin panel (0.46). A bar sits in the flow above the page; a modal floats
+   over it. Both appear only after the page has painted, so neither can delay the first screen. */
+.announcement-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:8px 12px;background:var(--brand);color:#fff;font-size:15px;line-height:1.55}
+/* One row on a phone: the words take what is left, the button and the × never wrap onto a line of their own. */
+.announcement-bar .announcement-text{flex:1 1 auto;min-width:0;text-align:start}
+.announcement-bar .announcement-action,.announcement-bar .announcement-close{flex:0 0 auto}
+@media (max-width:420px){.announcement-bar{font-size:14px;gap:8px}.announcement-bar .announcement-action{padding:8px 12px;font-size:13px}}
+.announcement-action{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 18px;border:0;border-radius:999px;background:var(--accent);color:#3a2600;font:inherit;font-weight:800;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.announcement-action:hover{filter:brightness(.96)}
+.announcement-bar .announcement-action{background:#fff;color:var(--brand-dark)}
+.announcement-close{display:grid;place-items:center;min-width:40px;min-height:40px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:22px;line-height:1;cursor:pointer;opacity:.85}
+.announcement-close:hover{opacity:1;background:#ffffff26}
+.announcement-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:#0b2a3080;overflow:auto}
+.announcement-modal{width:100%;max-width:480px;display:grid;gap:14px;padding:22px;border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow-lg);color:var(--ink)}
+.announcement-modal .announcement-text{margin:0;font-size:17px;line-height:1.75}
+.announcement-modal .announcement-close{justify-self:end;background:#eef4f3;color:var(--brand-dark);font-size:15px;font-weight:700;padding:0 18px}
+
+/* The install offer: a small card at the bottom of a phone screen, after a real booking, once. */
+.install-prompt{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:55;display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow-lg);color:var(--ink);font-size:15px;line-height:1.6;max-width:520px;margin-inline:auto}
+.install-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.install-actions .announcement-action{background:var(--brand);color:#fff}
+.announcement-link{color:var(--brand-dark);font-weight:700;font-size:14px;text-decoration:underline;min-height:40px;display:inline-flex;align-items:center}
+.install-hint{font-size:13px;color:var(--muted)}
