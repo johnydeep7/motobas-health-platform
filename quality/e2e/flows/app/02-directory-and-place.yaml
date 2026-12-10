@@ -68,6 +68,14 @@ tags:
 - waitForAnimationToEnd
 - hideKeyboard
 - hideKeyboard
+# The keyboard can still come back on its own once the field takes focus again, and then the swipe below types on it
+# instead of scrolling: run 48583292782 left the query as "أسنان GT" and the filtered count dropped to 0. A tap on a
+# plain label inside the same ScrollView dismisses the keyboard for good (React Native's default
+# keyboardShouldPersistTaps="never"), so do that and then prove the query survived with a count that starts at 1-9.
+- tapOn: "دليل الأماكن الطبية"
+- extendedWaitUntil:
+    visible: "[1-9][0-9]* مكان بالفلتر ده من 119 مكان"
+    timeout: 30000
 - takeScreenshot: 03-directory-arabic-search
 # This is the directory screen's own search, not the home screen's: the filtered count line is the assertion that the
 # Arabic query narrowed the list, and the first card is tapped by the testID it now carries
@@ -84,13 +92,12 @@ tags:
 # size: it reported "scrolling down made no progress" and the button never came into view (run 48580829215). Drag from
 # inside the list area first, then let scrollUntilVisible confirm the card before tapping it.
 - swipe:
-    start: "50%,80%"
-    end: "50%,40%"
-    duration: 600
-- scrollUntilVisible:
-    element:
+    start: "50%,87%"
+    end: "50%,45%"
+    duration: 800
+- extendedWaitUntil:
+    visible:
       id: "directory-list-first"
-    direction: DOWN
     timeout: 30000
 - tapOn:
     id: "directory-list-first"
