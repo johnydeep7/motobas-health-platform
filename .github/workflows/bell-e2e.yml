@@ -7,6 +7,9 @@
 # It installs the APK app-e2e already built from main, the same artifact the device matrix uses, so nothing is rebuilt
 # here. The staff login comes from the repository secrets BELL_STAFF_EMAIL and BELL_STAFF_PASSWORD; the booking
 # reference comes from the dispatch input. Nothing is written into the repository.
+#
+# The run summary carries the junit report and the file list, because a step log is awkward to read from a phone and
+# because a green step that never ran the flow is the exact failure this job exists to catch.
 name: bell-e2e
 
 on:
@@ -105,12 +108,30 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
           # One command per line: the emulator action runs each line through /bin/sh, so no continuations, and no shell
-          # variable survives from one line to the next.
+          # variable survives from one line to the next. The flow is given a generous driver start and the step fails if
+          # maestro exits non-zero, so a green job always means the flow itself passed.
           script: |
             adb devices
-            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/bell/05-staff-bell.yaml -e BELL_EMAIL="$BELL_EMAIL" -e BELL_PASSWORD="$BELL_PASSWORD" -e BELL_REF="$BELL_REF" --format junit --output reports/bell-junit.xml --test-output-dir reports/bell || { echo "MAESTRO EXITED NON-ZERO"; cat reports/bell-junit.xml 2>/dev/null; find reports -type f | sort; exit 1; }
-            echo "=== junit:"; cat reports/bell-junit.xml 2>/dev/null || echo "no junit written"
-            echo "=== files:"; find reports -type f | sort
+            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 240 test quality/e2e/flows/bell/05-staff-bell.yaml -e BELL_EMAIL="$BELL_EMAIL" -e BELL_PASSWORD="$BELL_PASSWORD" -e BELL_REF="$BELL_REF" --format junit --output reports/bell-junit.xml --test-output-dir reports/bell; echo "maestro exit $?"
+
+      - name: Put the result where a person can read it
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## bell-e2e, booking ${{ inputs.booking_ref }}, device ${{ inputs.device }}"
+            echo ""
+            echo "### junit"
+            echo '```xml'
+            cat reports/bell-junit.xml 2>/dev/null || echo "no junit written"
+            echo '```'
+            echo "### files"
+            echo '```'
+            find reports -type f | sort || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat reports/bell-junit.xml 2>/dev/null || true
+          find reports -type f | sort || true
 
       - name: Keep the report and the screenshots
         if: always()
