@@ -1,0 +1,138 @@
+# The app's Maestro flows on 21 different emulated devices: phones and tablets, small and large screens, Android 10 to 14.
+# The APK is built once by app-e2e and reused here, so this run builds nothing; each job installs that same APK on its own
+# emulator profile and runs the same flows. A device that fails shows up as its own red job with its own report and
+# screenshots, not as one blurred pass/fail. Software emulation (no KVM) is slow, so a job is given 45 minutes.
+# It is manual only: 21 emulators at once is a heavy run, not something for every push.
+name: app-device-matrix
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: app-e2e run to take the APK from (empty = the newest successful run on main)
+        type: string
+        default: ''
+      only:
+        description: Run only this device profile (empty = all)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  ANDROID_I_WANT_MY_TCG: 'yes'
+  MAESTRO_RUNNER_VERSION: '1.1.31'
+  MAESTRO_RUNNER_NO_UPDATE_CHECK: '1'
+
+jobs:
+  pick:
+    name: Pick the APK
+    runs-on: ubuntu-latest
+    outputs:
+      run_id: ${{ steps.id.outputs.run_id }}
+    steps:
+      - id: id
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_ID: ${{ inputs.apk_run_id }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_ID" ]; then id="$INPUT_ID"; else
+            id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-e2e.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          fi
+          echo "APK from app-e2e run $id"
+          echo "run_id=$id" >> "$GITHUB_OUTPUT"
+
+  device:
+    name: ${{ matrix.profile }} (Android API ${{ matrix.api }})
+    needs: pick
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { profile: 'Nexus 4', api: 30 }
+          - { profile: 'Nexus 5', api: 29 }
+          - { profile: 'Nexus 5X', api: 30 }
+          - { profile: 'Nexus 6', api: 31 }
+          - { profile: 'Nexus 6P', api: 31 }
+          - { profile: 'Nexus 7', api: 30 }
+          - { profile: 'Nexus 9', api: 31 }
+          - { profile: 'Nexus 10', api: 30 }
+          - { profile: 'pixel', api: 29 }
+          - { profile: 'pixel_xl', api: 30 }
+          - { profile: 'pixel_2', api: 31 }
+          - { profile: 'pixel_2_xl', api: 32 }
+          - { profile: 'pixel_3', api: 31 }
+          - { profile: 'pixel_3a', api: 33 }
+          - { profile: 'pixel_3_xl', api: 32 }
+          - { profile: 'pixel_4', api: 33 }
+          - { profile: 'pixel_4a', api: 34 }
+          - { profile: 'pixel_4_xl', api: 31 }
+          - { profile: 'pixel_5', api: 34 }
+          - { profile: 'pixel_6', api: 34 }
+          - { profile: 'pixel_c', api: 33 }
+    steps:
+      - name: Skip devices that were not asked for
+        id: gate
+        env:
+          ONLY: ${{ inputs.only }}
+          ME: ${{ matrix.profile }}
+        run: |
+          if [ -n "$ONLY" ] && [ "$ONLY" != "$ME" ]; then echo "run=no" >> "$GITHUB_OUTPUT"; else echo "run=yes" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'yes'
+
+      - name: Install maestro-runner
+        if: steps.gate.outputs.run == 'yes'
+        run: npm i -g "maestro-runner@${MAESTRO_RUNNER_VERSION}"
+
+      - name: Fetch the APK
+        if: steps.gate.outputs.run == 'yes'
+        uses: actions/download-artifact@v4
+        with:
+          name: app-apk
+          path: /tmp/apk-download
+          run-id: ${{ needs.pick.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Wake the free API
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          cp /tmp/apk-download/app.apk /tmp/app.apk
+          curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+
+      - name: Make KVM usable
+        if: steps.gate.outputs.run == 'yes'
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          sudo usermod -aG kvm "$USER" || true
+
+      - name: Run the flows on ${{ matrix.profile }}
+        if: steps.gate.outputs.run == 'yes'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 2048
+          script: |
+            adb devices
+            maestro-runner --app-file /tmp/app.apk --driver-start-timeout 180 test quality/e2e/flows/app --format junit --output reports/app-junit.xml --test-output-dir reports/full
+            find reports -maxdepth 2 -type f | sort | head -40
+
+      - name: Keep the report and the screenshots
+        if: always() && steps.gate.outputs.run == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.profile }}-api${{ matrix.api }}
+          path: reports
+          if-no-files-found: warn
