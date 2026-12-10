@@ -28,6 +28,12 @@ tags:
 - swipe:
     direction: UP
     duration: 400
+- swipe:
+    direction: UP
+    duration: 400
+- swipe:
+    direction: UP
+    duration: 400
 - tapOn:
     text: "دليل الأماكن الطبية"
     index: 1
