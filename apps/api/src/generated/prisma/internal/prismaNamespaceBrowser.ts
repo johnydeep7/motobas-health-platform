@@ -96,7 +96,8 @@ export const ModelName = {
   DirectoryListingHours: 'DirectoryListingHours',
   AnalyticsEvent: 'AnalyticsEvent',
   Announcement: 'Announcement',
-  RateLimitCounter: 'RateLimitCounter'
+  RateLimitCounter: 'RateLimitCounter',
+  InboundMessage: 'InboundMessage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -766,6 +767,29 @@ export const RateLimitCounterScalarFieldEnum = {
 } as const
 
 export type RateLimitCounterScalarFieldEnum = (typeof RateLimitCounterScalarFieldEnum)[keyof typeof RateLimitCounterScalarFieldEnum]
+
+
+export const InboundMessageScalarFieldEnum = {
+  id: 'id',
+  kind: 'kind',
+  name: 'name',
+  phone: 'phone',
+  city: 'city',
+  partnerType: 'partnerType',
+  topic: 'topic',
+  message: 'message',
+  status: 'status',
+  adminNote: 'adminNote',
+  spamScore: 'spamScore',
+  spamReason: 'spamReason',
+  senderHash: 'senderHash',
+  readAt: 'readAt',
+  answeredAt: 'answeredAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InboundMessageScalarFieldEnum = (typeof InboundMessageScalarFieldEnum)[keyof typeof InboundMessageScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -954,3 +954,73 @@ model RateLimitCounter {
   @@index([resetAt])
   @@map("rate_limit_counters")
 }
+
+/// A message that came in through a public form: a visitor who needs help, or someone who wants to be a partner.
+/// Both are stored the same way and read in the same admin inbox, because both end with him calling one person back.
+enum InboundMessageKind {
+  CONTACT
+  PARTNER
+}
+
+/// The contact form's choices. A short closed list, so the inbox can be sorted by what the person actually needs.
+enum ContactTopic {
+  BOOKING
+  CLINIC_ACCOUNT
+  DIRECTORY_DATA
+  PAYMENT
+  OTHER
+}
+
+/// Every kind of partner the platform works with, so no one is turned away by a form that does not name them.
+enum PartnerType {
+  CLINIC
+  LAB
+  PHARMACY
+  RADIOLOGY
+  MARKETING
+  OTHER
+}
+
+/// Where a message stands. NEW is the only one the panel counts and badges; the rest are his own bookkeeping.
+enum InboundMessageStatus {
+  NEW
+  READ
+  ANSWERED
+  CLOSED
+  SPAM
+}
+
+/// One row per submission from /contact or /partner. Readable and answerable from the admin panel, never only by
+/// email: the panel is where he works, and a message he cannot see there is a message he never got.
+model InboundMessage {
+  id          String               @id @default(uuid()) @db.Uuid
+  kind        InboundMessageKind
+  /// What the person typed. Trimmed and length-capped before it is stored, so the inbox stays readable.
+  name        String               @db.VarChar(80)
+  /// Normalised to +20… for an Egyptian mobile, so the same person is recognisable across two submissions.
+  phone       String               @db.VarChar(24)
+  /// Partner only: the city or village, so he knows which places have no clinic yet.
+  city        String?              @db.VarChar(80)
+  partnerType PartnerType?         @map("partner_type")
+  topic       ContactTopic?
+  message     String               @db.VarChar(2000)
+  status      InboundMessageStatus @default(NEW)
+  /// What he decided or wrote back, kept next to the message it belongs to.
+  adminNote   String?              @map("admin_note") @db.VarChar(1000)
+  /// Spam signals, kept as a number and a short reason: a filled honeypot, a form submitted faster than a person
+  /// can type, or one address flooding the form. A flagged row is stored as SPAM and never counts as unread.
+  spamScore   Int                  @default(0) @map("spam_score")
+  spamReason  String?              @map("spam_reason") @db.VarChar(200)
+  /// A hash of the sender's address and the platform secret: enough to spot one sender flooding the form, nothing
+  /// that identifies a visitor and nothing that survives a change of secret.
+  senderHash  String?              @map("sender_hash") @db.VarChar(64)
+  readAt      DateTime?            @map("read_at") @db.Timestamptz(3)
+  answeredAt  DateTime?            @map("answered_at") @db.Timestamptz(3)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([kind, status, createdAt])
+  @@index([senderHash, createdAt])
+  @@map("inbound_messages")
+}

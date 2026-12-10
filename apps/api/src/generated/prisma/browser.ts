@@ -258,3 +258,9 @@ export type Announcement = Prisma.AnnouncementModel
  * 
  */
 export type RateLimitCounter = Prisma.RateLimitCounterModel
+/**
+ * Model InboundMessage
+ * One row per submission from /contact or /partner. Readable and answerable from the admin panel, never only by
+ * email: the panel is where he works, and a message he cannot see there is a message he never got.
+ */
+export type InboundMessage = Prisma.InboundMessageModel
