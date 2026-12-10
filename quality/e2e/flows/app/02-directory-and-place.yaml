@@ -29,17 +29,21 @@ tags:
             # scrollUntilVisible gives up on this list ("scrolling down made no progress"), so swipe to the end
             # instead: the list clamps there and the footer card sits fully in view above the tab bar.
             - swipe:
-                direction: UP
-                duration: 400
+                start: "50%,75%"
+                end: "50%,30%"
+                duration: 500
             - swipe:
-                direction: UP
-                duration: 400
+                start: "50%,75%"
+                end: "50%,30%"
+                duration: 500
             - swipe:
-                direction: UP
-                duration: 400
+                start: "50%,75%"
+                end: "50%,30%"
+                duration: 500
             - swipe:
-                direction: UP
-                duration: 400
+                start: "50%,75%"
+                end: "50%,30%"
+                duration: 500
             # Two nodes carry this text: the card title and its button. The button is the second.
             - tapOn:
                 text: "دليل الأماكن الطبية"

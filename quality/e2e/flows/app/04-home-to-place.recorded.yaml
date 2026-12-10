@@ -23,17 +23,21 @@ tags:
 - launchApp
 - assertVisible: "دليل مطوبس الطبي"
 - swipe:
-    direction: UP
-    duration: 400
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
 - swipe:
-    direction: UP
-    duration: 400
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
 - swipe:
-    direction: UP
-    duration: 400
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
 - swipe:
-    direction: UP
-    duration: 400
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
 - tapOn:
     text: "دليل الأماكن الطبية"
     index: 0
