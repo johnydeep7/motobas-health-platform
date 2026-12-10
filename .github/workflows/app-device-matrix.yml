@@ -127,12 +127,13 @@ jobs:
           script: |
             adb devices
             # The app is portrait-locked (apps/mobile/app.json). A tablet profile has a landscape-natural
-            # display, so user_rotation 0 leaves it landscape; the accessibility tree then reports the app's
-            # portrait frame against a landscape screen and every tap below the fold lands outside it:
-            # element rect not tappable ... center=(800,2402) screen=2560x1600. Those three profiles carry
-            # rot: 1 in the matrix below, which turns them 90 degrees to portrait.
+            # display, so it boots landscape: the accessibility tree then reports the app's portrait frame
+            # against the landscape screen and every tap below the fold lands outside it (element rect not
+            # tappable ... center=(800,2402) screen=2560x1600). Lock the display to portrait for the three
+            # profiles that carry rot: 1 in the matrix, and log what the window manager then reports. Setting
+            # user_rotation alone rotated nothing (run 48610145976 still had cur=2048x1536), so use wm.
             adb shell settings put system accelerometer_rotation 0
-            adb shell settings put system user_rotation ${{ matrix.rot || 0 }}
+            adb shell wm user-rotation lock ${{ matrix.rot || 0 }}
             sleep 3
             adb shell wm size
             adb shell dumpsys window displays | grep -E cur= | head -2
