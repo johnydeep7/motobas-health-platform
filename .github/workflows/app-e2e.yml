@@ -12,6 +12,9 @@
 # Nothing here writes to the live site: the app flows open screens and read them, no flow books, and the web flows
 # only render public pages.
 #
+# The app job builds its own APK from the branch it is testing (cached on apps/mobile, so it only runs when the app
+# source changes) because the flows target testIDs the shipped release APK predates.
+#
 # This file is created through the GitHub web editor because the build token carries no `workflow` scope. The
 # version-controlled copy is quality/e2e/app-e2e.workflow.yml: edit that one, then paste it here.
 name: app-e2e
@@ -51,7 +54,7 @@ jobs:
   app:
     name: App flows on an emulator (maestro-runner)
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
 
@@ -65,15 +68,51 @@ jobs:
       - name: Lint every flow before spending a device on it
         run: maestro-runner lint quality/e2e/flows
 
-      - name: Fetch the shipped APK
+      # The flows target testIDs that the shipped release APK (apk-1.0.6) predates, so this job builds the APK from
+      # the branch it is testing instead of downloading one. It is a release build signed with the Expo template's
+      # debug keystore: self-contained, with the JS bundle inside the APK, so no Metro server is needed. The build is
+      # cached on the app source, so it runs only when apps/mobile changed and every other run restores it in seconds.
+      - name: Restore the APK built from this branch's app source
+        id: apk-cache
+        uses: actions/cache@v4
+        with:
+          path: .apk-cache
+          key: app-apk-${{ hashFiles('apps/mobile/**') }}
+
+      - name: Set up Node 22 for the build
+        if: steps.apk-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up JDK 17 for the build
+        if: steps.apk-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the APK from this branch
+        if: steps.apk-cache.outputs.cache-hit != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          # The same address the EAS production profile ships (apps/mobile/eas.json), so the built APK talks to the
+          # real API instead of falling back to localhost.
+          EXPO_PUBLIC_API_BASE_URL: https://motobas-api.onrender.com/api/v1
         run: |
           set -euo pipefail
-          mkdir -p /tmp/apk
-          gh release download apk-1.0.6 --pattern app.apk --dir /tmp/apk --repo "$GITHUB_REPOSITORY" --clobber \
-            || curl -fL --retry 3 -o /tmp/apk/app.apk "${{ vars.MOTOBAS_APK_URL || 'https://expo.dev/artifacts/eas/ogz_4M39k22ru2J_VvTkC-kirNJ8GTX1WJqthJJTRxA.apk' }}"
-          mv /tmp/apk/app.apk /tmp/app.apk
+          cd apps/mobile
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p "$GITHUB_WORKSPACE/.apk-cache"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/.apk-cache/app.apk"
+          ls -l "$GITHUB_WORKSPACE/.apk-cache/app.apk"
+
+      - name: Hand the APK to the emulator step
+        run: |
+          set -euo pipefail
+          cp .apk-cache/app.apk /tmp/app.apk
           ls -l /tmp/app.apk
 
       - name: Wake the free API so the first screen is not a cold start
