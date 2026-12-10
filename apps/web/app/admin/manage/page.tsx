@@ -25,6 +25,7 @@ type Doctor = { id: string; fullName: string; professionalBio: string | null; cr
 type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
 type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> };
 type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null; sources: Array<{ url?: string | null; label?: string | null }> | null };
+type Claim = { id: string; status: string; contactName: string; contactPhone: string | null; contactEmail: string | null; submittedPlacePhone: string | null; specialtyAr: string | null; message: string | null; createdAt: string; decidedAt: string | null; listing: { id: string; nameAr: string; kind: string; villageNameAr: string; phone: string | null; organizationId: string | null }; organization: { id: string; name: string; verificationStatus: string } | null; user: { id: string; displayName: string; email: string | null; phone: string | null } | null };
 type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { id: string; role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
 type Payment = { id: string; status: string; amountCents: number; currency: string; provider: string; destination: string; paidAt: string | null; createdAt: string; bookingReference: string; bookingStatus: string; serviceName: string; branchName: string; organizationName: string };
@@ -201,7 +202,7 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -254,7 +255,7 @@ export default function ManagePage() {
   if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
-    { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['places', '📍', 'القرى والمراكز']] },
+    { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
     { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
@@ -277,6 +278,7 @@ export default function ManagePage() {
       {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
       {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
       {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
+      {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
       {tab === 'places' && <PlacesTab setMsg={setMsg} />}
       {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
@@ -661,6 +663,77 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       </article>)}</div>
       {shown.length === 0 && <p className="manage-message">مفيش مكان مطابق للبحث أو الفلتر.</p>}
     </>}
+  </>;
+}
+
+const CLAIM_STATUS: Record<string, string> = { PENDING: 'تحت المراجعة', APPROVED: 'مقبولة', REJECTED: 'مرفوضة' };
+
+/**
+ * Places' owners asking for their page. Approving here is the existing organisation review: it verifies the
+ * organisation, links the place to it and fills a phone number the place never had. Rejecting closes both.
+ */
+function ClaimsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<Claim[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [status, setStatus] = useState('PENDING');
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const load = useCallback(async () => {
+    setLoading(true);
+    const r = await api(`/manage/directory-claims?status=${status}`);
+    if (r.ok) {
+      const d = r.data as { items?: Claim[]; counts?: Record<string, number> };
+      setItems(d.items ?? []); setCounts(d.counts ?? {}); setErr('');
+    } else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل الطلبات (${r.status}). جرّب تاني.`);
+    setLoading(false);
+  }, [status]);
+  useEffect(() => { void load(); }, [load]);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  async function decide(c: Claim, decision: 'VERIFIED' | 'REJECTED', reason: string): Promise<string> {
+    if (!c.organization) return 'الطلب ملوش منشأة مرتبطة، فمفيش حاجة تتوثّق.';
+    const r = await api(`/manage/organizations/${c.organization.id}/status`, 'POST', { status: decision, reason });
+    if (!r.ok) return errOf(r.data as Json);
+    const claim = (r.data as { claim?: { linked: boolean; phoneFilled: boolean } | null }).claim;
+    setMsg(decision === 'REJECTED'
+      ? 'اترفض الطلب، والمنشأة اللي كان هيعملها اتقفلت.'
+      : claim?.linked
+        ? `اتوثّقت المنشأة واتربط المكان بصفحتها${claim.phoneFilled ? '، واتحط رقم المكان اللي في الطلب' : ''}.`
+        : 'اتوثّقت المنشأة، بس المكان مربوط بمنشأة تانية. فك الربط من تبويب «الدليل» الأول.');
+    void load();
+    return '';
+  }
+  return <>
+    <h2>طلبات استلام الصفحات</h2>
+    <p className="hint">صاحب المكان بيبعت طلب من زرار «استلم الصفحة» اللي على صفحة المكان. الطلب بيعمل منشأة قيد المراجعة، وأنت اللي بتقرر: الاعتماد بيوثّق المنشأة ويربط المكان بيها، ولو المكان كان ملوش رقم بيتحط الرقم اللي في الطلب. مفيش حاجة بتتفعّل لوحدها.</p>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+      {(['PENDING', 'APPROVED', 'REJECTED'] as const).map((k) => <button key={k} type="button" className={status === k ? 'chip on' : 'chip'} onClick={() => setStatus(k)}>
+        {CLAIM_STATUS[k]}{counts[k] ? ` (${counts[k]})` : ''}
+      </button>)}
+      <span className="note">الإجمالي {total}</span>
+    </div>
+    {loading && <p className="manage-message" role="status">جاري تحميل الطلبات...</p>}
+    {!loading && err && <div className="manage-panel" role="alert">
+      <p style={{ color: '#b00', margin: 0 }}>{err}</p>
+      <button type="button" onClick={() => void load()}>جرّب تاني</button>
+    </div>}
+    {!loading && !err && (items.length ? <div className="results-list">{items.map((c) => <article className="result-card" key={c.id}>
+      <h2>{c.listing.nameAr} <span className="result-type">{KINDS[c.listing.kind] ?? c.listing.kind} · {c.listing.villageNameAr} · {CLAIM_STATUS[c.status] ?? c.status}</span></h2>
+      <p>مقدّم الطلب: <strong>{c.contactName}</strong>{c.contactPhone ? ` · تليفون: ${c.contactPhone}` : ''}{c.contactEmail ? ` · إيميل: ${c.contactEmail}` : ''}</p>
+      {c.user && <p className="note">الحساب: {c.user.displayName}{c.user.email ? ` · ${c.user.email}` : ''}{c.user.phone ? ` · ${c.user.phone}` : ''}</p>}
+      <p>تليفون المكان في الطلب: {c.submittedPlacePhone ? <span dir="ltr">{c.submittedPlacePhone}</span> : 'مفيش'}{c.listing.phone ? ` · على الصفحة دلوقتي: ${c.listing.phone}` : ' · الصفحة ملهاش رقم لسه'}</p>
+      {c.specialtyAr && <p className="note">التخصص وقت الطلب: {c.specialtyAr}</p>}
+      {c.message && <p className="note">ملاحظة الطالب: {c.message}</p>}
+      <p>{c.organization ? <>المنشأة: <strong>{c.organization.name}</strong> · {ORG_STATUS[c.organization.verificationStatus] ?? c.organization.verificationStatus}</> : 'مفيش منشأة مرتبطة'}</p>
+      {c.listing.organizationId && c.listing.organizationId !== c.organization?.id && <p className="note">المكان ده مربوط بمنشأة تانية. الاعتماد مش هيسحبه منها.</p>}
+      <p className="note">اتقدّم {new Date(c.createdAt).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' })}{c.decidedAt ? ` · اتقرر ${new Date(c.decidedAt).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</p>
+      <div className="result-meta" style={{ flexWrap: 'wrap' }}>
+        <a href={`/directory/place/${c.listing.id}`} target="_blank" rel="noopener noreferrer">افتح صفحة المكان</a>
+        {c.status === 'PENDING' && c.organization && <>
+          <ReasonBtn label="اعتماد واستلام الصفحة" onRun={(reason) => decide(c, 'VERIFIED', reason)} />
+          <ReasonBtn label="رفض الطلب" danger onRun={(reason) => decide(c, 'REJECTED', reason)} />
+        </>}
+      </div>
+    </article>)}</div> : <p className="manage-message">مفيش طلبات في الحالة دي.</p>)}
   </>;
 }
 

@@ -8,6 +8,7 @@ import { Prisma } from '../generated/prisma/client';
 import { sqlTable } from '../common/db-schema';
 import { loadSecurityThresholds, recordSecurityEvent, SECURITY_EVENT_KINDS, type SecurityEventKind } from '../common/security-events';
 import { generateRecoveryCodes, generateSecret, normalizeRecoveryCode, otpauthUri, TOTP_DIGITS, verifyTotp } from '../common/totp';
+import { settleDirectoryClaim } from './directory-claim-outcome';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const codeDigest = (code: string) => createHash('sha256').update(normalizeRecoveryCode(code)).digest('hex');
@@ -437,6 +438,8 @@ export class PlatformAdminService {
         entityType: 'Organization', entityId: organizationId, reason,
         metadata: { platformAdminId: adminId, previousStatus: current.verificationStatus, newStatus: decision },
       } });
+      // Approving an organisation that claimed a directory place is what puts that place on its page.
+      await settleDirectoryClaim(tx, organizationId, decision, { type: 'ADMIN', id: adminId, reason });
       return updated;
     });
   }

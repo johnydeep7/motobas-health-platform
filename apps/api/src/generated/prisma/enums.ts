@@ -217,6 +217,15 @@ export const PlatformAdminStatus = {
 export type PlatformAdminStatus = (typeof PlatformAdminStatus)[keyof typeof PlatformAdminStatus]
 
 
+export const DirectoryClaimStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type DirectoryClaimStatus = (typeof DirectoryClaimStatus)[keyof typeof DirectoryClaimStatus]
+
+
 export const AnnouncementAudience = {
   WEB: 'WEB',
   APP: 'APP',

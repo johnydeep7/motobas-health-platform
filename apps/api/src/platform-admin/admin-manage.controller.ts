@@ -178,6 +178,9 @@ export class AdminManageController {
   }
 
   // ---------- Directory listings ----------
+  /** Places' owners asking to take over their page: the queue behind the «استلم الصفحة» button on each place. */
+  @Get('directory-claims') listDirectoryClaims(@Query('status') status?: string) { return this.manage.listDirectoryClaims(status); }
+
   @Get('directory-listings') listDirectoryListings() { return this.manage.listDirectoryListings(); }
 
   @Post('directory-listings/:id/link') linkListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: { organizationId: string; reason: string }) {

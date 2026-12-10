@@ -796,6 +796,23 @@ export type FloatNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedFloatNullableFilter<$PrismaModel>
 }
 
+export type EnumDirectoryClaimStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryClaimStatus | Prisma.EnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryClaimStatusFilter<$PrismaModel> | $Enums.DirectoryClaimStatus
+}
+
+export type EnumDirectoryClaimStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryClaimStatus | Prisma.EnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryClaimStatusWithAggregatesFilter<$PrismaModel> | $Enums.DirectoryClaimStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDirectoryClaimStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDirectoryClaimStatusFilter<$PrismaModel>
+}
+
 export type EnumAnnouncementAudienceFilter<$PrismaModel = never> = {
   equals?: $Enums.AnnouncementAudience | Prisma.EnumAnnouncementAudienceFieldRefInput<$PrismaModel>
   in?: $Enums.AnnouncementAudience[] | Prisma.ListEnumAnnouncementAudienceFieldRefInput<$PrismaModel>
@@ -1639,6 +1656,23 @@ export type NestedFloatNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _min?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _max?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumDirectoryClaimStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryClaimStatus | Prisma.EnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryClaimStatusFilter<$PrismaModel> | $Enums.DirectoryClaimStatus
+}
+
+export type NestedEnumDirectoryClaimStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.DirectoryClaimStatus | Prisma.EnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.DirectoryClaimStatus[] | Prisma.ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumDirectoryClaimStatusWithAggregatesFilter<$PrismaModel> | $Enums.DirectoryClaimStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumDirectoryClaimStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumDirectoryClaimStatusFilter<$PrismaModel>
 }
 
 export type NestedEnumAnnouncementAudienceFilter<$PrismaModel = never> = {

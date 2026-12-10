@@ -440,6 +440,7 @@ export const ModelName = {
   PaymentAccount: 'PaymentAccount',
   DirectoryListing: 'DirectoryListing',
   DirectoryListingHours: 'DirectoryListingHours',
+  DirectoryClaim: 'DirectoryClaim',
   AnalyticsEvent: 'AnalyticsEvent',
   Announcement: 'Announcement',
   RateLimitCounter: 'RateLimitCounter',
@@ -461,7 +462,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
+    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3647,6 +3648,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DirectoryClaim: {
+      payload: Prisma.$DirectoryClaimPayload<ExtArgs>
+      fields: Prisma.DirectoryClaimFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DirectoryClaimFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DirectoryClaimFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>
+        }
+        findFirst: {
+          args: Prisma.DirectoryClaimFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DirectoryClaimFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>
+        }
+        findMany: {
+          args: Prisma.DirectoryClaimFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>[]
+        }
+        create: {
+          args: Prisma.DirectoryClaimCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>
+        }
+        createMany: {
+          args: Prisma.DirectoryClaimCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DirectoryClaimCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>[]
+        }
+        delete: {
+          args: Prisma.DirectoryClaimDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>
+        }
+        update: {
+          args: Prisma.DirectoryClaimUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>
+        }
+        deleteMany: {
+          args: Prisma.DirectoryClaimDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DirectoryClaimUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DirectoryClaimUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>[]
+        }
+        upsert: {
+          args: Prisma.DirectoryClaimUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DirectoryClaimPayload>
+        }
+        aggregate: {
+          args: Prisma.DirectoryClaimAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDirectoryClaim>
+        }
+        groupBy: {
+          args: Prisma.DirectoryClaimGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DirectoryClaimGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DirectoryClaimCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DirectoryClaimCountAggregateOutputType> | number
+        }
+      }
+    }
     AnalyticsEvent: {
       payload: Prisma.$AnalyticsEventPayload<ExtArgs>
       fields: Prisma.AnalyticsEventFieldRefs
@@ -4741,6 +4816,28 @@ export const DirectoryListingHoursScalarFieldEnum = {
 export type DirectoryListingHoursScalarFieldEnum = (typeof DirectoryListingHoursScalarFieldEnum)[keyof typeof DirectoryListingHoursScalarFieldEnum]
 
 
+export const DirectoryClaimScalarFieldEnum = {
+  id: 'id',
+  listingId: 'listingId',
+  organizationId: 'organizationId',
+  userId: 'userId',
+  status: 'status',
+  contactName: 'contactName',
+  contactPhone: 'contactPhone',
+  contactEmail: 'contactEmail',
+  submittedPlacePhone: 'submittedPlacePhone',
+  specialtyAr: 'specialtyAr',
+  message: 'message',
+  ipHash: 'ipHash',
+  decidedAt: 'decidedAt',
+  decidedBy: 'decidedBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DirectoryClaimScalarFieldEnum = (typeof DirectoryClaimScalarFieldEnum)[keyof typeof DirectoryClaimScalarFieldEnum]
+
+
 export const AnalyticsEventScalarFieldEnum = {
   id: 'id',
   type: 'type',
@@ -5285,6 +5382,20 @@ export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMode
 
 
 /**
+ * Reference to a field of type 'DirectoryClaimStatus'
+ */
+export type EnumDirectoryClaimStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DirectoryClaimStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'DirectoryClaimStatus[]'
+ */
+export type ListEnumDirectoryClaimStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DirectoryClaimStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'AnnouncementAudience'
  */
 export type EnumAnnouncementAudienceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnouncementAudience'>
@@ -5575,6 +5686,7 @@ export type GlobalOmitConfig = {
   paymentAccount?: Prisma.PaymentAccountOmit
   directoryListing?: Prisma.DirectoryListingOmit
   directoryListingHours?: Prisma.DirectoryListingHoursOmit
+  directoryClaim?: Prisma.DirectoryClaimOmit
   analyticsEvent?: Prisma.AnalyticsEventOmit
   announcement?: Prisma.AnnouncementOmit
   rateLimitCounter?: Prisma.RateLimitCounterOmit

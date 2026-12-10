@@ -236,6 +236,7 @@ model User {
   deviceTokens    DeviceToken[]
   auditEvents     AuditLog[]
   notificationReads StaffNotificationRead[]
+  directoryClaims DirectoryClaim[]
 
   @@map("users")
 }
@@ -313,6 +314,7 @@ model Organization {
   branches           Branch[]
   memberships        OrganizationMembership[]
   directoryListings  DirectoryListing[]
+  directoryClaims    DirectoryClaim[]
   staffNotifications StaffNotification[]
 
   @@index([type, verificationStatus])
@@ -843,6 +845,7 @@ model DirectoryListing {
   /** The day someone last read the opening hours at their published source. Null while no hours are stored. */
   hoursCheckedAt     DateTime?          @map("hours_checked_at")
   hours              DirectoryListingHours[]
+  claims             DirectoryClaim[]
   /** The organisation this place belongs to, once an admin links them. Null means the place is information only. */
   organizationId     String?            @map("organization_id") @db.Uuid
   organization       Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
@@ -873,6 +876,46 @@ model DirectoryListingHours {
   @@unique([listingId, weekday, opensAt])
   @@index([listingId])
   @@map("directory_listing_hours")
+}
+
+enum DirectoryClaimStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A place's owner asking to take over its directory page. The request starts the same account a clinic signs up with
+/// (organisation PENDING, branch, owner membership), and this row ties that organisation to the place. Nothing is
+/// linked or published until a platform admin approves it in the existing review queue.
+model DirectoryClaim {
+  id                String               @id @default(uuid()) @db.Uuid
+  listingId         String               @map("listing_id") @db.Uuid
+  organizationId    String?              @map("organization_id") @db.Uuid
+  userId            String?              @map("user_id") @db.Uuid
+  status            DirectoryClaimStatus @default(PENDING)
+  /// What the claimant calls themselves, so the admin can judge the request even before reading the account.
+  contactName       String               @map("contact_name") @db.VarChar(120)
+  contactPhone      String?              @map("contact_phone") @db.VarChar(40)
+  contactEmail      String?              @map("contact_email") @db.VarChar(254)
+  /// The place's phone as the claimant gave it. Used to fill a listing that had none when the claim is approved.
+  submittedPlacePhone String?            @map("submitted_place_phone") @db.VarChar(40)
+  /// The specialty the place page showed when the claim was made, so a later edit cannot rewrite what was claimed.
+  specialtyAr       String?              @map("specialty_ar") @db.VarChar(120)
+  message           String?              @db.VarChar(600)
+  /// A hash of the visitor address, never the address itself: only ever used to spot one source claiming many places.
+  ipHash            String               @default("") @map("ip_hash") @db.VarChar(64)
+  decidedAt         DateTime?            @map("decided_at") @db.Timestamptz(3)
+  decidedBy         String?              @map("decided_by") @db.VarChar(60)
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  listing           DirectoryListing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  organization      Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  user              User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([listingId, status])
+  @@index([organizationId])
+  @@map("directory_claims")
 }
 
 /// Privacy-safe usage counters: page views, provider views and contact taps only.

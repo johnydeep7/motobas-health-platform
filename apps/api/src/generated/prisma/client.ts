@@ -263,6 +263,13 @@ export type DirectoryListing = Prisma.DirectoryListingModel
  */
 export type DirectoryListingHours = Prisma.DirectoryListingHoursModel
 /**
+ * Model DirectoryClaim
+ * A place's owner asking to take over its directory page. The request starts the same account a clinic signs up with
+ * (organisation PENDING, branch, owner membership), and this row ties that organisation to the place. Nothing is
+ * linked or published until a platform admin approves it in the existing review queue.
+ */
+export type DirectoryClaim = Prisma.DirectoryClaimModel
+/**
  * Model AnalyticsEvent
  * Privacy-safe usage counters: page views, provider views and contact taps only.
  * No patient identity, no booking detail; bookings themselves stay in bookings.
