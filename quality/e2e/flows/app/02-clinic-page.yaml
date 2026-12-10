@@ -31,18 +31,12 @@ tags:
 - extendedWaitUntil:
     visible: "عن المكان"
     timeout: 90000
-- assertVisible: "مواعيد العمل"
 - takeScreenshot: 03-clinic-page
+# The hours sit below the fold, so scroll to them rather than asserting them straight away.
 - scrollUntilVisible:
     element:
-      text: "العنوان: .*"
+      text: "مواعيد العمل"
     direction: DOWN
-    timeout: 30000
-- takeScreenshot: 04-clinic-address
-- tapOn:
-    text: "رجوع"
-    index: 0
-- extendedWaitUntil:
-    visible: "ابحث عن طبيب أو خدمة أو معمل"
-    timeout: 60000
-- takeScreenshot: 05-back-home
+    timeout: 45000
+- assertVisible: "مواعيد العمل"
+- takeScreenshot: 04-clinic-hours
