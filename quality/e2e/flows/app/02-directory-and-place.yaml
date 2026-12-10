@@ -62,6 +62,9 @@ tags:
 - takeScreenshot: 02-directory
 - tapOn: "اسم المكان أو الدكتور أو التخصص أو القرية"
 - inputText: "أسنان"
+# The keyboard stays up after typing and covers the results, so the scroll below made no progress: the swipe hit
+# the keyboard, not the list (run 48462933930). Dismiss it before scrolling.
+- hideKeyboard
 - takeScreenshot: 03-directory-arabic-search
 - scrollUntilVisible:
     element:
