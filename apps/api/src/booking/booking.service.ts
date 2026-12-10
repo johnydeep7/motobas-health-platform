@@ -539,7 +539,7 @@ export class BookingService {
   }
 
   private async cancelInternal(bookingId: string, actorUserId: string | null, reason?: string, scope?: { organizationId: string; branchId: string }, adminId?: string) {
-    return this.prisma.$transaction(async (tx) => {
+    const cancelled = await this.prisma.$transaction(async (tx) => {
       const current = scope ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId) : await tx.booking.findUnique({ where: { id: bookingId } });
       if (!current) throw new NotFoundException('Booking not found');
       if (!CANCELLABLE.includes(current.status)) throw new ConflictException(`Booking in ${current.status} status cannot be cancelled`);
@@ -551,6 +551,9 @@ export class BookingService {
       await this.enqueue(tx, bookingId, 'BOOKING_CANCELLED');
       return { id: bookingId, status: BookingStatus.CANCELLED };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+    // The freed slot and the cancelled appointment are both news the clinic wants at once, not on the next 30s tick.
+    this.outbox.kick();
+    return cancelled;
   }
 
   private async getScopedBooking(tx: Prisma.TransactionClient, organizationId: string, branchId: string, bookingId: string) {
