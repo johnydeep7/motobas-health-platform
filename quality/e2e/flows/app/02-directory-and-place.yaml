@@ -111,6 +111,13 @@ tags:
 - assertVisible: "مواعيد العمل"
 - takeScreenshot: 05-place-hours
 # The place page itself: the clinic profile only links to it, so open it and keep a screenshot of what the link leads to.
+# The link sits below the hours section, off the 320x640 screen, and tapOn does not scroll to reach a node it cannot
+# see (run 48582344282 reported "Element not found in any of 12 strategies" for a node 474px below the fold).
+- scrollUntilVisible:
+    element:
+      text: "افتح صفحة المكان"
+    direction: DOWN
+    timeout: 30000
 - tapOn: "افتح صفحة المكان"
 - extendedWaitUntil:
     visible: "شارك"
