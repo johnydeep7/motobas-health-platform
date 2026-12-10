@@ -5,14 +5,29 @@
 # Cairo is ~682 hours, which leaves room for a visitor waking a service outside the window.
 #
 # UptimeRobot's maintenance windows are a paid feature, so the window is done by pausing and resuming the
-# monitors through its API. The schedule fires around the two boundaries and the job decides from the real
-# Cairo clock, so the window follows Cairo's daylight saving instead of drifting by an hour twice a year.
+# monitors through its API.
+#
+# Why the cron looks like this: GitHub's scheduler is best-effort and, on a busy repository, a scheduled
+# run can start hours after its slot. The old version assumed a fire at the boundary hour would arrive on
+# time, so the 09:00 resume could be missed for a whole day and leave the site asleep. Now:
+#   * the cron only has to deliver *a* run; it fires four times an hour at minutes that are not :00,
+#     which GitHub delays the most;
+#   * the run asks the real Cairo clock (TZ=Africa/Cairo) what the state should be, so a late run still
+#     lands on the correct side of the boundary;
+#   * when a boundary is less than ten minutes away the run waits for it and switches on the minute;
+#   * the switch is idempotent: it reads the monitors first and only calls the API when the state differs.
 name: Warm window
 
 on:
   schedule:
-    - cron: '0 5-8,17-20 * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      state:
+        description: 'auto (use the Cairo clock), pause, or resume'
+        type: choice
+        options: [auto, pause, resume]
+        default: auto
 
 permissions:
   contents: read
@@ -24,34 +39,96 @@ concurrency:
 jobs:
   window:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Pause or resume the monitors for the Cairo warm window
         env:
           UPTIMEROBOT_API_KEY: ${{ secrets.UPTIMEROBOT_API_KEY }}
+          REQUESTED_STATE: ${{ inputs.state || 'auto' }}
         run: |
           set -euo pipefail
           if [ -z "${UPTIMEROBOT_API_KEY:-}" ]; then
             echo "UPTIMEROBOT_API_KEY is not set on this repository" >&2
             exit 1
           fi
-          hour=$(TZ=Africa/Cairo date +%H)
-          hour=$((10#$hour))
-          if [ "$hour" -ge 9 ] && [ "$hour" -lt 20 ]; then
-            status=1   # 1 = resume monitoring
-            echo "Cairo hour $hour: inside 09:00-20:00, resuming monitors"
-          else
-            status=0   # 0 = pause monitoring
-            echo "Cairo hour $hour: outside 09:00-20:00, pausing monitors"
-          fi
-          for id in 804860720 804861967; do
+
+          MONITORS="804860720 804861967"
+          # UptimeRobot status codes: 0 = paused, 1 = not checked yet, 2 = up, 8 = seems down, 9 = down.
+          desired_state() {
+            local hour
+            hour=$(TZ=Africa/Cairo date +%-H)
+            if [ "$hour" -ge 9 ] && [ "$hour" -lt 20 ]; then
+              echo 1
+            else
+              echo 0
+            fi
+          }
+
+          # Seconds until the next 09:00 or 20:00 on the Cairo clock (0 when one is due now).
+          seconds_to_boundary() {
+            local now candidate best=""
+            now=$(date -u +%s)
+            for offset in 0 1; do
+              local day
+              day=$(TZ=Africa/Cairo date -d "+${offset} day" +%Y-%m-%d)
+              for hm in 09:00 20:00; do
+                candidate=$(date -d "TZ=\"Africa/Cairo\" ${day} ${hm}" +%s)
+                if [ "$candidate" -gt "$now" ] && { [ -z "$best" ] || [ "$candidate" -lt "$best" ]; }; then
+                  best="$candidate"
+                fi
+              done
+            done
+            echo $(( best - now ))
+          }
+
+          case "$REQUESTED_STATE" in
+            pause)  state=0 ;;
+            resume) state=1 ;;
+            auto)
+              wait=$(seconds_to_boundary)
+              if [ "$wait" -le 600 ]; then
+                echo "Cairo $(TZ=Africa/Cairo date '+%H:%M:%S'): boundary in ${wait}s, waiting for it so the switch lands on the minute"
+                sleep "$wait"
+              fi
+              state=$(desired_state)
+              ;;
+            *)
+              echo "unknown requested state: $REQUESTED_STATE" >&2
+              exit 1
+              ;;
+          esac
+          label=$([ "$state" = 1 ] && echo resume || echo pause)
+          echo "Cairo $(TZ=Africa/Cairo date '+%Y-%m-%d %H:%M:%S %Z'): target state is ${label}"
+
+          current=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
+            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+            --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
+            --data-urlencode "format=json")
+          echo "$current" | jq -r '.monitors[] | "monitor \(.id) is \(if .status=0 then "paused" else "active" end) (status \(.status))"'
+
+          for id in $MONITORS; do
+            status=$(echo "$current" | jq -r --arg id "$id" '.monitors[] | select(.id == ($id|tonumber)) | .status')
+            if [ -z "$status" ]; then
+              echo "monitor ${id} was not in the getMonitors answer" >&2
+              exit 1
+            fi
+            active=$([ "$status" = 0 ] && echo 0 || echo 1)
+            if [ "$active" = "$state" ]; then
+              echo "monitor ${id}: already ${label}d, nothing to do"
+              continue
+            fi
             response=$(curl -sS --max-time 30 -X POST https://api.uptimerobot.com/v2/editMonitor \
-              --data-urlencode "api_key=$UPTIMEROBOT_API_KEY" \
-              --data-urlencode "id=$id" \
-              --data-urlencode "status=$status")
-            echo "monitor $id -> $response"
+              --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+              --data-urlencode "id=${id}" \
+              --data-urlencode "status=${state}")
             case "$response" in
-              *'"stat":"ok"'*) ;;
-              *) echo "monitor $id did not accept the change" >&2; exit 1 ;;
+              *'"stat":"ok"'*) echo "monitor ${id}: ${label}d" ;;
+              *) echo "monitor ${id} did not accept the change: $response" >&2; exit 1 ;;
             esac
           done
+
+          after=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 -X POST https://api.uptimerobot.com/v2/getMonitors \
+            --data-urlencode "api_key=${UPTIMEROBOT_API_KEY}" \
+            --data-urlencode "monitors=$(echo $MONITORS | tr ' ' '-')" \
+            --data-urlencode "format=json")
+          echo "$after" | jq -r '.monitors[] | "monitor \(.id) now \(if .status=0 then "paused" else "active" end)"'
