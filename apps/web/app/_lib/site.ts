@@ -23,3 +23,11 @@ export function publicUrl(pathOrUrl: string): string {
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
   return absoluteUrl(pathOrUrl.startsWith('/api/') ? pathOrUrl : `/api/v1${pathOrUrl}`);
 }
+
+/**
+ * The Android build a patient can install today. It is a GitHub release asset on the project's own repository, so the
+ * link costs nothing, needs no store account and does not expire like an EAS artifact link does. Publishing a newer
+ * build means a new release and NEXT_PUBLIC_ANDROID_APK_URL, with this as the fallback.
+ */
+export const ANDROID_APK_URL = (process.env.NEXT_PUBLIC_ANDROID_APK_URL ?? '').trim()
+  || 'https://github.com/johnydeep7/motobas-health-platform/releases/download/apk-1.0.6/app.apk';

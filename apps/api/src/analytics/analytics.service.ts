@@ -5,7 +5,14 @@ import { sqlTable } from '../common/db-schema';
 import type { TrackEventDto } from './analytics.controller';
 
 /** The counters this service accepts. Anything else in a payload is ignored, exactly as before. */
-const COUNTED_TYPES = ['PAGE_VIEW', 'PROVIDER_VIEW', 'CONTACT_TAP', 'ANNOUNCEMENT_VIEW', 'ANNOUNCEMENT_DISMISS', 'ANNOUNCEMENT_CLICK', 'INSTALL_TAP', 'APP_INSTALLED', 'SAVED_BOOKING_OPEN'];
+const COUNTED_TYPES = [
+  'PAGE_VIEW', 'PROVIDER_VIEW', 'CONTACT_TAP', 'ANNOUNCEMENT_VIEW', 'ANNOUNCEMENT_DISMISS', 'ANNOUNCEMENT_CLICK',
+  'INSTALL_TAP', 'APP_INSTALLED', 'SAVED_BOOKING_OPEN',
+  'SEARCH', 'PLACE_VIEW', 'BOOKING_STARTED', 'BOOKING_CONFIRMED',
+];
+const CHANNELS = ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'GOOGLE', 'DIRECT', 'OTHER'];
+/** What someone typed in the search box: letters, digits and spaces only, so nothing else can ride along. */
+const SEARCH_WORDS = /^[\p{Script=Arabic}\p{N} ]{1,40}$/u;
 
 @Injectable()
 export class AnalyticsService {
@@ -14,12 +21,17 @@ export class AnalyticsService {
   async track(dto: TrackEventDto) { return this.trackMany([dto]); }
 
   async trackMany(events: TrackEventDto[]) {
-    const rows: Array<{ type: string; source: string; organizationId?: string; directoryListingId?: string; contactKind?: string; detail?: string }> = [];
+    const rows: Array<{ type: string; source: string; organizationId?: string; directoryListingId?: string; contactKind?: string; detail?: string; channel?: string }> = [];
     for (const e of events) {
       if (!e || !COUNTED_TYPES.includes(e.type)) continue;
       const row: (typeof rows)[number] = { type: e.type, source: e.source === 'APP' ? 'APP' : 'WEBSITE' };
+      if (e.channel && CHANNELS.includes(e.channel)) row.channel = e.channel;
       // The tag is validated for shape by the DTO; nothing free-form and nothing about a person is stored.
-      if (e.detail) row.detail = e.detail.slice(0, 80);
+      // A search keeps the words someone typed (that is the point of counting it) but only letters, digits and spaces.
+      if (e.detail && e.type === 'SEARCH') {
+        const words = e.detail.trim().replace(/\s+/g, ' ');
+        if (SEARCH_WORDS.test(words)) row.detail = words;
+      } else if (e.detail) row.detail = e.detail.slice(0, 80);
       if (e.type === 'CONTACT_TAP') {
         if (!e.contactKind || !['CALL', 'WHATSAPP', 'DIRECTIONS'].includes(e.contactKind)) continue;
         row.contactKind = e.contactKind;
@@ -38,7 +50,7 @@ export class AnalyticsService {
   async stats(days = 30) {
     const d = Math.min(Math.max(Math.floor(days) || 30, 1), 365);
     const since = new Date(Date.now() - d * 86400_000);
-    const [byTypeSource, taps, perOrgViews, perOrgTaps, perListing, bookingsBySource, bookingsPerOrg, dailyEvents, dailyBookings] = await Promise.all([
+    const [byTypeSource, taps, perOrgViews, perOrgTaps, perListing, bookingsBySource, bookingsPerOrg, dailyEvents, dailyBookings, funnelByChannel, topSearches] = await Promise.all([
       this.prisma.analyticsEvent.groupBy({ by: ['type', 'source'], where: { createdAt: { gte: since } }, _count: { _all: true } }),
       this.prisma.analyticsEvent.groupBy({ by: ['contactKind'], where: { createdAt: { gte: since }, type: 'CONTACT_TAP' }, _count: { _all: true } }),
       this.prisma.analyticsEvent.groupBy({ by: ['organizationId'], where: { createdAt: { gte: since }, type: 'PROVIDER_VIEW', organizationId: { not: null } }, _count: { _all: true }, orderBy: { _count: { organizationId: 'desc' } }, take: 100 }),
@@ -60,6 +72,22 @@ export class AnalyticsService {
       this.prisma.$queryRaw<Array<{ day: string; source: string; n: number }>>`
         SELECT to_char(created_at AT TIME ZONE 'Africa/Cairo', 'YYYY-MM-DD') AS day, source, count(*)::int AS n
         FROM ${Prisma.raw(sqlTable('bookings'))} WHERE created_at >= ${since} GROUP BY 1, 2`,
+      // The funnel by channel: one row per step per arrival channel. Empty channel means "not recorded", which is
+      // every counter written before the channel existed.
+      this.prisma.analyticsEvent.groupBy({
+        by: ['type', 'channel'],
+        where: { createdAt: { gte: since }, type: { in: ['SEARCH', 'PLACE_VIEW', 'PROVIDER_VIEW', 'BOOKING_STARTED', 'BOOKING_CONFIRMED'] } },
+        _count: { _all: true },
+      }),
+      // What people actually type. The words are the only free text this table keeps, and the API filters them
+      // to letters and digits before they are stored.
+      this.prisma.analyticsEvent.groupBy({
+        by: ['detail'],
+        where: { createdAt: { gte: since }, type: 'SEARCH', detail: { not: null } },
+        _count: { _all: true },
+        orderBy: { _count: { detail: 'desc' } },
+        take: 10,
+      }),
     ]);
     const orgIds = [...new Set([...perOrgViews, ...perOrgTaps].map((r) => r.organizationId).filter((x): x is string => !!x))];
     const listingIds = perListing.map((r) => r.directoryListingId).filter((x): x is string => !!x);
@@ -67,6 +95,22 @@ export class AnalyticsService {
       this.prisma.organization.findMany({ where: { id: { in: orgIds } }, select: { id: true, name: true } }),
       this.prisma.directoryListing.findMany({ where: { id: { in: listingIds } }, select: { id: true, nameAr: true, kind: true, villageNameAr: true } }),
     ]);
+    // One count per funnel step, and the same steps split by where the visitor came from. A place page is either a
+    // facility's own page (PROVIDER_VIEW) or a directory place page (PLACE_VIEW); both are the same step.
+    const stepCount = (types: string[]) => byTypeSource.filter((r) => types.includes(r.type)).reduce((n, r) => n + r._count._all, 0);
+    const funnel = {
+      searches: stepCount(['SEARCH']),
+      placeViews: stepCount(['PLACE_VIEW', 'PROVIDER_VIEW']),
+      bookingStarted: stepCount(['BOOKING_STARTED']),
+      bookingConfirmed: stepCount(['BOOKING_CONFIRMED']),
+    };
+    const channelRow = (channel: string | null) => {
+      const of = (types: string[]) => funnelByChannel
+        .filter((r) => r.channel === channel && types.includes(r.type))
+        .reduce((n, r) => n + r._count._all, 0);
+      return { channel: channel ?? 'UNKNOWN', searches: of(['SEARCH']), placeViews: of(['PLACE_VIEW', 'PROVIDER_VIEW']), bookingStarted: of(['BOOKING_STARTED']), bookingConfirmed: of(['BOOKING_CONFIRMED']) };
+    };
+    const channelNames = [...new Set(funnelByChannel.map((r) => r.channel))].sort((a, b) => (a ?? '').localeCompare(b ?? ''));
     const orgName = new Map(orgs.map((o) => [o.id, o.name]));
     const listingName = new Map(listings.map((l) => [l.id, `${l.nameAr} (${l.villageNameAr})`]));
     const tapByOrg = new Map<string, Record<string, number>>();
@@ -97,6 +141,10 @@ export class AnalyticsService {
       perListing: perListing.map((r) => ({ directoryListingId: r.directoryListingId, name: listingName.get(r.directoryListingId!) ?? r.directoryListingId, events: r._count._all })),
       bookingsPerOrganization: bookingsPerOrg,
       daily: { events: dailyEvents, bookings: dailyBookings },
+      /** search → place page → booking started → booking confirmed, and the same per arrival channel. */
+      funnel,
+      channels: channelNames.map(channelRow),
+      topSearches: topSearches.map((r) => ({ words: r.detail ?? '', count: r._count._all })),
     };
   }
 }

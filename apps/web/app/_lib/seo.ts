@@ -49,6 +49,8 @@ export type SeoPlace = {
   longitude?: number | null;
   verification: 'VERIFIED' | 'UNVERIFIED';
   hours?: PlaceHours | null;
+  /** «مفتوح دلوقتي» from the stored hours: OPEN, CLOSED, UNKNOWN when today's hours were never published. */
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
 };
 
 export type PlaceBooking = {

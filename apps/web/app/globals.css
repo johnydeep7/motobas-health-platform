@@ -117,3 +117,14 @@ html{font-size:17px}
 .booking-history li strong{color:var(--ink);display:block}
 .booking-history time{font-size:12px}
 @media(max-width:700px){.notif-panel{inset-inline-end:auto;inset-inline-start:0;width:calc(100vw - 28px)}}
+
+/* «مفتوح دلوقتي» and the «أقرب ميعاد النهاردة» strip (0.46). Both read from stored hours and real slots only. */
+.open-now{display:inline-block;margin-inline-start:8px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid transparent;white-space:nowrap;vertical-align:middle}
+.open-now.open{background:#e4f6ec;color:#0d6b3c;border-color:#b9e3c9}
+.open-now.closed{background:#f3f5f4;color:#5b6b66;border-color:#dde5e2}
+.open-now.unknown{background:#fff7e6;color:#7a4c00;border-color:#f0d9a8}
+.today-strip{padding-top:0}
+.today-cards{grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+.today-card{display:flex;flex-direction:column;gap:6px;min-height:0;text-decoration:none;color:inherit}
+.today-card h3{margin:0;font-size:17px}
+.today-time{font-size:22px;font-weight:800;color:var(--brand);line-height:1.2}

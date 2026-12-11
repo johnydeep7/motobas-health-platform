@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Announcement, dismissedAnnouncementIds, fetchLiveAnnouncements, hasBookedOnThisDevice, isPhone, rememberAnnouncementDismissed } from '../_lib/announcements';
 import { track } from '../_lib/track';
+import { setInstallOfferVisible } from '../_lib/prompts';
 
 /**
  * The "install the app" offer, shown only when it can actually mean something.
@@ -20,6 +21,8 @@ const SEEN = 'motobas.install-prompt-seen.v1';
 const DEFAULT_KEY = 'pwa-install';
 /** The booking page fires this the moment a booking really went through, so the offer can appear without a reload. */
 export const BOOKED_EVENT = 'motobas:booked';
+/** Two prompts must never stack: see _lib/prompts. This offer carries the install button, so the bar steps aside. */
+export { INSTALL_PROMPT_EVENT } from '../_lib/prompts';
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 
@@ -59,6 +62,10 @@ export default function InstallPrompt() {
     // "Saw it" only counts for an announcement the owner wrote; the built-in fallback is not his wording.
     if (offer) track({ type: 'ANNOUNCEMENT_VIEW', detail: offer.id });
   }, []);
+
+  // Tell the announcement bar whether this offer is on screen, so a phone never shows two install prompts at once.
+  useEffect(() => { setInstallOfferVisible(shown && !dismissed); }, [shown, dismissed]);
+  useEffect(() => () => setInstallOfferVisible(false), []);
 
   useEffect(() => {
     void check();

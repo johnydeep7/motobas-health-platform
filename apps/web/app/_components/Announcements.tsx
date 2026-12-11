@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Announcement, dismissedAnnouncementIds, fetchLiveAnnouncements, rememberAnnouncementDismissed } from '../_lib/announcements';
 import { track } from '../_lib/track';
+import { INSTALL_PROMPT_EVENT, isInstallOfferVisible } from '../_lib/prompts';
 
 /**
  * What the owner published for the website as a bar above the page or a modal that opens with it.
@@ -19,6 +20,17 @@ const PUBLIC_ONLY = ['/admin', '/staff'];
 export default function Announcements() {
   const [items, setItems] = useState<Announcement[]>([]);
   const [closed, setClosed] = useState<string[]>([]);
+  const [installOfferVisible, setInstallOfferVisible] = useState(() => isInstallOfferVisible());
+
+  useEffect(() => {
+    const onInstall = (event: Event) => {
+      const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
+      setInstallOfferVisible(detail?.visible === true);
+    };
+    setInstallOfferVisible(isInstallOfferVisible());
+    window.addEventListener(INSTALL_PROMPT_EVENT, onInstall);
+    return () => window.removeEventListener(INSTALL_PROMPT_EVENT, onInstall);
+  }, []);
 
   useEffect(() => {
     // The owner's own panel and the staff pages are not the audience for a public announcement.
@@ -45,7 +57,8 @@ export default function Announcements() {
     setClosed((prev) => [...prev, announcement.id]);
   };
 
-  const visible = items.filter((a) => !closed.includes(a.id));
+  // One prompt at a time: the install offer has the button, so the announcement waits while it is on screen.
+  const visible = installOfferVisible ? [] : items.filter((a) => !closed.includes(a.id));
   const bar = visible.find((a) => a.style === 'BAR');
   const modal = visible.find((a) => a.style === 'MODAL');
   if (!bar && !modal) return null;

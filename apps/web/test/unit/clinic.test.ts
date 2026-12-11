@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  WEEKDAYS_AR, addressMapLink, blockLabel, cairoWeekday, formatClock, hoursForDay,
+  WEEKDAYS_AR, addressMapLink, blockLabel, cairoWeekday, formatClock, hoursForDay, joinAddress,
   mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink,
 } from '../../app/_lib/clinic';
 
@@ -128,5 +128,20 @@ describe('phone helpers', () => {
     expect(phoneIsMobile('0403333333')).toBe(false);
     expect(phoneIsMobile('0100441952')).toBe(false);
     expect(phoneIsMobile('01304419520')).toBe(false);
+  });
+});
+
+describe('joinAddress', () => {
+  it('says the village once when the clinic already typed it into its address line', () => {
+    expect(joinAddress(['شارع الجمهورية، مطوبس', 'مطوبس', 'مركز مطوبس', 'كفر الشيخ']))
+      .toBe('شارع الجمهورية، مطوبس، مركز مطوبس، كفر الشيخ');
+  });
+
+  it('drops a repeat the spelling only hides', () => {
+    expect(joinAddress(['مطوبس', 'مطوبس، مركز مطوبس'])).toBe('مطوبس، مركز مطوبس');
+  });
+
+  it('keeps every part that adds something, and skips empty ones', () => {
+    expect(joinAddress(['شارع الجمهورية', null, '', 'مطوبس'])).toBe('شارع الجمهورية، مطوبس');
   });
 });

@@ -948,6 +948,9 @@ model AnalyticsEvent {
   organizationId     String?  @map("organization_id") @db.Uuid
   directoryListingId String?  @map("directory_listing_id") @db.Uuid
   contactKind        String?  @map("contact_kind") @db.VarChar(10)
+  /// Where the visitor arrived from, as one short tag (WHATSAPP, FACEBOOK, GOOGLE, OTHER, DIRECT). First touch wins,
+  /// so a visit that starts in a WhatsApp group and books an hour later is still counted for WhatsApp.
+  channel            String?  @db.VarChar(20)
   /// Which announcement, install prompt or saved booking a counter belongs to: an id, never a person. Empty for the
   /// page and provider counters that existed before it.
   detail             String?  @db.VarChar(80)
@@ -956,6 +959,7 @@ model AnalyticsEvent {
   @@index([type, createdAt])
   @@index([organizationId, createdAt])
   @@index([type, detail, createdAt])
+  @@index([type, channel, createdAt])
   @@map("analytics_events")
 }
 

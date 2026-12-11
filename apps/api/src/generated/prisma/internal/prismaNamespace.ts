@@ -4935,6 +4935,7 @@ export const AnalyticsEventScalarFieldEnum = {
   organizationId: 'organizationId',
   directoryListingId: 'directoryListingId',
   contactKind: 'contactKind',
+  channel: 'channel',
   detail: 'detail',
   createdAt: 'createdAt'
 } as const

@@ -1,7 +1,11 @@
 import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
 import LiveSearchBox from '../_components/LiveSearchBox';
+import SearchTracker from '../_components/SearchTracker';
 import { bookingCta, bookingState } from '../_lib/facility';
+import { KIND_AR, openNowLabel, placeMapsHref } from '../_lib/kinds';
+import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+
 type SearchParams = Promise<{ q?: string; villageId?: string; category?: string }>;
 type DirectoryItem = {
   id: string;
@@ -10,6 +14,12 @@ type DirectoryItem = {
   medicalService: { nameAr: string; category: string; description: string | null };
   branch: { id: string; name: string; addressLine: string; phone: string | null; organizationId: string; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
   doctor: { fullName: string; specialties: { specialty: { nameAr: string } }[] } | null;
+};
+
+/** A place the directory holds, whether or not anyone can book it online yet. */
+type PlaceItem = {
+  id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string;
+  addressText: string | null; phone: string | null; openNow: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
 };
 
 type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
@@ -33,13 +43,46 @@ async function getResults(params: { q?: string; villageId?: string; category?: s
   } catch { return [] as DirectoryItem[]; }
 }
 
-const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
+/**
+ * Places from the directory that match the same words: «صيدلية» and «معمل» and «أسنان» find the places themselves,
+ * not only the clinics that happen to have a bookable service. Asked for only when the visitor has actually searched
+ * or picked a village, so the plain search page stays the short list of what can be booked now.
+ */
+async function getPlaces(params: { q?: string; villageNameAr?: string }) {
+  if (!params.q && !params.villageNameAr) return { items: [] as PlaceItem[], count: 0 };
+  const base = apiBase;
+  const url = new URL(`${base}/directory/listings`);
+  if (params.q) url.searchParams.set('q', params.q);
+  if (params.villageNameAr) url.searchParams.set('village', params.villageNameAr);
+  try {
+    const response = await fetch(url, { cache: 'no-store' });
+    if (!response.ok) return { items: [] as PlaceItem[], count: 0 };
+    const data = (await response.json()) as { bySpecialty?: Record<string, PlaceItem[]>; count?: number };
+    const items = Object.values(data.bySpecialty ?? {}).flat();
+    return { items, count: data.count ?? items.length };
+  } catch { return { items: [] as PlaceItem[], count: 0 }; }
+}
+
+/** How many places the search page shows before it hands over to the directory with the same words. */
+const PLACES_SHOWN = 12;
 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
+  // Read per request, like the directory page, so the server's setting applies without a rebuild.
+  const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
   const [results, villages] = await Promise.all([getResults(params), getVillages()]);
+  const villageNameAr = params.villageId ? villages.find((v) => v.id === params.villageId)?.nameAr : undefined;
+  const places = directoryOn ? await getPlaces({ q: params.q, villageNameAr }) : { items: [] as PlaceItem[], count: 0 };
   const keep = (extra: Record<string, string>) => { const u = new URLSearchParams(); if (params.q) u.set('q', params.q); if (params.villageId) u.set('villageId', params.villageId); for (const [k, v] of Object.entries(extra)) { if (v) u.set(k, v); else u.delete(k); } const s = u.toString(); return s ? `/search?${s}` : '/search'; };
+  const directoryHref = (() => {
+    const u = new URLSearchParams();
+    if (params.q) u.set('q', params.q);
+    if (villageNameAr) u.set('village', villageNameAr);
+    const s = u.toString();
+    return s ? `/directory?${s}` : '/directory';
+  })();
   return <main className="shell search-page">
+    <SearchTracker query={params.q ?? ''} />
     <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/trust">التوثيق والتقييمات</a><span>نتائج البحث</span></nav></header>
     <section className="results-head"><p className="eyebrow">دليل الخدمات الصحية المحلي</p><h1>نتائج البحث</h1><p>عبارة البحث: {params.q?.trim() || 'كل الخدمات المتاحة'}</p>
       <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
@@ -55,7 +98,38 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         return <article className="result-card" key={item.id}>
         <div><span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>د. {item.doctor.fullName} · {item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
         <div className="result-meta"><span>{state === 'BOOKABLE' ? 'حجز مباشر حسب المواعيد المتاحة' : state === 'REQUEST' ? 'طلب حجز يحتاج تأكيد المنشأة' : state === 'NO_SLOTS' ? 'الحجز بمواعيد مش متاح دلوقتي' : 'تواصل مع مقدم الخدمة'}</span>{cta.href && <a href={cta.href}>{cta.label}</a>}{item.branch.phone && <TrackLink href={`tel:${item.branch.phone}`} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', organizationId: item.branch.organizationId }}>اتصال</TrackLink>}<a href={`/provider?id=${item.id}`}>التفاصيل</a><a href={`/clinic/${item.branch.id}`}>صفحة المكان</a>{state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب ميعاد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}</div>
-      </article>; }) : <div className="empty-state"><h2>لا توجد نتائج منشورة حاليًا</h2><p>قد لا تكون بيانات مقدمي الخدمة قد أُضيفت أو تم اعتمادها بعد.</p></div>}
+      </article>; }) : null}
+
+      {/* The directory's own places: a pharmacy or a lab with no online booking is still an answer, and the visitor
+          can call it, message it or open its location right here. */}
+      {places.items.length > 0 && <section data-places-section aria-label="أماكن في الدليل">
+        <div className="section-heading"><h2>أماكن في الدليل</h2><span>{places.count} مكان</span></div>
+        <div className="results-list">
+          {places.items.slice(0, PLACES_SHOWN).map((p) => {
+            const open = openNowLabel(p.openNow);
+            return <article className="result-card" key={p.id} data-place-card>
+              <div>
+                <span className="result-type">{KIND_AR[p.kind] ?? p.kind} · {p.specialtyAr}</span>
+                {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
+                <h2><a href={`/directory/place/${p.id}`} style={{ color: 'inherit' }}>{p.nameAr}</a></h2>
+                <p>{p.villageNameAr}{p.addressText ? ` · ${p.addressText}` : ''}</p>
+                <p className="note">{p.phone ? <>تليفون: <span dir="ltr">{phoneLocal(p.phone)}</span></> : 'مفيش تليفون منشور'}</p>
+              </div>
+              <div className="result-meta">
+                <span className="result-links">
+                  {p.phone && <TrackLink href={phoneTel(p.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: p.id }}>اتصال</TrackLink>}
+                  {p.phone && phoneIsMobile(p.phone) && <TrackLink href={phoneWa(p.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: p.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
+                  <a href={placeMapsHref(p.nameAr, p.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
+                  <a href={`/directory/place/${p.id}`}>التفاصيل</a>
+                </span>
+              </div>
+            </article>;
+          })}
+        </div>
+        {places.count > PLACES_SHOWN && <p className="note"><a href={directoryHref}>شوف كل الأماكن ({places.count}) في الدليل</a></p>}
+      </section>}
+
+      {!results.length && !places.items.length && <div className="empty-state"><h2>لا توجد نتائج منشورة حاليًا</h2><p>قد لا تكون بيانات مقدمي الخدمة قد أُضيفت أو تم اعتمادها بعد.</p>{directoryOn && <p><a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">اتفرج على دليل الأماكن</a></p>}</div>}
     </section>
   </main>;
 }

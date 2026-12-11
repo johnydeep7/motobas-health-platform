@@ -59,7 +59,7 @@ describe('the announcement bar', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'اعرف أكتر' }));
     await waitFor(() => expect(tracked(calls, 'ANNOUNCEMENT_CLICK')).toEqual(['ann-1']));
     const click = calls.find((c) => c.url.includes('/analytics/track') && JSON.parse(String(c.init?.body)).type === 'ANNOUNCEMENT_CLICK');
-    expect(Object.keys(JSON.parse(String(click?.init?.body))).sort()).toEqual(['detail', 'type']);
+    expect(Object.keys(JSON.parse(String(click?.init?.body))).sort()).toEqual(['channel', 'detail', 'type']);
   });
 
   it('opens a modal announcement as a dialog, and a non-dismissible one comes back next page', async () => {

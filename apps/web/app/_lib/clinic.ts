@@ -66,3 +66,28 @@ export const phoneWa = (phone: string) => 'https://wa.me/20' + phoneLocal(phone)
 export function whatsappTo(phone: string, text: string): string {
   return phoneWa(phone) + '?text=' + encodeURIComponent(text);
 }
+
+/**
+ * One address line with nothing said twice. A clinic often types the village into its address line, and the page adds
+ * the village and the centre after it, so the visitor reads "مطوبس، مركز مطوبس" twice. The line is split into its own
+ * pieces and a piece already said is dropped; spelling differences (أ/ا, ة/ه, ى/ي) do not hide the repeat.
+ */
+export function joinAddress(parts: Array<string | null | undefined>): string {
+  const fold = (value: string) => value
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ').trim();
+  const seen = new Set<string>();
+  const kept: string[] = [];
+  for (const raw of parts) {
+    for (const piece of (raw ?? '').split(/[،,]/)) {
+      const part = piece.trim();
+      if (!part) continue;
+      const folded = fold(part);
+      if (!folded || seen.has(folded)) continue;
+      seen.add(folded);
+      kept.push(part);
+    }
+  }
+  return kept.join('، ');
+}
