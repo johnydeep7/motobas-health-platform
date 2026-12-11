@@ -126,17 +126,14 @@ jobs:
           const localhost = 'http://127.0.0.1:3000/';
           const log = fs.readFileSync('/tmp/zap-baseline.log', 'utf8');
           const lines = ['### OWASP ZAP baseline findings (redacted)'];
-          const riskNames = { '3': 'High', '2': 'Medium', '1': 'Low', '0': 'Informational' };
           const matches = [...log.matchAll(/^(WARN-NEW|FAIL-NEW|WARN-INPROG|FAIL-INPROG):\s*(.*?)\s*\[(\d+)\] x (\d+)/gm)];
           const findings = matches.map(([,kind,name,alertId,count]) => {
             const isFail = kind.startsWith('FAIL');
-            const rule = fs.readFileSync('.zap/rules.tsv', 'utf8').split(/\r?\n/).find(line => line.startsWith(`${alertId}\t`));
-            const configured = rule?.split('\t')[1] ?? '';
-            const risk = configured === 'FAIL' ? 'High' : configured === 'WARN' ? 'Medium' : 'Informational';
-            return { name: String(name).replace(/[\r\n\t|]/g, ' ').slice(0, 160), risk: isFail ? 'High' : risk, count: Number(count), high: isFail || configured === 'FAIL' };
+            return { name: String(name).replace(/[\r\n\t|]/g, ' ').slice(0, 160), risk: isFail ? 'High' : 'Warning (risk not provided by stdout)', count: Number(count), high: isFail };
           });
-          const totals = Object.fromEntries(['High','Medium','Low','Informational'].map(risk => [risk, findings.filter(f=>f.risk===risk).reduce((n,f)=>n+f.count,0)]));
-          lines.push(`Alerts: High ${totals.High}, Medium ${totals.Medium}, Low ${totals.Low}, Informational ${totals.Informational}.`);
+          const highCount = findings.filter(f => f.risk === 'High').reduce((n, f) => n + f.count, 0);
+          const warningCount = findings.filter(f => f.risk.startsWith('Warning')).reduce((n, f) => n + f.count, 0);
+          lines.push(`Alerts: High ${highCount}, Warning (risk not provided by stdout) ${warningCount}.`);
           lines.push('', '| Risk | Count | Alert | URL |', '|---|---:|---|---|');
           if (findings.length) for (const f of findings) lines.push(`| ${f.risk} | ${f.count} | ${f.name} | ${localhost} |`);
           else lines.push(`| None | 0 | No alerts | ${localhost} |`);
