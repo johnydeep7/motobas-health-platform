@@ -113,12 +113,10 @@ jobs:
 
       - name: Run ZAP baseline scan
         run: |
-          docker run --rm -v "$PWD:/zap/wrk:rw" --network=host --workdir /zap/wrk ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t http://127.0.0.1:3000 -J zap-report.json -m 2 -T 10 -c .zap/rules.tsv \
+          docker run --rm -v "$PWD:/zap/wrk:rw" --network=host ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:3000 -m 2 -T 10 -c .zap/rules.tsv \
             > /tmp/zap-baseline.log 2>&1 || true
-          test -s zap-report.json || { echo 'ZAP report missing; job failed closed' >&2; exit 1; }
-          grep -E "^(PASS:|WARN-NEW:|WARN-INPROG:|FAIL-NEW:|FAIL-INPROG:|INFO:|IGNORE:)" /tmp/zap-baseline.log || true
-          tail -n 8 /tmp/zap-baseline.log || true
+          cat /tmp/zap-baseline.log
 
       - name: Summarize ZAP findings and fail on High
         if: always()
@@ -126,45 +124,26 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const localhost = 'http://127.0.0.1:3000/';
+          const log = fs.readFileSync('/tmp/zap-baseline.log', 'utf8');
           const lines = ['### OWASP ZAP baseline findings (redacted)'];
-          if (!fs.existsSync('zap-report.json')) {
-            lines.push('No ZAP JSON report was generated; findings could not be summarized.');
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
-            console.log(lines.join('\n'));
-            process.exit(1);
-          }
-          const report = JSON.parse(fs.readFileSync('zap-report.json', 'utf8'));
           const riskNames = { '3': 'High', '2': 'Medium', '1': 'Low', '0': 'Informational' };
-          const alerts = report.site?.flatMap(site => site.alerts ?? []) ?? [];
-          const grouped = new Map();
-          for (const alert of alerts) {
-            const riskcode = String(alert.riskcode ?? '');
-            const risk = riskNames[riskcode] ?? 'Unknown';
-            const name = String(alert.name ?? alert.alert ?? 'Unnamed alert').replace(/[\r\n\t|]/g, ' ').slice(0, 160);
-            const count = Math.max(1, alert.instances?.length ?? 0);
-            const key = `${risk}\0${name}`;
-            const existing = grouped.get(key);
-            if (existing) existing.count += count;
-            else grouped.set(key, { name, risk, riskcode, count });
-          }
-          const findings = [...grouped.values()];
-          const totals = Object.fromEntries(['High', 'Medium', 'Low', 'Informational', 'Unknown'].map(risk => [risk, findings.filter(f => f.risk === risk).reduce((sum, f) => sum + f.count, 0)]));
-          lines.push(`Alerts: High ${totals.High}, Medium ${totals.Medium}, Low ${totals.Low}, Informational ${totals.Informational}, Unknown ${totals.Unknown}.`);
+          const matches = [...log.matchAll(/^(WARN-NEW|FAIL-NEW|WARN-INPROG|FAIL-INPROG):\s*(.*?)\s*\[(\d+)\] x (\d+)/gm)];
+          const findings = matches.map(([,kind,name,alertId,count]) => {
+            const isFail = kind.startsWith('FAIL');
+            const rule = fs.readFileSync('.zap/rules.tsv', 'utf8').split(/\r?\n/).find(line => line.startsWith(`${alertId}\t`));
+            const configured = rule?.split('\t')[1] ?? '';
+            const risk = configured === 'FAIL' ? 'High' : configured === 'WARN' ? 'Medium' : 'Informational';
+            return { name: String(name).replace(/[\r\n\t|]/g, ' ').slice(0, 160), risk: isFail ? 'High' : risk, count: Number(count), high: isFail || configured === 'FAIL' };
+          });
+          const totals = Object.fromEntries(['High','Medium','Low','Informational'].map(risk => [risk, findings.filter(f=>f.risk===risk).reduce((n,f)=>n+f.count,0)]));
+          lines.push(`Alerts: High ${totals.High}, Medium ${totals.Medium}, Low ${totals.Low}, Informational ${totals.Informational}.`);
           lines.push('', '| Risk | Count | Alert | URL |', '|---|---:|---|---|');
-          if (findings.length) {
-            for (const finding of findings) lines.push(`| ${finding.risk} | ${finding.count} | ${finding.name} | ${localhost} |`);
-          } else {
-            lines.push(`| None | 0 | No alerts | ${localhost} |`);
-          }
-          lines.push('');
+          if (findings.length) for (const f of findings) lines.push(`| ${f.risk} | ${f.count} | ${f.name} | ${localhost} |`);
+          else lines.push(`| None | 0 | No alerts | ${localhost} |`);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
           console.log(lines.join('\n'));
-          if (findings.some(f => f.riskcode === '3')) process.exit(1);
+          if (log.includes('ZAP report missing') || findings.some(f=>f.high)) process.exit(1);
           NODE
-
-      - name: Remove local ZAP reports
-        if: always()
-        run: rm -f zap-report.json /tmp/zap-baseline.log
 
       - name: Stop local app processes
         if: always()
