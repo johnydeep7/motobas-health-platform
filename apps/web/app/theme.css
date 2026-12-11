@@ -45,6 +45,7 @@ a.category:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-c
 .category h3{font-weight:800}.arrow{transition:transform .18s}a.category:hover .arrow{transform:translateX(-4px)}
 .step-n{background:linear-gradient(135deg,var(--brand),var(--brand-2));width:40px;height:40px;font-size:18px;box-shadow:0 4px 10px #0f6b6640}
 .app-cta{position:relative;overflow:hidden;background:linear-gradient(135deg,#0A4F4B,#0F6B66);border-radius:26px;box-shadow:var(--shadow-lg)}
+.landing.app-cta{padding:var(--sp-6) clamp(20px,5vw,48px)}
 .app-cta::before{content:"";position:absolute;inset:0;opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 20v16M20 28h16' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
 .app-cta>*{position:relative}
 .app-cta h2,.app-cta p{color:#fff}
