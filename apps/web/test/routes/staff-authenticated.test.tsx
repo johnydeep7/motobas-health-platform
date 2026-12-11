@@ -6,12 +6,17 @@ import { mockFetch, urls } from '../helpers/fetch';
 type Reply = { status?: number; body?: unknown };
 
 const membership = { organizationId: 'o1', branchId: 'b1', role: 'OWNER', organization: { name: 'عيادة النور' }, branchName: 'الفرع الرئيسي' };
-const booking = {
+type BookingFixture = {
+  id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string;
+  preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string;
+  paymentMethod: string; payment: null;
+};
+const booking: BookingFixture = {
   id: 'bk1', publicReference: 'MTB-1234567890', patientNameSnapshot: 'محمد علي', patientPhoneSnapshot: '01004419520',
   status: 'CONFIRMED', mode: 'DIRECT', preferredStartAt: null, confirmedStartAt: '2026-12-07T08:00:00Z',
   operationalNote: null, branchServiceId: 's1', paymentMethod: 'CASH', payment: null,
 };
-const pendingBooking = { ...booking, id: 'bk2', publicReference: 'MTB-2222222222', patientNameSnapshot: 'سعاد فتحي', status: 'PENDING', confirmedStartAt: null, preferredStartAt: '2026-12-08T09:00:00Z', mode: 'REQUEST' };
+const pendingBooking: BookingFixture = { ...booking, id: 'bk2', publicReference: 'MTB-2222222222', patientNameSnapshot: 'سعاد فتحي', status: 'PENDING', confirmedStartAt: null, preferredStartAt: '2026-12-08T09:00:00Z', mode: 'REQUEST' };
 
 /** A signed-in receptionist with one branch membership. */
 function staffApi(overrides: (url: string, init?: RequestInit) => Reply | undefined = () => undefined) {
@@ -28,8 +33,8 @@ function staffApi(overrides: (url: string, init?: RequestInit) => Reply | undefi
 }
 
 /** The day screen reads the same bookings as the list, in the shape the day endpoint returns. */
-const asDay = (b: typeof booking) => ({ ...b, service: 'كشف باطنة', doctor: null });
-const dayReport = (items: Array<typeof booking>) => ({
+const asDay = (b: BookingFixture) => ({ ...b, service: 'كشف باطنة', doctor: null });
+const dayReport = (items: BookingFixture[]) => ({
   date: '2026-12-07', timeZone: 'Africa/Cairo', truncated: false, hours: [],
   totals: { bookings: items.length, activeBookings: items.length, distinctPatients: items.length, byStatus: items.reduce<Record<string, number>>((acc, b) => ({ ...acc, [b.status]: (acc[b.status] ?? 0) + 1 }), {}) },
   byBranch: [], bookings: items.map(asDay),
