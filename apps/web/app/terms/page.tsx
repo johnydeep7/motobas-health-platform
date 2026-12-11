@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalDoc, type LegalBlock } from '../_components/LegalDoc';
+import SiteFooter from '../_components/SiteFooter';
+import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
 
 export const metadata: Metadata = {
@@ -106,13 +108,16 @@ const BLOCKS: LegalBlock[] = [
   },
 ];
 
-export default function TermsPage() {
-  return <LegalDoc
+export default async function TermsPage() {
+  return <>
+    <LegalDoc
     eyebrow="الشروط والأحكام"
     title="شروط الاستخدام"
     updated={UPDATED}
     intro="الشروط دي بتقول إيه اللي بنقدمه، وإيه اللي مسؤوليتنا وإيه اللي مسؤولية العيادة، وإيه القواعد اللي بنمشي عليها في الحجز والدفع."
     blocks={BLOCKS}
     other={{ href: '/privacy', label: 'اقرأ كمان سياسة الخصوصية' }}
-  />;
+    />
+    <SiteFooter contact={await getSiteContact()} />
+  </>;
 }

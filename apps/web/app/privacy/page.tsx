@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalDoc, type LegalBlock } from '../_components/LegalDoc';
+import SiteFooter from '../_components/SiteFooter';
+import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
 
 export const metadata: Metadata = {
@@ -113,13 +115,16 @@ const BLOCKS: LegalBlock[] = [
   },
 ];
 
-export default function PrivacyPage() {
-  return <LegalDoc
+export default async function PrivacyPage() {
+  return <>
+    <LegalDoc
     eyebrow="الخصوصية وبياناتك"
     title="سياسة الخصوصية"
     updated={UPDATED}
     intro="إحنا بنجمع أقل قدر ممكن من البيانات، وبس عشان الحجز يتم والعيادة تستقبلك. الصفحة دي بتقولك بالتفصيل إيه اللي بنجمعه، وليه، ومين بيشوفه، وإزاي تطلب مسحه."
     blocks={BLOCKS}
     other={{ href: '/terms', label: 'اقرأ كمان شروط الاستخدام' }}
-  />;
+    />
+    <SiteFooter contact={await getSiteContact()} />
+  </>;
 }

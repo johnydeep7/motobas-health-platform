@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { absoluteUrl } from '../_lib/site';
 import { SUPPORT_EMAIL } from '../_lib/support';
 import EraseForm from './EraseForm';
+import SiteFooter from '../_components/SiteFooter';
+import { getSiteContact } from '../_lib/site-contact';
 
 /**
  * The deletion page Google Play asks for: reachable without the app, naming the product, with a real way to ask for
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 /** A request email the patient sends from their own mailbox, prefilled so they do not have to guess what we need. */
 const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('طلب حذف بيانات - ميعاد')}&body=${encodeURIComponent('الاسم:\nرقم الموبايل اللي حجزت بيه:\nرقم الحجز (لو معاك):\n\nعايز أمسح بياناتي من ميعاد.')}`;
 
-export default function DeleteAccountPage() {
+export default async function DeleteAccountPage() {
   return <main className="shell manage-page">
     <header className="topbar">
       <a href="/" className="brand">ميعاد</a>
@@ -101,5 +103,6 @@ export default function DeleteAccountPage() {
         <p><a href="/privacy">اقرأ سياسة الخصوصية</a> · <a href="/terms">اقرأ شروط الاستخدام</a></p>
       </section>
     </article>
+    <SiteFooter contact={await getSiteContact()} />
   </main>;
 }

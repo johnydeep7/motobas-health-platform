@@ -131,7 +131,7 @@ a.category:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);border-c
 .category p{font-size:14px;line-height:1.65;margin:0}
 /* buttons: one shape, one height, one focus ring */
 .search button,.manage-form button,.manage-message button,.result-meta a,.result-meta button,.danger-button,.cta,.chip{border-radius:var(--r-btn)}
-.chip{border-radius:var(--r-pill)}
+.chip{border-radius:var(--r-pill);white-space:nowrap}
 .search{border-radius:var(--r-btn);box-shadow:var(--shadow);padding:var(--sp-1)}
 .search input{font-size:17px}
 .search button{min-width:120px;font-size:17px;font-weight:700;transition:background .15s,filter .15s}
