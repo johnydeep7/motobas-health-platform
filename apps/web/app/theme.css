@@ -45,7 +45,9 @@ a.category:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-c
 .step-n{background:linear-gradient(135deg,var(--brand),var(--brand-2));width:40px;height:40px;font-size:18px;box-shadow:0 4px 10px #0f6b6640}
 .app-cta{position:relative;overflow:hidden;background:linear-gradient(135deg,#0c5d59,#14907f);border-radius:26px;box-shadow:var(--shadow-lg)}
 .app-cta::before{content:"";position:absolute;inset:0;opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 20v16M20 28h16' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
-.app-cta>*{position:relative}.cta{color:var(--brand-dark);box-shadow:0 6px 16px #0000002a}
+.app-cta>*{position:relative}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.cta{color:var(--brand-dark);box-shadow:0 6px 16px #0000002a}
 .faq details{border-radius:14px;box-shadow:var(--shadow);transition:border-color .15s}.faq details[open]{border-color:#a9d3cc}.faq summary{padding-block:4px;list-style-position:inside}
 footer{margin-top:20px;text-align:center}
 /* results, forms */
@@ -96,16 +98,13 @@ body{overflow-x:clip}
 @media(min-width:900px){.clinic-grid{grid-template-columns:1.05fr .95fr}}
 @media(max-width:700px){.clinic-gallery{grid-template-columns:1fr 1fr}.clinic-gallery img{height:120px}.clinic-head{padding:16px}.clinic-map{height:220px}}
 
-/* ===== 0.35 look-and-feel pass: one token set, one rhythm, no new features ===== */
+/* ===== 0.35 look-and-feel pass: one token set, one rhythm, no new features =====
+   The names below are aliases of tokens.css so old rules keep working and the palette stays in one file. */
 :root{
-  --brand:#0f6b66;--brand-2:#14907f;--brand-dark:#0a4a47;--accent:#f2a93b;
-  --ink:#10252f;--muted:#465b66;--line:#dbe6ea;--wash:#f1f7f7;--surface:#fff;
-  --r-card:18px;--r-btn:14px;--r-pill:999px;
-  --sp-1:6px;--sp-2:10px;--sp-3:16px;--sp-4:24px;--sp-5:36px;
-  --shadow-sm:0 1px 2px #0b2a3010,0 4px 12px #0b2a300f;
-  --shadow:0 1px 2px #0b2a3010,0 8px 24px #0b2a3012;
-  --shadow-lg:0 2px 4px #0b2a3012,0 18px 44px #0b2a301c;
-  --ring:0 0 0 3px #0f6b6626;
+  --brand:var(--c-brand-700);--brand-2:var(--c-brand-600);--brand-dark:var(--c-brand-900);--accent:var(--c-accent);
+  --ink:var(--c-ink);--muted:var(--c-muted);--line:var(--c-line);--wash:var(--c-page);--surface:var(--c-surface);
+  --shadow:var(--shadow-md);
+  --ring:0 0 0 3px #0F6B6626;
 }
 /* rhythm: one heading row, never clipped */
 .section-heading{display:flex;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-4)}
@@ -293,3 +292,177 @@ a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.man
 .manage-form textarea{width:100%;min-height:132px;padding:12px;border:1.5px solid #cfdde2;border-radius:var(--r-btn);font:inherit;font-size:17px;line-height:1.7;background:#fff;color:var(--ink);resize:vertical}
 .manage-form textarea:focus{border-color:var(--brand);box-shadow:var(--ring);outline:0}
 .manage-form input[type=checkbox]{min-height:0}
+
+/* ===== 0.47 design pass: brand lockup, the home path, and one button system =====
+   Colours, type and spacing come from tokens.css. Nothing here hard-codes a hex except white on a teal surface. */
+
+/* Brand lockup: mark, name, and the one line that says what the product is. */
+.brand-lockup{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.brand-lockup svg{flex:none;display:block}
+.brand-words{display:grid;gap:1px;line-height:1.2;text-align:start}
+.brand-words strong{font-size:20px;font-weight:800;color:var(--c-brand-900);letter-spacing:0}
+.brand-words small{font-size:12.5px;font-weight:600;color:var(--c-muted)}
+.brand-lockup.on-dark .brand-words strong{color:#fff}
+.brand-lockup.on-dark .brand-words small{color:#D6EDE9}
+a.brand-home{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+
+/* Buttons: three kinds and nothing else. Primary = the warm accent (the action), secondary = teal outline,
+   ghost = quiet. Every one is at least 48px tall and shows the same focus ring. */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap-min);padding:10px 20px;
+  border-radius:var(--r-btn);border:1.5px solid transparent;font:inherit;font-size:var(--fs-body);font-weight:700;
+  text-decoration:none;cursor:pointer;transition:background .15s var(--ease),border-color .15s var(--ease),transform .1s var(--ease)}
+.btn:active{transform:translateY(1px)}
+.btn-accent{background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-accent)}
+.btn-accent:hover{background:#E89A2A;border-color:#E89A2A}
+.btn-brand{background:var(--c-brand-700);color:#fff;border-color:var(--c-brand-700)}
+.btn-brand:hover{background:var(--c-brand-600);border-color:var(--c-brand-600)}
+.btn-ghost{background:var(--c-surface);color:var(--c-brand-900);border-color:var(--c-line-strong)}
+.btn-ghost:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed;transform:none}
+.btn-block{width:100%}
+
+/* The home path: a teal panel that holds the brand line and the three steps, then a white card for the work. */
+.flow-hero{margin-inline:calc(50% - 50vw);padding:var(--sp-6) calc(50vw - 50% + 24px) var(--sp-7);
+  background:linear-gradient(165deg,var(--c-brand-900) 0,var(--c-brand-700) 70%,var(--c-brand-600) 100%);color:#fff}
+.flow-hero-inner{max-width:var(--maxw);margin:0 auto var(--sp-5);display:grid;gap:var(--sp-2);justify-items:start}
+.flow-tagline{margin:0;font-size:var(--fs-h3);font-weight:700;color:#EAF6F4}
+.flow{max-width:var(--maxw);margin:0 auto;background:var(--c-surface);border-radius:24px;padding:var(--sp-5);
+  box-shadow:var(--shadow-lg);color:var(--c-ink)}
+.flow-head{display:grid;gap:var(--sp-1);margin-bottom:var(--sp-4)}
+.flow-step{margin:0;font-size:var(--fs-micro);font-weight:700;color:var(--c-brand-700);letter-spacing:.2px}
+.flow-head h1{margin:0;font-size:var(--fs-h1);line-height:var(--lh-tight);color:var(--c-brand-900)}
+.flow-sub{margin:0;font-size:var(--fs-small);color:var(--c-muted)}
+.flow-specialties{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:var(--sp-3)}
+.flow-specialty{min-height:64px;padding:var(--sp-3);border:1.5px solid var(--c-line-strong);border-radius:14px;
+  background:var(--c-surface);color:var(--c-brand-900);font:inherit;font-size:var(--fs-body);font-weight:700;cursor:pointer;
+  transition:background .15s var(--ease),border-color .15s var(--ease)}
+.flow-specialty:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.flow-ask{display:grid;gap:var(--sp-2);margin-top:var(--sp-5);padding-top:var(--sp-4);border-top:1px solid var(--c-line)}
+.flow-ask label{font-size:var(--fs-small);font-weight:700;color:var(--c-ink)}
+.flow-ask-row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.flow-ask input{flex:1 1 220px;min-width:0;min-height:var(--tap-min);padding:12px 14px;font:inherit;font-size:var(--fs-body);
+  border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink)}
+.flow-hint{margin:0;font-size:var(--fs-small);color:var(--c-muted)}
+.flow-hint strong{color:var(--c-brand-900)}
+.flow-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.flow-change{border:0;background:none;color:var(--c-brand-700);font:inherit;font-size:var(--fs-small);font-weight:700;cursor:pointer;min-height:44px}
+.flow-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-3)}
+.flow-clinic{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;
+  border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-4);background:var(--c-surface-2)}
+.flow-clinic-main{display:grid;gap:2px;min-width:0}
+.flow-clinic-main strong{font-size:var(--fs-body);color:var(--c-ink)}
+.flow-clinic-main span{font-size:var(--fs-small);color:var(--c-muted)}
+.flow-clinic-main em{font-style:normal;font-size:var(--fs-small);font-weight:700;color:var(--c-brand-700)}
+.flow-more{margin:var(--sp-4) 0 0;font-size:var(--fs-small);color:var(--c-muted)}
+.flow-more a{color:var(--c-brand-700);font-weight:700}
+
+@media(max-width:700px){
+  .flow-hero{padding:var(--sp-5) 14px var(--sp-6)}
+  .flow{padding:var(--sp-4);border-radius:20px}
+  .flow-specialties{grid-template-columns:repeat(2,1fr);gap:var(--sp-2)}
+  .flow-specialty{min-height:60px;font-size:var(--fs-small)}
+  .flow-ask-row{flex-direction:column}
+  .flow-ask input{flex:0 0 auto;width:100%;min-height:52px}
+  .flow-ask-row .btn{width:100%}
+  .flow-clinic{padding:var(--sp-3)}
+  .flow-clinic .btn{width:100%}
+}
+
+/* ===== 0.47 (continued): page chrome, fields, states =====
+   These rules restyle what the pages already render, so no page has to change markup to get the new look. */
+
+/* The page itself: one soft off-white, no decorative wash competing with the content. */
+body{background:var(--c-page);background-image:linear-gradient(180deg,#EAF3F1 0,rgba(244,247,246,0) 420px)}
+
+/* Header: brand on the reading edge, links that never wrap into a second sentence on a phone. */
+.topbar{background:rgba(255,255,255,.94);border-bottom:1px solid var(--c-line)}
+.top-links{gap:var(--sp-1)}
+.top-links a{font-size:var(--fs-small);font-weight:700;color:var(--c-ink);border-radius:var(--r-pill);padding:8px 12px;min-height:44px;display:inline-flex;align-items:center}
+.top-links a:hover{background:var(--c-brand-50);color:var(--c-brand-900)}
+.top-links a[href="/register-clinic"]{background:var(--c-brand-700);color:#fff}
+.top-links a[href="/register-clinic"]:hover{background:var(--c-brand-900);color:#fff}
+@media(max-width:700px){
+  .topbar{gap:var(--sp-2)}
+  .top-links{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .top-links::-webkit-scrollbar{display:none}
+  .top-links a{flex:0 0 auto;font-size:14px;padding:8px 12px;border:1px solid var(--c-line);background:var(--c-surface)}
+  .top-links a[href="/register-clinic"]{border-color:var(--c-brand-700)}
+}
+
+/* Fields: a label that sits above its own field, one height, one border, one focus ring. */
+.manage-form label,.field-label{font-size:var(--fs-small);font-weight:700;color:var(--c-ink);margin-bottom:2px}
+.manage-form input:not([type=checkbox]),.manage-form select,.manage-form textarea,.results-head select{
+  min-height:52px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);
+  color:var(--c-ink);font-size:var(--fs-body);padding:12px 14px;transition:border-color .15s var(--ease),box-shadow .15s var(--ease)}
+.manage-form input:focus,.manage-form select:focus,.manage-form textarea:focus,.results-head select:focus,
+.search input:focus,.flow-ask input:focus{border-color:var(--c-brand-700);box-shadow:0 0 0 3px #0F6B6626;outline:0}
+:focus-visible{outline:3px solid var(--c-brand-700);outline-offset:2px;box-shadow:none}
+.manage-form .hint,.hint{font-size:var(--fs-micro);color:var(--c-muted);margin:0}
+
+/* Buttons the pages already have: the primary submit is the warm accent, everything else is teal or quiet. */
+.manage-form button[type=submit],.manage-message button,.result-meta a,.danger-button,.cta{
+  min-height:var(--tap-min);border-radius:var(--r-btn);font-size:var(--fs-body);font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;cursor:pointer;
+  transition:background .15s var(--ease),border-color .15s var(--ease)}
+.manage-form button[type=submit]{background:var(--c-accent);color:var(--c-accent-ink);border:1.5px solid var(--c-accent)}
+.manage-form button[type=submit]:hover{background:#E89A2A;border-color:#E89A2A}
+.manage-form button[type=button]:not(.chip){background:var(--c-surface);color:var(--c-brand-900);border:1.5px solid var(--c-line-strong)}
+.manage-form button[type=button]:not(.chip):hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.manage-form button:disabled{opacity:.5;cursor:not-allowed}
+.danger-button{background:var(--c-danger);border:1.5px solid var(--c-danger);color:#fff}
+.danger-button:hover{background:#8E2A2A;border-color:#8E2A2A}
+.chip{min-height:44px;border:1.5px solid var(--c-line-strong);color:var(--c-ink);font-size:var(--fs-small);font-weight:600;background:var(--c-surface)}
+.chip.on{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;font-weight:700}
+.chip:hover{border-color:var(--c-brand-700)}
+
+/* States: loading, empty, error - one look each, so a page never shows a bare gap or a red browser default. */
+.empty-state{background:var(--c-surface);border:1px dashed var(--c-line-strong);border-radius:var(--r-card);text-align:center}
+.empty-state h2{color:var(--c-brand-900)}
+.empty-state .btn{margin-top:var(--sp-3)}
+.loading-note{display:flex;align-items:center;gap:var(--sp-2);color:var(--c-muted);font-size:var(--fs-small);padding:var(--sp-4) 0}
+.loading-note::before{content:"";width:16px;height:16px;border-radius:50%;border:2.5px solid var(--c-line-strong);border-top-color:var(--c-brand-700);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.manage-message[role="alert"]{background:var(--c-danger-soft);border-color:#E4BDBD;color:#6E1E1E}
+.manage-message[role="status"]{background:var(--c-brand-50);border-color:var(--c-brand-100);color:var(--c-brand-900)}
+.badge-unverified{background:var(--c-warn-soft);color:var(--c-warn);border-color:#EBD3A6}
+
+/* Cards: one border, one radius, one hover. */
+.result-card,.category,.faq details,.clinic-head{border-color:var(--c-line);background:var(--c-surface)}
+.result-card h2,.category h3{color:var(--c-brand-900)}
+.result-type{background:var(--c-brand-50);color:var(--c-brand-900)}
+.result-meta{border-top-color:var(--c-line)}
+.result-meta a{background:var(--c-surface);color:var(--c-brand-900);border:1.5px solid var(--c-line-strong)}
+.result-meta a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+/* The one action a patient came for keeps the warm accent; the rest stay quiet so the card has a single lead. */
+.result-meta a:first-of-type{background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-accent)}
+.result-meta a:first-of-type:hover{background:#E89A2A;border-color:#E89A2A}
+.result-links a{background:var(--c-surface)!important;color:var(--c-brand-700)!important;border:1.5px solid var(--c-line-strong)}
+.result-links a:first-child{background:var(--c-accent)!important;color:var(--c-accent-ink)!important;border-color:var(--c-accent)}
+
+/* Headings and measure on the content pages. */
+.results-head h1,.manage-panel h1{color:var(--c-brand-900)}
+.eyebrow{color:var(--c-brand-700);font-size:var(--fs-micro);letter-spacing:.4px}
+.legal{max-width:70ch}
+.legal h2{color:var(--c-brand-900)}
+.flow-search{display:flex;gap:var(--sp-2);margin-top:var(--sp-4);flex-wrap:wrap}
+.flow-search input{flex:1 1 200px;min-width:0;min-height:var(--tap-min);padding:12px 14px;font:inherit;font-size:var(--fs-body);
+  border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink)}
+@media(max-width:700px){.flow-search .btn{width:100%}}
+
+/* Staff and admin chrome: the bell stays on the brand row, and signing out is a quiet exit, not a red alarm
+   sitting between navigation tabs. */
+@media(max-width:700px){
+  .topbar{flex-wrap:nowrap;column-gap:var(--sp-2)}
+  .topbar .brand,.topbar strong{flex:0 0 auto}
+  .topbar .notif{flex:0 0 auto;margin-inline-start:auto}
+  .top-links{min-width:0}
+}
+.staff-tabs .danger-button,.results-head>.danger-button{background:transparent;color:var(--c-danger);border:1.5px solid #E4BDBD}
+.staff-tabs .danger-button:hover,.results-head>.danger-button:hover{background:var(--c-danger-soft);border-color:var(--c-danger)}
+/* The bell itself: a 44px target that reads as an icon button, with the count as a small badge that cannot be missed. */
+.notif-bell{min-height:44px;min-width:44px;border-radius:var(--r-btn);border:1.5px solid var(--c-line-strong);background:var(--c-surface)}
+.notif-bell:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+/* The unread count must not sit outside the screen: on a phone the bell is at the header's edge, so the badge
+   tucks inside it instead of hanging off the left. */
+.notif-badge{top:-6px;inset-inline-end:-2px}
+@media(max-width:700px){.notif{margin-inline-start:var(--sp-2)}.notif-badge{inset-inline-end:0;top:-4px}}
