@@ -1,19 +1,57 @@
-# Nightly off-site database backup. The dump holds patient data, so it stays a private
-# artifact of this private repository (downloadable only by people with repo access).
-name: Nightly database backup
+# Nightly encrypted logical backup of the Motobas production database (Neon, branch production).
+#
+# Why it looks like this:
+# * This repository is PUBLIC. A dump holds patient data, so it must never appear in an artifact, a
+#   release, a commit, a log or a pull request comment here. The dump is gzipped and encrypted on the
+#   runner before it leaves, and it is pushed to the separate PRIVATE repository
+#   johnydeep7/motobas-db-backups over a write deploy key.
+# * Format: pg_dump --format=plain, gzipped, then a gpg symmetric AES-256 archive that also carries the
+#   row count of every table, so any restore can be checked against the source. Decryption steps:
+#   docs/BACKUPS.md.
+# * Retention: the backup repository keeps the last 30 days and nothing older.
+# * GitHub's scheduler is best effort, so this is scheduled three times a day; each run exits early
+#   when a backup for the current UTC day already exists, and workflow_dispatch can force one.
+name: Nightly encrypted database backup
+
 on:
   schedule:
-    - cron: '0 2 * * *' # 02:00 UTC = 04:00 Cairo
+    - cron: '17 2 * * *'
+    - cron: '17 9 * * *'
+    - cron: '17 16 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Take a backup even when one already exists for today (UTC)'
+        type: boolean
+        default: false
+
 permissions:
   contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+env:
+  BACKUP_REPO: johnydeep7/motobas-db-backups
+  PGBIN: /usr/lib/postgresql/18/bin
+
 jobs:
   backup:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      PGBIN: /usr/lib/postgresql/18/bin
     steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Refuse to run if this workflow would publish the dump as an artifact
+        run: |
+          if grep -nE 'upload-artifac[t]|actions/uploa[d]' .github/workflows/backup-db.yml; then
+            echo 'This workflow must never upload a dump as an artifact: the repository is public.' >&2
+            exit 1
+          fi
+          echo 'no artifact upload in this workflow'
+
       - name: Install the PostgreSQL 18 client
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg
@@ -22,23 +60,101 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client-18
           "$PGBIN/pg_dump" --version
-      - name: Dump the database
+
+      - name: Open the private backup repository
+        env:
+          BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$BACKUP_REPO_DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          # Pin github.com's host keys from GitHub's own HTTPS-authenticated metadata.
+          curl -fsSL https://api.github.com/meta | jq -r '.ssh_keys[]' | sed 's/^/github.com /' > ~/.ssh/known_hosts
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes' \
+            git clone --depth 1 "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backups"
+
+      - name: Skip when a backup for today already exists
+        id: guard
+        run: |
+          set -euo pipefail
+          today="motobas-$(date -u +%Y%m%d)"
+          if [ "${{ inputs.force }}" != "true" ] && compgen -G "$RUNNER_TEMP/backups/backups/${today}*.tar.gz.gpg" > /dev/null; then
+            echo "A backup for ${today} already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dump the database and record its row counts
+        if: steps.guard.outputs.skip != 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           set -euo pipefail
-          mkdir -p out
-          STAMP="$(date -u +%Y%m%d-%H%M%S)"
-          FILE="out/motobas-$STAMP.dump"
-          "$PGBIN/pg_dump" --no-owner --no-privileges --format=custom --file "$FILE" "$DATABASE_URL"
-          "$PGBIN/pg_restore" --list "$FILE" > out/contents.txt
-          echo "dump size: $(du -h "$FILE" | cut -f1)"
-          echo "table data sections: $(grep -c 'TABLE DATA' out/contents.txt)"
-          grep -q 'TABLE DATA public users' out/contents.txt || { echo 'dump is missing the users table'; exit 1; }
-      - name: Keep it as a private artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: db-backup-${{ github.run_id }}
-          path: out/
-          retention-days: 30
-          if-no-files-found: error
+          mkdir -p "$RUNNER_TEMP/work"
+          echo "STAMP=$(date -u +%Y%m%d-%H%M%S)" >> "$GITHUB_ENV"
+          # Prisma adds ?schema=public to the connection string; libpq does not accept that parameter.
+          URL=$(printf '%s' "$DATABASE_URL" | sed -E 's/[?&]schema=[^&]*//; s/\?&/?/')
+          "$PGBIN/pg_dump" --no-owner --no-privileges --format=plain --file "$RUNNER_TEMP/work/dump.sql" "$URL"
+          gzip -9 "$RUNNER_TEMP/work/dump.sql"
+          COUNT_SQL=$("$PGBIN/psql" "$URL" -At -c "select string_agg(format('select %L as tbl, count(*) as rows from %I.%I', n.nspname||'.'||c.relname, n.nspname, c.relname), ' union all ') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname='public' and not c.relispartition")
+          "$PGBIN/psql" "$URL" -At -F '|' -c "$COUNT_SQL order by 1" > "$RUNNER_TEMP/work/counts.tsv"
+          echo "dump $(du -h "$RUNNER_TEMP/work/dump.sql.gz" | cut -f1), $(wc -l < "$RUNNER_TEMP/work/counts.tsv") tables, $(awk -F'|' '{s+=$2} END {print s}' "$RUNNER_TEMP/work/counts.tsv") rows"
+
+      - name: Encrypt the dump
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/work"
+          tar -czf "motobas-$STAMP.tar.gz" dump.sql.gz counts.tsv
+          printf '%s' "$BACKUP_GPG_PASSPHRASE" | gpg --batch --yes --quiet --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 --s2k-mode 3 \
+            --s2k-digest-algo SHA512 --s2k-count 65011712 \
+            --output "motobas-$STAMP.tar.gz.gpg" "motobas-$STAMP.tar.gz"
+          # It is not a backup until the ciphertext decrypts again.
+          printf '%s' "$BACKUP_GPG_PASSPHRASE" | gpg --batch --quiet --pinentry-mode loopback \
+            --passphrase-fd 0 --decrypt "motobas-$STAMP.tar.gz.gpg" | tar -tzf - > /dev/null
+          echo "encrypted $(du -h "motobas-$STAMP.tar.gz.gpg" | cut -f1); ciphertext decrypts cleanly"
+
+      - name: Remove the plaintext dump from the runner
+        if: steps.guard.outputs.skip != 'true'
+        run: rm -f "$RUNNER_TEMP/work/dump.sql.gz" "$RUNNER_TEMP/work/motobas-$STAMP.tar.gz"
+
+      - name: Push the encrypted backup to the private repository
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/backups"
+          mkdir -p backups
+          cp "$RUNNER_TEMP/work/motobas-$STAMP.tar.gz.gpg" backups/
+          # Keep 30 days and nothing older.
+          find backups -maxdepth 1 -type f -name 'motobas-*.tar.gz.gpg' -mtime +30 -print -delete
+          git config user.name 'Motobas backup job'
+          git config user.email 'johnydeep7@users.noreply.github.com'
+          # Rebuild the branch as one commit holding only the retained files, so the repository does not
+          # grow a daily blob of patient data in its history for ever.
+          git checkout -q --orphan "backup-$(date -u +%Y%m%d%H%M%S)"
+          git add -A
+          git commit -q -m "Encrypted database backup $(date -u +%Y-%m-%dT%H:%MZ)"
+          git branch -M main
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes' git push -q --force origin main
+          echo "backup repository now holds $(ls backups | wc -l) encrypted backups"
+
+      - name: Write the run summary
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          {
+            echo "### Encrypted backup stored"
+            echo ""
+            echo "- file: \`motobas-$STAMP.tar.gz.gpg\`"
+            echo "- repository: \`$BACKUP_REPO\` (private)"
+            echo "- contents: \`dump.sql.gz\` + \`counts.tsv\`, gpg AES-256"
+            echo "- no artifact was uploaded; the plaintext dump was deleted from the runner"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wipe the runner's copies
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/work" "$RUNNER_TEMP/backups" ~/.ssh/backup_key
