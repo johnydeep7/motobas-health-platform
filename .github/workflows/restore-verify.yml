@@ -1,0 +1,116 @@
+# Proves a stored backup is restorable: takes the newest encrypted backup from the private repository,
+# decrypts it, loads it into a throw-away PostgreSQL 18 container, and compares every table's row count
+# with the counts recorded at dump time. Nothing here is kept: no artifact, no upload, no log of the dump.
+#
+# Run it by hand after a backup, or any time the backups need checking: Actions -> this workflow -> Run.
+name: Restore verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'Backup file name inside the private repository (empty = newest)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-verify
+  cancel-in-progress: false
+
+env:
+  BACKUP_REPO: johnydeep7/motobas-db-backups
+  PGBIN: /usr/lib/postgresql/18/bin
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: restore-verify-only
+          POSTGRES_DB: restore_target
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Install the PostgreSQL 18 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+
+      - name: Open the private backup repository
+        env:
+          BACKUP_REPO_DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$BACKUP_REPO_DEPLOY_KEY" > ~/.ssh/backup_key
+          chmod 600 ~/.ssh/backup_key
+          curl -fsSL https://api.github.com/meta | jq -r '.ssh_keys[]' | sed 's/^/github.com /' > ~/.ssh/known_hosts
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes' \
+            git clone --depth 1 "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backups"
+
+      - name: Pick the backup file
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.file }}" ]; then
+            FILE="$RUNNER_TEMP/backups/backups/${{ inputs.file }}"
+          else
+            FILE=$(ls -1 "$RUNNER_TEMP/backups/backups"/motobas-*.tar.gz.gpg | sort | tail -1)
+          fi
+          test -f "$FILE" || { echo "no such backup: $FILE" >&2; exit 1; }
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+          echo "verifying $(basename "$FILE") ($(du -h "$FILE" | cut -f1))"
+
+      - name: Decrypt and unpack it
+        env:
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/restore"
+          printf '%s' "$BACKUP_GPG_PASSPHRASE" | gpg --batch --quiet --pinentry-mode loopback \
+            --passphrase-fd 0 --decrypt "$FILE" > "$RUNNER_TEMP/restore/backup.tar.gz"
+          tar -xzf "$RUNNER_TEMP/restore/backup.tar.gz" -C "$RUNNER_TEMP/restore"
+          gzip -t "$RUNNER_TEMP/restore/dump.sql.gz"
+          echo "decrypted: $(ls "$RUNNER_TEMP/restore")"
+
+      - name: Load it into the throw-away database
+        env:
+          PGPASSWORD: restore-verify-only
+        run: |
+          set -euo pipefail
+          gunzip -c "$RUNNER_TEMP/restore/dump.sql.gz" \
+            | "$PGBIN/psql" -h localhost -U postgres -d restore_target -v ON_ERROR_STOP=1 -q
+          echo "restore finished without an error"
+
+      - name: Compare row counts with the dump-time counts
+        env:
+          PGPASSWORD: restore-verify-only
+        run: |
+          set -euo pipefail
+          COUNT_SQL=$("$PGBIN/psql" -h localhost -U postgres -d restore_target -At -c "select string_agg(format('select %L as tbl, count(*) as rows from %I.%I', n.nspname||'.'||c.relname, n.nspname, c.relname), ' union all ') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname='public' and not c.relispartition")
+          "$PGBIN/psql" -h localhost -U postgres -d restore_target -At -F '|' -c "$COUNT_SQL order by 1" > "$RUNNER_TEMP/restored_counts.tsv"
+          echo "--- table | rows at dump time | rows after restore"
+          join -t'|' -j1 "$RUNNER_TEMP/restore/counts.tsv" "$RUNNER_TEMP/restored_counts.tsv" \
+            | awk -F'|' '{printf "%s | %s | %s%s\n", $1, $2, $3, ($2==$3 ? "" : "   <-- MISMATCH")}'
+          echo
+          echo "dump time:  $(wc -l < "$RUNNER_TEMP/restore/counts.tsv") tables, $(awk -F'|' '{s+=$2} END {print s}' "$RUNNER_TEMP/restore/counts.tsv") rows"
+          echo "restored:   $(wc -l < "$RUNNER_TEMP/restored_counts.tsv") tables, $(awk -F'|' '{s+=$2} END {print s}' "$RUNNER_TEMP/restored_counts.tsv") rows"
+          if ! diff -q <(sort "$RUNNER_TEMP/restore/counts.tsv") <(sort "$RUNNER_TEMP/restored_counts.tsv") > /dev/null; then
+            echo "row counts differ between the dump and the restored database" >&2
+            exit 1
+          fi
+          echo "every table matches the dump-time count"
+
+      - name: Wipe the runner's copies
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/restore" "$RUNNER_TEMP/backups" "$RUNNER_TEMP/restored_counts.tsv" ~/.ssh/backup_key
