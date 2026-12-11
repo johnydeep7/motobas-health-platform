@@ -116,7 +116,7 @@ jobs:
           docker run --rm -v "$PWD:/zap/wrk:rw" --network=host ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:3000 -J zap-report.json -m 2 -T 10 -c .zap/rules.tsv \
             > /tmp/zap-baseline.log 2>&1 || true
-          ls -l zap-report.json || true
+          test -s zap-report.json || { echo 'ZAP report missing; job failed closed' >&2; exit 1; }
           grep -E "^(PASS:|WARN-NEW:|WARN-INPROG:|FAIL-NEW:|FAIL-INPROG:|INFO:|IGNORE:)" /tmp/zap-baseline.log || true
           tail -n 8 /tmp/zap-baseline.log || true
 
@@ -131,7 +131,7 @@ jobs:
             lines.push('No ZAP JSON report was generated; findings could not be summarized.');
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
             console.log(lines.join('\n'));
-            process.exit(0);
+            process.exit(1);
           }
           const report = JSON.parse(fs.readFileSync('zap-report.json', 'utf8'));
           const riskNames = { '3': 'High', '2': 'Medium', '1': 'Low', '0': 'Informational' };
