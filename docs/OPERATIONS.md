@@ -10,7 +10,7 @@
 - Run behind HTTPS reverse proxy; set `NODE_ENV=production`, `TRUST_PROXY=1`, explicit `WEB_ORIGIN`.
 - Production refuses `MESSAGING_PROVIDER=console`. Use `webhook` and point it at a small adapter for WhatsApp Cloud API or an SMS gateway (JSON: to, text, channel, kind). Without a provider OTP requests return 503 and no one can book.
 - Never publish Postgres/Redis ports. Compose binds them to 127.0.0.1 only.
-- Backups: `scripts/backup-db.sh` from cron, copy off-machine, test a restore monthly.
+- Backups: nightly encrypted dump pushed to the private `motobas-db-backups` repository, 30 days kept, from `.github/workflows/backup-db.yml`; a restore is proven by `.github/workflows/restore-verify.yml`. Details in `docs/BACKUPS.md`. `scripts/backup-db.sh` is only for a self-hosted database.
 - Monitoring: poll `GET /api/v1/health` (checks the database) from an uptime service. Alert on non-200.
 - Outbox: failed messages retry with backoff up to 6 attempts; inspect `notification_outbox` rows where `last_error IS NOT NULL`.
 - Rate limits: the counters live in PostgreSQL (`rate_limit_counters`, created on first use, one row per bucket) so every API instance and every restart counts into the same bucket. The free hosting tier has no Redis, so the platform database is what makes the limits hold. `REDIS_URL` overrides it when a Redis exists, and `RATE_LIMIT_STORE=memory` forces per-process counters for a local run. If the store is unreachable the API logs a warning and falls back to per-process counters; it never turns limits off. The per-phone and OTP limits live in their own tables and always work across instances. See "Rate limits and the visitor address" below.
