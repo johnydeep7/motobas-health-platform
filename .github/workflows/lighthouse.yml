@@ -1,0 +1,239 @@
+# Lighthouse CI on the web app we just built: performance, accessibility, best practices and SEO.
+#
+# Why this job exists: the directory pages have to be findable from Google, and the site has to stay usable on a
+# phone on a slow connection. Neither shows up in a unit test, and neither did anything in this repository until
+# now. So this job builds the app here on the runner, seeds a throwaway database with one clinic and three
+# directory places, starts the API and the web server, and measures three public pages: the home page, one
+# directory place, and the clinic page of the seeded clinic.
+#
+# It measures the app built from this commit, not the live Render site, so a free-tier cold start is never
+# reported as a code problem. Nothing is sent to a hosted service: the reports land in the run's artifacts and
+# the scores in the run summary. The whole thing is free.
+#
+# It does not gate a merge: no score threshold fails the run, by decision, until the numbers have been looked at
+# for a while. A page that does not answer 200 does fail the run, because that is a broken page rather than a
+# low score.
+name: Lighthouse CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LHCI_VERSION: '0.17.0'
+
+jobs:
+  lighthouse:
+    name: Lighthouse on the built site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: motobas
+          POSTGRES_PASSWORD: motobas
+          POSTGRES_DB: motobas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U motobas -d motobas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://motobas:motobas@127.0.0.1:5432/motobas?schema=public
+      NODE_ENV: test
+      OTP_SECRET: lighthouse-ci-only-secret
+      DISABLE_AUTOMATION_JOBS: 'true'
+      DISABLE_PATIENT_REMINDERS: 'true'
+      DISABLE_BOOKING_EXPIRY_JOB: 'true'
+      DISABLE_OUTBOX_DISPATCHER: 'true'
+      MESSAGING_PROVIDER: none
+      PUSH_PROVIDER: none
+      RATE_LIMIT_STORE: memory
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install the API and web workspaces
+        run: npm ci --workspace @motobas/api --workspace @motobas/web --include-workspace-root
+
+      - name: Generate the Prisma client
+        run: npx prisma generate --schema prisma/schema.prisma
+
+      - name: Apply the migrations to the throwaway database
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Build the API
+        run: npm run build:api
+
+      # The same fixtures the API contract run uses: one verified clinic with a bookable service and slots, one
+      # pharmacy, one clinic place and one lab place. The two passwords are generated here and die with the job;
+      # the repository holds no secret.
+      - name: Seed the throwaway database
+        run: |
+          set -euo pipefail
+          export STAFF_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(18).toString("base64url"))')"
+          export ADMIN_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(18).toString("base64url"))')"
+          node quality/api-contract/seed.mjs > /tmp/fixtures.json
+          cat /tmp/fixtures.json
+
+      - name: Start the local API
+        env:
+          API_PORT: '4000'
+          PORT: '4000'
+          WEB_ORIGIN: http://127.0.0.1:3000
+          RATE_LIMIT_MULTIPLIER: '50'
+        run: |
+          set -euo pipefail
+          npm run start --workspace @motobas/api > /tmp/motobas-api.log 2>&1 &
+          echo $! > /tmp/motobas-api.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error --max-time 2 http://127.0.0.1:4000/api/v1/health > /dev/null; then
+              echo "Local API is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/motobas-api.log
+          echo "Local API did not become ready within 120 seconds" >&2
+          exit 1
+
+      - name: Build the web app
+        env:
+          NEXT_PUBLIC_API_BASE_URL: /api/v1
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          PUBLIC_DIRECTORY_ENABLED: 'true'
+          API_INTERNAL_URL: http://127.0.0.1:4000
+        run: npm run build:web
+
+      - name: Start the local web app
+        env:
+          PORT: '3000'
+          HOSTNAME: 0.0.0.0
+          API_INTERNAL_URL: http://127.0.0.1:4000
+          PUBLIC_DIRECTORY_ENABLED: 'true'
+        run: |
+          set -euo pipefail
+          npm run start --workspace @motobas/web > /tmp/motobas-web.log 2>&1 &
+          echo $! > /tmp/motobas-web.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error --max-time 5 http://127.0.0.1:3000/ > /dev/null; then
+              echo "Local web app is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/motobas-web.log
+          echo "Local web app did not become ready within 120 seconds" >&2
+          exit 1
+
+      # The clinic page is addressed by the id its own data uses, and that is not the same id in every route, so
+      # the page that answers 200 is the one measured. A page that answers anything else fails the run here,
+      # before Lighthouse is given a chance to score an error page.
+      - name: Check the three pages answer
+        id: pages
+        run: |
+          set -euo pipefail
+          base=http://127.0.0.1:3000
+          place=$(jq -r .linkedListingId /tmp/fixtures.json)
+          clinic=$(jq -r .branchId /tmp/fixtures.json)
+          if [ "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/clinic/$clinic")" != "200" ]; then
+            clinic=$(jq -r .organizationId /tmp/fixtures.json)
+          fi
+          for path in "/" "/directory/place/$place" "/clinic/$clinic"; do
+            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base$path")
+            echo "$code $path"
+            if [ "$code" != "200" ]; then
+              echo "::error::$path answered $code"
+              exit 1
+            fi
+          done
+          {
+            echo "url_home=$base/"
+            echo "url_place=$base/directory/place/$place"
+            echo "url_clinic=$base/clinic/$clinic"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run Lighthouse on the three pages
+        run: |
+          set -euo pipefail
+          npx --yes "@lhci/cli@${LHCI_VERSION}" collect \
+            --config=quality/lighthouse/lighthouserc.json \
+            --collect.url="${{ steps.pages.outputs.url_home }}" \
+            --collect.url="${{ steps.pages.outputs.url_place }}" \
+            --collect.url="${{ steps.pages.outputs.url_clinic }}"
+          npx --yes "@lhci/cli@${LHCI_VERSION}" upload --config=quality/lighthouse/lighthouserc.json
+
+      - name: Put the scores in the run summary
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const file = 'lighthouse-report/manifest.json';
+          if (!fs.existsSync(file)) {
+            const line = '### Lighthouse: no report was written\n';
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, line);
+            console.error(line);
+            process.exit(1);
+          }
+          const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const label = (url) =>
+            url.endsWith('/') ? 'Home page'
+            : url.includes('/directory/place/') ? 'Directory place page'
+            : url.includes('/clinic/') ? 'Clinic page'
+            : url;
+          const pct = (value) => (typeof value === 'number' ? Math.round(value * 100) : 'n/a');
+          const lines = [
+            '### Lighthouse scores (the app built here, not the live site)',
+            '',
+            '| Page | Performance | Accessibility | Best practices | SEO |',
+            '|---|---:|---:|---:|---:|',
+          ];
+          for (const run of manifest.filter((entry) => entry.isRepresentativeRun)) {
+            const s = run.summary || {};
+            lines.push(`| ${label(run.url)} | ${pct(s.performance)} | ${pct(s.accessibility)} | ${pct(s['best-practices'])} | ${pct(s.seo)} |`);
+          }
+          lines.push('', 'Reported, not enforced: no score threshold fails this run.');
+          const text = lines.join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+          console.log(text);
+          NODE
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: lighthouse-report
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Stop the local servers
+        if: always()
+        run: |
+          for pidfile in /tmp/motobas-web.pid /tmp/motobas-api.pid; do
+            if [ -f "$pidfile" ]; then
+              kill "$(cat "$pidfile")" 2>/dev/null || true
+            fi
+          done
