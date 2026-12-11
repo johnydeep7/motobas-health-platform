@@ -24,6 +24,16 @@ export class BookingController {
     return issueChallenge();
   }
 
+  /**
+   * The booking notice, before there is any booking: the words the patient is asked to agree to. Public and free, like
+   * the challenge, and served from the same constant the agreement is stored with, so page and record cannot drift.
+   */
+  @Get('consent')
+  @Header('Cache-Control', 'no-store')
+  consentNotice() {
+    return this.bookings.consentNotice();
+  }
+
   @Post()
   @UseGuards(BookingAbuseGuard)
   @Header('Cache-Control', 'no-store')
@@ -69,8 +79,8 @@ export class BookingController {
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/phone-booking')
-  phoneBooking(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: StaffCreateBookingDto, @Headers('idempotency-key') headerKey?: string) {
-    return this.bookings.createForStaff(organizationId, branchId, { ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey) });
+  phoneBooking(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: StaffCreateBookingDto, @Headers('idempotency-key') headerKey?: string) {
+    return this.bookings.createForStaff(organizationId, branchId, { ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey) }, req.authUser!.id);
   }
 
   /**
@@ -141,6 +151,18 @@ export class BookingController {
   @Get('organizations/:organizationId/branches/:branchId')
   list(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Query('status') status?: string, @Query('from') from?: string, @Query('to') to?: string, @Query('limit') limit?: string) {
     return this.bookings.listForStaff(organizationId, branchId, req.authUser!, { status, from, to, limit: limit ? Number(limit) : undefined });
+  }
+
+  /**
+   * The exact notice the patient agreed to on this booking: the version, the text as it was on screen, and when they
+   * agreed. A staff phone booking has none, and says so. Read-only, and only for the clinic that owns the booking.
+   */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/branches/:branchId/:bookingId/consent')
+  consent(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.bookings.consentForStaff(organizationId, branchId, bookingId);
   }
 
   /** A clinic branch: one day, counts and full details. A doctor-only member sees only their own patients. */

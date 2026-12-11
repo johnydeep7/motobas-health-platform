@@ -97,6 +97,14 @@ export const BookingStatus = {
 export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus]
 
 
+export const BookingConsentChannel = {
+  WEBSITE: 'WEBSITE',
+  PHONE: 'PHONE'
+} as const
+
+export type BookingConsentChannel = (typeof BookingConsentChannel)[keyof typeof BookingConsentChannel]
+
+
 export const PaymentMethod = {
   CASH_AT_CLINIC: 'CASH_AT_CLINIC',
   ONLINE: 'ONLINE'

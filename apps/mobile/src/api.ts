@@ -126,6 +126,9 @@ export type Announcement = { id: string; text: string; style: 'BAR' | 'MODAL'; t
 export const listAnnouncements = () => call<Announcement[]>('/announcements?audience=app', { timeoutMs: 15000 });
 export const otpRequest = (phone: string) => call<{ sent: boolean }>('/bookings/otp/request', { body: { phone } });
 export const otpVerify = (phone: string, code: string) => call<{ verificationToken: string }>('/bookings/otp/verify', { body: { phone, code } });
+/** The booking notice: the words the patient is asked to agree to, served by the API so the app and the stored record match. */
+export type BookingNotice = { version: string; title: string; intro: string; points: string[]; agreeLabel: string; privacyPath: string; privacyLabel: string };
+export const bookingNotice = () => call<BookingNotice>('/bookings/consent');
 export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey } });
 export const lookupBooking = (publicReference: string, manageToken: string) => call<Managed>('/bookings/manage/lookup', { body: { publicReference, manageToken } });
 export const cancelBooking = (publicReference: string, manageToken: string) => call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });

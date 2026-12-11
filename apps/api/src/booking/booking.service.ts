@@ -13,6 +13,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { getRateStore } from '../common/rate-limit';
 import { sqlTable } from '../common/db-schema';
 import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
+import { BOOKING_CONSENT_SHA256, BOOKING_CONSENT_TEXT, BOOKING_CONSENT_VERSION, bookingNotice } from './booking-consent';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -59,6 +60,17 @@ export const MAX_ACTIVE_BOOKINGS_PER_PHONE = 5;
 export const MAX_BOOKINGS_PER_PHONE_PER_HOUR = 5;
 export const PENDING_REQUEST_TTL_MS = 48 * 60 * 60 * 1000;
 
+/**
+ * A public booking is only created after the patient has been shown the notice and agreed to it. The version has to be
+ * the one the page showed, not just any string: the record then names the exact text that was agreed to, and a page
+ * holding an older text is told to show the current one instead of recording an agreement to words nobody read.
+ * Staff phone bookings skip this: a person took the booking, the patient never saw the page.
+ */
+function assertBookingConsent(accepted?: boolean, version?: string) {
+  if (accepted !== true) throw new BadRequestException({ code: 'CONSENT_REQUIRED', message: 'The patient must agree to the booking notice before the booking is created' });
+  if (version !== BOOKING_CONSENT_VERSION) throw new BadRequestException({ code: 'CONSENT_VERSION_MISMATCH', message: 'The booking notice has changed; show the current text and ask again', currentVersion: BOOKING_CONSENT_VERSION });
+}
+
 /** Management token stays valid until 7 days after the appointment (at least 7 days from now). */
 export function computeManageTokenExpiry(now: Date, appointmentAt?: Date | null): Date {
   const base = Math.max(now.getTime(), appointmentAt ? appointmentAt.getTime() : 0);
@@ -75,7 +87,7 @@ export class BookingService {
   private readonly logger = new Logger(BookingService.name);
   constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher) {}
 
-  async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string }, staff = false) {
+  async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string }, staff = false, staffActorUserId?: string) {
     const phone = normalizePhone(input.patientPhone);
     const existing = await this.prisma.booking.findUnique({
       where: { patientPhoneSnapshot_idempotencyKey: { patientPhoneSnapshot: phone, idempotencyKey: input.idempotencyKey } },
@@ -89,6 +101,11 @@ export class BookingService {
     // A request is a date the clinic will look at, not a reservation held open for years: without a ceiling a single
     // caller can put 2031 into every list, report and reminder the clinic reads.
     if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() > Date.now() + MAX_PREFERRED_DAYS * DAY_MS) throw new BadRequestException(`preferredStartAt must be within ${MAX_PREFERRED_DAYS} days`);
+    if (staff) {
+      // On the phone the patient never sees the page, so reception records the agreement instead. A phone booking
+      // without that record is refused rather than quietly stored with no evidence of what the patient agreed to.
+      if ((input as CreateBookingDto & { consentAttested?: boolean }).consentAttested !== true) throw new BadRequestException({ code: 'CONSENT_REQUIRED', message: 'The staff member must record that the patient agreed to the booking notice' });
+    } else assertBookingConsent(input.consentAccepted, input.consentVersion);
 
     const manageToken = randomBytes(32).toString('base64url');
     const manageTokenHash = hash(manageToken);
@@ -145,7 +162,10 @@ export class BookingService {
             expiresAt: input.mode === PublicBookingMode.REQUEST ? computePendingExpiry(now, preferredAt) : undefined,
           }, select: { id: true, publicReference: true, status: true, mode: true },
         });
-        await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: booking.status, metadata: { source: staff ? 'STAFF_PHONE' : 'PUBLIC_WEB', bookingMode: booking.mode } } });
+        await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: booking.status, metadata: { source: staff ? 'STAFF_PHONE' : 'PUBLIC_WEB', bookingMode: booking.mode, ...(staff ? {} : { consentVersion: BOOKING_CONSENT_VERSION }) } } });
+        // The agreement goes in with the booking, in the same transaction: a booking that exists always carries the
+        // notice the patient agreed to, and a booking that fails leaves no half-written consent behind.
+        await tx.bookingConsent.create({ data: { bookingId: booking.id, version: BOOKING_CONSENT_VERSION, textAr: BOOKING_CONSENT_TEXT, textSha256: BOOKING_CONSENT_SHA256, channel: staff ? 'PHONE' : 'WEBSITE', attestedByUserId: staff ? staffActorUserId ?? null : null } });
         await tx.auditLog.create({ data: { action: 'BOOKING_CREATED', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { source: 'PUBLIC_WEB', clientTier: staff ? 'STAFF' : input.clientTier ?? 'UNKNOWN' } } });
         await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
         return booking;
@@ -186,10 +206,10 @@ export class BookingService {
   }
 
   /** Reception books a patient who phoned or walked in. Same rules and limits as the public form, minus the phone code (the patient is in front of staff or on the phone). */
-  async createForStaff(organizationId: string, branchId: string, input: { branchServiceId: string; slotId: string; patientName: string; patientPhone: string; idempotencyKey: string }) {
+  async createForStaff(organizationId: string, branchId: string, input: { branchServiceId: string; slotId: string; patientName: string; patientPhone: string; idempotencyKey: string; consentAttested?: boolean }, actorUserId?: string) {
     const svc = await this.prisma.branchService.findFirst({ where: { id: input.branchServiceId, branchId, isActive: true, branch: { organizationId } }, select: { id: true } });
     if (!svc) throw new NotFoundException('Service not found in this branch');
-    return this.create({ ...input, mode: PublicBookingMode.DIRECT, paymentMethod: PublicPaymentMethod.CASH_AT_CLINIC } as CreateBookingDto & { idempotencyKey: string }, true);
+    return this.create({ ...input, mode: PublicBookingMode.DIRECT, paymentMethod: PublicPaymentMethod.CASH_AT_CLINIC } as CreateBookingDto & { idempotencyKey: string }, true, actorUserId);
   }
 
   /** Reception or doctor closes a confirmed visit as attended or missed. Feeds the no-show numbers in the reports. */
@@ -261,6 +281,34 @@ export class BookingService {
       await this.enqueue(tx, bookingId, 'BOOKING_RESCHEDULED');
       return { id: bookingId, status: BookingStatus.CONFIRMED, confirmedStartAt: next.startsAt, confirmedEndAt: next.endsAt };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+  }
+
+  /** The notice a patient is shown before a booking is created, served from the same constant that is stored with it. */
+  consentNotice() {
+    return bookingNotice();
+  }
+
+  /**
+   * The agreement on one booking, for the clinic's staff. A clinic sees only its own branches, and a doctor or a
+   * receptionist holding a patient's booking can produce the exact text the patient agreed to.
+   */
+  async consentForStaff(organizationId: string, branchId: string, bookingId: string) {
+    const booking = await this.prisma.booking.findFirst({
+      where: { id: bookingId, branchId, branchService: { branch: { organizationId } } },
+      select: { id: true, publicReference: true, createdAt: true, consent: { select: { version: true, textAr: true, textSha256: true, channel: true, acceptedAt: true, attestedBy: { select: { id: true, displayName: true } } } } },
+    });
+    if (!booking) throw new NotFoundException('Booking not found in this organization branch');
+    return { bookingId: booking.id, publicReference: booking.publicReference, bookedAt: booking.createdAt, consent: booking.consent };
+  }
+
+  /** The same agreement, for the platform administrator: any booking on the platform, read-only. */
+  async consentForAdmin(bookingId: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: { id: true, publicReference: true, createdAt: true, consent: { select: { version: true, textAr: true, textSha256: true, channel: true, acceptedAt: true, attestedBy: { select: { id: true, displayName: true } } } } },
+    });
+    if (!booking) throw new NotFoundException('Booking not found');
+    return { bookingId: booking.id, publicReference: booking.publicReference, bookedAt: booking.createdAt, consent: booking.consent };
   }
 
   async lookupPublic(reference: string, token: string) {

@@ -425,6 +425,7 @@ export const ModelName = {
   ScheduleException: 'ScheduleException',
   AvailabilitySlot: 'AvailabilitySlot',
   Booking: 'Booking',
+  BookingConsent: 'BookingConsent',
   PatientPushSubscription: 'PatientPushSubscription',
   BookingEvent: 'BookingEvent',
   NotificationOutbox: 'NotificationOutbox',
@@ -463,7 +464,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "patientPushSubscription" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
+    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingConsent" | "patientPushSubscription" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2536,6 +2537,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.BookingCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.BookingCountAggregateOutputType> | number
+        }
+      }
+    }
+    BookingConsent: {
+      payload: Prisma.$BookingConsentPayload<ExtArgs>
+      fields: Prisma.BookingConsentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BookingConsentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BookingConsentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>
+        }
+        findFirst: {
+          args: Prisma.BookingConsentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BookingConsentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>
+        }
+        findMany: {
+          args: Prisma.BookingConsentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>[]
+        }
+        create: {
+          args: Prisma.BookingConsentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>
+        }
+        createMany: {
+          args: Prisma.BookingConsentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BookingConsentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>[]
+        }
+        delete: {
+          args: Prisma.BookingConsentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>
+        }
+        update: {
+          args: Prisma.BookingConsentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>
+        }
+        deleteMany: {
+          args: Prisma.BookingConsentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BookingConsentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BookingConsentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>[]
+        }
+        upsert: {
+          args: Prisma.BookingConsentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BookingConsentPayload>
+        }
+        aggregate: {
+          args: Prisma.BookingConsentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBookingConsent>
+        }
+        groupBy: {
+          args: Prisma.BookingConsentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BookingConsentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BookingConsentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BookingConsentCountAggregateOutputType> | number
         }
       }
     }
@@ -4663,6 +4738,20 @@ export const BookingScalarFieldEnum = {
 export type BookingScalarFieldEnum = (typeof BookingScalarFieldEnum)[keyof typeof BookingScalarFieldEnum]
 
 
+export const BookingConsentScalarFieldEnum = {
+  id: 'id',
+  bookingId: 'bookingId',
+  version: 'version',
+  textAr: 'textAr',
+  textSha256: 'textSha256',
+  channel: 'channel',
+  attestedByUserId: 'attestedByUserId',
+  acceptedAt: 'acceptedAt'
+} as const
+
+export type BookingConsentScalarFieldEnum = (typeof BookingConsentScalarFieldEnum)[keyof typeof BookingConsentScalarFieldEnum]
+
+
 export const PatientPushSubscriptionScalarFieldEnum = {
   id: 'id',
   bookingId: 'bookingId',
@@ -5333,6 +5422,20 @@ export type ListEnumPaymentMethodFieldRefInput<$PrismaModel> = FieldRefInputType
 
 
 /**
+ * Reference to a field of type 'BookingConsentChannel'
+ */
+export type EnumBookingConsentChannelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookingConsentChannel'>
+    
+
+
+/**
+ * Reference to a field of type 'BookingConsentChannel[]'
+ */
+export type ListEnumBookingConsentChannelFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookingConsentChannel[]'>
+    
+
+
+/**
  * Reference to a field of type 'Json'
  */
 export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
@@ -5762,6 +5865,7 @@ export type GlobalOmitConfig = {
   scheduleException?: Prisma.ScheduleExceptionOmit
   availabilitySlot?: Prisma.AvailabilitySlotOmit
   booking?: Prisma.BookingOmit
+  bookingConsent?: Prisma.BookingConsentOmit
   patientPushSubscription?: Prisma.PatientPushSubscriptionOmit
   bookingEvent?: Prisma.BookingEventOmit
   notificationOutbox?: Prisma.NotificationOutboxOmit

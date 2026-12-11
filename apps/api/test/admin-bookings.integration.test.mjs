@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4141; const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -24,7 +25,7 @@ const call = (H, method, p, body, extra) => fetch(API + p, { method, headers: { 
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 const mkSlot = (capacity = 1, startH = 72) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
-const book = (slotId, name = 'مريض اختبار') => call(J, 'POST', '/bookings', { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: phone(), slotId }, { 'Idempotency-Key': randomUUID() + randomUUID() });
+const book = async (slotId, name = 'مريض اختبار') => call(J, 'POST', '/bookings', { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: phone(), slotId, ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
 
 before(async () => {
   child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: 'http://localhost:3000' }, stdio: 'ignore' });

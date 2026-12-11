@@ -9,6 +9,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4119; const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -19,7 +20,7 @@ const sign = (id, cents, outcome) => createHmac('sha256', SECRET).update(`${id}:
 const hook = (body, sig) => fetch(API + '/payments/webhook/mock', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mock-signature': sig ?? sign(body.paymentId, body.amountCents, body.outcome) }, body: JSON.stringify(body) });
 const phone = () => '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const mkSlot = async (svc, h) => { const t = new Date(Date.now() + h * 3_600_000); return prisma.availabilitySlot.create({ data: { branchServiceId: svc, slotKey: randomUUID(), startsAt: t, endsAt: new Date(t.getTime() + 1800_000), capacity: 1, bookedCount: 0 } }); };
-const book = async (svc, method) => { const slot = await mkSlot(svc, 48); const r = await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc, mode: 'DIRECT', patientName: 'Pay Patient', patientPhone: phone(), slotId: slot.id, ...(method ? { paymentMethod: method } : {}) }) }); return { r, slot, body: await r.json() }; };
+const book = async (svc, method) => { const slot = await mkSlot(svc, 48); const r = await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc, mode: 'DIRECT', patientName: 'Pay Patient', patientPhone: phone(), slotId: slot.id, ...(method ? { paymentMethod: method } : {}), ...(await consentFor(API)) }) }); return { r, slot, body: await r.json() }; };
 
 before(async () => {
   child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), PAYMENT_PROVIDER: 'mock', MOCK_PAYMENT_SECRET: SECRET, EXPIRY_INTERVAL_MS: '700', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });

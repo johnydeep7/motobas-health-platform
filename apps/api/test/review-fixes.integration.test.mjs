@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4147; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -102,10 +103,10 @@ test('the large body parser exists only on the two photo routes', async () => {
 });
 
 test('a requested date years away is refused, a date next month is not', async () => {
-  const book = (preferredStartAt, address) => fetch(API + '/bookings', {
+  const book = async (preferredStartAt, address) => fetch(API + '/bookings', {
     method: 'POST',
     headers: from(address),
-    body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', patientName: 'مريض تجربة', patientPhone: '01000000777', preferredStartAt }),
+    body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', patientName: 'مريض تجربة', patientPhone: '01000000777', preferredStartAt, ...(await consentFor(API)) }),
   });
 
   const far = await book(days(365 * 5), '198.51.100.160');

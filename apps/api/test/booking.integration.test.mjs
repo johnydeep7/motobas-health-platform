@@ -9,6 +9,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4111;
 const API = `http://127.0.0.1:${PORT}/api/v1`;
@@ -48,7 +49,7 @@ before(async () => {
 after(async () => { child?.kill(); await prisma.$disconnect(); });
 
 const mkSlot = (capacity = 1, startH = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: services.DIRECT.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
-const book = (slotId, p = phone(), key = randomUUID() + randomUUID()) => post('/bookings', { branchServiceId: services.DIRECT.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: p, slotId }, { 'Idempotency-Key': key });
+const book = async (slotId, p = phone(), key = randomUUID() + randomUUID()) => post('/bookings', { branchServiceId: services.DIRECT.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: p, slotId, ...(await consentFor(API)) }, { 'Idempotency-Key': key });
 
 test('direct booking confirms and returns one-time token', async () => {
   const slot = await mkSlot();
@@ -97,7 +98,7 @@ test('per-phone active booking limit stops slot hoarding', async () => {
 });
 
 test('request booking gets expiry; stale pending expires, fresh stays', async () => {
-  const mk = async () => (await post('/bookings', { branchServiceId: services.REQUEST.id, mode: 'REQUEST', patientName: 'Req Patient', patientPhone: phone(), preferredStartAt: hours(72).toISOString() }, { 'Idempotency-Key': randomUUID() + randomUUID() })).json();
+  const mk = async () => (await post('/bookings', { branchServiceId: services.REQUEST.id, mode: 'REQUEST', patientName: 'Req Patient', patientPhone: phone(), preferredStartAt: hours(72).toISOString(), ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() })).json();
   const a = await mk(); const b = await mk();
   const rowA = await prisma.booking.findUnique({ where: { publicReference: a.publicReference } });
   assert.ok(rowA.expiresAt);
@@ -108,7 +109,7 @@ test('request booking gets expiry; stale pending expires, fresh stays', async ()
 });
 
 test('wrong mode for service is rejected', async () => {
-  const r = await post('/bookings', { branchServiceId: services.REQUEST.id, mode: 'DIRECT', patientName: 'X Y', patientPhone: phone(), slotId: randomUUID() }, { 'Idempotency-Key': randomUUID() + randomUUID() });
+  const r = await post('/bookings', { branchServiceId: services.REQUEST.id, mode: 'DIRECT', patientName: 'X Y', patientPhone: phone(), slotId: randomUUID(), ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
   assert.ok([400, 409].includes(r.status));
 });
 
@@ -132,7 +133,7 @@ test('OTP flow: required, wrong code rejected, token single-use, resend gap enfo
     for (let i = 0; i < 40; i++) { try { await fetch(api2 + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
     const p = phone(); const slot = await mkSlot(3);
     const call = (u, body, h = {}) => fetch(api2 + u, { method: 'POST', headers: { ...H, ...h }, body: JSON.stringify(body) });
-    const mkBook = (tok) => call('/bookings', { branchServiceId: services.DIRECT.id, mode: 'DIRECT', patientName: 'Otp Patient', patientPhone: p, slotId: slot.id, verificationToken: tok }, { 'Idempotency-Key': randomUUID() + randomUUID() });
+    const mkBook = async (tok) => call('/bookings', { branchServiceId: services.DIRECT.id, mode: 'DIRECT', patientName: 'Otp Patient', patientPhone: p, slotId: slot.id, verificationToken: tok, ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
     assert.equal((await mkBook(undefined)).status, 400, 'booking without verification must be refused');
     assert.equal((await call('/bookings/otp/request', { phone: p })).status, 201);
     assert.equal((await call('/bookings/otp/request', { phone: p })).status, 429, 'resend gap');

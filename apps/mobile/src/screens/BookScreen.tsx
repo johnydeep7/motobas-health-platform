@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import { createBooking, COLD_START_TIMEOUT_MS, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
+import { bookingNotice, BookingNotice, createBooking, COLD_START_TIMEOUT_MS, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
 import { loadPatient, markBooked, saveBooking, savePatient } from '../storage';
 import { AfterBookingOffers } from '../announcements';
 import { MedicalNotice } from '../legal';
@@ -52,6 +52,11 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
   const [online, setOnline] = useState(false);
   const idem = useRef(newKey()); // one key per attempt: retries never double-book
   const direct = service.bookingMode === 'DIRECT';
+  // The booking notice, read from the API: the app shows exactly the words the API stores with the booking.
+  const [notice, setNotice] = useState<BookingNotice | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const loadNotice = () => { void bookingNotice().then((r) => { if (r.ok && Array.isArray(r.data?.points)) setNotice(r.data); }); };
+  useEffect(() => { loadNotice(); }, []);
 
   // The service's own record supplies the clinic, its address and the preparation note, so the confirmation can repeat them.
   useEffect(() => {
@@ -92,7 +97,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
   }
   async function submit() {
     setBusy(true); setMsg('');
-    const body: Record<string, unknown> = { branchServiceId: service.id, mode: service.bookingMode, patientName: name.trim(), patientPhone: normalizeDigits(phone).replace(/[\s()-]/g, ''), verificationToken: vtoken || undefined, paymentMethod: service.onlinePaymentAvailable && online ? 'ONLINE' : 'CASH_AT_CLINIC', operationalNote: note.trim() || undefined };
+    const body: Record<string, unknown> = { branchServiceId: service.id, mode: service.bookingMode, patientName: name.trim(), patientPhone: normalizeDigits(phone).replace(/[\s()-]/g, ''), verificationToken: vtoken || undefined, paymentMethod: service.onlinePaymentAvailable && online ? 'ONLINE' : 'CASH_AT_CLINIC', operationalNote: note.trim() || undefined, consentAccepted: agreed, consentVersion: notice?.version };
     if (direct) body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
     const r = await createBooking(body, idem.current);
     setBusy(false);
@@ -105,6 +110,8 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
       setRequestedDay(direct ? '' : date);
       setDone(r.data); return;
     }
+    const code = (r.data as { code?: string } | undefined)?.code;
+    if (code === 'CONSENT_REQUIRED' || code === 'CONSENT_VERSION_MISMATCH') { setAgreed(false); loadNotice(); setMsg('اقرأ ملخص البيانات ووافق عليه عشان نكمل.'); return; }
     setVtoken(''); setCodeSent(false); setCode('');
     setMsg(r.status === 409 ? 'الموعد اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : r.status === 0 ? 'مفيش اتصال.' : 'تعذر إتمام الحجز. راجع البيانات.');
   }
@@ -129,7 +136,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     <Btn label="حجوزاتي" onPress={onDone} />
   </Card></ScrollView>;
 
-  const ready = name.trim().length >= 2 && phoneOk && (!otpOn || !!vtoken) && (!direct || !!slotId);
+  const ready = name.trim().length >= 2 && phoneOk && (!otpOn || !!vtoken) && (!direct || !!slotId) && !!notice && agreed;
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
     {context}
@@ -158,7 +165,15 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     {showNote ? <Field label="ملاحظة (اختياري)" value={note} onChangeText={setNote} maxLength={300} /> : <Btn label="إضافة ملاحظة" kind="ghost" onPress={() => setShowNote(true)} />}
     <Notice text={msg} />
     {botUrl ? <Btn label="افتح بوت تليجرام" onPress={() => void Linking.openURL(botUrl)} /> : null}
-    {!ready && !busy ? <T muted>{otpOn && !vtoken ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : !phoneOk ? 'اكتب رقم موبايل صحيح.' : !slotId && direct ? 'اختار ميعاد.' : 'اكتب اسمك.'}</T> : null}
+    <Card>
+      <T bold size={15}>{notice?.title ?? 'قبل ما تأكد الحجز'}</T>
+      {notice ? <>
+        <T muted size={13}>{notice.intro}</T>
+        {notice.points.map((point) => <T key={point} muted size={13}>• {point}</T>)}
+        <Chip label={notice.agreeLabel} active={agreed} onPress={() => setAgreed(!agreed)} />
+      </> : <T muted size={13}>جاري تحميل نص الموافقة...</T>}
+    </Card>
+    {!ready && !busy ? <T muted>{otpOn && !vtoken ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : !phoneOk ? 'اكتب رقم موبايل صحيح.' : !slotId && direct ? 'اختار ميعاد.' : name.trim().length < 2 ? 'اكتب اسمك.' : 'وافق على ملخص البيانات عشان تكمل.'}</T> : null}
     <MedicalNotice />
     <Btn label="تأكيد الحجز" onPress={() => void submit()} disabled={!ready} busy={busy} />
   </ScrollView>;

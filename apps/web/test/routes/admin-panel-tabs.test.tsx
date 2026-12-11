@@ -201,6 +201,22 @@ describe('admin panel tabs', () => {
     expect(await screen.findByText('اتلغى الحجز ورجع الميعاد متاح.')).toBeInTheDocument();
   });
 
+  it('produces the agreement the patient gave on a booking, with who took it and the text', async () => {
+    const api = panel((url) => (url.endsWith('/manage/bookings/bk1/consent')
+      ? { body: { bookingId: 'bk1', publicReference: 'MTB-93CBDD753B', consent: { version: '2026-12-11', textAr: 'قبل ما تأكد الحجز\n\nالحجز عندنا من غير حساب.', channel: 'PHONE', acceptedAt: '2026-12-11T20:00:00Z', attestedBy: { id: 'u1', displayName: 'منى الاستقبال' } } } }
+      : undefined));
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    fireEvent.click(screen.getByRole('button', { name: 'الحجوزات' }));
+    await screen.findByText('الحجوزات (1)');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'موافقة المريض' }));
+    expect(await screen.findByText(/النسخة 2026-12-11/)).toBeInTheDocument();
+    expect(screen.getByText(/تليفون \(منى الاستقبال\)/)).toBeInTheDocument();
+    expect(screen.getByText(/الحجز عندنا من غير حساب/)).toBeInTheDocument();
+    expect(api.calls.some((c) => c.url.endsWith('/manage/bookings/bk1/consent'))).toBe(true);
+  });
+
   it('deletes a booking only after its reference is typed', async () => {
     const api = panel((url, init) => (init?.method === 'DELETE' && url.endsWith('/platform-admin/manage/bookings/bk1') ? { body: { id: 'bk1', deleted: true } } : undefined));
     render(<ManagePage />);
