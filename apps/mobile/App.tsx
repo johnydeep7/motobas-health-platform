@@ -13,7 +13,8 @@ import PlaceScreen from './src/screens/PlaceScreen';
 import ClinicScreen from './src/screens/ClinicScreen';
 import AdminScreen from './src/screens/AdminScreen';
 import StaffScreen from './src/screens/StaffScreen';
-import { colors, TAB_BAR_HEIGHT } from './src/ui';
+import { colors, TAB_BAR_HEIGHT, type } from './src/ui';
+import { BRAND_LINE, BRAND_NAME } from './src/brand';
 
 type Tab = 'search' | 'mine' | 'staff' | 'admin';
 // The admin tab is hidden from patients unless the build sets EXPO_PUBLIC_SHOW_ADMIN=true (use it for an internal admin build).
@@ -46,7 +47,19 @@ function Root() {
   const openBooking = (s: Service, slot?: { id: string; startsAt: string }) => { setPresetSlot(slot); setBooking(s); };
   return <View style={styles.root}>
     <StatusBar style="dark" />
-    <View style={[styles.header, { paddingTop: insets.top + 12 }]}><Text style={styles.brand}>دليل مطوبس الطبي</Text></View>
+    <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+      <View style={styles.brandRow}>
+        {/* The mark: a calendar with a plus in it, the same idea as the web wordmark, drawn with views so the app
+            needs no image and no extra package. */}
+        <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.markGrid}><View style={styles.markPlusH} /><View style={styles.markPlusV} /></View>
+        </View>
+        <View style={styles.brandWords}>
+          <Text style={styles.brand}>{BRAND_NAME}</Text>
+          <Text style={styles.brandLine}>{BRAND_LINE}</Text>
+        </View>
+      </View>
+    </View>
     {/* What the owner published for the app, if anything: one small read after the first screen has drawn. */}
     <Announcements />
     <View style={{ flex: 1 }}>
@@ -79,10 +92,17 @@ function ConfigError() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.wash },
   header: { paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.white },
-  brand: { fontSize: 20, fontWeight: '700', color: colors.ink, textAlign: 'right', writingDirection: 'rtl' },
+  brandRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
+  mark: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
+  markGrid: { width: 20, height: 20, borderRadius: 4, borderWidth: 1.6, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  markPlusH: { position: 'absolute', width: 10, height: 2.4, backgroundColor: colors.accent, borderRadius: 2 },
+  markPlusV: { position: 'absolute', width: 2.4, height: 10, backgroundColor: colors.accent, borderRadius: 2 },
+  brandWords: { gap: 1 },
+  brand: { fontSize: 19, fontWeight: '800', color: colors.brandDark, textAlign: 'right', writingDirection: 'rtl' },
+  brandLine: { fontSize: 12.5, fontWeight: '600', color: colors.muted, textAlign: 'right', writingDirection: 'rtl' },
   tabs: { flexDirection: 'row-reverse', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, minHeight: TAB_BAR_HEIGHT },
-  tabText: { color: colors.muted, fontSize: 16 },
-  tabPill: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999 },
-  tabPillOn: { backgroundColor: colors.soft },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, minHeight: TAB_BAR_HEIGHT },
+  tabText: { color: colors.muted, fontSize: type.body },
+  tabPill: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, minHeight: 44, justifyContent: 'center' },
+  tabPillOn: { backgroundColor: colors.brandSoft },
 });

@@ -23,7 +23,7 @@ const desktop = () => {
 };
 
 const announcements = (body: unknown[]) => mockFetch((url) => (url.includes('/announcements') ? { body } : undefined));
-const DEFAULT_TEXT = 'ثبّت دليل مطوبس الطبي على شاشتك الرئيسية، وافتحه زي أي تطبيق من غير ما تنزّل حاجة.';
+const DEFAULT_TEXT = 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه زي أي تطبيق من غير ما تنزّل حاجة.';
 const offer = { id: 'ann-9', text: 'نزّل التطبيق وتابع حجوزاتك', style: 'BAR', trigger: 'AFTER_BOOKING', dismissible: true, button: { label: 'شوف التطبيق', url: 'https://example.com/app' } };
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
