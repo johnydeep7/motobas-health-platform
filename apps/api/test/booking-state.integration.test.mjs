@@ -9,6 +9,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4152; const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -79,6 +80,7 @@ test('search and the service page report it too, so no screen offers a dead form
 test('the API still refuses a booking the page would never have offered', async () => {
   const r = await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() }, body: JSON.stringify({
     branchServiceId: ctx.contact.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: '+201000000001', verificationToken: 'x',
+    ...(await consentFor(API)),
   }) });
   assert.ok(r.status === 400 || r.status === 404, `contact-only booking is refused, got ${r.status}`);
 });

@@ -10,6 +10,9 @@ export interface CreateBookingRequest {
   slotId?: string;
   preferredStartAt?: string;
   operationalNote?: string;
+  /** The patient's explicit agreement to the booking notice, and the version of the text the page showed. */
+  consentAccepted?: boolean;
+  consentVersion?: string;
 }
 
 export interface CreateBookingResponse {

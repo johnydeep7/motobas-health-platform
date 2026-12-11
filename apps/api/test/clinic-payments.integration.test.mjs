@@ -10,6 +10,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4120; const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -19,7 +20,7 @@ let child, fake; const ctx = {}; let adminTok; const intentions = [];
 const login = async (e) => (await (await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: e, password: 'Correct-Horse-9' }) })).json()).accessToken;
 const phone = () => '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const mkSlot = (svc) => { const t = new Date(Date.now() + 48 * 3_600_000); return prisma.availabilitySlot.create({ data: { branchServiceId: svc, slotKey: randomUUID(), startsAt: t, endsAt: new Date(t.getTime() + 1800_000), capacity: 1, bookedCount: 0 } }); };
-const bookOnline = async (svc) => { const slot = await mkSlot(svc); const r = await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc, mode: 'DIRECT', patientName: 'Clinic Pay', patientPhone: phone(), slotId: slot.id, paymentMethod: 'ONLINE' }) }); return { r, body: await r.json() }; };
+const bookOnline = async (svc) => { const slot = await mkSlot(svc); const r = await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc, mode: 'DIRECT', patientName: 'Clinic Pay', patientPhone: phone(), slotId: slot.id, paymentMethod: 'ONLINE', ...(await consentFor(API)) }) }); return { r, body: await r.json() }; };
 const keys = (n) => ({ publicKey: `pk_test_${n}_abcdef`, secretKey: `sk_test_${n}_SECRETVALUE`, hmacSecret: `hmac_${n}_SECRETVALUE`, integrationIds: [1000 + n] });
 const put = (token, org, body) => fetch(`${API}/payments/organizations/${org}/account`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, ...J }, body: JSON.stringify(body) });
 

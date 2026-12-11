@@ -366,6 +366,8 @@ describe('phone booking panel', () => {
   // depends on the ICU/CLDR data of the Node build, so build the expected label from the same formatter instead of assuming a digit set.
   // The button is still matched by its exact time label, so a wrong time or zone would fail the lookup.
   const slotLabel = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(slot.startsAt));
+  // The patient on the phone never sees the booking page, so reception records their agreement before the booking can go.
+  const attest = () => fireEvent.click(screen.getByRole('checkbox', { name: /أخذت موافقة المريض/ }));
 
   it('books a caller onto a free slot and shows the reference once', async () => {
     const { call, calls } = fakeCall({
@@ -378,18 +380,21 @@ describe('phone booking panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: slotLabel }));
     fireEvent.change(screen.getByLabelText('اسم المريض'), { target: { value: 'منى حسن' } });
     fireEvent.change(screen.getByLabelText('موبايل المريض'), { target: { value: '0100 441 9520' } });
+    attest();
     fireEvent.click(screen.getByText('تأكيد الحجز'));
 
     expect(await screen.findByText(/الحجز اتأكد. رقم الحجز:/)).toBeInTheDocument();
     expect(screen.getByText('MTB-9999999999')).toBeInTheDocument();
     const post = calls.find((c) => c.method === 'POST');
-    expect(post?.body).toMatchObject({ patientName: 'منى حسن', patientPhone: '01004419520', slotId: 'sl1' });
+    expect(post?.body).toMatchObject({ patientName: 'منى حسن', patientPhone: '01004419520', slotId: 'sl1', consentAttested: true });
   });
 
   it('checks the name, the phone and the slot before sending', async () => {
     const { call, calls } = fakeCall({ [`GET ${base}/services`]: { data: services }, [`GET ${base}/services/s1/schedule/slots`]: { data: [slot] } });
     render(<PhoneBookingPanel call={call} organizationId="o1" branchId="b1" onDone={vi.fn()} />);
     await screen.findByText('حجز تليفون / حضور مباشر');
+    expect(screen.getByText('تأكيد الحجز')).toBeDisabled();
+    attest();
 
     fireEvent.click(screen.getByText('تأكيد الحجز'));
     expect(await screen.findByText('اكتب اسم المريض.')).toBeInTheDocument();
@@ -415,6 +420,7 @@ describe('phone booking panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: slotLabel }));
     fireEvent.change(screen.getByLabelText('اسم المريض'), { target: { value: 'منى حسن' } });
     fireEvent.change(screen.getByLabelText('موبايل المريض'), { target: { value: '01004419520' } });
+    attest();
     fireEvent.click(screen.getByText('تأكيد الحجز'));
     expect(await screen.findByText('الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.')).toBeInTheDocument();
   });

@@ -67,11 +67,33 @@ paths:
                         doctor: { type: [object, 'null'] }
                   count: { type: integer }
                   limit: { const: 50 }
+  /bookings/consent:
+    get:
+      tags: [Bookings]
+      summary: The booking notice the patient reads and agrees to
+      description: Public and free, like the booking challenge. The same constant that is served here is what gets stored with an agreement, so the page and the record cannot drift. Change the text only with a new version.
+      responses:
+        '200':
+          description: The current notice
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, title, intro, points, agreeLabel, privacyPath, privacyLabel, text]
+                properties:
+                  version: { type: string, description: Stored with every agreement made against this text }
+                  title: { type: string }
+                  intro: { type: string }
+                  points: { type: array, items: { type: string } }
+                  agreeLabel: { type: string, description: The words next to the checkbox }
+                  privacyPath: { type: string }
+                  privacyLabel: { type: string }
+                  text: { type: string, description: The canonical string recorded on the booking }
   /bookings:
     post:
       tags: [Bookings]
       summary: Create a direct booking or a provider-confirmation request
-      description: Direct booking atomically reserves one future open slot. Request booking creates PENDING and consumes no slot. Provider service bookingMode must match the submitted mode. This endpoint is a development scaffold and is not approved for public production traffic.
+      description: Direct booking atomically reserves one future open slot. Request booking creates PENDING and consumes no slot. Provider service bookingMode must match the submitted mode. The patient must agree to the booking notice (GET /bookings/consent): the request carries the version the page showed, and the agreement is stored with the booking. Staff phone bookings through the clinic endpoint carry none. This endpoint is a development scaffold and is not approved for public production traffic.
       parameters:
         - in: header
           name: Idempotency-Key
@@ -84,7 +106,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [branchServiceId, mode, patientName, patientPhone, idempotencyKey]
+              required: [branchServiceId, mode, patientName, patientPhone, idempotencyKey, consentAccepted, consentVersion]
               properties:
                 branchServiceId: { type: string, format: uuid }
                 mode: { type: string, enum: [DIRECT, REQUEST] }
@@ -94,6 +116,8 @@ paths:
                 slotId: { type: string, format: uuid }
                 preferredStartAt: { type: string, format: date-time }
                 operationalNote: { type: string, maxLength: 500 }
+                consentAccepted: { type: boolean, description: The patient agreed to the booking notice on screen. Must be true for a public booking. }
+                consentVersion: { type: string, maxLength: 40, description: The version of the notice the page showed, from GET /bookings/consent. A different version is refused so the patient is shown the current text instead of agreeing to words nobody read. }
       responses:
         '201':
           description: Booking created or existing idempotent result returned
@@ -110,7 +134,7 @@ paths:
                   replayed: { type: boolean }
                   manageToken: { type: string, description: Returned only once on initial creation; never persisted in plaintext }
                   manageTokenExpiresAt: { type: string, format: date-time }
-        '400': { description: Invalid mode/slot combination or unsupported booking mode }
+        '400': { description: 'Invalid mode/slot combination, unsupported booking mode, or the booking notice was not agreed to (code CONSENT_REQUIRED / CONSENT_VERSION_MISMATCH)' }
         '404': { description: Service is not publicly bookable }
         '409': { description: Slot capacity is exhausted or slot is unavailable }
         '422': { description: Request validation failed }

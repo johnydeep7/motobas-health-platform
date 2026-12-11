@@ -63,7 +63,7 @@ test('weekly schedule: manager adds hours, slots are generated; reception cannot
 });
 
 test('phone booking: staff books a slot, cannot use another clinic service, replay is safe', async () => {
-  const body = { branchServiceId: c.A.svc.id, slotId: c.slots[0].id, patientName: 'مريض تليفون', patientPhone: '+201011110001' };
+  const body = { branchServiceId: c.A.svc.id, slotId: c.slots[0].id, patientName: 'مريض تليفون', patientPhone: '+201011110001', consentAttested: true };
   const key = 'phone-' + randomUUID();
   const r = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, body, { 'idempotency-key': key }); assert.equal(r.status, 201); const b = await r.json();
   assert.equal(b.status, 'CONFIRMED'); assert.ok(b.manageToken);
@@ -82,7 +82,7 @@ test('close visit: not before the visit, then attended or no-show once, never ac
   assert.equal((await call('POST', `/bookings${base()}/${c.phoneBooking.id}/complete`, c.tok.recB)).status, 403);
   const ok = await call('POST', `/bookings${base()}/${c.phoneBooking.id}/complete`, c.tok.docA); assert.equal(ok.status, 201); assert.equal((await ok.json()).status, 'COMPLETED');
   assert.equal((await call('POST', `/bookings${base()}/${c.phoneBooking.id}/no-show`, c.tok.recA)).status, 409);
-  const r2 = await (await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId: c.slots[2].id, patientName: 'مريض تاني', patientPhone: '+201011110006' }, { 'idempotency-key': 'phone-' + randomUUID() })).json();
+  const r2 = await (await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId: c.slots[2].id, patientName: 'مريض تاني', patientPhone: '+201011110006', consentAttested: true }, { 'idempotency-key': 'phone-' + randomUUID() })).json();
   await prisma.booking.update({ where: { publicReference: r2.publicReference }, data: { confirmedStartAt: hrs(-3), confirmedEndAt: hrs(-2.5) } });
   const row2 = await prisma.booking.findFirst({ where: { publicReference: r2.publicReference } });
   const ns = await call('POST', `/bookings${base()}/${row2.id}/no-show`, c.tok.recA); assert.equal((await ns.json()).status, 'NO_SHOW');
@@ -138,10 +138,10 @@ test('admin overview and audit log: counts only, admin-only, no patient data', a
 
 test('staff phone booking with no client key: the API issues one', async () => {
   const mk = (h) => prisma.availabilitySlot.create({ data: { branchServiceId: c.A.svc.id, slotKey: randomUUID(), startsAt: hrs(h), endsAt: hrs(h + 0.5), capacity: 1 } });
-  const book = (slotId, patientPhone) => call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId, patientName: 'مريض بلا مفتاح', patientPhone });
+  const book = (slotId, patientPhone) => call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId, patientName: 'مريض بلا مفتاح', consentAttested: true, patientPhone });
   const s1 = await mk(30), s2 = await mk(31);
   const a = await book(s1.id, '+201011110011'); assert.equal(a.status, 201); const first = await a.json(); assert.equal(first.status, 'CONFIRMED'); assert.ok(first.manageToken);
   const b = await book(s2.id, '+201011110012'); assert.equal(b.status, 201); assert.notEqual((await b.json()).publicReference, first.publicReference);
-  const short = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId: s1.id, patientName: 'مريض', patientPhone: '+201011110013' }, { 'idempotency-key': 'short' });
+  const short = await call('POST', `/bookings${base()}/phone-booking`, c.tok.recA, { branchServiceId: c.A.svc.id, slotId: s1.id, patientName: 'مريض', consentAttested: true, patientPhone: '+201011110013' }, { 'idempotency-key': 'short' });
   assert.equal(short.status, 400);
 });

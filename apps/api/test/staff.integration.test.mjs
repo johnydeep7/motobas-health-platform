@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4113; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -50,7 +51,7 @@ before(async () => {
 });
 after(async () => { child?.kill(); await prisma.$disconnect(); });
 
-const mkReq = async (svc) => (await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc.id, mode: 'REQUEST', patientName: 'Pat Ient', patientPhone: phone(), preferredStartAt: new Date(Date.now() + 3 * 86400_000).toISOString() }) })).json();
+const mkReq = async (svc) => (await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc.id, mode: 'REQUEST', patientName: 'Pat Ient', patientPhone: phone(), preferredStartAt: new Date(Date.now() + 3 * 86400_000).toISOString(), ...(await consentFor(API)) }) })).json();
 
 test('login: good password works, bad password and unknown user get the same 401', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email;

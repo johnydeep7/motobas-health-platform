@@ -13,6 +13,8 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
   const [svcs, setSvcs] = useState<Svc[]>([]); const [sid, setSid] = useState(''); const [date, setDate] = useState(todayCairo());
   const [slots, setSlots] = useState<Slot[]>([]); const [slot, setSlot] = useState(''); const [name, setName] = useState(''); const [phone, setPhone] = useState('');
   const [msg, setMsg] = useState(''); const [done, setDone] = useState<{ ref: string; token: string } | null>(null);
+  // The patient on the phone never sees the booking page, so the person taking the booking records their agreement.
+  const [attested, setAttested] = useState(false);
   const base = `/organizations/${organizationId}/branches/${branchId}`;
   useEffect(() => { void (async () => { const r = await call(`${base}/services`); if (r.ok) { const l = (r.data as Svc[]).filter((s) => s.bookingMode === 'DIRECT' && s.isActive); setSvcs(l); if (l[0]) setSid(l[0].id); } })(); }, [call, base]);
   useEffect(() => { setSlot(''); if (!sid || !date) { setSlots([]); return; } void (async () => {
@@ -25,9 +27,11 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
     if (name.trim().length < 2) { setMsg('اكتب اسم المريض.'); return; }
     if (!/^\+?[0-9]{8,15}$/.test(p)) { setMsg('اكتب رقم موبايل صحيح.'); return; }
     if (!slot) { setMsg('اختار ميعاد.'); return; }
+    if (!attested) { setMsg('لازم تأكد إن المريض وافق على تسجيل بياناته قبل الحجز.'); return; }
     const key = `phone-${crypto.randomUUID()}`;
-    const r = await call(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: sid, slotId: slot, patientName: name.trim(), patientPhone: p, idempotencyKey: key });
-    if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone({ ref: d.publicReference, token: d.manageToken ?? '' }); setName(''); setPhone(''); onDone(); }
+    const r = await call(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: sid, slotId: slot, patientName: name.trim(), patientPhone: p, idempotencyKey: key, consentAttested: attested });
+    if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone({ ref: d.publicReference, token: d.manageToken ?? '' }); setName(''); setPhone(''); setAttested(false); onDone(); }
+    else if ((r.data as { code?: string })?.code === 'CONSENT_REQUIRED') setMsg('لازم تأكد إن المريض وافق على تسجيل بياناته قبل الحجز.');
     else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'تعذر الحجز. راجع البيانات.');
   }
 
@@ -39,7 +43,11 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
       {slots.length ? slots.map((s) => <button key={s.id} type="button" aria-pressed={slot === s.id} style={{ fontWeight: slot === s.id ? 700 : 400 }} onClick={() => setSlot(s.id)}>{timeOnly.format(new Date(s.startsAt))}</button>) : <span>مفيش مواعيد فاضية في اليوم ده.</span>}
       <input aria-label="اسم المريض" placeholder="اسم المريض" value={name} onChange={(e) => setName(e.target.value)} />
       <input aria-label="موبايل المريض" placeholder="موبايل المريض" inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      <button type="button" onClick={() => void submit()}>تأكيد الحجز</button>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexBasis: '100%', fontWeight: 700 }}>
+        <input type="checkbox" checked={attested} onChange={(e) => setAttested(e.target.checked)} style={{ width: 20, height: 20, minHeight: 0, marginTop: 2 }} />
+        <span>أخذت موافقة المريض على تسجيل بياناته وإرسال تذكير له.</span>
+      </label>
+      <button type="button" disabled={!attested} onClick={() => void submit()}>تأكيد الحجز</button>
     </div>}
     {msg && <p>{msg}</p>}
     {done && <p>الحجز اتأكد. رقم الحجز: <strong dir="ltr">{done.ref}</strong>{done.token && <> · رمز المتابعة للمريض: <strong dir="ltr">{done.token}</strong> (يظهر مرة واحدة)</>}</p>}

@@ -11,6 +11,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4119;
 const API = `http://127.0.0.1:${PORT}/api/v1`;
@@ -38,10 +39,10 @@ const solve = (token, difficulty) => {
 const challenge = async () => (await fetch(API + '/bookings/challenge')).json();
 const answered = async () => { const c = await challenge(); return { 'x-motobas-challenge': c.token, 'x-motobas-solution': solve(c.token, c.difficulty) }; };
 const mkSlot = (serviceId, capacity = 1, startH = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: serviceId, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
-const book = (serviceId, slotId, extra = {}) => fetch(API + '/bookings', {
+const book = async (serviceId, slotId, extra = {}) => fetch(API + '/bookings', {
   method: 'POST',
   headers: { ...J, 'Idempotency-Key': key(), ...extra },
-  body: JSON.stringify({ branchServiceId: serviceId, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId }),
+  body: JSON.stringify({ branchServiceId: serviceId, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId, ...(await consentFor(API)) }),
 });
 
 before(async () => {
@@ -149,7 +150,7 @@ test('one service cannot take more than its hourly ceiling of created bookings, 
   const over = await fetch(API + '/bookings', {
     method: 'POST',
     headers: { ...J, 'Idempotency-Key': key(), 'x-forwarded-for': '198.51.100.200', ...(await answered()) },
-    body: JSON.stringify({ branchServiceId: ctx.ceiling.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId: slot.id }),
+    body: JSON.stringify({ branchServiceId: ctx.ceiling.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId: slot.id, ...(await consentFor(API)) }),
   });
   assert.equal(over.status, 429);
   const body = await over.json();

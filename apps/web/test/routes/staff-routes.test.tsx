@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import BookPage from '../../app/book/page';
 import ManageBookingPage from '../../app/manage-booking/page';
 import StaffPage from '../../app/staff/page';
@@ -25,6 +25,7 @@ describe('booking page', () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     mockFetch((url) => {
+      if (url.includes('/bookings/consent')) return { body: { version: '2026-12-11', title: 'قبل ما تأكد الحجز', intro: 'الحجز من غير حساب.', points: ['بنبعت الاسم والرقم للعيادة.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الموعد بالبيانات دي.', privacyPath: '/privacy', privacyLabel: 'سياسة الخصوصية' } };
       if (url.includes('/bookings/otp/config')) return { body: { required: false } };
       if (url.includes('/slots')) return { body: { items: [{ id: 'sl1', startsAt: '2026-12-07T10:00:00+02:00', endsAt: '2026-12-07T10:30:00+02:00', remainingCapacity: 2 }] } };
       if (url.includes('/directory/services/s1')) return { body: serviceDetail };
@@ -36,6 +37,8 @@ describe('booking page', () => {
     expect(screen.getByRole('heading', { name: 'احجز موعدك' })).toBeInTheDocument();
     expect(await screen.findByText('كشف باطنة')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'كاش في العيادة' })).toHaveAttribute('aria-checked', 'true');
+    // The patient reads the notice and agrees before the booking can go through.
+    fireEvent.click(await screen.findByRole('checkbox', { name: /موافق على حجز الموعد/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
   });
 

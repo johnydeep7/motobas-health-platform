@@ -272,6 +272,12 @@ export class AdminManageController {
     return this.bookings.deleteForAdmin(req.platformAdmin!.id, id, body);
   }
 
+  /** The notice the patient agreed to on any booking on the platform, read-only: the version, the text, and when. */
+  @Get('bookings/:id/consent')
+  bookingConsent(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.bookings.consentForAdmin(id);
+  }
+
   // ---------- Payments ----------
   @Get('payments') listPayments(@Query('status') status?: string, @Query('organizationId') organizationId?: string, @Query('days') days?: string) {
     return this.manage.listPayments(status, organizationId, days ? Number(days) : undefined);

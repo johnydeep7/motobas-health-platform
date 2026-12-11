@@ -18,6 +18,8 @@ import { track } from '../_lib/track';
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
 type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
+/** The booking notice, served by the API so the words on the page and the words stored on the booking are one string. */
+type ConsentNotice = { version: string; title: string; intro: string; points: string[]; agreeLabel: string; privacyPath: string; privacyLabel: string };
 const cairoDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() + i * 86400_000)); // computed in the browser, never at build time
 const dayLabel = (d: string, i: number) => (i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : new Date(`${d}T12:00:00+02:00`).toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' }));
@@ -55,6 +57,21 @@ function BookForm() {
   const [receiptWhen, setReceiptWhen] = useState('');
   const [saveMsg, setSaveMsg] = useState('');
   const [result, setResult] = useState<Result | null>(null);
+  const [consent, setConsent] = useState<ConsentNotice | null>(null);
+  const [consentLoading, setConsentLoading] = useState(true);
+  const [agreed, setAgreed] = useState(false);
+  // The notice is read from the API, not written into this page: the text the patient agrees to is exactly the text the
+  // API stores with the booking. No notice, no booking: an agreement to words nobody was shown is not an agreement.
+  const loadConsent = () => {
+    setConsentLoading(true);
+    void fetch(`${apiBase}/bookings/consent`, { cache: 'no-store' })
+      // A response that is not the notice leaves the page with no notice, which keeps the button disabled rather than
+      // showing a half-rendered agreement.
+      .then(async (r) => { if (!r.ok) return; const body = (await r.json()) as ConsentNotice; if (Array.isArray(body?.points) && typeof body.version === 'string' && typeof body.agreeLabel === 'string') setConsent(body); })
+      .catch(() => undefined)
+      .finally(() => setConsentLoading(false));
+  };
+  useEffect(() => { loadConsent(); }, []);
   const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
   // The silent challenge is answered while the patient fills the form, so pressing the button feels instant.
   const challenge = useRef<{ answer: Record<string, string>; at: number }>({ answer: {}, at: 0 });
@@ -105,7 +122,7 @@ function BookForm() {
   }
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setMsg('');
-    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC' };
+    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC', consentAccepted: agreed, consentVersion: consent?.version };
     if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
     // Fresh answer if the one prepared while typing is stale; an empty answer still books, on the API's tighter limits.
     const ready = challenge.current;
@@ -131,6 +148,13 @@ function BookForm() {
       return;
     }
     setVtoken('');
+    const code = (r.data as { code?: string }).code;
+    if (code === 'CONSENT_REQUIRED' || code === 'CONSENT_VERSION_MISMATCH') {
+      // Either the box went back to unchecked, or the notice changed under this page: show the current words and ask again.
+      setAgreed(false); loadConsent();
+      setMsg(code === 'CONSENT_VERSION_MISMATCH' ? 'نص الموافقة اتحدّث. اقرأ الكلام الجديد ووافق عليه تاني.' : 'لازم توافق على الملخص قبل ما نحجز.');
+      return;
+    }
     setMsg(r.status === 409 ? 'الموعد ده اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : 'تعذر إتمام الحجز. راجع البيانات.');
   }
 
@@ -210,8 +234,20 @@ function BookForm() {
         <label htmlFor="code">رمز التحقق (6 أرقام)</label><input id="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => { const c = normalizeDigits(e.target.value).replace(/\D/g, ""); setCode(c); if (c.length === 6) void verify(c); }} maxLength={6} required {...arValidity(arMsg.code)} />
         <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>تحقق</button></>}
     </>}
-    {(needsCode || (mode === 'DIRECT' && !slotId)) && !busy && <p className="hint">{needsCode ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : 'اختار ميعاد.'}</p>}
-    <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId)}>تأكيد الحجز</button>
+    {(needsCode || (mode === 'DIRECT' && !slotId) || (!!consent && !agreed)) && !busy && <p className="hint">{needsCode ? 'اكتب اسمك ورقمك وتحقق منه عشان تكمل.' : mode === 'DIRECT' && !slotId ? 'اختار ميعاد.' : 'وافق على الملخص عشان تكمل.'}</p>}
+    <section className="consent-box" aria-labelledby="consent-h">
+      <h2 id="consent-h">{consent?.title ?? 'قبل ما تأكد الحجز'}</h2>
+      {consent ? <>
+        <p>{consent.intro}</p>
+        <ul>{consent.points.map((point) => <li key={point}>{point}</li>)}</ul>
+        <p><a href={consent.privacyPath} target="_blank" rel="noopener noreferrer">{consent.privacyLabel}</a></p>
+        <label className="consent-agree" htmlFor="consent-agree">
+          <input id="consent-agree" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+          <span>{consent.agreeLabel}</span>
+        </label>
+      </> : <p className="hint">{consentLoading ? 'جاري تحميل نص الموافقة...' : 'تعذر تحميل نص الموافقة. حدّث الصفحة عشان تكمل.'}</p>}
+    </section>
+    <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>تأكيد الحجز</button>
     {msg && <p className="manage-message" role="alert">{msg}</p>}
     {botUrl.startsWith('https://t.me/') && <p><a href={botUrl} target="_blank" rel="noreferrer">افتح بوت تليجرام</a></p>}
   </form>;

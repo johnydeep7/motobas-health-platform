@@ -13,6 +13,7 @@ import argon2 from 'argon2';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4121;
 const API = `http://127.0.0.1:${PORT}/api/v1`;
@@ -47,7 +48,7 @@ after(async () => { child?.kill(); await prisma.$disconnect(); });
 const mkSlot = async (startH = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity: 1 } });
 const book = async (p = phone(), name = 'Test Patient') => {
   const slot = await mkSlot();
-  const r = await post('/bookings', { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: p, slotId: slot.id }, { 'Idempotency-Key': key() });
+  const r = await post('/bookings', { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: p, slotId: slot.id, ...(await consentFor(API)) }, { 'Idempotency-Key': key() });
   assert.equal(r.status, 201);
   return { ...(await r.json()), phone: p, name };
 };

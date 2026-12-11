@@ -184,6 +184,13 @@ export type AvailabilitySlot = Prisma.AvailabilitySlotModel
  */
 export type Booking = Prisma.BookingModel
 /**
+ * Model BookingConsent
+ * The patient's explicit agreement to the booking notice, kept so it can be produced later: which version of the
+ * Arabic text was on screen, the exact text of that version, and when the patient agreed. One row per booking, written
+ * in the same transaction as the booking. A staff phone booking has none: the patient never saw the page.
+ */
+export type BookingConsent = Prisma.BookingConsentModel
+/**
  * Model PatientPushSubscription
  * One browser that asked to be reminded about one booking. Free and self-hosted: the reminder goes through the
  * browser's own push service, so the platform needs no SMS or WhatsApp account to reach a patient.

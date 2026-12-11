@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4117; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -43,7 +44,7 @@ const mkSlot = (branchServiceId, hours) => prisma.availabilitySlot.create({ data
 async function requestBooking(serviceId, name = 'مريض تجربة') {
   const r = await fetch(API + '/bookings', {
     method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() },
-    body: JSON.stringify({ branchServiceId: serviceId, mode: 'REQUEST', patientName: name, patientPhone: phone(), preferredStartAt: new Date(Date.now() + 72 * 3_600_000).toISOString() }),
+    body: JSON.stringify({ branchServiceId: serviceId, mode: 'REQUEST', patientName: name, patientPhone: phone(), preferredStartAt: new Date(Date.now() + 72 * 3_600_000).toISOString(), ...(await consentFor(API)) }),
   });
   const body = await r.json();
   assert.ok(body.id, `${r.status} ${JSON.stringify(body)}`);
@@ -54,7 +55,7 @@ async function directBooking(serviceId) {
   const slot = await mkSlot(serviceId, 70);
   const r = await fetch(API + '/bookings', {
     method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() },
-    body: JSON.stringify({ branchServiceId: serviceId, mode: 'DIRECT', slotId: slot.id, patientName: 'مريض مباشر', patientPhone: phone() }),
+    body: JSON.stringify({ branchServiceId: serviceId, mode: 'DIRECT', slotId: slot.id, patientName: 'مريض مباشر', patientPhone: phone(), ...(await consentFor(API)) }),
   });
   const body = await r.json();
   assert.ok(body.id, `${r.status} ${JSON.stringify(body)}`);

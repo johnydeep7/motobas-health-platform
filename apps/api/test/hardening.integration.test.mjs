@@ -10,6 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4114; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -108,7 +109,7 @@ test('device registration validates the token format and requires auth', async (
 test('new booking pushes to staff devices without patient data', async () => {
   const token = `ExponentPushToken[${randomUUID().replace(/-/g, '')}]`;
   await prisma.deviceToken.create({ data: { userId: ctx.rec.id, token, platform: 'android' } });
-  const b = await (await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', preferredStartAt: new Date(Date.now() + 72 * 3600_000).toISOString(), patientName: 'مريض سري', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0') }) })).json();
+  const b = await (await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', preferredStartAt: new Date(Date.now() + 72 * 3600_000).toISOString(), patientName: 'مريض سري', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), ...(await consentFor(API)) }) })).json();
   assert.ok(b.id, JSON.stringify(b));
   const { PrismaService } = await import(path.join(root, 'dist/prisma/prisma.service.js'));
   const { MessagingProvider } = await import(path.join(root, 'dist/messaging/messaging.provider.js'));
@@ -126,7 +127,7 @@ test('new booking pushes to staff devices without patient data', async () => {
 });
 
 test('two staff members confirming one pending request into different slots: exactly one wins, one slot used', async () => {
-  const r = await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', preferredStartAt: new Date(Date.now() + 72 * 3600_000).toISOString(), patientName: 'Pat Test', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0') }) });
+  const r = await fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', preferredStartAt: new Date(Date.now() + 72 * 3600_000).toISOString(), patientName: 'Pat Test', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), ...(await consentFor(API)) }) });
   const created = await r.json(); assert.ok(created.id, r.status + JSON.stringify(created)); const row = await prisma.booking.findUnique({ where: { id: created.id } });
   const mk = (h) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.svc.id, slotKey: randomUUID(), startsAt: new Date(Date.now() + h * 3600_000), endsAt: new Date(Date.now() + (h + 0.5) * 3600_000), capacity: 1 } });
   const [s1, s2] = [await mk(60), await mk(61)];

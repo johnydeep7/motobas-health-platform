@@ -223,6 +223,7 @@ export type UserWhereInput = {
   auditEvents?: Prisma.AuditLogListRelationFilter
   notificationReads?: Prisma.StaffNotificationReadListRelationFilter
   directoryClaims?: Prisma.DirectoryClaimListRelationFilter
+  attestedBookingConsents?: Prisma.BookingConsentListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -244,6 +245,7 @@ export type UserOrderByWithRelationInput = {
   auditEvents?: Prisma.AuditLogOrderByRelationAggregateInput
   notificationReads?: Prisma.StaffNotificationReadOrderByRelationAggregateInput
   directoryClaims?: Prisma.DirectoryClaimOrderByRelationAggregateInput
+  attestedBookingConsents?: Prisma.BookingConsentOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -268,6 +270,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   auditEvents?: Prisma.AuditLogListRelationFilter
   notificationReads?: Prisma.StaffNotificationReadListRelationFilter
   directoryClaims?: Prisma.DirectoryClaimListRelationFilter
+  attestedBookingConsents?: Prisma.BookingConsentListRelationFilter
 }, "id" | "phone" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -319,6 +322,7 @@ export type UserCreateInput = {
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -340,6 +344,7 @@ export type UserUncheckedCreateInput = {
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUpdateInput = {
@@ -361,6 +366,7 @@ export type UserUpdateInput = {
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -382,6 +388,7 @@ export type UserUncheckedUpdateInput = {
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -534,6 +541,22 @@ export type UserUpdateOneWithoutDoctorProfileNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDoctorProfileInput, Prisma.UserUpdateWithoutDoctorProfileInput>, Prisma.UserUncheckedUpdateWithoutDoctorProfileInput>
 }
 
+export type UserCreateNestedOneWithoutAttestedBookingConsentsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAttestedBookingConsentsInput, Prisma.UserUncheckedCreateWithoutAttestedBookingConsentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAttestedBookingConsentsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutAttestedBookingConsentsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAttestedBookingConsentsInput, Prisma.UserUncheckedCreateWithoutAttestedBookingConsentsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAttestedBookingConsentsInput
+  upsert?: Prisma.UserUpsertWithoutAttestedBookingConsentsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAttestedBookingConsentsInput, Prisma.UserUpdateWithoutAttestedBookingConsentsInput>, Prisma.UserUncheckedUpdateWithoutAttestedBookingConsentsInput>
+}
+
 export type UserCreateNestedOneWithoutNotificationReadsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationReadsInput, Prisma.UserUncheckedCreateWithoutNotificationReadsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationReadsInput
@@ -626,6 +649,7 @@ export type UserCreateWithoutSessionsInput = {
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -646,6 +670,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -682,6 +707,7 @@ export type UserUpdateWithoutSessionsInput = {
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -702,6 +728,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateWithoutPatientProfileInput = {
@@ -722,6 +749,7 @@ export type UserCreateWithoutPatientProfileInput = {
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutPatientProfileInput = {
@@ -742,6 +770,7 @@ export type UserUncheckedCreateWithoutPatientProfileInput = {
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutPatientProfileInput = {
@@ -778,6 +807,7 @@ export type UserUpdateWithoutPatientProfileInput = {
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPatientProfileInput = {
@@ -798,6 +828,7 @@ export type UserUncheckedUpdateWithoutPatientProfileInput = {
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateWithoutMembershipsInput = {
@@ -818,6 +849,7 @@ export type UserCreateWithoutMembershipsInput = {
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutMembershipsInput = {
@@ -838,6 +870,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutMembershipsInput = {
@@ -874,6 +907,7 @@ export type UserUpdateWithoutMembershipsInput = {
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMembershipsInput = {
@@ -894,6 +928,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateWithoutDoctorProfileInput = {
@@ -914,6 +949,7 @@ export type UserCreateWithoutDoctorProfileInput = {
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutDoctorProfileInput = {
@@ -934,6 +970,7 @@ export type UserUncheckedCreateWithoutDoctorProfileInput = {
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutDoctorProfileInput = {
@@ -970,6 +1007,7 @@ export type UserUpdateWithoutDoctorProfileInput = {
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDoctorProfileInput = {
@@ -983,6 +1021,107 @@ export type UserUncheckedUpdateWithoutDoctorProfileInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutUserNestedInput
+  patientProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
+  auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
+}
+
+export type UserCreateWithoutAttestedBookingConsentsInput = {
+  id?: string
+  phone?: string | null
+  email?: string | null
+  passwordHash?: string | null
+  passwordChangeRequired?: boolean
+  status?: $Enums.UserStatus
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  memberships?: Prisma.OrganizationMembershipCreateNestedManyWithoutUserInput
+  doctorProfile?: Prisma.DoctorProfileCreateNestedOneWithoutUserInput
+  patientProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
+  sessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
+  auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAttestedBookingConsentsInput = {
+  id?: string
+  phone?: string | null
+  email?: string | null
+  passwordHash?: string | null
+  passwordChangeRequired?: boolean
+  status?: $Enums.UserStatus
+  displayName: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  memberships?: Prisma.OrganizationMembershipUncheckedCreateNestedManyWithoutUserInput
+  doctorProfile?: Prisma.DoctorProfileUncheckedCreateNestedOneWithoutUserInput
+  patientProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
+  auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAttestedBookingConsentsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAttestedBookingConsentsInput, Prisma.UserUncheckedCreateWithoutAttestedBookingConsentsInput>
+}
+
+export type UserUpsertWithoutAttestedBookingConsentsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAttestedBookingConsentsInput, Prisma.UserUncheckedUpdateWithoutAttestedBookingConsentsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAttestedBookingConsentsInput, Prisma.UserUncheckedCreateWithoutAttestedBookingConsentsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAttestedBookingConsentsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAttestedBookingConsentsInput, Prisma.UserUncheckedUpdateWithoutAttestedBookingConsentsInput>
+}
+
+export type UserUpdateWithoutAttestedBookingConsentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.OrganizationMembershipUpdateManyWithoutUserNestedInput
+  doctorProfile?: Prisma.DoctorProfileUpdateOneWithoutUserNestedInput
+  patientProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
+  auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAttestedBookingConsentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  passwordChangeRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  memberships?: Prisma.OrganizationMembershipUncheckedUpdateManyWithoutUserNestedInput
+  doctorProfile?: Prisma.DoctorProfileUncheckedUpdateOneWithoutUserNestedInput
   patientProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
@@ -1010,6 +1149,7 @@ export type UserCreateWithoutNotificationReadsInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutNotificationReadsInput = {
@@ -1030,6 +1170,7 @@ export type UserUncheckedCreateWithoutNotificationReadsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutNotificationReadsInput = {
@@ -1066,6 +1207,7 @@ export type UserUpdateWithoutNotificationReadsInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationReadsInput = {
@@ -1086,6 +1228,7 @@ export type UserUncheckedUpdateWithoutNotificationReadsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateWithoutAuditEventsInput = {
@@ -1106,6 +1249,7 @@ export type UserCreateWithoutAuditEventsInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutAuditEventsInput = {
@@ -1126,6 +1270,7 @@ export type UserUncheckedCreateWithoutAuditEventsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutAuditEventsInput = {
@@ -1162,6 +1307,7 @@ export type UserUpdateWithoutAuditEventsInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditEventsInput = {
@@ -1182,6 +1328,7 @@ export type UserUncheckedUpdateWithoutAuditEventsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateWithoutRefreshTokensInput = {
@@ -1202,6 +1349,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutRefreshTokensInput = {
@@ -1222,6 +1370,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1258,6 +1407,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRefreshTokensInput = {
@@ -1278,6 +1428,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateWithoutDeviceTokensInput = {
@@ -1298,6 +1449,7 @@ export type UserCreateWithoutDeviceTokensInput = {
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutDeviceTokensInput = {
@@ -1318,6 +1470,7 @@ export type UserUncheckedCreateWithoutDeviceTokensInput = {
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutDeviceTokensInput = {
@@ -1354,6 +1507,7 @@ export type UserUpdateWithoutDeviceTokensInput = {
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDeviceTokensInput = {
@@ -1374,6 +1528,7 @@ export type UserUncheckedUpdateWithoutDeviceTokensInput = {
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
   directoryClaims?: Prisma.DirectoryClaimUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserCreateWithoutDirectoryClaimsInput = {
@@ -1394,6 +1549,7 @@ export type UserCreateWithoutDirectoryClaimsInput = {
   deviceTokens?: Prisma.DeviceTokenCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserUncheckedCreateWithoutDirectoryClaimsInput = {
@@ -1414,6 +1570,7 @@ export type UserUncheckedCreateWithoutDirectoryClaimsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedCreateNestedManyWithoutUserInput
   auditEvents?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedCreateNestedManyWithoutUserInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedCreateNestedManyWithoutAttestedByInput
 }
 
 export type UserCreateOrConnectWithoutDirectoryClaimsInput = {
@@ -1450,6 +1607,7 @@ export type UserUpdateWithoutDirectoryClaimsInput = {
   deviceTokens?: Prisma.DeviceTokenUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUpdateManyWithoutAttestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDirectoryClaimsInput = {
@@ -1470,6 +1628,7 @@ export type UserUncheckedUpdateWithoutDirectoryClaimsInput = {
   deviceTokens?: Prisma.DeviceTokenUncheckedUpdateManyWithoutUserNestedInput
   auditEvents?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
   notificationReads?: Prisma.StaffNotificationReadUncheckedUpdateManyWithoutUserNestedInput
+  attestedBookingConsents?: Prisma.BookingConsentUncheckedUpdateManyWithoutAttestedByNestedInput
 }
 
 
@@ -1485,6 +1644,7 @@ export type UserCountOutputType = {
   auditEvents: number
   notificationReads: number
   directoryClaims: number
+  attestedBookingConsents: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1495,6 +1655,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   auditEvents?: boolean | UserCountOutputTypeCountAuditEventsArgs
   notificationReads?: boolean | UserCountOutputTypeCountNotificationReadsArgs
   directoryClaims?: boolean | UserCountOutputTypeCountDirectoryClaimsArgs
+  attestedBookingConsents?: boolean | UserCountOutputTypeCountAttestedBookingConsentsArgs
 }
 
 /**
@@ -1556,6 +1717,13 @@ export type UserCountOutputTypeCountDirectoryClaimsArgs<ExtArgs extends runtime.
   where?: Prisma.DirectoryClaimWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAttestedBookingConsentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BookingConsentWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1576,6 +1744,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   auditEvents?: boolean | Prisma.User$auditEventsArgs<ExtArgs>
   notificationReads?: boolean | Prisma.User$notificationReadsArgs<ExtArgs>
   directoryClaims?: boolean | Prisma.User$directoryClaimsArgs<ExtArgs>
+  attestedBookingConsents?: boolean | Prisma.User$attestedBookingConsentsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1626,6 +1795,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   auditEvents?: boolean | Prisma.User$auditEventsArgs<ExtArgs>
   notificationReads?: boolean | Prisma.User$notificationReadsArgs<ExtArgs>
   directoryClaims?: boolean | Prisma.User$directoryClaimsArgs<ExtArgs>
+  attestedBookingConsents?: boolean | Prisma.User$attestedBookingConsentsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1643,6 +1813,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     auditEvents: Prisma.$AuditLogPayload<ExtArgs>[]
     notificationReads: Prisma.$StaffNotificationReadPayload<ExtArgs>[]
     directoryClaims: Prisma.$DirectoryClaimPayload<ExtArgs>[]
+    attestedBookingConsents: Prisma.$BookingConsentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2057,6 +2228,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   auditEvents<T extends Prisma.User$auditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$auditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notificationReads<T extends Prisma.User$notificationReadsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationReadsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StaffNotificationReadPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   directoryClaims<T extends Prisma.User$directoryClaimsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$directoryClaimsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DirectoryClaimPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  attestedBookingConsents<T extends Prisma.User$attestedBookingConsentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$attestedBookingConsentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingConsentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2691,6 +2863,30 @@ export type User$directoryClaimsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.DirectoryClaimScalarFieldEnum | Prisma.DirectoryClaimScalarFieldEnum[]
+}
+
+/**
+ * User.attestedBookingConsents
+ */
+export type User$attestedBookingConsentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BookingConsent
+   */
+  select?: Prisma.BookingConsentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BookingConsent
+   */
+  omit?: Prisma.BookingConsentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BookingConsentInclude<ExtArgs> | null
+  where?: Prisma.BookingConsentWhereInput
+  orderBy?: Prisma.BookingConsentOrderByWithRelationInput | Prisma.BookingConsentOrderByWithRelationInput[]
+  cursor?: Prisma.BookingConsentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BookingConsentScalarFieldEnum | Prisma.BookingConsentScalarFieldEnum[]
 }
 
 /**

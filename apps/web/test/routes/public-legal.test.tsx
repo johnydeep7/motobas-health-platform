@@ -28,7 +28,7 @@ describe('the privacy policy', () => {
 
     expect(screen.queryByText(/نص مبدئي/)).toBeNull();
     expect(screen.getByRole('link', { name: 'اقرأ كمان شروط الاستخدام' })).toHaveAttribute('href', '/terms');
-    expect(screen.getByText(/آخر تحديث: 9 ديسمبر 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/آخر تحديث: 11 ديسمبر 2026/)).toBeInTheDocument();
   });
 
   it('tells search engines to index it at its own address', () => {

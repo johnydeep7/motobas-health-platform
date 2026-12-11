@@ -531,6 +531,23 @@ export type EnumPaymentMethodWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumPaymentMethodFilter<$PrismaModel>
 }
 
+export type EnumBookingConsentChannelFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookingConsentChannel | Prisma.EnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookingConsentChannelFilter<$PrismaModel> | $Enums.BookingConsentChannel
+}
+
+export type EnumBookingConsentChannelWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookingConsentChannel | Prisma.EnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookingConsentChannelWithAggregatesFilter<$PrismaModel> | $Enums.BookingConsentChannel
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBookingConsentChannelFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBookingConsentChannelFilter<$PrismaModel>
+}
+
 export type JsonNullableFilter<$PrismaModel = never> =
 | Prisma.PatchUndefined<
     Prisma.Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
@@ -1456,6 +1473,23 @@ export type NestedEnumPaymentMethodWithAggregatesFilter<$PrismaModel = never> = 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumPaymentMethodFilter<$PrismaModel>
   _max?: Prisma.NestedEnumPaymentMethodFilter<$PrismaModel>
+}
+
+export type NestedEnumBookingConsentChannelFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookingConsentChannel | Prisma.EnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookingConsentChannelFilter<$PrismaModel> | $Enums.BookingConsentChannel
+}
+
+export type NestedEnumBookingConsentChannelWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookingConsentChannel | Prisma.EnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  in?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookingConsentChannel[] | Prisma.ListEnumBookingConsentChannelFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookingConsentChannelWithAggregatesFilter<$PrismaModel> | $Enums.BookingConsentChannel
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBookingConsentChannelFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBookingConsentChannelFilter<$PrismaModel>
 }
 
 export type NestedJsonNullableFilter<$PrismaModel = never> =

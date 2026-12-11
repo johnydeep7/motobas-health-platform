@@ -17,6 +17,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4151; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
@@ -29,7 +30,7 @@ let child; const ctx = {};
 /** Raw SQL written here on purpose: the test reads the same way production writes, so an empty search_path is visible. */
 const q = async (sql, values) => (await pool.query(sql, values)).rows;
 
-const book = (body) => fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'x-forwarded-for': '198.51.100.10' }, body: JSON.stringify(body) });
+const book = async (body) => fetch(API + '/bookings', { method: 'POST', headers: { ...J, 'x-forwarded-for': '198.51.100.10' }, body: JSON.stringify({ ...body, ...(await consentFor(API)) }) });
 // A fresh block of numbers per run: the database keeps the per-phone limits, so a fixed number fails on a re-run.
 const run = String(Math.floor(Math.random() * 9_000) + 1_000);
 const phone = (n) => `+2010${run}${String(n).padStart(4, '0')}`;

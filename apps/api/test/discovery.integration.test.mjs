@@ -8,6 +8,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4118; const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -69,7 +70,7 @@ test('public service profile hides unverified price and rejects unknown ids', as
 
 test('a confirmed booking starting within 24h gets exactly one reminder per start time', async () => {
   const slot = await prisma.availabilitySlot.findFirst({ where: { branchServiceId: ctx.svc.id, bookedCount: 0 } });
-  const r = await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'DIRECT', patientName: 'Rem Patient', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), slotId: slot.id }) });
+  const r = await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'DIRECT', patientName: 'Rem Patient', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), slotId: slot.id, ...(await consentFor(API)) }) });
   assert.equal(r.status, 201); const b = await r.json();
   const row = await prisma.booking.findUnique({ where: { publicReference: b.publicReference } });
   assert.equal(row.status, 'CONFIRMED');
@@ -85,7 +86,7 @@ test('a confirmed booking starting within 24h gets exactly one reminder per star
 test('patient moves a booking by link; too close to the visit gives 409 with clinic phone; lookup shows clinic info', async () => {
   const mkSlot = async (h) => { const t = new Date(Date.now() + h * 3_600_000); return prisma.availabilitySlot.create({ data: { branchServiceId: ctx.svc.id, slotKey: randomUUID(), startsAt: t, endsAt: new Date(t.getTime() + 1800_000), capacity: 1, bookedCount: 0 } }); };
   const call = (p, body) => fetch(API + '/bookings' + p, { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify(body) });
-  const mk = async (slot) => (await call('', { branchServiceId: ctx.svc.id, mode: 'DIRECT', patientName: 'Move Patient', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), slotId: slot.id })).json();
+  const mk = async (slot) => (await call('', { branchServiceId: ctx.svc.id, mode: 'DIRECT', patientName: 'Move Patient', patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), slotId: slot.id, ...(await consentFor(API)) })).json();
   const far = await mkSlot(48); const far2 = await mkSlot(72);
   const b = await mk(far); const cred = { publicReference: b.publicReference, manageToken: b.manageToken };
   const look = await (await call('/manage/lookup', cred)).json();

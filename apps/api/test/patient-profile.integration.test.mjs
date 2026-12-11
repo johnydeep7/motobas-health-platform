@@ -10,6 +10,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { consentFor } from './helpers/consent.mjs';
 
 const PORT = 4162;
 const API = `http://127.0.0.1:${PORT}/api/v1`;
@@ -21,7 +22,7 @@ const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 
 const mkSlot = (capacity = 2, startH = 72) => prisma.availabilitySlot.create({ data: { branchServiceId: direct.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
-const book = (body) => fetch(API + '/bookings', { method: 'POST', headers: { ...H, 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify(body) });
+const book = async (body) => fetch(API + '/bookings', { method: 'POST', headers: { ...H, 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ ...body, ...(await consentFor(API)) }) });
 
 before(async () => {
   child = spawn('node', ['dist/main.js'], {

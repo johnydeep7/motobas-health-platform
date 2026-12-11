@@ -61,12 +61,15 @@ export function PhoneBooking({ organizationId, branchId }: { organizationId: str
   const cur = direct.find((s) => s.id === sid) ?? direct[0];
   const [date, setDate] = useState(today()); const [slots, setSlots] = useState<Slot[]>([]); const [slot, setSlot] = useState('');
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [msg, setMsg] = useState(''); const [done, setDone] = useState(''); const [busy, setBusy] = useState(false);
+  // The patient on the phone never sees the booking page: reception records their agreement instead.
+  const [attested, setAttested] = useState(false);
   useEffect(() => { setSlot(''); if (!cur) { setSlots([]); return; } void (async () => { const r = await staffCall(`${base}/services/${cur.id}/schedule/slots?from=${date}&to=${date}`); setSlots(r.ok ? (r.data as Slot[]).filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) : []); })(); }, [base, cur?.id, date]);
   async function submit() {
     setMsg(''); setDone(''); const p = phone.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[\s-]/g, '');
     if (name.trim().length < 2) { setMsg('اكتب اسم المريض.'); return; } if (!/^\+?[0-9]{8,15}$/.test(p)) { setMsg('اكتب رقم موبايل صحيح.'); return; } if (!slot || !cur) { setMsg('اختار ميعاد.'); return; }
+    if (!attested) { setMsg('لازم تأكد إن المريض وافق على تسجيل بياناته قبل الحجز.'); return; }
     setBusy(true);
-    const r = await staffCall(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: cur.id, slotId: slot, patientName: name.trim(), patientPhone: p }); // the API issues the idempotency key
+    const r = await staffCall(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: cur.id, slotId: slot, patientName: name.trim(), patientPhone: p, consentAttested: attested }); // the API issues the idempotency key
     setBusy(false);
     if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone(`الحجز اتأكد. رقم الحجز: ${d.publicReference}${d.manageToken ? ` · رمز المتابعة للمريض: ${d.manageToken} (يظهر مرة واحدة)` : ''}`); setName(''); setPhone(''); setSlot(''); }
     else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'تعذر الحجز. راجع البيانات.');
@@ -80,6 +83,7 @@ export function PhoneBooking({ organizationId, branchId }: { organizationId: str
       {slots.length ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{slots.map((s) => <Chip key={s.id} label={fmtTime(s.startsAt)} active={slot === s.id} onPress={() => setSlot(s.id)} />)}</View> : <T muted>مفيش مواعيد فاضية في اليوم ده.</T>}
       <Field label="اسم المريض" value={name} onChangeText={setName} />
       <Field label="موبايل المريض" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+      <Chip label="أخذت موافقة المريض على تسجيل بياناته وإرسال تذكير له" active={attested} onPress={() => setAttested(!attested)} />
       <Btn label="تأكيد الحجز" onPress={() => void submit()} busy={busy} />
       <Notice text={msg} /><Notice text={done} /></>}
   </ScrollView>;

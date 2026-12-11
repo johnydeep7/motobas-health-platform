@@ -10,6 +10,11 @@ const serviceDetail = {
   onlinePaymentAvailable: false, price: 150, bookingMode: 'DIRECT',
 };
 const slot = { id: 'sl1', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T09:30:00Z', remainingCapacity: 2 };
+const consentNotice = {
+  version: '2026-12-11', title: 'قبل ما تأكد الحجز', intro: 'الحجز عندنا من غير حساب.',
+  points: ['بنبعت الاسم والرقم للعيادة اللي حجزت عندها.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الموعد بالبيانات دي.',
+  privacyPath: '/privacy', privacyLabel: 'سياسة الخصوصية',
+};
 
 function bookingApi(
   overrides: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined,
@@ -18,6 +23,7 @@ function bookingApi(
   return mockFetch((url, init) => {
     const override = overrides(url, init);
     if (override) return override;
+    if (url.includes('/bookings/consent')) return { body: consentNotice };
     if (url.includes('/bookings/otp/config')) return { body: { required: false } };
     if (url.includes('/slots')) return { body: { items: [slot] } };
     if (url.includes('/directory/services/s1')) return { body: detail };
@@ -28,6 +34,12 @@ function bookingApi(
 function fillPatient(name = 'منى حسن', phone = '01004419520') {
   fireEvent.change(screen.getByLabelText('الاسم'), { target: { value: name } });
   fireEvent.change(screen.getByLabelText('رقم الموبايل'), { target: { value: phone } });
+}
+
+/** The notice is read from the API, so it arrives a tick after the form: wait for the box, then tick it. */
+async function agreeToNotice() {
+  const box = await screen.findByRole('checkbox', { name: /موافق على حجز الموعد/ });
+  if (!(box as HTMLInputElement).checked) fireEvent.click(box);
 }
 
 describe('book page, after submit', () => {
@@ -42,6 +54,7 @@ describe('book page, after submit', () => {
     await screen.findByText('كشف باطنة');
     expect(screen.getByText('تعالى صايم')).toBeInTheDocument();
     fillPatient();
+    await agreeToNotice();
     await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
 
@@ -71,6 +84,7 @@ describe('book page, after submit', () => {
 
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
@@ -85,6 +99,7 @@ describe('book page, after submit', () => {
 
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     expect(screen.getByText('حجز مباشر: اختار يوم وميعاد وخلاص.')).toBeInTheDocument();
     expect(screen.getByLabelText('اختار اليوم')).toBeInTheDocument();
 
@@ -106,6 +121,7 @@ describe('book page, after submit', () => {
     render(<BookPage />);
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
     await screen.findByRole('heading', { name: 'الحجز اتأكد' });
 
@@ -124,6 +140,7 @@ describe('book page, after submit', () => {
     render(<BookPage />);
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
     expect(await screen.findByText('انتهى التحقق من الرقم. اطلب رمز جديد.')).toBeInTheDocument();
   });
@@ -135,6 +152,7 @@ describe('book page, after submit', () => {
     render(<BookPage />);
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
     expect(await screen.findByText('الموعد ده اتحجز. اختار موعد تاني.')).toBeInTheDocument();
   });
@@ -146,6 +164,7 @@ describe('book page, after submit', () => {
     render(<BookPage />);
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
     expect(await screen.findByText('وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.')).toBeInTheDocument();
   });
@@ -154,6 +173,7 @@ describe('book page, after submit', () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     mockFetch((url, init) => {
+      if (url.includes('/bookings/consent')) return { body: consentNotice };
       if (url.includes('/bookings/otp/config')) return { body: { required: true } };
       if (url.includes('/bookings/otp/request') && init?.method === 'POST') return { status: 409, body: { code: 'TELEGRAM_NOT_LINKED', botUrl: 'https://t.me/motobas_bot' } };
       if (url.includes('/slots')) return { body: { items: [slot] } };
@@ -175,6 +195,7 @@ describe('book page, after submit', () => {
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     let verified = false;
     bookingApi((url, init) => {
+      if (url.includes('/bookings/consent')) return { body: consentNotice };
       if (url.includes('/bookings/otp/config')) return { body: { required: true } };
       if (url.includes('/bookings/otp/request') && init?.method === 'POST') return { body: {} };
       if (url.includes('/bookings/otp/verify') && init?.method === 'POST') return verified ? { body: { verificationToken: 'vt-1' } } : { status: 400, body: {} };
@@ -198,6 +219,51 @@ describe('book page, after submit', () => {
   });
 });
 
+describe('book page, the booking notice', () => {
+  it('will not book until the patient agrees, and sends the version it showed', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
+      ? { body: { status: 'CONFIRMED', publicReference: 'MTB-7777777777', manageToken: 'tok-777' } }
+      : undefined));
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    const button = screen.getByRole('button', { name: 'تأكيد الحجز' });
+    expect(await screen.findByRole('checkbox', { name: /موافق على حجز الموعد/ })).not.toBeChecked();
+    expect(screen.getByText('بنبعت الاسم والرقم للعيادة اللي حجزت عندها.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(screen.getByText('وافق على الملخص عشان تكمل.')).toBeInTheDocument();
+    expect(api.calls.some((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST')).toBe(false);
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /موافق على حجز الموعد/ }));
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    await screen.findByRole('heading', { name: 'الحجز اتأكد' });
+
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ consentAccepted: true, consentVersion: '2026-12-11' });
+  });
+
+  it('shows the current notice again when the server says the text changed', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
+      ? { status: 400, body: { code: 'CONSENT_VERSION_MISMATCH', currentVersion: '2026-12-20' } }
+      : undefined));
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    await agreeToNotice();
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+    expect(await screen.findByText('نص الموافقة اتحدّث. اقرأ الكلام الجديد ووافق عليه تاني.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /موافق على حجز الموعد/ })).not.toBeChecked());
+  });
+});
+
 describe('book page, the silent booking challenge', () => {
   const token = 'v1.9999999999999.8.abcdefgh.zzzzzzzzzzzzzzzzzzzzzz';
 
@@ -212,6 +278,7 @@ describe('book page, the silent booking challenge', () => {
     render(<BookPage />);
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/bookings/challenge'))).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
     await screen.findByRole('heading', { name: 'الحجز اتأكد' });
@@ -234,6 +301,7 @@ describe('book page, the silent booking challenge', () => {
     render(<BookPage />);
     await screen.findByText('كشف باطنة');
     fillPatient();
+    await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
     expect(await screen.findByRole('heading', { name: 'الحجز اتأكد' })).toBeInTheDocument();
 
