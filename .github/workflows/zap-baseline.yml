@@ -113,9 +113,11 @@ jobs:
 
       - name: Run ZAP baseline scan
         run: |
-          docker run --rm -v "$PWD:/zap/wrk:rw" --network=host -t ghcr.io/zaproxy/zaproxy:stable \
+          docker run --rm -v "$PWD:/zap/wrk:rw" --network=host ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://127.0.0.1:3000 -J /zap/wrk/zap-report.json -m 2 -T 10 -c /zap/wrk/.zap/rules.tsv \
             > /tmp/zap-baseline.log 2>&1 || true
+          grep -E "^(PASS:|WARN-NEW:|WARN-INPROG:|FAIL-NEW:|FAIL-INPROG:|INFO:|IGNORE:)" /tmp/zap-baseline.log || true
+          tail -n 8 /tmp/zap-baseline.log || true
 
       - name: Summarize ZAP findings and fail on High
         if: always()
