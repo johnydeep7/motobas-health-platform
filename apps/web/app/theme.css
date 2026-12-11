@@ -392,6 +392,11 @@ body{background:var(--c-page);background-image:linear-gradient(180deg,#EAF3F1 0,
 .top-links a[href="/register-clinic"]{background:var(--c-brand-700);color:#fff}
 .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-900);color:#fff}
 @media(max-width:700px){
+  /* Filters wrap instead of scrolling: a hidden option is a filter that lies about what it can do. */
+  .dir-filter-row{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none;padding-bottom:2px}
+  .dir-filter-tab{white-space:nowrap}
+}
+@media(max-width:700px){
   .topbar{display:grid;grid-template-columns:1fr;align-items:center;height:auto;row-gap:var(--sp-2);padding-block:10px}
   .topbar .brand-home{justify-self:start}
   .top-links{width:100%;display:flex;flex-wrap:wrap;justify-content:flex-start}
