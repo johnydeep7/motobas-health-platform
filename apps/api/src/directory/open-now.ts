@@ -23,6 +23,14 @@ export function cairoClock(now: Date = new Date()): { weekday: number; minutes: 
   return { weekday: WEEKDAY_INDEX[pick('weekday')] ?? 0, minutes: hour * 60 + Number(pick('minute')) };
 }
 
+/** Cairo's calendar date for an instant, as yyyy-mm-dd. Reading the date off toISOString() labels Cairo's midnight
+ *  as the previous day, which is how a response ends up telling a reader that today is yesterday. */
+export function cairoDate(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${pick('year')}-${pick('month')}-${pick('day')}`;
+}
+
 /** The wall clock of one instant read as if it were UTC, so it can be compared with Date.UTC(). */
 function wallClockAsUtcMs(now: Date): number {
   const parts = new Intl.DateTimeFormat('en-US', {

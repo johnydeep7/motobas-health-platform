@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
-import { cairoDayStart, openStateNow } from './open-now';
+import { cairoDate, cairoDayStart, openStateNow } from './open-now';
 import { matchRank } from '../common/arabic-search';
 import { isReadablePlaceName } from '../common/place-name';
 import { FacilityPageService } from '../facility/facility.service';
@@ -186,7 +186,7 @@ export class DirectoryService {
       });
       if (items.length >= Math.min(Math.max(limit, 1), 20)) break;
     }
-    return { date: dayStart.toISOString().slice(0, 10), items };
+    return { date: cairoDate(now), items };
   }
 
   /**
