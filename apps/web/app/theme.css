@@ -6,6 +6,7 @@ h1,h2,h3{font-family:inherit;letter-spacing:0}
 .shell{max-width:1120px}
 /* header */
 .topbar{position:sticky;top:0;z-index:20;height:68px;background:#ffffffeb;backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line);margin-inline:-24px;padding-inline:24px}
+.topbar .brand-lockup strong::before{content:none}
 .topbar strong,.topbar .brand{display:inline-flex;align-items:center;gap:10px;color:var(--brand-dark);font-weight:800;font-size:19px}
 .topbar strong::before,.topbar .brand::before{content:"";width:34px;height:34px;border-radius:11px;flex:none;background:var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center/20px no-repeat;box-shadow:0 4px 10px #0f6b6640}
 .top-links a{color:var(--ink);font-weight:600;font-size:14px;padding:6px 12px;border-radius:10px;transition:background .15s}
@@ -388,8 +389,9 @@ body{background:var(--c-page);background-image:linear-gradient(180deg,#EAF3F1 0,
 .top-links a[href="/register-clinic"]{background:var(--c-brand-700);color:#fff}
 .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-900);color:#fff}
 @media(max-width:700px){
-  .topbar{gap:var(--sp-2)}
-  .top-links{flex-wrap:wrap;justify-content:flex-start}
+  .topbar{display:grid;grid-template-columns:1fr;align-items:center;height:auto;row-gap:var(--sp-2);padding-block:10px}
+  .topbar .brand-home{justify-self:start}
+  .top-links{width:100%;display:flex;flex-wrap:wrap;justify-content:flex-start}
   .top-links::-webkit-scrollbar{display:none}
   .top-links a{flex:0 0 auto;font-size:14px;padding:8px 12px;border:1px solid var(--c-line);background:var(--c-surface)}
   .top-links a[href="/register-clinic"]{border-color:var(--c-brand-700)}
