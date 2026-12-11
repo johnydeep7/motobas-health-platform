@@ -173,5 +173,8 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         </article>)}
       </div>
     </section>}
+
+    {/* The clinic's own page is where its staff land, so the door back to the staff screens lives here too. */}
+    <p className="note staff-door"><a href="/staff">دخول الموظفين</a></p>
   </main>;
 }
