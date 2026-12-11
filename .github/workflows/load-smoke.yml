@@ -1,0 +1,108 @@
+# The k6 smoke run in CI: one patient journey against a freshly built API on a throwaway database.
+#
+# By hand only. It exists so the load scripts are exercised the same way a person would run them, and so a broken
+# script is caught before it is pointed at the live site. The peak run is never started here: it measures the free
+# Render host, and the live site is shared, so it is run deliberately against a chosen target.
+name: Load smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: Which k6 script to run
+        type: choice
+        options: [smoke.js, peak.js]
+        default: smoke.js
+      hold:
+        description: How long the peak run holds (ignored by the smoke run)
+        default: '2m'
+
+permissions:
+  contents: read
+
+env:
+  K6_VERSION: '0.54.0'
+
+jobs:
+  smoke:
+    name: k6 ${{ inputs.script }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: motobas
+          POSTGRES_PASSWORD: motobas
+          POSTGRES_DB: motobas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U motobas -d motobas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://motobas:motobas@localhost:5432/motobas?schema=public
+      NODE_ENV: test
+      OTP_SECRET: ci-only-otp-secret
+      STAFF_PASSWORD: ci-only-staff-password
+      ADMIN_PASSWORD: ci-only-admin-password
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install k6 by version
+        run: |
+          curl -sSL "https://github.com/grafana/k6/releases/download/v${K6_VERSION}/k6-v${K6_VERSION}-linux-amd64.tar.gz" | tar xz
+          sudo mv "k6-v${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
+          k6 version
+
+      - name: Install the workspaces
+        run: npm ci --ignore-scripts
+
+      - name: Generate the Prisma client
+        run: npx prisma generate --schema prisma/schema.prisma
+
+      - name: Apply the database migrations
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Build the API
+        run: npm run build:api
+
+      - name: Write the fixtures
+        run: node quality/api-contract/seed.mjs > fixtures.json
+
+      - name: Start the API
+        run: |
+          cd apps/api
+          API_PORT=4210 NODE_ENV=test OTP_SECRET="$OTP_SECRET" OTP_REQUIRED=false \
+            DISABLE_BOOKING_EXPIRY_JOB=true RATE_LIMIT_MULTIPLIER=50 MESSAGING_PROVIDER=none PUSH_PROVIDER=none \
+            WEB_ORIGIN=http://localhost:3000 nohup node dist/main.js > api.log 2>&1 &
+          for _ in $(seq 1 60); do curl -sf http://127.0.0.1:4210/api/v1/health >/dev/null && exit 0; sleep 1; done
+          echo "the API did not start"; tail -40 api.log; exit 1
+
+      - name: Run k6
+        run: |
+          k6 run "quality/e2e/load/${{ inputs.script }}" \
+            -e BASE=http://127.0.0.1:4210/api/v1 \
+            -e SLOT_DATE="$(jq -r .slotDate fixtures.json)" \
+            -e HOLD="${{ inputs.hold }}" \
+            --summary-export k6-summary.json
+
+      - name: Keep the summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-summary
+          path: k6-summary.json
+          retention-days: 7
