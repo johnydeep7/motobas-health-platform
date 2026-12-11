@@ -116,45 +116,53 @@ jobs:
         uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0, Apache-2.0
         with:
           target: http://127.0.0.1:3000
-          # Report all passive findings as warnings; fail_action lets ZAP scan errors (exit 3) fail,
-          # while ignoring warning exit 2. A dedicated gate below fails only for High-risk alerts.
-          cmd_options: '-m 2 -T 10'
+          # Emit only the JSON input needed for a redacted finding summary. Nothing is uploaded.
+          cmd_options: '-m 2 -T 10 -J zap-report.json'
           fail_action: false
           allow_issue_writing: false
 
-      - name: Fail only on High-risk findings
+      - name: Summarize ZAP findings and fail on High
         if: always() && steps.zap.outcome == 'success'
         run: |
           node <<'NODE'
           const fs = require('node:fs');
-          const report = JSON.parse(fs.readFileSync('report_json.json', 'utf8'));
+          const report = JSON.parse(fs.readFileSync('zap-report.json', 'utf8'));
           const alerts = report.site?.flatMap(site => site.alerts ?? []) ?? [];
           const risk = alert => String(alert.riskdesc ?? alert.risk ?? '').split(' ')[0].toLowerCase();
-          const counts = Object.fromEntries(['high', 'medium', 'low', 'informational'].map(level =>
-            [level, alerts.filter(alert => risk(alert) === level).length]));
-          const high = alerts.filter(alert => risk(alert) === 'high');
-          const summary = `ZAP passive alerts: High ${counts.high}, Medium ${counts.medium}, Low ${counts.low}, Informational ${counts.informational}.`;
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n\n` + (high.length
-            ? `High-risk findings:\n${high.map(a => `- ${a.name ?? a.alert ?? 'Unnamed alert'} (${a.pluginid ?? 'unknown rule'})`).join('\n')}\n`
-            : 'No High-risk findings. Lower-risk alerts are reported but do not fail this job.\n'));
-          console.log(summary);
+          const levelName = { high: 'High', medium: 'Medium', low: 'Low', informational: 'Informational' };
+          const safe = alerts.map(a => ({
+            name: String(a.name ?? a.alert ?? 'Unnamed alert').replace(/[\r\n\t]/g, ' ').slice(0, 160),
+            risk: levelName[risk(a)] ?? 'Unknown',
+            url: (a.instances ?? []).map(i => i.uri).find(uri => typeof uri === 'string' && /^http:\/\/(127\.0\.0\.1|localhost):3000(?:\/|$)/.test(uri)) ?? 'http://127.0.0.1:3000/',
+          }));
+          const grouped = new Map();
+          for (const a of safe) {
+            const key = `${a.risk}\0${a.name}\0${a.url}`;
+            const prev = grouped.get(key);
+            if (prev) prev.count++;
+            else grouped.set(key, { ...a, count: 1 });
+          }
+          const rows = [...grouped.values()];
+          const counts = Object.fromEntries(Object.values(levelName).map(level => [level, safe.filter(a => a.risk === level).length]));
+          const lines = [
+            '### OWASP ZAP baseline findings (redacted)',
+            `Alerts: High ${counts.High}, Medium ${counts.Medium}, Low ${counts.Low}, Informational ${counts.Informational}, Unknown ${counts.Unknown ?? 0}.`,
+            '',
+            '| Risk | Count | Alert | URL |',
+            '|---|---:|---|---|',
+            ...(rows.length ? rows.map(a => `| ${a.risk} | ${a.count} | ${a.name.replace(/\|/g, '/')} | ${a.url} |`) : ['| None | 0 | No alerts | http://127.0.0.1:3000/ |']),
+            '',
+            'Only alert names, risk, counts and loopback URLs are shown. Request/response data is never published.',
+            '',
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
+          const high = safe.filter(a => a.risk === 'High');
+          console.log(`ZAP alerts: High ${counts.High}, Medium ${counts.Medium}, Low ${counts.Low}, Informational ${counts.Informational}, Unknown ${counts.Unknown ?? 0}.`);
           if (high.length) {
-            console.error(high.map(a => `${a.name ?? a.alert} (${a.pluginid ?? 'unknown rule'})`).join('\n'));
+            console.error(`High-risk findings: ${high.map(a => a.name).join('; ')}`);
             process.exit(1);
           }
           NODE
-
-      - name: Upload ZAP report
-        if: always() && steps.zap.outcome != 'skipped'
-        uses: actions/upload-artifact@v7
-        with:
-          name: zap-baseline-report-${{ github.run_id }}
-          path: |
-            report_json.json
-            report_md.md
-            report_html.html
-          if-no-files-found: warn
-          retention-days: 14
 
       - name: Stop local app processes
         if: always()
