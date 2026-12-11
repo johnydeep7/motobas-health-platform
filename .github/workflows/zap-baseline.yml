@@ -13,9 +13,6 @@ jobs:
     name: Build local web app and run ZAP baseline
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      ZAP_REPORT_FILE: zap-report.json
-
     services:
       postgres:
         image: postgres:16
@@ -121,18 +118,16 @@ jobs:
           target: http://127.0.0.1:3000
           # Report all passive findings as warnings; fail_action lets ZAP scan errors (exit 3) fail,
           # while ignoring warning exit 2. A dedicated gate below fails only for High-risk alerts.
-          cmd_options: '-m 2 -T 10 -J zap-report.json -w zap-report.md -r zap-report.html'
+          cmd_options: '-m 2 -T 10'
           fail_action: false
           allow_issue_writing: false
-          artifact_name: zap-baseline-report
-          rules_file_name: .zap/rules.tsv
 
       - name: Fail only on High-risk findings
         if: always() && steps.zap.outcome == 'success'
         run: |
           node <<'NODE'
           const fs = require('node:fs');
-          const report = JSON.parse(fs.readFileSync(process.env.ZAP_REPORT_FILE, 'utf8'));
+          const report = JSON.parse(fs.readFileSync('report_json.json', 'utf8'));
           const alerts = report.site?.flatMap(site => site.alerts ?? []) ?? [];
           const risk = alert => String(alert.riskdesc ?? alert.risk ?? '').split(' ')[0].toLowerCase();
           const counts = Object.fromEntries(['high', 'medium', 'low', 'informational'].map(level =>
@@ -155,9 +150,9 @@ jobs:
         with:
           name: zap-baseline-report-${{ github.run_id }}
           path: |
-            zap-report.json
-            zap-report.md
-            zap-report.html
+            report_json.json
+            report_md.md
+            report_html.html
           if-no-files-found: warn
           retention-days: 14
 
