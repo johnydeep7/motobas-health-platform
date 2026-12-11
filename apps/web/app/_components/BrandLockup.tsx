@@ -26,7 +26,7 @@ export default function BrandLockup({ tone = 'brand', compact = false }: { tone?
     <BrandMark size={compact ? 30 : 38} tone={tone} />
     <span className="brand-words">
       <strong>{BRAND_NAME}</strong>
-      <small>{BRAND_LINE}</small>
+      {!compact && <small>{BRAND_LINE}</small>}
     </span>
   </span>;
 }

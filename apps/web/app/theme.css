@@ -43,9 +43,12 @@ a.category:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-c
 .category .ico svg{width:28px;height:28px}
 .category h3{font-weight:800}.arrow{transition:transform .18s}a.category:hover .arrow{transform:translateX(-4px)}
 .step-n{background:linear-gradient(135deg,var(--brand),var(--brand-2));width:40px;height:40px;font-size:18px;box-shadow:0 4px 10px #0f6b6640}
-.app-cta{position:relative;overflow:hidden;background:linear-gradient(135deg,#0c5d59,#14907f);border-radius:26px;box-shadow:var(--shadow-lg)}
+.app-cta{position:relative;overflow:hidden;background:linear-gradient(135deg,#0A4F4B,#0F6B66);border-radius:26px;box-shadow:var(--shadow-lg)}
 .app-cta::before{content:"";position:absolute;inset:0;opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 20v16M20 28h16' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
 .app-cta>*{position:relative}
+.app-cta h2,.app-cta p{color:#fff}
+.app-cta .note{color:#fff;opacity:.86}
+.flow-kicker{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.2px;color:#EAF6F4}
 .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
 .cta{color:var(--brand-dark);box-shadow:0 6px 16px #0000002a}
 .faq details{border-radius:14px;box-shadow:var(--shadow);transition:border-color .15s}.faq details[open]{border-color:#a9d3cc}.faq summary{padding-block:4px;list-style-position:inside}
@@ -383,7 +386,7 @@ body{background:var(--c-page);background-image:linear-gradient(180deg,#EAF3F1 0,
 .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-900);color:#fff}
 @media(max-width:700px){
   .topbar{gap:var(--sp-2)}
-  .top-links{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .top-links{flex-wrap:wrap;justify-content:flex-start}
   .top-links::-webkit-scrollbar{display:none}
   .top-links a{flex:0 0 auto;font-size:14px;padding:8px 12px;border:1px solid var(--c-line);background:var(--c-surface)}
   .top-links a[href="/register-clinic"]{border-color:var(--c-brand-700)}
