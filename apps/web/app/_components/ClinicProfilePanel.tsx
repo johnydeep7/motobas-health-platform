@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { clinicPath, mapLink as osmLink } from '../_lib/safe-links';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type HourBlock = { weekday: number; opensAt: string; closesAt: string };
@@ -124,6 +125,9 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
 
   if (loading) return <div className="manage-message"><p>جاري تحميل البيانات...</p></div>;
 
+  // Built only from two real coordinates; anything else leaves the link out entirely.
+  const mapHref = osmLink(lat, lng);
+
   return <div className="manage-message">
     <h2>بيانات {placeWord}</h2>
     <p className="hint">دي البيانات اللي المرضى بيشوفوها على صفحة {placeWord}: تعريف بسيط، صور، مواعيد العمل، ومكانها على الخريطة. أي خانة تسيبها فاضية مش هتظهر للناس.</p>
@@ -171,10 +175,10 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
       <label>خط الطول <input aria-label="خط الطول" value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" size={12} style={{ direction: 'ltr' }} /></label>
       <button type="button" onClick={() => { setLat(''); setLng(''); setMapLink(''); setMsg('اتمسح الموقع. اضغط حفظ عشان يتشال من صفحة العيادة.'); }}>مسح الموقع</button>
     </div>
-    {lat && lng && <p className="hint" dir="ltr" style={{ textAlign: 'right' }}>{lat}, {lng} · <a href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`} target="_blank" rel="noopener noreferrer">شوف المكان على الخريطة</a></p>}
+    {mapHref && <p className="hint" dir="ltr" style={{ textAlign: 'right' }}>{lat}, {lng} · <a href={mapHref} target="_blank" rel="noopener noreferrer">شوف المكان على الخريطة</a></p>}
 
     {msg && <p>{msg}</p>}
     <button type="button" onClick={() => void save()} disabled={busy}>{busy ? 'جاري الحفظ...' : `حفظ بيانات ${placeWord}`}</button>
-    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={`/clinic/${branchId}`} target="_blank" rel="noopener noreferrer">افتح صفحة {placeWord}</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>
+    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={clinicPath(branchId)} target="_blank" rel="noopener noreferrer">افتح صفحة {placeWord}</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>
   </div>;
 }

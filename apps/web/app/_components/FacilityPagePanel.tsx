@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import PhotoUploader from './PhotoUploader';
 import type { UploadedPhoto } from './PhotoUploader';
 import { parseCoords } from './ClinicProfilePanel';
+import { clinicPath } from '../_lib/safe-links';
 import { formatPrice, offerValidity } from '../_lib/facility';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -169,7 +170,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
   return <div className="manage-message">
     <h2>{title ?? 'صفحة المكان'}</h2>
     <p className="hint">كل اللي هنا بيظهر للمرضى على صفحة المكان: الصور، المنتجات أو الأقسام بأسعارها وتوفرها، والعروض. أي حاجة تخفيها مش هتظهر، وترجعها وقت ما تحب.</p>
-    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={`/clinic/${branchId}`} target="_blank" rel="noopener noreferrer">افتح صفحة المكان</a></p>
+    <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={clinicPath(branchId)} target="_blank" rel="noopener noreferrer">افتح صفحة المكان</a></p>
 
     {seo && <section aria-label="ظهورك على جوجل">
       <h3>ظهورك على جوجل ({seo.done} من {seo.total})</h3>
