@@ -157,8 +157,8 @@ describe('clinic sign-up page', () => {
 });
 
 describe('static pages', () => {
-  it('renders the privacy policy', () => {
-    render(<PrivacyPage />);
+  it('renders the privacy policy', async () => {
+    render(await PrivacyPage());
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
   });
 

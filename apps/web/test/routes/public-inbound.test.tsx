@@ -31,7 +31,7 @@ describe('the contact page', () => {
     expect(screen.getByRole('heading', { name: 'طرق تانية للتواصل' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'johanydeep779@gmail.com' })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
     expect(screen.getByRole('link', { name: 'افتح إدارة الحجز' })).toHaveAttribute('href', '/manage-booking');
-    expect(screen.getByRole('link', { name: 'دخول الموظفين' })).toHaveAttribute('href', '/staff');
+    expect(screen.getAllByRole('link', { name: 'دخول الموظفين' })[0]).toHaveAttribute('href', '/staff');
   });
 
   it('tells search engines to index it at its own address', () => {
