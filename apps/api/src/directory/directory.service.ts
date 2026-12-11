@@ -6,7 +6,7 @@ import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/sched
 import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
 import { cairoDayStart, openStateNow } from './open-now';
-import { matchesArabicQuery } from '../common/arabic-search';
+import { matchRank } from '../common/arabic-search';
 import { isReadablePlaceName } from '../common/place-name';
 import { FacilityPageService } from '../facility/facility.service';
 import { sqlTable } from '../common/db-schema';
@@ -117,9 +117,20 @@ export class DirectoryService {
       return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now) };
     });
     const query = f.q?.trim();
+    // Ranked, not just filtered: the place's own name and specialty first, its address last, so «صيدلية» leads with
+    // pharmacies instead of a clinic whose address happens to mention one.
     const items = query
-      ? withHours.filter((l) => matchesArabicQuery(
-        [l.nameAr, l.specialtyAr, l.villageNameAr, l.addressText ?? '', KIND_SEARCH_LABEL[l.kind] ?? l.kind].join(' '), query))
+      ? withHours
+        .map((l) => ({
+          l,
+          rank: matchRank({
+            name: l.nameAr, specialty: l.specialtyAr, kind: KIND_SEARCH_LABEL[l.kind] ?? l.kind,
+            village: l.villageNameAr, address: l.addressText,
+          }, query),
+        }))
+        .filter((x): x is { l: typeof withHours[number]; rank: number } => x.rank !== null)
+        .sort((a, b) => (a.rank - b.rank) || a.l.nameAr.localeCompare(b.l.nameAr, 'ar'))
+        .map((x) => x.l)
       : withHours;
     const bySpecialty: Record<string, typeof items> = {};
     for (const r of items) (bySpecialty[r.specialtyAr] ??= []).push(r);

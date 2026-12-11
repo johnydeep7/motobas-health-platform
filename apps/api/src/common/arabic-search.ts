@@ -44,3 +44,25 @@ export function matchesArabicQuery(haystack: string, query: string): boolean {
   if (!words.length) return true;
   return words.every((word) => hay.includes(word) || hay.includes(stem(word)));
 }
+
+/**
+ * Which field the query hit, best first: 0 the place's own name, 1 its specialty, 2 the kind of place (so «صيدلية»
+ * ranks a pharmacy above a clinic that mentions one), 3 its village, 4 its address. Null when it does not hit at all.
+ *
+ * The order matters to a patient: «صيدلية» used to return a dentist first because his address says «أمام صيدلية»,
+ * which is true but useless. The place's own identity comes before where it happens to sit.
+ */
+export type RankFields = {
+  name?: string | null; specialty?: string | null; kind?: string | null; village?: string | null; address?: string | null;
+};
+
+export function matchRank(fields: RankFields, query: string): number | null {
+  const q = (query ?? '').trim();
+  if (!q) return null;
+  if (fields.name && matchesArabicQuery(fields.name, q)) return 0;
+  if (fields.specialty && matchesArabicQuery(fields.specialty, q)) return 1;
+  if (fields.kind && matchesArabicQuery(fields.kind, q)) return 2;
+  if (fields.village && matchesArabicQuery(fields.village, q)) return 3;
+  if (fields.address && matchesArabicQuery(fields.address, q)) return 4;
+  return null;
+}
