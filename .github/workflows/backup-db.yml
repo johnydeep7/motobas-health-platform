@@ -69,9 +69,9 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$BACKUP_REPO_DEPLOY_KEY" > ~/.ssh/backup_key
           chmod 600 ~/.ssh/backup_key
-          # Pin github.com's host keys from GitHub's own HTTPS-authenticated metadata.
-          curl -fsSL https://api.github.com/meta | jq -r '.ssh_keys[]' | sed 's/^/github.com /' > ~/.ssh/known_hosts
-          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes' \
+          # accept-new trusts github.com's host key on first use. No API call, so an unauthenticated
+          # rate limit on the runner cannot break the backup.
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' \
             git clone --depth 1 "git@github.com:${BACKUP_REPO}.git" "$RUNNER_TEMP/backups"
 
       - name: Skip when a backup for today already exists
@@ -140,7 +140,7 @@ jobs:
           git add -A
           git commit -q -m "Encrypted database backup $(date -u +%Y-%m-%dT%H:%MZ)"
           git branch -M main
-          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes' git push -q --force origin main
+          GIT_SSH_COMMAND='ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new' git push -q --force origin main
           echo "backup repository now holds $(ls backups | wc -l) encrypted backups"
 
       - name: Write the run summary
