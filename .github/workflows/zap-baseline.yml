@@ -1,0 +1,153 @@
+name: OWASP ZAP baseline
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: Build local web app and run ZAP baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: motobas
+          POSTGRES_PASSWORD: motobas
+          POSTGRES_DB: motobas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U motobas -d motobas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://motobas:motobas@127.0.0.1:5432/motobas?schema=public
+      NODE_ENV: test
+      OTP_SECRET: zap-scan-ci-only-secret
+      DISABLE_AUTOMATION_JOBS: 'true'
+      DISABLE_PATIENT_REMINDERS: 'true'
+      DISABLE_BOOKING_EXPIRY_JOB: 'true'
+      DISABLE_OUTBOX_DISPATCHER: 'true'
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install web workspace dependencies
+        run: npm ci --workspace @motobas/api --workspace @motobas/web --include-workspace-root
+
+      - name: Generate the Prisma client
+        run: npx prisma generate --schema prisma/schema.prisma
+
+      - name: Apply migrations to the disposable CI database
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Build the API for local scanning
+        run: npm run build:api
+
+      - name: Start the local API
+        env:
+          API_PORT: '4000'
+          PORT: '4000'
+          WEB_ORIGIN: http://127.0.0.1:3000
+          MESSAGING_PROVIDER: none
+          PUSH_PROVIDER: none
+          RATE_LIMIT_STORE: memory
+        run: |
+          set -euo pipefail
+          npm run start --workspace @motobas/api > /tmp/motobas-api.log 2>&1 &
+          echo $! > /tmp/motobas-api.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error --max-time 2 http://127.0.0.1:4000/api/v1/health > /dev/null; then
+              echo "Local API is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/motobas-api.log
+          echo "Local API did not become ready within 120 seconds" >&2
+          exit 1
+
+      - name: Build the web app for local scanning
+        env:
+          NEXT_PUBLIC_API_BASE_URL: /api/v1
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          PUBLIC_DIRECTORY_ENABLED: 'false'
+          API_INTERNAL_URL: http://127.0.0.1:4000
+        run: npm run build:web
+
+      - name: Start the local web app
+        env:
+          PORT: '3000'
+          HOSTNAME: 0.0.0.0
+          API_INTERNAL_URL: http://127.0.0.1:4000
+          PUBLIC_DIRECTORY_ENABLED: 'false'
+        run: |
+          set -euo pipefail
+          npm run start --workspace @motobas/web > /tmp/motobas-web.log 2>&1 &
+          echo $! > /tmp/motobas-web.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --show-error --max-time 2 http://127.0.0.1:3000/ > /dev/null; then
+              echo "Local web app is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/motobas-web.log
+          echo "Local web app did not become ready within 120 seconds" >&2
+          exit 1
+
+      - name: Run ZAP baseline scan
+        run: |
+          docker run --rm -v "$PWD:/zap/wrk:rw" --network=host ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:3000 -m 2 -T 10 -c .zap/rules.tsv \
+            > /tmp/zap-baseline.log 2>&1 || true
+          cat /tmp/zap-baseline.log
+
+      - name: Summarize ZAP findings and fail on High
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const localhost = 'http://127.0.0.1:3000/';
+          const log = fs.readFileSync('/tmp/zap-baseline.log', 'utf8');
+          const lines = ['### OWASP ZAP baseline findings (redacted)'];
+          const matches = [...log.matchAll(/^(WARN-NEW|FAIL-NEW|WARN-INPROG|FAIL-INPROG):\s*(.*?)\s*\[(\d+)\] x (\d+)/gm)];
+          const findings = matches.map(([,kind,name,alertId,count]) => {
+            const isFail = kind.startsWith('FAIL');
+            return { name: String(name).replace(/[\r\n\t|]/g, ' ').slice(0, 160), risk: isFail ? 'High' : 'Warning (risk not provided by stdout)', count: Number(count), high: isFail };
+          });
+          const highCount = findings.filter(f => f.risk === 'High').reduce((n, f) => n + f.count, 0);
+          const warningCount = findings.filter(f => f.risk.startsWith('Warning')).reduce((n, f) => n + f.count, 0);
+          lines.push(`Alerts: High ${highCount}, Warning (risk not provided by stdout) ${warningCount}.`);
+          lines.push('', '| Risk | Count | Alert | URL |', '|---|---:|---|---|');
+          if (findings.length) for (const f of findings) lines.push(`| ${f.risk} | ${f.count} | ${f.name} | ${localhost} |`);
+          else lines.push(`| None | 0 | No alerts | ${localhost} |`);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          console.log(lines.join('\n'));
+          if (log.includes('ZAP report missing') || findings.some(f=>f.high)) process.exit(1);
+          NODE
+
+      - name: Stop local app processes
+        if: always()
+        run: |
+          for pidfile in /tmp/motobas-web.pid /tmp/motobas-api.pid; do
+            if [ -f "$pidfile" ]; then
+              kill "$(cat "$pidfile")" 2>/dev/null || true
+            fi
+          done
+ 
