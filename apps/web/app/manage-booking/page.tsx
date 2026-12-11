@@ -146,7 +146,7 @@ export default function ManageBookingPage() {
   }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><span>إدارة الحجز</span></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><span>إدارة الحجز</span></header>
     <section className="manage-panel">
       <p className="eyebrow">الخدمات الذاتية للمريض</p>
       <h1>متابعة الحجز</h1>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Modal, Pressable, View } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import { Announcement, listAnnouncements, trackEvent } from './api';
 import { dismissAnnouncement, loadDismissedAnnouncements } from './storage';
 import { Btn, Card, colors, T } from './ui';
@@ -110,7 +111,8 @@ export function AfterBookingOffers() {
   </>;
 }
 
-const styles = {
+/** Typed as view styles so a plain object cannot widen "center" to string and fail the mobile typecheck. */
+const styles: Record<string, ViewStyle> = {
   bar: { flexDirection: 'row-reverse' as const, alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.brand },
   barActions: { flexDirection: 'row-reverse' as const, alignItems: 'center', gap: 6, flexShrink: 0 },
   barBtn: { backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },

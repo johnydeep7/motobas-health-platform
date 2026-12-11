@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
+import SiteFooter from '../_components/SiteFooter';
+import { getSiteContact } from '../_lib/site-contact';
 import DirectoryFilters from '../_components/DirectoryFilters';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
 import { openNowLabel } from '../_lib/kinds';
@@ -47,7 +49,7 @@ const mapsHref = (name: string, village: string) =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
 export default async function DirectoryPage({ searchParams }: { searchParams: SearchParams }) {
-  const header = <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>دليل الأماكن</span></nav></header>;
+  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>دليل الأماكن</span></nav></header>;
 
   if (!isEnabled()) {
     return <main className="shell search-page">
@@ -123,6 +125,6 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         <p>جرّب تخصص تاني أو تشيل فلتر القرية.</p>
       </div>
     </section>
-    <footer>المعلومات دي للاسترشاد فقط ومش بديل عن استشارة طبيب. المواعيد والأسعار بتتأكد من المكان نفسه.</footer>
+    <SiteFooter contact={await getSiteContact()} />
   </main>;
 }

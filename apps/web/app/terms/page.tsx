@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { LegalDoc, type LegalBlock } from '../_components/LegalDoc';
+import SiteFooter from '../_components/SiteFooter';
+import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
 
 export const metadata: Metadata = {
   title: 'شروط الاستخدام',
-  description: 'شروط استخدام دليل مطوبس الطبي: الحجز، الأسعار والدفع، معلومات الأماكن، مسؤوليات العيادات، والاستخدام الممنوع.',
+  description: 'شروط استخدام ميعاد: الحجز، الأسعار والدفع، معلومات الأماكن، مسؤوليات العيادات، والاستخدام الممنوع.',
   alternates: { canonical: absoluteUrl('/terms') },
   robots: { index: true, follow: true },
 };
@@ -16,7 +18,7 @@ const BLOCKS: LegalBlock[] = [
   {
     heading: 'الخدمة اللي بنقدمها',
     paragraphs: [
-      'دليل مطوبس الطبي دليل إلكتروني للأماكن الطبية في مطوبس والقرى اللي حواليها: عيادات، معامل تحاليل، مراكز أشعة، صيدليات، مستشفيات ووحدات صحية. وكمان بيسمح لك تبعت طلب حجز في العيادات اللي بتستقبل حجز أونلاين، من غير ما تعمل حساب.',
+      'ميعاد دليل إلكتروني للأماكن الطبية في مطوبس والقرى اللي حواليها: عيادات، معامل تحاليل، مراكز أشعة، صيدليات، مستشفيات ووحدات صحية. وكمان بيسمح لك تبعت طلب حجز في العيادات اللي بتستقبل حجز أونلاين، من غير ما تعمل حساب.',
       'إحنا مش عيادة ومش مقدم خدمة طبية. الخدمة الطبية بتقدمها العيادة نفسها، وإحنا بس بنوصّلك بيها وبنوصّل طلب الحجز بتاعك لها. باستخدامك الموقع أو التطبيق أو إرسالك حجز، إنت موافق على الشروط دي وعلى سياسة الخصوصية.',
     ],
   },
@@ -106,13 +108,16 @@ const BLOCKS: LegalBlock[] = [
   },
 ];
 
-export default function TermsPage() {
-  return <LegalDoc
+export default async function TermsPage() {
+  return <>
+    <LegalDoc
     eyebrow="الشروط والأحكام"
     title="شروط الاستخدام"
     updated={UPDATED}
     intro="الشروط دي بتقول إيه اللي بنقدمه، وإيه اللي مسؤوليتنا وإيه اللي مسؤولية العيادة، وإيه القواعد اللي بنمشي عليها في الحجز والدفع."
     blocks={BLOCKS}
     other={{ href: '/privacy', label: 'اقرأ كمان سياسة الخصوصية' }}
-  />;
+    />
+    <SiteFooter contact={await getSiteContact()} />
+  </>;
 }

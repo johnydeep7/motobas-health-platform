@@ -83,7 +83,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   </section>;
 
   return <main className="shell search-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><a href="/trust">التوثيق والتقييمات</a></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><a href="/trust">التوثيق والتقييمات</a></nav></header>
     <section className="clinic-head">
       {c.organization.logoUrl
         ? <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />
@@ -173,5 +173,8 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         </article>)}
       </div>
     </section>}
+
+    {/* The clinic's own page is where its staff land, so the door back to the staff screens lives here too. */}
+    <p className="note staff-door"><a href="/staff">دخول الموظفين</a></p>
   </main>;
 }

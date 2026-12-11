@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { FACILITY_TYPE_AR, facilityShape, hoursToShow } from './facility';
 import { absoluteUrl, publicUrl, siteUrl } from './site';
 
-export const SITE_NAME = 'دليل مطوبس الطبي';
+export const SITE_NAME = 'ميعاد';
 /** The directory covers Mutubas and its villages, all inside Kafr El Sheikh. */
 export const GOVERNORATE_AR = 'كفر الشيخ';
 const SITE_DESCRIPTION = 'ابحث عن الأطباء والعيادات والصيدليات ومعامل التحاليل ومراكز الأشعة في مطوبس وقراها، واحجز ميعادك من غير حساب.';
@@ -339,7 +339,7 @@ export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<
 // ---------------------------------------------------------------- home and directory
 
 export function homeMetadata(): Metadata {
-  const title = 'دليل مطوبس الطبي · أطباء وعيادات وصيدليات ومعامل في مطوبس';
+  const title = 'ميعاد · أطباء وعيادات وصيدليات ومعامل في مطوبس';
   return {
     title: { absolute: title },
     description: SITE_DESCRIPTION,

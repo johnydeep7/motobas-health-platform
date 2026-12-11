@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { absoluteUrl } from '../_lib/site';
 import { SUPPORT_EMAIL } from '../_lib/support';
 import EraseForm from './EraseForm';
+import SiteFooter from '../_components/SiteFooter';
+import { getSiteContact } from '../_lib/site-contact';
 
 /**
  * The deletion page Google Play asks for: reachable without the app, naming the product, with a real way to ask for
@@ -11,18 +13,18 @@ import EraseForm from './EraseForm';
  */
 export const metadata: Metadata = {
   title: 'حذف بياناتك',
-  description: 'إزاي تمسح بياناتك من دليل مطوبس الطبي: من التطبيق، أو من هنا برقم الحجز ورمز الإدارة، أو بطلب على الإيميل، وإيه اللي بيتمسح وإيه اللي بيفضل.',
+  description: 'إزاي تمسح بياناتك من ميعاد: من التطبيق، أو من هنا برقم الحجز ورمز الإدارة، أو بطلب على الإيميل، وإيه اللي بيتمسح وإيه اللي بيفضل.',
   alternates: { canonical: absoluteUrl('/delete-account') },
   robots: { index: true, follow: true },
 };
 
 /** A request email the patient sends from their own mailbox, prefilled so they do not have to guess what we need. */
-const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('طلب حذف بيانات - دليل مطوبس الطبي')}&body=${encodeURIComponent('الاسم:\nرقم الموبايل اللي حجزت بيه:\nرقم الحجز (لو معاك):\n\nعايز أمسح بياناتي من دليل مطوبس الطبي.')}`;
+const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('طلب حذف بيانات - ميعاد')}&body=${encodeURIComponent('الاسم:\nرقم الموبايل اللي حجزت بيه:\nرقم الحجز (لو معاك):\n\nعايز أمسح بياناتي من ميعاد.')}`;
 
-export default function DeleteAccountPage() {
+export default async function DeleteAccountPage() {
   return <main className="shell manage-page">
     <header className="topbar">
-      <a href="/" className="brand">دليل مطوبس الطبي</a>
+      <a href="/" className="brand">ميعاد</a>
       <nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><a href="/privacy">سياسة الخصوصية</a></nav>
     </header>
     <article className="manage-panel legal">
@@ -30,7 +32,7 @@ export default function DeleteAccountPage() {
       <h1>حذف بياناتك</h1>
       <p className="legal-updated">آخر تحديث: 10 ديسمبر 2026</p>
       <p className="intro">
-        الصفحة دي هي طريق حذف البيانات لتطبيق وموقع «دليل مطوبس الطبي». تقدر تمسح بياناتك بنفسك في دقيقة من التطبيق أو من هنا،
+        الصفحة دي هي طريق حذف البيانات لتطبيق وموقع «ميعاد». تقدر تمسح بياناتك بنفسك في دقيقة من التطبيق أو من هنا،
         ولو مش معاك بيانات الحجز تبعت لنا طلب على الإيميل وبننفذه.
       </p>
 
@@ -101,5 +103,6 @@ export default function DeleteAccountPage() {
         <p><a href="/privacy">اقرأ سياسة الخصوصية</a> · <a href="/terms">اقرأ شروط الاستخدام</a></p>
       </section>
     </article>
+    <SiteFooter contact={await getSiteContact()} />
   </main>;
 }

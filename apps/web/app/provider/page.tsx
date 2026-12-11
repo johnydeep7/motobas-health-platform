@@ -34,7 +34,7 @@ export default function ProviderPage() {
   }, []);
   const todayHours = d ? hoursForDay(d.branch.hours, today) : [];
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a><a href="/trust">التوثيق والتقييمات</a></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/trust">التوثيق والتقييمات</a></nav></header>
     {state === 'loading' && <p className="manage-message">جاري التحميل...</p>}
     {state === 'missing' && <p className="manage-message">الخدمة دي مش موجودة أو مش متاحة دلوقتي. <a href="/search">ارجع للبحث</a></p>}
     {d && <section className="manage-panel">
