@@ -6,14 +6,14 @@ import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
 
 const TITLE = 'كن شريك نجاح';
-const DESCRIPTION = 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: قدّم طلب شراكة مع دليل مطوبس الطبي، وهنكلمك على رقمك.';
+const DESCRIPTION = 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: قدّم طلب شراكة مع ميعاد، وهنكلمك على رقمك.';
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl('/partner') },
   robots: { index: true, follow: true },
-  openGraph: { type: 'website', locale: 'ar_EG', siteName: 'دليل مطوبس الطبي', url: absoluteUrl('/partner'), title: TITLE, description: DESCRIPTION },
+  openGraph: { type: 'website', locale: 'ar_EG', siteName: 'ميعاد', url: absoluteUrl('/partner'), title: TITLE, description: DESCRIPTION },
 };
 
 const offers = [
@@ -26,7 +26,7 @@ export default async function PartnerPage() {
   const contact = await getSiteContact();
   return <main className="shell manage-page">
     <header className="topbar">
-      <a href="/" className="brand">دليل مطوبس الطبي</a>
+      <a href="/" className="brand">ميعاد</a>
       <nav className="top-links"><a href="/about">عن مطوبس</a><a href="/contact">تواصل ودعم</a><a href="/">الرئيسية</a></nav>
     </header>
 

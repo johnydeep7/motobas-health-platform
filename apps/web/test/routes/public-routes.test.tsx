@@ -45,10 +45,11 @@ const clinic = {
 };
 
 describe('home page', () => {
-  it('renders the hero with a working search box', async () => {
+  it('opens on the booking path, with search still one step away', async () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
     render(await HomePage());
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('الخدمة الطبية المناسبة');
+    // The home page now asks what the patient needs first; search is the second way in, not the first thing they meet.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('محتاج إيه النهاردة؟');
     expect(screen.getByLabelText('اسم الطبيب أو التخصص أو الخدمة')).toBeInTheDocument();
     expect(screen.getByRole('search')).toBeInTheDocument();
   });
@@ -156,8 +157,8 @@ describe('clinic sign-up page', () => {
 });
 
 describe('static pages', () => {
-  it('renders the privacy policy', () => {
-    render(<PrivacyPage />);
+  it('renders the privacy policy', async () => {
+    render(await PrivacyPage());
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
   });
 

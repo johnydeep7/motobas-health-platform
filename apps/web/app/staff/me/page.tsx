@@ -108,7 +108,7 @@ export default function DoctorMePage() {
   const card: React.CSSProperties = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, margin: '10px 0' };
 
   return <main className="shell search-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/staff">الحجوزات</a><span>بياناتي ومواعيدي</span></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/staff">الحجوزات</a><span>بياناتي ومواعيدي</span></nav></header>
     {checking && <p className="manage-message">جاري التحقق...</p>}
     {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل والباسورد اللي إدارة المنصة عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
     {!checking && signedIn && <>

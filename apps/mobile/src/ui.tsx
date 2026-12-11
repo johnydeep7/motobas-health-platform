@@ -1,9 +1,27 @@
 import { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
-export const colors = { ink: '#10252f', muted: '#465b66', line: '#dbe6ea', brand: '#0f6b66', brandDark: '#0a4a47', accent: '#f2a93b', soft: '#e3f3ef', wash: '#f1f7f7', danger: '#a83232', white: '#fff' };
-/** Shared shape tokens so the app matches the web theme: 16 cards, 14 buttons and fields. */
-export const shape = { rCard: 16, rBtn: 14, rPill: 999 };
+/**
+ * The same tokens the web app uses (apps/web/app/tokens.css), so a colour or a radius means the same thing on both.
+ * Contrast is measured, not eyeballed: white on brand 6.33, ink on wash 14.67, muted on white 6.70, and the accent
+ * only ever carries dark ink (accentInk on accent 8.38). White on the accent is 2.00 and is never used.
+ */
+export const colors = {
+  ink: '#10252F', muted: '#4A5F6A', line: '#D8E4E2', lineStrong: '#B9CCC8',
+  brand: '#0F6B66', brandDark: '#073B38', brandSoft: '#E8F3F1',
+  accent: '#F2A93B', accentInk: '#2A1B00',
+  soft: '#E8F3F1', wash: '#F4F7F6', surface: '#FFFFFF',
+  danger: '#A83232', success: '#0F6B4F', warn: '#8A5A00', warnSoft: '#FDF2DE',
+  white: '#fff',
+};
+/** Shared shape tokens so the app matches the web theme: 16 cards, 12 buttons and fields, one pill. */
+export const shape = { rCard: 16, rBtn: 12, rPill: 999 };
+/** The 4px rhythm from the web tokens, so vertical spacing is chosen from a scale instead of invented per screen. */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+/** Type scale, one step up for headings like the web. */
+export const type = { h1: 24, h2: 20, h3: 17, body: 16, small: 14, micro: 13 };
+/** A thumb needs 44 points; 48 is the target used everywhere a control is tapped. */
+export const TAP = 48;
 const lift = { shadowColor: '#0b2a30', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 };
 export const rtl = { writingDirection: 'rtl' as const, textAlign: 'right' as const };
 /** The bottom tab bar's own height, so a scrolling screen can leave room for it instead of guessing. */
@@ -13,15 +31,18 @@ export const T = ({ children, style, bold, muted, size, lines }: { children: Rea
   <Text numberOfLines={lines} style={[rtl, { color: muted ? colors.muted : colors.ink, fontWeight: bold ? '700' : '400', fontSize: size ?? 16 }, style]}>{children}</Text>;
 
 export function Btn({ label, onPress, kind = 'primary', disabled, busy, testID }: { label: string; onPress: () => void; kind?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean; testID?: string }) {
-  const bg = kind === 'danger' ? colors.danger : kind === 'ghost' ? colors.white : colors.brand;
-  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} onPress={onPress} disabled={disabled || busy} style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled || busy ? 0.5 : pressed ? 0.85 : 1, borderWidth: kind === 'ghost' ? 1 : 0, borderColor: colors.line }]}>
-    {busy ? <ActivityIndicator color={colors.white} /> : <Text style={{ color: kind === 'ghost' ? colors.brand : colors.white, fontWeight: '700', fontSize: 17 }}>{label}</Text>}
+  // Primary is the warm accent, the one colour that means "this is the action"; secondary actions are quiet outlines.
+  const bg = kind === 'danger' ? colors.danger : kind === 'ghost' ? colors.surface : colors.accent;
+  const fg = kind === 'ghost' ? colors.brandDark : kind === 'primary' ? colors.accentInk : colors.white;
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} onPress={onPress} disabled={disabled || busy}
+    style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled || busy ? 0.55 : pressed ? 0.9 : 1, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: colors.lineStrong }]}>
+    {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontWeight: '700', fontSize: type.h3 }}>{label}</Text>}
   </Pressable>;
 }
 
 /** `hideLabel` drops the visible caption on very short screens; the input keeps it as its accessibility label. */
 export const Field = (p: TextInputProps & { label: string; hideLabel?: boolean }) => <View style={{ gap: 6 }}>
-  {p.hideLabel ? null : <T bold size={15}>{p.label}</T>}
+  {p.hideLabel ? null : <T bold size={type.small}>{p.label}</T>}
   <TextInput accessibilityLabel={p.label} {...p} placeholderTextColor={colors.muted} style={[s.input, rtl, p.style]} />
 </View>;
 
@@ -53,7 +74,7 @@ export const Waking = () => <Card>
 </Card>;
 export const Notice = ({ text }: { text: string }) => text ? <View style={s.notice} accessibilityRole="alert" accessibilityLiveRegion="polite"><T>{text}</T></View> : null;
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: 16 }}>{label}</Text></Pressable>;
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: type.body, fontWeight: active ? '700' : '400' }}>{label}</Text></Pressable>;
 
 export const fmtDateTime = (iso: string | null) => iso ? new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) : '';
 export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
@@ -73,11 +94,11 @@ export function dayLabel(d: string): string {
 export const statusAr: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CANCELLED: 'ملغي', EXPIRED: 'منتهي', REJECTED: 'مرفوض', COMPLETED: 'اكتمل', CHECKED_IN: 'وصل', NO_SHOW: 'لم يحضر' };
 
 const s = StyleSheet.create({
-  btn: { minHeight: 52, borderRadius: shape.rBtn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18 },
-  input: { borderWidth: 1, borderColor: '#cfdde2', borderRadius: shape.rBtn, padding: 14, minHeight: 50, fontSize: 18, backgroundColor: colors.white, color: colors.ink },
-  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: 16, gap: 8, ...lift },
+  btn: { minHeight: TAP, borderRadius: shape.rBtn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 12 },
+  input: { borderWidth: 1.5, borderColor: colors.lineStrong, borderRadius: shape.rBtn, paddingHorizontal: 14, paddingVertical: 12, minHeight: 52, fontSize: 17, backgroundColor: colors.surface, color: colors.ink },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: 16, gap: 8, ...lift },
   cardTight: { padding: 11, gap: 4 },
   cardOn: { borderColor: colors.brand, borderWidth: 2, backgroundColor: colors.soft },
-  notice: { backgroundColor: '#e9f3f2', borderRadius: 10, padding: 12 },
-  chip: { borderWidth: 1, borderColor: colors.line, borderRadius: shape.rPill, paddingHorizontal: 16, paddingVertical: 10, minHeight: 46, justifyContent: 'center', backgroundColor: colors.white },
+  notice: { backgroundColor: colors.brandSoft, borderRadius: 12, padding: 12 },
+  chip: { borderWidth: 1.5, borderColor: colors.lineStrong, borderRadius: shape.rPill, paddingHorizontal: 16, paddingVertical: 10, minHeight: TAP, justifyContent: 'center', backgroundColor: colors.surface },
 });

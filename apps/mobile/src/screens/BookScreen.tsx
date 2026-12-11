@@ -134,9 +134,10 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
     {context}
     <T bold>اختار اليوم</T>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+    {/* Every day on screen at once: the day you pick is the most important control here, so none of it hides off-edge. */}
+    <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
       {days.map((d) => <Chip key={d} label={dayLabel(d)} active={d === date} onPress={() => setDate(d)} />)}
-    </ScrollView>
+    </View>
     {direct ? (slotPhase === 'waking'
       ? <Waking />
       : slotErr

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "دليل مطوبس",
+    "name": "ميعاد",
     "slug": "motobas-health",
     "version": "1.0.7",
     "orientation": "portrait",
@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0F6B66",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -23,7 +23,9 @@
       "versionCode": 9
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "themeColor": "#0F6B66",
+      "backgroundColor": "#F4F7F6"
     },
     "plugins": [
       "expo-secure-store",

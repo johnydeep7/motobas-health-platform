@@ -41,7 +41,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
   return <main className="shell search-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><span>تفاصيل المكان</span></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><span>تفاصيل المكان</span></nav></header>
     <section className="clinic-head">
       <div style={{ flex: 1, minWidth: 220 }}>
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>

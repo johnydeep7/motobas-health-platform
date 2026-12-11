@@ -5,14 +5,14 @@ import { absoluteUrl } from '../_lib/site';
 import { getSiteContact, lineHref, telHref, whatsappHref } from '../_lib/site-contact';
 
 const TITLE = 'تواصل ودعم';
-const DESCRIPTION = 'ابعت رسالة لإدارة دليل مطوبس الطبي: مشكلة في حجز، حساب عيادة، معلومة غلط في الدليل، أو دفع. بنرد على الرقم اللي تكتبه.';
+const DESCRIPTION = 'ابعت رسالة لإدارة ميعاد: مشكلة في حجز، حساب عيادة، معلومة غلط في الدليل، أو دفع. بنرد على الرقم اللي تكتبه.';
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl('/contact') },
   robots: { index: true, follow: true },
-  openGraph: { type: 'website', locale: 'ar_EG', siteName: 'دليل مطوبس الطبي', url: absoluteUrl('/contact'), title: TITLE, description: DESCRIPTION },
+  openGraph: { type: 'website', locale: 'ar_EG', siteName: 'ميعاد', url: absoluteUrl('/contact'), title: TITLE, description: DESCRIPTION },
 };
 
 type Route = { title: string; text?: string; href?: string; link: string; ltr?: boolean };
@@ -62,7 +62,7 @@ export default async function ContactPage() {
 
   return <main className="shell manage-page">
     <header className="topbar">
-      <a href="/" className="brand">دليل مطوبس الطبي</a>
+      <a href="/" className="brand">ميعاد</a>
       <nav className="top-links"><a href="/about">عن مطوبس</a><a href="/partner">كن شريك نجاح</a><a href="/">الرئيسية</a></nav>
     </header>
 

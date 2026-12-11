@@ -12,19 +12,19 @@ const SITE = 'https://motobas-web.onrender.com';
 afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('the privacy policy', () => {
-  it('says what is collected, why, how long it is kept and how to have it deleted', () => {
-    render(<PrivacyPage />);
+  it('says what is collected, why, how long it is kept and how to have it deleted', async () => {
+    render(await PrivacyPage());
 
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
     expect(screen.getByText(/رقم 151 لسنة 2020/)).toBeInTheDocument();
     expect(screen.getByText(/24 شهر/)).toBeInTheDocument();
     expect(screen.getByText(/بيانات الكارت مش بتوصل لسيرفراتنا/)).toBeInTheDocument();
     expect(screen.getByText(/تطلب مسح بياناتك/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /johanydeep779@gmail\.com/ })).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
+    expect(screen.getAllByRole('link', { name: /johanydeep779@gmail\.com/ })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
   });
 
-  it('no longer calls itself a draft and links to the terms', () => {
-    render(<PrivacyPage />);
+  it('no longer calls itself a draft and links to the terms', async () => {
+    render(await PrivacyPage());
 
     expect(screen.queryByText(/نص مبدئي/)).toBeNull();
     expect(screen.getByRole('link', { name: 'اقرأ كمان شروط الاستخدام' })).toHaveAttribute('href', '/terms');
@@ -39,8 +39,8 @@ describe('the privacy policy', () => {
 });
 
 describe('the terms of use', () => {
-  it('covers booking, payment, the emergency number and that the site is not medical advice', () => {
-    render(<TermsPage />);
+  it('covers booking, payment, the emergency number and that the site is not medical advice', async () => {
+    render(await TermsPage());
 
     expect(screen.getByRole('heading', { name: 'شروط الاستخدام' })).toBeInTheDocument();
     expect(screen.getByText(/مش بديل عن الكشف عند دكتور/)).toBeInTheDocument();
@@ -50,8 +50,8 @@ describe('the terms of use', () => {
     expect(screen.getByText(/قانون جمهورية مصر العربية/)).toBeInTheDocument();
   });
 
-  it('links back to the privacy policy', () => {
-    render(<TermsPage />);
+  it('links back to the privacy policy', async () => {
+    render(await TermsPage());
     expect(screen.getByRole('link', { name: 'اقرأ كمان سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');
   });
 

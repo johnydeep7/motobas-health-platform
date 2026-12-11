@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import PlaceView from '../../../_components/PlaceView';
+import SiteFooter from '../../../_components/SiteFooter';
+import { getSiteContact } from '../../../_lib/site-contact';
 import { getPlace, getPlaceBooking } from '../../../_lib/facility-data';
 import { jsonLdScript, placeJsonLd, placeMetadata } from '../../../_lib/seo';
 import { absoluteUrl } from '../../../_lib/site';
@@ -25,5 +27,6 @@ export default async function PlaceByIdPage({ params }: { params: Params }) {
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(placeJsonLd(place, booking)) }} />
     <PlaceView listing={place} booking={booking} pageUrl={absoluteUrl(`/directory/place/${place.id}`)} />
+    <SiteFooter contact={await getSiteContact()} />
   </>;
 }

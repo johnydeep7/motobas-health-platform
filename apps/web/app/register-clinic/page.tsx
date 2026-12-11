@@ -29,7 +29,7 @@ export default function RegisterClinicPage() {
   }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/staff">دخول الموظفين</a></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/staff">دخول الموظفين</a></nav></header>
     <section className="results-head">
       <h1>سجّل عيادتك أو معملك</h1>
       {done ? <div className="manage-message"><h2>وصلنا طلبك</h2><p>الإدارة هتراجع البيانات وتفعّل المكان. تقدر تدخل من <a href="/staff">صفحة الموظفين</a> بالإيميل أو الموبايل وكلمة المرور، وتجهز الخدمات والمواعيد. المكان مش هيظهر للناس إلا بعد التوثيق.</p></div>

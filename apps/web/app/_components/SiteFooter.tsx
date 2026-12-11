@@ -11,7 +11,7 @@ import { lineHref, telHref, whatsappHref, type SiteContact } from '../_lib/site-
 export default function SiteFooter({ contact }: { contact: SiteContact }) {
   const extra = contact.extraLines.filter((line) => line.label && line.value);
   return <footer>
-    <a href="/about">عن مطوبس</a> · <a href="/contact">تواصل ودعم</a> · <a href="/partner">كن شريك نجاح</a> · <a href="/privacy">الخصوصية وبياناتك</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/trust">التوثيق والتقييمات</a>
+    <a href="/about">عن مطوبس</a> · <a href="/contact">تواصل ودعم</a> · <a href="/partner">كن شريك نجاح</a> · <a href="/privacy">الخصوصية وبياناتك</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/trust">التوثيق والتقييمات</a> · <a href="/staff">دخول الموظفين</a>
     {contact.publicEmail && <> · <a href={`mailto:${contact.publicEmail}`} dir="ltr">{contact.publicEmail}</a></>}
     {contact.publicPhone && <> · <a href={telHref(contact.publicPhone)} dir="ltr">{contact.publicPhone}</a></>}
     {contact.publicWhatsapp && <> · <a href={whatsappHref(contact.publicWhatsapp)}>واتساب</a></>}
