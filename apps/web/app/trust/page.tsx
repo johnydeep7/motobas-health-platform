@@ -1,10 +1,10 @@
 import { SUPPORT_EMAIL } from '../_lib/support';
 
-export const metadata = { title: 'التوثيق والتقييمات | دليل مطوبس الطبي' };
+export const metadata = { title: 'التوثيق والتقييمات | ميعاد' };
 
 export default function TrustPage() {
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a></nav></header>
     <section className="manage-panel">
       <p className="eyebrow">ثقة وشفافية</p>
       <h1>إزاي بنوثّق مقدمي الخدمة</h1>

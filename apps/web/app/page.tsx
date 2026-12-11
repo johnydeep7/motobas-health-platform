@@ -1,33 +1,18 @@
 import type { Metadata } from 'next';
-import HomeSearch from './_components/HomeSearch';
-import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
+import HomeFlow from './_components/HomeFlow';
+import type { FlowService } from './_components/HomeFlow';
+import BrandLockup, { BRAND_HERO_LINE } from './_components/BrandLockup';
 import SiteFooter from './_components/SiteFooter';
+import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { getSiteContact } from './_lib/site-contact';
 import { ANDROID_APK_URL } from './_lib/site';
 import { listTodaySlots } from './_lib/today';
+import { apiBase } from './_lib/api-base';
+import { bookingState } from './_lib/facility';
 
 /** «3:30 م» in Cairo's own clock, for the times the clinics publish. */
 const slotTime = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
-const icons: Record<string, React.ReactNode> = {
-  doc: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a4 4 0 0 0 8 0v-1"/><circle cx="18" cy="12" r="2"/></svg>' }} />,
-  lab: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/></svg>' }} />,
-  xray: <span className="ico" aria-hidden="true" dangerouslySetInnerHTML={{ __html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 8v8M9 10h6M9 13h6"/></svg>' }} />,
-};
-const categories = [
-  { icon: 'doc', q: 'طبيب', title: 'الأطباء والعيادات', description: 'ابحث حسب التخصص والطبيب ومكان العيادة.' },
-  { icon: 'lab', q: 'تحاليل', title: 'معامل التحاليل', description: 'اعرف الخدمات المتاحة ومواعيد استقبال الطلبات.' },
-  { icon: 'xray', q: 'أشعة', title: 'مراكز الأشعة', description: 'استعرض مراكز الأشعة والخدمات المقدمة.' },
-];
 
-const steps = [
-  { n: '١', title: 'ابحث', text: 'اكتب التخصص أو اسم الطبيب أو نوع التحليل.' },
-  { n: '٢', title: 'اختار الموعد', text: 'مواعيد مباشرة أو طلب حجز تؤكده المنشأة معاك.' },
-  { n: '٣', title: 'احجز من غير حساب', text: 'هتاخد رقم الحجز ورمز لمتابعته أو إلغائه، وهنأكد معاك على الموبايل.' },
-];
-const audiences = [
-  { title: 'للمرضى', text: 'ابحث واحجز وتابع حجزك من الموبايل أو من الموقع، وتقدر تلغيه برقم الحجز.' },
-  { title: 'للعيادات والمعامل', text: 'استقبل الحجوزات، أكّدها أو غيّر مواعيدها، وكل ده من شاشة موظفين بسيطة.' },
-];
 const faqs = [
   { q: 'هل محتاج أعمل حساب؟', a: 'لا. البحث والحجز بدون حساب، وكل اللي محتاجه اسمك ورقم موبايلك. بعد الحجز بتاخد رقم حجز ورمز تتابع بيه.' },
   { q: 'الحجز بيتأكد فورًا؟', a: 'في المواعيد المباشرة آه. في طلبات الحجز المنشأة هي اللي بتأكد، وحالة الحجز بتظهر لك.' },
@@ -43,19 +28,70 @@ const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 /** The home page carries the site's own name, description, canonical link and share card. */
 export function generateMetadata(): Metadata { return homeMetadata(); }
 
+type ApiService = {
+  id: string; bookingMode: string; nextSlotAt?: string | null;
+  medicalService: { nameAr: string; category: string };
+  branch: { name: string; phone: string | null; village: { nameAr: string }; organization: { name: string } };
+};
+
+/** The last moment that still counts as "tomorrow" in Cairo, so "النهاردة وبكرة" means the same thing to everyone. */
+function endOfTomorrow(): number {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const noon = new Date(`${today}T12:00:00+02:00`).getTime();
+  return noon + 2 * 86400000 - 12 * 3600000; // noon tomorrow + 12h = midnight at the end of tomorrow
+}
+
+/**
+ * Only the services with a real slot in the next two days make it onto the home page: a card that says "احجز" and
+ * then shows no time is worse than not showing the card at all.
+ */
+async function getFlowServices(): Promise<{ services: FlowService[]; total: number }> {
+  try {
+    const response = await fetch(`${apiBase}/directory/services`, { cache: 'no-store' });
+    if (!response.ok) return { services: [], total: 0 };
+    const data = (await response.json()) as { items: ApiService[] };
+    const items = data.items ?? [];
+    const cutoff = endOfTomorrow();
+    const soon = items.filter((item) => {
+      const state = bookingState(item);
+      if (state === 'REQUEST') return true;
+      if (state !== 'BOOKABLE' || !item.nextSlotAt) return false;
+      return new Date(item.nextSlotAt).getTime() <= cutoff;
+    }).sort((a, b) => (a.nextSlotAt ?? '').localeCompare(b.nextSlotAt ?? ''));
+    return {
+      total: items.length,
+      services: soon.map((item) => {
+        const state = bookingState(item);
+        return {
+          id: item.id,
+          name: item.medicalService.nameAr,
+          org: item.branch.organization.name,
+          branch: item.branch.name,
+          village: item.branch.village.nameAr,
+          nextSlotAt: item.nextSlotAt ?? null,
+          state: state === 'BOOKABLE' ? 'BOOKABLE' : state === 'REQUEST' ? 'REQUEST' : 'NO_SLOTS',
+          phone: item.branch.phone,
+        } satisfies FlowService;
+      }),
+    };
+  } catch { return { services: [], total: 0 }; }
+}
+
 export default async function HomePage() {
-  const [contact, todaySlots] = await Promise.all([getSiteContact(), listTodaySlots(6)]);
+  const [contact, todaySlots, { services, total }] = await Promise.all([getSiteContact(), listTodaySlots(6), getFlowServices()]);
   return (
     <main className="shell">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd()) }} />
-      <header className="topbar"><strong>دليل مطوبس الطبي</strong><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/register-clinic">سجّل عيادتك</a><a href="/staff">دخول الموظفين</a><span>مطوبس · كفر الشيخ</span></nav></header>
-      <section className="hero">
-        <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
-        <h1>الخدمة الطبية المناسبة<br />أقرب وأسهل في الوصول</h1>
-        <p className="intro">ابحث عن طبيب أو عيادة أو معمل تحاليل أو مركز أشعة في مدينة مطوبس والقرى التابعة لها.</p>
-        <HomeSearch directoryEnabled={directoryOn} />
-        <p className="note">لا يتطلب البحث إنشاء حساب.</p>
-        <div className="quick" aria-label="بحث سريع">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((x) => <a key={x} href={`/search?q=${encodeURIComponent(x)}`}>{x}</a>)}</div>
+      <header className="topbar">
+        <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup /></a>
+        <nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/staff">دخول الموظفين</a></nav>
+      </header>
+
+      <section className="flow-hero">
+        <div className="flow-hero-inner">
+          <p className="flow-tagline">{BRAND_HERO_LINE}</p>
+        </div>
+        <HomeFlow services={services} totalServices={total} />
       </section>
       {/* Real availability, not a promise: these times come from the clinics' own schedules and disappear as they fill. */}
       {todaySlots.length > 0 && <section className="landing today-strip" aria-labelledby="today-title">
@@ -67,26 +103,25 @@ export default async function HomePage() {
         </a>)}</div>
         <p className="note">المواعيد دي من جدول المكان نفسه، وبتتشال أول ما حد يحجزها. <a href="/directory?open=1">شوف الأماكن المفتوحة دلوقتي</a></p>
       </section>}
-      <section className="trust-strip" aria-label="مميزات"><div><b>بدون حساب</b><span>ابحث واحجز برقم موبايلك بس</span></div><div><b>مجاني للمرضى</b><span>مفيش رسوم على الحجز</span></div><div><b>من مطوبس لأهل مطوبس</b><span>عيادات ومعامل المدينة والقرى</span></div></section>
-      <section className="categories" aria-labelledby="categories-title">
-        <div className="section-heading"><h2 id="categories-title">استكشف الخدمات</h2><span>دليل محلي موحد</span></div>
-        <div className="cards">{categories.map((item) => <a className="category" href={`/search?q=${encodeURIComponent(item.q)}`} key={item.title}>{icons[item.icon]}<h3>{item.title}</h3><p>{item.description}</p><span className="arrow" aria-hidden="true">←</span></a>)}</div>
-      </section>
-      <section className="landing" aria-labelledby="how-title">
-        <div className="section-heading"><h2 id="how-title">الحجز في ٣ خطوات</h2></div>
-        <div className="cards">{steps.map((x) => <article className="category" key={x.n}><span className="step-n">{x.n}</span><h3>{x.title}</h3><p>{x.text}</p></article>)}</div>
-      </section>
-      <section className="landing" aria-labelledby="who-title">
-        <div className="section-heading"><h2 id="who-title">لمين الدليل؟</h2></div>
-        <div className="cards two">{audiences.map((x) => <article className="category" key={x.title}><h3>{x.title}</h3><p>{x.text}</p></article>)}</div>
-      </section>
+
       <section className="landing app-cta" aria-labelledby="app-title">
-        <h2 id="app-title">تطبيق دليل مطوبس الطبي</h2>
+        <div className="section-heading"><h2 id="app-title">ميعاد على موبايلك</h2></div>
         <p>نفس الخدمة على موبايلك: بحث وحجز ومتابعة الحجوزات، وشاشة مخصصة للموظفين. تطبيق أندرويد متاح للتنزيل دلوقتي، والموقع نفسه بيتثبّت على شاشتك الرئيسية من المتصفح.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href={ANDROID_APK_URL} rel="nofollow">نزّل تطبيق أندرويد</a>
-        <a className="cta" href="/search">ابدأ بالبحث من الموقع</a>
+        <div className="cta-row">
+          <a className="btn btn-accent" href={ANDROID_APK_URL} rel="nofollow">نزّل تطبيق أندرويد</a>
+          <a className="btn btn-ghost" href="/search">ابدأ بالبحث من الموقع</a>
+        </div>
         <p className="note">على آيفون: افتح الموقع من سفاري، وبعدين «مشاركة» ← «إضافة إلى الشاشة الرئيسية». التنزيل مباشر من غير متجر ومن غير رسوم.</p>
       </section>
+
+      <section className="landing" aria-labelledby="why-title">
+        <div className="section-heading"><h2 id="why-title">ليه ميعاد؟</h2></div>
+        <div className="cards two">
+          <article className="category"><h3>بدون حساب</h3><p>ابحث واحجز برقم موبايلك بس، ومفيش رسوم على المريض.</p></article>
+          <article className="category"><h3>من مطوبس لأهل مطوبس</h3><p>عيادات ومعامل المدينة والقرى، بمواعيد بتتحدث من العيادة نفسها.</p></article>
+        </div>
+      </section>
+
       <section className="landing" aria-labelledby="faq-title">
         <div className="section-heading"><h2 id="faq-title">أسئلة شائعة</h2></div>
         <div className="faq">{faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>

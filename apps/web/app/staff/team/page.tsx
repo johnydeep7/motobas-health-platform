@@ -98,7 +98,7 @@ export default function TeamPage() {
   const stopped = members.filter((m) => m.status !== 'ACTIVE');
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/staff">لوحة الاستقبال</a></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/staff">لوحة الاستقبال</a></nav></header>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="فريق العمل متاح لصاحب المنشأة أو المدير."
       footer={<>{msg && <p className="manage-message">{msg}</p>}</>} />

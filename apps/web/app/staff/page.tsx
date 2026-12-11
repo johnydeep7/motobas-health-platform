@@ -216,7 +216,7 @@ export default function StaffPage() {
   async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); setPwPrompt(false); pwPromptRef.current = false; }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><span>لوحة الاستقبال</span></nav>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><span>لوحة الاستقبال</span></nav>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</header>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="للعيادات والمعامل: ادخل بالحساب اللي المدير عملهولك."
       footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>

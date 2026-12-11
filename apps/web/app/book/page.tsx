@@ -173,7 +173,7 @@ function BookForm() {
     <p className="security-note">المشاركة الخاصة فيها رمز الإدارة وبتسمح للي يستلمها يغيّر أو يلغي الحجز. شاركها مع شخص موثوق فقط.</p>
     {saveMsg && <p role="status" className="manage-message">{saveMsg}</p>}
     <p><a className="chip" href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}>افتح صفحة إدارة الحجز (غيّر الميعاد أو الغي)</a></p>
-    <p><a className="chip" href={`https://wa.me/?text=${encodeURIComponent(`حجزي في دليل مطوبس الطبي. رقم الحجز: ${result.publicReference}`)}`} target="_blank" rel="noopener noreferrer">ابعت رقم الحجز على واتساب</a></p>
+    <p><a className="chip" href={`https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`} target="_blank" rel="noopener noreferrer">ابعت رقم الحجز على واتساب</a></p>
     {result.payment && <p><a className="chip on" href={result.payment.checkoutUrl} rel="noopener noreferrer">ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي</a><br /><span className="security-note">الحجز بيتلغي لو الدفع ما اتمش خلال {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</span></p>}
     {!result.payment && <p className="security-note">الدفع كاش في العيادة.</p>}
     <p className="security-note">رسالة واتساب فيها رقم الحجز بس. رمز الإدارة سري ومش بيتبعت فيها.</p>
@@ -219,7 +219,7 @@ function BookForm() {
 
 export default function BookPage() {
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">البحث</a><a href="/manage-booking">إدارة الحجز</a></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/manage-booking">إدارة الحجز</a></nav></header>
     <section className="manage-panel"><p className="eyebrow">حجز موعد</p><h1>احجز موعدك</h1>
       <Suspense fallback={<p>جاري التحميل...</p>}><BookForm /></Suspense></section>
   </main>;

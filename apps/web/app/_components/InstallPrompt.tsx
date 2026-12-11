@@ -96,7 +96,7 @@ export default function InstallPrompt() {
   };
 
   return <div className="install-prompt" role="region" aria-label="تثبيت التطبيق">
-    <span className="announcement-text">{announcement?.text ?? 'ثبّت دليل مطوبس الطبي على شاشتك الرئيسية، وافتحه زي أي تطبيق من غير ما تنزّل حاجة.'}</span>
+    <span className="announcement-text">{announcement?.text ?? 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه زي أي تطبيق من غير ما تنزّل حاجة.'}</span>
     <span className="install-actions">
       <button type="button" className="announcement-action" onClick={() => void install()}>ثبّت التطبيق</button>
       {announcement?.button && <a className="announcement-link" href={announcement.button.url} target="_blank" rel="noopener noreferrer"

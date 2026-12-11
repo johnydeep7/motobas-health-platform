@@ -8,8 +8,8 @@ import { getSiteStats } from '../_lib/site-stats';
 // rather than on every visit: an hour is enough, and the free instance is not asked for a count per page view.
 export const revalidate = 3600;
 
-const TITLE = 'عن دليل مطوبس الطبي';
-const DESCRIPTION = 'دليل مطوبس الطبي: عيادات ومعامل وصيدليات ومراكز أشعة في مدينة مطوبس وقرى المركز، بحث وحجز من غير حساب، ومنصة لأصحاب الأماكن.';
+const TITLE = 'عن ميعاد';
+const DESCRIPTION = 'ميعاد: عيادات ومعامل وصيدليات ومراكز أشعة في مدينة مطوبس وقرى المركز، بحث وحجز من غير حساب، ومنصة لأصحاب الأماكن.';
 
 export function generateMetadata(): Metadata {
   return {
@@ -17,7 +17,7 @@ export function generateMetadata(): Metadata {
     description: DESCRIPTION,
     alternates: { canonical: absoluteUrl('/about') },
     robots: { index: true, follow: true },
-    openGraph: { type: 'website', locale: 'ar_EG', siteName: 'دليل مطوبس الطبي', url: absoluteUrl('/about'), title: TITLE, description: DESCRIPTION },
+    openGraph: { type: 'website', locale: 'ar_EG', siteName: 'ميعاد', url: absoluteUrl('/about'), title: TITLE, description: DESCRIPTION },
   };
 }
 
@@ -46,14 +46,14 @@ export default async function AboutPage() {
 
   return <main className="shell">
     <header className="topbar">
-      <a href="/" className="brand">دليل مطوبس الطبي</a>
+      <a href="/" className="brand">ميعاد</a>
       <nav className="top-links"><a href="/contact">تواصل ودعم</a><a href="/partner">كن شريك نجاح</a><a href="/search">ابحث عن مكان</a></nav>
     </header>
 
     <section className="hero">
       <p className="eyebrow">عن المنصة</p>
       <h1>مطوبس كلها<br />في دليل واحد</h1>
-      <p className="intro">دليل مطوبس الطبي بيجمع العيادات والمعامل والصيدليات ومراكز الأشعة في مدينة مطوبس وقرى مركز مطوبس في كفر الشيخ، وبيخليك تحجز ميعادك من غير حساب.</p>
+      <p className="intro">ميعاد بيجمع العيادات والمعامل والصيدليات ومراكز الأشعة في مدينة مطوبس وقرى مركز مطوبس في كفر الشيخ، وبيخليك تحجز ميعادك من غير حساب.</p>
       <p className="note">مجاني للمريض، ومن غير رسوم على الحجز.</p>
     </section>
 

@@ -5,6 +5,7 @@ import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, s
 import { Btn, Card, Chip, ChipRow, colors, Field, Notice, T, Waking } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
+import { SPECIALTIES, suggestSpecialty } from '../specialty';
 
 type Phase = 'idle' | 'loading' | 'waking' | 'error';
 
@@ -15,6 +16,8 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
   onBook: (s: Service) => void; onClinic: (branchId: string) => void; onDirectory: () => void; onPlace: (id: string) => void;
 }) {
   const [q, setQ] = useState('');
+  const [complaint, setComplaint] = useState('');
+  const [suggestion, setSuggestion] = useState<{ label: string; matched: string } | null>(null);
   const [items, setItems] = useState<Service[]>([]);
   const [villages, setVillages] = useState<Village[]>([]);
   const [places, setPlaces] = useState<Listing[]>([]);
@@ -64,7 +67,24 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
   // doing that would leave an empty band under every list.)
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 16 + insets.bottom }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <Field testID="home-search-input" hideLabel={short} label="ابحث عن طبيب أو خدمة أو معمل" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
+      {/* The same path as the web home page: what do you need, then the clinics that have a time. */}
+      <T bold size={short ? 20 : 24}>محتاج إيه النهاردة؟</T>
+      <T muted size={14}>اختار التخصص، أو اكتب اللي حاسس بيه بكلامك.</T>
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
+        {SPECIALTIES.slice(0, 10).map((sp) => <Pressable key={sp.label} accessibilityRole="button" accessibilityLabel={sp.label}
+          onPress={() => { setQ(q === sp.label ? '' : sp.label); setSuggestion(null); }}
+          style={{ width: '48%', minHeight: 52, justifyContent: 'center', alignItems: 'center', borderRadius: 12,
+            borderWidth: 1.5, borderColor: q === sp.label ? colors.brand : colors.lineStrong,
+            backgroundColor: q === sp.label ? colors.brandSoft : colors.surface }}>
+          <T bold size={16} style={{ color: q === sp.label ? colors.brandDark : colors.ink }}>{sp.label}</T>
+        </Pressable>)}
+      </View>
+      <Field label="مش عارف تختار؟ اكتب شكوتك" value={complaint} onChangeText={(v) => { setComplaint(v); setSuggestion(null); }}
+        placeholder="مثال: سناني بتوجعني" returnKeyType="search"
+        onSubmitEditing={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} />
+      <Btn label="اقترح لي تخصص" onPress={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} disabled={complaint.trim().length < 2} />
+      {suggestion ? <Notice text={`قصدك ${suggestion.label}؟ لو مش هو، اختار تخصص تاني من فوق.`} /> : null}
+      <Field testID="home-search-input" hideLabel={short} label="أو ابحث باسم الدكتور أو المكان" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
       {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}
       <ChipRow>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</ChipRow>
       {phase === 'loading' && !items.length ? <T muted>جاري التحميل...</T> : null}

@@ -89,7 +89,7 @@ export default function AdminPage() {
   async function logout() { await api('/logout', 'DELETE'); setCsrfToken(''); setAuthed(false); setDash(null); setOrgs([]); setDoctors([]); setBranches([]); }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/admin/manage">لوحة التحكم الكاملة</a><span>لوحة الإدارة</span></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/admin/manage">لوحة التحكم الكاملة</a><span>لوحة الإدارة</span></nav></header>
     {!authed ? <LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking}
       footer={msg ? <p className="manage-message">{msg}</p> : undefined} />
     : <section className="results-head">

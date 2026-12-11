@@ -47,7 +47,7 @@ const mapsHref = (name: string, village: string) =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
 export default async function DirectoryPage({ searchParams }: { searchParams: SearchParams }) {
-  const header = <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>دليل الأماكن</span></nav></header>;
+  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>دليل الأماكن</span></nav></header>;
 
   if (!isEnabled()) {
     return <main className="shell search-page">

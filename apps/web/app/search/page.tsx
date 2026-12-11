@@ -83,7 +83,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   })();
   return <main className="shell search-page">
     <SearchTracker query={params.q ?? ''} />
-    <header className="topbar"><a href="/" className="brand">دليل مطوبس الطبي</a><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/trust">التوثيق والتقييمات</a><span>نتائج البحث</span></nav></header>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/trust">التوثيق والتقييمات</a><span>نتائج البحث</span></nav></header>
     <section className="results-head"><p className="eyebrow">دليل الخدمات الصحية المحلي</p><h1>نتائج البحث</h1><p>عبارة البحث: {params.q?.trim() || 'كل الخدمات المتاحة'}</p>
       <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
       <nav className="chips" aria-label="تخصصات سريعة">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((k) => <a key={k} className={`chip${params.q === k ? ' on' : ''}`} href={keep({ q: params.q === k ? '' : k })}>{k}</a>)}</nav>
