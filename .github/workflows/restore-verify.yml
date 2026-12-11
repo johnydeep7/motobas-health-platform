@@ -100,13 +100,17 @@ jobs:
           COUNT_SQL=$("$PGBIN/psql" -h localhost -U postgres -d restore_target -At -c "select string_agg(format('select %L as tbl, count(*) as rows from %I.%I', n.nspname||'.'||c.relname, n.nspname, c.relname), ' union all ') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind in ('r','p') and n.nspname='public' and not c.relispartition")
           "$PGBIN/psql" -h localhost -U postgres -d restore_target -At -F '|' -c "$COUNT_SQL order by 1" > "$RUNNER_TEMP/restored_counts.tsv"
           echo "--- table | rows at dump time | rows after restore"
-          join -t'|' -j1 "$RUNNER_TEMP/restore/counts.tsv" "$RUNNER_TEMP/restored_counts.tsv" \
-            | awk -F'|' '{printf "%s | %s | %s%s\n", $1, $2, $3, ($2==$3 ? "" : "   <-- MISMATCH")}'
+          awk -F'|' 'NR==FNR { at_dump[$1]=$2; next }
+                     { printf "%s | %s | %s%s\n", $1, ($1 in at_dump ? at_dump[$1] : "MISSING"), $2,
+                       ($1 in at_dump && at_dump[$1] == $2) ? "" : "   <-- MISMATCH" }' \
+            "$RUNNER_TEMP/restore/counts.tsv" "$RUNNER_TEMP/restored_counts.tsv"
           echo
           echo "dump time:  $(wc -l < "$RUNNER_TEMP/restore/counts.tsv") tables, $(awk -F'|' '{s+=$2} END {print s}' "$RUNNER_TEMP/restore/counts.tsv") rows"
           echo "restored:   $(wc -l < "$RUNNER_TEMP/restored_counts.tsv") tables, $(awk -F'|' '{s+=$2} END {print s}' "$RUNNER_TEMP/restored_counts.tsv") rows"
-          if ! diff -q <(sort "$RUNNER_TEMP/restore/counts.tsv") <(sort "$RUNNER_TEMP/restored_counts.tsv") > /dev/null; then
-            echo "row counts differ between the dump and the restored database" >&2
+          # Both files come from the same query; sort them the same way before comparing.
+          if ! diff -q <(LC_ALL=C sort "$RUNNER_TEMP/restore/counts.tsv") <(LC_ALL=C sort "$RUNNER_TEMP/restored_counts.tsv") > /dev/null; then
+            echo "row counts differ between the dump and the restored database:" >&2
+            diff <(LC_ALL=C sort "$RUNNER_TEMP/restore/counts.tsv") <(LC_ALL=C sort "$RUNNER_TEMP/restored_counts.tsv") >&2 || true
             exit 1
           fi
           echo "every table matches the dump-time count"
