@@ -1,0 +1,38 @@
+meta {
+  name: A booking without the agreement is refused
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{idemKey5}}
+}
+
+body:json {
+  {
+    "branchServiceId": "{{branchServiceId}}",
+    "mode": "DIRECT",
+    "patientName": "مريض بدون موافقة",
+    "patientPhone": "+2010{{phoneSuffix4}}",
+    "slotId": "{{slotId2}}",
+    "idempotencyKey": "{{idemKey5}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("idemKey5", "bruno-noconsent-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12));
+  bru.setVar("phoneSuffix4", String(Math.floor(10000000 + Math.random() * 89999999)));
+}
+
+script:post-response {
+  test("no agreement, no booking", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().code).to.equal("CONSENT_REQUIRED");
+  });
+}

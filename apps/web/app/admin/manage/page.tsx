@@ -858,12 +858,37 @@ function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         {b.payment ? <p>دفع: {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'معلق' : b.payment.status} · {(b.payment.amountCents / 100).toFixed(2)} {b.payment.currency === 'EGP' ? 'جنيه' : b.payment.currency}</p> : null}
         {b.cancellationReason ? <p>سبب الإلغاء: {b.cancellationReason}</p> : null}
         <div className="result-meta">
+          <ConsentView bookingId={b.id} />
           {canCancel && <ReasonBtn label="إلغاء الحجز" danger onRun={async (reason) => { const r = await api(`/manage/bookings/${b.id}/cancel`, 'POST', { reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتلغى الحجز ورجع الميعاد متاح.'); void load(); return ''; }} />}
           <DeleteBtn name={b.publicReference} onDelete={async (reason) => { const r = await api(`/manage/bookings/${b.id}`, 'DELETE', { reason, confirmName: b.publicReference }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الحجز.'); void load(); return ''; }} />
         </div>
       </article>;
     }) : <div className="empty-state"><p>مفيش حجوزات مطابقة للفلاتر دي.</p></div>}</div>
   </>;
+}
+
+/** What the patient agreed to on this booking, produced from the record: the version, the channel, when, and the text. */
+function ConsentView({ bookingId }: { bookingId: string }) {
+  const [open, setOpen] = useState(false);
+  const [data, setData] = useState<{ consent: { version: string; textAr: string; channel: string; acceptedAt: string; attestedBy: { displayName: string } | null } | null } | null>(null);
+  const [err, setErr] = useState('');
+  const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
+  async function toggle() {
+    if (open) { setOpen(false); return; }
+    setOpen(true);
+    if (data || err) return;
+    const r = await api(`/manage/bookings/${bookingId}/consent`);
+    if (r.ok) setData(r.data as typeof data); else setErr(errOf(r.data as Json));
+  }
+  return <div>
+    <button type="button" onClick={() => void toggle()}>موافقة المريض</button>
+    {open && (err ? <p>{err}</p> : !data ? <p>جاري التحميل...</p> : !data.consent
+      ? <p>مفيش موافقة مسجّلة على الحجز ده (حجز قديم أو اتاخد قبل ما نسجّل الموافقة).</p>
+      : <>
+        <p>النسخة {data.consent.version} · {data.consent.channel === 'PHONE' ? `تليفون${data.consent.attestedBy ? ` (${data.consent.attestedBy.displayName})` : ''}` : 'الموقع'} · {fmt.format(new Date(data.consent.acceptedAt))}</p>
+        <pre style={{ whiteSpace: 'pre-wrap', font: 'inherit', background: '#f7faf9', border: '1px solid var(--line)', borderRadius: 10, padding: 12 }}>{data.consent.textAr}</pre>
+      </>)}
+  </div>;
 }
 
 function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
