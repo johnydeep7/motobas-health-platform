@@ -1,0 +1,22 @@
+meta {
+  name: Silent booking challenge
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/bookings/challenge
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("the page receives a signed challenge", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.token).to.be.a("string");
+    expect(body.token.length).to.be.greaterThan(20);
+    expect(body.difficulty).to.be.a("number");
+    expect(body.expiresInMs).to.be.a("number");
+  });
+}

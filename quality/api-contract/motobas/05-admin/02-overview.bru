@@ -1,0 +1,27 @@
+meta {
+  name: Platform overview
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/platform-admin/overview
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+script:post-response {
+  test("the dashboard has its 30-day series", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.days).to.equal(30);
+    expect(body.daily).to.be.an("array");
+    expect(body.daily.length).to.equal(30);
+    expect(body.daily[0]).to.have.property("date");
+    expect(body.daily[0]).to.have.property("bookings");
+  });
+}

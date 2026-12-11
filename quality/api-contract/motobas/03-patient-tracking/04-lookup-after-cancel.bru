@@ -1,0 +1,28 @@
+meta {
+  name: The cancelled booking still reads back as cancelled
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/bookings/manage/lookup
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "publicReference": "{{publicReference}}",
+    "manageToken": "{{manageToken}}"
+  }
+}
+
+script:post-response {
+  test("the page shows the cancellation, not an error", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.status).to.equal("CANCELLED");
+    expect(body.cancellationReason).to.be.a("string");
+    expect(body.history.some((entry) => entry.kind === "cancelled")).to.equal(true);
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: The signed-in staff member and their clinic
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("the session cookie identifies the receptionist", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.user.email).to.equal(bru.getEnvVar("staffEmail"));
+    expect(body.user.memberships).to.be.an("array");
+    expect(body.user.memberships.length).to.be.greaterThan(0);
+    expect(body.user.memberships[0].role).to.equal("RECEPTION");
+  });
+  test("the clinic and branch ids are kept for the staff requests", function () {
+    const membership = res.getBody().user.memberships[0];
+    bru.setVar("organizationId", membership.organizationId);
+    bru.setVar("staffBranchId", membership.branchId || bru.getVar("branchId"));
+  });
+}

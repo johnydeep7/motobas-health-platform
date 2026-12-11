@@ -1,0 +1,22 @@
+meta {
+  name: Directory filtered by specialty
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/directory/listings?specialty={{specialtyName}}
+  body: none
+  auth: none
+}
+
+
+script:post-response {
+  test("the specialty filter returns only that specialty", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.count).to.be.greaterThan(0);
+    const every = Object.values(body.bySpecialty).flat();
+    every.forEach((place) => expect(place.specialtyAr).to.equal("صيدليات"));
+  });
+}

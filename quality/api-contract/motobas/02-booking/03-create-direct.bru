@@ -1,0 +1,51 @@
+meta {
+  name: Create a direct booking
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{idemKey}}
+}
+
+body:json {
+  {
+    "branchServiceId": "{{branchServiceId}}",
+    "mode": "DIRECT",
+    "patientName": "مريض اختبار العقد",
+    "patientPhone": "+2010{{phoneSuffix}}",
+    "slotId": "{{slotId}}",
+    "idempotencyKey": "{{idemKey}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("idemKey", "bruno-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12));
+  bru.setVar("phoneSuffix", String(Math.floor(10000000 + Math.random() * 89999999)));
+}
+
+script:post-response {
+  test("the booking is confirmed and carries a management token", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.status).to.equal("CONFIRMED");
+    expect(body.mode).to.equal("DIRECT");
+    expect(body.replayed).to.equal(false);
+    expect(body.publicReference).to.match(/^MTB-[A-Z0-9]+$/);
+    expect(body.manageToken).to.be.a("string");
+    expect(body.manageToken.length).to.be.greaterThan(30);
+    expect(body.manageTokenExpiresAt).to.be.a("string");
+  });
+  test("the ids the patient page keeps are stored", function () {
+    const body = res.getBody();
+    bru.setVar("bookingId", body.id);
+    bru.setVar("publicReference", body.publicReference);
+    bru.setVar("manageToken", body.manageToken);
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: A staff write without the CSRF header is refused
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/change-password
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{webOrigin}}
+}
+
+body:json {
+  {
+    "currentPassword": "not-the-password",
+    "newPassword": "not-the-password-either"
+  }
+}
+
+script:post-response {
+  test("the cookie session alone cannot change a password", function () {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().message).to.contain("CSRF");
+  });
+}

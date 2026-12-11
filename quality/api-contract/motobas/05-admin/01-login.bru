@@ -1,0 +1,33 @@
+meta {
+  name: Platform admin sign-in
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/platform-admin/login
+  body: json
+  auth: none
+}
+
+headers {
+  x-client-type: mobile
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+script:post-response {
+  test("the administrator gets a session token", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.admin.email).to.equal(bru.getEnvVar("adminEmail"));
+    expect(body.accessToken).to.be.a("string");
+    expect(body.accessToken.length).to.be.greaterThan(30);
+    bru.setVar("adminToken", body.accessToken);
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Place page booking options
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/directory/listings/{{linkedListingId}}/booking
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("a place linked to a clinic offers its services and slots", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.linked).to.equal(true);
+    expect(body.services).to.be.an("array");
+    expect(body.services.length).to.be.greaterThan(0);
+    const service = body.services[0];
+    expect(service.name).to.be.a("string");
+    expect(service.branchId).to.be.a("string");
+    expect(service.slots).to.be.an("array");
+    expect(service.bookingState).to.be.a("string");
+  });
+}

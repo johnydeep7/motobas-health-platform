@@ -1,0 +1,23 @@
+meta {
+  name: Areas for the directory filter
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/directory/areas
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("areas name their district and governorate", function () {
+    expect(res.getStatus()).to.equal(200);
+    const items = res.getBody().items;
+    expect(items).to.be.an("array");
+    expect(items.length).to.be.greaterThan(0);
+    expect(items[0]).to.have.property("nameAr");
+    expect(items[0]).to.have.property("districtNameAr");
+    expect(items[0]).to.have.property("governorateNameAr");
+  });
+}

@@ -1,0 +1,38 @@
+meta {
+  name: A patient asks for an appointment (request mode)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branchServiceId": "{{requestServiceId}}",
+    "mode": "REQUEST",
+    "patientName": "مريض طلب",
+    "patientPhone": "+2010{{phoneSuffix3}}",
+    "preferredStartAt": "{{preferredStartAt}}",
+    "idempotencyKey": "{{idemKey4}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("idemKey4", "bruno-request-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12));
+  bru.setVar("phoneSuffix3", String(Math.floor(10000000 + Math.random() * 89999999)));
+  bru.setVar("preferredStartAt", new Date(Date.now() + 2 * 86400000).toISOString());
+}
+
+script:post-response {
+  test("the request waits for the clinic", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.status).to.equal("PENDING");
+    expect(body.mode).to.equal("REQUEST");
+    bru.setVar("requestBookingId", body.id);
+  });
+}

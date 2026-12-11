@@ -1,0 +1,31 @@
+meta {
+  name: Slots for a date
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/directory/services/{{branchServiceId}}/slots?date={{slotDate}}
+  body: none
+  auth: none
+}
+
+
+script:post-response {
+  test("the booking page gets the slots of the day", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.date).to.equal(bru.getEnvVar("slotDate"));
+    expect(body.items).to.be.an("array");
+    expect(body.items.length).to.be.greaterThan(2);
+    expect(body.items[0].startsAt).to.be.a("string");
+    expect(body.items[0].remainingCapacity).to.be.a("number");
+  });
+  test("the slot ids are kept for the booking requests", function () {
+    const items = res.getBody().items;
+    bru.setVar("slotId", items[0].id);
+    bru.setVar("slotId2", items[1].id);
+    bru.setVar("slotId3", items[2].id);
+    if (items[3]) bru.setVar("slotId4", items[3].id);
+  });
+}

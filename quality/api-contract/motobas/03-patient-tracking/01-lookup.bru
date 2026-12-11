@@ -1,0 +1,38 @@
+meta {
+  name: The patient tracks the booking
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/bookings/manage/lookup
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "publicReference": "{{publicReference}}",
+    "manageToken": "{{manageToken}}"
+  }
+}
+
+script:post-response {
+  test("the tracking page shows the appointment", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.publicReference).to.equal(bru.getVar("publicReference"));
+    expect(body.status).to.equal("CONFIRMED");
+    expect(body.service.name).to.be.a("string");
+    expect(body.service.clinicName).to.be.a("string");
+    expect(body.confirmedStartAt).to.be.a("string");
+    expect(body.history).to.be.an("array");
+  });
+  test("the tracking page never returns patient details", function () {
+    const body = res.getBody();
+    expect(body.patientName).to.equal(undefined);
+    expect(body.patientPhone).to.equal(undefined);
+    expect(body.patientNameSnapshot).to.equal(undefined);
+    expect(body.patientPhoneSnapshot).to.equal(undefined);
+  });
+}

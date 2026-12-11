@@ -1,0 +1,31 @@
+meta {
+  name: The clinic day screen
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/bookings/organizations/{{organizationId}}/branches/{{staffBranchId}}/day?date={{slotDate}}
+  body: none
+  auth: none
+}
+
+
+script:post-response {
+  test("the day screen has its hours, totals and booking list", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.date).to.equal(bru.getEnvVar("slotDate"));
+    expect(body.timeZone).to.equal("Africa/Cairo");
+    expect(body.hours).to.be.an("array");
+    expect(body.hours.length).to.equal(24);
+    expect(body.totals).to.be.an("object");
+    expect(body.totals.byStatus).to.be.an("object");
+    expect(body.bookings).to.be.an("array");
+  });
+  test("the booking the patient made is on the clinic's day", function () {
+    const body = res.getBody();
+    const ours = body.bookings.find((booking) => booking.publicReference === bru.getVar("publicReference"));
+    expect(ours, "the patient's booking shows on the clinic day").to.exist;
+  });
+}

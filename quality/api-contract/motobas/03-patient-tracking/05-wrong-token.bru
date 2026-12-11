@@ -1,0 +1,26 @@
+meta {
+  name: A wrong management token is refused
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/bookings/manage/lookup
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "publicReference": "{{publicReference}}",
+    "manageToken": "0000000000000000000000000000000000000000"
+  }
+}
+
+script:post-response {
+  test("someone guessing a token gets 401 and no booking", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getBody().statusCode).to.equal(401);
+    expect(res.getBody().publicReference).to.equal(undefined);
+  });
+}

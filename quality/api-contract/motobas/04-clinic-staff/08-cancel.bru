@@ -1,0 +1,29 @@
+meta {
+  name: Reception cancels a booking
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/bookings/organizations/{{organizationId}}/branches/{{staffBranchId}}/{{requestBookingId}}/cancel
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{webOrigin}}
+  x-csrf-token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "reason": "اختبار عقد الـ API"
+  }
+}
+
+script:post-response {
+  test("the clinic cancellation goes through", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().status).to.equal("CANCELLED");
+  });
+}
