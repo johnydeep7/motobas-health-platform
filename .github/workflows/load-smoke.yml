@@ -1,4 +1,3 @@
-# Copy this file to .github/workflows/load-smoke.yml (a token without the `workflow` scope cannot push that path).
 # The k6 smoke run in CI: one patient journey against a freshly built API on a throwaway database.
 #
 # By hand only. It exists so the load scripts are exercised the same way a person would run them, and so a broken
