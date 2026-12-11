@@ -164,3 +164,4 @@ jobs:
               kill "$(cat "$pidfile")" 2>/dev/null || true
             fi
           done
+ 
