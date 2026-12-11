@@ -1,0 +1,29 @@
+meta {
+  name: The patient moves the appointment
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/bookings/manage/reschedule
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "publicReference": "{{publicReference}}",
+    "manageToken": "{{manageToken}}",
+    "slotId": "{{slotId3}}"
+  }
+}
+
+script:post-response {
+  test("the booking moved to the new slot", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.status).to.equal("CONFIRMED");
+    expect(new Date(body.confirmedStartAt).getTime()).to.be.greaterThan(0);
+    expect(body.id).to.equal(bru.getVar("bookingId"));
+  });
+}

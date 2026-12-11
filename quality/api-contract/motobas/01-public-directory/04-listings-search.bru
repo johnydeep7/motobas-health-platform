@@ -1,0 +1,31 @@
+meta {
+  name: Directory search by name
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/directory/listings?q={{listingQuery}}
+  body: none
+  auth: none
+}
+
+
+script:post-response {
+  test("the searched place is found and grouped by specialty", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.count).to.be.greaterThan(0);
+    expect(body.bySpecialty).to.be.an("object");
+    const groups = Object.values(body.bySpecialty);
+    const first = groups.flat()[0];
+    expect(first.nameAr).to.be.a("string");
+    expect(first.villageNameAr).to.be.a("string");
+    expect(first).to.have.property("openNow");
+    expect(first).to.have.property("verification");
+  });
+  test("the place id is kept for the place page", function () {
+    const groups = Object.values(res.getBody().bySpecialty);
+    bru.setVar("listingId", groups.flat()[0].id);
+  });
+}

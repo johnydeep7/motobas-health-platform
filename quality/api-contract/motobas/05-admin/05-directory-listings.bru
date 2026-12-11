@@ -1,0 +1,27 @@
+meta {
+  name: Directory places in the admin panel
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/platform-admin/directory-listings
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+script:post-response {
+  test("the panel can read every place with its verification state", function () {
+    expect(res.getStatus()).to.equal(200);
+    const items = res.getBody().items;
+    expect(items).to.be.an("array");
+    expect(items.length).to.be.greaterThan(0);
+    const ours = items.find((item) => item.id === bru.getVar("listingId"));
+    expect(ours, "the fixture place is in the panel").to.exist;
+    expect(ours.verificationStatus).to.be.a("string");
+  });
+}

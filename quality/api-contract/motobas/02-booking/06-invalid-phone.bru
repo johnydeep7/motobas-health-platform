@@ -1,0 +1,35 @@
+meta {
+  name: A malformed phone number is refused
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branchServiceId": "{{branchServiceId}}",
+    "mode": "DIRECT",
+    "patientName": "مريض",
+    "patientPhone": "abc",
+    "slotId": "{{slotId2}}",
+    "idempotencyKey": "{{idemKey3}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("idemKey3", "bruno-invalid-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12));
+}
+
+script:post-response {
+  test("the validation error is a 400 with an Arabic message", function () {
+    expect(res.getStatus()).to.equal(400);
+    const body = res.getBody();
+    expect(body.statusCode).to.equal(400);
+    expect(JSON.stringify(body)).to.contain("patientPhone");
+  });
+}

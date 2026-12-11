@@ -1,0 +1,110 @@
+# The API contract collection (Bruno) on every pull request into main, every push to main, and by hand.
+#
+# The collection lives in quality/api-contract/motobas as plain .bru files. This job starts a throwaway
+# PostgreSQL, applies the migrations, builds the API, writes the fixtures and runs every request against the
+# built API on the runner. Nothing here touches the live database or the live site.
+#
+# No secret is stored in the repository: the run generates the two test passwords, hands them to Bruno as
+# environment variables, and they die with the job.
+#
+# Bruno is installed by version, not vendored. The free CLI is all this needs; there is no paid tier here.
+name: API contract
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BRUNO_VERSION: '4.4.0'
+
+jobs:
+  contract:
+    name: Bruno collection against a throwaway API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: motobas
+          POSTGRES_PASSWORD: motobas
+          POSTGRES_DB: motobas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U motobas -d motobas"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://motobas:motobas@localhost:5432/motobas?schema=public
+      NODE_ENV: test
+      OTP_SECRET: ci-only-otp-secret
+      REPORT_DIR: api-contract-report
+      BRU_BIN: bru
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install the workspaces
+        run: npm ci --ignore-scripts
+
+      - name: Generate the Prisma client
+        run: npx prisma generate --schema prisma/schema.prisma
+
+      - name: Apply the database migrations
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Build the API
+        run: npm run build:api
+
+      - name: Install the Bruno CLI
+        run: |
+          npm install -g @usebruno/cli@${BRUNO_VERSION}
+          bru --version
+
+      # One command: boots the built API, writes the fixtures, runs the collection, stops the API.
+      - name: Run the contract collection
+        run: node quality/api-contract/run.mjs
+
+      - name: Publish the result in the run summary
+        if: always()
+        run: |
+          if [ -f "${REPORT_DIR}/bruno-junit.xml" ]; then
+            requests=$(grep -c '<testcase' "${REPORT_DIR}/bruno-junit.xml" || true)
+            failures=$(grep -c '<failure' "${REPORT_DIR}/bruno-junit.xml" || true)
+            {
+              echo "### API contract: ${requests} requests, ${failures} failing"
+              echo
+              echo "Collection: \`quality/api-contract/motobas\` · Bruno CLI ${BRUNO_VERSION} · throwaway PostgreSQL"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### API contract: no report was written" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-contract-report
+          path: ${{ env.REPORT_DIR }}
+          retention-days: 7

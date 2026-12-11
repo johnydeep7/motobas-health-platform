@@ -1,0 +1,37 @@
+meta {
+  name: Clinic staff sign in (cookie session)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Origin: {{webOrigin}}
+}
+
+body:json {
+  {
+    "identifier": "{{staffEmail}}",
+    "password": "{{staffPassword}}"
+  }
+}
+
+script:post-response {
+  test("the panel receives a session and a CSRF token", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.user.email).to.equal(bru.getEnvVar("staffEmail"));
+    expect(body.user.status).to.equal("ACTIVE");
+    expect(body.csrfToken).to.be.a("string");
+    expect(body.csrfToken.length).to.be.greaterThan(30);
+    expect(body.expiresAt).to.be.a("string");
+  });
+  test("the CSRF token is kept for the writes below", function () {
+    bru.setVar("csrfToken", res.getBody().csrfToken);
+  });
+}

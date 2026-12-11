@@ -1,0 +1,24 @@
+meta {
+  name: The approval queues
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/platform-admin/review-queues
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+script:post-response {
+  test("clinics and doctors waiting for review come back as lists", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.organizations).to.be.an("array");
+    expect(body.doctors).to.be.an("array");
+  });
+}

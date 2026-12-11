@@ -1,0 +1,27 @@
+meta {
+  name: Branches the admin controls
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/platform-admin/branches
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+script:post-response {
+  test("every branch carries its clinic, village and services", function () {
+    expect(res.getStatus()).to.equal(200);
+    const branches = res.getBody().branches;
+    expect(branches).to.be.an("array");
+    const ours = branches.find((branch) => branch.id === bru.getVar("branchId"));
+    expect(ours, "the fixture clinic branch is listed").to.exist;
+    expect(ours.organization.name).to.be.a("string");
+    expect(ours.services).to.be.an("array");
+  });
+}

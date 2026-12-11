@@ -1,0 +1,25 @@
+meta {
+  name: Security status
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/platform-admin/security/status
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+script:post-response {
+  test("the security panel has its thresholds and counters", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.thresholds).to.be.an("object");
+    expect(body.counts).to.be.an("object");
+    expect(body.totp).to.be.an("object");
+  });
+}

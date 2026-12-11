@@ -1,0 +1,36 @@
+meta {
+  name: The same request replayed returns the same booking
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  Idempotency-Key: {{idemKey}}
+}
+
+body:json {
+  {
+    "branchServiceId": "{{branchServiceId}}",
+    "mode": "DIRECT",
+    "patientName": "مريض اختبار العقد",
+    "patientPhone": "+2010{{phoneSuffix}}",
+    "slotId": "{{slotId}}",
+    "idempotencyKey": "{{idemKey}}"
+  }
+}
+
+script:post-response {
+  test("a retried booking is the same booking, not a second one", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.replayed).to.equal(true);
+    expect(body.id).to.equal(bru.getVar("bookingId"));
+    expect(body.publicReference).to.equal(bru.getVar("publicReference"));
+  });
+}

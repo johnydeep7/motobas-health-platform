@@ -1,0 +1,34 @@
+meta {
+  name: Service search (Arabic query)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/directory/services?q={{serviceQuery}}
+  body: none
+  auth: none
+}
+
+
+script:post-response {
+  test("a searched service comes back with its branch", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.items).to.be.an("array");
+    expect(body.items.length).to.be.greaterThan(0);
+    expect(body.limit).to.equal(50);
+    const direct = body.items.find((item) => item.bookingMode === "DIRECT");
+    expect(direct, "the fixture offers a direct-booking service").to.exist;
+    expect(direct.branch.id).to.be.a("string");
+    expect(direct.medicalService.nameAr).to.be.a("string");
+  });
+  test("the search keeps the bookable service and the branch for later requests", function () {
+    const items = res.getBody().items;
+    const direct = items.find((item) => item.bookingMode === "DIRECT");
+    const request = items.find((item) => item.bookingMode === "REQUEST");
+    bru.setVar("branchServiceId", direct.id);
+    bru.setVar("branchId", direct.branch.id);
+    if (request) bru.setVar("requestServiceId", request.id);
+  });
+}

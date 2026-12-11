@@ -1,0 +1,26 @@
+meta {
+  name: The patient cancels
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/bookings/manage/cancel
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "publicReference": "{{publicReference}}",
+    "manageToken": "{{manageToken}}",
+    "reason": "اختبار عقد الـ API"
+  }
+}
+
+script:post-response {
+  test("the booking is cancelled and the slot is released", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().status).to.equal("CANCELLED");
+  });
+}

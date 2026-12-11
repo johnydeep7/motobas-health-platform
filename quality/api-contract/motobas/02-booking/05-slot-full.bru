@@ -1,0 +1,34 @@
+meta {
+  name: A taken slot is refused
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branchServiceId": "{{branchServiceId}}",
+    "mode": "DIRECT",
+    "patientName": "مريض تاني",
+    "patientPhone": "+2010{{phoneSuffix2}}",
+    "slotId": "{{slotId}}",
+    "idempotencyKey": "{{idemKey2}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("idemKey2", "bruno-full-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12));
+  bru.setVar("phoneSuffix2", String(Math.floor(10000000 + Math.random() * 89999999)));
+}
+
+script:post-response {
+  test("a slot with no capacity left answers 409", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().statusCode).to.equal(409);
+  });
+}

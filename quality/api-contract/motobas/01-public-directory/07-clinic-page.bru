@@ -1,0 +1,24 @@
+meta {
+  name: Clinic page
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/directory/clinics/{{branchId}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("the clinic page has its address, hours and services", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.id).to.equal(bru.getVar("branchId"));
+    expect(body.addressLine).to.be.a("string");
+    expect(body.village.nameAr).to.be.a("string");
+    expect(body.organization.type).to.equal("CLINIC");
+    expect(body.hours).to.be.an("array");
+    expect(body.services.length).to.be.greaterThan(0);
+  });
+}
