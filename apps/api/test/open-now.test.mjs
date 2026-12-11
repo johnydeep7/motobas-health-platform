@@ -1,7 +1,7 @@
 // «مفتوح دلوقتي» and the Cairo clock behind it: the three answers, the overnight window, and the day boundary.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cairoClock, cairoDayStart, openStateNow } from '../dist/directory/open-now.js';
+import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../dist/directory/open-now.js';
 import { toPublicHours } from '../dist/directory/listing-hours.js';
 
 /** One stored row per day, in the shape the API reads from the database. */
@@ -49,4 +49,12 @@ test('a pharmacy open past midnight is still open in the early hours', () => {
 test('a place with no published hours has no open state at all', () => {
   assert.equal(openStateNow(null, new Date()), null);
   assert.equal(openStateNow([], new Date()), null);
+});
+
+test('the day is Cairo\'s day, not the UTC date of Cairo midnight', () => {
+  // 22:30 UTC on 10 December is 00:30 on 11 December in Cairo: the day a patient is living in.
+  assert.equal(cairoDate(new Date('2026-12-10T22:30:00Z')), '2026-12-11');
+  assert.equal(cairoDate(new Date('2026-12-11T09:00:00Z')), '2026-12-11');
+  // Just before Cairo midnight it is still the same Cairo day.
+  assert.equal(cairoDate(new Date('2026-12-11T21:59:00Z')), '2026-12-11');
 });
