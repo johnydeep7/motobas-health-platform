@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { cairoDayKey } from '../_lib/cairo';
 
 type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 type Hourly = {
@@ -12,7 +13,7 @@ type Hourly = {
   max?: number; truncated?: boolean;
 };
 
-const cairoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
 const keyAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
@@ -29,7 +30,7 @@ export default function HourlyReport({ load, base, extra }: { load: Loader; base
   const [error, setError] = useState('');
 
   const fetchReport = useCallback(async (windowDays: number) => {
-    const qs = new URLSearchParams({ from: keyAgo(windowDays - 1), to: cairoToday() });
+    const qs = new URLSearchParams({ from: keyAgo(windowDays - 1), to: cairoDayKey() });
     if (extra) for (const [key, value] of new URLSearchParams(extra)) qs.set(key, value);
     const response = await load(`${base}/hourly?${qs.toString()}`);
     if (!response.ok) { setError('مقدرناش نقرا التقرير دلوقتي. جرّب تاني.'); return; }

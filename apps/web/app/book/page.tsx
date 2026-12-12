@@ -14,15 +14,16 @@ import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink } from '../_lib/clinic';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
+import { cairoDayKey, relativeDayLabel } from '../_lib/cairo';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
 type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
 /** The booking notice, served by the API so the words on the page and the words stored on the booking are one string. */
 type ConsentNotice = { version: string; title: string; intro: string; points: string[]; agreeLabel: string; privacyPath: string; privacyLabel: string };
-const cairoDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const cairoDay = (ms: number) => cairoDayKey(new Date(ms));
 const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() + i * 86400_000)); // computed in the browser, never at build time
-const dayLabel = (d: string, i: number) => (i === 0 ? 'اليوم' : i === 1 ? 'بكرة' : new Date(`${d}T12:00:00+02:00`).toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' }));
+const dayLabel = (d: string, i: number) => relativeDayLabel(d, i);
 const timeFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 
 async function post(path: string, body: unknown, headers: Record<string, string> = {}) {

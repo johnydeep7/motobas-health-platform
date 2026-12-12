@@ -27,7 +27,8 @@ export function formatClock(hhmm: string): string {
 }
 
 /** Weekday index in Cairo (0 = Sunday), so "today" follows the place's own day, not the phone's setting. */
-export const cairoWeekday = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(new Date()));
+/** Today's weekday in Cairo. One implementation, shared with the web app. */
+export { cairoWeekday } from './cairo';
 
 type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> };
 type Hours = { note: string | null; checkedAt: string | null; days: DayHours[] } | null | undefined;

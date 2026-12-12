@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
+import { relativeDayLabel } from '../_lib/cairo';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -34,8 +35,7 @@ type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boo
 
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
-const dayLabel = (key: string, offset: number) => offset === 0 ? 'اليوم' : offset === 1 ? 'بكرة' : offset === -1 ? 'إمبارح'
-  : new Date(`${key}T12:00:00+02:00`).toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' });
+const dayLabel = (key: string, offset: number) => relativeDayLabel(key, offset);
 
 export default function TodayPanel({ call, organizationId, branchId, clinicName, onChanged }: {
   call: Call;

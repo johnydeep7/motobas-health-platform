@@ -155,7 +155,5 @@ export function hoursToShow(
 }
 
 /** The weekday today, in Cairo, as the clinic counts it (0 = Sunday). */
-export function cairoWeekdayToday(now: Date = new Date()): number {
-  const short = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(now);
-  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(short);
-}
+/** The same function the clinic page uses, under the name this file has always exported. */
+export { cairoWeekday as cairoWeekdayToday } from './cairo';

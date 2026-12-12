@@ -111,7 +111,8 @@ export function hoursToShow(
 
 export const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 /** The weekday today, in Cairo, as the clinic counts it (0 = Sunday). */
-export const cairoWeekdayToday = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(new Date()));
+/** The same function the place screen uses, under the name this file has always exported. */
+export { cairoWeekday as cairoWeekdayToday } from './cairo';
 /** "9:00 ص إلى 5:00 م" for one opening block, in the words people use. */
 export const blockLabel = (h: { opensAt: string; closesAt: string }) => `${clock(h.opensAt)} إلى ${clock(h.closesAt)}`;
 export const clock = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); if (!Number.isFinite(h)) return hhmm; const sfx = h < 12 ? 'ص' : 'م'; return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${sfx}`; };

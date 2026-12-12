@@ -5,11 +5,8 @@ export const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 
 
 export type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 
-/** Weekday index in Cairo (0 = Sunday), so "open today" follows the clinic's own day, not the visitor's device. */
-export function cairoWeekday(now: Date = new Date()): number {
-  const short = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(now);
-  return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(short);
-}
+/** Weekday index in Cairo (0 = Sunday). One implementation, in _lib/cairo.ts. */
+export { cairoWeekday } from './cairo';
 
 /** "14:30" -> "2:30 م". Latin digits, because that is how the rest of the clinic data reads. */
 export function formatClock(hhmm: string): string {
