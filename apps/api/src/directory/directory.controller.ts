@@ -17,9 +17,13 @@ export class DirectoryController {
   }
 
   @Get('listings')
-  listings(@Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string) {
-    return this.directory.listPublicListings({ specialty, village, kind, q });
+  listings(@Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string, @Query('group') group?: string) {
+    return this.directory.listPublicListings({ specialty, village, kind, q, group });
   }
+
+  /** The speciality index: every group a patient can pick, with how many places are in it today. */
+  @Get('specialties')
+  specialties() { return this.directory.listSpecialties(); }
 
   /** «أقرب ميعاد النهاردة»: the next bookable slots of today, one per service. */
   @Get('today-slots')

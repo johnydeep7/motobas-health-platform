@@ -13,6 +13,7 @@ export type FeatureSwitches = {
   ADS_SEARCH_TOP: boolean;
   ADS_HOME_BANNER: boolean;
   FEATURED_PLACEMENT: boolean;
+  SPECIALTY_BROWSE: boolean;
 };
 
 export const FEATURES_OFF: FeatureSwitches = {
@@ -21,6 +22,7 @@ export const FEATURES_OFF: FeatureSwitches = {
   ADS_SEARCH_TOP: false,
   ADS_HOME_BANNER: false,
   FEATURED_PLACEMENT: false,
+  SPECIALTY_BROWSE: false,
 };
 
 export const FEATURE_KEYS = Object.keys(FEATURES_OFF) as (keyof FeatureSwitches)[];
