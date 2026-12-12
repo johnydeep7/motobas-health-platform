@@ -159,7 +159,8 @@ export default async function directoryScreen(params: SearchParams, page: number
       pageSize={DIRECTORY_PAGE_SIZE}
       showPhoto={features.FACILITY_CARD_PHOTO}
       facilityCards={cards}
-      hideSpecialty={specialties.length > 0} /> : <section className="results-list">
+      hideSpecialty={specialties.length > 0}
+      hideKind={specialties.length > 0} /> : <section className="results-list">
       {groupKey ? <div className="empty-state" data-specialty-empty>
         <h2>مفيش أماكن في التخصص ده</h2>
         <p>مفيش مكان منشور في التخصص ده دلوقتي. جرّب تخصص تاني من اللي فوق.</p>

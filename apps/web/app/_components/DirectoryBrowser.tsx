@@ -38,7 +38,7 @@ export type BrowserPlace = {
  * every place the directory holds, not only the ones on this page: a search that matches four places shows all four
  * wherever they sit, and never asks the visitor to load another page to see them.
  */
-export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty }: {
+export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind }: {
   places: BrowserPlace[];
   /** The order the sections are drawn in — the order the API put the specialities in. */
   sectionOrder: string[];
@@ -54,6 +54,8 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   facilityCards: boolean;
   /** The speciality index above the list already picks the speciality, so the filter row does not repeat it. */
   hideSpecialty?: boolean;
+  /** The same index already picks the place type, so its chips would be the same choice a second time. */
+  hideKind?: boolean;
 }) {
   const [value, setValue] = useState<FilterValue>({
     kind: initial.kind ?? '', specialty: initial.specialty ?? '', village: initial.village ?? '',
@@ -104,7 +106,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
       onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
       onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '' })}
       kinds={kinds} specialties={specialties} villages={villages}
-      openCount={openCount} hideSpecialty={hideSpecialty}
+      openCount={openCount} hideSpecialty={hideSpecialty} hideKind={hideKind}
       shown={shown.length} total={places.length} />
     <section className="results-list" aria-live="polite">
       {sections.map(([section, list]) => <section key={section} data-dir-group>
