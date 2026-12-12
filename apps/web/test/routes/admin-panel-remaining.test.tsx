@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
-import { mockFetch } from '../helpers/fetch';
+import { adminPanelFetch, ADMIN_ANALYTICS_EMPTY } from '../helpers/admin-panel';
 
 type Reply = { status?: number; body?: unknown };
 
@@ -22,23 +22,8 @@ const payment = {
   bookingStatus: 'CONFIRMED', serviceName: 'كشف باطنة', branchName: 'الفرع الرئيسي', organizationName: 'عيادة النور',
 };
 
-function panel(overrides: (url: string, init?: RequestInit) => Reply | undefined = () => undefined) {
-  return mockFetch((url, init) => {
-    const override = overrides(url, init);
-    if (override) return override;
-    if (url.endsWith('/platform-admin/health')) return { body: { csrfToken: 'c', admin: { displayName: 'أحمد سعيد', email: 'admin@example.com' } } };
-    if (url.endsWith('/platform-admin/manage/organizations')) return { body: [org] };
-    if (url.endsWith('/platform-admin/manage/places')) return { body: [{ id: 'g1', nameAr: 'كفر الشيخ', districts: [{ id: 'd1', nameAr: 'مطوبس', villages: [{ id: 'v1', nameAr: 'مطوبس', _count: { branches: 2 } }] }] }] };
-    if (url.endsWith('/platform-admin/manage/medical-services')) return { body: [] };
-    if (url.endsWith('/platform-admin/manage/doctors')) return { body: [] };
-    if (url.endsWith('/platform-admin/manage/specialties')) return { body: [] };
-    if (url.includes('/platform-admin/manage/directory-listings')) return { body: { items: [listing] } };
-    if (url.includes('/platform-admin/manage/payments')) return { body: { payments: [payment] } };
-    if (url.includes('/platform-admin/manage/analytics')) return { body: { days: 30, totals: { pageViews: {}, providerViews: {}, contactTaps: {}, bookings: { bySourceStatus: [] } }, perOrganization: [], perListing: [], bookingsPerOrganization: [] } };
-    if (url.includes('/platform-admin/manage/users')) return { body: [user] };
-    return { body: {} };
-  });
-}
+const panel = (overrides?: (url: string, init?: RequestInit) => Reply | undefined) =>
+  adminPanelFetch({ organizations: [org], listings: { items: [listing] }, payments: { payments: [payment] }, analytics: ADMIN_ANALYTICS_EMPTY, users: [user] }, overrides);
 
 const editField = (label: string, current: string) => (screen.getAllByLabelText(label) as HTMLInputElement[]).filter((i) => i.value === current).at(-1) as HTMLInputElement;
 

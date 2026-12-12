@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
-import { mockFetch } from '../helpers/fetch';
+import { adminPanelFetch } from '../helpers/admin-panel';
 
 type Reply = { status?: number; body?: unknown };
 
@@ -30,24 +30,11 @@ const booking = {
   clinic: { id: 'o1', name: 'عيادة النور' }, service: 'كشف باطنة', doctor: 'سارة أحمد', price: 150, currency: 'EGP',
 };
 
-function panel(overrides: (url: string, init?: RequestInit) => Reply | undefined = () => undefined) {
-  return mockFetch((url, init) => {
-    const override = overrides(url, init);
-    if (override) return override;
-    if (url.endsWith('/platform-admin/health')) return { body: { csrfToken: 'c', admin: { displayName: 'أحمد سعيد', email: 'admin@example.com' } } };
-    if (url.endsWith('/platform-admin/manage/organizations')) return { body: [org] };
-    if (url.endsWith('/platform-admin/manage/places')) return { body: [{ id: 'g1', nameAr: 'كفر الشيخ', districts: [{ id: 'd1', nameAr: 'مطوبس', villages: [{ id: 'v1', nameAr: 'مطوبس', _count: { branches: 2 } }] }] }] };
-    if (url.endsWith('/platform-admin/manage/medical-services')) return { body: [] };
-    if (url.endsWith('/platform-admin/manage/doctors')) return { body: [doctor] };
-    if (url.endsWith('/platform-admin/manage/specialties')) return { body: [{ id: 'sp1', nameAr: 'باطنة', nameEn: 'Internal', _count: { doctors: 1 } }] };
-    if (url.includes('/platform-admin/manage/directory-listings')) return { body: { items: [listing] } };
-    if (url.includes('/platform-admin/manage/payments')) return { body: { payments: [payment] } };
-    if (url.includes('/platform-admin/manage/bookings')) return { body: { count: 1, bookings: [booking] } };
-    if (url.includes('/platform-admin/manage/analytics')) return { body: { days: 30, totals: { pageViews: { WEBSITE: 120, APP: 40 }, providerViews: {}, contactTaps: { CALL: 9, WHATSAPP: 4, DIRECTIONS: 2 }, bookings: { bySourceStatus: [{ source: 'WEBSITE', status: 'CONFIRMED', count: 3 }] } }, perOrganization: [{ organizationId: 'o1', name: 'عيادة النور', views: 12, contactTaps: { CALL: 2 } }], perListing: [{ directoryListingId: 'l1', name: 'عيادة الرحمة', events: 5 }], bookingsPerOrganization: [{ organizationId: 'o1', name: 'عيادة النور', bookings: 5, confirmed: 4 }] } };
-    if (url.includes('/platform-admin/manage/users')) return { body: [] };
-    return { body: {} };
-  });
-}
+/** Traffic in every shape the analytics tab reads, so the tab's table and totals both have rows. */
+const ANALYTICS = { days: 30, totals: { pageViews: { WEBSITE: 120, APP: 40 }, providerViews: {}, contactTaps: { CALL: 9, WHATSAPP: 4, DIRECTIONS: 2 }, bookings: { bySourceStatus: [{ source: 'WEBSITE', status: 'CONFIRMED', count: 3 }] } }, perOrganization: [{ organizationId: 'o1', name: 'عيادة النور', views: 12, contactTaps: { CALL: 2 } }], perListing: [{ directoryListingId: 'l1', name: 'عيادة الرحمة', events: 5 }], bookingsPerOrganization: [{ organizationId: 'o1', name: 'عيادة النور', bookings: 5, confirmed: 4 }] };
+
+const panel = (overrides?: (url: string, init?: RequestInit) => Reply | undefined) =>
+  adminPanelFetch({ organizations: [org], doctors: [doctor], specialties: [{ id: 'sp1', nameAr: 'باطنة', nameEn: 'Internal', _count: { doctors: 1 } }], listings: { items: [listing] }, payments: { payments: [payment] }, bookings: { count: 1, bookings: [booking] }, analytics: ANALYTICS, users: [] }, overrides);
 
 describe('admin panel tabs', () => {
   it('adds a doctor and shows the account it created', async () => {
