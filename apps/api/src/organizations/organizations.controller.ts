@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -12,6 +12,7 @@ import { UpdateMemberDto } from './dto/update-member.dto';
 import { UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
 import { FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto } from '../facility/facility.dto';
 import { FacilityPageService } from '../facility/facility.service';
+import { SubmissionsService } from '../submissions/submissions.service';
 import type { MembershipRole } from '../generated/prisma/client';
 
 const MANAGEMENT_ROLES = ['OWNER', 'MANAGER'];
@@ -22,6 +23,7 @@ export class OrganizationsController {
   constructor(
     private readonly organizations: OrganizationsService,
     private readonly facility: FacilityPageService,
+    private readonly submissions: SubmissionsService,
   ) {}
 
   @Post()
@@ -70,7 +72,12 @@ export class OrganizationsController {
   @Patch(':organizationId/branches/:branchId/profile')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  updateBranchProfile(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: UpdateBranchProfileDto) {
+  async updateBranchProfile(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: UpdateBranchProfileDto) {
+    // While the owner has the review switch on, an edit is a request to him, not a publication. Saving straight to
+    // the live rows here would be a way around his approval, so this refuses instead of quietly publishing.
+    if (await this.submissions.reviewOn()) {
+      throw new BadRequestException('التعديلات بتمر على مراجعة الإدارة دلوقتي. ابعت التعديل كطلب من «بيانات المكان» وهيظهر بعد الموافقة.');
+    }
     return this.organizations.updateBranchProfile(req.authUser!.id, organizationId, branchId, body);
   }
 

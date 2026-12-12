@@ -13,6 +13,12 @@ type Profile = {
   };
 };
 
+type SubmissionState = {
+  review: boolean;
+  pending: { id: string; createdAt: string; note: string | null } | null;
+  lastDecision: { id: string; status: 'APPROVED' | 'REJECTED'; reason: string | null; decidedAt: string | null; changed: boolean } | null;
+};
+
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const toTime = (v: string) => (/^\d{2}:\d{2}$/.test(v) ? v : '');
@@ -54,6 +60,10 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState('');
+  // While the owner has review on, saving sends a request instead of publishing. Off, this stays empty and the panel
+  // behaves exactly as it always has.
+  const [submission, setSubmission] = useState<SubmissionState | null>(null);
+  const [note, setNote] = useState('');
 
   const apply = useCallback((p: Profile) => {
     setIntro(p.organization.description ?? '');
@@ -73,11 +83,17 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
     setSaved(p.organization.name);
   }, []);
 
+  const submissionBase = `${base}-submission`;
+  const loadSubmission = useCallback(async () => {
+    const r = await call(submissionBase);
+    if (r.ok) setSubmission(r.data as SubmissionState);
+  }, [call, submissionBase]);
+
   const load = useCallback(async () => {
-    const r = await call(base);
+    const [r] = await Promise.all([call(base), loadSubmission()]);
     if (r.ok) apply(r.data as Profile); else setMsg(`تعذر تحميل بيانات ${placeWord}.`);
     setLoading(false);
-  }, [call, base, apply]);
+  }, [call, base, apply, loadSubmission]);
   useEffect(() => { void load(); }, [load]);
 
   function useMapLink() {
@@ -107,6 +123,22 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
       }
     }
     setBusy(true);
+    // Review on: the values go to the owner as a request, and the page keeps showing what he approved last.
+    if (submission?.review) {
+      const r = await call(submissionBase, 'POST', {
+        organization: { description: intro.trim() === '' ? null : intro.trim(), logoUrl: logoUrl.trim() === '' ? null : logoUrl.trim() },
+        branch: {
+          addressLine: address.trim(), phone: phone.trim() === '' ? null : phone.trim(),
+          directions: directions.trim() === '' ? null : directions.trim(),
+          latitude: latNum, longitude: lngNum, hours,
+        },
+        ...(note.trim() ? { note: note.trim() } : {}),
+      });
+      setBusy(false);
+      if (r.ok) { setNote(''); await loadSubmission(); setMsg('طلبك اتبعت للمراجعة. صفحة المكان هتفضل زي ما هي لحد ما الإدارة توافق.'); }
+      else setMsg('تعذر إرسال الطلب. راجع البيانات وجرب تاني.');
+      return;
+    }
     const r = await call(base, 'PATCH', {
       organizationDescription: intro.trim() === '' ? null : intro.trim(),
       addressLine: address.trim(),
@@ -178,7 +210,17 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
     {mapHref && <p className="hint" dir="ltr" style={{ textAlign: 'right' }}>{lat}, {lng} · <a href={mapHref} target="_blank" rel="noopener noreferrer">شوف المكان على الخريطة</a></p>}
 
     {msg && <p>{msg}</p>}
-    <button type="button" onClick={() => void save()} disabled={busy}>{busy ? 'جاري الحفظ...' : `حفظ بيانات ${placeWord}`}</button>
+    {submission?.review && <div className="review-box" data-submission-state={submission.pending ? 'PENDING' : submission.lastDecision?.status ?? 'NONE'}>
+      <p className="hint" style={{ margin: 0 }}>التعديلات هنا بتروح للإدارة الأول. صفحة {placeWord} بتفضل زي ما هي لحد ما توافق.</p>
+      {submission.pending
+        ? <p role="status" style={{ margin: '6px 0 0' }}>فيه طلب مستني المراجعة{new Date(submission.pending.createdAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }) ? `، اتبعت في ${new Date(submission.pending.createdAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })}` : ''}. لو عدّلت تاني وضغطت إرسال، الطلب بيتحدّث.</p>
+        : submission.lastDecision
+          ? <p role="status" style={{ margin: '6px 0 0' }}>{submission.lastDecision.status === 'APPROVED' ? 'آخر طلب اتوافق عليه واتنشر' : 'آخر طلب اترفض'}{submission.lastDecision.reason ? `: ${submission.lastDecision.reason}` : ''}{submission.lastDecision.changed ? ' (الإدارة عدّلت شوية حاجات قبل النشر)' : ''}.</p>
+          : <p className="hint" style={{ margin: '6px 0 0' }}>لسه مفيش طلبات مراجعة.</p>}
+      <label className="field-label" htmlFor="submission-note">كلمة للإدارة (اختياري)</label>
+      <input id="submission-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} placeholder="مثلا: المواعيد اتغيرت من أول الشهر" style={{ width: '100%' }} />
+    </div>}
+    <button type="button" onClick={() => void save()} disabled={busy}>{busy ? (submission?.review ? 'جاري الإرسال...' : 'جاري الحفظ...') : submission?.review ? `ابعت التعديل للمراجعة` : `حفظ بيانات ${placeWord}`}</button>
     <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={clinicPath(branchId)} target="_blank" rel="noopener noreferrer">افتح صفحة {placeWord}</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>
   </div>;
 }

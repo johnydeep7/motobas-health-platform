@@ -450,7 +450,8 @@ export const ModelName = {
   SiteContactSettings: 'SiteContactSettings',
   PlatformAdminDeviceToken: 'PlatformAdminDeviceToken',
   FeatureSwitch: 'FeatureSwitch',
-  AdSlot: 'AdSlot'
+  AdSlot: 'AdSlot',
+  FacilitySubmission: 'FacilitySubmission'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -466,7 +467,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingConsent" | "patientPushSubscription" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken" | "featureSwitch" | "adSlot"
+    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingConsent" | "patientPushSubscription" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken" | "featureSwitch" | "adSlot" | "facilitySubmission"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4466,6 +4467,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    FacilitySubmission: {
+      payload: Prisma.$FacilitySubmissionPayload<ExtArgs>
+      fields: Prisma.FacilitySubmissionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FacilitySubmissionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FacilitySubmissionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>
+        }
+        findFirst: {
+          args: Prisma.FacilitySubmissionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FacilitySubmissionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>
+        }
+        findMany: {
+          args: Prisma.FacilitySubmissionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>[]
+        }
+        create: {
+          args: Prisma.FacilitySubmissionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>
+        }
+        createMany: {
+          args: Prisma.FacilitySubmissionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FacilitySubmissionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>[]
+        }
+        delete: {
+          args: Prisma.FacilitySubmissionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>
+        }
+        update: {
+          args: Prisma.FacilitySubmissionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>
+        }
+        deleteMany: {
+          args: Prisma.FacilitySubmissionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FacilitySubmissionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FacilitySubmissionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>[]
+        }
+        upsert: {
+          args: Prisma.FacilitySubmissionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FacilitySubmissionPayload>
+        }
+        aggregate: {
+          args: Prisma.FacilitySubmissionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFacilitySubmission>
+        }
+        groupBy: {
+          args: Prisma.FacilitySubmissionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FacilitySubmissionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FacilitySubmissionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FacilitySubmissionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5303,6 +5378,25 @@ export const AdSlotScalarFieldEnum = {
 export type AdSlotScalarFieldEnum = (typeof AdSlotScalarFieldEnum)[keyof typeof AdSlotScalarFieldEnum]
 
 
+export const FacilitySubmissionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  branchId: 'branchId',
+  submittedByUserId: 'submittedByUserId',
+  status: 'status',
+  payload: 'payload',
+  adminPayload: 'adminPayload',
+  note: 'note',
+  decisionReason: 'decisionReason',
+  decidedByAdminId: 'decidedByAdminId',
+  decidedAt: 'decidedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilitySubmissionScalarFieldEnum = (typeof FacilitySubmissionScalarFieldEnum)[keyof typeof FacilitySubmissionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -5881,6 +5975,20 @@ export type EnumInboundMessageStatusFieldRefInput<$PrismaModel> = FieldRefInputT
 export type ListEnumInboundMessageStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InboundMessageStatus[]'>
     
 
+
+/**
+ * Reference to a field of type 'FacilitySubmissionStatus'
+ */
+export type EnumFacilitySubmissionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FacilitySubmissionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'FacilitySubmissionStatus[]'
+ */
+export type ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'FacilitySubmissionStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -6086,6 +6194,7 @@ export type GlobalOmitConfig = {
   platformAdminDeviceToken?: Prisma.PlatformAdminDeviceTokenOmit
   featureSwitch?: Prisma.FeatureSwitchOmit
   adSlot?: Prisma.AdSlotOmit
+  facilitySubmission?: Prisma.FacilitySubmissionOmit
 }
 
 /* Types for Logging */

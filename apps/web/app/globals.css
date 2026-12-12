@@ -190,3 +190,12 @@ html{font-size:17px}
 .photo-cover-badge{font-size:11px;font-weight:700;color:#0d6b3c;background:#e4f6ec;border-radius:6px;padding:2px 6px;margin-top:4px;text-align:center}
 .photo-strip-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 @media(max-width:600px){.switch-row{flex-direction:column}.ad-admin-row{flex-direction:column}}
+
+/* «طلبات تعديل المنشآت»: the before-and-after table the owner reviews before anything publishes. */
+.review-box{border:1px solid #f0d9a8;background:#fffbf2;border-radius:12px;padding:12px 14px;margin:14px 0}
+.review-table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+.review-table th,.review-table td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right;vertical-align:top}
+.review-table thead th{color:var(--muted);font-size:13px}
+.review-table .review-new{color:#0d6b3c;font-weight:700}
+.review-table input{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.review-services{margin:6px 0 12px;padding-inline-start:20px;font-size:14px}

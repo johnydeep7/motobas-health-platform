@@ -313,3 +313,10 @@ export type FeatureSwitch = Prisma.FeatureSwitchModel
  * facility photos do: the platform runs on free hosting with no file storage.
  */
 export type AdSlot = Prisma.AdSlotModel
+/**
+ * Model FacilitySubmission
+ * What a facility filled in about itself and sent for review. Nothing in `payload` reaches a public page until the
+ * owner approves it: approving copies the (possibly corrected) values into the live tables, which is the only path
+ * that publishes. The payload uses the same field names the live profile uses, so approving is a straight copy.
+ */
+export type FacilitySubmission = Prisma.FacilitySubmissionModel

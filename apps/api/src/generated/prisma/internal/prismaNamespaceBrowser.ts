@@ -104,7 +104,8 @@ export const ModelName = {
   SiteContactSettings: 'SiteContactSettings',
   PlatformAdminDeviceToken: 'PlatformAdminDeviceToken',
   FeatureSwitch: 'FeatureSwitch',
-  AdSlot: 'AdSlot'
+  AdSlot: 'AdSlot',
+  FacilitySubmission: 'FacilitySubmission'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -919,6 +920,25 @@ export const AdSlotScalarFieldEnum = {
 } as const
 
 export type AdSlotScalarFieldEnum = (typeof AdSlotScalarFieldEnum)[keyof typeof AdSlotScalarFieldEnum]
+
+
+export const FacilitySubmissionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  branchId: 'branchId',
+  submittedByUserId: 'submittedByUserId',
+  status: 'status',
+  payload: 'payload',
+  adminPayload: 'adminPayload',
+  note: 'note',
+  decisionReason: 'decisionReason',
+  decidedByAdminId: 'decidedByAdminId',
+  decidedAt: 'decidedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FacilitySubmissionScalarFieldEnum = (typeof FacilitySubmissionScalarFieldEnum)[keyof typeof FacilitySubmissionScalarFieldEnum]
 
 
 export const SortOrder = {

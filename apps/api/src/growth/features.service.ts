@@ -13,6 +13,7 @@ export const FEATURE_KEYS = [
   'ADS_SEARCH_TOP',
   'ADS_HOME_BANNER',
   'FEATURED_PLACEMENT',
+  'FACILITY_REVIEW',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -39,6 +40,10 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
   FEATURED_PLACEMENT: {
     labelAr: 'تثبيت منشأة في أول النتائج',
     descriptionAr: 'المنشأة اللي عليها علامة «مثبتة» تطلع في أول نتائج البحث والدليل، وبيظهر عليها «إعلان». التثبيت بيتعمل من تبويب المنشآت أو الدليل.',
+  },
+  FACILITY_REVIEW: {
+    labelAr: 'مراجعة تعديلات المنشآت قبل النشر',
+    descriptionAr: 'لما يتفتح، أي تعديل من المنشأة على بياناتها بيتحول طلب مراجعة عندك. ما بيتنشرش حاجة غير لما توافق، وتقدر تعدّل قبل الموافقة. لو مقفول، الشاشات بتحفظ على طول زي دلوقتي.',
   },
 };
 
