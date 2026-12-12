@@ -57,7 +57,7 @@ export default function AutomationPanel({ call }: { call: (path: string, method?
   const load = useCallback(async (day?: string) => {
     setBusy(true); setMsg('');
     const [s, g] = await Promise.all([call('/automation/status'), call(`/automation/digest${day ? `?date=${day}` : ''}`)]);
-    if (s.ok) setStatus(s.data as Status); else setMsg('تعذر تحميل حالة الأتمتة.');
+    if (s.ok) setStatus(s.data as Status); else setMsg('مقدرناش نحمّل حالة الأتمتة.');
     if (g.ok) { const d = g.data as Digest; setDigest(d); setDate(d.date); }
     setBusy(false);
   }, [call]);

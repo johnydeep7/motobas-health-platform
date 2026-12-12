@@ -26,7 +26,7 @@ describe('search finds the directory places, not only bookable services', () => 
     const { calls } = api([place]);
     render(await SearchPage({ searchParams: Promise.resolve({ q: 'صيدلية' }) }));
 
-    expect(screen.getByText('أماكن')).toBeInTheDocument();
+    expect(screen.getByText('أماكن في الدليل')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'صيدلية النور' })).toHaveAttribute('href', '/directory/place/l1');
     expect(screen.getByRole('link', { name: 'اتصال' })).toHaveAttribute('href', 'tel:+201004419520');
     expect(screen.getByRole('link', { name: 'واتساب' })).toHaveAttribute('href', 'https://wa.me/201004419520');
@@ -49,7 +49,7 @@ describe('search finds the directory places, not only bookable services', () => 
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     api([]);
     render(await SearchPage({ searchParams: Promise.resolve({ q: 'مستشفى' }) }));
-    expect(screen.getByText('لا توجد نتائج منشورة حاليًا')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'اتفرج على ميعادك' })).toHaveAttribute('href', '/directory');
+    expect(screen.getByText('مفيش نتايج للبحث ده')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'شوف دليل الأماكن' })).toHaveAttribute('href', '/directory');
   });
 });

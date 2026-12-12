@@ -48,7 +48,7 @@ describe('directory page: counts and filters', () => {
     render(page);
     const before = api.calls.length;
 
-    fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'الشفا' } });
+    fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'الشفا' } });
 
     expect(screen.getByText('بيظهر 1 من 2 مكان')).toBeInTheDocument();
     // The page draws the places that match and nothing else: the one that does not match is not on the page at all.
@@ -57,7 +57,7 @@ describe('directory page: counts and filters', () => {
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(true);
     expect(api.calls.length).toBe(before);
 
-    fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'مفيش حاجة كده' } });
+    fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'مفيش حاجة كده' } });
     expect(screen.getByText('بيظهر 0 من 2 مكان')).toBeInTheDocument();
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(false);
   });

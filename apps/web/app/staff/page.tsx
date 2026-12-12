@@ -30,8 +30,8 @@ const csrf = getCsrfToken;
 
 /** The reminder text reception sends on WhatsApp when the platform cannot reach the patient itself. */
 const reminderText = (b: Booking) => b.confirmedStartAt
-  ? `تذكير بموعدك. رقم الحجز: ${b.publicReference}. الموعد: ${fmt.format(new Date(b.confirmedStartAt))}.`
-  : `حجزك ${b.publicReference} لسه قيد المراجعة، وهنأكدلك الموعد.`;
+  ? `تذكير بميعادك. رقم الحجز: ${b.publicReference}. الميعاد: ${fmt.format(new Date(b.confirmedStartAt))}.`
+  : `حجزك ${b.publicReference} لسه قيد المراجعة، وهنأكدلك الميعاد.`;
 
 const api = apiClient('');
 
@@ -50,7 +50,7 @@ function PasswordPanel({ call, onDone }: { call: (path: string, method?: string,
     const r = await call('/auth/change-password', 'POST', { currentPassword, newPassword });
     setBusy(false);
     if (r.ok) { setCurrentPassword(''); setNewPassword(''); setConfirm(''); onDone('اتغيرت كلمة المرور. أي جهاز تاني هيسجل خروج.'); }
-    else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرب تاني.');
+    else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرّب تاني.');
   }
   return <div className="manage-message"><strong>تغيير كلمة المرور</strong><br />
     <input type="password" aria-label="كلمة المرور الحالية" placeholder="كلمة المرور الحالية" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} style={{ margin: 4 }} /><br />
@@ -84,7 +84,7 @@ export default function StaffPage() {
     const [org, branch] = s.split('|'); if (!org || !branch) return;
     if (branch === 'ALL') { setBookings([]); if (!pwPromptRef.current) setView('reports'); return; }
     const r = await api(`/bookings/organizations/${org}/branches/${branch}${st ? `?status=${st}` : ''}`);
-    if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings); else setMsg('تعذر تحميل الحجوزات.');
+    if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings); else setMsg('مقدرناش نحمّل الحجوزات.');
   }, []);
 
   const enter = useCallback((user: { memberships: Membership[]; passwordChangeRequired?: boolean }) => {
@@ -176,7 +176,7 @@ export default function StaffPage() {
     if (action === 'cancel' && !window.confirm(`إلغاء الحجز ${b.publicReference}؟`)) return;
     if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST');
-    if (!r.ok) { setMsg(action === 'complete' || action === 'no-show' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : 'العملية فشلت أو مش مسموحة لدورك.'); return; }
+    if (!r.ok) { setMsg(action === 'complete' || action === 'no-show' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : 'مقدرناش نعملها، أو دورك مش بيسمح.'); return; }
     if (action === 'reissue-token') setIssued({ ref: b.publicReference, token: (r.data as { manageToken: string }).manageToken });
     void load(scope, status);
   }
@@ -186,15 +186,15 @@ export default function StaffPage() {
     if (!date) return;
     const r = await api(`/organizations/${org}/branches/${branch}/services/${b.branchServiceId}/schedule/slots?from=${date}&to=${date}`);
     if (r.ok) setPicker({ booking: b, date, slots: (r.data as Slot[]).filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) });
-    else setMsg('تعذر تحميل المواعيد.');
+    else setMsg('مقدرناش نحمّل المواعيد.');
   }
   async function assign(slotId: string) {
     if (!picker) return;
     const [org, branch] = scope.split('|'); const b = picker.booking;
     const action = b.status === 'PENDING' ? 'confirm' : 'reschedule';
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST', { slotId });
-    if (!r.ok) { setMsg(r.status === 409 ? 'الموعد ده مبقاش متاح أو الحجز اتغير. اختار موعد تاني.' : 'العملية فشلت أو مش مسموحة لدورك.'); return; }
-    setMsg(action === 'confirm' ? 'تم تأكيد الحجز.' : 'تم تغيير الموعد.'); setPicker(null); void load(scope, status);
+    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده مبقاش متاح أو الحجز اتغير. اختار ميعاد تاني.' : 'مقدرناش نعملها، أو دورك مش بيسمح.'); return; }
+    setMsg(action === 'confirm' ? 'اتأكد الحجز.' : 'اتغيّر الميعاد.'); setPicker(null); void load(scope, status);
   }
   const api2 = useCallback(async (path: string) => { const r = await api(path); return { ok: r.ok, data: r.data }; }, []);
   const isOwner = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && m.role === 'OWNER' && !m.branchId);
@@ -220,7 +220,7 @@ export default function StaffPage() {
     <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><span>لوحة الاستقبال</span></nav>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</header>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="للعيادات والمعامل: ادخل بالحساب اللي المدير عملهولك."
-      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المنشأة يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>
+      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المكان يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>
       {msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head">
       <h1>{view === 'today' ? 'شاشة اليوم' : 'الحجوزات'}</h1>
@@ -231,14 +231,14 @@ export default function StaffPage() {
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
         <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">بياناتي ومواعيدي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
       {msg && <p className="manage-message">{msg}</p>}
-      {pwPrompt && <p className="manage-message"><strong>الباسورد اللي بتدخل بيه اتعمله لك من إدارة المنصة.</strong> اختار باسورد خاص بيك من «كلمة المرور» عشان يبقى الحساب ليك لوحدك.</p>}
-      {picker && <div className="manage-message"><strong>اختار موعد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
+      {pwPrompt && <p className="manage-message"><strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى الحساب ليك لوحدك.</p>}
+      {picker && <div className="manage-message"><strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
         {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" style={{ margin: 4 }} onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
         <button type="button" style={{ margin: 4 }} onClick={() => setPicker(null)}>إغلاق</button></div>}
       {issued && <p className="manage-message">رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).</p>}
       {clinicWide && branchPanel && (orgBranches.length
         ? <div className="manage-message"><label>الفرع اللي بتشتغل عليه: <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>{orgBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
-        : <p className="manage-message">المنشأة ملهاش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة المنصة تضيف فرع.</p>)}
+        : <p className="manage-message">المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.</p>)}
       {view === 'today' && panelBranchId && !clinicWide ? <TodayPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''} onChanged={() => void load(scope, status)} /> : null}
       {view === 'services' && canManage && panelBranchId ? <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
       {view === 'phone' && canBook && panelBranchId ? <PhoneBookingPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} onDone={() => { if (!clinicWide) void load(scope, status); }} /> : null}
@@ -249,14 +249,14 @@ export default function StaffPage() {
       {view === 'reports' ? <ReportsPanel load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
       {view === 'reports' ? <HourlyReport load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}/reports` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`} /> : null}
       {view === 'password' ? <>
-        {pwPrompt && <p className="manage-message">اكتب الباسورد اللي استلمته من الإدارة في خانة «الحالية»، وباسوردك الجديد مرتين.</p>}
+        {pwPrompt && <p className="manage-message">اكتب كلمة المرور اللي استلمتها من الإدارة في خانة «الحالية»، وكلمة المرور الجديدة مرتين.</p>}
         <PasswordPanel call={api3} onDone={(m) => { pwPromptRef.current = false; setPwPrompt(false); setMsg(m); }} />
       </> : null}
       {view === 'list' && <div className="results-list">{bookings.length ? bookings.map((b) => <article className={`result-card${focusBooking === b.id ? ' result-card-focus' : ''}`} key={b.id} data-booking={b.id}>
         <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2><p>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</p>
         <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>
-        <p>{b.confirmedStartAt ? `الموعد: ${fmt.format(new Date(b.confirmedStartAt))}` : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''}</p>
-        {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="result-meta"><a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))} target="_blank" rel="noopener noreferrer">واتساب للمريض</a>{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الموعد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>تمت الزيارة</button><button type="button" onClick={() => void act(b, 'no-show')}>لم يحضر</button></>}<button type="button" className="danger-button" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}
+        <p>{b.confirmedStartAt ? `الميعاد: ${fmt.format(new Date(b.confirmedStartAt))}` : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''}</p>
+        {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="result-meta"><a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))} target="_blank" rel="noopener noreferrer">واتساب للمريض</a>{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>خلصت</button><button type="button" onClick={() => void act(b, 'no-show')}>مجاش</button></>}<button type="button" className="danger-button" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}
       </article>) : <div className="empty-state">{clinicWide ? <><h2>اختار فرع</h2><p>عرض كل الفروع بيظهر في التقارير. اختار فرع من القائمة اللي فوق عشان تشوف حجوزاته.</p></> : <><h2>{status ? 'مفيش حجوزات بالحالة دي' : 'مفيش حجوزات لسه'}</h2>
         <p>{status ? 'جرّب تختار "كل الحالات" من القائمة اللي فوق.' : 'أول ما مريض يحجز هتلاقي الحجز هنا.'}</p>
         {!status && canManage && !clinicWide && <p><strong>عشان المرضى يقدروا يحجزوا:</strong> 1) ضيف خدمة (الخدمات) 2) استنى الإدارة تفعّلها 3) حدد مواعيد العمل (المواعيد). تقدر كمان تسجل حجز تليفون بنفسك من "حجز تليفون".</p>}</>}</div>}</div>}

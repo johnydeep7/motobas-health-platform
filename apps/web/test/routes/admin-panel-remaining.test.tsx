@@ -166,21 +166,21 @@ describe('admin panel: users', () => {
     await openTab('المستخدمين');
     await screen.findByText('المستخدمين (1)');
 
-    fireEvent.click(screen.getByRole('button', { name: 'تعيين باسورد' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين كلمة مرور' }));
     fireEvent.click(screen.getByLabelText('أكتبه أنا'));
     expect(screen.getByText('كلمة المرور لازم تكون 12 حرف على الأقل.')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('الباسورد الجديد'), { target: { value: 'short' } });
-    fireEvent.change(screen.getByLabelText('سبب تغيير الباسورد'), { target: { value: 'طلب المستخدم' } });
-    fireEvent.click(screen.getByRole('button', { name: 'تعيين الباسورد' }));
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText('سبب تغيير كلمة المرور'), { target: { value: 'طلب المستخدم' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين كلمة المرور' }));
 
     expect(await screen.findByText('كلمة المرور لازم تكون 12 حرف على الأقل. المكتوب 5 حرف بس.')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.endsWith('/manage/users/u1/password'))).toBe(false);
 
-    fireEvent.change(screen.getByLabelText('الباسورد الجديد'), { target: { value: 'Clinic-Own-2026' } });
-    fireEvent.click(screen.getByRole('button', { name: 'تعيين الباسورد' }));
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'Clinic-Own-2026' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين كلمة المرور' }));
 
-    expect(await screen.findByText(/اتعين الباسورد على حساب mona@example.com/)).toBeInTheDocument();
+    expect(await screen.findByText(/اتعينت كلمة المرور على حساب mona@example.com/)).toBeInTheDocument();
     expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'typed', temporaryPassword: 'Clinic-Own-2026', reason: 'طلب المستخدم' });
   });
 
@@ -189,16 +189,16 @@ describe('admin panel: users', () => {
     await openTab('المستخدمين');
     await screen.findByText('المستخدمين (1)');
 
-    fireEvent.click(screen.getByRole('button', { name: 'تعيين باسورد' }));
-    fireEvent.change(screen.getByLabelText('سبب تغيير الباسورد'), { target: { value: 'باسورد جديد للمالك' } });
-    fireEvent.click(screen.getByRole('button', { name: 'تعيين الباسورد' }));
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين كلمة مرور' }));
+    fireEvent.change(screen.getByLabelText('سبب تغيير كلمة المرور'), { target: { value: 'كلمة مرور جديد للمالك' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تعيين كلمة المرور' }));
 
-    const issued = await screen.findByLabelText('الباسورد الجديد');
+    const issued = await screen.findByLabelText('كلمة المرور الجديدة');
     expect(issued).toHaveValue('Kd9-xR2!mQ7pLw4ZtBn8');
-    expect(screen.getByText(/هيظهر مرة واحدة بس/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'نسخ الباسورد' })).toBeInTheDocument();
+    expect(screen.getByText(/هتظهر مرة واحدة بس/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'نسخ كلمة المرور' })).toBeInTheDocument();
     expect(screen.getByText(/السيرفر مش بيحتفظ بيه غير مشفّر/)).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'generate', reason: 'باسورد جديد للمالك' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'generate', reason: 'كلمة مرور جديد للمالك' });
   });
 
   it('revokes a membership with a reason', async () => {
@@ -239,14 +239,14 @@ describe('admin panel: account', () => {
   it('saves a new display name after the current password', async () => {
     const api = panel((url, init) => (init?.method === 'PATCH' && url.endsWith('/manage/profile')
       ? { body: { displayName: 'أحمد سعيد محمد', email: 'admin@example.com' } } : undefined));
-    await openTab('حسابي والباسورد');
+    await openTab('حسابي وكلمة المرور');
     await screen.findByText('بيانات حسابي (الاسم والإيميل)');
     await waitFor(() => expect(screen.getByLabelText('الاسم')).toHaveValue('أحمد سعيد'));
 
     fireEvent.change(screen.getByLabelText('الاسم'), { target: { value: 'أحمد سعيد محمد' } });
-    const profilePassword = () => screen.getAllByLabelText('الباسورد الحالي').at(-1) as HTMLElement;
+    const profilePassword = () => screen.getAllByLabelText('كلمة المرور الحالي').at(-1) as HTMLElement;
     fireEvent.click(screen.getByRole('button', { name: 'حفظ بياناتي' }));
-    expect(await screen.findByText('اكتب الباسورد الحالي لتأكيد التعديل.')).toBeInTheDocument();
+    expect(await screen.findByText('اكتب كلمة المرور الحالي لتأكيد التعديل.')).toBeInTheDocument();
 
     fireEvent.change(profilePassword(), { target: { value: 'Old-Pass-123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ بياناتي' }));
@@ -257,7 +257,7 @@ describe('admin panel: account', () => {
 
   it('says there is nothing to save when the profile is untouched', async () => {
     const api = panel();
-    await openTab('حسابي والباسورد');
+    await openTab('حسابي وكلمة المرور');
     await screen.findByText('بيانات حسابي (الاسم والإيميل)');
     await waitFor(() => expect(screen.getByLabelText('الاسم')).toHaveValue('أحمد سعيد'));
     fireEvent.click(screen.getByRole('button', { name: 'حفظ بياناتي' }));
@@ -267,18 +267,18 @@ describe('admin panel: account', () => {
 
   it('checks the new password rules before calling the API', async () => {
     const api = panel();
-    await openTab('حسابي والباسورد');
-    await screen.findByText('تغيير باسورد الإدارة');
+    await openTab('حسابي وكلمة المرور');
+    await screen.findByText('تغيير كلمة مرور الإدارة');
 
-    fireEvent.change(screen.getAllByLabelText('الباسورد الحالي')[0], { target: { value: 'Old-Pass-123456' } });
-    fireEvent.change(screen.getByLabelText('الباسورد الجديد (16 حرف على الأقل)'), { target: { value: 'short' } });
-    fireEvent.click(screen.getByRole('button', { name: 'تغيير الباسورد' }));
-    expect(await screen.findByText(/الباسورد الجديد لازم يكون 16 حرف على الأقل \(انت كاتب 5\)/)).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText('كلمة المرور الحالي')[0], { target: { value: 'Old-Pass-123456' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة (16 حرف على الأقل)'), { target: { value: 'short' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تغيير كلمة المرور' }));
+    expect(await screen.findByText(/كلمة المرور الجديدة لازم تكون 16 حرف على الأقل \(انت كاتب 5\)/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('الباسورد الجديد (16 حرف على الأقل)'), { target: { value: 'Brand-New-Pass-1234' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة (16 حرف على الأقل)'), { target: { value: 'Brand-New-Pass-1234' } });
     fireEvent.change(screen.getByLabelText('اكتب الجديد تاني'), { target: { value: 'Brand-New-Pass-9999' } });
-    fireEvent.click(screen.getByRole('button', { name: 'تغيير الباسورد' }));
-    expect(await screen.findByText('الباسورد الجديد وتأكيده مش متطابقين.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'تغيير كلمة المرور' }));
+    expect(await screen.findByText('كلمة المرور الجديدة وتأكيدها مش متطابقين.')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.includes('change-password'))).toBe(false);
   });
 });

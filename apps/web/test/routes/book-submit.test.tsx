@@ -12,7 +12,7 @@ const serviceDetail = {
 const slot = { id: 'sl1', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T09:30:00Z', remainingCapacity: 2 };
 const consentNotice = {
   version: '2026-12-11', title: 'قبل ما تأكد الحجز', intro: 'الحجز عندنا من غير حساب.',
-  points: ['بنبعت الاسم والرقم للعيادة اللي حجزت عندها.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الموعد بالبيانات دي.',
+  points: ['بنبعت الاسم والرقم للعيادة اللي حجزت عندها.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.',
   privacyPath: '/privacy', privacyLabel: 'سياسة الخصوصية',
 };
 
@@ -38,7 +38,7 @@ function fillPatient(name = 'منى حسن', phone = '01004419520') {
 
 /** The notice is read from the API, so it arrives a tick after the form: wait for the box, then tick it. */
 async function agreeToNotice() {
-  const box = await screen.findByRole('checkbox', { name: /موافق على حجز الموعد/ });
+  const box = await screen.findByRole('checkbox', { name: /موافق على حجز الميعاد/ });
   if (!(box as HTMLInputElement).checked) fireEvent.click(box);
 }
 
@@ -142,7 +142,7 @@ describe('book page, after submit', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    expect(await screen.findByText('انتهى التحقق من الرقم. اطلب رمز جديد.')).toBeInTheDocument();
+    expect(await screen.findByText('التحقق خلص. اطلب رمز جديد.')).toBeInTheDocument();
   });
 
   it('says the slot went while the patient was typing', async () => {
@@ -154,7 +154,7 @@ describe('book page, after submit', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    expect(await screen.findByText('الموعد ده اتحجز. اختار موعد تاني.')).toBeInTheDocument();
+    expect(await screen.findByText('الميعاد ده اتحجز. اختار ميعاد تاني.')).toBeInTheDocument();
   });
 
   it('says the phone hit the booking limit', async () => {
@@ -206,7 +206,7 @@ describe('book page, after submit', () => {
     await screen.findByText('كشف باطنة');
     fillPatient();
     fireEvent.click(screen.getByRole('button', { name: 'ابعتلي رمز التحقق' }));
-    expect(await screen.findByText('أرسلنا رمز التحقق على رقمك. أدخله هنا.')).toBeInTheDocument();
+    expect(await screen.findByText('بعتنا رمز على رقمك. اكتبه هنا.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('رمز التحقق (6 أرقام)'), { target: { value: '111111' } });
     fireEvent.click(screen.getByRole('button', { name: 'تحقق' }));
@@ -215,7 +215,7 @@ describe('book page, after submit', () => {
     verified = true;
     fireEvent.change(screen.getByLabelText('رمز التحقق (6 أرقام)'), { target: { value: '222222' } });
     fireEvent.click(screen.getByRole('button', { name: 'تحقق' }));
-    expect(await screen.findByText('تم التحقق من الرقم.')).toBeInTheDocument();
+    expect(await screen.findByText('الرقم اتأكد.')).toBeInTheDocument();
   });
 });
 
@@ -231,14 +231,14 @@ describe('book page, the booking notice', () => {
     await screen.findByText('كشف باطنة');
     fillPatient();
     const button = screen.getByRole('button', { name: 'تأكيد الحجز' });
-    expect(await screen.findByRole('checkbox', { name: /موافق على حجز الموعد/ })).not.toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: /موافق على حجز الميعاد/ })).not.toBeChecked();
     expect(screen.getByText('بنبعت الاسم والرقم للعيادة اللي حجزت عندها.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');
     await waitFor(() => expect(button).toBeDisabled());
     expect(screen.getByText('وافق على الملخص عشان تكمل.')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST')).toBe(false);
 
-    fireEvent.click(screen.getByRole('checkbox', { name: /موافق على حجز الموعد/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /موافق على حجز الميعاد/ }));
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
     await screen.findByRole('heading', { name: 'الحجز اتأكد' });
@@ -260,7 +260,7 @@ describe('book page, the booking notice', () => {
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
     expect(await screen.findByText('نص الموافقة اتحدّث. اقرأ الكلام الجديد ووافق عليه تاني.')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: /موافق على حجز الموعد/ })).not.toBeChecked());
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /موافق على حجز الميعاد/ })).not.toBeChecked());
   });
 });
 

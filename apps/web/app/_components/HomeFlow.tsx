@@ -119,7 +119,7 @@ export default function HomeFlow({ services, totalServices, todaySlots = [] }: {
             {s.nextSlotAt && <em>أقرب ميعاد {whenLabel(s.nextSlotAt)}</em>}
           </div>
           <a className="btn btn-accent" href={`/book?service=${encodeURIComponent(s.id)}${s.state === 'REQUEST' ? '&mode=REQUEST' : ''}`}>
-            {s.state === 'REQUEST' ? 'اطلب حجز' : 'اختار الموعد'}
+            {s.state === 'REQUEST' ? 'اطلب حجز' : 'اختار الميعاد'}
           </a>
         </li>)}
       </ul>

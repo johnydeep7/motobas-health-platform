@@ -65,7 +65,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`);
     setLoading(false);
     if (r.ok) setReport(r.data as unknown as DayReport);
-    else { setReport(null); setMsg('تعذر تحميل حجوزات اليوم.'); }
+    else { setReport(null); setMsg('مقدرناش نحمّل حجوزات اليوم.'); }
   }, [branchId, call, organizationId]);
 
   useEffect(() => { void load(selected.key); }, [load, selected.key]);
@@ -83,7 +83,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
 
   const reminder = (b: DayBooking) => {
     const when = b.confirmedStartAt ? timeOnly.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? timeOnly.format(new Date(b.preferredStartAt)) : '';
-    return `تذكير بموعدك في ${clinicName}. رقم الحجز: ${b.publicReference}.${when ? ` الموعد: ${when}.` : ''}`;
+    return `تذكير بميعادك في ${clinicName}. رقم الحجز: ${b.publicReference}.${when ? ` الميعاد: ${when}.` : ''}`;
   };
 
   const day = report?.bookings ?? [];

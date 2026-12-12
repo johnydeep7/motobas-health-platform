@@ -46,7 +46,7 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       return <article className="result-card" key={b.id}>
         <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS[b.status] ?? b.status}</span></h2>
         <p>{b.clinic.name} - {b.branch.name} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
-        <p>{b.publicReference} · {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'} · {b.patientPhoneSnapshot} · {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب موعد'} · {BOOKING_SOURCE[b.source] ?? b.source}</p>
+        <p>{b.publicReference} · {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'} · {b.patientPhoneSnapshot} · {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? b.source}</p>
         {b.operationalNote ? <p>ملاحظة: {b.operationalNote}</p> : null}
         {b.payment ? <p>دفع: {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'معلق' : b.payment.status} · {(b.payment.amountCents / 100).toFixed(2)} {b.payment.currency === 'EGP' ? 'جنيه' : b.payment.currency}</p> : null}
         {b.cancellationReason ? <p>سبب الإلغاء: {b.cancellationReason}</p> : null}

@@ -29,7 +29,7 @@ describe('foldIcsLine', () => {
   });
 
   it('folds a long Arabic line without splitting a character', () => {
-    const line = `DESCRIPTION:${'موعد في عيادة الأسنان '.repeat(8)}`;
+    const line = `DESCRIPTION:${'ميعاد في عيادة الأسنان '.repeat(8)}`;
     const folded = foldIcsLine(line);
     const parts = folded.split('\r\n ');
     expect(parts.length).toBeGreaterThan(1);

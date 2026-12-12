@@ -87,7 +87,7 @@ export default function ManagePage() {
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', '📒', 'الأماكن'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['review', '📝', 'طلبات تعديل المنشآت'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
-    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['growth', '🧩', 'المفاتيح والمساحات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
+    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['growth', '🧩', 'المفاتيح والمساحات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي وكلمة المرور']] },
   ];
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/admin">مراجعة التوثيق</a><span>لوحة التحكم الكاملة</span></nav></header>

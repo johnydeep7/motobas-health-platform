@@ -26,7 +26,7 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
     setState('loading');
     const r = await getListings();
     if (!r.ok) {
-      setMsg(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'تعذر تحميل بيانات المكان.');
+      setMsg(isTimeout(r) ? 'الموقع مش بيرد دلوقتي. جرّب تاني بعد شوية.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'مقدرناش نحمّل بيانات المكان.');
       setState('error'); return;
     }
     const found = Object.values(r.data.bySpecialty ?? {}).flat().find((x) => x.id === listingId);

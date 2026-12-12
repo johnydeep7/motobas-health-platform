@@ -64,10 +64,10 @@ describe('staff dashboard, signed in', () => {
     expect(screen.getAllByText('قيد المراجعة').length).toBeGreaterThan(0);
     expect(screen.getAllByText('كاش في العيادة').length).toBe(2);
     expect(screen.getByText(/01004419520 · MTB-1234567890/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'تغيير الموعد' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تغيير الميعاد' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'رمز إدارة جديد' }).length).toBe(2);
-    expect(screen.getByRole('button', { name: 'تمت الزيارة' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'لم يحضر' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'خلصت' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'مجاش' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'إلغاء' }).length).toBe(2);
   });
 
@@ -106,10 +106,10 @@ describe('staff dashboard, signed in', () => {
     await screen.findByText('محمد علي');
     await openList();
 
-    fireEvent.click(screen.getByRole('button', { name: 'تمت الزيارة' }));
+    fireEvent.click(screen.getByRole('button', { name: 'خلصت' }));
     await waitFor(() => expect(urls(api.calls).some((u) => u.endsWith('/bk1/complete'))).toBe(true));
 
-    fireEvent.click(screen.getByRole('button', { name: 'لم يحضر' }));
+    fireEvent.click(screen.getByRole('button', { name: 'مجاش' }));
     await waitFor(() => expect(urls(api.calls).some((u) => u.endsWith('/bk1/no-show'))).toBe(true));
     expect(confirm).toHaveBeenCalledWith('تسجيل إن محمد علي ماحضرش؟');
   });
@@ -119,7 +119,7 @@ describe('staff dashboard, signed in', () => {
     render(<StaffPage />);
     await screen.findByText('محمد علي');
     await openList();
-    fireEvent.click(screen.getByRole('button', { name: 'تمت الزيارة' }));
+    fireEvent.click(screen.getByRole('button', { name: 'خلصت' }));
     expect(await screen.findByText('مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.')).toBeInTheDocument();
   });
 
@@ -147,12 +147,12 @@ describe('staff dashboard, signed in', () => {
     await openList();
 
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
-    expect(await screen.findByText(/اختار موعد لـ سعاد فتحي/)).toBeInTheDocument();
+    expect(await screen.findByText(/اختار ميعاد لـ سعاد فتحي/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: slotDay } });
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
 
-    expect(await screen.findByText('تم تأكيد الحجز.')).toBeInTheDocument();
+    expect(await screen.findByText('اتأكد الحجز.')).toBeInTheDocument();
     expect(urls(api.calls).some((u) => u.endsWith('/bk2/confirm'))).toBe(true);
   });
 
@@ -168,7 +168,7 @@ describe('staff dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
     fireEvent.change(await screen.findByLabelText('اليوم'), { target: { value: slotDay } });
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
-    expect(await screen.findByText('الموعد ده مبقاش متاح أو الحجز اتغير. اختار موعد تاني.')).toBeInTheDocument();
+    expect(await screen.findByText('الميعاد ده مبقاش متاح أو الحجز اتغير. اختار ميعاد تاني.')).toBeInTheDocument();
   });
 
   it('opens the reports view for the branch', async () => {
@@ -220,7 +220,7 @@ describe('staff dashboard, signed in', () => {
     await screen.findByRole('heading', { name: 'الحجوزات' });
 
     fireEvent.click(await screen.findByRole('button', { name: 'الدفع الأونلاين' }));
-    expect(await screen.findByText('الدفع الأونلاين مقفول على السيرفر. المرضى هيدفعوا كاش في العيادة.')).toBeInTheDocument();
+    expect(await screen.findByText('الدفع الأونلاين مقفول على ميعاد. المرضى هيدفعوا كاش في العيادة.')).toBeInTheDocument();
   });
 
   it('changes the password only when the two entries match and are long enough', async () => {
@@ -249,10 +249,10 @@ describe('staff dashboard, signed in', () => {
     staffApi((url) => (url.endsWith('/auth/me') ? { body: { csrfToken: 'csrf-1', user: { memberships: [membership], passwordChangeRequired: true } } } : undefined));
     render(<StaffPage />);
 
-    expect(await screen.findByText(/الباسورد اللي بتدخل بيه اتعمله لك من إدارة المنصة/)).toBeInTheDocument();
+    expect(await screen.findByText(/كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد/)).toBeInTheDocument();
     // The change screen opens by itself, so choosing a password is the next thing they do.
     expect(await screen.findByLabelText('كلمة المرور الحالية')).toBeInTheDocument();
-    expect(screen.getByText(/اكتب الباسورد اللي استلمته من الإدارة/)).toBeInTheDocument();
+    expect(screen.getByText(/اكتب كلمة المرور اللي استلمتها من الإدارة/)).toBeInTheDocument();
   });
 
   it('signs out and returns to the login form', async () => {

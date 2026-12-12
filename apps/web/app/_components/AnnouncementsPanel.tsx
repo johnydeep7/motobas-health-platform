@@ -74,7 +74,7 @@ export default function AnnouncementsPanel({ call }: { call: Call }) {
       dismissible: form.dismissible, isActive: form.isActive,
     };
     const r = await call('/manage/announcements', 'POST', body);
-    if (!r.ok) { setErr(readError(r.data, 'تعذر حفظ الإعلان. راجع البيانات.')); return; }
+    if (!r.ok) { setErr(readError(r.data, 'مقدرناش نحفظ الإعلان. راجع البيانات.')); return; }
     setCreating(false); setForm(emptyForm); setMsg('الإعلان اتحفظ.'); await load();
   };
 
@@ -89,14 +89,14 @@ export default function AnnouncementsPanel({ call }: { call: Call }) {
       startsAt: fromLocalInput(editForm.startsAt), endsAt: fromLocalInput(editForm.endsAt),
       dismissible: editForm.dismissible, isActive: editForm.isActive,
     });
-    if (!r.ok) { setErr(readError(r.data, 'تعذر تعديل الإعلان.')); return; }
+    if (!r.ok) { setErr(readError(r.data, 'مقدرناش نعدّل الإعلان.')); return; }
     setEditing(null); setMsg('التعديل اتحفظ.'); await load();
   };
 
   const toggle = async (row: Row) => {
     setErr(''); setMsg('');
     const r = await call(`/manage/announcements/${row.id}/active`, 'POST', { active: !row.isActive, reason: row.isActive ? 'إيقاف الإعلان من لوحة التحكم' : 'تشغيل الإعلان من لوحة التحكم' });
-    if (!r.ok) { setErr(readError(r.data, 'تعذر تغيير حالة الإعلان.')); return; }
+    if (!r.ok) { setErr(readError(r.data, 'مقدرناش نغيّر حالة الإعلان.')); return; }
     setMsg(row.isActive ? 'الإعلان اتوقف، ومش هيظهر لحد.' : 'الإعلان اتشغّل.'); await load();
   };
 
@@ -106,7 +106,7 @@ export default function AnnouncementsPanel({ call }: { call: Call }) {
     if (confirmName.trim() !== deleting.bodyAr.trim()) { setErr('اكتب نص الإعلان نفسه للتأكيد.'); return; }
     if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; }
     const r = await call(`/manage/announcements/${deleting.id}`, 'DELETE', { reason: reason.trim(), confirmName: confirmName.trim() });
-    if (!r.ok) { setErr(readError(r.data, 'تعذر حذف الإعلان.')); return; }
+    if (!r.ok) { setErr(readError(r.data, 'مقدرناش نحذف الإعلان.')); return; }
     setDeleting(null); setConfirmName(''); setReason(''); setMsg('الإعلان اتحذف، ونصه اتسجل في سجل التدقيق.'); await load();
   };
 

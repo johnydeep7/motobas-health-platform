@@ -58,7 +58,7 @@ export default function SecurityPanel({ call }: { call: Call }) {
   const load = useCallback(async () => {
     const r = await callRef.current('/security/status');
     if (r.ok) setStatus(r.data as Status);
-    else setMsg({ ok: false, text: 'تعذر تحميل حالة الأمان.' });
+    else setMsg({ ok: false, text: 'مقدرناش نحمّل حالة الأمان.' });
   }, []);
 
   useEffect(() => { void load(); }, [load]);
@@ -67,7 +67,7 @@ export default function SecurityPanel({ call }: { call: Call }) {
     setMsg(null); setBusy(true);
     const r = await call('/security/totp/start', 'POST', {});
     setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: 'تعذر بدء التفعيل. جرب تاني.' }); return; }
+    if (!r.ok) { setMsg({ ok: false, text: 'مقدرناش نبدأ التفعيل. جرّب تاني.' }); return; }
     const data = r.data as { otpauthUri: string; manualEntry: string };
     try {
       setEnrol({ ...data, qr: await qrDataUrl(data.otpauthUri) });
@@ -82,7 +82,7 @@ export default function SecurityPanel({ call }: { call: Call }) {
     setBusy(true);
     const r = await call('/security/totp/confirm', 'POST', { code: code.trim() });
     setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: 'الكود مش مظبوط. اتأكد إن ساعة الموبايل مضبوطة وجرب الكود الجديد.' }); return; }
+    if (!r.ok) { setMsg({ ok: false, text: 'الكود مش مظبوط. اتأكد إن ساعة الموبايل مضبوطة وجرّب الكود الجديد.' }); return; }
     setRecoveryCodes((r.data as { recoveryCodes: string[] }).recoveryCodes);
     setEnrol(null); setCode('');
     setMsg({ ok: true, text: 'التحقق بخطوتين اتفعّل. احفظ أكواد الاسترجاع اللي تحت قبل ما تقفل الصفحة.' });
@@ -95,7 +95,7 @@ export default function SecurityPanel({ call }: { call: Call }) {
     setBusy(false);
     if (!r.ok) { setMsg({ ok: false, text: 'الكود مش مظبوط، فماتغيرش حاجة.' }); return; }
     setManageCode(''); setRecoveryCodes(null);
-    setMsg({ ok: true, text: 'التحقق بخطوتين اتوقف. الدخول رجع بالباسورد لوحده.' });
+    setMsg({ ok: true, text: 'التحقق بخطوتين اتوقف. الدخول رجع بكلمة المرور لوحده.' });
     void load();
   }
 
@@ -148,15 +148,15 @@ export default function SecurityPanel({ call }: { call: Call }) {
 
     <h2>التحقق بخطوتين على حساب الإدارة</h2>
     {status && !status.totp.enabled && !enrol && <>
-      <p>حساب الإدارة بيفتح بيانات كل العيادات، فباسورد لوحده مخاطرة. التفعيل بيخلي أي دخول يحتاج كود من تطبيق المصادقة على موبايلك (Google Authenticator أو أي تطبيق مشابه)، وكمان 10 أكواد استرجاع لو الموبايل ضاع.</p>
-      <p><strong>الدخول شغال بالباسورد زي ما هو لحد ما تخلّص التفعيل بنفسك.</strong> مفيش حاجة هتتقفل عليك في النص.</p>
+      <p>حساب الإدارة بيفتح بيانات كل العيادات، فكلمة مرور لوحده مخاطرة. التفعيل بيخلي أي دخول يحتاج كود من تطبيق المصادقة على موبايلك (Google Authenticator أو أي تطبيق مشابه)، وكمان 10 أكواد استرجاع لو الموبايل ضاع.</p>
+      <p><strong>الدخول شغال بكلمة المرور زي ما هو لحد ما تخلّص التفعيل بنفسك.</strong> مفيش حاجة هتتقفل عليك في النص.</p>
       {noteBox(msg)}
       <button type="button" className="admin-submit" disabled={busy} onClick={() => void startEnrolment()}>{busy ? 'لحظة...' : 'ابدأ التفعيل'}</button>
     </>}
 
     {enrol && <>
       <p>١. افتح تطبيق المصادقة على موبايلك واختار «إضافة حساب» ثم «امسح كود QR».</p>
-      {enrol.qr ? <img src={enrol.qr} alt="كود QR لتفعيل التحقق بخطوتين" width={200} height={200} style={{ background: '#fff', padding: 8, borderRadius: 8 }} /> : <p>تعذر رسم الكود هنا. استخدم الكود المكتوب تحت بدل منه.</p>}
+      {enrol.qr ? <img src={enrol.qr} alt="كود QR لتفعيل التحقق بخطوتين" width={200} height={200} style={{ background: '#fff', padding: 8, borderRadius: 8 }} /> : <p>مقدرناش رسم الكود هنا. استخدم الكود المكتوب تحت بدل منه.</p>}
       <p>أو اكتب المفتاح يدوياً (الحساب: Motobas، النوع: وقت):</p>
       <p dir="ltr" style={{ fontFamily: 'monospace', fontSize: 16, letterSpacing: 1 }}>{enrol.manualEntry}</p>
       <p>٢. اكتب الكود اللي ظهر في التطبيق (6 أرقام) وأكّد:</p>

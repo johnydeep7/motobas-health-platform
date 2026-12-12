@@ -42,7 +42,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
   if (state === 'loading') return <View style={{ padding: 16, gap: 10 }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><Loading /></View>;
   if (state === 'error' || !c) return <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
-    <Notice text="تعذر تحميل بيانات المكان. لو الصفحة مش منشورة، الإدارة لسه ما وثّقتش المكان أو الفرع مش مفعّل." />
+    <Notice text="مقدرناش نحمّل بيانات المكان. لو الصفحة مش منشورة، الإدارة لسه ما وثّقتش المكان أو الفرع مش مفعّل." />
     <Btn label="إعادة المحاولة" onPress={() => void load()} />
   </ScrollView>;
 
@@ -79,10 +79,10 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
       <T>{s.price !== null ? `السعر: ${formatPrice(s.price, 'EGP')} (اتأكدنا منه مع المكان)` : 'السعر مش مؤكد عندنا. اسأل المكان قبل ما تروح.'}</T>
       {s.durationMinutes ? <T muted size={14}>الكشف حوالي {s.durationMinutes} دقيقة</T> : null}
       {state === 'BOOKABLE' && s.nextSlotAt ? <T muted size={14}>أقرب ميعاد: {slotFmt(s.nextSlotAt)}</T> : null}
-      {state === 'NO_SLOTS' ? <T muted size={14}>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
+      {state === 'NO_SLOTS' ? <T muted size={14}>مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.</T> : null}
       <T muted size={13}>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع كاش أو أونلاين' : 'الحجز مجاني، والدفع كاش في المكان'}</T>
       {state === 'BOOKABLE' || state === 'REQUEST'
-        ? <Btn label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(asService(s))} />
+        ? <Btn label={state === 'BOOKABLE' ? 'احجز ميعاد' : 'اطلب حجز'} onPress={() => onBook(asService(s))} />
         : c.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${c.phone}`)} /> : <T muted>تواصل مباشر مع المكان</T>}
     </Card>; })}
   </View>;

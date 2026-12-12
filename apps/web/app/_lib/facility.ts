@@ -18,7 +18,7 @@ export function bookingCta(state: BookingState, serviceId: string): { label: str
     case 'CONTACT_ONLY':
       return { label: 'كلم المكان', href: null, note: 'الخدمة دي بتتم بالتواصل مع المكان، مفيش حجز أونلاين.' };
     default:
-      return { label: 'كلم المكان', href: null, note: 'الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.' };
+      return { label: 'كلم المكان', href: null, note: 'مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.' };
   }
 }
 

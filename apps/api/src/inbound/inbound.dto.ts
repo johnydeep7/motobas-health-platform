@@ -44,7 +44,7 @@ export class InboundStatusDto {
   @IsOptional() @Transform(trimmed) @IsString() @Length(2, 1000) note?: string;
 }
 
-/** A note he writes without changing the status, e.g. "اتصلت ومردش، هجرب بكرة". */
+/** A note he writes without changing the status, e.g. "اتصلت ومردش، هجرّب بكرة". */
 export class InboundNoteDto {
   @Transform(trimmed) @IsString() @Length(1, 1000) note!: string;
 }

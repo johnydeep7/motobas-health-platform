@@ -45,7 +45,7 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
     const [a, b] = await Promise.all([call(`/overview?days=${days}`), call('/audit-log?limit=30')]);
     if (!alive) return; setErr(!a.ok); if (a.ok) setOv(a.data as Ov); if (b.ok) setAudit(b.data as Audit);
   })(); return () => { alive = false; }; }, [call, days]);
-  if (err) return <p className="manage-message">تعذر تحميل الأرقام.</p>;
+  if (err) return <p className="manage-message">مقدرناش نحمّل الأرقام.</p>;
   if (!ov) return <p>جاري التحميل...</p>;
   const stat = (label: string, v: string | number) => <div className="result-card" key={label} style={{ padding: 12, margin: 0 }}><strong style={{ fontSize: 20 }}>{v}</strong><br /><span style={{ fontSize: 13 }}>{label}</span></div>;
   return <section aria-label="ملخص المنصة">
@@ -56,7 +56,7 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
       {stat('نسبة عدم الحضور', ov.rates.noShowPct === null ? 'لا بيانات' : `${ov.rates.noShowPct}%`)}{stat('نسبة الإلغاء', ov.rates.cancelPct === null ? 'لا بيانات' : `${ov.rates.cancelPct}%`)}
       {stat('عيادات جديدة', ov.newClinics)}{stat('حسابات جديدة', ov.newAccounts)}{stat('فروع مفعلة', ov.activeBranches)}{stat('أماكن في ميعادك', ov.directoryListings)}
     </div>
-    {ov.window && <p style={{ fontSize: 13 }}>الأرقام بتعد المواعيد حسب يوم الموعد (بتوقيت القاهرة) من {ov.window.from} لحد {ov.window.to}، والمواعيد الجاية بعد كده بتتعد لوحدها.</p>}
+    {ov.window && <p style={{ fontSize: 13 }}>الأرقام بتعد المواعيد حسب يوم الميعاد (بتوقيت القاهرة) من {ov.window.from} لحد {ov.window.to}، والمواعيد الجاية بعد كده بتتعد لوحدها.</p>}
     <Bars data={ov.daily.map((d) => ({ k: d.date, v: d.bookings }))} label={`الحجوزات كل يوم (آخر ${ov.days} يوم)`} />
     <HBars label="الحجوزات حسب الحالة" rows={Object.entries(ov.bookings.byStatus).map(([k, v]) => ({ k, name: BOOKING_STATUS_AR[k] ?? k, v }))} />
     <HBars label="أكتر الخدمات حجزًا" rows={ov.topServices.map((t) => ({ k: t.name, name: t.name, v: t.bookings }))} />

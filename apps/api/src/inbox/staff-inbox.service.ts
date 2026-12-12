@@ -141,9 +141,9 @@ export class StaffInboxService {
       case 'BOOKING_CANCELLED':
         return { title: 'حجز اتلغى', body: [patient, ref, d.reason ? `السبب: ${String(d.reason)}` : ''].filter(Boolean).join(' · ') };
       case 'BOOKING_RESCHEDULED':
-        return { title: 'موعد الحجز اتغيّر', body: [patient, previous ? `كان ${previous}` : '', at ? `بقى ${at}` : ''].filter(Boolean).join(' · ') };
+        return { title: 'ميعاد الحجز اتغيّر', body: [patient, previous ? `كان ${previous}` : '', at ? `بقى ${at}` : ''].filter(Boolean).join(' · ') };
       case 'BOOKING_REMINDER':
-        return { title: 'تذكير بموعد قريب', body: [patient, where].filter(Boolean).join(' · ') };
+        return { title: 'تذكير بميعاد قريب', body: [patient, where].filter(Boolean).join(' · ') };
       case 'MESSAGE_UNDELIVERED':
         return { title: 'رسالة ما وصلتش للمريض', body: [patient, ref, 'مقدرناش نبعتله رسالة الحجز، كلّمه على الرقم اللي في الحجز'].filter(Boolean).join(' · ') };
       default:

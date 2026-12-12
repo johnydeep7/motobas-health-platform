@@ -91,7 +91,7 @@ describe('the about page', () => {
     expect(screen.getByRole('heading', { name: 'لمين' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'الحجز في ٣ خطوات' })).toBeInTheDocument();
     expect(screen.getByText('ابحث')).toBeInTheDocument();
-    expect(screen.getByText('اختار الموعد')).toBeInTheDocument();
+    expect(screen.getByText('اختار الميعاد')).toBeInTheDocument();
     expect(screen.getByText('احجز من غير حساب')).toBeInTheDocument();
   });
 

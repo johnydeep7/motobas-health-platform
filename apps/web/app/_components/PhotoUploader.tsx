@@ -65,7 +65,7 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
     const r = await call(`${base}/${photo.id}/cover`, 'POST');
     await reload();
     setBusy(false);
-    setMsg(r.ok ? 'الصورة دي بقت الصورة الرئيسية اللي بتظهر في نتائج البحث.' : 'تعذر تحديد الصورة الرئيسية.');
+    setMsg(r.ok ? 'الصورة دي بقت الصورة الرئيسية اللي بتظهر في نتائج البحث.' : 'مقدرناش تحديد الصورة الرئيسية.');
   }
 
   async function remove(photo: UploadedPhoto) {
@@ -74,7 +74,7 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
     const r = await call(`${base}/${photo.id}`, 'DELETE');
     await reload();
     setBusy(false);
-    setMsg(r.ok ? 'اتحذفت الصورة.' : 'تعذر حذف الصورة.');
+    setMsg(r.ok ? 'اتحذفت الصورة.' : 'مقدرناش نحذف الصورة.');
   }
 
   return <div>

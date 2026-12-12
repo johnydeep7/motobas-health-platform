@@ -277,7 +277,7 @@ export class PlatformAdminAuthService {
     const titles: Record<SecurityEventKind, { title: string; detail: (n: number, limit: number, windowMinutes: number) => string }> = {
       LOGIN_FAILED: {
         title: 'محاولات دخول فاشلة كتير',
-        detail: (n, limit, w) => `${n} محاولة دخول فاشلة في آخر ${w} دقيقة (الحد ${limit}). يمكن حد بيجرب باسوردات على حسابات العيادات.`,
+        detail: (n, limit, w) => `${n} محاولة دخول فاشلة في آخر ${w} دقيقة (الحد ${limit}). يمكن حد بيجرّب باسوردات على حسابات العيادات.`,
       },
       ADMIN_LOGIN_FAILED: {
         title: 'محاولات دخول على حساب الإدارة',

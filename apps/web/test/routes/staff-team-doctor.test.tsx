@@ -117,6 +117,6 @@ describe('doctor page, signed in', () => {
       return { body: {} };
     });
     render(<DoctorMePage />);
-    expect(await screen.findByText('الحساب ده مش مربوط بملف طبيب. اطلب من إدارة المنصة تربطه بملفك.')).toBeInTheDocument();
+    expect(await screen.findByText('الحساب ده مش مربوط بملف طبيب. اطلب من إدارة ميعاد تربطه بملفك.')).toBeInTheDocument();
   });
 });

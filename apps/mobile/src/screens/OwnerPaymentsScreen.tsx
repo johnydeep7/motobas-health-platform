@@ -11,7 +11,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
   const [f, setF] = useState({ publicKey: '', secretKey: '', hmacSecret: '', integrationIds: '' });
   const load = useCallback(async () => {
     const r = await ownerPaymentOverview(organizationId);
-    if (r.ok) setO(r.data); else if (r.status === 401) onExpired(); else setMsg(r.status === 403 ? 'الشاشة دي للمالك بس.' : 'تعذر تحميل إعدادات الدفع.');
+    if (r.ok) setO(r.data); else if (r.status === 401) onExpired(); else setMsg(r.status === 403 ? 'الشاشة دي للمالك بس.' : 'مقدرناش نحمّل إعدادات الدفع.');
   }, [organizationId, onExpired]);
   useEffect(() => { void load(); }, [load]);
 
@@ -21,14 +21,14 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
     const r = await ownerSaveAccount(organizationId, { publicKey: f.publicKey.trim(), secretKey: f.secretKey.trim(), hmacSecret: f.hmacSecret.trim(), integrationIds: ids });
     setBusy(false);
     if (r.ok) { setF({ publicKey: '', secretKey: '', hmacSecret: '', integrationIds: '' }); setMsg('تم حفظ حساب الدفع. المفاتيح اتخزنت مشفرة ومش هتظهر تاني.'); void load(); }
-    else setMsg(r.status === 400 ? 'الدفع مش متفعل على السيرفر، أو البيانات ناقصة.' : r.status === 401 ? 'انتهت الجلسة.' : 'الحفظ فشل أو دورك مش بيسمح.');
+    else setMsg(r.status === 400 ? 'الدفع مش متفعل على ميعاد، أو البيانات ناقصة.' : r.status === 401 ? 'انتهت الجلسة.' : 'الحفظ فشل أو دورك مش بيسمح.');
   }
   const run = async (fn: () => Promise<{ ok: boolean; status: number }>, ok: string, bad = 'العملية فشلت.') => { const r = await fn(); setMsg(r.ok ? ok : r.status === 400 ? 'لازم السعر يكون مؤكد وحساب الدفع متربط الأول.' : bad); void load(); };
 
   if (!o) return <View style={{ padding: 16 }}><T bold size={20}>الدفع الأونلاين</T><Notice text={msg} /></View>;
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <T bold size={20}>الدفع الأونلاين</T><Notice text={msg} />
-    {o.providerMode === 'none' && <Notice text="الدفع الأونلاين مقفول على السيرفر. المرضى هيدفعوا كاش في العيادة." />}
+    {o.providerMode === 'none' && <Notice text="الدفع الأونلاين مقفول على ميعاد. المرضى هيدفعوا كاش في العيادة." />}
     <T>الفلوس بتروح لـ: <T bold>{o.destination === 'PLATFORM' ? 'حساب المنصة (الأدمن بيحول لك)' : 'حساب العيادة نفسها'}</T></T>
     {o.destination === 'PLATFORM' && <Btn label="التحويل لحساب العيادة" kind="ghost" onPress={() => confirm('التحويل لحساب العيادة؟', () => void run(() => ownerBackToClinic(organizationId), 'الفلوس دلوقتي بتروح لحساب العيادة. فعّل الخدمات تاني.'))} />}
     {o.destination === 'CLINIC' && <Card>

@@ -20,7 +20,7 @@ export default function AdminScreen() {
   const load = useCallback(async () => {
     const [d, q, bq] = await Promise.all([adminDashboard(), adminQueues(), adminBranches('all')]);
     if (bq.ok) setBranches(bq.data.branches);
-    if (!d.ok || !q.ok) { if (d.status === 401 || q.status === 401) { setAuthed(false); setAdminToken(''); setMsg('انتهت الجلسة. سجل دخول تاني.'); } else setMsg('تعذر التحميل.'); return; }
+    if (!d.ok || !q.ok) { if (d.status === 401 || q.status === 401) { setAuthed(false); setAdminToken(''); setMsg('انتهت الجلسة. سجل دخول تاني.'); } else setMsg('مقدرناش التحميل.'); return; }
     setDash(d.data);
     const orgs = q.data.organizations.map((o: AdminOrg): Item => ({ kind: 'organizations', id: o.id, title: o.name, lines: [`النوع: ${o.type}`, ...o.branches.map((b) => `${b.name} · ${b.village.nameAr} · ${b.addressLine}`)] }));
     const docs = q.data.doctors.map((d2: AdminDoctor): Item => ({ kind: 'doctors', id: d2.id, title: `د. ${d2.fullName}`, lines: [d2.specialties.map((s) => s.specialty.nameAr).join('، '), d2.credentialRef ? `المرجع: ${d2.credentialRef}` : 'بدون مرجع ترخيص'].filter(Boolean) }));

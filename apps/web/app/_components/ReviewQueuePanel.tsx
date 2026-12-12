@@ -87,7 +87,7 @@ export default function ReviewQueuePanel({ call }: { call: Call }) {
     setBusy(row.id); setMsg('');
     const r = await call(`/manage/profile-submissions/${row.id}/${decision}`, 'POST', { reason: reason.trim() || undefined });
     setBusy('');
-    if (!r.ok) { setMsg(decision === 'approve' ? 'تعذرت الموافقة.' : 'تعذر الرفض.'); return; }
+    if (!r.ok) { setMsg(decision === 'approve' ? 'مقدرناش نوافق.' : 'مقدرناش نرفض.'); return; }
     setMsg(decision === 'approve' ? `اتوافق على طلب ${row.organization.name} واتنشر على صفحته.` : 'اترفض الطلب، وصفحة المكان زي ما هي.');
     await load();
   }
@@ -134,7 +134,7 @@ function ReviewRow({ row, call, busy, onDecide, setMsg }: {
     setSaving(true); setMsg('');
     const r = await call(`/manage/profile-submissions/${row.id}`, 'PATCH', next);
     setSaving(false);
-    if (!r.ok) { setMsg('تعذر حفظ التعديل.'); return; }
+    if (!r.ok) { setMsg('مقدرناش نحفظ التعديل.'); return; }
     setMsg('اتحفظ تعديلك على الطلب. الموافقة بعد كده هتنشر النسخة المعدّلة.');
   }
 

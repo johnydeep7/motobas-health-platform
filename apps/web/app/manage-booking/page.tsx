@@ -30,15 +30,15 @@ type Slot = { id: string; startsAt: string };
 const payLabels: Record<string, string> = { PENDING: 'في انتظار الدفع', PAID: 'مدفوع أونلاين', FAILED: 'الدفع فشل', EXPIRED: 'انتهت مهلة الدفع', REFUND_DUE: 'مستحق رد المبلغ (العيادة هتتواصل معاك)', REFUNDED: 'تم رد المبلغ' };
 
 const statusLabels: Record<string, string> = {
-  PENDING: 'طلب الحجز قيد المراجعة', CONFIRMED: 'الحجز مؤكد', CHECKED_IN: 'تم تسجيل الوصول',
-  COMPLETED: 'اكتملت الزيارة', CANCELLED: 'تم إلغاء الحجز', NO_SHOW: 'لم يتم الحضور',
-  EXPIRED: 'انتهت صلاحية الطلب', REJECTED: 'تم رفض الطلب',
+  PENDING: 'طلبك تحت المراجعة', CONFIRMED: 'الحجز مؤكد', CHECKED_IN: 'وصل',
+  COMPLETED: 'خلصت الزيارة', CANCELLED: 'اتلغى الحجز', NO_SHOW: 'مجاش',
+  EXPIRED: 'الطلب خلص وقته', REJECTED: 'الطلب اترفض',
 };
 
 /** Every change to the booking, in the patient's words. */
 const historyLabels: Record<string, string> = {
-  created: 'تم إنشاء طلب الحجز', confirmed: 'تم تأكيد الموعد', rescheduled: 'تم تغيير الموعد',
-  cancelled: 'تم إلغاء الحجز', completed: 'اكتملت الزيارة', no_show: 'لم يتم الحضور', expired: 'انتهت صلاحية الطلب',
+  created: 'اتعمل طلب الحجز', confirmed: 'اتأكد الميعاد', rescheduled: 'اتغيّر الميعاد',
+  cancelled: 'اتلغى الحجز', completed: 'خلصت الزيارة', no_show: 'مجاش', expired: 'الطلب خلص وقته',
 };
 const money = (amount: number, currency?: string) => `${amount.toLocaleString('ar-EG')} ${currency && currency !== 'EGP' ? currency : 'جنيه'}`;
 
@@ -61,9 +61,9 @@ export default function ManageBookingPage() {
     setBusy(true); setMessage(''); setBooking(null);
     try {
       const res = await api('/bookings/manage/lookup', 'POST', { publicReference: ref.trim(), manageToken: tok.trim() });
-      if (!res.ok) throw new Error('تعذر العثور على الحجز. راجع رقم الحجز ورمز الإدارة.');
+      if (!res.ok) throw new Error('مقدرناش العثور على الحجز. راجع رقم الحجز ورمز الإدارة.');
       setBooking(res.data as ManagedBooking);
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'في مشكلة في الاتصال. جرّب تاني.'); }
     finally { setBusy(false); }
   }, []);
 
@@ -100,7 +100,7 @@ export default function ManageBookingPage() {
         if (res.ok) out.push(...(res.data as { items: Slot[] }).items);
       }
       setSlots(out.slice(0, 12)); if (!out.length) setMessage('مفيش مواعيد فاضية في الأيام الجاية. كلم العيادة.');
-    } catch { setMessage('حدث خطأ في الاتصال بالخدمة.'); }
+    } catch { setMessage('في مشكلة في الاتصال. جرّب تاني.'); }
     finally { setLoadingSlots(false); }
   }
 
@@ -109,9 +109,9 @@ export default function ManageBookingPage() {
     try {
       const res = await api('/bookings/manage/reschedule', 'POST', { publicReference: reference.trim(), manageToken: token.trim(), slotId });
       const data = res.data as { code?: string; clinicPhone?: string };
-      if (!res.ok) throw new Error(data.code === 'TOO_LATE_TO_CHANGE' ? `ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.` : res.status === 409 ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'تعذر تغيير الميعاد.');
+      if (!res.ok) throw new Error(data.code === 'TOO_LATE_TO_CHANGE' ? `ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.` : res.status === 409 ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'مقدرناش نغيّر الميعاد.');
       setMoving(false); await lookup(reference, token); setMessage('تم تغيير الميعاد.');
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'في مشكلة في الاتصال. جرّب تاني.'); }
     finally { setBusy(false); }
   }
 
@@ -121,9 +121,9 @@ export default function ManageBookingPage() {
     try {
       const res = await api('/bookings/manage/cancel', 'POST', { publicReference: reference.trim(), manageToken: token.trim(), reason: 'إلغاء من صفحة متابعة الحجز' });
       const data = res.data as { message?: string };
-      if (!res.ok) throw new Error(data.message ?? 'تعذر إلغاء الحجز.');
-      setConfirmCancel(false); await lookup(reference, token); setMessage('تم إلغاء الحجز.');
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
+      if (!res.ok) throw new Error(data.message ?? 'مقدرناش إلغاء الحجز.');
+      setConfirmCancel(false); await lookup(reference, token); setMessage('اتلغى الحجز.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'في مشكلة في الاتصال. جرّب تاني.'); }
     finally { setBusy(false); }
   }
 
@@ -140,7 +140,6 @@ export default function ManageBookingPage() {
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">ميعاد</a><span>إدارة الحجز</span></header>
     <section className="manage-panel">
-      <p className="eyebrow">الخدمات الذاتية للمريض</p>
       <h1>متابعة الحجز</h1>
       {fromSaved && <p className="manage-message" role="status">فتحنا الحجز اللي عملته من الجهاز ده. مفيش داعي تكتب الرمز تاني.
         <span className="chips" style={{ marginTop: 8 }}>
@@ -148,23 +147,23 @@ export default function ManageBookingPage() {
           <button type="button" className="chip" onClick={forget}>امسح الحجز المحفوظ من الجهاز</button>
         </span>
       </p>}
-      {showForm && <p className="intro">أدخل رقم الحجز ورمز الإدارة الذي ظهر لك عند إنشاء الحجز. لا ترسل الرمز لأي شخص ولا تضعه في رابط أو رسالة عامة.</p>}
+      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللي ظهروا لك وقت الحجز. متبعتش الرمز لحد، ومتحطهوش في رسالة أو لينك عام.</p>}
       {showForm && <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
         <input id="reference" value={reference} onChange={e => setReference(normalizeDigits(e.target.value))} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" {...arValidity(arMsg.reference)} />
         <label htmlFor="token">رمز إدارة الحجز</label>
         <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" {...arValidity(arMsg.token)} />
-        <button type="submit" disabled={busy}>{busy ? 'جارٍ التحقق...' : 'عرض حالة الحجز'}</button>
+        <button type="submit" disabled={busy}>{busy ? 'بنتأكد...' : 'عرض حالة الحجز'}</button>
       </form>}
       {message && <p className="manage-message" role="status">{message}</p>}
       {booking && <section className="booking-summary" aria-live="polite">
         <h2>تفاصيل الحجز</h2>
         <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi> <button className="chip" type="button" onClick={() => void copyLink()}>انسخ رابط المتابعة</button></p>
-        <p><strong>الحالة:</strong> {statusLabels[booking.status] ?? booking.status}{moved && booking.status !== 'CANCELLED' ? ' · اتغيّر الموعد' : ''}</p>
+        <p><strong>الحالة:</strong> {statusLabels[booking.status] ?? booking.status}{moved && booking.status !== 'CANCELLED' ? ' · اتغيّر الميعاد' : ''}</p>
         <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : 'يتحدد في العيادة'}</p>
         <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${(booking.payment.amountCents / 100).toFixed(2)} جنيه)` : 'كاش في العيادة'}</p>
         <p><strong>نوع الحجز:</strong> {booking.mode === 'DIRECT' ? 'حجز مباشر' : 'طلب حجز'}</p>
-        <p><strong>موعد الزيارة:</strong> {date(booking.confirmedStartAt)}
+        <p><strong>ميعاد الزيارة:</strong> {date(booking.confirmedStartAt)}
           {booking.confirmedStartAt && booking.status !== 'CANCELLED' && <> <AddToCalendar
             reference={booking.publicReference}
             start={booking.confirmedStartAt}
@@ -178,7 +177,7 @@ export default function ManageBookingPage() {
           <p className="chips"><a className="chip" href={addressMapLink(booking.service?.clinicName ?? 'العيادة', booking.service?.address ?? '', '')} target="_blank" rel="noopener noreferrer">الاتجاهات على الخريطة</a></p>
           <PatientReminders reference={booking.publicReference} token={token} start={booking.confirmedStartAt} />
         </>}
-        {booking.status === 'PENDING' && <p><strong>الموعد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
+        {booking.status === 'PENDING' && <p><strong>الميعاد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
         {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
         {booking.history && booking.history.length > 0 && <div className="booking-history">
@@ -191,13 +190,13 @@ export default function ManageBookingPage() {
           </li>)}</ol>
         </div>}
         {booking.status === 'CONFIRMED' && booking.service && <button className="chip" type="button" disabled={busy || loadingSlots} onClick={openMove}>غيّر الميعاد</button>}
-        {loadingSlots && <p role="status" className="manage-message">جاري تحميل المواعيد المتاحة...</p>}
+        {loadingSlots && <p role="status" className="manage-message">لحظة، بنجيب المواعيد...</p>}
         {moving && <div className="chips" role="group" aria-label="مواعيد متاحة">{slots.map((s) => <button type="button" className="chip" key={s.id} disabled={busy} onClick={() => moveTo(s.id)}>{date(s.startsAt)}</button>)}</div>}
         {cancellable && !confirmCancel && <button className="danger-button" type="button" disabled={busy} onClick={() => setConfirmCancel(true)}>إلغاء الحجز</button>}
         {cancellable && confirmCancel && <div role="group" aria-label="تأكيد إلغاء الحجز" className="booking-summary"><p>متأكد إنك عايز تلغي الحجز؟ مش هينفع ترجع عن الإلغاء.</p><div className="chips"><button type="button" className="danger-button" disabled={busy} onClick={cancel}>أيوه، الغي الحجز</button><button type="button" className="chip" disabled={busy} onClick={() => setConfirmCancel(false)}>لا، احتفظ بالحجز</button></div></div>}
         <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
       </section>}
     </section>
-    <footer>حالة الطلب المعلق لا تعني تأكيد الموعد. لا تعتبر الزيارة مؤكدة إلا عند ظهور حالة «الحجز مؤكد».</footer>
+    <footer>طلب الحجز المعلّق مش معناه إن الميعاد اتأكد. الزيارة بتتأكد بس لما تظهر حالة «الحجز مؤكد».</footer>
   </main>;
 }

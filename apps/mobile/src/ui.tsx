@@ -48,7 +48,7 @@ export const Field = (p: TextInputProps & { label: string; hideLabel?: boolean }
 
 /**
  * One row of chips that scrolls sideways instead of wrapping. Two wrapped rows of specialty chips cost about 76 points
- * on a short phone, which was exactly enough to push a service card's احجز موعد below the fold: the one button a
+ * on a short phone, which was exactly enough to push a service card's احجز ميعاد below the fold: the one button a
  * patient came for. The chips stay in a plain left-to-right row so the first one is on screen and the rest are one swipe
  * away; a right-to-left row would put its leading chips off the left edge of a scroll view, where they cannot be reached.
  */
@@ -61,14 +61,14 @@ export const ChipRow = ({ children }: { children: ReactNode }) =>
 /** `tight` is for short screens only: the same card with less padding and tighter spacing, so its main button clears the tab bar. */
 export const Card = ({ children, highlight, tight, testID }: { children: ReactNode; highlight?: boolean; tight?: boolean; testID?: string }) => <View testID={testID} style={[s.card, tight && s.cardTight, highlight && s.cardOn]}>{children}</View>;
 /** One loading look for every screen, so a slow first call never shows an empty page. */
-export const Loading = ({ text = 'جاري التحميل...' }: { text?: string }) =>
+export const Loading = ({ text = 'لحظة...' }: { text?: string }) =>
   <View style={{ padding: 24, gap: 10, alignItems: 'center' }}><ActivityIndicator color={colors.brand} /><T muted>{text}</T></View>;
 /**
  * Shown instead of the plain spinner when the first call is taking more than a few seconds: on the free host the server
  * sleeps and the first request can take a minute, so the screen says what is happening rather than looking dead.
  */
 export const Waking = () => <Card>
-  <T bold>بنجهّز السيرفر...</T>
+  <T bold>بنجهّز الموقع...</T>
   <T muted size={14}>أول فتح بعد فترة سكون بياخد لحد دقيقة على الاستضافة المجانية. استنى شوية، مفيش داعي تقفل التطبيق.</T>
   <ActivityIndicator color={colors.brand} />
 </Card>;

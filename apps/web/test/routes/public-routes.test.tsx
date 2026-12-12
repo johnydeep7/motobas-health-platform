@@ -65,7 +65,7 @@ describe('search page', () => {
 
     render(await SearchPage({ searchParams: Promise.resolve({ q: 'باطنة' }) }));
 
-    expect(screen.getByText('عبارة البحث: باطنة')).toBeInTheDocument();
+    expect(screen.getByText('بتدور على «باطنة»')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'كشف باطنة' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'مطوبس' })).toBeInTheDocument();
   });
@@ -73,7 +73,7 @@ describe('search page', () => {
   it('says there are no published results instead of looking broken', async () => {
     mockFetch(() => ({ body: { items: [] } }));
     render(await SearchPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText('لا توجد نتائج منشورة حاليًا')).toBeInTheDocument();
+    expect(screen.getByText('مفيش نتايج للبحث ده')).toBeInTheDocument();
   });
 });
 

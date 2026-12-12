@@ -37,7 +37,7 @@ describe('a facility page books only what the API would accept', () => {
   it('sends a direct service with no slot to the phone instead of a booking form', () => {
     const { container } = render(<ClinicView clinic={lab} pageUrl={pageUrl} />);
     expect(container.querySelector('a[href^="/book?service=svc-noslot"]')).toBeNull();
-    expect(screen.getByText('الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.')).toBeInTheDocument();
+    expect(screen.getByText('مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.')).toBeInTheDocument();
   });
 
   it('lets a request-based service take a request without any hours', () => {
@@ -72,6 +72,6 @@ describe('a directory place books only what the API would accept', () => {
   it('offers no booking link for a direct service with no slot, and says so', () => {
     const { container } = render(<PlaceView listing={listing} booking={booking([{ id: 'svc-noslot', name: 'وظائف كبد', doctor: null, bookingMode: 'DIRECT', bookingState: 'NO_SLOTS', price: 120, currency: 'EGP', durationMinutes: 20, slots: [] }])} pageUrl={pageUrl} />);
     expect(container.querySelector('a[href^="/book"]')).toBeNull();
-    expect(screen.getByText('الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.')).toBeInTheDocument();
+    expect(screen.getByText('مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.')).toBeInTheDocument();
   });
 });

@@ -49,7 +49,7 @@ describe('admin panel tabs', () => {
     fireEvent.change(screen.getByLabelText('اسم الطبيب'), { target: { value: 'سارة أحمد' } });
     fireEvent.click(screen.getAllByText('إضافة')[0]);
 
-    expect(await screen.findByText(/اتضاف الطبيب. حساب الدخول: sara@example.com · باسورد مبدئي: Temp-12345678/)).toBeInTheDocument();
+    expect(await screen.findByText(/اتضاف الطبيب. حساب الدخول: sara@example.com · كلمة مرور مبدئي: Temp-12345678/)).toBeInTheDocument();
     expect(api.calls.some((c) => c.init?.method === 'POST' && c.url.endsWith('/manage/doctors'))).toBe(true);
   });
 
@@ -150,12 +150,12 @@ describe('admin panel tabs', () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/change-password') ? { body: {} } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'حسابي والباسورد' }));
+    fireEvent.click(screen.getByRole('button', { name: 'حسابي وكلمة المرور' }));
 
-    expect(await screen.findByText('تغيير باسورد الإدارة')).toBeInTheDocument();
+    expect(await screen.findByText('تغيير كلمة مرور الإدارة')).toBeInTheDocument();
     expect(await screen.findByDisplayValue('أحمد سعيد')).toBeInTheDocument();
 
-    const [current, next, again] = screen.getAllByLabelText(/الباسورد|الجديد|تاني/);
+    const [current, next, again] = screen.getAllByLabelText(/كلمة المرور|الجديد|تاني/);
     fireEvent.change(current, { target: { value: 'old-password-123' } });
     fireEvent.change(next, { target: { value: 'new-password-1234' } });
     fireEvent.change(again, { target: { value: 'new-password-1234' } });

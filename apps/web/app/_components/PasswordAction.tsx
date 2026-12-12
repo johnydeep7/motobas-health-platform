@@ -45,7 +45,7 @@ export default function PasswordAction({ account, onSubmit, label, small }: {
     setBusy(false);
     if (!r.ok) { setErr(r.message || 'مش اتعين. جرّب تاني.'); return; }
     if (r.password) { setIssued(r.password); setDone(''); return; }
-    setDone(`اتعين الباسورد على حساب ${account}. الحساب خرج من كل الأجهزة المفتوحة، وهيتطلب منه يغيّره أول ما يدخل.`);
+    setDone(`اتعينت كلمة المرور على حساب ${account}. الحساب خرج من كل الأجهزة المفتوحة، وهيتطلب منه يغيّره أول ما يدخل.`);
   }
 
   async function copy() {
@@ -60,38 +60,38 @@ export default function PasswordAction({ account, onSubmit, label, small }: {
   }
 
   if (!open) {
-    return <button type="button" style={small ? { fontSize: 12, padding: '4px 8px' } : undefined} onClick={() => { setOpen(true); setErr(''); setDone(''); }}>{label ?? 'تعيين باسورد'}</button>;
+    return <button type="button" style={small ? { fontSize: 12, padding: '4px 8px' } : undefined} onClick={() => { setOpen(true); setErr(''); setDone(''); }}>{label ?? 'تعيين كلمة مرور'}</button>;
   }
 
   return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 6, border: '1px solid #1a7f5a', borderRadius: 8, padding: 8, margin: 4, maxWidth: 460 }}>
-    <strong>باسورد جديد لحساب: <span dir="ltr">{account}</span></strong>
+    <strong>كلمة مرور جديد لحساب: <span dir="ltr">{account}</span></strong>
     {done && <span style={{ color: '#1a7f5a' }}>{done}</span>}
     {issued
       ? <>
-        <span style={{ color: '#8a4b00', fontWeight: 700 }}>الباسورد الجديد (هيظهر مرة واحدة بس):</span>
-        <input ref={field} aria-label="الباسورد الجديد" readOnly value={issued} dir="ltr" onFocus={(e) => e.currentTarget.select()} style={{ padding: 8, fontFamily: 'monospace', fontSize: 16 }} />
+        <span style={{ color: '#8a4b00', fontWeight: 700 }}>كلمة المرور الجديدة (هتظهر مرة واحدة بس):</span>
+        <input ref={field} aria-label="كلمة المرور الجديدة" readOnly value={issued} dir="ltr" onFocus={(e) => e.currentTarget.select()} style={{ padding: 8, fontFamily: 'monospace', fontSize: 16 }} />
         <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => void copy()}>{copied ? 'اتنسخ ✓' : 'نسخ الباسورد'}</button>
+          <button type="button" onClick={() => void copy()}>{copied ? 'اتنسخ ✓' : 'نسخ كلمة المرور'}</button>
           <button type="button" onClick={reset}>تم، قفلت النافذة</button>
         </span>
-        <span style={{ color: '#8a4b00', fontSize: 13 }}>انسخه وسلّمه لصاحب الحساب دلوقتي. لو قفلت النافذة مش هيتعرض تاني، والسيرفر مش بيحتفظ بيه غير مشفّر. لو ضاع، اعمل باسورد جديد.</span>
+        <span style={{ color: '#8a4b00', fontSize: 13 }}>انسخه وسلّمه لصاحب الحساب دلوقتي. لو قفلت النافذة مش هيتعرض تاني، والسيرفر مش بيحتفظ بيه غير مشفّر. لو ضاع، اعمل كلمة مرور جديد.</span>
         <span style={{ fontSize: 13 }}>كل الأجهزة اللي كانت داخلة بالحساب ده خرجت.</span>
       </>
       : <>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="radio" name={`pw-mode-${account}`} checked={mode === 'generate'} onChange={() => setMode('generate')} /> ولّده للسيرفر (باسورد قوي عشوائي)
+          <input type="radio" name={`pw-mode-${account}`} checked={mode === 'generate'} onChange={() => setMode('generate')} /> ولّده للسيرفر (كلمة مرور قوي عشوائي)
         </label>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input type="radio" name={`pw-mode-${account}`} checked={mode === 'typed'} onChange={() => setMode('typed')} /> أكتبه أنا
         </label>
         {mode === 'typed' && <>
-          <input aria-label="الباسورد الجديد" type="text" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="الباسورد الجديد" dir="ltr" autoComplete="new-password" style={{ padding: 8 }} />
+          <input aria-label="كلمة المرور الجديدة" type="text" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="كلمة المرور الجديدة" dir="ltr" autoComplete="new-password" style={{ padding: 8 }} />
           <span style={{ fontSize: 13 }}>{PASSWORD_RULE_AR}</span>
         </>}
-        <input aria-label="سبب تغيير الباسورد" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب التغيير (5 حروف+، بيتسجل في سجل التدقيق)" style={{ padding: 6 }} />
+        <input aria-label="سبب تغيير كلمة المرور" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="سبب التغيير (5 حروف+، بيتسجل في سجل التدقيق)" style={{ padding: 6 }} />
         {err && <span style={{ color: '#b00', fontSize: 13 }}>{err}</span>}
         <span style={{ display: 'flex', gap: 6 }}>
-          <button type="button" disabled={busy} onClick={() => void submit()}>{busy ? 'جاري التعيين...' : 'تعيين الباسورد'}</button>
+          <button type="button" disabled={busy} onClick={() => void submit()}>{busy ? 'جاري التعيين...' : 'تعيين كلمة المرور'}</button>
           <button type="button" onClick={reset}>إلغاء</button>
         </span>
         <span style={{ fontSize: 13 }}>التعيين بيقفل كل الجلسات المفتوحة للحساب، وصاحبه هيتطلب منه يغيّره أول دخول.</span>

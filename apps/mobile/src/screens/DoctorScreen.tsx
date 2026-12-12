@@ -21,12 +21,12 @@ export default function DoctorScreen({ onExpired }: { onExpired: () => void }) {
     setBusy(true); setMsg('');
     const r = await doctorUpdateBio(bio.trim());
     setBusy(false);
-    setMsg(r.ok ? 'تم حفظ النبذة.' : 'تعذر الحفظ.');
+    setMsg(r.ok ? 'تم حفظ النبذة.' : 'مقدرناش نحفظ.');
     if (r.ok) void load();
   }
   if (state === 'loading') return <View style={{ padding: 16 }}><T muted>جاري التحميل...</T></View>;
   if (state === 'none') return <View style={{ padding: 16 }}><Notice text="الحساب ده مش مربوط بملف طبيب." /></View>;
-  if (state === 'error' || !d) return <View style={{ padding: 16, gap: 8 }}><Notice text="تعذر تحميل الملف." /><Btn label="إعادة المحاولة" onPress={() => void load()} /></View>;
+  if (state === 'error' || !d) return <View style={{ padding: 16, gap: 8 }}><Notice text="مقدرناش نحمّل الملف." /><Btn label="إعادة المحاولة" onPress={() => void load()} /></View>;
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <T bold size={20}>د. {d.fullName}</T>
     <Card>

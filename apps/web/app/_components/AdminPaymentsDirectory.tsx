@@ -22,7 +22,7 @@ export default function AdminPaymentsDirectory({ call }: { call: Call }) {
   async function switchTo(id: string, to: 'CLINIC' | 'PLATFORM', name: string) {
     if (to === 'PLATFORM' && !window.confirm(`تحويل فلوس ${name} لحساب المنصة؟ لازم تحوّلها للدكتور بنفسك.`)) return;
     const r = await call(`/organizations/${id}/payment-destination`, 'PUT', { destination: to });
-    setMsg(r.ok ? 'تم التحويل. العيادة لازم تفعّل الدفع على الخدمات تاني.' : r.status === 400 ? 'حساب المنصة مش متضبط على السيرفر.' : 'العملية فشلت.'); void loadPay();
+    setMsg(r.ok ? 'تم التحويل. العيادة لازم تفعّل الدفع على الخدمات تاني.' : r.status === 400 ? 'حساب ميعاد مش متضبط.' : 'العملية فشلت.'); void loadPay();
   }
   async function decide(l: Listing, decision: 'VERIFIED' | 'REJECTED') {
     const reason = (reasons[l.id] ?? '').trim();
@@ -34,7 +34,7 @@ export default function AdminPaymentsDirectory({ call }: { call: Call }) {
     <button type="button" onClick={() => setTab('pay')}>وجهة الدفع الأونلاين</button> <button type="button" onClick={() => setTab('dir')}>أماكن (غير مؤكد)</button>
     {msg && <p className="manage-message">{msg}</p>}
     {tab === 'pay' && <div>
-      <p>الافتراضي: الفلوس بتروح لحساب كل عيادة. التحويل لحساب المنصة بتاعك متاح للأدمن بس. {dest && !dest.platformAccountAvailable ? 'حساب المنصة مش متضبط على السيرفر.' : ''}</p>
+      <p>الافتراضي: الفلوس بتروح لحساب كل عيادة. التحويل لحساب المنصة بتاعك متاح للأدمن بس. {dest && !dest.platformAccountAvailable ? 'حساب ميعاد مش متضبط.' : ''}</p>
       {dest?.organizations.map((o) => <article className="result-card" key={o.id}>
         <h2>{o.name}</h2>
         <p>الوجهة: <strong>{o.destination === 'PLATFORM' ? 'حساب المنصة' : 'حساب العيادة'}</strong> · {o.hasOwnAccount ? 'حساب العيادة متربط' : 'مفيش حساب متربط للعيادة'}</p>

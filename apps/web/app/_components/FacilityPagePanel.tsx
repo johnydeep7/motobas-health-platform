@@ -53,7 +53,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
             ? `${data.seo.values.latitude}, ${data.seo.values.longitude}` : '',
         });
       }
-    } else setMsg('تعذر تحميل بيانات صفحة المكان.');
+    } else setMsg('مقدرناش نحمّل بيانات صفحة المكان.');
   }, [call, paths]);
   useEffect(() => { void load(); }, [load]);
 
@@ -71,14 +71,14 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     });
     setBusy(false);
     if (r.ok) { setForm(emptyItem); setMsg('اتضاف. ظاهر على صفحة المكان دلوقتي.'); await load(); }
-    else setMsg('تعذر الإضافة. راجع البيانات وجرب تاني.');
+    else setMsg('مقدرناش نضيف. راجع البيانات وجرّب تاني.');
   }
 
   async function patchItem(item: Item, changes: Record<string, unknown>, done = 'اتحفظ.') {
     setBusy(true);
     const r = await call(`${paths}/items/${item.id}`, 'PATCH', changes);
     setBusy(false);
-    setMsg(r.ok ? done : 'تعذر الحفظ.');
+    setMsg(r.ok ? done : 'مقدرناش نحفظ.');
     if (r.ok) { setEdit(null); await load(); }
   }
 
@@ -87,7 +87,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     setBusy(true);
     const r = await call(`${paths}/items/${item.id}`, 'DELETE');
     setBusy(false);
-    setMsg(r.ok ? 'اتحذف.' : 'تعذر الحذف.');
+    setMsg(r.ok ? 'اتحذف.' : 'مقدرناش نحذف.');
     if (r.ok) await load();
   }
 
@@ -103,14 +103,14 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     });
     setBusy(false);
     if (r.ok) { setOfferForm(emptyOffer); setMsg('اتضاف العرض. هيظهر على صفحة المكان طول ما هو ساري.'); await load(); }
-    else setMsg('تعذر إضافة العرض.');
+    else setMsg('مقدرناش نضيف العرض.');
   }
 
   async function toggleOffer(offer: Offer) {
     setBusy(true);
     const r = await call(`${paths}/offers/${offer.id}`, 'PATCH', { isVisible: !offer.isVisible });
     setBusy(false);
-    setMsg(r.ok ? 'اتحفظ.' : 'تعذر الحفظ.');
+    setMsg(r.ok ? 'اتحفظ.' : 'مقدرناش نحفظ.');
     if (r.ok) await load();
   }
 
@@ -119,7 +119,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     setBusy(true);
     const r = await call(`${paths}/offers/${offer.id}`, 'DELETE');
     setBusy(false);
-    setMsg(r.ok ? 'اتحذف العرض.' : 'تعذر الحذف.');
+    setMsg(r.ok ? 'اتحذف العرض.' : 'مقدرناش نحذف.');
     if (r.ok) await load();
   }
 
@@ -158,7 +158,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
       ok = r.ok;
     }
     setBusy(false);
-    setMsg(ok ? 'اتحفظ. البيانات دي هي اللي جوجل بيقراها على صفحة المكان.' : 'تعذر الحفظ. راجع البيانات وجرب تاني.');
+    setMsg(ok ? 'اتحفظ. البيانات دي هي اللي جوجل بيقراها على صفحة المكان.' : 'مقدرناش نحفظ. راجع البيانات وجرّب تاني.');
     if (ok) await load();
   }
 

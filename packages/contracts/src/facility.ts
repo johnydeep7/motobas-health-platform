@@ -65,7 +65,7 @@ export function catalogHeading(shape: FacilityShape): { title: string; hint: str
 export function servicesHeading(shape: FacilityShape): { title: string; hint: string } {
   switch (shape) {
     case 'TESTS': return { title: 'التحاليل والأشعة والحجز', hint: 'اختار الخدمة وشوف أقرب ميعاد متاح.' };
-    case 'PRODUCTS': return { title: 'خدمات بمواعيد', hint: 'لو المكان بيقدم خدمة بموعد، هتلاقيها هنا.' };
+    case 'PRODUCTS': return { title: 'خدمات بمواعيد', hint: 'لو المكان بيقدم خدمة بميعاد، هتلاقيها هنا.' };
     default: return { title: 'الخدمات والحجز', hint: 'اختار الخدمة وشوف أقرب ميعاد متاح.' };
   }
 }

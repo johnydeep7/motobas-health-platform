@@ -82,7 +82,7 @@ describe('manage booking: moving and cancelling', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
     fireEvent.click(screen.getByRole('button', { name: 'أيوه، الغي الحجز' }));
-    expect(await screen.findByText('تم إلغاء الحجز.')).toBeInTheDocument();
+    expect(await screen.findByText('اتلغى الحجز.')).toBeInTheDocument();
     const cancel = api.calls.find((c) => c.url.includes('/cancel'));
     expect(JSON.parse(String(cancel?.init?.body))).toMatchObject({ publicReference: 'MTB-1234567890', manageToken: token });
   });
@@ -131,6 +131,6 @@ describe('manage booking: moving and cancelling', () => {
     fireEvent.change(screen.getByLabelText('رقم الحجز'), { target: { value: 'MTB-0000000000' } });
     fireEvent.change(screen.getByLabelText('رمز إدارة الحجز'), { target: { value: token } });
     fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
-    expect(await screen.findByText('تعذر العثور على الحجز. راجع رقم الحجز ورمز الإدارة.')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش العثور على الحجز. راجع رقم الحجز ورمز الإدارة.')).toBeInTheDocument();
   });
 });

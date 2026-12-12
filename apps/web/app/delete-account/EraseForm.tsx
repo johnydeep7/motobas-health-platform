@@ -39,7 +39,7 @@ export default function EraseForm() {
       } else if (response.status === 429) {
         setMessage('طلبات كتير من نفس المكان. استنى دقيقة وجرّب تاني.');
       } else {
-        setMessage('تعذر تنفيذ الطلب دلوقتي. جرّب تاني، أو ابعت لنا على الإيميل اللي تحت.');
+        setMessage('مقدرناش تنفيذ الطلب دلوقتي. جرّب تاني، أو ابعت لنا على الإيميل اللي تحت.');
       }
     } catch {
       setMessage('مفيش اتصال. راجع النت وجرّب تاني.');
@@ -52,7 +52,7 @@ export default function EraseForm() {
     <label htmlFor="tok">رمز الإدارة</label>
     <input id="tok" value={token} onChange={(e) => setToken(e.target.value)} placeholder="الرمز اللي جه مع الحجز" dir="ltr" autoComplete="off" required />
     <button type="submit" className="danger-button" disabled={busy || !reference.trim() || !token.trim()}>
-      {busy ? 'جاري المسح...' : 'امسح بياناتي من الحجز ده'}
+      {busy ? 'بنمسح...' : 'امسح بياناتي من الحجز ده'}
     </button>
     {message ? <p className="manage-message" role="status">{message}</p> : null}
     <p className="security-note">

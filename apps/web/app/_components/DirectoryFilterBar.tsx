@@ -60,8 +60,8 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
 
   return <section className="dir-filters" aria-label="فلترة الأماكن">
     <div className="search dir-search">
-      <label className="sr-only" htmlFor="dir-q">ابحث بالاسم أو التخصص</label>
-      <input id="dir-q" type="search" value={value.q} autoComplete="off" placeholder="ابحث باسم المكان أو الدكتور أو التخصص أو القرية" onChange={(e) => onChange({ q: e.target.value })} />
+      <label className="sr-only" htmlFor="dir-q">ابحث في الأماكن</label>
+      <input id="dir-q" type="search" value={value.q} autoComplete="off" placeholder="ابحث في الأماكن أو القرية" onChange={(e) => onChange({ q: e.target.value })} />
       {value.q && <button type="button" onClick={() => onChange({ q: '' })}>مسح</button>}
     </div>
     {openCount > 0 && <div className="dir-filter-group">

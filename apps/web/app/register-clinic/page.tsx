@@ -23,8 +23,8 @@ export default function RegisterClinicPage() {
       const body = { ...f, phone: f.phone.trim() || undefined, identifier: f.identifier.trim() };
       const r = await fetch(`${apiBase}/public/clinic-signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (r.ok) setDone(true);
-      else setMsg(r.status === 409 ? 'الإيميل أو الموبايل ده مسجل قبل كده. ادخل من صفحة الموظفين.' : r.status === 429 ? 'محاولات كتير. جرب بعد ساعة.' : 'راجع البيانات (الإيميل أو الموبايل وكلمة المرور).');
-    } catch { setMsg('حصلت مشكلة في الاتصال. جرب تاني.'); }
+      else setMsg(r.status === 409 ? 'الإيميل أو الموبايل ده مسجل قبل كده. ادخل من صفحة الموظفين.' : r.status === 429 ? 'محاولات كتير. جرّب بعد ساعة.' : 'راجع البيانات (الإيميل أو الموبايل وكلمة المرور).');
+    } catch { setMsg('حصلت مشكلة في الاتصال. جرّب تاني.'); }
     setBusy(false);
   }
 
@@ -42,7 +42,7 @@ export default function RegisterClinicPage() {
         <label>البلد<select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}><option value="">اختار</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}</option>)}</select></label>
         <label>العنوان بالتفصيل<input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></label>
         <label>تليفون العيادة (اختياري)<input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
-        <button type="submit" disabled={busy}>{busy ? 'جاري الإرسال...' : 'إرسال الطلب'}</button>
+        <button type="submit" disabled={busy}>{busy ? 'بنبعت...' : 'إرسال الطلب'}</button>
         {msg && <p className="manage-message">{msg}</p>}
       </form>}
     </section>
