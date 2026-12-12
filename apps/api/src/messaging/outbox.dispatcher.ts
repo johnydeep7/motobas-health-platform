@@ -11,12 +11,12 @@ import { isDeliverablePhone } from '../booking/phone';
 import { sqlTable } from '../common/db-schema';
 
 const TEXT: Record<string, string> = {
-  BOOKING_CREATED: 'تم استلام حجزك في مطوبس. رقم الحجز: {ref}.',
-  BOOKING_CONFIRMED: 'تم تأكيد حجزك {ref}. {when}',
+  BOOKING_CREATED: 'استلمنا حجزك في مطوبس. رقم الحجز: {ref}.',
+  BOOKING_CONFIRMED: 'حجزك {ref} اتأكد. {when}',
   BOOKING_RESCHEDULED: 'تم تغيير ميعاد حجزك {ref}. الميعاد الجديد: {when}',
-  BOOKING_CANCELLED: 'تم إلغاء الحجز {ref}.',
+  BOOKING_CANCELLED: 'حجزك {ref} اتلغى.',
   BOOKING_REMINDER: 'تذكير بميعادك في مطوبس. رقم الحجز: {ref}. {when}',
-  BOOKING_EXPIRED: 'انتهت صلاحية طلب الحجز {ref} لأنه لم يتم الرد عليه. يمكنك إرسال طلب جديد.',
+  BOOKING_EXPIRED: 'طلب الحجز {ref} خلص وقته لأن محدش رد عليه. تقدر تبعت طلب جديد.',
 };
 
 @Injectable()

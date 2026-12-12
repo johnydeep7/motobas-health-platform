@@ -27,7 +27,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     const r = await api('/manage/organizations', 'POST', body);
     if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
     const d = r.data as { owner?: { temporaryPassword?: string } | null };
-    setMsg(`تم إنشاء المنشأة.${d.owner?.temporaryPassword ? ` باسورد مؤقت للمالك: ${d.owner.temporaryPassword} (يظهر مرة واحدة)` : ''}`);
+    setMsg(`تم إنشاء المنشأة.${d.owner?.temporaryPassword ? ` كلمة مرور مؤقت للمالك: ${d.owner.temporaryPassword} (يظهر مرة واحدة)` : ''}`);
     setForm({ ...form, name: '', ownerEmail: '', ownerPassword: '' }); void load();
   }
   async function loadMembers(orgId: string) { const r = await api(`/manage/organizations/${orgId}/members`); if (r.ok) setMembers(r.data as Member[]); }
@@ -48,7 +48,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       {form.withOwner && <>
         <input aria-label="إيميل المالك" placeholder="إيميل المالك" value={form.ownerEmail} onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })} style={{ padding: 8 }} />
         <input aria-label="اسم المالك" placeholder="اسم المالك (اختياري)" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} style={{ padding: 8 }} />
-        <input aria-label="باسورد مؤقت" placeholder="باسورد مؤقت (اختياري، 12 حرف+؛ لو سيبته فاضي النظام يولد واحد)" value={form.ownerPassword} onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })} style={{ padding: 8 }} />
+        <input aria-label="كلمة مرور مؤقت" placeholder="كلمة مرور مؤقت (اختياري، 12 حرف+؛ لو سيبته فاضي النظام يولد واحد)" value={form.ownerPassword} onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })} style={{ padding: 8 }} />
       </>}
       <button type="button" onClick={() => void createOrg()}>إنشاء المنشأة</button>
     </div>
@@ -59,7 +59,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <p>الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'} · الأعضاء: {o._count.memberships}</p>
       <div className="result-meta" style={{ flexWrap: 'wrap' }}>
         <ReasonBtn label={o.isFeatured ? 'شيل التثبيت' : 'ثبّتها في الأول'} onRun={async () => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', { isFeatured: !o.isFeatured }); if (!r.ok) return errOf(r.data as Json); setMsg(o.isFeatured ? 'اتشال التثبيت.' : 'اتثبتت في أول النتائج. العلامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح في «المفاتيح والمساحات».'); void load(); return ''; }} />
-        <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق. تحت، جنب كل عضو، تقدر تحدد باسورد المالك دلوقتي.'); setExpanded(o.id); void loadMembers(o.id); void load(); return ''; }} />
+        <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق. تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.'); setExpanded(o.id); void loadMembers(o.id); void load(); return ''; }} />
         <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الإيقاف (الفروع والخدمات اتوقفت).'); void load(); return ''; }} />
         <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الرفض.'); void load(); return ''; }} />
         <EditBtn fields={[{ key: 'name', label: 'الاسم', value: o.name }, { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) }]} onSave={async (c, reason) => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={o.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت المنشأة.'); void load(); return ''; }} />
@@ -83,7 +83,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
           <select aria-label="الدور" value={memberForm.role} onChange={(e) => setMemberForm({ ...memberForm, role: e.target.value })}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           <select aria-label="الفرع" value={memberForm.branchId} onChange={(e) => setMemberForm({ ...memberForm, branchId: e.target.value })}><option value="">كل الفروع</option>{o.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
           <input aria-label="سبب الإضافة" placeholder="سبب الإضافة (5 حروف+)" value={memberForm.reason} onChange={(e) => setMemberForm({ ...memberForm, reason: e.target.value })} style={{ padding: 6 }} />
-          <button type="button" onClick={async () => { const r = await api(`/manage/organizations/${o.id}/members`, 'POST', { email: memberForm.email, displayName: memberForm.displayName || undefined, role: memberForm.role, branchId: memberForm.branchId || undefined, reason: memberForm.reason }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } const d = r.data as { temporaryPassword?: string }; setMsg(`اتضاف العضو.${d.temporaryPassword ? ` باسورد مؤقت: ${d.temporaryPassword} (يظهر مرة واحدة)` : ''}`); setMemberForm({ email: '', displayName: '', role: 'RECEPTION', branchId: '', reason: '' }); void loadMembers(o.id); }}>إضافة عضو</button>
+          <button type="button" onClick={async () => { const r = await api(`/manage/organizations/${o.id}/members`, 'POST', { email: memberForm.email, displayName: memberForm.displayName || undefined, role: memberForm.role, branchId: memberForm.branchId || undefined, reason: memberForm.reason }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } const d = r.data as { temporaryPassword?: string }; setMsg(`اتضاف العضو.${d.temporaryPassword ? ` كلمة مرور مؤقت: ${d.temporaryPassword} (يظهر مرة واحدة)` : ''}`); setMemberForm({ email: '', displayName: '', role: 'RECEPTION', branchId: '', reason: '' }); void loadMembers(o.id); }}>إضافة عضو</button>
         </div>
       </div>}
     </article>)}</div>

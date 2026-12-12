@@ -50,7 +50,7 @@ describe('admin security panel', () => {
     fireEvent.click(await screen.findByText('الأمان والتنبيهات'));
     expect(await screen.findByText(/محاولات دخول على حساب الإدارة:/)).toBeTruthy();
     expect(screen.getByText('محاولات دخول فاشلة')).toBeTruthy();
-    expect(screen.getByText(/الدخول شغال بالباسورد زي ما هو/)).toBeTruthy();
+    expect(screen.getByText(/الدخول شغال بكلمة المرور زي ما هو/)).toBeTruthy();
   });
 
   it('starts the enrolment and shows the QR plus the key to type by hand', async () => {

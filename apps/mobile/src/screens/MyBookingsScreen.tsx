@@ -29,7 +29,7 @@ export default function MyBookingsScreen() {
   function cancel(b: Row) {
     Alert.alert('إلغاء الحجز', `إلغاء الحجز ${b.ref}؟`, [{ text: 'لا' }, { text: 'نعم، إلغاء', style: 'destructive', onPress: async () => {
       const r = await cancelBooking(b.ref, b.token);
-      setMsg(r.ok ? 'تم الإلغاء.' : 'مقدرناش الإلغاء.'); void refresh();
+      setMsg(r.ok ? 'اتلغى الحجز.' : 'مقدرناش نلغيه.'); void refresh();
     } }]);
   }
   if (privacy) return <PrivacyScreen onBack={() => { setPrivacy(false); void refresh(); }} onChanged={() => void refresh()} />;

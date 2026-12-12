@@ -87,7 +87,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     setBusy(false);
     if (r.ok) { setCodeSent(true); setMsg('بعتنا رمز التحقق على رقمك.'); }
     else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') { setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? '')); setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، وبعدين ارجع واطلب الرمز.'); }
-    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرب تاني.' : r.status === 0 ? 'مفيش اتصال.' : 'مقدرناش نبعت الرمز.');
+    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرّب تاني.' : r.status === 0 ? 'مفيش اتصال.' : 'مقدرناش نبعت الرمز.');
   }
   async function verify(c: string = code) {
     setBusy(true); setMsg('');

@@ -23,8 +23,8 @@ export default function RegisterClinicPage() {
       const body = { ...f, phone: f.phone.trim() || undefined, identifier: f.identifier.trim() };
       const r = await fetch(`${apiBase}/public/clinic-signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (r.ok) setDone(true);
-      else setMsg(r.status === 409 ? 'الإيميل أو الموبايل ده مسجل قبل كده. ادخل من صفحة الموظفين.' : r.status === 429 ? 'محاولات كتير. جرب بعد ساعة.' : 'راجع البيانات (الإيميل أو الموبايل وكلمة المرور).');
-    } catch { setMsg('حصلت مشكلة في الاتصال. جرب تاني.'); }
+      else setMsg(r.status === 409 ? 'الإيميل أو الموبايل ده مسجل قبل كده. ادخل من صفحة الموظفين.' : r.status === 429 ? 'محاولات كتير. جرّب بعد ساعة.' : 'راجع البيانات (الإيميل أو الموبايل وكلمة المرور).');
+    } catch { setMsg('حصلت مشكلة في الاتصال. جرّب تاني.'); }
     setBusy(false);
   }
 

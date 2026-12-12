@@ -112,7 +112,7 @@ function BookForm() {
     setBusy(false);
     if (r.ok) { setCodeSent(true); setMsg('بعتنا رمز على رقمك. اكتبه هنا.'); }
     else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') { setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? '')); setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، وبعدين ارجع واطلب الرمز.'); }
-    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرب تاني.' : 'مقدرناش نبعت الرمز. راجع الرقم وجرب تاني.');
+    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرّب تاني.' : 'مقدرناش نبعت الرمز. راجع الرقم وجرّب تاني.');
   }
   async function verify(c: string = code) {
     setBusy(true); setMsg('');
@@ -221,7 +221,7 @@ function BookForm() {
     <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d, i) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d, i)}</button>)}</div>
     {mode === 'DIRECT' && <>
       <span className="field-label" id="slots-l">المواعيد المتاحة</span>
-      {slotsLoading ? <p className="manage-message">لحظة، بنجيب المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">مفيش مواعيد متاحة في اليوم ده. جرب يوم تاني{detail?.branch.phone ? <>, أو كلم المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
+      {slotsLoading ? <p className="manage-message">لحظة، بنجيب المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">مفيش مواعيد متاحة في اليوم ده. جرّب يوم تاني{detail?.branch.phone ? <>, أو كلم المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
     </>}
     <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}</span>
     <div className="chips" role="radiogroup" aria-labelledby="pay-l">

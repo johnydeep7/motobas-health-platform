@@ -110,7 +110,7 @@ export default function DoctorMePage() {
   return <main className="shell search-page">
     <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/staff">الحجوزات</a><span>بياناتي ومواعيدي</span></nav></header>
     {checking && <p className="manage-message">جاري التحقق...</p>}
-    {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل والباسورد اللي إدارة المنصة عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
+    {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المنصة عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
     {!checking && signedIn && <>
       {msg && <p className="manage-message">{msg}</p>}
       {me && <>

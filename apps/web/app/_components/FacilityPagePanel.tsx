@@ -71,7 +71,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     });
     setBusy(false);
     if (r.ok) { setForm(emptyItem); setMsg('اتضاف. ظاهر على صفحة المكان دلوقتي.'); await load(); }
-    else setMsg('مقدرناش نضيف. راجع البيانات وجرب تاني.');
+    else setMsg('مقدرناش نضيف. راجع البيانات وجرّب تاني.');
   }
 
   async function patchItem(item: Item, changes: Record<string, unknown>, done = 'اتحفظ.') {
@@ -158,7 +158,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
       ok = r.ok;
     }
     setBusy(false);
-    setMsg(ok ? 'اتحفظ. البيانات دي هي اللي جوجل بيقراها على صفحة المكان.' : 'مقدرناش نحفظ. راجع البيانات وجرب تاني.');
+    setMsg(ok ? 'اتحفظ. البيانات دي هي اللي جوجل بيقراها على صفحة المكان.' : 'مقدرناش نحفظ. راجع البيانات وجرّب تاني.');
     if (ok) await load();
   }
 

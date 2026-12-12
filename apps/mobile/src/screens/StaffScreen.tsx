@@ -110,7 +110,7 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     const clean = id.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
     const r = await staffLogin(clean.includes('@') ? clean : clean.replace(/\s/g, ''), pw);
     setBusy(false);
-    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت، أو الموقع لسه بيصحى. جرّب تاني بعد دقيقة.' : r.status >= 500 ? 'في مشكلة عندنا. جرب تاني بعد شوية.' : 'البريد/الموبايل أو كلمة المرور غلط. لو نسيتها كلم المدير.'); return; }
+    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت، أو الموقع لسه بيصحى. جرّب تاني بعد دقيقة.' : r.status >= 500 ? 'في مشكلة عندنا. جرّب تاني بعد شوية.' : 'البريد/الموبايل أو كلمة المرور غلط. لو نسيتها كلم المدير.'); return; }
     const ms = r.data.user.memberships;
     // The branch read needs the token, so the session starts before the memberships are expanded.
     setTokens({ access: r.data.accessToken, refresh: r.data.refreshToken });
@@ -137,19 +137,19 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
   const [cur, setCur] = useState(''); const [nw, setNw] = useState(''); const [cf, setCf] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   async function go() {
     setMsg('');
-    if (nw.length < 12) { setMsg('كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.'); return; }
+    if (nw.length < 12) { setMsg('كلمة المرور الجديدةة لازم تكون 12 حرف على الأقل.'); return; }
     if (nw !== cf) { setMsg('تأكيد كلمة المرور مش مطابق.'); return; }
     setBusy(true);
     const r = await staffChangePassword(cur, nw);
     setBusy(false);
     if (r.ok) { setMsg('اتغيرت كلمة المرور. سجل دخول تاني بالجديدة.'); setTimeout(onDone, 1500); }
-    else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرب تاني.');
+    else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرّب تاني.');
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <T bold size={20}>تغيير كلمة المرور</T>
     <Field label="كلمة المرور الحالية" value={cur} onChangeText={setCur} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-    <Field label="كلمة المرور الجديدة (12 حرف على الأقل)" value={nw} onChangeText={setNw} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-    <Field label="تأكيد كلمة المرور الجديدة" value={cf} onChangeText={setCf} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+    <Field label="كلمة المرور الجديدةة (12 حرف على الأقل)" value={nw} onChangeText={setNw} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+    <Field label="تأكيد كلمة المرور الجديدةة" value={cf} onChangeText={setCf} secureTextEntry autoCapitalize="none" autoCorrect={false} />
     <Notice text={msg} /><Btn label="حفظ" onPress={() => void go()} busy={busy} disabled={!cur || !nw || !cf} />
   </ScrollView>;
 }
@@ -209,7 +209,7 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
   async function act(b: StaffBooking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
     const run = async () => {
       const r = await staffAction(session.token, org, branch, b.id, action);
-      if (!r.ok) { setMsg(action === 'complete' || action === 'no-show' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : r.status === 403 ? 'دورك مش بيسمح بالعملية دي.' : 'العملية فشلت.'); return; }
+      if (!r.ok) { setMsg(action === 'complete' || action === 'no-show' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : r.status === 403 ? 'دورك مش بيسمح بالعملية دي.' : 'مقدرناش نعملها.'); return; }
       setMsg(action === 'complete' ? 'اتسجلت: تمت الزيارة.' : action === 'no-show' ? 'اتسجل: لم يحضر.' : action === 'reissue-token' ? `رمز جديد للحجز ${b.publicReference}: ${r.data.manageToken} (يظهر مرة واحدة، ابعته للمريض)` : 'تم الإلغاء.');
       void load();
     };
@@ -225,8 +225,8 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
     if (!picker) return;
     const action = picker.b.status === 'PENDING' ? 'confirm' : 'reschedule';
     const r = await staffAction(session.token, org, branch, picker.b.id, action, { slotId });
-    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد مبقاش متاح أو الحجز اتغير. اختار تاني.' : 'العملية فشلت.'); return; }
-    setMsg(action === 'confirm' ? 'تم تأكيد الحجز.' : 'تم تغيير الميعاد.'); setPicker(null); void load();
+    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد مبقاش متاح أو الحجز اتغير. اختار تاني.' : 'مقدرناش نعملها.'); return; }
+    setMsg(action === 'confirm' ? 'اتأكد الحجز.' : 'اتغيّر الميعاد.'); setPicker(null); void load();
   }
 
   // Scroll the booking an item opened to, once the list that contains it has rendered.

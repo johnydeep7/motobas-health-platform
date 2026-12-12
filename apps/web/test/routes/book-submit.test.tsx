@@ -215,7 +215,7 @@ describe('book page, after submit', () => {
     verified = true;
     fireEvent.change(screen.getByLabelText('رمز التحقق (6 أرقام)'), { target: { value: '222222' } });
     fireEvent.click(screen.getByRole('button', { name: 'تحقق' }));
-    expect(await screen.findByText('تم التحقق من الرقم.')).toBeInTheDocument();
+    expect(await screen.findByText('الرقم اتأكد.')).toBeInTheDocument();
   });
 });
 

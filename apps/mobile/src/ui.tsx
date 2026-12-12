@@ -61,7 +61,7 @@ export const ChipRow = ({ children }: { children: ReactNode }) =>
 /** `tight` is for short screens only: the same card with less padding and tighter spacing, so its main button clears the tab bar. */
 export const Card = ({ children, highlight, tight, testID }: { children: ReactNode; highlight?: boolean; tight?: boolean; testID?: string }) => <View testID={testID} style={[s.card, tight && s.cardTight, highlight && s.cardOn]}>{children}</View>;
 /** One loading look for every screen, so a slow first call never shows an empty page. */
-export const Loading = ({ text = 'جاري التحميل...' }: { text?: string }) =>
+export const Loading = ({ text = 'لحظة...' }: { text?: string }) =>
   <View style={{ padding: 24, gap: 10, alignItems: 'center' }}><ActivityIndicator color={colors.brand} /><T muted>{text}</T></View>;
 /**
  * Shown instead of the plain spinner when the first call is taking more than a few seconds: on the free host the server

@@ -76,7 +76,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
   async function markAll() {
     setMsg('');
     const r = await staffNotificationsReadAll();
-    if (!r.ok) { setMsg('مقدرناش تحديد الكل كمقروء. جرب تاني.'); return; }
+    if (!r.ok) { setMsg('مقدرناش نحدّد الكل كمقروء. جرّب تاني.'); return; }
     const n = Number(r.data.unreadCount ?? 0);
     setUnread(n); onUnread(n);
     setItems((cur) => cur.map((x) => ({ ...x, read: true })));
@@ -96,8 +96,8 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
       {failed ? <Notice text="مقدرناش نحمّل الإشعارات. اسحب لأسفل للمحاولة تاني." /> : null}
       <Notice text={msg} />
     </View>}
-    ListEmptyComponent={!loaded || busy ? <T muted>جاري التحميل...</T> : failed ? undefined : <Notice text="مفيش إشعارات لسه. أول ما يوصل حجز جديد هتلاقيه هنا." />}
-    ListFooterComponent={nextBefore ? <View style={{ paddingTop: 4 }}><Btn label={older ? 'جاري التحميل...' : 'الأقدم'} kind="ghost" busy={older} onPress={() => void load(nextBefore)} /></View> : <View style={{ height: 8 }} />}
+    ListEmptyComponent={!loaded || busy ? <T muted>لحظة...</T> : failed ? undefined : <Notice text="مفيش إشعارات لسه. أول ما يوصل حجز جديد هتلاقيه هنا." />}
+    ListFooterComponent={nextBefore ? <View style={{ paddingTop: 4 }}><Btn label={older ? 'لحظة...' : 'الأقدم'} kind="ghost" busy={older} onPress={() => void load(nextBefore)} /></View> : <View style={{ height: 8 }} />}
     renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}${item.read ? '' : '، غير مقروء'}`} onPress={() => void openItem(item)} style={({ pressed }) => [s.item, !item.read && s.unread, item.type === 'MESSAGE_UNDELIVERED' && s.warn, pressed && { opacity: 0.85 }]}>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
         {item.read ? null : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />}

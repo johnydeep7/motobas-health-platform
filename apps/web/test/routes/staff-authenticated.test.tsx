@@ -152,7 +152,7 @@ describe('staff dashboard, signed in', () => {
     fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: slotDay } });
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
 
-    expect(await screen.findByText('تم تأكيد الحجز.')).toBeInTheDocument();
+    expect(await screen.findByText('اتأكد الحجز.')).toBeInTheDocument();
     expect(urls(api.calls).some((u) => u.endsWith('/bk2/confirm'))).toBe(true);
   });
 
@@ -230,11 +230,11 @@ describe('staff dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'كلمة المرور' }));
 
     fireEvent.change(screen.getByLabelText('كلمة المرور الحالية'), { target: { value: 'old-password-1' } });
-    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدةة'), { target: { value: 'short' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByText('كلمة المرور لازم تكون 12 حرف على الأقل. المكتوب 5 حرف بس.')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'a-long-enough-password' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدةة'), { target: { value: 'a-long-enough-password' } });
     fireEvent.change(screen.getByLabelText('تأكيد كلمة المرور'), { target: { value: 'a-different-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByText('تأكيد كلمة المرور مش مطابق.')).toBeInTheDocument();
@@ -249,10 +249,10 @@ describe('staff dashboard, signed in', () => {
     staffApi((url) => (url.endsWith('/auth/me') ? { body: { csrfToken: 'csrf-1', user: { memberships: [membership], passwordChangeRequired: true } } } : undefined));
     render(<StaffPage />);
 
-    expect(await screen.findByText(/الباسورد اللي بتدخل بيه اتعمله لك من إدارة المنصة/)).toBeInTheDocument();
+    expect(await screen.findByText(/كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد/)).toBeInTheDocument();
     // The change screen opens by itself, so choosing a password is the next thing they do.
     expect(await screen.findByLabelText('كلمة المرور الحالية')).toBeInTheDocument();
-    expect(screen.getByText(/اكتب الباسورد اللي استلمته من الإدارة/)).toBeInTheDocument();
+    expect(screen.getByText(/اكتب كلمة المرور اللي استلمتها من الإدارة/)).toBeInTheDocument();
   });
 
   it('signs out and returns to the login form', async () => {

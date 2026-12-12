@@ -22,7 +22,7 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
     setBusy(false);
     if (r.ok) setImpact(r.data);
     else if (r.status === 401) onExpired();
-    else setMsg('مش قادرين نجيب حالة الحساب دلوقتي. جرب تاني.');
+    else setMsg('مش قادرين نجيب حالة الحساب دلوقتي. جرّب تاني.');
   }, [onExpired]);
   useEffect(() => { void load(); }, [load]);
 
@@ -33,7 +33,7 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
     if (r.ok) { onDeleted(); return; }
     if (r.status === 401) { onExpired(); return; }
     const body = r.data as { message?: string; blockers?: Array<{ message: string }> };
-    setMsg(body.blockers?.[0]?.message ?? (typeof body.message === 'string' ? body.message : 'مش قادرين نمسح الحساب دلوقتي. جرب تاني أو كلم الدعم.'));
+    setMsg(body.blockers?.[0]?.message ?? (typeof body.message === 'string' ? body.message : 'مش قادرين نمسح الحساب دلوقتي. جرّب تاني أو كلم الدعم.'));
     await load();
   }
 
