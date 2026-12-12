@@ -2,7 +2,7 @@
 // Run: DATABASE_URL=... node --test apps/api/test/booking.integration.test.mjs
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -11,18 +11,18 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4111;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let child; let svc; let dispatcher; let sent = []; let services = {};
+let svc; let dispatcher; let sent = []; let services = {};
 const H = { 'content-type': 'application/json' };
 const post = (p, body, extra = {}) => fetch(API + p, { method: 'POST', headers: { ...H, ...extra }, body: JSON.stringify(body) });
 const phone = () => '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
+  // This file drives the outbox itself (dispatcher.dispatchBatch below), so the API must not drain it.
+  ({ api: API } = await startApi({ env: { DISABLE_OUTBOX_DISPATCHER: undefined } }));
   const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
@@ -30,10 +30,6 @@ before(async () => {
   const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'Main', addressLine: 'x' } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });
   for (const mode of ['DIRECT', 'REQUEST']) services[mode] = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: mode } });
-  for (let i = 0; i < 40; i++) { /* wait for server */
-    try { const r = await fetch(API + '/health'); if (r.status < 500) break; } catch {}
-    await new Promise((r) => setTimeout(r, 500));
-  }
   const { BookingService } = await import(path.join(root, 'dist/booking/booking.service.js'));
   const { PrismaService } = await import(path.join(root, 'dist/prisma/prisma.service.js'));
   const { OtpService } = await import(path.join(root, 'dist/messaging/otp.service.js'));
@@ -46,7 +42,7 @@ before(async () => {
   svc = new BookingService(ps, new OtpService(ps, prov));
   dispatcher = new OutboxDispatcher(ps, prov, new PushProvider(), undefined, new StaffInboxService(ps));
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 const mkSlot = (capacity = 1, startH = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: services.DIRECT.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
 const book = async (slotId, p = phone(), key = randomUUID() + randomUUID()) => post('/bookings', { branchServiceId: services.DIRECT.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: p, slotId, ...(await consentFor(API)) }, { 'Idempotency-Key': key });
@@ -125,12 +121,12 @@ test('outbox dispatcher sends booking confirmation once and marks processed', as
 });
 
 test('OTP flow: required, wrong code rejected, token single-use, resend gap enforced', async () => {
-  const PORT2 = 4112; const api2 = `http://127.0.0.1:${PORT2}/api/v1`;
+  // A second server with the code check on, whose console output is where the one-time code is read from.
   let out = '';
-  const c2 = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT2), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'true', MESSAGING_PROVIDER: 'console' } });
-  c2.stdout.on('data', (d) => { out += d; }); c2.stderr.on('data', (d) => { out += d; });
+  const second = await startApi({ stdio: 'pipe', env: { OTP_REQUIRED: 'true', MESSAGING_PROVIDER: 'console' } });
+  const api2 = second.api;
+  second.child.stdout.on('data', (d) => { out += d; }); second.child.stderr.on('data', (d) => { out += d; });
   try {
-    for (let i = 0; i < 40; i++) { try { await fetch(api2 + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
     const p = phone(); const slot = await mkSlot(3);
     const call = (u, body, h = {}) => fetch(api2 + u, { method: 'POST', headers: { ...H, ...h }, body: JSON.stringify(body) });
     const mkBook = async (tok) => call('/bookings', { branchServiceId: services.DIRECT.id, mode: 'DIRECT', patientName: 'Otp Patient', patientPhone: p, slotId: slot.id, verificationToken: tok, ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
@@ -146,5 +142,5 @@ test('OTP flow: required, wrong code rejected, token single-use, resend gap enfo
     assert.equal((await mkBook('x'.repeat(43))).status, 401, 'wrong token');
     assert.equal((await mkBook(verificationToken)).status, 201);
     assert.equal((await mkBook(verificationToken)).status, 401, 'token is single use');
-  } finally { c2.kill(); }
+  } finally { second.stop(); }
 });

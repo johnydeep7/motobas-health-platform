@@ -9,23 +9,19 @@
 // Run: DATABASE_URL=... node --test apps/api/test/booking-consent.integration.test.mjs
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import * as argon2 from 'argon2';
 import { createHash, randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 
-const PORT = 4133;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-16';
-let child; const ctx = {};
+const ctx = {};
 const phone = () => '+2015' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 const key = () => randomUUID() + randomUUID();
@@ -41,8 +37,7 @@ const mkSlot = (serviceId, h = 48) => prisma.availabilitySlot.create({ data: { b
 const bookBody = (serviceId, slotId, extra = {}) => ({ branchServiceId: serviceId, mode: 'DIRECT', patientName: 'مريض الموافقة', patientPhone: phone(), slotId, ...extra });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: ORIGIN }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
 
   const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
@@ -66,7 +61,7 @@ before(async () => {
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.admin = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('the notice is served to anyone, before there is any booking', async () => {
   const r = await fetch(API + '/bookings/consent');

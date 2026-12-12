@@ -10,6 +10,7 @@
 //   const { api: API } = await startApi();                       // the common setup
 //   const { api: API } = await startApi({ env: { PUBLIC_DIRECTORY_ENABLED: 'true' } });
 //   const { api: API } = await startApi({ env: { DISABLE_OUTBOX_DISPATCHER: undefined } });  // omit a default
+//   await startApi({ env: ({ api }) => ({ PUBLIC_API_BASE_URL: api }) });  // a variable that names the server
 //
 // Two files asking for the same environment in the same process share one server, which matters when the
 // runner is told not to isolate files (`--test-isolation=none`). Under the default per-file isolation each
@@ -84,25 +85,36 @@ async function waitForHealth(api, child) {
 /**
  * Start the built API and wait until it answers. `env` is merged over BASE_ENV; a key set to undefined is
  * dropped, which is how a file says it needs the default switched off.
+ *
+ * `env` may also be a function of the chosen port, for a variable that has to name the server itself
+ * (PUBLIC_API_BASE_URL): the port is not known until it has been asked for. Such a server is never shared.
  */
 export async function startApi({ env = {}, stdio = 'ignore' } = {}) {
+  const dynamic = typeof env === 'function';
   const merged = {};
-  for (const [key, value] of Object.entries({ ...BASE_ENV, ...env })) {
-    if (value !== undefined) merged[key] = String(value);
+  const fill = (raw) => {
+    for (const [key, value] of Object.entries({ ...BASE_ENV, ...raw })) {
+      if (value !== undefined) merged[key] = String(value);
+    }
+  };
+  if (!dynamic) fill(env);
+  const key = dynamic ? null : JSON.stringify(Object.entries(merged).sort());
+  if (key) {
+    const existing = started.get(key);
+    if (existing) return existing;
   }
-  const key = JSON.stringify(Object.entries(merged).sort());
-  const existing = started.get(key);
-  if (existing) return existing;
 
   const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  const api = `${base}/api/v1`;
+  if (dynamic) fill(env({ port, base, api }));
+
   const child = spawn('node', ['dist/main.js'], {
     cwd: ROOT,
     env: { ...process.env, ...merged, API_PORT: String(port) },
     stdio,
   });
   children.add(child);
-  const base = `http://127.0.0.1:${port}`;
-  const api = `${base}/api/v1`;
   try {
     await waitForHealth(api, child);
   } catch (error) {
@@ -115,8 +127,8 @@ export async function startApi({ env = {}, stdio = 'ignore' } = {}) {
     base,
     port,
     child,
-    stop: () => { child.kill(); children.delete(child); started.delete(key); },
+    stop: () => { child.kill(); children.delete(child); if (key) started.delete(key); },
   };
-  started.set(key, handle);
+  if (key) started.set(key, handle);
   return handle;
 }
