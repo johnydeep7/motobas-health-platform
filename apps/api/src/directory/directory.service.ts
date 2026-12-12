@@ -7,6 +7,7 @@ import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
 import { cairoDate, cairoDayStart, openStateNow } from './open-now';
 import { matchRank } from '../common/arabic-search';
+import { SPECIALTY_GROUPS, specialtyGroupOf } from '../common/specialty-groups';
 import { isReadablePlaceName } from '../common/place-name';
 import { FacilityPageService } from '../facility/facility.service';
 import { FeaturesService } from '../growth/features.service';
@@ -125,7 +126,7 @@ export class DirectoryService {
    *  DIRECTORY_SHOW_UNVERIFIED=false to go back to verified-only. No source URLs or internal notes are ever returned.
    *  `q` is the visitor's own words: it matches the name, the specialty, the kind, the village and the address with
    *  Arabic spelling folded, so «صيدلية» and «معمل» reach the places the directory already holds. */
-  async listPublicListings(f: { specialty?: string; village?: string; kind?: string; q?: string }) {
+  async listPublicListings(f: { specialty?: string; village?: string; kind?: string; q?: string; group?: string }) {
     const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const rows = await this.prisma.directoryListing.findMany({
       where: {
@@ -148,7 +149,10 @@ export class DirectoryService {
     // The card fields exist only while the owner's switch is on: with it off this endpoint answers exactly what it
     // answered before the cards existed, so every page and test that reads it keeps working unchanged.
     const cards = features.FACILITY_CARD;
-    const extras = cards
+    // The speciality layer orders places by what a patient can actually do with them, which needs the same slot lookup
+    // the cards use. With both switches off nothing extra is queried and the answer is the one it always was.
+    const browse = features.SPECIALTY_BROWSE;
+    const extras = cards || browse
       ? await this.placeCardExtras(
         [...new Set(sorted.map((r) => r.organizationId).filter((id): id is string => Boolean(id)))],
         features.FACILITY_CARD_PHOTO,
@@ -158,13 +162,22 @@ export class DirectoryService {
     const withHours = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, ...r }) => {
       const publicHours = toPublicHours(hours, hoursNote, hoursCheckedAt);
       const card = cards ? (extras.get(r.organizationId ?? '') ?? NO_CARD) : null;
-      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now), ...(card ?? {}) };
+      // The group a place belongs to travels with it while the layer is on, so a page can head a section with
+      // «أطفال» instead of the six different ways the places wrote it.
+      const specialty = browse ? specialtyGroupOf(r.specialtyAr) : null;
+      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now), ...(card ?? {}),
+        ...(specialty ? { specialtyGroupKey: specialty.key, specialtyGroupNameAr: specialty.nameAr } : {}) };
     });
+    // The speciality layer: one group of places, in the order a patient would want them. The key is the one the index
+    // handed out, so a speciality nobody defined yet is reachable too; a key that matches nothing answers nothing.
+    const inGroup = browse && f.group
+      ? withHours.filter((l) => l.specialtyGroupKey === f.group)
+      : withHours;
     const query = f.q?.trim();
     // Ranked, not just filtered: the place's own name and specialty first, its address last, so «صيدلية» leads with
     // pharmacies instead of a clinic whose address happens to mention one.
     const items = query
-      ? withHours
+      ? inGroup
         .map((l) => ({
           l,
           rank: matchRank({
@@ -172,15 +185,34 @@ export class DirectoryService {
             village: l.villageNameAr, address: l.addressText,
           }, query),
         }))
-        .filter((x): x is { l: typeof withHours[number]; rank: number } => x.rank !== null)
+        .filter((x): x is { l: typeof inGroup[number]; rank: number } => x.rank !== null)
         .sort((a, b) => (a.rank - b.rank) || a.l.nameAr.localeCompare(b.l.nameAr, 'ar'))
         .map((x) => x.l)
-      : withHours;
+      : inGroup;
+    // With the layer on, a section is a group: the four ways the places wrote «أطفال» share one heading, and the order
+    // inside it spans all four. Off, a section is the place's own label, exactly as before.
     const bySpecialty: Record<string, typeof items> = {};
-    for (const r of items) (bySpecialty[r.specialtyAr] ??= []).push(r);
+    for (const r of items) {
+      const section = (browse && specialtyGroupOf(r.specialtyAr)?.nameAr) || r.specialtyAr;
+      (bySpecialty[section] ??= []).push(r);
+    }
     // «تثبيت في أول النتائج»: the owner's pinned places lead their specialty, and every one of them says «إعلان».
     // With the switch off nothing is reordered and the flag never leaves this method.
-    if (features.FEATURED_PLACEMENT) {
+    if (browse) {
+      // Sensible order inside a speciality: the pinned ones first (that is «الإعلان»), then the places a patient can
+      // book today, then the ones open right now, then the confirmed ones, and finally by name.
+      const openRank = (l: { openNow?: string | null }) => (l.openNow === 'OPEN' ? 1 : 0);
+      const slotRank = (l: { organizationId?: string | null }) => (extras.get(l.organizationId ?? '')?.nextSlotAt ? 1 : 0);
+      const verifiedRank = (l: { verification?: string }) => (l.verification === VerificationStatus.VERIFIED ? 1 : 0);
+      for (const key of Object.keys(bySpecialty)) {
+        bySpecialty[key].sort((a, b) =>
+          Number(b.isFeatured ?? false) - Number(a.isFeatured ?? false)
+          || slotRank(b) - slotRank(a)
+          || openRank(b) - openRank(a)
+          || verifiedRank(b) - verifiedRank(a)
+          || a.nameAr.localeCompare(b.nameAr, 'ar'));
+      }
+    } else if (features.FEATURED_PLACEMENT) {
       for (const key of Object.keys(bySpecialty)) {
         bySpecialty[key].sort((a, b) => Number(b.isFeatured ?? false) - Number(a.isFeatured ?? false));
       }
@@ -190,7 +222,45 @@ export class DirectoryService {
       }
     }
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;
-    return { count: items.length, verified, unverified: items.length - verified, bySpecialty };
+    // The sections, in the order a family looks for them, and only the ones that hold a place today.
+    const groups = browse ? this.groupCounts(items.map((r) => r.specialtyAr)) : null;
+    return { count: items.length, verified, unverified: items.length - verified, bySpecialty, ...(groups ? { groups } : {}) };
+  }
+
+  /**
+   * How many places each speciality group holds, in the order the groups are written. One place of the list is one
+   * place counted: a label nobody defined becomes its own group named with the place's own words, and a label that
+   * only means "nobody said" is counted in nothing.
+   */
+  private groupCounts(specialties: string[]) {
+    const counts = new Map<string, { key: string; nameAr: string; count: number }>();
+    for (const label of specialties) {
+      const group = specialtyGroupOf(label);
+      if (!group) continue;
+      const cur = counts.get(group.key) ?? { key: group.key, nameAr: group.nameAr, count: 0 };
+      cur.count += 1;
+      counts.set(group.key, cur);
+    }
+    const order = new Map(SPECIALTY_GROUPS.map((g, i) => [g.key, i]));
+    return [...counts.values()].sort((a, b) =>
+      (order.get(a.key) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.key) ?? Number.MAX_SAFE_INTEGER)
+      || a.nameAr.localeCompare(b.nameAr, 'ar'));
+  }
+
+  /**
+   * The speciality index: the groups the places already fall into, each with a count, and nothing invented. A group
+   * with no place today is left out, so the index never offers a dead end. Off, it answers `enabled: false` and the
+   * page keeps the plain filter it has always had.
+   */
+  async listSpecialties() {
+    const features = await this.features.map();
+    if (!features.SPECIALTY_BROWSE) return { enabled: false, items: [] as Array<{ key: string; nameAr: string; count: number }> };
+    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
+    const rows = await this.prisma.directoryListing.findMany({
+      where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
+      select: { specialtyAr: true },
+    });
+    return { enabled: true, items: this.groupCounts(rows.map((row) => row.specialtyAr)) };
   }
 
   /**

@@ -14,6 +14,7 @@ export const FEATURE_KEYS = [
   'ADS_HOME_BANNER',
   'FEATURED_PLACEMENT',
   'FACILITY_REVIEW',
+  'SPECIALTY_BROWSE',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -40,6 +41,10 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
   FEATURED_PLACEMENT: {
     labelAr: 'تثبيت منشأة في أول النتائج',
     descriptionAr: 'المنشأة اللي عليها علامة «مثبتة» تطلع في أول نتائج البحث والدليل، وبيظهر عليها «إعلان». التثبيت بيتعمل من تبويب المنشآت أو الدليل.',
+  },
+  SPECIALTY_BROWSE: {
+    labelAr: 'التصفح والتنسيق حسب التخصص',
+    descriptionAr: 'الدليل بيتجمّع في تخصصات واضحة («أطفال»، «أسنان»، «تحاليل»...) من التخصصات اللي الأماكن مسجّلة بيها، وكل تخصص ليه ترتيب مفهوم: المثبت الأول، وبعده اللي ينفع تحجز فيه، وبعده المفتوح دلوقتي. لو مقفول، الدليل زي ما هو.',
   },
   FACILITY_REVIEW: {
     labelAr: 'مراجعة تعديلات المنشآت قبل النشر',
