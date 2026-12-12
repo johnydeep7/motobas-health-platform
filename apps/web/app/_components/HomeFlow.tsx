@@ -65,8 +65,7 @@ export default function HomeFlow({ services, totalServices }: { services: FlowSe
 
   return <section className="flow" aria-labelledby="flow-title">
     <div className="flow-head">
-      <p className="flow-step">الخطوة {step === 1 ? '١' : '٢'} من ٣</p>
-      <h1 id="flow-title">{step === 1 ? 'محتاج إيه النهاردة؟' : specialty ? `مواعيد ${specialty}` : 'أقرب المواعيد المتاحة'}</h1>
+      <h2 id="flow-title">{step === 1 ? 'نساعدك إزاي؟' : specialty ? `مواعيد ${specialty}` : 'أقرب المواعيد المتاحة'}</h2>
       <p className="flow-sub">{step === 1
         ? 'اختار تخصص، أو اكتب اسم الدكتور أو اللي حاسس بيه.'
         : 'دي العيادات اللي عندها ميعاد فاضي النهاردة أو بكرة.'}</p>

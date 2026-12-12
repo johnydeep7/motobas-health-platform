@@ -92,6 +92,7 @@ export class DirectoryService {
       },
     });
     const nextSlots = await this.nextSlotMap(rows.map((r) => r.id));
+    const cardSlots = await this.nextSlotsMap(rows.map((r) => r.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([...new Set(rows.map((r) => r.branch.organizationId))]);
     const features = await this.features.map();
     const items = rows.map(({ acceptsOnlinePayment, priceVerifiedAt, ...r }) => {
@@ -110,6 +111,11 @@ export class DirectoryService {
           photoUrl: features.FACILITY_CARD_PHOTO && photo ? this.facility.photoPath(branch.id, photo.id) : null,
           photoThumbUrl: features.FACILITY_CARD_PHOTO && photo ? this.facility.photoPath(branch.id, photo.id, photo.thumbByteSize ? 'thumb' : 'full') : null,
           isFeatured: features.FEATURED_PLACEMENT ? isFeatured : false,
+          // Up to three real times on the card itself, so a patient books without opening the place first. Only
+          // direct booking gets them: a request-mode service has no slot to promise.
+          nextSlots: r.bookingMode === 'DIRECT'
+            ? (cardSlots.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt }))
+            : [],
         } : {}),
       };
     });
@@ -474,6 +480,23 @@ export class DirectoryService {
         bookingServiceId: slot ? slot.serviceId : null,
         bookingMode: slot ? slot.mode : null,
       });
+    }
+    return out;
+  }
+
+  /** The next open times of each service, up to `take` per service, for the buttons a card shows. */
+  private async nextSlotsMap(ids: string[], take = 3): Promise<Map<string, { id: string; startsAt: Date }[]>> {
+    if (!ids.length) return new Map();
+    const rows = await this.prisma.availabilitySlot.findMany({
+      where: { branchServiceId: { in: ids }, status: 'OPEN', startsAt: { gt: new Date() } },
+      orderBy: { startsAt: 'asc' }, take: ids.length * 6,
+      select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true },
+    });
+    const out = new Map<string, { id: string; startsAt: Date }[]>();
+    for (const row of rows) {
+      if (row.bookedCount >= row.capacity) continue;
+      const list = out.get(row.branchServiceId) ?? [];
+      if (list.length < take) { list.push({ id: row.id, startsAt: row.startsAt }); out.set(row.branchServiceId, list); }
     }
     return out;
   }

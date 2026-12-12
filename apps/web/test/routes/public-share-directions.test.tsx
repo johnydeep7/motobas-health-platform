@@ -9,6 +9,7 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
 const placePage = (id: string) => PlacePage({ searchParams: Promise.resolve({ id }) });
 
 const withPoint = {
+  bookingServiceId: 'sv1', nextSlots: [{ id: 'sl1', startsAt: '2026-12-12T08:00:00.000Z' }, { id: 'sl2', startsAt: '2026-12-12T09:30:00.000Z' }],
   id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس',
   addressText: 'شارع الجمهورية', phone: '01004419520', verification: 'VERIFIED' as const,
   latitude: 31.2456, longitude: 30.5234, hours: null,
@@ -34,6 +35,16 @@ describe('handing a place to someone else', () => {
     expect(text).toContain('عيادة النور - مطوبس');
     expect(text).toContain('/directory/place/l1');
     expect(share).toHaveAttribute('target', '_blank');
+  });
+
+  it('puts the real times on the card, straight into booking', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    directory([withPoint]);
+    render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
+
+    const times = screen.getAllByRole('link', { name: /١٠:٠٠|١١:٣٠/ });
+    expect(times.length).toBeGreaterThan(0);
+    expect(times[0]).toHaveAttribute('href', '/book?service=sv1&mode=DIRECT');
   });
 
   it('opens the map from the card in one tap', async () => {

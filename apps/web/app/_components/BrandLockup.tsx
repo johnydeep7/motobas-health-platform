@@ -19,7 +19,7 @@ export const BRAND_NAME = 'ميعاد';
 /** The short line under the wordmark, everywhere the brand appears as a lockup. One constant, so his wording swap is one edit. */
 export const BRAND_LINE = 'وقتك عند الدكتور مهم';
 /** The longer sentence on the home page only. */
-export const BRAND_HERO_LINE = 'احجز ميعادك عند الدكتور في مطوبس';
+export const BRAND_HERO_LINE = 'احجز ميعادك واوصل في دورك';
 
 export default function BrandLockup({ tone = 'brand', compact = false }: { tone?: 'brand' | 'light'; compact?: boolean }) {
   return <span className={`brand-lockup${tone === 'light' ? ' on-dark' : ''}`}>

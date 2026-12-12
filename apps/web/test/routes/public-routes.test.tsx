@@ -49,7 +49,7 @@ describe('home page', () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
     render(await HomePage());
     // One field takes the doctor's name, the speciality, or the complaint: the search page is what it falls back to.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('محتاج إيه النهاردة؟');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('احجز ميعادك واوصل في دورك');
     expect(screen.getByLabelText('اسم الدكتور أو التخصص أو اللي حاسس بيه')).toBeInTheDocument();
     expect(screen.getByRole('search')).toHaveAttribute('action', '/search');
   });

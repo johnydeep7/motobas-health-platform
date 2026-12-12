@@ -18,6 +18,7 @@ type Listing = {
   verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
   photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
   bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean;
+  nextSlots?: { id: string; startsAt: string }[] | null;
   specialtyGroupNameAr?: string;
 };
 

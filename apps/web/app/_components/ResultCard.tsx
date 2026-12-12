@@ -3,10 +3,16 @@ import { phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from 
 import { absoluteUrl } from '../_lib/site';
 import { openNowLabel } from '../_lib/kinds';
 
+/** «١٠:٠٠ ص» in Cairo's clock: a card shows a time a patient can take, not a date they have to work out. */
+const cardTime = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
+
 export type ResultCardPlace = {
   id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string;
   addressText: string | null; phone: string | null;
   verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  /** The card's own fields. The API sends them only while the owner's switches are on. */
+  bookingServiceId?: string | null; bookingMode?: string | null;
+  nextSlots?: { id: string; startsAt: string }[] | null;
 };
 
 /** A maps search built from the place name and village, so the visitor can get directions in one tap. */
@@ -31,6 +37,12 @@ export default function ResultCard({ place: l, kindLabel, search }: { place: Res
       <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
       <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
       {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
+      {/* Three real times, straight into the booking page: the patient books from the card, not from a second page. */}
+      {(l.nextSlots?.length ?? 0) > 0 && <div className="card-slots">
+        {l.nextSlots!.slice(0, 3).map((slot) => <a key={slot.id} className="card-slot" href={`/book?service=${l.bookingServiceId ?? l.id}&mode=DIRECT`}>
+          {cardTime.format(new Date(slot.startsAt))}
+        </a>)}
+      </div>}
     </div>
     <div className="result-meta">
       <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'مفيش تليفون منشور'}</span>
