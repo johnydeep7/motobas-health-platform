@@ -1,7 +1,7 @@
 // Directory seed: unverified entries never public, import is idempotent, admin verify flow, counts.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -11,23 +11,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4140; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repo = path.resolve(root, '../..');
 const { importDirectory, validateEntries, computeFieldStatus, canonicalLabels } = await import(pathToFileURL(path.join(repo, 'scripts/lib/directory-import.mjs')).href);
 const seed = JSON.parse(readFileSync(path.join(repo, 'prisma/seed/directory-metoubes.json'), 'utf8'));
 const J = { 'content-type': 'application/json' };
-let child; const tag = randomUUID().slice(0, 6);
+const tag = randomUUID().slice(0, 6);
 // Isolate this test's rows with a unique key prefix and specialty.
 const data = { retrievedAt: '2026-11-26', entries: seed.entries.slice(0, 6).map((e) => ({ ...e, key: `${tag}-${e.key}`, specialtyAr: `ت${tag}-${e.specialtyAr}` })) };
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '100', OTP_REQUIRED: 'false', DIRECTORY_SHOW_UNVERIFIED: 'false' }, stdio: 'ignore' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { RATE_LIMIT_MULTIPLIER: '100', DIRECTORY_SHOW_UNVERIFIED: 'false' } }));
   await prisma.platformAdmin.create({ data: { email: `dir-${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash('Correct-Horse-9'), status: 'ACTIVE' } });
 });
-after(async () => { child?.kill(); await prisma.directoryListing.deleteMany({ where: { OR: [{ key: { startsWith: tag } }, { key: `variant-${tag}` }] } }); await prisma.$disconnect(); });
+after(async () => { await prisma.directoryListing.deleteMany({ where: { OR: [{ key: { startsWith: tag } }, { key: `variant-${tag}` }] } }); await prisma.$disconnect(); });
 
 test('seed file is valid, sourced, never pre-verified', () => {
   validateEntries(seed.entries);
@@ -86,10 +85,10 @@ test('unverified entries are not public', async () => {
 });
 
 test('with the default setting, unverified places are public but marked and still leak nothing', async () => {
-  const port = 4141; const api = `http://127.0.0.1:${port}/api/v1`;
-  const child2 = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(port), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '100', OTP_REQUIRED: 'false', DIRECTORY_SHOW_UNVERIFIED: '' }, stdio: 'ignore' });
+  // The same server with the setting left at its default: an empty value, not the string "false".
+  const second = await startApi({ env: { RATE_LIMIT_MULTIPLIER: '100', DIRECTORY_SHOW_UNVERIFIED: '' } });
+  const api = second.api;
   try {
-    for (let i = 0; i < 40; i++) { try { await fetch(api + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
     const spec = data.entries[1].specialtyAr;
     const r = await (await fetch(api + '/directory/listings?specialty=' + encodeURIComponent(spec))).json();
     const rows = r.bySpecialty[spec] ?? [];
@@ -100,7 +99,7 @@ test('with the default setting, unverified places are public but marked and stil
     assert.equal(r.unverified >= 1, true);
     const rejected = await prisma.directoryListing.findFirst({ where: { key: { startsWith: tag }, verificationStatus: 'REJECTED' } });
     assert.ok(!rejected, 'no rejected rows in this fixture');
-  } finally { child2.kill(); }
+  } finally { second.stop(); }
 });
 
 test('admin only: list, counts, verify -> public, re-import keeps the decision', async () => {
