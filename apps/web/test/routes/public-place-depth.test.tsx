@@ -51,9 +51,9 @@ describe('directory page: counts and filters', () => {
     fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'الشفا' } });
 
     expect(screen.getByText('بيظهر 1 من 2 مكان')).toBeInTheDocument();
+    // The page draws the places that match and nothing else: the one that does not match is not on the page at all.
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-dir-card]'));
-    expect(cards.find((c) => c.dataset.dirId === 'l1')?.hidden).toBe(true);
-    expect(cards.find((c) => c.dataset.dirId === 'l2')?.hidden).toBe(false);
+    expect(cards.map((c) => c.dataset.dirId)).toEqual(['l2']);
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(true);
     expect(api.calls.length).toBe(before);
 

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { listDirectoryPlaces, listFacilityPages, listVillagePages } from './_lib/facility-data';
 import { absoluteUrl } from './_lib/site';
+import { DIRECTORY_PAGE_SIZE } from './directory/screen';
 
 // The sitemap lists live pages, so it is built per request rather than baked in at build time: a place
 // added or published a minute ago is already in it.
@@ -42,6 +43,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.push({ url: absoluteUrl(`/directory/village/${encodeURIComponent(village.nameAr)}`), changeFrequency: 'weekly', priority: 0.7 });
     }
     const places = await listDirectoryPlaces();
+    // Every page of the directory, so the places past the first screenful are a short crawl from the first one.
+    const pageCount = Math.max(1, Math.ceil(places.length / DIRECTORY_PAGE_SIZE));
+    for (let page = 2; page <= pageCount; page++) {
+      entries.push({ url: absoluteUrl(`/directory/page/${page}`), changeFrequency: 'daily', priority: 0.8 });
+    }
     for (const place of places) {
       entries.push({ url: absoluteUrl(`/directory/place/${place.id}`), changeFrequency: 'monthly', priority: 0.6 });
     }

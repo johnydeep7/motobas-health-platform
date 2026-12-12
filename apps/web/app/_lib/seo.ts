@@ -393,6 +393,21 @@ export function directoryMetadata(): Metadata {
   };
 }
 
+/** A later page of the directory: its own title, its own canonical link, so a crawler reads it as a page of its own. */
+export function directoryPageMetadata(page: number): Metadata {
+  const title = `دكاترة وعيادات مطوبس وقراها · صفحة ${page}`;
+  const description = `صفحة ${page} من دليل دكاترة وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة مطوبس وقراها، بعناوينهم وتليفوناتهم ومواعيد العمل.`;
+  const url = absoluteUrl(`/directory/page/${page}`);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true },
+    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url, title, description },
+    twitter: { card: 'summary', title, description },
+  };
+}
+
 /** One village's page: its own title, its own description, and the count it really holds. */
 export function villageMetadata(nameAr: string, count: number): Metadata {
   const title = `دكاترة وعيادات ${nameAr}`;
@@ -436,16 +451,20 @@ export function villageJsonLd(nameAr: string, places: SeoPlace[]): Record<string
   };
 }
 
-/** The directory as one list Google can walk: each place, its page and where it is. */
-export function directoryJsonLd(places: SeoPlace[]): Record<string, unknown> {
+/**
+ * The directory as one list Google can walk: each place, its page and where it is. A page of the directory lists the
+ * places it draws, numbered from where the page starts, while the count stays the whole directory's — so the list on
+ * page 3 is the third stretch of one list, not a list of its own.
+ */
+export function directoryJsonLd(places: SeoPlace[], total = places.length, startPosition = 0): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
     name: 'دكاترة وعيادات مطوبس وقراها',
-    numberOfItems: places.length,
+    numberOfItems: total,
     itemListElement: places.slice(0, 200).map((p, i) => ({
       '@type': 'ListItem',
-      position: i + 1,
+      position: startPosition + i + 1,
       url: absoluteUrl(`/directory/place/${p.id}`),
       name: p.nameAr,
     })),

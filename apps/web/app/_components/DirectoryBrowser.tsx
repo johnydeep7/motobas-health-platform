@@ -1,0 +1,135 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import FacilityCard from './FacilityCard';
+import ResultCard from './ResultCard';
+import DirectoryFilterBar from './DirectoryFilterBar';
+import { isFiltering, matching, optionsFor, withHay, type FilterValue } from '../_lib/directory-filter';
+
+/** A place as this page hands it to the browser: the card's own fields and the section it is filed under. */
+export type BrowserPlace = {
+  id: string;
+  kind: string;
+  nameAr: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  addressText: string | null;
+  phone: string | null;
+  verification: 'VERIFIED' | 'UNVERIFIED';
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  /** The heading the place sits under: the speciality group while the owner's speciality layer is on, else its own label. */
+  sectionAr: string;
+  /** Everything the search box matches on, built once on the server. */
+  search: string;
+  photoUrl?: string | null;
+  photoThumbUrl?: string | null;
+  nextSlotAt?: string | null;
+  bookingServiceId?: string | null;
+  bookingMode?: string | null;
+  isFeatured?: boolean;
+  nextSlots?: { startsAt: string; serviceId?: string }[] | null;
+};
+
+/**
+ * The directory's list: a page's worth of places on the first paint, and the filters over the whole directory.
+ *
+ * The page renders only the places on the current page, which is what keeps a page of the directory small; the rest
+ * of the places stay one link away (`pageHrefs`), in a URL a crawler can follow. The filters and the search work on
+ * every place the directory holds, not only the ones on this page: a search that matches four places shows all four
+ * wherever they sit, and never asks the visitor to load another page to see them.
+ */
+export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty }: {
+  places: BrowserPlace[];
+  /** The order the sections are drawn in — the order the API put the specialities in. */
+  sectionOrder: string[];
+  kindLabels: Record<string, string>;
+  initial: { kind?: string; specialty?: string; village?: string; q?: string; openNow?: boolean };
+  /** The page being shown, counting from 1. */
+  page: number;
+  /** One href per page, page 1 first, so every page of the directory is a link a crawler can follow. */
+  pageHrefs: string[];
+  pageSize: number;
+  showPhoto: boolean;
+  /** The owner's card switch: the richer card, or the plain one the directory has always drawn. */
+  facilityCards: boolean;
+  /** The speciality index above the list already picks the speciality, so the filter row does not repeat it. */
+  hideSpecialty?: boolean;
+}) {
+  const [value, setValue] = useState<FilterValue>({
+    kind: initial.kind ?? '', specialty: initial.specialty ?? '', village: initial.village ?? '',
+    openOnly: initial.openNow === true, q: initial.q ?? '',
+  });
+  const hay = useMemo(() => withHay(places), [places]);
+  const filtering = isFiltering(value);
+  // Filtering looks at every place; browsing shows this page of them.
+  const shown = useMemo(() => (filtering
+    ? matching(hay, value)
+    : hay.slice((page - 1) * pageSize, page * pageSize)), [filtering, hay, value, page, pageSize]);
+  const openCount = useMemo(() => hay.filter((i) => i.openNow === 'OPEN').length, [hay]);
+  const kinds = useMemo(() => optionsFor(hay, 'kind', value, (k) => kindLabels[k] ?? k), [hay, value, kindLabels]);
+  const specialties = useMemo(() => optionsFor(hay, 'specialty', value), [hay, value]);
+  const villages = useMemo(() => optionsFor(hay, 'village', value), [hay, value]);
+
+  const sections = useMemo(() => {
+    const groups = new Map<string, typeof shown>();
+    for (const p of shown) {
+      const list = groups.get(p.sectionAr) ?? [];
+      list.push(p);
+      groups.set(p.sectionAr, list);
+    }
+    const rank = (name: string) => {
+      const i = sectionOrder.indexOf(name);
+      return i === -1 ? sectionOrder.length : i;
+    };
+    return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
+  }, [shown, sectionOrder]);
+
+  // The address follows the filters, so a filtered view can be shared or reloaded as it was.
+  useEffect(() => {
+    const u = new URLSearchParams();
+    if (value.kind) u.set('kind', value.kind);
+    if (value.specialty) u.set('specialty', value.specialty);
+    if (value.village) u.set('village', value.village);
+    if (value.openOnly) u.set('open', '1');
+    if (value.q) u.set('q', value.q);
+    const s = u.toString();
+    try { window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory'); } catch { /* ignore */ }
+  }, [value]);
+
+  const remaining = Math.max(0, places.length - page * pageSize);
+
+  return <>
+    <DirectoryFilterBar
+      value={value}
+      onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
+      onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '' })}
+      kinds={kinds} specialties={specialties} villages={villages}
+      openCount={openCount} hideSpecialty={hideSpecialty}
+      shown={shown.length} total={places.length} />
+    <section className="results-list" aria-live="polite">
+      {sections.map(([section, list]) => <section key={section} data-dir-group>
+        <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>
+        <div className="directory-grid">{list.map((p) => facilityCards
+          ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} />
+          : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} />)}</div>
+      </section>)}
+      <div className="empty-state" data-dir-empty hidden={!(filtering && shown.length === 0)}>
+        <h2>مفيش نتائج للفلتر ده</h2>
+        <p>جرّب تخصص تاني أو تشيل فلتر القرية.</p>
+      </div>
+      {!filtering && pageHrefs.length > 1 && <nav className="dir-pager" aria-label="صفحات الأماكن" data-dir-pager>
+        {page < pageHrefs.length && <a className="cta cta-brand dir-pager-more" href={pageHrefs[page]} rel="next">
+          شوف باقي الأماكن<span className="n">{remaining}</span>
+        </a>}
+        <div className="dir-filter-row" role="group" aria-label="صفحات الأماكن">
+          <span className="note dir-pager-of">صفحة {page} من {pageHrefs.length}</span>
+          {pageHrefs.map((href, i) => <a key={href} className="dir-filter-tab" href={href}
+            aria-current={i + 1 === page ? 'page' : undefined}
+            rel={i + 1 === page - 1 ? 'prev' : i + 1 === page + 1 ? 'next' : undefined}>
+            {i + 1}
+          </a>)}
+        </div>
+      </nav>}
+    </section>
+  </>;
+}

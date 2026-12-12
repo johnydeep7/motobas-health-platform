@@ -45,11 +45,10 @@ describe('«مفتوح دلوقتي» in the directory', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({ open: '1' }) }));
 
     const cards = () => Array.from(container.querySelectorAll<HTMLElement>('[data-dir-card]'));
-    // The link asked for open places only, so the closed one is hidden from the first paint.
-    await waitFor(() => expect(cards().filter((c) => !c.hidden)).toHaveLength(1));
-    expect(cards().find((c) => c.dataset.dirId === 'b')?.hidden).toBe(true);
+    // The link asked for open places only, so the closed one is not drawn at all.
+    await waitFor(() => expect(cards().map((c) => c.dataset.dirId)).toEqual(['a']));
 
     fireEvent.click(screen.getByRole('button', { name: /مفتوح دلوقتي/ }));
-    await waitFor(() => expect(cards().filter((c) => !c.hidden)).toHaveLength(2));
+    await waitFor(() => expect(cards().map((c) => c.dataset.dirId).sort()).toEqual(['a', 'b']));
   });
 });

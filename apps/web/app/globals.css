@@ -63,13 +63,13 @@ html{font-size:17px}
 @media(max-width:700px){.admin-tab-row{grid-template-columns:repeat(2,1fr)}}
 
 /* Customer-facing directory filters (same language as the admin tab bar) */
-.dir-filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 6px;display:flex;flex-direction:column;gap:14px;box-shadow:0 6px 18px rgba(23,43,58,.05)}
-.dir-filters .dir-search{margin:0;box-shadow:none;border:1px solid var(--line);background:#f8fbfa;padding:6px}
+.dir-filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 6px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 18px rgba(23,43,58,.05)}
+.dir-filters .dir-search{margin:0;box-shadow:none;border:1px solid var(--line);background:#f8fbfa;padding:4px}
 .dir-filters .dir-search input{font-size:16px;padding:10px}
 .dir-filters .dir-search button{min-height:44px;padding:0 18px;font-size:15px;border-radius:10px}
 .dir-filter-group{display:flex;flex-direction:column;gap:7px;min-width:0}
 .dir-filter-label{margin:0;font-size:13px;font-weight:700;color:#5b6b66}
-.dir-filter-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.dir-filter-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:#b9cfc6 transparent;-webkit-overflow-scrolling:touch}.dir-filter-row::-webkit-scrollbar{height:9px}.dir-filter-row::-webkit-scrollbar-thumb{background:#b9cfc6;border-radius:999px}.dir-filter-row::-webkit-scrollbar-track{background:#eef4f1;border-radius:999px}
 .dir-filter-tab{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 14px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
 .dir-filter-tab:hover{background:#f0f7f4}
 .dir-filter-tab[aria-pressed="true"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff;box-shadow:0 2px 8px rgba(15,107,79,.3)}
@@ -199,3 +199,30 @@ html{font-size:17px}
 .review-table .review-new{color:#0d6b3c;font-weight:700}
 .review-table input{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .review-services{margin:6px 0 12px;padding-inline-start:20px;font-size:14px}
+
+/* The step to the rest of the directory: one obvious button, then the pages themselves as plain links. */
+.dir-pager{display:flex;flex-direction:column;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 14px;margin-top:6px}
+.dir-pager-more{gap:8px;padding-inline:26px}
+.dir-pager-more .n{font-size:14px;font-weight:700;padding:1px 10px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff}
+.dir-pager .dir-filter-row{align-items:center;justify-content:center;flex-wrap:wrap;overflow:visible;padding:0;width:100%}
+.dir-pager .dir-filter-tab{min-height:44px;padding:6px 14px;text-decoration:none}
+.dir-pager .dir-filter-tab[aria-current="page"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff}
+.dir-pager-of{margin-inline-end:4px;font-weight:700}
+@media(max-width:700px){.dir-pager{padding:16px 10px}.dir-pager-more{width:100%}}
+
+/* The chip rows fold behind one «فلتر» control on a phone, so the search box and «مفتوح دلوقتي» are what a visitor
+   meets first. The fold is CSS only at desktop width: the chips are always shown there, and the toggle is not drawn. */
+.dir-more{display:contents}
+.dir-more-groups{display:flex;flex-direction:column;gap:10px}
+.dir-more-toggle,.dir-more-applied{display:none}
+@media(max-width:700px){
+  .dir-more{display:flex;flex-direction:column;gap:8px}
+  .dir-more-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 16px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .dir-more-toggle[aria-expanded="true"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff}
+  .dir-more-toggle .n{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#0f6b4f;color:#fff}
+  .dir-more-toggle[aria-expanded="true"] .n{background:rgba(255,255,255,.25);color:#fff}
+  .dir-more-caret{font-size:11px;opacity:.7}
+  .dir-more-applied{display:block;margin:0;font-size:13px;font-weight:700;color:#0f6b4f}
+  .dir-more-groups{display:none;flex-direction:column;gap:12px}
+  .dir-more-groups.is-open{display:flex}
+}
