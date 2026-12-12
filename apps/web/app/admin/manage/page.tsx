@@ -7,6 +7,7 @@ import LoginForm from '../../_components/LoginForm';
 import FacilityPagePanel from '../../_components/FacilityPagePanel';
 import SecurityPanel from '../../_components/SecurityPanel';
 import AnnouncementsPanel from '../../_components/AnnouncementsPanel';
+import GrowthPanel from '../../_components/GrowthPanel';
 import PasswordAction from '../../_components/PasswordAction';
 import AdminInboxPanel from '../../_components/AdminInboxPanel';
 import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel';
@@ -19,12 +20,12 @@ type District = { id: string; nameAr: string; villages: Village[] };
 type Gov = { id: string; nameAr: string; districts: District[] };
 type BranchSvc = { id: string; isActive: boolean; bookingMode: string; price: string | number | null; currency: string; durationMinutes: number | null; capacity: number; bufferMinutes: number; homeCollectionAvailable: boolean; acceptsOnlinePayment: boolean; preparationInstructions: string | null; medicalService: { id: string; nameAr: string }; doctor: { id: string; fullName: string; verification: string } | null; _count: { bookings: number } };
 type Branch = { id: string; name: string; addressLine: string; isActive: boolean; phone: string | null; directions: string | null; village: { id: string; nameAr: string; district: { id: string; nameAr: string } }; services: BranchSvc[] };
-type Org = { id: string; name: string; type: string; verificationStatus: string; paymentDestination: string; paymentAccount: { id: string } | null; branches: Branch[]; _count: { memberships: number } };
+type Org = { id: string; name: string; type: string; verificationStatus: string; paymentDestination: string; paymentAccount: { id: string } | null; branches: Branch[]; _count: { memberships: number }; isFeatured?: boolean };
 type MedSvc = { id: string; nameAr: string; nameEn: string | null; category: string; description: string | null; isActive: boolean; _count: { offerings: number } };
 type Doctor = { id: string; fullName: string; professionalBio: string | null; credentialRef: string | null; verification: string; specialties: { specialty: { id: string; nameAr: string } }[]; organizationLinks: { isActive: boolean; branch: { id: string; name: string; organization: { id: string; name: string } } }[]; _count: { services: number } };
 type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
 type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> };
-type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null; sources: Array<{ url?: string | null; label?: string | null }> | null };
+type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; isFeatured?: boolean; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null; sources: Array<{ url?: string | null; label?: string | null }> | null };
 type Claim = { id: string; status: string; contactName: string; contactPhone: string | null; contactEmail: string | null; submittedPlacePhone: string | null; specialtyAr: string | null; message: string | null; createdAt: string; decidedAt: string | null; listing: { id: string; nameAr: string; kind: string; villageNameAr: string; phone: string | null; organizationId: string | null }; organization: { id: string; name: string; verificationStatus: string } | null; user: { id: string; displayName: string; email: string | null; phone: string | null } | null };
 type UserRow = { id: string; email: string | null; phone: string | null; displayName: string; status: string; createdAt: string; memberships: { id: string; role: string; status: string; organization: { id: string; name: string } }[]; doctorProfile: { id: string } | null; patientProfile: { id: string } | null };
 type Member = { id: string; role: string; status: string; branchName: string | null; userId: string; displayName: string; email: string | null; userStatus: string };
@@ -204,7 +205,7 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security' | 'growth'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -259,7 +260,7 @@ export default function ManagePage() {
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
     { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
-    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
+    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['growth', '🧩', 'المفاتيح والمساحات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
   return <main className="shell manage-page">
     <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/admin">مراجعة التوثيق</a><span>لوحة التحكم الكاملة</span></nav></header>
@@ -287,6 +288,7 @@ export default function ManagePage() {
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
       {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
+      {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'contact' && <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
@@ -371,8 +373,10 @@ function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     <h2>المنشآت ({orgs.length})</h2>
     <div className="results-list">{orgs.map((o) => <article className="result-card" key={o.id}>
       <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
+      <p className="hint">التثبيت في أول النتائج: {o.isFeatured ? 'مثبتة، وبتظهر عليها علامة «إعلان» لما مفتاح التثبيت يكون مفتوح' : 'مش مثبتة'}</p>
       <p>الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'} · الأعضاء: {o._count.memberships}</p>
       <div className="result-meta" style={{ flexWrap: 'wrap' }}>
+        <ReasonBtn label={o.isFeatured ? 'شيل التثبيت' : 'ثبّتها في الأول'} onRun={async () => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', { isFeatured: !o.isFeatured }); if (!r.ok) return errOf(r.data as Json); setMsg(o.isFeatured ? 'اتشال التثبيت.' : 'اتثبتت في أول النتائج. العلامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح في «المفاتيح والمساحات».'); void load(); return ''; }} />
         <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق. تحت، جنب كل عضو، تقدر تحدد باسورد المالك دلوقتي.'); setExpanded(o.id); void loadMembers(o.id); void load(); return ''; }} />
         <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الإيقاف (الفروع والخدمات اتوقفت).'); void load(); return ''; }} />
         <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الرفض.'); void load(); return ''; }} />
@@ -627,6 +631,9 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
           <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {LISTING_STATUS[l.verificationStatus] ?? l.verificationStatus}</span>
           <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} disabled={!!toggling[l.id]} onClick={() => void toggleVisibility(l)}>
             {toggling[l.id] ? '...' : l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED' ? 'إخفاء من الموقع' : 'إظهار على الموقع'}
+          </button>
+          <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} onClick={async () => { const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { isFeatured: !l.isFeatured, reason: l.isFeatured ? 'شيل التثبيت من أول النتائج' : 'تثبيت المكان في أول النتائج' }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg(l.isFeatured ? 'اتشال التثبيت.' : 'اتثبت في أول نتائج تخصصه. علامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح.'); void load(); }}>
+            {l.isFeatured ? 'شيل التثبيت' : 'ثبّته في الأول'}
           </button>
           <EditBtn small needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} />
         </h2>

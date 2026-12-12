@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { decodeImagePayload, hasImageSignature, IMAGE_MIME, MAX_IMAGE_BYTES } from '../common/image-payload';
 import {
   FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
 } from './facility.dto';
@@ -10,9 +11,9 @@ type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 type Actor = { kind: 'USER'; userId: string } | { kind: 'ADMIN'; adminId: string };
 
 /** One photo is capped well under the request body limit, so an upload can never be a way to fill the database. */
-const MAX_PHOTO_BYTES = 1_400_000;
+const MAX_PHOTO_BYTES = MAX_IMAGE_BYTES;
 const MAX_PHOTOS = 8;
-const PHOTO_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const PHOTO_MIME = IMAGE_MIME;
 const MAX_ITEMS = 200;
 const MAX_OFFERS = 20;
 
@@ -33,12 +34,7 @@ export function facilityShapeFor(type: string): FacilityShape {
 }
 
 /** The first bytes of the three formats we accept; anything else is refused instead of stored. */
-function hasImageSignature(bytes: Buffer, mimeType: string): boolean {
-  if (mimeType === 'image/jpeg') return bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (mimeType === 'image/png') return bytes.length > 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  if (mimeType === 'image/webp') return bytes.length > 12 && bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP';
-  return false;
-}
+export { hasImageSignature };
 
 /** Today's date in Cairo as YYYY-MM-DD: the offers on a page follow the clinic's own day, not the server's. */
 function cairoToday(now: Date = new Date()): string {
@@ -219,16 +215,24 @@ export class FacilityPageService {
   // ---------- Photos ----------
 
   /** The address a page uses for one uploaded photo. Relative to the API, so the web app prefixes its own base. */
-  photoPath(branchId: string, photoId: string) {
-    return `/directory/branches/${branchId}/photos/${photoId}`;
+  photoPath(branchId: string, photoId: string, variant: 'full' | 'thumb' = 'full') {
+    return `/directory/branches/${branchId}/photos/${photoId}${variant === 'thumb' ? '?size=thumb' : ''}`;
   }
 
   async listPhotos(branchId: string) {
     const rows = await this.prisma.branchPhoto.findMany({
-      where: { branchId }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-      select: { id: true, position: true, width: true, height: true, byteSize: true, createdAt: true },
+      where: { branchId }, orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        id: true, position: true, width: true, height: true, byteSize: true, createdAt: true, isCover: true,
+        thumbByteSize: true, thumbWidth: true, thumbHeight: true,
+      },
     });
-    return rows.map((r) => ({ ...r, url: this.photoPath(branchId, r.id) }));
+    return rows.map(({ thumbByteSize, ...r }) => ({
+      ...r,
+      // The small copy exists only for photos uploaded since the cards were added; older ones keep the one address.
+      thumbUrl: thumbByteSize ? this.photoPath(branchId, r.id, 'thumb') : null,
+      url: this.photoPath(branchId, r.id),
+    }));
   }
 
   async addPhoto(branchId: string, dto: FacilityPhotoUploadDto, actor: Actor) {
@@ -245,18 +249,44 @@ export class FacilityPageService {
     if (buffer.length > MAX_PHOTO_BYTES) throw new BadRequestException('The photo is too large; it must be under 1.4 MB');
     // The bytes must really be the image the browser said they were, so a page can never serve something else.
     if (!hasImageSignature(buffer, dto.mimeType)) throw new BadRequestException('The photo data does not match its type');
+    // The small copy is optional and only ever a convenience: a photo without one still uploads and still shows.
+    const thumb = dto.thumb ? decodeImagePayload(dto.thumb, { label: 'The small photo' }) : null;
     const last = await this.prisma.branchPhoto.findFirst({ where: { branchId }, orderBy: { position: 'desc' }, select: { position: true } });
+    // The first photo a facility uploads becomes its cover, so a card has something to show without extra steps.
+    const hasCover = await this.prisma.branchPhoto.count({ where: { branchId, isCover: true } });
     return this.prisma.$transaction(async (tx) => {
       const photo = await tx.branchPhoto.create({
         data: {
           branchId, mimeType: dto.mimeType, byteSize: buffer.length, data: new Uint8Array(buffer),
           width: dto.width ?? null, height: dto.height ?? null,
+          isCover: hasCover === 0,
+          thumbMimeType: thumb?.mimeType ?? null, thumbByteSize: thumb?.buffer.length ?? null,
+          thumbWidth: thumb?.width ?? null, thumbHeight: thumb?.height ?? null,
+          thumbData: thumb ? new Uint8Array(thumb.buffer) : null,
           position: dto.position ?? (last?.position ?? -1) + 1,
         },
-        select: { id: true },
+        select: { id: true, isCover: true, thumbByteSize: true },
       });
       await this.audit(tx, actor, 'BRANCH_PHOTO_ADDED', 'BranchPhoto', photo.id, undefined, { branchId, byteSize: buffer.length });
-      return { id: photo.id, url: this.photoPath(branchId, photo.id), byteSize: buffer.length };
+      return {
+        id: photo.id, url: this.photoPath(branchId, photo.id), byteSize: buffer.length,
+        isCover: photo.isCover, thumbUrl: photo.thumbByteSize ? this.photoPath(branchId, photo.id, 'thumb') : null,
+      };
+    });
+  }
+
+  /**
+   * The photo the search card shows for this facility. One per branch: setting a new one clears the old one in the same
+   * transaction, so a branch can never have two covers and a card can never pick one at random.
+   */
+  async setCover(branchId: string, photoId: string, actor: Actor) {
+    const photo = await this.prisma.branchPhoto.findFirst({ where: { id: photoId, branchId }, select: { id: true } });
+    if (!photo) throw new NotFoundException('Photo not found in this branch');
+    return this.prisma.$transaction(async (tx) => {
+      await tx.branchPhoto.updateMany({ where: { branchId, isCover: true }, data: { isCover: false } });
+      await tx.branchPhoto.update({ where: { id: photoId }, data: { isCover: true } });
+      await this.audit(tx, actor, 'BRANCH_PHOTO_COVER_SET', 'BranchPhoto', photoId, undefined, { branchId });
+      return { id: photoId, isCover: true };
     });
   }
 
@@ -271,9 +301,16 @@ export class FacilityPageService {
   }
 
   /** Public read of one photo. The id is a UUID nobody can guess, and it is only ever rendered as an image. */
-  async readPhoto(branchId: string, photoId: string) {
-    const photo = await this.prisma.branchPhoto.findFirst({ where: { id: photoId, branchId }, select: { mimeType: true, data: true, byteSize: true } });
+  async readPhoto(branchId: string, photoId: string, variant: 'full' | 'thumb' = 'full') {
+    const photo = await this.prisma.branchPhoto.findFirst({
+      where: { id: photoId, branchId },
+      select: { mimeType: true, data: true, byteSize: true, thumbMimeType: true, thumbData: true, thumbByteSize: true },
+    });
     if (!photo) throw new NotFoundException('Photo not found');
+    // An older photo has no small copy, and a page that asked for one gets the real picture rather than a 404.
+    if (variant === 'thumb' && photo.thumbData && photo.thumbMimeType) {
+      return { mimeType: photo.thumbMimeType, data: Buffer.from(photo.thumbData), byteSize: photo.thumbByteSize ?? photo.thumbData.length };
+    }
     return { mimeType: photo.mimeType, data: Buffer.from(photo.data), byteSize: photo.byteSize };
   }
 
@@ -339,7 +376,7 @@ export class FacilityPageService {
         orderBy: [{ createdAt: 'desc' }],
         select: { id: true, titleAr: true, details: true, startsOn: true, endsOn: true },
       }),
-      this.prisma.branchPhoto.findMany({ where: { branchId }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }], select: { id: true } }),
+      this.prisma.branchPhoto.findMany({ where: { branchId }, orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }], select: { id: true, isCover: true, thumbByteSize: true } }),
       // The hours a patient can actually book come from the published schedule rules, not from the free-text hours.
       this.prisma.scheduleRule.findMany({
         where: { isActive: true, branchService: { branchId, isActive: true, medicalService: { isActive: true } } },
@@ -356,7 +393,12 @@ export class FacilityPageService {
     }
     return {
       shape: facilityShapeFor(organizationType),
-      photos: photos.map((p) => ({ id: p.id, url: this.photoPath(branchId, p.id) })),
+      photos: photos.map((p) => ({
+        id: p.id,
+        url: this.photoPath(branchId, p.id),
+        thumbUrl: p.thumbByteSize ? this.photoPath(branchId, p.id, 'thumb') : null,
+        isCover: p.isCover,
+      })),
       items: items.map((i) => ({ ...i, price: i.price === null ? null : Number(i.price) })),
       offers: offers.filter((o) => this.offerIsRunning(o, todayYmd)).map((o) => ({
         id: o.id, titleAr: o.titleAr, details: o.details,

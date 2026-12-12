@@ -135,3 +135,58 @@ html{font-size:17px}
 .consent-box li{margin:4px 0}
 .consent-box .consent-agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:700;font-size:14px;cursor:pointer}
 .consent-box .consent-agree input[type="checkbox"]{width:20px;height:20px;min-height:0;margin-top:2px;flex:0 0 auto;accent-color:var(--brand)}
+
+/* Facility result card and the ad spaces (0.47). Both are drawn only while the owner's switches are on; the plain
+   result card stays the markup every other page and test already knows. Colours and radii come from the tokens. */
+.facility-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0}
+.facility-card-media{display:block;background:#eef3f2;line-height:0}
+.facility-card-media img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.facility-card-body{display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px}
+.facility-card-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.facility-card-tags .open-now{margin-inline-start:0}
+.facility-card-specialty{font-size:12px;color:var(--muted);background:#f1f5f4;border-radius:999px;padding:2px 10px}
+.facility-card h2{font-size:20px;margin:2px 0;line-height:1.35}
+.facility-card h2 a{color:inherit;text-decoration:none}
+.facility-card-meta,.facility-card-phone{color:var(--muted);font-size:14px;margin:0}
+.facility-card-slot{color:var(--brand);font-weight:700;font-size:14px;margin:2px 0 0}
+.facility-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.facility-card-actions .cta{background:var(--brand);color:#fff;padding:9px 22px;border-radius:9px;font-size:14px}
+.facility-card-actions a:not(.cta){color:var(--brand);font-size:14px;font-weight:700;text-decoration:none}
+.result-card.result-card-photo{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start;padding:16px}
+.result-card-media{display:block;border-radius:12px;overflow:hidden;line-height:0;background:#eef3f2}
+.result-card-media img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+@media(max-width:560px){.result-card.result-card-photo{grid-template-columns:1fr}}
+
+/* «إعلان»: on a card that was pinned, and on the picture of an ad space. Never subtle, never over the content. */
+.ad-mark{display:inline-block;font-size:12px;font-weight:700;color:#7a4c00;background:#fff3d6;border:1px solid #f0d9a8;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.ad-mark-on-image{position:absolute;top:10px;inset-inline-start:10px;background:#fff;border-color:#d9c79a}
+.ad-space{margin:18px 0 6px}
+.ad-space-home{margin:0 0 34px}
+.ad-link{position:relative;display:block;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#eef3f2;line-height:0}
+.ad-link img{display:block;width:100%;height:auto;max-height:320px;object-fit:cover}
+.ad-landing{padding:0 0 30px}
+
+/* «المفاتيح والمساحات»: the owner's switches and the ad spaces they turn on. */
+.growth-panel h2{margin-bottom:6px}
+.growth-panel h3{font-size:20px;margin:26px 0 6px}
+.growth-panel h4{font-size:16px;margin:0 0 4px}
+.switch-list{display:grid;gap:10px}
+.switch-row{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.switch-row.on{border-color:#0f6b4f;background:#f2faf6}
+.switch-row p{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.7}
+.switch-control{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.switch-state{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;border:1px solid transparent}
+.switch-state.on{background:#e4f6ec;color:#0d6b3c;border-color:#b9e3c9}
+.switch-state.off{background:#f3f5f4;color:#5b6b66;border-color:#dde5e2}
+.ad-placement{border-top:1px solid var(--line);padding-top:14px;margin-top:14px;display:grid;gap:10px}
+.ad-admin-row{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.ad-admin-row img{border-radius:8px;object-fit:cover;background:#eef3f2;flex:0 0 auto}
+.ad-admin-body{display:grid;gap:4px;min-width:0}
+.ad-admin-body p{margin:0;font-size:13px;overflow-wrap:anywhere}
+.ad-actions,.ad-edit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.ad-edit label,.ad-form label{display:flex;flex-direction:column;font-size:12px;font-weight:700;gap:4px}
+.ad-edit input,.ad-form input{padding:7px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.ad-form{display:grid;gap:8px;background:#f8faf9;border:1px dashed var(--line-strong);border-radius:12px;padding:12px}
+.photo-cover-badge{font-size:11px;font-weight:700;color:#0d6b3c;background:#e4f6ec;border-radius:6px;padding:2px 6px;margin-top:4px;text-align:center}
+.photo-strip-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+@media(max-width:600px){.switch-row{flex-direction:column}.ad-admin-row{flex-direction:column}}

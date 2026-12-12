@@ -102,7 +102,9 @@ export const ModelName = {
   RateLimitCounter: 'RateLimitCounter',
   InboundMessage: 'InboundMessage',
   SiteContactSettings: 'SiteContactSettings',
-  PlatformAdminDeviceToken: 'PlatformAdminDeviceToken'
+  PlatformAdminDeviceToken: 'PlatformAdminDeviceToken',
+  FeatureSwitch: 'FeatureSwitch',
+  AdSlot: 'AdSlot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -259,6 +261,7 @@ export const OrganizationScalarFieldEnum = {
   type: 'type',
   description: 'description',
   logoUrl: 'logoUrl',
+  isFeatured: 'isFeatured',
   verificationStatus: 'verificationStatus',
   verifiedAt: 'verifiedAt',
   lastReviewedAt: 'lastReviewedAt',
@@ -306,6 +309,12 @@ export const BranchPhotoScalarFieldEnum = {
   width: 'width',
   height: 'height',
   data: 'data',
+  isCover: 'isCover',
+  thumbMimeType: 'thumbMimeType',
+  thumbByteSize: 'thumbByteSize',
+  thumbWidth: 'thumbWidth',
+  thumbHeight: 'thumbHeight',
+  thumbData: 'thumbData',
   createdAt: 'createdAt'
 } as const
 
@@ -739,6 +748,7 @@ export const DirectoryListingScalarFieldEnum = {
   hoursCheckedAt: 'hoursCheckedAt',
   organizationId: 'organizationId',
   verificationStatus: 'verificationStatus',
+  isFeatured: 'isFeatured',
   verifiedAt: 'verifiedAt',
   verifiedBy: 'verifiedBy',
   createdAt: 'createdAt',
@@ -872,6 +882,43 @@ export const PlatformAdminDeviceTokenScalarFieldEnum = {
 } as const
 
 export type PlatformAdminDeviceTokenScalarFieldEnum = (typeof PlatformAdminDeviceTokenScalarFieldEnum)[keyof typeof PlatformAdminDeviceTokenScalarFieldEnum]
+
+
+export const FeatureSwitchScalarFieldEnum = {
+  key: 'key',
+  labelAr: 'labelAr',
+  descriptionAr: 'descriptionAr',
+  isEnabled: 'isEnabled',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FeatureSwitchScalarFieldEnum = (typeof FeatureSwitchScalarFieldEnum)[keyof typeof FeatureSwitchScalarFieldEnum]
+
+
+export const AdSlotScalarFieldEnum = {
+  id: 'id',
+  placement: 'placement',
+  titleAr: 'titleAr',
+  linkUrl: 'linkUrl',
+  imageMimeType: 'imageMimeType',
+  imageByteSize: 'imageByteSize',
+  imageWidth: 'imageWidth',
+  imageHeight: 'imageHeight',
+  imageData: 'imageData',
+  smallMimeType: 'smallMimeType',
+  smallByteSize: 'smallByteSize',
+  smallWidth: 'smallWidth',
+  smallHeight: 'smallHeight',
+  smallData: 'smallData',
+  startsOn: 'startsOn',
+  endsOn: 'endsOn',
+  isActive: 'isActive',
+  position: 'position',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AdSlotScalarFieldEnum = (typeof AdSlotScalarFieldEnum)[keyof typeof AdSlotScalarFieldEnum]
 
 
 export const SortOrder = {

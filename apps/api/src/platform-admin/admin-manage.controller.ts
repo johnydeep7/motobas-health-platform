@@ -83,6 +83,12 @@ export class AdminManageController {
     return this.facility.deletePhoto(branchId, photoId, { kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.reason);
   }
 
+  /** The same «الصورة الرئيسية» switch the facility has, so the admin can fix a card that shows the wrong picture. */
+  @Post('branches/:branchId/photos/:photoId/cover')
+  setFacilityPhotoCover(@Req() req: PlatformAdminRequest, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string) {
+    return this.facility.setCover(branchId, photoId, { kind: 'ADMIN', adminId: req.platformAdmin!.id });
+  }
+
   // ---------- Organizations ----------
   @Get('organizations') listOrganizations() { return this.manage.listOrganizations(); }
   @Post('organizations') createOrganization(@Req() req: PlatformAdminRequest, @Body() body: OrganizationCreateDto) {

@@ -48,8 +48,8 @@ export class DirectoryController {
 
   /** One photo a facility uploaded for its page. Cached hard: a photo never changes once it is stored. */
   @Get('branches/:branchId/photos/:photoId')
-  async photo(@Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string, @Res() res: Response) {
-    const photo = await this.facility.readPhoto(branchId, photoId);
+  async photo(@Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string, @Query('size') size: string | undefined, @Res() res: Response) {
+    const photo = await this.facility.readPhoto(branchId, photoId, size === 'thumb' ? 'thumb' : 'full');
     res.setHeader('Content-Type', photo.mimeType);
     res.setHeader('Content-Length', String(photo.data.length));
     res.setHeader('Cache-Control', 'public, max-age=604800, immutable');

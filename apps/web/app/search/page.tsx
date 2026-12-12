@@ -2,6 +2,10 @@ import { apiBase } from '../_lib/api-base';
 import TrackLink from '../_components/TrackLink';
 import LiveSearchBox from '../_components/LiveSearchBox';
 import SearchTracker from '../_components/SearchTracker';
+import FacilityCard from '../_components/FacilityCard';
+import AdBanner from '../_components/AdBanner';
+import { getFeatures } from '../_lib/features';
+import { getAd } from '../_lib/ads';
 import { bookingCta, bookingState } from '../_lib/facility';
 import { KIND_AR, openNowLabel, placeMapsHref } from '../_lib/kinds';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
@@ -11,6 +15,9 @@ type DirectoryItem = {
   id: string;
   nextSlotAt?: string | null;
   bookingMode: string;
+  photoUrl?: string | null;
+  photoThumbUrl?: string | null;
+  isFeatured?: boolean;
   medicalService: { nameAr: string; category: string; description: string | null };
   branch: { id: string; name: string; addressLine: string; phone: string | null; organizationId: string; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
   doctor: { fullName: string; specialties: { specialty: { nameAr: string } }[] } | null;
@@ -20,6 +27,8 @@ type DirectoryItem = {
 type PlaceItem = {
   id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string;
   addressText: string | null; phone: string | null; openNow: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
+  bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean; verification?: string;
 };
 
 type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
@@ -73,6 +82,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const [results, villages] = await Promise.all([getResults(params), getVillages()]);
   const villageNameAr = params.villageId ? villages.find((v) => v.id === params.villageId)?.nameAr : undefined;
   const places = directoryOn ? await getPlaces({ q: params.q, villageNameAr }) : { items: [] as PlaceItem[], count: 0 };
+  const [features, searchAd] = await Promise.all([getFeatures(), getAd('SEARCH_TOP')]);
+  const cards = features.FACILITY_CARD;
+  // A pinned place leads the list, the same way it leads the directory, and only while the owner's switch is on.
+  const shownPlaces = features.FEATURED_PLACEMENT
+    ? [...places.items].sort((a, b) => Number(b.isFeatured ?? false) - Number(a.isFeatured ?? false))
+    : places.items;
   const keep = (extra: Record<string, string>) => { const u = new URLSearchParams(); if (params.q) u.set('q', params.q); if (params.villageId) u.set('villageId', params.villageId); for (const [k, v] of Object.entries(extra)) { if (v) u.set(k, v); else u.delete(k); } const s = u.toString(); return s ? `/search?${s}` : '/search'; };
   const directoryHref = (() => {
     const u = new URLSearchParams();
@@ -88,6 +103,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
       <nav className="chips" aria-label="تخصصات سريعة">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((k) => <a key={k} className={`chip${params.q === k ? ' on' : ''}`} href={keep({ q: params.q === k ? '' : k })}>{k}</a>)}</nav>
       {villages.length > 0 && <nav className="chips" aria-label="القرية أو البلد"><a className={`chip${!params.villageId ? ' on' : ''}`} href={keep({ villageId: '' })}>كل مطوبس وضواحيها</a>{villages.map((v) => <a key={v.id} className={`chip${params.villageId === v.id ? ' on' : ''}`} href={keep({ villageId: v.id })}>{v.nameAr}</a>)}</nav>}
+      {searchAd && <AdBanner ad={searchAd} space="search" />}
     </section>
     <section className="results-list" aria-live="polite">
       {results.length ? results.map((item) => {
@@ -95,17 +111,22 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         // slot says so instead, so nobody lands on a form they cannot send.
         const state = bookingState(item);
         const cta = bookingCta(state, item.id);
-        return <article className="result-card" key={item.id}>
-        <div><span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>د. {item.doctor.fullName} · {item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
+        return <article className={features.FACILITY_CARD_PHOTO && item.photoThumbUrl ? 'result-card result-card-photo' : 'result-card'} key={item.id}>
+        {features.FACILITY_CARD_PHOTO && item.photoThumbUrl && <a className="result-card-media" href={`/clinic/${item.branch.id}`} tabIndex={-1} aria-hidden="true">
+          <img src={`${apiBase}${item.photoThumbUrl}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
+        </a>}
+        <div>{features.FEATURED_PLACEMENT && item.isFeatured && <span className="ad-mark">إعلان</span>}<span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>د. {item.doctor.fullName} · {item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
         <div className="result-meta"><span>{state === 'BOOKABLE' ? 'حجز مباشر حسب المواعيد المتاحة' : state === 'REQUEST' ? 'طلب حجز يحتاج تأكيد المنشأة' : state === 'NO_SLOTS' ? 'الحجز بمواعيد مش متاح دلوقتي' : 'تواصل مع مقدم الخدمة'}</span>{cta.href && <a href={cta.href}>{cta.label}</a>}{item.branch.phone && <TrackLink href={`tel:${item.branch.phone}`} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', organizationId: item.branch.organizationId }}>اتصال</TrackLink>}<a href={`/provider?id=${item.id}`}>التفاصيل</a><a href={`/clinic/${item.branch.id}`}>صفحة المكان</a>{state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب ميعاد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}</div>
       </article>; }) : null}
 
       {/* The directory's own places: a pharmacy or a lab with no online booking is still an answer, and the visitor
           can call it, message it or open its location right here. */}
-      {places.items.length > 0 && <section data-places-section aria-label="أماكن في الدليل">
+          {places.items.length > 0 && <section data-places-section aria-label="أماكن في الدليل">
         <div className="section-heading"><h2>أماكن في الدليل</h2><span>{places.count} مكان</span></div>
-        <div className="results-list">
-          {places.items.slice(0, PLACES_SHOWN).map((p) => {
+        {cards
+          ? <div className="directory-grid">{shownPlaces.slice(0, PLACES_SHOWN).map((p) => <FacilityCard key={p.id} place={p} showPhoto={features.FACILITY_CARD_PHOTO} />)}</div>
+          : <div className="results-list">
+          {shownPlaces.slice(0, PLACES_SHOWN).map((p) => {
             const open = openNowLabel(p.openNow);
             return <article className="result-card" key={p.id} data-place-card>
               <div>
@@ -125,7 +146,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
               </div>
             </article>;
           })}
-        </div>
+        </div>}
         {places.count > PLACES_SHOWN && <p className="note"><a href={directoryHref}>شوف كل الأماكن ({places.count}) في الدليل</a></p>}
       </section>}
 

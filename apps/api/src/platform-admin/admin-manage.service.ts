@@ -105,6 +105,7 @@ export class AdminManageService {
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.type !== undefined) data.type = dto.type;
     if (dto.description !== undefined) data.description = dto.description === null ? null : dto.description.trim() || null;
+    if (dto.isFeatured !== undefined) data.isFeatured = dto.isFeatured;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({ where: { id }, data });
@@ -493,7 +494,7 @@ export class AdminManageService {
     const rows = await this.prisma.directoryListing.findMany({
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
       select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true, sources: true,
-        verificationStatus: true, organizationId: true, organization: { select: { id: true, name: true } },
+        verificationStatus: true, isFeatured: true, organizationId: true, organization: { select: { id: true, name: true } },
         hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     return { items: rows.map(({ hours, hoursNote, hoursCheckedAt, ...row }) => ({ ...row, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) })) };

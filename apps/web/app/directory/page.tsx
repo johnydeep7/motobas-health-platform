@@ -4,6 +4,10 @@ import TrackLink from '../_components/TrackLink';
 import SiteFooter from '../_components/SiteFooter';
 import { getSiteContact } from '../_lib/site-contact';
 import DirectoryFilters from '../_components/DirectoryFilters';
+import FacilityCard from '../_components/FacilityCard';
+import AdBanner from '../_components/AdBanner';
+import { getFeatures } from '../_lib/features';
+import { getAd } from '../_lib/ads';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
 import { openNowLabel } from '../_lib/kinds';
 import { directoryJsonLd, directoryMetadata, jsonLdScript } from '../_lib/seo';
@@ -12,7 +16,13 @@ import type { SeoPlace } from '../_lib/seo';
 export const dynamic = 'force-dynamic';
 
 type SearchParams = Promise<{ specialty?: string; village?: string; kind?: string; q?: string; open?: string }>;
-type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null };
+type Listing = {
+  id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null;
+  verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  /** The card's own fields. The API sends them only while the owner's switches are on. */
+  photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
+  bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean;
+};
 type Listings = { items: Listing[]; verified: number; unverified: number };
 
 const KIND_AR: Record<string, string> = {
@@ -66,6 +76,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
 
   const params = await searchParams;
   const all = await getListings();
+  // The owner's switches: with them off this page is byte for byte what it was before the cards existed.
+  const [features, searchAd] = await Promise.all([getFeatures(), getAd('SEARCH_TOP')]);
+  const cards = features.FACILITY_CARD;
   const pick = (value: string | undefined, allowed: string[]) => (value && allowed.includes(value) ? value : '');
   const initial = {
     kind: pick(params.kind, [...new Set(all.items.map((l) => l.kind))]),
@@ -92,11 +105,14 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         : `${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
       {all.unverified > 0 && <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>}
       {all.items.length > 0 && <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={initial} />}
+      {searchAd && <AdBanner ad={searchAd} space="search" />}
     </section>
     <section className="results-list" aria-live="polite">
       {groups.size ? [...groups.entries()].map(([specialty, items]) => <section key={specialty} data-dir-group>
         <div className="section-heading"><h2>{specialty}</h2><span data-dir-count>{items.length} مكان</span></div>
-        <div className="directory-grid">{items.map((l) => <article className="result-card" key={l.id} data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
+        <div className="directory-grid">{items.map((l) => cards
+          ? <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
+          : <article className="result-card" key={l.id} data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
           <div>
             <span className="result-type">{KIND_AR[l.kind] ?? l.kind}</span>
             {openNowLabel(l.openNow) && <span className={`open-now ${openNowLabel(l.openNow)!.tone}`} data-open-now={l.openNow}>{openNowLabel(l.openNow)!.text}</span>}

@@ -2,50 +2,24 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
+import { shrinkImage } from '../_lib/shrink-image';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
-export type UploadedPhoto = { id: string; url: string; byteSize?: number; width?: number | null; height?: number | null };
+export type UploadedPhoto = {
+  id: string; url: string; byteSize?: number; width?: number | null; height?: number | null;
+  isCover?: boolean; thumbUrl?: string | null;
+};
 
+/** The page's own copy, and the small copy a result card shows. Both are made in the browser before anything is sent. */
 const MAX_EDGE = 1400;
 const QUALITY = 0.72;
+const CARD_EDGE = 480;
+const CARD_QUALITY = 0.66;
 
 /**
- * Decodes the picked file. `createImageBitmap` is the fast path; older iOS Safari has no usable one, so the
- * image element is the fallback. Without it those phones would fail every upload.
- */
-async function decode(file: File): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void } | null> {
-  const bitmap = await createImageBitmap(file).catch(() => null);
-  if (bitmap) return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close?.() };
-  const url = URL.createObjectURL(file);
-  return await new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight, release: () => URL.revokeObjectURL(url) });
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
-    img.src = url;
-  });
-}
-
-/** Shrinks a picked photo in the browser, so a phone photo arrives as a few hundred kilobytes instead of 4 MB. */
-async function shrink(file: File): Promise<{ data: string; width: number; height: number } | null> {
-  const decoded = await decode(file);
-  if (!decoded) return null;
-  const scale = Math.min(1, MAX_EDGE / Math.max(decoded.width, decoded.height));
-  const width = Math.max(1, Math.round(decoded.width * scale));
-  const height = Math.max(1, Math.round(decoded.height * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) { decoded.release(); return null; }
-  ctx.drawImage(decoded.source, 0, 0, width, height);
-  decoded.release();
-  const dataUrl = canvas.toDataURL('image/jpeg', QUALITY);
-  if (!/^data:image\/jpeg;base64,./.test(dataUrl)) return null;
-  return { data: dataUrl.replace(/^data:image\/jpeg;base64,/, ''), width, height };
-}
-
-/**
- * The photo strip on a facility's page: upload from the phone or the computer, see the thumbnails, delete one.
- * Used by the facility's own account and by the admin panel, so both control the same photos.
+ * The photo strip on a facility's page: upload from the phone or the computer, see the thumbnails, pick the one the
+ * search card shows, delete one. Used by the facility's own account and by the admin panel, so both control the same
+ * photos.
  */
 export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
   call: Call; base: string; photos: UploadedPhoto[];
@@ -62,14 +36,19 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
   }, [call, base, onChanged]);
 
   async function upload(files: FileList | null) {
-    if (!files || !files.length) return;
+    if (!files || !files.length) { setMsg(''); return; }
     setMsg(''); setBusy(true);
     const failures: string[] = [];
     for (const file of Array.from(files).slice(0, 8)) {
       if (!/^image\//.test(file.type)) { failures.push(`${file.name}: مش صورة`); continue; }
-      const shrunk = await shrink(file);
-      if (!shrunk) { failures.push(`${file.name}: مش قادرين نقرأ الصورة`); continue; }
-      const r = await call(base, 'POST', { data: shrunk.data, mimeType: 'image/jpeg', width: shrunk.width, height: shrunk.height });
+      const full = await shrinkImage(file, MAX_EDGE, QUALITY);
+      if (!full) { failures.push(`${file.name}: مش قادرين نقرأ الصورة`); continue; }
+      // The card's copy is smaller on purpose; if it cannot be made the photo still uploads without one.
+      const thumb = await shrinkImage(file, CARD_EDGE, CARD_QUALITY);
+      const r = await call(base, 'POST', {
+        data: full.data, mimeType: full.mimeType, width: full.width, height: full.height,
+        ...(thumb ? { thumb: { data: thumb.data, mimeType: thumb.mimeType, width: thumb.width, height: thumb.height } } : {}),
+      });
       if (!r.ok) {
         const body = r.data as { messageAr?: string; message?: string };
         failures.push(`${file.name}: ${body.messageAr ?? body.message ?? 'الرفع فشل'}`);
@@ -79,6 +58,14 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
     setBusy(false);
     if (input.current) input.current.value = '';
     setMsg(failures.length ? `مش اترفع: ${failures.join(' · ')}` : 'اترفعت الصور.');
+  }
+
+  async function makeCover(photo: UploadedPhoto) {
+    setBusy(true); setMsg('');
+    const r = await call(`${base}/${photo.id}/cover`, 'POST');
+    await reload();
+    setBusy(false);
+    setMsg(r.ok ? 'الصورة دي بقت الصورة الرئيسية اللي بتظهر في نتائج البحث.' : 'تعذر تحديد الصورة الرئيسية.');
   }
 
   async function remove(photo: UploadedPhoto) {
@@ -94,13 +81,17 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
     <label className="field-label" htmlFor="photo-input">صور المكان (لحد 8 صور)</label>
     {photos.length > 0
       ? <div className="photo-strip">{photos.map((p) => <figure key={p.id}>
-          <img src={`${apiBase}${p.url}`} alt="صورة من المكان" loading="lazy" />
-          <button type="button" onClick={() => void remove(p)} disabled={busy} aria-label="حذف الصورة">حذف</button>
+          <img src={`${apiBase}${p.thumbUrl ?? p.url}`} alt="صورة من المكان" loading="lazy" />
+          {p.isCover && <figcaption className="photo-cover-badge">الصورة الرئيسية</figcaption>}
+          <span className="photo-strip-actions">
+            {!p.isCover && <button type="button" onClick={() => void makeCover(p)} disabled={busy}>خليها الرئيسية</button>}
+            <button type="button" onClick={() => void remove(p)} disabled={busy} aria-label="حذف الصورة">حذف</button>
+          </span>
         </figure>)}</div>
       : <p className="hint">لسه مفيش صور. ارفع صورة واجهة المكان أو الكشف أو الأجهزة، وهتظهر للناس على صفحة المكان.</p>}
     <input id="photo-input" ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy}
       onChange={(e) => void upload(e.target.files)} style={{ marginTop: 8 }} />
-    <p className="hint">{busy ? 'جاري الرفع...' : (hint ?? 'الصورة بتتصغّر تلقائي قبل الرفع، فمش بتاخد وقت ولا مساحة.')}</p>
+    <p className="hint">{busy ? 'جاري الرفع...' : (hint ?? 'الصورة بتتصغّر تلقائي قبل الرفع، فمش بتاخد وقت ولا مساحة. الصورة الرئيسية هي اللي بتظهر في نتائج البحث والدليل.')}</p>
     {msg && <p role="status">{msg}</p>}
   </div>;
 }

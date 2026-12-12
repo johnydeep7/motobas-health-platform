@@ -67,6 +67,8 @@ export class OrganizationUpdateDto {
   @IsOptional() @IsString() @Length(2, 180) name?: string;
   @IsOptional() @IsIn(ORG_TYPES as unknown as string[]) type?: (typeof ORG_TYPES)[number];
   @IsOptional() @IsString() @MaxLength(1200) description?: string | null;
+  /** Pins the facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on. */
+  @IsOptional() @IsBoolean() isFeatured?: boolean;
 }
 export class OrganizationStatusDto {
   @IsIn(ORG_STATUSES as unknown as string[]) status!: (typeof ORG_STATUSES)[number];
@@ -167,6 +169,8 @@ export class ListingUpdateDto {
   @IsOptional() @IsString() @MaxLength(40) phone?: string;
   @IsOptional() @IsString() @MaxLength(600) notes?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources?: SourceDto[];
+  /** Pins the place to the top of the directory. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on. */
+  @IsOptional() @IsBoolean() isFeatured?: boolean;
   @IsString() @Length(5, 500) reason!: string;
 }
 
