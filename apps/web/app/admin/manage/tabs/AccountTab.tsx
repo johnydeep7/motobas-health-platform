@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import BookingAlerts from '../../../_components/BookingAlerts';
 import { errOf } from '../shared';
 import { api } from '../shared';
 import type { Json } from '../types';
@@ -56,5 +57,6 @@ export function AccountTab({ setMsg }: { setMsg: (m: string) => void }) {
       {noteBox(pnote)}
       <button type="submit" className="admin-submit" disabled={pbusy}>{pbusy ? 'جاري الحفظ...' : 'حفظ بياناتي'}</button>
     </form>
+    <BookingAlerts api={api} />
   </>;
 }

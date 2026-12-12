@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import HourlyReport from '../../../_components/HourlyReport';
 import { CHANNEL_AR } from '../labels';
 import { errOf } from '../shared';
 import { api } from '../shared';
@@ -49,6 +50,7 @@ export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <h2>{o.name}</h2>
       <p>زيارات الصفحة: {o.views} · اتصال: {o.contactTaps.CALL ?? 0} · واتساب: {o.contactTaps.WHATSAPP ?? 0} · حجوزات: {bk?.bookings ?? 0} (مؤكد أو أكثر: {bk?.confirmed ?? 0})</p>
     </article>; }) : <div className="empty-state"><p>مفيش زيارات لسه.</p></div>}</div>
+    <HourlyReport load={api} base="/reports" />
     <h2>زيارات وضغطات الأماكن</h2>
     <div className="results-list">{data.perListing.length ? data.perListing.map((l) => <article className="result-card" key={l.directoryListingId}><h2>{l.name}</h2><p>أحداث مسجلة: {l.events}</p></article>) : <div className="empty-state"><p>مفيش بيانات لسه.</p></div>}</div>
   </>;
