@@ -5,6 +5,11 @@
 # The API integration suite runs against a throwaway PostgreSQL service first and writes an
 # lcov report, the web app's own suite writes a second one, and the scan imports both, so
 # SonarQube measures real coverage instead of reporting zero.
+#
+# The integration suite is four shards in parallel, each with its own throwaway database. The files are dealt out
+# round-robin (the first file of the glob to the first shard, the second to the second, and so on), so the split is
+# deterministic and no shard is empty while another holds the slow half. Separate databases also mean a file can no
+# longer spend another file's rate-limit budget: what used to depend on the order of the glob now depends on nothing.
 # The scan itself needs the SONAR_TOKEN repository secret.
 name: SonarQube Cloud analysis
 
@@ -20,12 +25,16 @@ permissions:
   pull-requests: read
 
 jobs:
-  sonar:
-    name: SonarQube Cloud scan
+  integration:
+    name: Integration suite (shard ${{ matrix.shard }} of 4)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
-    # Throwaway database for the integration suite; nothing here outlives the run.
+    # Throwaway database for this shard; nothing here outlives the run.
     services:
       postgres:
         image: postgres:16
@@ -49,6 +58,57 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install the monorepo workspaces
+        run: npm ci --ignore-scripts
+
+      - name: Generate the Prisma client
+        run: npx prisma generate --schema prisma/schema.prisma
+
+      - name: Apply the database migrations
+        run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Build the API for the integration suite
+        run: npm run build:api
+
+      # The suite spawns the built API and exercises it over HTTP; it writes coverage/lcov.info.
+      - name: Run this shard of the integration suite with coverage
+        run: |
+          set -euo pipefail
+          shard=${{ matrix.shard }}
+          files=$(ls apps/api/test/*.integration.test.mjs | awk -v s="$shard" -v n=4 'NR % n == s % n')
+          echo "shard $shard runs:"; echo "$files"
+          test -n "$files" || { echo "shard $shard has no files"; exit 1; }
+          npx c8 --reporter=lcov --reporter=text-summary --report-dir=coverage \
+            --exclude='**/generated/**' --exclude='apps/api/test/**' \
+            node --test --test-concurrency=1 $files
+
+      - name: Keep this shard's coverage for the scan
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: lcov-shard-${{ matrix.shard }}
+          path: coverage/lcov.info
+          if-no-files-found: warn
+
+  sonar:
+    name: SonarQube Cloud scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [integration]
+
+    env:
+      NODE_ENV: test
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
         with:
           # Full history, so SonarQube can attribute new code and new lines correctly.
           fetch-depth: 0
@@ -67,25 +127,31 @@ jobs:
       - name: Install the mobile app dependencies
         run: npm ci --prefix apps/mobile --ignore-scripts
 
-      - name: Generate the Prisma client
-        run: npx prisma generate --schema prisma/schema.prisma
+      - name: Collect the integration coverage from every shard
+        if: always()
+        uses: actions/download-artifact@v5
+        with:
+          pattern: lcov-shard-*
+          path: coverage-shards
 
-      - name: Apply the database migrations
-        run: npx prisma migrate deploy --schema prisma/schema.prisma
-
-      - name: Build the API for the integration suite
-        run: npm run build:api
-
-      # The suite spawns the built API and exercises it over HTTP; it writes coverage/lcov.info.
-      - name: Run the integration suite with coverage
-        run: npm run test:integration:coverage
+      - name: Lay the shard reports out where sonar-project.properties expects them
+        run: |
+          mkdir -p coverage
+          for i in 1 2 3 4; do
+            if [ -f "coverage-shards/lcov-shard-$i/lcov.info" ]; then
+              cp "coverage-shards/lcov-shard-$i/lcov.info" "coverage/lcov-shard-$i.info"
+            else
+              echo "no coverage from shard $i"
+            fi
+          done
+          ls -l coverage
 
       # The web app has its own suite: pure logic and a render test for every route, written to
       # apps/web/coverage/lcov.info. A page that throws on render fails the job here.
       - name: Run the web test suite with coverage
         run: npm run test:coverage --workspace @motobas/web
 
-      # Runs even if a suite fails, so the coverage that did exist is still published.
+      # Runs even if a suite failed, so the coverage that did exist is still published.
       - name: SonarQube Cloud scan
         if: always()
         uses: SonarSource/sonarqube-scan-action@v8
