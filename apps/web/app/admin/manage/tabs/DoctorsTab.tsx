@@ -1,0 +1,39 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { DeleteBtn, ReasonBtn, EditBtn, errOf } from '../shared';
+import { api } from '../shared';
+import type { Json, Org, Doctor, Specialty } from '../types';
+
+export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<Doctor[]>([]); const [orgs, setOrgs] = useState<Org[]>([]); const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [f, setF] = useState({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED', email: '', accountName: '', password: '', orgId: '', branchId: '', minutes: '20' });
+  const load = useCallback(async () => { const [d, o, s] = await Promise.all([api('/manage/doctors'), api('/manage/organizations'), api('/manage/specialties')]); if (d.ok) setItems(d.data as Doctor[]); if (o.ok) setOrgs(o.data as Org[]); if (s.ok) setSpecialties(s.data as Specialty[]); }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <>
+    <h2>إضافة طبيب</h2>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <input aria-label="اسم الطبيب" placeholder="اسم الطبيب" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="مرجع الترخيص" placeholder="مرجع الترخيص (اختياري)" value={f.credentialRef} onChange={(e) => setF({ ...f, credentialRef: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="نبذة" placeholder="نبذة (اختياري)" value={f.professionalBio} onChange={(e) => setF({ ...f, professionalBio: e.target.value })} style={{ padding: 8 }} />
+      <select aria-label="التوثيق" value={f.verification} onChange={(e) => setF({ ...f, verification: e.target.value })}><option value="UNVERIFIED">غير موثق</option><option value="VERIFIED">موثق</option></select>
+      <input aria-label="إيميل دخول الطبيب" placeholder="إيميل دخول الطبيب (اختياري)" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="اسم صاحب الحساب" placeholder="اسم صاحب الحساب (اختياري)" value={f.accountName} onChange={(e) => setF({ ...f, accountName: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="باسورد مبدئي" placeholder="باسورد مبدئي (8 حروف+، سيبه فاضي ونجيبه إحنا)" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="مدة الكشف بالدقايق" placeholder="مدة الكشف (دقيقة)" inputMode="numeric" value={f.minutes} onChange={(e) => setF({ ...f, minutes: e.target.value.replace(/\D/g, '') })} style={{ padding: 8, width: 130 }} />
+      <select aria-label="المنشأة" value={f.orgId} onChange={(e) => setF({ ...f, orgId: e.target.value, branchId: '' })}><option value="">بدون منشأة</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+      <select aria-label="الفرع" value={f.branchId} onChange={(e) => setF({ ...f, branchId: e.target.value })}><option value="">كل الفروع</option>{orgs.filter((o) => o.id === f.orgId).flatMap((o) => o.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>))}</select>
+      <button type="button" onClick={async () => { const r = await api('/manage/doctors', 'POST', { fullName: f.fullName, credentialRef: f.credentialRef || undefined, professionalBio: f.professionalBio || undefined, verification: f.verification, email: f.email || undefined, accountName: f.accountName || undefined, temporaryPassword: f.password || undefined, organizationId: f.orgId || undefined, branchId: f.branchId || undefined, defaultAppointmentMinutes: f.minutes ? Number(f.minutes) : undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } const d = r.data as { account?: { email: string; temporaryPassword?: string } | null }; setMsg(`اتضاف الطبيب.${d.account?.temporaryPassword ? ` حساب الدخول: ${d.account.email} · باسورد مبدئي: ${d.account.temporaryPassword} (يظهر مرة واحدة)` : d.account ? ` اتربط بحساب دخول: ${d.account.email}` : ''}`); setF({ fullName: '', credentialRef: '', professionalBio: '', verification: 'UNVERIFIED', email: '', accountName: '', password: '', orgId: '', branchId: '', minutes: '20' }); void load(); }}>إضافة</button>
+    </div>
+    <h2>الأطباء ({items.length})</h2>
+    <div className="results-list">{items.map((d) => <article className="result-card" key={d.id}>
+      <h2>د. {d.fullName} <span className="result-type">{d.verification === 'VERIFIED' ? 'موثق' : d.verification === 'REJECTED' ? 'مرفوض' : 'غير موثق'} · {d._count.services} خدمة</span></h2>
+      <p>{d.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص'} · الفروع: {d.organizationLinks.filter((l) => l.isActive).map((l) => `${l.branch.organization.name} - ${l.branch.name}`).join('، ') || 'لا يوجد'}</p>
+      <div className="result-meta" style={{ flexWrap: 'wrap' }}>
+        <ReasonBtn label={d.verification === 'VERIFIED' ? 'إلغاء التوثيق' : 'توثيق'} onRun={async (reason) => { const r = await api(`/doctors/${d.id}/review`, 'POST', { decision: d.verification === 'VERIFIED' ? 'REJECTED' : 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); void load(); return ''; }} />
+        <select aria-label="ربط بفرع" value="" onChange={async (e) => { if (!e.target.value) return; const r = await api(`/manage/doctors/${d.id}/link`, 'POST', { branchId: e.target.value }); setMsg(r.ok ? 'تم الربط بالفرع.' : errOf(r.data as Json)); void load(); }}><option value="">ربط بفرع...</option>{orgs.flatMap((o) => o.branches.map((b) => <option key={b.id} value={b.id}>{o.name} - {b.name}</option>))}</select>
+        <EditBtn fields={[{ key: 'fullName', label: 'الاسم', value: d.fullName }, { key: 'professionalBio', label: 'نبذة', value: d.professionalBio }, { key: 'credentialRef', label: 'رقم الترخيص/المرجع', value: d.credentialRef }]} onSave={async (c, reason) => { const r = await api(`/manage/doctors/${d.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={d.fullName} onDelete={async (reason) => { const r = await api(`/manage/doctors/${d.id}`, 'DELETE', { reason, confirmName: d.fullName }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الطبيب.'); void load(); return ''; }} />
+      </div>
+    </article>)}</div>
+  </>;
+}
