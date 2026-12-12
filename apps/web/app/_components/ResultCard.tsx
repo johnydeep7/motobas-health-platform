@@ -12,7 +12,7 @@ export type ResultCardPlace = {
   verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
   /** The card's own fields. The API sends them only while the owner's switches are on. */
   bookingServiceId?: string | null; bookingMode?: string | null;
-  nextSlots?: { id: string; startsAt: string }[] | null;
+  nextSlots?: { startsAt: string; serviceId?: string }[] | null;
 };
 
 /** A maps search built from the place name and village, so the visitor can get directions in one tap. */
@@ -39,7 +39,7 @@ export default function ResultCard({ place: l, kindLabel, search }: { place: Res
       {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
       {/* Three real times, straight into the booking page: the patient books from the card, not from a second page. */}
       {(l.nextSlots?.length ?? 0) > 0 && <div className="card-slots">
-        {l.nextSlots!.slice(0, 3).map((slot) => <a key={slot.id} className="card-slot" href={`/book?service=${l.bookingServiceId ?? l.id}&mode=DIRECT`}>
+        {l.nextSlots!.slice(0, 3).map((slot) => <a key={slot.startsAt} className="card-slot" href={`/book?service=${slot.serviceId ?? l.bookingServiceId ?? l.id}&mode=DIRECT`}>
           {cardTime.format(new Date(slot.startsAt))}
         </a>)}
       </div>}
