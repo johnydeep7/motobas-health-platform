@@ -15,7 +15,8 @@ export const HOURLY_DEFAULT_DAYS = 7;
 
 export type HourlyRow = { status: string; at: Date };
 export type HourlyWindow = { from: string; to: string };
-export type HourlyPoint = { hour: number; bookings: number; pct: number | null };
+/** Every booking that sits in the hour, and how many of them still hold their time. */
+export type HourlyPoint = { hour: number; bookings: number; active: number };
 
 export type HourlyReport = {
   from: string; to: string; days: number; clamped: boolean;
@@ -55,11 +56,15 @@ export function buildHourlyReport(rows: HourlyRow[], window: HourlyWindow, trunc
   const active = inRange.filter((r) => ACTIVE.has(r.status));
   const grid: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
   for (const row of active) grid[new Date(`${cairoDayKey(row.at)}T12:00:00Z`).getUTCDay()][cairoHour(row.at)] += 1;
+  const allByHour = Array(24).fill(0);
+  for (const row of inRange) allByHour[cairoHour(row.at)] += 1;
+  // Both numbers per hour: every booking that sits in it, and the ones that still hold their time. A cancelled booking
+  // is still a booking someone made, so the column adds up to the total instead of leaving it unexplained.
   const byHour: HourlyPoint[] = Array.from({ length: 24 }, (_, hour) => ({
     hour,
-    bookings: grid.reduce((n, day) => n + day[hour], 0),
-    pct: null,
-  })).map((point) => ({ ...point, pct: pct(point.bookings, active.length) }));
+    bookings: allByHour[hour],
+    active: grid.reduce((n, day) => n + day[hour], 0),
+  }));
   const cells: HourlyReport['cells'] = [];
   for (let weekday = 0; weekday < 7; weekday++) {
     for (let hour = 0; hour < 24; hour++) if (grid[weekday][hour]) cells.push({ weekday, hour, n: grid[weekday][hour] });

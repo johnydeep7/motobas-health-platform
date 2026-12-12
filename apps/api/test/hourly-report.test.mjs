@@ -15,7 +15,7 @@ test('every hour is listed, and an hour with nothing stays a zero instead of dis
   assert.equal(report.byHour[9].bookings, 2);
   assert.equal(report.byHour[17].bookings, 1);
   assert.equal(report.byHour[3].bookings, 0, 'a quiet hour is a zero, not a gap');
-  assert.equal(report.byHour[9].pct, 66.7);
+  assert.equal(report.byHour[9].active, 2, 'both still hold their time');
   assert.equal(report.totals.bookings, 3);
 });
 
@@ -31,7 +31,8 @@ test('only the statuses that still hold a time are counted, and cancelled ones a
   const report = buildHourlyReport([row('2026-12-10', 9, 'CANCELLED'), row('2026-12-10', 9, 'NO_SHOW'), row('2026-12-10', 9, 'COMPLETED')], { from: '2026-12-10', to: '2026-12-10' }, false);
   assert.equal(report.totals.bookings, 3, 'every booking in the window is a booking');
   assert.equal(report.totals.active, 1, 'only the completed one still holds the time');
-  assert.equal(report.byHour[9].bookings, 1);
+  assert.equal(report.byHour[9].bookings, 3, 'every booking in the hour is counted');
+  assert.equal(report.byHour[9].active, 1, 'and only the completed one still holds its time');
 });
 
 test('the peak is the fullest single weekday-and-hour cell, and the grid only carries cells with traffic', () => {
@@ -48,7 +49,7 @@ test('a report with nothing in it says nothing rather than inventing a peak', ()
   const report = buildHourlyReport([], { from: '2026-12-10', to: '2026-12-16' }, false);
   assert.equal(report.peak, null);
   assert.equal(report.max, 0);
-  assert.equal(report.byHour.every((h) => h.bookings === 0 && h.pct === null), true);
+  assert.equal(report.byHour.every((h) => h.bookings === 0 && h.active === 0), true);
   assert.equal(report.days, 7);
 });
 

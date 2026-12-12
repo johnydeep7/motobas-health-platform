@@ -5,7 +5,7 @@ import HourlyReport from '../../app/_components/HourlyReport';
 const report = (extra: Record<string, unknown> = {}) => ({
   enabled: true, from: '2026-12-06', to: '2026-12-12', days: 7, clamped: false,
   totals: { bookings: 5, active: 4 },
-  byHour: Array.from({ length: 24 }, (_, hour) => ({ hour, bookings: hour === 9 ? 3 : hour === 13 ? 1 : 0, pct: hour === 9 ? 75 : hour === 13 ? 25 : null })),
+  byHour: Array.from({ length: 24 }, (_, hour) => ({ hour, bookings: hour === 9 ? 3 : hour === 13 ? 1 : 0, active: hour === 9 ? 2 : 0 })),
   byWeekday: Array.from({ length: 7 }, (_, weekday) => ({ weekday, nameAr: 'يوم', bookings: 0 })),
   peak: { weekday: 6, hour: 9, n: 3 }, max: 3, truncated: false,
   ...extra,
@@ -22,7 +22,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('the hourly report', () => {
   it('draws nothing at all while the switch is off', async () => {
     const { load, asked } = loader({ enabled: false });
-    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1" />);
+    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1/reports" />);
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(container.querySelector('[data-hourly-report]')).toBeNull();
     expect(asked[0]).toContain('/bookings/organizations/o1/reports/hourly?');
@@ -30,11 +30,12 @@ describe('the hourly report', () => {
 
   it('reads the real hours, and says a quiet hour is a zero rather than hiding it', async () => {
     const { load } = loader(report());
-    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1" />);
+    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1/reports" />);
     await waitFor(() => expect(container.querySelector('[data-hourly-report]')).not.toBeNull());
     expect(container.querySelectorAll('[data-hourly-row]')).toHaveLength(24);
     expect(container.querySelector('[data-hourly-row="9"]')?.textContent).toContain('3');
     expect(container.querySelector('[data-hourly-row="3"]')?.textContent).toContain('0');
+    expect(container.querySelector('[data-hourly-row="9"]')?.textContent).toContain('2');
     expect(container.querySelector('[data-hourly-totals]')?.textContent).toContain('5');
     expect(container.textContent).toContain('09:00');
   });
@@ -43,7 +44,7 @@ describe('the hourly report', () => {
     const { load, asked } = loader(report());
     render(<HourlyReport load={load} base="/reports" extra="organizationId=org-1" />);
     await waitFor(() => expect(asked).toHaveLength(1));
-    expect(asked[0]).toContain('/reports/reports/hourly?');
+    expect(asked[0]).toContain('/reports/hourly?');
     expect(asked[0]).toContain('organizationId=org-1');
     expect(asked[0]).toContain('from=');
   });

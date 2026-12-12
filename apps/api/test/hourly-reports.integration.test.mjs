@@ -116,7 +116,10 @@ test('on, a facility reads its own bookings grouped by the Cairo hour, and nobod
   // 09:00 holds three bookings, 17:00 one that was cancelled, 13:00 one in the second branch, and the tenth-day one at 09:00.
   assert.equal(report.byHour[9].bookings, 4);
   assert.equal(report.byHour[13].bookings, 1);
-  assert.equal(report.byHour[17].bookings, 0, 'a cancelled booking holds no hour');
+  // The cancelled one is still a booking in its hour, and it is the active count that says it holds no time.
+  assert.equal(report.byHour[17].bookings, 1);
+  assert.equal(report.byHour[17].active, 0, 'a cancelled booking holds no hour');
+  assert.equal(report.byHour[9].active, 4);
   assert.equal(report.byHour[11].bookings, 0, 'the other facility\'s booking is not in this report');
   assert.equal(report.totals.active, 5);
   assert.equal(report.peak.hour, 9);
@@ -128,8 +131,9 @@ test('the branch report is one branch, and the platform-wide one sees every faci
   assert.equal(branch.totals.bookings, 5, 'the second branch is not this branch');
   assert.equal(branch.byHour[13].bookings, 0);
   const platform = await (await get(adminUrl(range), ctx.admin)).json();
-  assert.equal(platform.byHour[11].bookings, 1, 'the other facility is in the platform-wide report');
-  assert.equal(platform.byHour[9].bookings, 4);
+  // The shared test database holds other suites' bookings too, so the platform-wide report is at least this test's own.
+  assert.ok(platform.byHour[11].bookings >= 1, 'the other facility is in the platform-wide report');
+  assert.ok(platform.byHour[9].bookings >= 4, 'and this one is too');
   // And the owner can narrow the platform report to one facility, which is what the panel offers.
   const narrowed = await (await get(adminUrl(`${range}&organizationId=${ctx.A.org.id}`), ctx.admin)).json();
   assert.equal(narrowed.totals.bookings, 6, 'the facility, both its branches, and nothing from the other one');
