@@ -337,6 +337,7 @@ a.brand-home{text-decoration:none;min-height:44px;display:inline-flex;align-item
   background:linear-gradient(165deg,var(--c-brand-900) 0,var(--c-brand-700) 70%,var(--c-brand-600) 100%);color:#fff}
 .flow-hero-inner{max-width:var(--maxw);margin:0 auto var(--sp-5);display:grid;gap:var(--sp-2);justify-items:start}
 .flow-tagline{margin:0;font-size:var(--fs-h3);font-weight:700;color:#EAF6F4}
+.flow-hero-title{margin:0;font-size:clamp(22px,3.2vw,30px);line-height:var(--lh-tight);font-weight:800;color:#fff}
 .flow{max-width:var(--maxw);margin:0 auto;background:var(--c-surface);border-radius:24px;padding:var(--sp-5);
   box-shadow:var(--shadow-lg);color:var(--c-ink)}
 .flow-head{display:grid;gap:var(--sp-1);margin-bottom:var(--sp-4)}
@@ -462,6 +463,22 @@ body{background:var(--c-page);background-image:linear-gradient(180deg,#EAF3F1 0,
 .eyebrow{color:var(--c-brand-700);font-size:var(--fs-micro);letter-spacing:.4px}
 .legal{max-width:70ch}
 .legal h2{color:var(--c-brand-900)}
+/* Three real times inside a place card. */
+.card-slots{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.card-slot{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;
+  background:var(--c-brand-700);color:#fff;font-size:var(--fs-small);font-weight:700;text-decoration:none;white-space:nowrap}
+.card-slot:hover{background:var(--c-brand-900)}
+
+/* «متاح النهاردة»: one row of real times at the top of the home page. */
+.today-strip{display:grid;gap:var(--sp-2);padding:var(--sp-3) 0 0}
+.today-strip h2{margin:0;font-size:var(--fs-micro);font-weight:700;color:var(--c-brand-700);letter-spacing:.2px}
+.today-chips{display:flex;gap:var(--sp-2);overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.today-chip{display:inline-flex;align-items:baseline;gap:6px;flex:0 0 auto;min-height:44px;padding:8px 14px;
+  border:1.5px solid var(--c-brand-700);border-radius:999px;background:var(--c-surface);color:var(--c-brand-900);
+  font-size:var(--fs-small);font-weight:700;text-decoration:none;white-space:nowrap}
+.today-chip b{color:var(--c-brand-700);font-size:var(--fs-body)}
+.today-note{margin:0;font-size:var(--fs-micro);color:var(--c-muted)}
+
 /* Home page second half, kept to strips: the app is one row, the reason is two lines, the FAQ is closed. */
 .landing.app-strip{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);
   background:var(--c-brand-50);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--shadow-sm)}

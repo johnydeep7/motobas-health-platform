@@ -124,7 +124,8 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         return <div key={sv.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
           <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{sv.price !== null ? ` · ${sv.price} ${sv.currency}` : ''}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</p>
           {state === 'BOOKABLE'
-            ? <div className="chips">{(sv.slots ?? []).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}</div>
+            ? <div className="chips">{(sv.slots ?? []).slice(0, 3).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}
+              {(sv.slots ?? []).length > 3 && <a className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>كل المواعيد</a>}</div>
             : <p className="note">{cta.note}</p>}
           {cta.href
             ? <p><a className="chip" href={cta.href}>{cta.label}</a></p>

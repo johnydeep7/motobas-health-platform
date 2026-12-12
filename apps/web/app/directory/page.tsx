@@ -24,6 +24,7 @@ type Listing = {
   /** The card's own fields. The API sends them only while the owner's switches are on. */
   photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
   bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean;
+  nextSlots?: { id: string; startsAt: string }[] | null;
   /** The speciality the place was sorted under. The API sends these only while the speciality switch is on. */
   specialtyGroupKey?: string; specialtyGroupNameAr?: string;
 };

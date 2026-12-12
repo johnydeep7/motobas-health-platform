@@ -336,7 +336,8 @@ export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<
 // ---------------------------------------------------------------- home and directory
 
 export function homeMetadata(): Metadata {
-  const title = 'ميعاد · أطباء وعيادات وصيدليات ومعامل في مطوبس';
+  // The words he chose for search stay in the home title and description, whatever the page's own heading says.
+  const title = 'دكاترة وعيادات مطوبس وقراها | ميعاد';
   return {
     title: { absolute: title },
     description: SITE_DESCRIPTION,

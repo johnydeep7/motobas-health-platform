@@ -93,26 +93,26 @@ export default async function HomePage() {
         <nav className="top-links">{directoryOn && <a href="/directory">ميعادك</a>}<a href="/manage-booking">إدارة الحجز</a></nav>
       </header>
 
+      {/* Real availability, not a promise: these times come from the clinics' own schedules and disappear as they fill.
+          One row at the top, so the first thing a patient sees is a time they can take today. */}
+      {todaySlots.length > 0 && <section className="today-strip" aria-labelledby="today-title">
+        <h2 id="today-title">متاح النهاردة</h2>
+        <div className="today-chips">{todaySlots.map((s) => <a className="today-chip" key={s.slotId} href={`/book?service=${s.serviceId}&mode=DIRECT`}>
+          <span>{s.serviceName}</span><b>{slotTime.format(new Date(s.startsAt))}</b>
+        </a>)}</div>
+        <p className="today-note">مواعيد حقيقية من جدول المكان. لو الميعاد اتاخد قبل ما تدوس، صفحة الحجز هتوريك أقرب مواعيد المكان.</p>
+      </section>}
+
       <section className="flow-hero">
-        {/* The brand's own two lines stay exactly where the owner put them: the short one, then the sentence.
-            Trimming the page around them is our call; trimming them is not. */}
+        {/* The brand's own two lines stay exactly where the owner put them: the short one, then the sentence that
+            is now the page's heading. Trimming the page around them is our call; trimming them is not. */}
         <div className="flow-hero-inner">
           <p className="flow-kicker">{BRAND_LINE}</p>
-          <p className="flow-tagline">{BRAND_HERO_LINE}</p>
+          <h1 className="flow-hero-title">{BRAND_HERO_LINE}</h1>
         </div>
         <HomeFlow services={services} totalServices={total} />
       </section>
       {homeAd && <section className="landing ad-landing"><AdBanner ad={homeAd} space="home" /></section>}
-      {/* Real availability, not a promise: these times come from the clinics' own schedules and disappear as they fill. */}
-      {todaySlots.length > 0 && <section className="landing today-strip" aria-labelledby="today-title">
-        <div className="section-heading"><h2 id="today-title">أقرب ميعاد النهاردة</h2><span>مواعيد متاحة للحجز دلوقتي</span></div>
-        <div className="cards today-cards">{todaySlots.map((s) => <a className="category today-card" key={s.slotId} href={`/book?service=${s.serviceId}&mode=DIRECT`}>
-          <strong className="today-time">{slotTime.format(new Date(s.startsAt))}</strong>
-          <h3>{s.serviceName}{s.doctor ? ` · د. ${s.doctor}` : ''}</h3>
-          <p>{s.organizationName} · {s.branchName} · {s.villageNameAr}</p>
-        </a>)}</div>
-        <p className="note">المواعيد دي من جدول المكان نفسه، وبتتشال أول ما حد يحجزها. <a href="/directory?open=1">شوف الأماكن المفتوحة دلوقتي</a></p>
-      </section>}
 
       {/* One slim strip instead of a full block: the app is a second door, not the point of the page. */}
       <section className="landing app-strip" aria-labelledby="app-title">

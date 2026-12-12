@@ -18,7 +18,8 @@ describe('the home page first screen', () => {
     home();
     render(await HomePage());
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('محتاج إيه النهاردة؟');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('احجز ميعادك واوصل في دورك');
+    expect(screen.getByRole('heading', { level: 2, name: 'نساعدك إزاي؟' })).toBeInTheDocument();
     // One field for the doctor's name, the speciality and the complaint. There used to be three.
     expect(screen.getAllByRole('searchbox')).toHaveLength(1);
     // The complaint box is a line of help under that field, not a second form.
@@ -26,17 +27,15 @@ describe('the home page first screen', () => {
     expect(screen.getByRole('button', { name: 'أسنان' })).toBeInTheDocument();
   });
 
-  it('keeps the brand lines above the question, in the brand treatment', async () => {
+  it('keeps the brand lines exactly as the owner wrote them', async () => {
     home();
     render(await HomePage());
 
+    // The short line sits above the heading, and the heading itself is his sentence, not ours.
     const short = screen.getByText('وقتك عند الدكتور مهم');
-    const sentence = screen.getByText('احجز ميعادك عند الدكتور في مطوبس');
-    const question = screen.getByRole('heading', { level: 1 });
-    // Both lines are brand copy the owner chose: they stay above the question, and the trim happens around them.
-    for (const line of [short, sentence]) {
-      expect(line.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('احجز ميعادك واوصل في دورك');
+    expect(short.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('turns a complaint in the patient own words into the clinics that have a time', async () => {
@@ -49,7 +48,7 @@ describe('the home page first screen', () => {
 
     fireEvent.submit(field.closest('form') as HTMLFormElement);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('مواعيد أسنان');
+    expect(screen.getByRole('heading', { level: 2, name: 'مواعيد أسنان' })).toBeInTheDocument();
     expect(screen.getByText('عيادة النور')).toBeInTheDocument();
   });
 
@@ -64,7 +63,8 @@ describe('the home page first screen', () => {
 
     // Nothing was intercepted: the field keeps its plain GET to the search page.
     expect(field.closest('form')).toHaveAttribute('action', '/search');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('محتاج إيه النهاردة؟');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('احجز ميعادك واوصل في دورك');
+    expect(screen.getByRole('heading', { level: 2, name: 'نساعدك إزاي؟' })).toBeInTheDocument();
   });
 
   it('picks a speciality from the chips without typing anything', async () => {
@@ -72,7 +72,7 @@ describe('the home page first screen', () => {
     render(await HomePage());
 
     fireEvent.click(screen.getByRole('button', { name: 'أسنان' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('مواعيد أسنان');
+    expect(screen.getByRole('heading', { level: 2, name: 'مواعيد أسنان' })).toBeInTheDocument();
   });
 });
 
