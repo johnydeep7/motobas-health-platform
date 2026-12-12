@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import { FACILITY_TYPE_AR, facilityShape, hoursToShow } from './facility';
 import { absoluteUrl, publicUrl, siteUrl } from './site';
+import { KIND_AR } from './kinds';
 
 export const SITE_NAME = 'ميعاد';
 /** The directory covers Mutubas and its villages, all inside Kafr El Sheikh. */
@@ -243,10 +244,6 @@ export function facilityJsonLd(c: SeoClinic): Record<string, unknown> {
 
 // ---------------------------------------------------------------- directory place page
 
-const KIND_AR: Record<string, string> = {
-  DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
-  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
-};
 
 export function kindLabelOf(kind: string | null | undefined): string {
   return (kind && KIND_AR[kind]) || 'مكان طبي';

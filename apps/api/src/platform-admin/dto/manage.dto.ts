@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { OrganizationType } from '../../generated/prisma/client';
 import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { PHONE_INPUT } from '../../common/phone-input';
 
 /** Read from the Prisma enum so a new organization type can never be rejected here. */
 const ORG_TYPES = Object.values(OrganizationType);
@@ -43,7 +44,7 @@ export class BranchSeedDto {
   @IsString() @Length(2, 160) name!: string;
   @IsString() @Length(2, 300) addressLine!: string;
   @IsOptional() @IsString() @MaxLength(500) directions?: string;
-  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string;
+  @IsOptional() @IsString() @Matches(PHONE_INPUT) phone?: string;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
 }
@@ -52,7 +53,7 @@ export class BranchUpdateDto {
   @IsOptional() @IsString() @Length(2, 160) name?: string;
   @IsOptional() @IsString() @Length(2, 300) addressLine?: string;
   @IsOptional() @IsString() @MaxLength(500) directions?: string;
-  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/) phone?: string | null;
+  @IsOptional() @IsString() @Matches(PHONE_INPUT) phone?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number;
 }

@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "start:dev": "nest start --watch",
+    "prebuild": "prisma generate --schema ../../prisma/schema.prisma",
     "build": "nest build",
     "start": "node dist/main.js",
+    "pretypecheck": "prisma generate --schema ../../prisma/schema.prisma",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate --schema ../../prisma/schema.prisma",
     "prisma:validate": "prisma validate --schema ../../prisma/schema.prisma",

@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { BOOKING_MODE_AR } from '../_lib/labels';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null; isActive: boolean; price: number | null };
-const MODES: Record<string, string> = { DIRECT: 'حجز مباشر بميعاد', REQUEST: 'طلب حجز بيأكده الاستقبال', CONTACT_ONLY: 'تواصل بس' };
 
 /** Clinic manager: add services and edit price, visit length and booking mode. New services wait for the platform admin to switch them on. */
 export default function ServicesPanel({ call, organizationId, branchId }: { call: Call; organizationId: string; branchId: string }) {
@@ -38,7 +38,7 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
     {list.length ? list.map((s) => <div key={s.id} style={{ borderBottom: '1px solid #ddd', padding: '8px 0' }}>
       <strong>{s.name}</strong>{s.doctor ? ` - د. ${s.doctor}` : ''} <span>({s.isActive ? 'مفعّلة' : 'مستنية تفعيل الإدارة'})</span>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <select aria-label={`نوع الحجز ${s.name}`} value={val(s).mode} onChange={(e) => set(s, 'mode', e.target.value)}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select aria-label={`نوع الحجز ${s.name}`} value={val(s).mode} onChange={(e) => set(s, 'mode', e.target.value)}>{Object.entries(BOOKING_MODE_AR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <label>المدة (دقيقة) <input aria-label={`المدة ${s.name}`} inputMode="numeric" size={4} value={val(s).duration} onChange={(e) => set(s, 'duration', e.target.value)} /></label>
         <label>السعر (جنيه) <input aria-label={`السعر ${s.name}`} inputMode="decimal" size={6} value={val(s).price} onChange={(e) => set(s, 'price', e.target.value)} /></label>
         {edit[s.id] && <button type="button" onClick={() => void save(s)}>حفظ</button>}
@@ -46,7 +46,7 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
     <h3>إضافة خدمة</h3>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <input aria-label="اسم الخدمة" placeholder="مثلا: كشف باطنة" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      <select aria-label="نوع الحجز" value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <select aria-label="نوع الحجز" value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>{Object.entries(BOOKING_MODE_AR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <label>المدة <input aria-label="مدة الكشف بالدقايق" inputMode="numeric" size={4} value={f.duration} onChange={(e) => setF({ ...f, duration: e.target.value })} /></label>
       <label>السعر <input aria-label="سعر الكشف" inputMode="decimal" size={6} value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
       <button type="button" onClick={() => void add()}>إضافة</button>

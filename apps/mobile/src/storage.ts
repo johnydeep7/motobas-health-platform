@@ -28,7 +28,6 @@ export async function dismissAnnouncement(id: string) {
 const BOOKED = 'motobas.booked.v1';
 /** A booking really went through on this device. A timestamp, not an identity. */
 export const markBooked = () => SecureStore.setItemAsync(BOOKED, new Date().toISOString());
-export const hasBooked = async () => Boolean(await read<string | null>(BOOKED, null));
 
 const PATIENT = 'motobas.patient.v1';
 export type SavedPatient = { name: string; phone: string };
