@@ -82,6 +82,7 @@ test('one place holds one open claim, so the queue does not fill with the same p
 test('a wrong number is refused, and a place that is not public is not claimable', async () => {
   const bad = await claim(ctx.other.id, { name: 'اسم', phone: '123' });
   assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).messageAr, 'اكتب رقم موبايل صحيح.', 'the patient is told what to fix, in Arabic');
   const noName = await claim(ctx.other.id, { name: '', phone: '01001234567' });
   assert.equal(noName.status, 400);
   const rejected = await claim(ctx.rejected.id, { name: 'اسم', phone: '01001234567' });
@@ -89,6 +90,22 @@ test('a wrong number is refused, and a place that is not public is not claimable
   const missing = await claim(randomUUID(), { name: 'اسم', phone: '01001234567' });
   assert.equal(missing.status, 404);
   assert.equal(await prisma.directoryClaim.count({ where: { listingId: ctx.other.id } }), 0);
+});
+
+test('a patient who happens to be signed in can still send a claim', async () => {
+  // A browser with a session cookie (a patient, a clinic owner, or the owner himself signed in as admin) is not an
+  // attack: the claim endpoint reads no cookie, so the CSRF guard must leave it alone.
+  const place = await prisma.directoryListing.create({ data: {
+    key: `${tag}-signed-in`, kind: 'PHARMACY', nameAr: `صيدلية ${tag}`, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
+    phone: '01000000009', sources: [], verificationStatus: 'VERIFIED',
+  } });
+  const response = await fetch(`${API}/directory/listings/${place.id}/claim`, {
+    method: 'POST',
+    headers: { ...J, origin: 'http://localhost:3000', cookie: 'motobas_session=a-session-that-is-still-open' },
+    body: JSON.stringify({ name: 'منى صاحبة المكان', phone: '01001234568' }),
+  });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).status, 'RECEIVED');
 });
 
 test('the owner sees the request and decides it once', async () => {

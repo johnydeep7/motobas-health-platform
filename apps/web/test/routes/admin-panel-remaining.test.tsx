@@ -51,7 +51,7 @@ async function openTab(name: string) {
 describe('admin panel: directory listings', () => {
   it('links a listing to an organization after a reason', async () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/directory-listings/l1/link') ? { body: {} } : undefined));
-    await openTab('الدليل');
+    await openTab('الأماكن');
 
     expect(await screen.findByText(/مش مربوط بمنشأة/)).toBeInTheDocument();
     expect(screen.getByText('https://example.com/listing')).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe('admin panel: directory listings', () => {
 
   it('refuses to link without picking an organization', async () => {
     const api = panel();
-    await openTab('الدليل');
+    await openTab('الأماكن');
     await screen.findByText(/مش مربوط بمنشأة/);
     fireEvent.change(screen.getByLabelText('سبب الربط'), { target: { value: 'نفس العنوان' } });
     fireEvent.click(screen.getByRole('button', { name: 'ربط بمنشأة' }));
@@ -77,7 +77,7 @@ describe('admin panel: directory listings', () => {
 
   it('bulk verifies every unverified listing that is showing', async () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/directory-listings/l1/review') ? { body: {} } : undefined));
-    await openTab('الدليل');
+    await openTab('الأماكن');
     await screen.findByText('توثيق كل غير الموثقين الظاهرين (1)');
 
     fireEvent.change(screen.getByLabelText('سبب التوثيق الجماعي'), { target: { value: 'مراجعة دليل 2026' } });
@@ -89,11 +89,11 @@ describe('admin panel: directory listings', () => {
 
   it('filters the listing list by search text', async () => {
     panel();
-    await openTab('الدليل');
+    await openTab('الأماكن');
     await screen.findByText('عيادة الرحمة');
     expect(screen.getByText('ظاهر 1')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('بحث في الدليل'), { target: { value: 'مستشفى' } });
+    fireEvent.change(screen.getByLabelText('بحث في الأماكن'), { target: { value: 'مستشفى' } });
     expect(await screen.findByText('مفيش مكان مطابق للبحث أو الفلتر.')).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe('admin panel: directory listings', () => {
       if (init?.method === 'POST' && url.endsWith('/directory-listings/l1/review')) return { body: {} };
       return undefined;
     });
-    await openTab('الدليل');
+    await openTab('الأماكن');
     await screen.findByRole('button', { name: 'إرجاع لغير موثق' });
 
     fireEvent.click(screen.getByRole('button', { name: 'إرجاع لغير موثق' }));

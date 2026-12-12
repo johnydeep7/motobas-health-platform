@@ -22,7 +22,7 @@ describe('the contact page', () => {
     expect(screen.getByLabelText('رسالتك')).toBeRequired();
 
     const choices = Array.from((screen.getByLabelText('نوع المشكلة') as HTMLSelectElement).options).map((o) => o.textContent);
-    expect(choices).toEqual(['مشكلة في حجز', 'حساب عيادة أو معمل', 'معلومة غلط في الدليل', 'دفع أو استرجاع', 'حاجة تانية']);
+    expect(choices).toEqual(['مشكلة في حجز', 'حساب عيادة أو معمل', 'معلومة غلط في مكان', 'دفع أو استرجاع', 'حاجة تانية']);
   });
 
   it('gives the ways to reach him directly, without making the form the only door', async () => {
@@ -100,9 +100,9 @@ describe('the about page', () => {
     const AboutPage = (await import('../../app/about/page')).default;
     render(await AboutPage());
 
-    const strip = screen.getByLabelText('أرقام الدليل');
+    const strip = screen.getByLabelText('أرقام ميعادك');
     expect(strip).toHaveTextContent('٣');
-    expect(strip).toHaveTextContent('مكان طبي في الدليل');
+    expect(strip).toHaveTextContent('مكان طبي في ميعادك');
     expect(strip).toHaveTextContent('٢');
     expect(strip).toHaveTextContent('عيادة ومعمل بصفحة على المنصة');
     expect(strip).toHaveTextContent('تخصص طبي');
@@ -114,7 +114,7 @@ describe('the about page', () => {
     const AboutPage = (await import('../../app/about/page')).default;
     render(await AboutPage());
 
-    expect(screen.queryByLabelText('أرقام الدليل')).toBeNull();
+    expect(screen.queryByLabelText('أرقام ميعادك')).toBeNull();
     expect(screen.getByRole('heading', { name: /مطوبس كلها/ })).toBeInTheDocument();
   });
 

@@ -78,7 +78,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
             <a href={`/provider?id=${s.id}`}>تفاصيل الخدمة</a>
           </div>
         </div>
-      </article>; }) : <div className="empty-state"><h2>مفيش خدمات متاحة للحجز دلوقتي</h2><p>المكان موجود في الدليل، لكن لسه ما ضافش خدمات أو الإدارة ما فعّلتهمش.</p></div>}
+      </article>; }) : <div className="empty-state"><h2>مفيش خدمات متاحة للحجز دلوقتي</h2><p>المكان موجود في ميعادك، لكن لسه ما ضافش خدمات أو الإدارة ما فعّلتهمش.</p></div>}
     </div>
   </section>;
 

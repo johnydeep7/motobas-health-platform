@@ -105,7 +105,10 @@ async function bootstrap() {
     // Login endpoints carry the password in the body and set fresh cookies, so a stale session cookie (for example a staff session while opening the admin page) must not block them.
     const isLogin = path === '/api/v1/auth/login' || path === '/api/v1/platform-admin/login';
     // Public endpoints never read the session cookie, so a staff/admin cookie left in the same browser must not block a patient booking.
-    const isPublicWrite = path === '/api/v1/bookings' || path.startsWith('/api/v1/bookings/manage/') || path.startsWith('/api/v1/bookings/otp/') || path.startsWith('/api/v1/public/');
+    // A claim is a public write like a booking: no session, no cookie read, rate limited by address. A patient who
+    // happens to be signed in, or the owner checking his own site as admin, must not be turned away by CSRF.
+    const isClaim = path.startsWith('/api/v1/directory/listings/') && path.endsWith('/claim');
+    const isPublicWrite = path === '/api/v1/bookings' || path.startsWith('/api/v1/bookings/manage/') || path.startsWith('/api/v1/bookings/otp/') || path.startsWith('/api/v1/public/') || isClaim;
     if (unsafeMethods.has(req.method) && !isLogin && !isPublicWrite && (hasSession || hasAdminSession)) {
       const origin = req.get('origin');
       if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ statusCode: 403, message: 'Untrusted request origin' });

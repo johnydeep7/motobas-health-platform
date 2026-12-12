@@ -100,7 +100,7 @@ export default function AdminPage() {
       <button type="button" onClick={() => setShowOv(!showOv)}>{showOv ? 'إخفاء الملخص' : 'ملخص المنصة وسجل المراجعة'}</button>
       <button type="button" onClick={() => setShowReports(!showReports)}>{showReports ? 'إخفاء التقارير' : 'تقارير الحجوزات والإحصائيات'}</button>
       <button type="button" onClick={() => setShowAutomation(!showAutomation)}>{showAutomation ? 'إخفاء حالة الأتمتة' : 'حالة الأتمتة والتقرير اليومي'}</button>
-      <button type="button" onClick={() => setShowExtras(!showExtras)}>{showExtras ? 'إخفاء الدفع والدليل' : 'الدفع ودليل الأماكن'}</button>
+      <button type="button" onClick={() => setShowExtras(!showExtras)}>{showExtras ? 'إخفاء الدفع والأماكن' : 'الدفع والأماكن'}</button>
       <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
       {msg && <p className="manage-message">{msg}</p>}
       {showOv && <AdminOverview call={loadRep} />}

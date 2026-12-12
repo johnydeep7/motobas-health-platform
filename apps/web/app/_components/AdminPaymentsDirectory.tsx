@@ -30,8 +30,8 @@ export default function AdminPaymentsDirectory({ call }: { call: Call }) {
     const r = await call(`/directory-listings/${l.id}/review`, 'POST', { decision, reason });
     setMsg(r.ok ? (decision === 'VERIFIED' ? 'تم التوثيق وبقى ظاهر للجمهور.' : 'تم الرفض.') : 'العملية فشلت.'); if (r.ok) void loadDir();
   }
-  return <section aria-label="الدفع ودليل الأماكن" style={{ margin: '16px 0' }}>
-    <button type="button" onClick={() => setTab('pay')}>وجهة الدفع الأونلاين</button> <button type="button" onClick={() => setTab('dir')}>دليل الأماكن (غير مؤكد)</button>
+  return <section aria-label="الدفع والأماكن" style={{ margin: '16px 0' }}>
+    <button type="button" onClick={() => setTab('pay')}>وجهة الدفع الأونلاين</button> <button type="button" onClick={() => setTab('dir')}>أماكن (غير مؤكد)</button>
     {msg && <p className="manage-message">{msg}</p>}
     {tab === 'pay' && <div>
       <p>الافتراضي: الفلوس بتروح لحساب كل عيادة. التحويل لحساب المنصة بتاعك متاح للأدمن بس. {dest && !dest.platformAccountAvailable ? 'حساب المنصة مش متضبط على السيرفر.' : ''}</p>

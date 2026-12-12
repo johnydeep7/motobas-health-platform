@@ -18,7 +18,7 @@ type Counts = { byStatus: Record<string, number>; byKind: Record<string, number>
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const PARTNER: Record<string, string> = { CLINIC: 'عيادة', LAB: 'معمل', PHARMACY: 'صيدلية', RADIOLOGY: 'مركز أشعة', MARKETING: 'شريك تسويقي', OTHER: 'غير ذلك' };
-const TOPIC: Record<string, string> = { BOOKING: 'مشكلة في حجز', CLINIC_ACCOUNT: 'حساب عيادة أو معمل', DIRECTORY_DATA: 'معلومة غلط في الدليل', PAYMENT: 'دفع أو استرجاع', OTHER: 'حاجة تانية' };
+const TOPIC: Record<string, string> = { BOOKING: 'مشكلة في حجز', CLINIC_ACCOUNT: 'حساب عيادة أو معمل', DIRECTORY_DATA: 'معلومة غلط في مكان', PAYMENT: 'دفع أو استرجاع', OTHER: 'حاجة تانية' };
 const STATUS: Record<string, string> = { NEW: 'جديد', READ: 'مقروء', ANSWERED: 'تم الرد', CLOSED: 'مقفول', SPAM: 'سبام' };
 
 const when = (iso: string) => {

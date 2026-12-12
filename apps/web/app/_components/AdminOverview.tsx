@@ -14,7 +14,7 @@ const AUDIT_AR: Record<string, string> = {
   BOOKING_CONFIRMED: 'تأكيد حجز', BOOKING_CANCELLED: 'إلغاء حجز', BOOKING_COMPLETED: 'إتمام زيارة', BOOKING_NO_SHOW: 'عدم حضور',
   BOOKING_RESCHEDULED: 'تغيير ميعاد حجز', BOOKING_EXPIRED: 'انتهاء حجز غير مؤكد', MANAGE_TOKEN_REISSUED: 'إعادة إصدار رمز إدارة الحجز',
   BRANCH_ACTIVATED: 'تفعيل فرع', BRANCH_DEACTIVATED: 'إيقاف فرع', BRANCH_SERVICE_ACTIVATED: 'تفعيل خدمة', BRANCH_SERVICE_DEACTIVATED: 'إيقاف خدمة',
-  DIRECTORY_LISTING_VERIFIED: 'توثيق مكان في الدليل', DIRECTORY_LISTING_SUSPENDED: 'إيقاف مكان في الدليل', DIRECTORY_LISTING_REJECTED: 'رفض مكان في الدليل',
+  DIRECTORY_LISTING_VERIFIED: 'توثيق مكان', DIRECTORY_LISTING_SUSPENDED: 'إيقاف مكان', DIRECTORY_LISTING_REJECTED: 'رفض مكان',
   PAYMENT_PAID: 'دفع أونلاين مكتمل', PAYMENT_REFUND_DUE: 'دفع محتاج استرداد',
 };
 type Audit = { entries: Array<{ id: string; action: string; actorType: string; entityType: string; reason: string | null; createdAt: string }> };
@@ -54,7 +54,7 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: '12px 0' }}>
       {stat('مواعيد النهاردة', ov.bookings.today)}{stat(`مواعيد آخر ${ov.days} يوم`, ov.bookings.total)}{ov.bookings.upcoming === undefined ? null : stat('مواعيد جاية', ov.bookings.upcoming)}
       {stat('نسبة عدم الحضور', ov.rates.noShowPct === null ? 'لا بيانات' : `${ov.rates.noShowPct}%`)}{stat('نسبة الإلغاء', ov.rates.cancelPct === null ? 'لا بيانات' : `${ov.rates.cancelPct}%`)}
-      {stat('عيادات جديدة', ov.newClinics)}{stat('حسابات جديدة', ov.newAccounts)}{stat('فروع مفعلة', ov.activeBranches)}{stat('أماكن في الدليل', ov.directoryListings)}
+      {stat('عيادات جديدة', ov.newClinics)}{stat('حسابات جديدة', ov.newAccounts)}{stat('فروع مفعلة', ov.activeBranches)}{stat('أماكن في ميعادك', ov.directoryListings)}
     </div>
     {ov.window && <p style={{ fontSize: 13 }}>الأرقام بتعد المواعيد حسب يوم الموعد (بتوقيت القاهرة) من {ov.window.from} لحد {ov.window.to}، والمواعيد الجاية بعد كده بتتعد لوحدها.</p>}
     <Bars data={ov.daily.map((d) => ({ k: d.date, v: d.bookings }))} label={`الحجوزات كل يوم (آخر ${ov.days} يوم)`} />
