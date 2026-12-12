@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SPECIALTIES, normalise, suggestSpecialty } from '../_lib/specialty-hint';
 
 export type FlowService = {
@@ -25,33 +25,42 @@ const whenLabel = (iso: string | null) => {
   return `${word} ${d.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' })}`;
 };
 
+/** The ten specialities that fill most of the day here, so the picker stays one glance instead of a menu. */
+const QUICK = ['أسنان', 'أطفال', 'باطنة', 'نساء وتوليد', 'عيون', 'عظام', 'جلدية', 'أنف وأذن', 'تحاليل', 'أشعة'];
+
 /**
  * The home page is one path, not a brochure: what do you need, which clinic has a time, then the booking form that
  * already exists. Nothing here changes the booking: the last step hands the patient to /book with the same service
  * id the search results use.
+ *
+ * The first screen offers one way in: a single field that takes a doctor's name, a speciality, or the complaint in
+ * the patient's own words, with the speciality picker as quick picks on the same block. There used to be a second
+ * input for the complaint and a third form for search; both were the same question asked three times.
  */
 export default function HomeFlow({ services, totalServices }: { services: FlowService[]; totalServices: number }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [specialty, setSpecialty] = useState('');
-  const [complaint, setComplaint] = useState('');
-  const [suggestion, setSuggestion] = useState<{ label: string; matched: string } | null>(null);
-  const [asked, setAsked] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState('');
 
   const bookable = useMemo(() => services.filter((s) => s.state === 'BOOKABLE' || s.state === 'REQUEST'), [services]);
   const shown = useMemo(() => {
     if (!specialty) return bookable;
     const needle = normalise(specialty);
-    const hits = bookable.filter((s) => normalise(`${s.name} ${s.org}`).includes(needle));
-    return hits;
+    return bookable.filter((s) => normalise(`${s.name} ${s.org}`).includes(needle));
   }, [bookable, specialty]);
   const fallback = specialty && shown.length === 0;
+  // A name is a search, not a complaint: "د حسن" must not be read as a toothache because of the letters in it.
+  const namesADoctor = /^\s*(د\.?|دكتور|دكتورة)\s/.test(query);
+  const guess = useMemo(() => (!namesADoctor && query.trim().length >= 2 ? suggestSpecialty(query) : null), [query, namesADoctor]);
 
-  function pick(label: string) { setSpecialty(label); setSuggestion(null); setStep(2); }
-  function ask() {
-    const guess = suggestSpecialty(complaint);
-    setSuggestion(guess); setAsked(true);
-    if (guess) pick(guess.label);
+  function pick(label: string) { setSpecialty(label); setStep(2); }
+
+  /**
+   * One submit, two honest outcomes: a complaint or speciality we recognise goes straight to the clinics that have a
+   * time, and anything else is a normal search. The field keeps its GET action, so a name still lands on /search.
+   */
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (guess) { event.preventDefault(); pick(guess.label); }
   }
 
   return <section className="flow" aria-labelledby="flow-title">
@@ -59,34 +68,26 @@ export default function HomeFlow({ services, totalServices }: { services: FlowSe
       <p className="flow-step">الخطوة {step === 1 ? '١' : '٢'} من ٣</p>
       <h1 id="flow-title">{step === 1 ? 'محتاج إيه النهاردة؟' : specialty ? `مواعيد ${specialty}` : 'أقرب المواعيد المتاحة'}</h1>
       <p className="flow-sub">{step === 1
-        ? 'اختار التخصص، أو اكتب اللي حاسس بيه وهنساعدك تختار.'
+        ? 'اختار تخصص، أو اكتب اسم الدكتور أو اللي حاسس بيه.'
         : 'دي العيادات اللي عندها ميعاد فاضي النهاردة أو بكرة.'}</p>
     </div>
 
     {step === 1 && <>
-      <div className="flow-specialties" role="list">
-        {SPECIALTIES.filter((s) => ['أسنان', 'أطفال', 'باطنة', 'نساء وتوليد', 'عيون', 'عظام', 'جلدية', 'أنف وأذن', 'تحاليل', 'أشعة'].includes(s.label)).map((s) =>
+      <form className="flow-entry" action="/search" role="search" onSubmit={onSubmit}>
+        <label className="sr-only" htmlFor="flow-q">اسم الدكتور أو التخصص أو اللي حاسس بيه</label>
+        <div className="flow-entry-row">
+          <input id="flow-q" name="q" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder="اسم الدكتور، التخصص، أو اللي حاسس بيه" autoComplete="off" enterKeyHint="search"
+            aria-describedby="flow-line" />
+          <button type="submit" className="btn btn-accent">ابحث</button>
+        </div>
+      </form>
+      <p className="flow-line" id="flow-line">مش عارف تختار؟ اكتب اللي حاسس بيه في نفس الخانة، وهنقترح عليك التخصص.</p>
+      {guess && <p className="flow-hint" role="status">قصدك <strong>{guess.label}</strong>؟ دوس «ابحث» وهنوريك المواعيد.</p>}
+      <div className="flow-specialties" role="group" aria-label="تخصصات">
+        {SPECIALTIES.filter((s) => QUICK.includes(s.label)).map((s) =>
           <button key={s.label} type="button" className="flow-specialty" onClick={() => pick(s.label)}>{s.label}</button>)}
       </div>
-      <div className="flow-ask">
-        <label htmlFor="complaint">مش عارف تختار؟ اكتب شكوتك بكلامك</label>
-        <div className="flow-ask-row">
-          <input id="complaint" ref={inputRef} value={complaint} onChange={(e) => { setComplaint(e.target.value); setAsked(false); }}
-            placeholder="مثال: سناني بتوجعني" autoComplete="off" enterKeyHint="search"
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ask(); } }} />
-          <button type="button" className="btn btn-accent" onClick={ask} disabled={complaint.trim().length < 2}>اقترح لي</button>
-        </div>
-        {asked && !suggestion && <p className="flow-hint" role="status">مقدرتش أحدد التخصص من الكلام ده. اختار من اللي فوق، أو اكتب اسم التخصص.</p>}
-        {suggestion && <p className="flow-hint" role="status">
-          قصدك <strong>{suggestion.label}</strong>؟ لو مش هو، اختار تخصص تاني من فوق.
-        </p>}
-      </div>
-      {/* Search did not disappear, it moved down: a patient who knows the name goes straight there. */}
-      <form className="flow-search" action="/search" role="search">
-        <label className="sr-only" htmlFor="flow-q">اسم الطبيب أو التخصص أو الخدمة</label>
-        <input id="flow-q" name="q" type="search" placeholder="أو ابحث باسم الطبيب أو المكان" aria-label="اسم الطبيب أو التخصص أو الخدمة" />
-        <button type="submit" className="btn btn-ghost">ابحث</button>
-      </form>
     </>}
 
     {step === 2 && <>

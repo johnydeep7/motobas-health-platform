@@ -45,13 +45,13 @@ const clinic = {
 };
 
 describe('home page', () => {
-  it('opens on the booking path, with search still one step away', async () => {
+  it('opens on the booking path with one field that also searches', async () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
     render(await HomePage());
-    // The home page now asks what the patient needs first; search is the second way in, not the first thing they meet.
+    // One field takes the doctor's name, the speciality, or the complaint: the search page is what it falls back to.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('محتاج إيه النهاردة؟');
-    expect(screen.getByLabelText('اسم الطبيب أو التخصص أو الخدمة')).toBeInTheDocument();
-    expect(screen.getByRole('search')).toBeInTheDocument();
+    expect(screen.getByLabelText('اسم الدكتور أو التخصص أو اللي حاسس بيه')).toBeInTheDocument();
+    expect(screen.getByRole('search')).toHaveAttribute('action', '/search');
   });
 });
 
