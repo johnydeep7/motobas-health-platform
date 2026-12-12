@@ -248,6 +248,30 @@ export class DirectoryService {
   }
 
   /**
+   * Every village the directory really holds a place in, with how many, so each one can have its own page and a crawler
+   * can find it. Built from the places themselves: a village with nothing in it is never listed, and nothing is invented.
+   * Separate from `listVillages`, which answers the villages that have something bookable, for the area filter.
+   */
+  async listVillagePages() {
+    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
+    const rows = await this.prisma.directoryListing.findMany({
+      where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
+      select: { villageNameAr: true, verificationStatus: true },
+    });
+    const counts = new Map<string, { nameAr: string; count: number; verified: number }>();
+    for (const row of rows) {
+      const name = row.villageNameAr.trim();
+      if (!name) continue;
+      const cur = counts.get(name) ?? { nameAr: name, count: 0, verified: 0 };
+      cur.count += 1;
+      if (row.verificationStatus === VerificationStatus.VERIFIED) cur.verified += 1;
+      counts.set(name, cur);
+    }
+    const items = [...counts.values()].sort((a, b) => b.count - a.count || a.nameAr.localeCompare(b.nameAr, 'ar'));
+    return { count: items.length, items };
+  }
+
+  /**
    * The speciality index: the groups the places already fall into, each with a count, and nothing invented. A group
    * with no place today is left out, so the index never offers a dead end. Off, it answers `enabled: false` and the
    * page keeps the plain filter it has always had.

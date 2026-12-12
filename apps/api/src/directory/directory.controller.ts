@@ -21,6 +21,10 @@ export class DirectoryController {
     return this.directory.listPublicListings({ specialty, village, kind, q, group });
   }
 
+  /** Every village the directory holds a place in, with how many, so each one has a page of its own. */
+  @Get('village-pages')
+  villagePages() { return this.directory.listVillagePages(); }
+
   /** The speciality index: every group a patient can pick, with how many places are in it today. */
   @Get('specialties')
   specialties() { return this.directory.listSpecialties(); }

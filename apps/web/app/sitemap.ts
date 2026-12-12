@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { listDirectoryPlaces, listFacilityPages } from './_lib/facility-data';
+import { listDirectoryPlaces, listFacilityPages, listVillagePages } from './_lib/facility-data';
 import { absoluteUrl } from './_lib/site';
 
 // The sitemap lists live pages, so it is built per request rather than baked in at build time: a place
@@ -36,6 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   if (directoryOn) {
+    // One page per village that holds a place: the crawlable door into the directory.
+    const villages = await listVillagePages();
+    for (const village of villages) {
+      entries.push({ url: absoluteUrl(`/directory/village/${encodeURIComponent(village.nameAr)}`), changeFrequency: 'weekly', priority: 0.7 });
+    }
     const places = await listDirectoryPlaces();
     for (const place of places) {
       entries.push({ url: absoluteUrl(`/directory/place/${place.id}`), changeFrequency: 'monthly', priority: 0.6 });

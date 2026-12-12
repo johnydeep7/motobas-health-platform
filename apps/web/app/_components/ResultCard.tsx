@@ -1,0 +1,40 @@
+import TrackLink from './TrackLink';
+import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { openNowLabel } from '../_lib/kinds';
+
+export type ResultCardPlace = {
+  id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string;
+  addressText: string | null; phone: string | null;
+  verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+};
+
+/** A maps search built from the place name and village, so the visitor can get directions in one tap. */
+export const mapsHref = (name: string, village: string) =>
+  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
+
+/**
+ * One place in a directory list: the plain card the directory has always drawn. It keeps the hooks the in-browser
+ * filters read (`data-dir-card`, `data-dir-id`, `data-search`), so the same card works on every page that lists places.
+ */
+export default function ResultCard({ place: l, kindLabel, search }: { place: ResultCardPlace; kindLabel: string; search: string }) {
+  const open = openNowLabel(l.openNow);
+  return <article className="result-card" data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={search}>
+    <div>
+      <span className="result-type">{kindLabel}</span>
+      {open && <span className={`open-now ${open.tone}`} data-open-now={l.openNow}>{open.text}</span>}
+      {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}
+      <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
+      <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
+      {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
+    </div>
+    <div className="result-meta">
+      <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'مفيش تليفون منشور'}</span>
+      <span className="result-links">
+        {l.phone && <TrackLink href={phoneTel(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
+        {l.phone && phoneIsMobile(l.phone) && <TrackLink href={phoneWa(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
+        <a href={`/directory/place/${l.id}`}>التفاصيل</a>
+        <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
+      </span>
+    </div>
+  </article>;
+}

@@ -395,6 +395,49 @@ export function directoryMetadata(): Metadata {
   };
 }
 
+/** One village's page: its own title, its own description, and the count it really holds. */
+export function villageMetadata(nameAr: string, count: number): Metadata {
+  const title = `الأماكن الطبية في ${nameAr} · دليل مطوبس`;
+  const description = count
+    ? `أطباء وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في ${nameAr}، مركز مطوبس: ${count} مكان بعناوينهم وتليفوناتهم ومواعيد العمل، والتخصصات المتاحة في البلد.`
+    : `الأماكن الطبية في ${nameAr}، مركز مطوبس: عناوين وتليفونات ومواعيد العمل.`;
+  const url = absoluteUrl(`/directory/village/${encodeURIComponent(nameAr)}`);
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    robots: { index: true, follow: true },
+    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url, title, description },
+    twitter: { card: 'summary', title, description },
+  };
+}
+
+/** A village page as Google reads it: where the page sits, and the places on it. */
+export function villageJsonLd(nameAr: string, places: SeoPlace[]): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `الأماكن الطبية في ${nameAr}`,
+    url: absoluteUrl(`/directory/village/${encodeURIComponent(nameAr)}`),
+    isPartOf: { '@type': 'CollectionPage', name: 'دليل الأماكن الطبية في مطوبس', url: absoluteUrl('/directory') },
+    breadcrumb: {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: absoluteUrl('/') },
+        { '@type': 'ListItem', position: 2, name: 'دليل الأماكن', item: absoluteUrl('/directory') },
+        { '@type': 'ListItem', position: 3, name: nameAr },
+      ],
+    },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: places.length,
+      itemListElement: places.slice(0, 200).map((p, i) => ({
+        '@type': 'ListItem', position: i + 1, url: absoluteUrl(`/directory/place/${p.id}`), name: p.nameAr,
+      })),
+    },
+  };
+}
+
 /** The directory as one list Google can walk: each place, its page and where it is. */
 export function directoryJsonLd(places: SeoPlace[]): Record<string, unknown> {
   return {

@@ -5,13 +5,12 @@ import SiteFooter from '../_components/SiteFooter';
 import { getSiteContact } from '../_lib/site-contact';
 import DirectoryFilters from '../_components/DirectoryFilters';
 import FacilityCard from '../_components/FacilityCard';
+import ResultCard from '../_components/ResultCard';
 import SpecialtyIndex from '../_components/SpecialtyIndex';
 import type { SpecialtyItem } from '../_components/SpecialtyIndex';
 import AdBanner from '../_components/AdBanner';
 import { getFeatures } from '../_lib/features';
 import { getAd } from '../_lib/ads';
-import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
-import { openNowLabel } from '../_lib/kinds';
 import { directoryJsonLd, directoryMetadata, jsonLdScript } from '../_lib/seo';
 import type { SeoPlace } from '../_lib/seo';
 
@@ -64,15 +63,6 @@ async function getSpecialties(on: boolean): Promise<SpecialtyItem[]> {
     return data.enabled ? (data.items ?? []) : [];
   } catch { return []; }
 }
-
-/** Local and international Egyptian numbers both dial and match WhatsApp; the number shown is the stored one. */
-const telHref = phoneTel;
-const isMobile = phoneIsMobile;
-const waHref = phoneWa;
-
-/** A maps search built from the place name and village, so the visitor can get directions in one tap. */
-const mapsHref = (name: string, village: string) =>
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
 export default async function DirectoryPage({ searchParams }: { searchParams: SearchParams }) {
   const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>دليل الأماكن</span></nav></header>;
@@ -139,25 +129,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         <div className="section-heading"><h2>{specialty}</h2><span data-dir-count>{items.length} مكان</span></div>
         <div className="directory-grid">{items.map((l) => cards
           ? <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
-          : <article className="result-card" key={l.id} data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
-          <div>
-            <span className="result-type">{KIND_AR[l.kind] ?? l.kind}</span>
-            {openNowLabel(l.openNow) && <span className={`open-now ${openNowLabel(l.openNow)!.tone}`} data-open-now={l.openNow}>{openNowLabel(l.openNow)!.text}</span>}
-            {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}
-            <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
-            <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
-            {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
-          </div>
-          <div className="result-meta">
-            <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'مفيش تليفون منشور'}</span>
-            <span className="result-links">
-              {l.phone && <TrackLink href={telHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
-              {l.phone && isMobile(l.phone) && <TrackLink href={waHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
-              <a href={`/directory/place/${l.id}`}>التفاصيل</a>
-              <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
-            </span>
-          </div>
-        </article>)}</div>
+          : <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`} />)}</div>
       </section>) : groupKey ? <div className="empty-state" data-specialty-empty>
         <h2>مفيش أماكن في التخصص ده</h2>
         <p>مفيش مكان منشور في التخصص ده دلوقتي. جرّب تخصص تاني من اللي فوق.</p>

@@ -1,0 +1,95 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import SiteFooter from '../../../_components/SiteFooter';
+import DirectoryFilters from '../../../_components/DirectoryFilters';
+import FacilityCard from '../../../_components/FacilityCard';
+import ResultCard from '../../../_components/ResultCard';
+import { getSiteContact } from '../../../_lib/site-contact';
+import { getVillagePlaces, listVillagePages } from '../../../_lib/facility-data';
+import { getFeatures } from '../../../_lib/features';
+import { KIND_AR } from '../../../_lib/kinds';
+import { jsonLdScript, villageJsonLd, villageMetadata } from '../../../_lib/seo';
+
+export const dynamic = 'force-dynamic';
+
+type Params = Promise<{ name: string }>;
+type Listing = {
+  id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null;
+  verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
+  bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean;
+  specialtyGroupNameAr?: string;
+};
+
+/** The public directory stays off until the owner turns it on, and so do the village pages that come from it. */
+const isEnabled = () => process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
+const villageName = (raw: string) => decodeURIComponent(raw).trim();
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const nameAr = villageName((await params).name);
+  if (!isEnabled() || !nameAr) return { title: 'دليل الأماكن', robots: { index: false, follow: true } };
+  const places = await getVillagePlaces(nameAr);
+  if (!places.length) return { title: 'دليل الأماكن', robots: { index: false, follow: true } };
+  return villageMetadata(nameAr, places.length);
+}
+
+export default async function VillagePage({ params }: { params: Params }) {
+  const nameAr = villageName((await params).name);
+  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/directory">دليل الأماكن</a><a href="/manage-booking">إدارة الحجز</a></nav></header>;
+
+  if (!isEnabled() || !nameAr) notFound();
+  const [places, villages, features] = await Promise.all([getVillagePlaces(nameAr), listVillagePages(), getFeatures()]);
+  if (!places.length) notFound();
+
+  const items = places as unknown as Listing[];
+  const cards = features.FACILITY_CARD;
+  const search = (l: Listing) => `${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`;
+  const filterItems = items.map((l) => ({
+    id: l.id, kind: l.kind, specialtyAr: l.specialtyGroupNameAr ?? l.specialtyAr, villageNameAr: l.villageNameAr, openNow: l.openNow, search: search(l),
+  }));
+  // The other villages that hold places, so the page is a door to the rest of the directory rather than a dead end.
+  const others = villages.filter((v) => v.nameAr !== nameAr).slice(0, 12);
+  const sections = new Map<string, Listing[]>();
+  for (const l of items) {
+    const key = l.specialtyGroupNameAr ?? l.specialtyAr;
+    const list = sections.get(key) ?? [];
+    list.push(l);
+    sections.set(key, list);
+  }
+
+  return <main className="shell search-page">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(villageJsonLd(nameAr, places)) }} />
+    {header}
+    <section className="results-head">
+      <nav className="note" aria-label="مسار الصفحة" data-village-breadcrumb>
+        <a href="/directory">دليل الأماكن</a> · <span>{nameAr}</span>
+      </nav>
+      <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
+      <h1>الأماكن الطبية في {nameAr}</h1>
+      <p data-village-summary>{items.length} مكان في {nameAr} وقراها القريبة، بعناوينهم وتليفوناتهم ومواعيد العمل.</p>
+      <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty />
+    </section>
+    <section className="results-list" aria-live="polite">
+      {[...sections.entries()].map(([section, list]) => <section key={section} data-dir-group>
+        <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>
+        <div className="directory-grid">{list.map((l) => cards
+          ? <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
+          : <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={search(l)} />)}</div>
+      </section>)}
+      <div className="empty-state" data-dir-empty hidden>
+        <h2>مفيش نتائج للفلتر ده</h2>
+        <p>جرّب تشيل الفلتر أو تختار نوع مكان تاني.</p>
+      </div>
+    </section>
+    {others.length > 0 && <section className="manage-panel" aria-label="قرى تانية" data-village-others>
+      <h2>أماكن في قرى قريبة</h2>
+      <div className="dir-filter-row">
+        {others.map((v) => <a key={v.nameAr} className="dir-filter-tab" href={`/directory/village/${encodeURIComponent(v.nameAr)}`}>
+          {v.nameAr}<span className="n">{v.count}</span>
+        </a>)}
+      </div>
+      <p className="note"><a href="/directory">شوف الدليل كله</a> · <a href="/register-clinic">سجّل مكانك</a></p>
+    </section>}
+    <SiteFooter contact={await getSiteContact()} />
+  </main>;
+}
