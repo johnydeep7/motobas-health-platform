@@ -2,7 +2,7 @@
 // and the funnel counts a search, a place page, a booking started and a booking confirmed with its channel.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -11,17 +11,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4166; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = { 'content-type': 'application/json' };
 const PW = 'Correct-Horse-9';
-let child; const tag = randomUUID().slice(0, 6); const ctx = {};
+const tag = randomUUID().slice(0, 6); const ctx = {};
 const { cairoDayStart } = await import(pathToFileURL(path.join(root, 'dist/directory/open-now.js')).href);
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'ignore' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi());
 
   const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
@@ -62,7 +61,6 @@ before(async () => {
 });
 
 after(async () => {
-  child?.kill();
   await prisma.directoryListing.deleteMany({ where: { key: { startsWith: tag } } });
   await prisma.availabilitySlot.deleteMany({ where: { slotKey: { in: ['f-open-' + tag, 'f-full-' + tag] } } });
   await prisma.branchService.deleteMany({ where: { id: ctx.branchService?.id } });

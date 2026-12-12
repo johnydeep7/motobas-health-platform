@@ -5,7 +5,7 @@
 // `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -14,33 +14,26 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4157; const API = `http://127.0.0.1:${PORT}/api/v1`;
-const LIMIT_PORT = 4158; const LIMIT_API = `http://127.0.0.1:${LIMIT_PORT}/api/v1`;
+let API = '';
+let LIMIT_API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const totp = await import(path.join(root, 'dist/common/totp.js'));
 const tag = `sc${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
-const children = [];
 const ctx = {};
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 
-const start = async (port, env = {}) => {
-  const child = spawn('node', ['dist/main.js'], {
-    cwd: root,
-    env: {
-      ...process.env, API_PORT: String(port), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true',
-      DISABLE_AUTOMATION_JOBS: 'true', OTP_REQUIRED: 'false', WEB_ORIGIN: 'http://localhost:3000',
-      // Events are buffered for a few seconds in production; the test asks for a flush it can wait for.
-      SECURITY_EVENT_FLUSH_MS: '120',
-      ...env,
-    },
-    stdio: 'ignore',
-  });
-  children.push(child);
-  for (let i = 0; i < 60; i++) { try { await fetch(`http://127.0.0.1:${port}/api/v1/health`); return child; } catch { await new Promise((r) => setTimeout(r, 500)); } }
-  return child;
-};
+// The two instances differ only in the rate limit, so the helper hands back a different server for each.
+const start = async (env = {}) => startApi({
+  env: {
+    DISABLE_AUTOMATION_JOBS: 'true',
+    WEB_ORIGIN: 'http://localhost:3000',
+    // Events are buffered for a few seconds in production; the test asks for a flush it can wait for.
+    SECURITY_EVENT_FLUSH_MS: '120',
+    ...env,
+  },
+});
 
 const post = (base, p, body, headers = J) => fetch(base + p, { method: 'POST', headers, body: JSON.stringify(body ?? {}) });
 const get = (base, p, token) => fetch(base + p, { headers: token ? { authorization: `Bearer ${token}` } : {} });
@@ -71,14 +64,13 @@ const code = (secret, offset = 0) => totp.hotp(secret, totp.counterAt(Date.now()
 const nextWindow = () => prisma.platformAdmin.update({ where: { id: ctx.admin.id }, data: { totpLastCounter: null } });
 
 before(async () => {
-  await start(PORT, { RATE_LIMIT_MULTIPLIER: '1000' });
-  await start(LIMIT_PORT, { RATE_LIMIT_MULTIPLIER: '1' });
+  ({ api: API } = await start({ RATE_LIMIT_MULTIPLIER: '1000' }));
+  ({ api: LIMIT_API } = await start({ RATE_LIMIT_MULTIPLIER: '1' }));
   ctx.admin = await prisma.platformAdmin.create({
     data: { email: `${tag}@security.test`, displayName: 'Sec', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
   });
 });
 after(async () => {
-  children.forEach((c) => c.kill());
   await prisma.platformAdminRecoveryCode.deleteMany({ where: { adminId: ctx.admin.id } });
   await prisma.platformAdminLoginChallenge.deleteMany({ where: { adminId: ctx.admin.id } });
   await prisma.platformAdminSession.deleteMany({ where: { adminId: ctx.admin.id } });
