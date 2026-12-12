@@ -72,7 +72,8 @@ export default function FacilityCard({ place, showPhoto }: { place: FacilityCard
       <div className="facility-card-tags">
         {place.isFeatured && <span className="ad-mark">إعلان</span>}
         <span className="result-type">{kind}</span>
-        {place.specialtyAr && <span className="facility-card-specialty">{place.specialtyAr}</span>}
+        {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
+        {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
         {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
         {unverified && <span className="badge-unverified">لسه بيتأكد</span>}
       </div>
