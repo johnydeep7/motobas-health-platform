@@ -4,7 +4,7 @@ Project codename: `motobas-health-platform`. This is an implementation scaffold 
 
 ## Current implementation status
 
-Current version: `0.40.0` (see the newest `RELEASE-NOTES-*.md` file for what each version changed).
+Current version: `0.40.0` (the release notes are in `docs/releases/`).
 
 The clinic hears about a booking inside the product: a notification bell in the staff panel and in the app, fed by the
 notification outbox, with no WhatsApp/SMS/Telegram channel required. The API and its shapes are documented in
