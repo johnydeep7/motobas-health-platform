@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { apiBase } from '../_lib/api-base';
+import { apiClient } from '../_lib/api-client';
 import { normalizeDigits, normalizePhone } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
 import { answerBookingChallenge } from '../_lib/booking-challenge';
@@ -26,11 +27,10 @@ const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() 
 const dayLabel = (d: string, i: number) => relativeDayLabel(d, i);
 const timeFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 
-async function post(path: string, body: unknown, headers: Record<string, string> = {}) {
-  const res = await fetch(`${apiBase}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), cache: 'no-store' });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
+/** Every call this page makes goes through the shared client: same credentials, same cache, same JSON shape. */
+const api = apiClient();
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) => api(path, 'POST', body, headers);
+const get = (path: string) => api(path);
 
 function BookForm() {
   const params = useSearchParams();
@@ -50,7 +50,7 @@ function BookForm() {
   const [codeSent, setCodeSent] = useState(false);
   const [vtoken, setVtoken] = useState('');
   const [otpOn, setOtpOn] = useState(true); // stays on (safe) until the server says verification is off
-  useEffect(() => { void fetch(`${apiBase}/bookings/otp/config`, { cache: 'no-store' }).then(async (r) => { if (r.ok) setOtpOn(((await r.json()) as { required?: boolean }).required !== false); }).catch(() => undefined); }, []);
+  useEffect(() => { void get('/bookings/otp/config').then((r) => { if (r.ok) setOtpOn((r.data as { required?: boolean }).required !== false); }).catch(() => undefined); }, []);
   const [msg, setMsg] = useState('');
   const [botUrl, setBotUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -65,10 +65,10 @@ function BookForm() {
   // API stores with the booking. No notice, no booking: an agreement to words nobody was shown is not an agreement.
   const loadConsent = () => {
     setConsentLoading(true);
-    void fetch(`${apiBase}/bookings/consent`, { cache: 'no-store' })
+    void get('/bookings/consent')
       // A response that is not the notice leaves the page with no notice, which keeps the button disabled rather than
       // showing a half-rendered agreement.
-      .then(async (r) => { if (!r.ok) return; const body = (await r.json()) as ConsentNotice; if (Array.isArray(body?.points) && typeof body.version === 'string' && typeof body.agreeLabel === 'string') setConsent(body); })
+      .then((r) => { if (!r.ok) return; const body = r.data as ConsentNotice; if (Array.isArray(body?.points) && typeof body.version === 'string' && typeof body.agreeLabel === 'string') setConsent(body); })
       .catch(() => undefined)
       .finally(() => setConsentLoading(false));
   };
@@ -91,7 +91,7 @@ function BookForm() {
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}`, { cache: 'no-store' }).then(async (r) => { if (r.ok) { const d = (await r.json()) as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : '');
+    void get(`/directory/services/${encodeURIComponent(serviceId)}`).then((r) => { if (r.ok) { const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : '');
         // Funnel step: the patient opened the booking form for this service. Counted once per page load.
         if (!started.current) { started.current = true; track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId }); }
       } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
@@ -101,8 +101,8 @@ function BookForm() {
   useEffect(() => {
     if (mode !== 'DIRECT' || !serviceId || !date) return;
     let live = true; setSlots([]); setSlotId(''); setSlotsLoading(true);
-    void fetch(`${apiBase}/directory/services/${encodeURIComponent(serviceId)}/slots?date=${date}`, { cache: 'no-store' })
-      .then(async (res) => { if (live && res.ok) { const items = ((await res.json()) as { items: Slot[] }).items; setSlots(items); if (items[0]) setSlotId(items[0].id); } })
+    void get(`/directory/services/${encodeURIComponent(serviceId)}/slots?date=${date}`)
+      .then((res) => { if (live && res.ok) { const items = (res.data as { items: Slot[] }).items; setSlots(items); if (items[0]) setSlotId(items[0].id); } })
       .catch(() => undefined).finally(() => { if (live) setSlotsLoading(false); });
     return () => { live = false; };
   }, [date, mode, serviceId]);

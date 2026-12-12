@@ -37,7 +37,10 @@ const QUICK = ['أسنان', 'أطفال', 'باطنة', 'نساء وتوليد'
  * the patient's own words, with the speciality picker as quick picks on the same block. There used to be a second
  * input for the complaint and a third form for search; both were the same question asked three times.
  */
-export default function HomeFlow({ services, totalServices }: { services: FlowService[]; totalServices: number }) {
+export type TodaySlot = { slotId: string; serviceId: string; serviceName: string; startsAt: string };
+const todayTime = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
+
+export default function HomeFlow({ services, totalServices, todaySlots = [] }: { services: FlowService[]; totalServices: number; todaySlots?: TodaySlot[] }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [specialty, setSpecialty] = useState('');
   const [query, setQuery] = useState('');
@@ -72,6 +75,14 @@ export default function HomeFlow({ services, totalServices }: { services: FlowSe
     </div>
 
     {step === 1 && <>
+      {/* Real availability, not a promise: these times come from the clinics' own schedules and disappear as they fill. */}
+      {todaySlots.length > 0 && <section className="today-strip" aria-labelledby="today-title">
+        <h2 id="today-title">متاح النهاردة</h2>
+        <div className="today-chips">{todaySlots.map((s) => <a className="today-chip" key={s.slotId} href={`/book?service=${s.serviceId}&mode=DIRECT`}>
+          <span>{s.serviceName}</span><b>{todayTime.format(new Date(s.startsAt))}</b>
+        </a>)}</div>
+        <p className="today-note">مواعيد حقيقية من جدول المكان. لو الميعاد اتاخد قبل ما تدوس، صفحة الحجز هتوريك أقرب مواعيد المكان.</p>
+      </section>}
       <form className="flow-entry" action="/search" role="search" onSubmit={onSubmit}>
         <label className="sr-only" htmlFor="flow-q">اسم الدكتور أو التخصص أو اللي حاسس بيه</label>
         <div className="flow-entry-row">

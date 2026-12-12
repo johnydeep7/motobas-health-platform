@@ -17,7 +17,7 @@ type DirectoryItem = {
   bookingMode: string;
   photoUrl?: string | null;
   photoThumbUrl?: string | null;
-  isFeatured?: boolean;
+  isFeatured?: boolean; nextSlots?: { startsAt: string; serviceId?: string }[] | null;
   medicalService: { nameAr: string; category: string; description: string | null };
   branch: { id: string; name: string; addressLine: string; phone: string | null; organizationId: string; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
   doctor: { fullName: string; specialties: { specialty: { nameAr: string } }[] } | null;

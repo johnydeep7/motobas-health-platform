@@ -15,6 +15,22 @@ const place = {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the facility card', () => {
+  it('puts up to three real times on the card, each one straight into booking', () => {
+    const nextSlots = [
+      { startsAt: '2026-12-12T08:00:00.000Z', serviceId: 'sv1' },
+      { startsAt: '2026-12-12T09:30:00.000Z', serviceId: 'sv2' },
+      { startsAt: '2026-12-12T11:00:00.000Z', serviceId: 'sv1' },
+      { startsAt: '2026-12-12T12:00:00.000Z', serviceId: 'sv1' },
+    ];
+    const { container } = render(<FacilityCard place={{ ...place, nextSlots, bookingServiceId: 'sv1' }} showPhoto={false} />);
+
+    const buttons = container.querySelectorAll('.card-slot');
+    expect(buttons).toHaveLength(3);
+    // The time carries the service it belongs to, so a tap books the right one.
+    expect(buttons[0]).toHaveAttribute('href', '/book?service=sv1&mode=DIRECT');
+    expect(buttons[1]).toHaveAttribute('href', '/book?service=sv2&mode=DIRECT');
+  });
+
   it('draws only the fields the place actually has', () => {
     const { container } = render(<FacilityCard place={{ ...place, photoUrl: '/photo', photoThumbUrl: '/photo?size=thumb' }} showPhoto />);
     // The photo is a small, lazily loaded picture inside a fixed frame, so it cannot shift the page.
