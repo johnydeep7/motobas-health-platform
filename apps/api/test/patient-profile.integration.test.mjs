@@ -3,7 +3,7 @@
 // Needs PostgreSQL with migrations applied and `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -12,12 +12,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4162;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const H = { 'content-type': 'application/json' };
-let child; let direct; let request;
+let direct; let request;
 const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 
@@ -25,11 +24,7 @@ const mkSlot = (capacity = 2, startH = 72) => prisma.availabilitySlot.create({ d
 const book = async (body) => fetch(API + '/bookings', { method: 'POST', headers: { ...H, 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ ...body, ...(await consentFor(API)) }) });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], {
-    cwd: root,
-    env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' },
-    stdio: 'ignore',
-  });
+  ({ api: API } = await startApi());
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${randomUUID().slice(0, 6)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
@@ -44,7 +39,7 @@ before(async () => {
   }
 });
 
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('the first booking from a number creates one patient record, and the booking points at it', async () => {
   const p = phone();
