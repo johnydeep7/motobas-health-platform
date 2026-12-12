@@ -1,4 +1,4 @@
-import { foldArabic } from './arabic';
+import { foldArabic } from '@motobas/contracts';
 
 /**
  * The speciality layer over the directory.

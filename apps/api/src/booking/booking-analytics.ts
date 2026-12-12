@@ -1,6 +1,6 @@
 /** Pure statistics for the doctor/clinic/admin dashboard. No patient identity leaves this file: only counts and rates. */
 export type AnalyticsRow = { status: string; at: Date; service: string; phone: string; createdAt: Date };
-import { addDaysToKey as addDaysKey, cairoDayKey, cairoHour, cairoWeekday as weekday } from '../common/cairo';
+import { addDaysToKey as addDaysKey, cairoDayKey, cairoHour, cairoWeekday as weekday } from '@motobas/contracts';
 export const ACTIVE = new Set(['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED']);
 // Re-exported because the reports read the Cairo day and hour from here.
 export { cairoDayKey, cairoHour };

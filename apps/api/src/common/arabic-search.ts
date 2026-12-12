@@ -7,7 +7,7 @@
  * is dropped so «صيدليات» still finds «صيدلية».
  */
 
-import { foldArabic as fold, stemArabicWord } from './arabic';
+import { foldArabic as fold, stemArabicWord } from '@motobas/contracts';
 
 /** Lower case, no diacritics, one spelling of alef/ya/ta-marbuta, Latin digits, single spaces. */
 export const foldArabic = (value: string): string => fold(value, { digits: true });
