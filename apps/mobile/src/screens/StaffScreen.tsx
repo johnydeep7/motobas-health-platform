@@ -30,7 +30,7 @@ async function expandMemberships(ms: Membership[]): Promise<{ memberships: Membe
     for (const b of branches) out.push({ ...m, branchId: b.id, branchName: b.name });
   }
   const notice = withoutBranch.length
-    ? `${withoutBranch.join('، ')}: مفيش فرع مفعّل لسه. الخدمات والمواعيد بتتنشر على فرع، فاطلب من إدارة المنصة تضيف فرع.`
+    ? `${withoutBranch.join('، ')}: مفيش فرع مفعّل لسه. الخدمات والمواعيد بتتنشر على فرع، فاطلب من إدارة ميعاد تضيف فرع.`
     : '';
   return { memberships: out, notice };
 }

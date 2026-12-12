@@ -89,7 +89,7 @@ export default function TeamPage() {
     setMsg(''); setBusy(true);
     const r = await api(`/organizations/${orgId}/members/${m.id}`, 'PATCH', { status });
     setBusy(false);
-    if (!r.ok) { setMsg('مقدرناش نغيّر الوصول. جرّب تاني أو كلّم إدارة المنصة.'); return; }
+    if (!r.ok) { setMsg('مقدرناش نغيّر الوصول. جرّب تاني أو كلّم إدارة ميعاد.'); return; }
     setMsg(status === 'REVOKED' ? `تم إيقاف وصول ${m.displayName}.` : `تم رجوع وصول ${m.displayName}.`);
     await loadMembers(orgId);
   }

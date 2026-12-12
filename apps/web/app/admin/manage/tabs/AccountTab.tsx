@@ -14,9 +14,9 @@ export function AccountTab({ setMsg }: { setMsg: (m: string) => void }) {
   async function submit() {
     setMsg(''); setNote(null);
     if (!cur) { setNote({ ok: false, text: 'اكتب كلمة المرور الحالي.' }); return; }
-    if (nw.length < 16) { setNote({ ok: false, text: `كلمة المرور الجديدة لازم يكون 16 حرف على الأقل (انت كاتب ${nw.length}).` }); return; }
-    if (nw !== again) { setNote({ ok: false, text: 'كلمة المرور الجديدة وتأكيده مش متطابقين.' }); return; }
-    if (nw === cur) { setNote({ ok: false, text: 'كلمة المرور الجديدة لازم يختلف عن القديم.' }); return; }
+    if (nw.length < 16) { setNote({ ok: false, text: `كلمة المرور الجديدة لازم تكون 16 حرف على الأقل (انت كاتب ${nw.length}).` }); return; }
+    if (nw !== again) { setNote({ ok: false, text: 'كلمة المرور الجديدة وتأكيدها مش متطابقين.' }); return; }
+    if (nw === cur) { setNote({ ok: false, text: 'كلمة المرور الجديدة لازم تختلف عن القديمة.' }); return; }
     setBusy(true);
     let r: Awaited<ReturnType<typeof api>>;
     try { r = await api('/manage/change-password', 'POST', { currentPassword: cur, newPassword: nw }); } catch { setBusy(false); setNote({ ok: false, text: 'مفيش اتصال بالسيرفر. جرّب تاني.' }); return; }
@@ -38,7 +38,7 @@ export function AccountTab({ setMsg }: { setMsg: (m: string) => void }) {
   const noteBox = (n: { ok: boolean; text: string } | null) => n ? <p role="alert" style={{ margin: '8px 0', padding: '10px 12px', borderRadius: 10, background: n.ok ? '#e4f6ec' : '#fde8e8', color: n.ok ? '#0d6b3c' : '#a11', fontWeight: 600 }}>{n.text}</p> : null;
   return <>
     <h2>تغيير كلمة مرور الإدارة</h2>
-    <p>كلمة المرور الجديدة 16 حرف على الأقل. بعد التغيير بتتقفل أي جلسات تانية مفتوحة بكلمة المرور القديم.</p>
+    <p>كلمة المرور الجديدة 16 حرف على الأقل. بعد التغيير بتتقفل أي جلسات تانية مفتوحة بكلمة المرور القديمة.</p>
     <form className="manage-panel admin-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <label>كلمة المرور الحالي<input type={show ? 'text' : 'password'} autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
       <label>كلمة المرور الجديدة (16 حرف على الأقل)<input type={show ? 'text' : 'password'} autoComplete="new-password" value={nw} onChange={(e) => setNw(e.target.value)} /></label>

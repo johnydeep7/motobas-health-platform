@@ -195,7 +195,7 @@ describe('admin panel: users', () => {
 
     const issued = await screen.findByLabelText('كلمة المرور الجديدة');
     expect(issued).toHaveValue('Kd9-xR2!mQ7pLw4ZtBn8');
-    expect(screen.getByText(/هيظهر مرة واحدة بس/)).toBeInTheDocument();
+    expect(screen.getByText(/هتظهر مرة واحدة بس/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'نسخ كلمة المرور' })).toBeInTheDocument();
     expect(screen.getByText(/السيرفر مش بيحتفظ بيه غير مشفّر/)).toBeInTheDocument();
     expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'generate', reason: 'كلمة مرور جديد للمالك' });
@@ -273,12 +273,12 @@ describe('admin panel: account', () => {
     fireEvent.change(screen.getAllByLabelText('كلمة المرور الحالي')[0], { target: { value: 'Old-Pass-123456' } });
     fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة (16 حرف على الأقل)'), { target: { value: 'short' } });
     fireEvent.click(screen.getByRole('button', { name: 'تغيير كلمة المرور' }));
-    expect(await screen.findByText(/كلمة المرور الجديدة لازم يكون 16 حرف على الأقل \(انت كاتب 5\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/كلمة المرور الجديدة لازم تكون 16 حرف على الأقل \(انت كاتب 5\)/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة (16 حرف على الأقل)'), { target: { value: 'Brand-New-Pass-1234' } });
     fireEvent.change(screen.getByLabelText('اكتب الجديد تاني'), { target: { value: 'Brand-New-Pass-9999' } });
     fireEvent.click(screen.getByRole('button', { name: 'تغيير كلمة المرور' }));
-    expect(await screen.findByText('كلمة المرور الجديدة وتأكيده مش متطابقين.')).toBeInTheDocument();
+    expect(await screen.findByText('كلمة المرور الجديدة وتأكيدها مش متطابقين.')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.includes('change-password'))).toBe(false);
   });
 });

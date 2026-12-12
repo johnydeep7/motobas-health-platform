@@ -238,7 +238,7 @@ export default function StaffPage() {
       {issued && <p className="manage-message">رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).</p>}
       {clinicWide && branchPanel && (orgBranches.length
         ? <div className="manage-message"><label>الفرع اللي بتشتغل عليه: <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>{orgBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
-        : <p className="manage-message">المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة المنصة تضيف فرع.</p>)}
+        : <p className="manage-message">المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.</p>)}
       {view === 'today' && panelBranchId && !clinicWide ? <TodayPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''} onChanged={() => void load(scope, status)} /> : null}
       {view === 'services' && canManage && panelBranchId ? <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
       {view === 'phone' && canBook && panelBranchId ? <PhoneBookingPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} onDone={() => { if (!clinicWide) void load(scope, status); }} /> : null}

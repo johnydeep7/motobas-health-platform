@@ -89,7 +89,7 @@ describe('manage booking page', () => {
     mockFetch(() => ({ body: { publicReference: 'MTB-1234567890', status: 'CANCELLED', mode: 'REQUEST', createdAt: '2026-12-06T20:00:00Z', confirmedStartAt: null, confirmedEndAt: null, preferredStartAt: null, cancellationReason: 'طلب المريض', service: null } }));
     render(<ManageBookingPage />);
 
-    expect(await screen.findByText('تم إلغاء الحجز')).toBeInTheDocument();
+    expect(await screen.findByText('اتلغى الحجز')).toBeInTheDocument();
     expect(screen.getByText('طلب المريض')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إلغاء الحجز' })).not.toBeInTheDocument();
   });

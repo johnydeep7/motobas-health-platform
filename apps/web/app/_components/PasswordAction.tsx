@@ -68,7 +68,7 @@ export default function PasswordAction({ account, onSubmit, label, small }: {
     {done && <span style={{ color: '#1a7f5a' }}>{done}</span>}
     {issued
       ? <>
-        <span style={{ color: '#8a4b00', fontWeight: 700 }}>كلمة المرور الجديدة (هيظهر مرة واحدة بس):</span>
+        <span style={{ color: '#8a4b00', fontWeight: 700 }}>كلمة المرور الجديدة (هتظهر مرة واحدة بس):</span>
         <input ref={field} aria-label="كلمة المرور الجديدة" readOnly value={issued} dir="ltr" onFocus={(e) => e.currentTarget.select()} style={{ padding: 8, fontFamily: 'monospace', fontSize: 16 }} />
         <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button type="button" onClick={() => void copy()}>{copied ? 'اتنسخ ✓' : 'نسخ كلمة المرور'}</button>

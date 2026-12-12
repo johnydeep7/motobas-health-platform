@@ -82,7 +82,7 @@ describe('manage booking: moving and cancelling', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
     fireEvent.click(screen.getByRole('button', { name: 'أيوه، الغي الحجز' }));
-    expect(await screen.findByText('تم إلغاء الحجز.')).toBeInTheDocument();
+    expect(await screen.findByText('اتلغى الحجز.')).toBeInTheDocument();
     const cancel = api.calls.find((c) => c.url.includes('/cancel'));
     expect(JSON.parse(String(cancel?.init?.body))).toMatchObject({ publicReference: 'MTB-1234567890', manageToken: token });
   });

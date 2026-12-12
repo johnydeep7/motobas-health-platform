@@ -32,7 +32,7 @@ export default function DoctorMePage() {
   const load = useCallback(async () => {
     const r = await api('/me/doctor');
     if (r.ok) { const d = r.data as Me; setMe(d); setBio(d.professionalBio ?? ''); setMinutes(String(d.defaultAppointmentMinutes ?? 20)); setMsg(''); }
-    else setMsg(r.status === 404 ? 'الحساب ده مش مربوط بملف طبيب. اطلب من إدارة المنصة تربطه بملفك.' : 'مقدرناش نحمّل بياناتك. جرّب تحديث الصفحة.');
+    else setMsg(r.status === 404 ? 'الحساب ده مش مربوط بملف طبيب. اطلب من إدارة ميعاد تربطه بملفك.' : 'مقدرناش نحمّل بياناتك. جرّب تحديث الصفحة.');
   }, []);
 
   useEffect(() => {
@@ -110,7 +110,7 @@ export default function DoctorMePage() {
   return <main className="shell search-page">
     <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/staff">الحجوزات</a><span>بياناتي ومواعيدي</span></nav></header>
     {checking && <p className="manage-message">جاري التحقق...</p>}
-    {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المنصة عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
+    {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة ميعاد عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
     {!checking && signedIn && <>
       {msg && <p className="manage-message">{msg}</p>}
       {me && <>

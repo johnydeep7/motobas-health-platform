@@ -31,14 +31,14 @@ const payLabels: Record<string, string> = { PENDING: 'في انتظار الدف
 
 const statusLabels: Record<string, string> = {
   PENDING: 'طلبك تحت المراجعة', CONFIRMED: 'الحجز مؤكد', CHECKED_IN: 'وصل',
-  COMPLETED: 'خلصت الزيارة', CANCELLED: 'تم إلغاء الحجز', NO_SHOW: 'مجاش',
+  COMPLETED: 'خلصت الزيارة', CANCELLED: 'اتلغى الحجز', NO_SHOW: 'مجاش',
   EXPIRED: 'الطلب خلص وقته', REJECTED: 'الطلب اترفض',
 };
 
 /** Every change to the booking, in the patient's words. */
 const historyLabels: Record<string, string> = {
   created: 'اتعمل طلب الحجز', confirmed: 'اتأكد الميعاد', rescheduled: 'اتغيّر الميعاد',
-  cancelled: 'تم إلغاء الحجز', completed: 'خلصت الزيارة', no_show: 'مجاش', expired: 'الطلب خلص وقته',
+  cancelled: 'اتلغى الحجز', completed: 'خلصت الزيارة', no_show: 'مجاش', expired: 'الطلب خلص وقته',
 };
 const money = (amount: number, currency?: string) => `${amount.toLocaleString('ar-EG')} ${currency && currency !== 'EGP' ? currency : 'جنيه'}`;
 
@@ -122,7 +122,7 @@ export default function ManageBookingPage() {
       const res = await api('/bookings/manage/cancel', 'POST', { publicReference: reference.trim(), manageToken: token.trim(), reason: 'إلغاء من صفحة متابعة الحجز' });
       const data = res.data as { message?: string };
       if (!res.ok) throw new Error(data.message ?? 'مقدرناش إلغاء الحجز.');
-      setConfirmCancel(false); await lookup(reference, token); setMessage('تم إلغاء الحجز.');
+      setConfirmCancel(false); await lookup(reference, token); setMessage('اتلغى الحجز.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'في مشكلة في الاتصال. جرّب تاني.'); }
     finally { setBusy(false); }
   }
