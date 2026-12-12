@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
+import { PHONE_INPUT } from '../common/phone-input';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const HTTPS = /^https:\/\/[^\s]+$/i;
@@ -27,7 +28,7 @@ export class SubmissionOrganizationDto {
 export class SubmissionBranchDto {
   @IsOptional() @IsString() @Length(2, 160) name?: string;
   @IsOptional() @IsString() @Length(2, 300) addressLine?: string;
-  @IsOptional() @IsString() @Matches(/^[0-9+ ]{6,20}$/, { message: 'phone must be digits, spaces or + only' }) phone?: string | null;
+  @IsOptional() @IsString() @Matches(PHONE_INPUT, { message: 'phone must be digits, spaces or + only' }) phone?: string | null;
   @IsOptional() @IsString() @MaxLength(500) directions?: string | null;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number | null;
   @IsOptional() @IsNumber() @Min(-180) @Max(180) longitude?: number | null;
