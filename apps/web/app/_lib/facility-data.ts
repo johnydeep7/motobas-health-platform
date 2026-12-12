@@ -38,11 +38,38 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
   };
 };
 
+/**
+ * The API could not answer. Not the same thing as "this place does not exist", and the two must not be
+ * confused: the API runs on a free instance that sleeps, so a page that turns every failure into a 404 tells
+ * a patient, and Google, that a real place is gone.
+ */
+export class ApiUnavailableError extends Error {
+  constructor(readonly path: string, readonly status: number | null) {
+    super(status ? `API answered ${status} for ${path}` : `API unreachable for ${path}`);
+    this.name = 'ApiUnavailableError';
+  }
+}
+
+/** Data the page cannot be built without. A 404 is a real answer (null); anything else throws. */
 async function readJson<T>(path: string): Promise<T | null> {
+  let response: Response;
   try {
-    const response = await fetch(`${apiBase}${path}`, { cache: 'no-store' });
-    if (!response.ok) return null;
-    return (await response.json()) as T;
+    response = await fetch(`${apiBase}${path}`, { cache: 'no-store' });
+  } catch {
+    throw new ApiUnavailableError(path, null);
+  }
+  if (response.status === 404) return null;
+  if (!response.ok) throw new ApiUnavailableError(path, response.status);
+  return (await response.json()) as T;
+}
+
+/**
+ * Data the page is better with but works without, such as what a place can book today. A failure here
+ * leaves the page standing with one part missing instead of taking the whole page down.
+ */
+async function readOptionalJson<T>(path: string): Promise<T | null> {
+  try {
+    return await readJson<T>(path);
   } catch {
     return null;
   }
@@ -59,9 +86,9 @@ export const getPlace = cache(async (id: string): Promise<SeoPlace | null> => {
   return Object.values(data.bySpecialty ?? {}).flat().find((p) => p.id === id) ?? null;
 });
 
-/** What a visitor can book at that place; null when the request failed, which the page treats as "nothing bookable". */
+/** What a visitor can book at that place. Optional: if it fails the place page still renders, without the booking strip. */
 export const getPlaceBooking = cache((id: string): Promise<PlaceBooking | null> =>
-  readJson<PlaceBooking>(`/directory/listings/${encodeURIComponent(id)}/booking`));
+  readOptionalJson<PlaceBooking>(`/directory/listings/${encodeURIComponent(id)}/booking`));
 
 /** Every village the directory holds a place in, with how many, for the village pages and the sitemap. */
 export const listVillagePages = cache(async (): Promise<Array<{ nameAr: string; count: number; verified: number }>> => {
