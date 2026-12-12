@@ -8,7 +8,8 @@ import { PaymentDestinationDto } from '../payments/payment-account.dto';
 import { ReviewDto } from './dto/review.dto';
 import { ListingReviewDto } from './dto/listing-review.dto';
 import { ActivationDto } from './dto/activation.dto';
-import { PlatformAdminService } from './platform-admin.service';
+import { PlatformAdminAuthService } from './platform-admin-auth.service';
+import { PlatformAdminReportingService } from './platform-admin-reporting.service';
 import { ReportsService } from '../reports/reports.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import { cairoDayKey } from '@motobas/contracts';
@@ -16,11 +17,16 @@ import { cairoDayKey } from '@motobas/contracts';
 /** The calendar day the clinics are working in, as the day report expects it (YYYY-MM-DD, Africa/Cairo). */
 @Controller('platform-admin')
 export class PlatformAdminController {
-  constructor(private readonly service: PlatformAdminService, private readonly bookings: BookingService, private readonly reports: ReportsService) {}
+  constructor(
+    private readonly auth: PlatformAdminAuthService,
+    private readonly reporting: PlatformAdminReportingService,
+    private readonly bookings: BookingService,
+    private readonly reports: ReportsService,
+  ) {}
 
   @Post('login')
   async login(@Body() body: AdminLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const result = await this.service.login(body.email, body.password, clientIp(req));
+    const result = await this.auth.login(body.email, body.password, clientIp(req));
     // Enrolled administrator: the password buys a challenge, not a session. No cookie is set until the code arrives.
     if (result.totpRequired) return { totpRequired: true, challenge: result.challenge, expiresAt: result.expiresAt.toISOString() };
     return this.finishLogin(result, req, res);
@@ -29,7 +35,7 @@ export class PlatformAdminController {
   /** Step two of the sign-in: a code from the authenticator app, or one of the recovery codes. */
   @Post('login/totp')
   async loginTotp(@Body() body: AdminTotpLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const session = await this.service.completeTotpLogin(body.challenge, body.code, clientIp(req));
+    const session = await this.auth.completeTotpLogin(body.challenge, body.code, clientIp(req));
     return this.finishLogin(session, req, res);
   }
 
@@ -49,30 +55,30 @@ export class PlatformAdminController {
   @UseGuards(PlatformAdminGuard)
   @Get('security/status')
   @Header('Cache-Control', 'no-store')
-  securityStatus(@Req() req: PlatformAdminRequest) { return this.service.securityStatus(req.platformAdmin!.id); }
+  securityStatus(@Req() req: PlatformAdminRequest) { return this.auth.securityStatus(req.platformAdmin!.id); }
 
   /** Starts the second-factor enrolment: returns the secret as an otpauth:// URI to render as a QR code, once. */
   @UseGuards(PlatformAdminGuard)
   @Post('security/totp/start')
-  startTotp(@Req() req: PlatformAdminRequest) { return this.service.startTotpEnrolment(req.platformAdmin!.id); }
+  startTotp(@Req() req: PlatformAdminRequest) { return this.auth.startTotpEnrolment(req.platformAdmin!.id); }
 
   /** The code proves the app works, so this is the moment the factor turns on and the recovery codes are issued. */
   @UseGuards(PlatformAdminGuard)
   @Post('security/totp/confirm')
-  confirmTotp(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.service.confirmTotpEnrolment(req.platformAdmin!.id, body.code); }
+  confirmTotp(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.auth.confirmTotpEnrolment(req.platformAdmin!.id, body.code); }
 
   @UseGuards(PlatformAdminGuard)
   @Post('security/totp/disable')
-  disableTotp(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.service.disableTotp(req.platformAdmin!.id, body.code); }
+  disableTotp(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.auth.disableTotp(req.platformAdmin!.id, body.code); }
 
   @UseGuards(PlatformAdminGuard)
   @Post('security/recovery-codes')
-  regenerateRecoveryCodes(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.service.regenerateRecoveryCodes(req.platformAdmin!.id, body.code); }
+  regenerateRecoveryCodes(@Req() req: PlatformAdminRequest, @Body() body: TotpCodeDto) { return this.auth.regenerateRecoveryCodes(req.platformAdmin!.id, body.code); }
 
   @UseGuards(PlatformAdminGuard)
   @Delete('logout')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.service.logout((req.cookies?.[PLATFORM_ADMIN_COOKIE] as string | undefined) ?? /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1]);
+    await this.auth.logout((req.cookies?.[PLATFORM_ADMIN_COOKIE] as string | undefined) ?? /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1]);
     res.clearCookie('motobas_csrf', { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/platform-admin' });
     res.clearCookie(PLATFORM_ADMIN_COOKIE, {
       httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict',
@@ -113,62 +119,62 @@ export class PlatformAdminController {
 
   @Get('overview')
   @UseGuards(PlatformAdminGuard)
-  overview(@Query('days') days?: string) { return this.service.overview(days ? Number(days) : 30); }
+  overview(@Query('days') days?: string) { return this.reporting.overview(days ? Number(days) : 30); }
 
   @Get('audit-log')
   @UseGuards(PlatformAdminGuard)
-  audit(@Query('limit') limit?: string) { return this.service.auditLog(limit ? Number(limit) : 50); }
+  audit(@Query('limit') limit?: string) { return this.reporting.auditLog(limit ? Number(limit) : 50); }
 
   @Get('dashboard')
   @UseGuards(PlatformAdminGuard)
-  dashboard() { return this.service.dashboard(); }
+  dashboard() { return this.reporting.dashboard(); }
 
   @Get('review-queues')
   @UseGuards(PlatformAdminGuard)
-  queues() { return this.service.reviewQueues(); }
+  queues() { return this.reporting.reviewQueues(); }
 
   @Get('branches')
   @UseGuards(PlatformAdminGuard)
-  branches(@Query('filter') filter?: string) { return this.service.branchCatalog(filter === 'inactive' ? 'inactive' : 'all'); }
+  branches(@Query('filter') filter?: string) { return this.reporting.branchCatalog(filter === 'inactive' ? 'inactive' : 'all'); }
 
   @Post('organizations/:organizationId/review')
   @UseGuards(PlatformAdminGuard)
   reviewOrganization(@Req() req: PlatformAdminRequest, @Param('organizationId') id: string, @Body() body: ReviewDto) {
-    return this.service.reviewOrganization(req.platformAdmin!.id, id, body.decision, body.reason);
+    return this.reporting.reviewOrganization(req.platformAdmin!.id, id, body.decision, body.reason);
   }
 
   @Get('payment-destinations')
   @UseGuards(PlatformAdminGuard)
   @Header('Cache-Control', 'no-store')
-  paymentDestinations() { return this.service.paymentDestinations(); }
+  paymentDestinations() { return this.reporting.paymentDestinations(); }
 
   @Put('organizations/:organizationId/payment-destination')
   @UseGuards(PlatformAdminGuard)
   setPaymentDestination(@Req() req: PlatformAdminRequest, @Param('organizationId', new ParseUUIDPipe()) id: string, @Body() body: PaymentDestinationDto) {
-    return this.service.setPaymentDestination(req.platformAdmin!.id, id, body.destination);
+    return this.reporting.setPaymentDestination(req.platformAdmin!.id, id, body.destination);
   }
 
   @Get('directory-listings')
   @UseGuards(PlatformAdminGuard)
-  directoryListings(@Query('status') status?: string) { return this.service.directoryListings(status); }
+  directoryListings(@Query('status') status?: string) { return this.reporting.directoryListings(status); }
 
   @Post('directory-listings/:id/review')
   @UseGuards(PlatformAdminGuard)
   reviewDirectoryListing(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ListingReviewDto) {
-    return this.service.reviewDirectoryListing(req.platformAdmin!.id, id, body.decision, body.reason);
+    return this.reporting.reviewDirectoryListing(req.platformAdmin!.id, id, body.decision, body.reason);
   }
 
   @Post('doctors/:doctorId/review')
   @UseGuards(PlatformAdminGuard)
   reviewDoctor(@Req() req: PlatformAdminRequest, @Param('doctorId') id: string, @Body() body: ReviewDto) {
-    return this.service.reviewDoctor(req.platformAdmin!.id, id, body.decision, body.reason);
+    return this.reporting.reviewDoctor(req.platformAdmin!.id, id, body.decision, body.reason);
   }
 
   @Post('organizations/:organizationId/branches/:branchId/activation')
   @UseGuards(PlatformAdminGuard)
   setBranchActive(@Req() req: PlatformAdminRequest, @Param('organizationId') orgId: string,
     @Param('branchId') branchId: string, @Body() body: ActivationDto) {
-    return this.service.setBranchActive(req.platformAdmin!.id, orgId, branchId, body.active, body.reason);
+    return this.reporting.setBranchActive(req.platformAdmin!.id, orgId, branchId, body.active, body.reason);
   }
 
   @Post('organizations/:organizationId/branches/:branchId/services/:serviceId/activation')
@@ -176,6 +182,6 @@ export class PlatformAdminController {
   setServiceActive(@Req() req: PlatformAdminRequest, @Param('organizationId') orgId: string,
     @Param('branchId') branchId: string, @Param('serviceId') serviceId: string,
     @Body() body: ActivationDto) {
-    return this.service.setServiceActive(req.platformAdmin!.id, orgId, branchId, serviceId, body.active, body.reason);
+    return this.reporting.setServiceActive(req.platformAdmin!.id, orgId, branchId, serviceId, body.active, body.reason);
   }
 }

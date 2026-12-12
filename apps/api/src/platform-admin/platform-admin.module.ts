@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PlatformAdminController } from './platform-admin.controller';
-import { PlatformAdminService } from './platform-admin.service';
+import { PlatformAdminAuthService } from './platform-admin-auth.service';
+import { PlatformAdminReportingService } from './platform-admin-reporting.service';
 import { AdminManageController } from './admin-manage.controller';
 import { AdminManageService } from './admin-manage.service';
 import { PlatformAdminGuard } from './platform-admin.guard';
@@ -15,6 +16,6 @@ import { DirectoryModule } from '../directory/directory.module';
 @Module({
   imports: [BookingModule, PaymentsModule, AnalyticsModule, FacilityModule, ReportsModule, DirectoryModule],
   controllers: [PlatformAdminController, AdminManageController],
-  providers: [PlatformAdminService, AdminManageService, PlatformAdminGuard],
+  providers: [PlatformAdminAuthService, PlatformAdminReportingService, AdminManageService, PlatformAdminGuard],
 })
 export class PlatformAdminModule {}
