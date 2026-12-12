@@ -9,6 +9,7 @@ import { ReviewDto } from './dto/review.dto';
 import { ListingReviewDto } from './dto/listing-review.dto';
 import { ActivationDto } from './dto/activation.dto';
 import { PlatformAdminService } from './platform-admin.service';
+import { ReportsService } from '../reports/reports.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 
 /** The calendar day the clinics are working in, as the day report expects it (YYYY-MM-DD, Africa/Cairo). */
@@ -18,7 +19,7 @@ function cairoToday(now = new Date()): string {
 
 @Controller('platform-admin')
 export class PlatformAdminController {
-  constructor(private readonly service: PlatformAdminService, private readonly bookings: BookingService) {}
+  constructor(private readonly service: PlatformAdminService, private readonly bookings: BookingService, private readonly reports: ReportsService) {}
 
   @Post('login')
   async login(@Body() body: AdminLoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -99,6 +100,14 @@ export class PlatformAdminController {
   reportAnalytics(@Req() req: PlatformAdminRequest, @Query('days') days?: string, @Query('organizationId') organizationId?: string, @Query('from') from?: string, @Query('to') to?: string) {
     if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Invalid organization');
     return this.bookings.analytics({ organizationId }, days ? Number(days) : undefined, { type: 'ADMIN', id: req.platformAdmin!.id }, { from, to });
+  }
+
+  /** The hourly report across the whole platform, or narrowed to one facility, over a bounded window. */
+  @Get('reports/hourly')
+  @UseGuards(PlatformAdminGuard)
+  reportHourly(@Req() req: PlatformAdminRequest, @Query('organizationId') organizationId?: string, @Query('from') from?: string, @Query('to') to?: string) {
+    if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Invalid organization');
+    return this.reports.hourly({ organizationId: organizationId || undefined }, { type: 'ADMIN', id: req.platformAdmin!.id }, { from, to });
   }
 
   @Get('health')

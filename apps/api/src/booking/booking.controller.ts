@@ -9,10 +9,11 @@ import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-a
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
+import { ReportsService } from '../reports/reports.service';
 
 @Controller('bookings')
 export class BookingController {
-  constructor(private readonly bookings: BookingService) {}
+  constructor(private readonly bookings: BookingService, private readonly reports: ReportsService) {}
 
   /**
    * The booking page's silent challenge: signed, short lived, single use, checked with one HMAC and one hash.
@@ -194,6 +195,24 @@ export class BookingController {
     const roles = req.authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
     return this.bookings.analytics({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id }, { from, to });
+  }
+
+  /** The hourly report for one branch: the bookings it already holds, grouped by hour, over a bounded window. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/branches/:branchId/reports/hourly')
+  hourlyBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('from') from?: string, @Query('to') to?: string) {
+    return this.reports.hourly({ organizationId, branchId }, { type: 'USER', id: req.authUser!.id }, { from, to });
+  }
+
+  /** The hourly report for a whole facility, across its branches. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/reports/hourly')
+  hourlyClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('from') from?: string, @Query('to') to?: string) {
+    return this.reports.hourly({ organizationId }, { type: 'USER', id: req.authUser!.id }, { from, to });
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)

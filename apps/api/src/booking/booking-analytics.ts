@@ -1,14 +1,14 @@
 /** Pure statistics for the doctor/clinic/admin dashboard. No patient identity leaves this file: only counts and rates. */
 export type AnalyticsRow = { status: string; at: Date; service: string; phone: string; createdAt: Date };
 const TZ = 'Africa/Cairo';
-const ACTIVE = new Set(['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED']);
+export const ACTIVE = new Set(['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED']);
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 const hourFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' });
 export const cairoDayKey = (d: Date) => dayFmt.format(d);
-const cairoHour = (d: Date) => Number(hourFmt.format(d));
+export const cairoHour = (d: Date) => Number(hourFmt.format(d));
 const addDaysKey = (key: string, n: number) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const weekday = (key: string) => new Date(`${key}T12:00:00Z`).getUTCDay(); // 0 = Sunday
-const WD_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+export const WD_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 

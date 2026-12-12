@@ -1,6 +1,6 @@
 {
   "name": "motobas-health-platform",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "private": true,
   "workspaces": [
     "apps/api",
@@ -22,7 +22,7 @@
     "test:db:up": "bash scripts/test-db.sh up",
     "test:db:down": "bash scripts/test-db.sh down",
     "pretest:integration": "node scripts/assert-test-db.mjs",
-    "test:unit": "node --test apps/api/test/place-name.test.mjs apps/api/test/client-ip.test.mjs apps/api/test/booking-state.test.mjs apps/api/test/totp.test.mjs apps/api/test/login-throttle.test.mjs apps/api/test/request-path.test.mjs apps/api/test/staff-push-order.test.mjs apps/api/test/password-policy.test.mjs apps/api/test/patient-reminder-window.test.mjs apps/api/test/arabic-search.test.mjs apps/api/test/open-now.test.mjs",
+    "test:unit": "node --test apps/api/test/hourly-report.test.mjs apps/api/test/place-name.test.mjs apps/api/test/client-ip.test.mjs apps/api/test/booking-state.test.mjs apps/api/test/totp.test.mjs apps/api/test/login-throttle.test.mjs apps/api/test/request-path.test.mjs apps/api/test/staff-push-order.test.mjs apps/api/test/password-policy.test.mjs apps/api/test/patient-reminder-window.test.mjs apps/api/test/arabic-search.test.mjs apps/api/test/open-now.test.mjs",
     "test:integration": "node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs",
     "pretest:integration:coverage": "node scripts/assert-test-db.mjs",
     "test:integration:coverage": "mkdir -p coverage && c8 --reporter=lcov --reporter=text-summary --report-dir=coverage --exclude='**/generated/**' --exclude='apps/api/test/**' node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs"
