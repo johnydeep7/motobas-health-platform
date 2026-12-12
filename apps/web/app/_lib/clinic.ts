@@ -8,19 +8,8 @@ export type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 /** Weekday index in Cairo (0 = Sunday). One implementation, in _lib/cairo.ts. */
 export { cairoWeekday } from './cairo';
 
-/** "14:30" -> "2:30 م". Latin digits, because that is how the rest of the clinic data reads. */
-export function formatClock(hhmm: string): string {
-  const [h, m] = hhmm.split(':').map(Number);
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
-  const suffix = h < 12 ? 'ص' : 'م';
-  const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
-}
-
-/** "10:00 ص إلى 2:00 م": a word between the two times, so right-to-left text never swaps them. */
-export function blockLabel(h: { opensAt: string; closesAt: string }): string {
-  return `${formatClock(h.opensAt)} إلى ${formatClock(h.closesAt)}`;
-}
+/** The clock and the block label are shared with the phone, so both read a time the same way. */
+export { blockLabel, formatClock } from '../../../../packages/contracts/src/facility';
 
 /** The blocks of one weekday, in the order the clinic entered them. */
 export function hoursForDay(hours: HourBlock[], weekday: number): HourBlock[] {
