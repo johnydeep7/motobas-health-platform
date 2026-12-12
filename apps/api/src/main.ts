@@ -136,6 +136,9 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   // Render and most hosts inject PORT; API_PORT stays supported for local and Docker runs.
   const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
+  // Render stops an instance with SIGTERM. Without a handler the process dies mid-request and writes no coverage,
+  // so a test run that stops the API the same way measures nothing: close the server first, then exit.
+  app.enableShutdownHooks();
   await app.listen(port);
 }
 void bootstrap();
