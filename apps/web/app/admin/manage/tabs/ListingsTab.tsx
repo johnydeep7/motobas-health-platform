@@ -1,0 +1,168 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { filterListings, hoursSummary } from '../../../_lib/directory-admin';
+import { KINDS, LISTING_STATUS, LISTING_STATUS_FILTERS } from '../labels';
+import { DeleteBtn, ReasonBtn, EditBtn, HoursBtn, parseMapLink, withLocation, errOf } from '../shared';
+import { api } from '../shared';
+import type { Json, Listing } from '../types';
+
+export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
+  const [items, setItems] = useState<Listing[]>([]);
+  const [orgs, setOrgs] = useState<Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>>([]);
+  const [pick, setPick] = useState<Record<string, string>>({});
+  const [why, setWhy] = useState<Record<string, string>>({});
+  const [f, setF] = useState({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' });
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState('');
+  const [status, setStatus] = useState('ALL');
+  const [bulkReason, setBulkReason] = useState('');
+  const [bulkNote, setBulkNote] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [toggling, setToggling] = useState<Record<string, boolean>>({});
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [r, o] = await Promise.all([api('/manage/directory-listings'), api('/manage/organizations')]);
+    const rows = (r.data as { items?: unknown }).items;
+    if (r.ok && Array.isArray(rows)) { setItems(rows as Listing[]); setErr(''); }
+    // A failed request used to leave the section saying "الأماكن (0)", which reads as an empty directory.
+    else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل الأماكن (${r.status}). جرّب تاني.`);
+    if (o.ok) setOrgs(o.data as Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>);
+    setLoading(false);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const shown = useMemo(() => filterListings(items, { q, status }), [items, q, status]);
+  const hidden = items.filter((l) => l.verificationStatus === 'SUSPENDED' || l.verificationStatus === 'REJECTED').length;
+  const unconfirmed = items.filter((l) => l.verificationStatus === 'UNVERIFIED').length;
+  // Only places nobody has confirmed yet: a hidden place stays hidden until the owner shows it on purpose.
+  const pending = shown.filter((l) => l.verificationStatus === 'UNVERIFIED');
+  /** The switch next to a place's name: it leaves the public pages, or comes back. Every toggle is audited. */
+  async function toggleVisibility(listing: Listing) {
+    const active = listing.verificationStatus === 'SUSPENDED' || listing.verificationStatus === 'REJECTED';
+    setToggling((t) => ({ ...t, [listing.id]: true }));
+    const r = await api(`/manage/directory-listings/${listing.id}/visibility`, 'POST', { active });
+    setToggling((t) => ({ ...t, [listing.id]: false }));
+    if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+    setMsg(active ? `ظهر ${listing.nameAr} على الموقع.` : `اتخفى ${listing.nameAr} من الموقع، وصفحته بقت مش متاحة.`);
+    void load();
+  }
+  async function review(listing: Listing, decision: 'VERIFIED' | 'UNVERIFIED', reason: string): Promise<string> {
+    const r = await api(`/directory-listings/${listing.id}/review`, 'POST', { decision, reason });
+    if (!r.ok) return errOf(r.data as Json);
+    setMsg(decision === 'VERIFIED' ? `اتوثّق ${listing.nameAr}.` : `رجع ${listing.nameAr} غير موثق.`);
+    void load();
+    return '';
+  }
+  /** Verifies every unverified place the filters currently show, one audited review per place. */
+  async function bulkVerify() {
+    const reason = bulkReason.trim();
+    if (reason.length < 5) { setBulkNote('اكتب سبب 5 حروف على الأقل.'); return; }
+    const targets = pending.slice();
+    if (!targets.length) return;
+    setBulkBusy(true); setBulkNote(`جاري التوثيق 0/${targets.length}...`);
+    let ok = 0; const failed: string[] = [];
+    for (const listing of targets) {
+      const r = await api(`/directory-listings/${listing.id}/review`, 'POST', { decision: 'VERIFIED', reason });
+      if (r.ok) ok++; else failed.push(listing.nameAr);
+      setBulkNote(`جاري التوثيق ${ok + failed.length}/${targets.length}...`);
+    }
+    setBulkBusy(false);
+    setBulkNote(failed.length ? `اتوثّق ${ok} من ${targets.length}. فشل: ${failed.slice(0, 3).join('، ')}${failed.length > 3 ? ' وغيرهم' : ''}` : `اتوثّق ${ok} مكان.`);
+    setMsg(`اتوثّق ${ok} من ${targets.length} مكان من لوحة التحكم.`);
+    setBulkReason(''); void load();
+  }
+  return <>
+    <h2>إضافة مكان</h2>
+    <p>القاعدة: مصدر عام لكل مكان (لينك أو اسم المصدر). الأماكن الجديدة تبدأ غير موثقة.</p>
+    <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <select aria-label="النوع" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+      <input aria-label="الاسم" placeholder="الاسم" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="التخصص" placeholder="التخصص" value={f.specialtyAr} onChange={(e) => setF({ ...f, specialtyAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="القرية" placeholder="القرية" value={f.villageNameAr} onChange={(e) => setF({ ...f, villageNameAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="العنوان" placeholder="العنوان (اختياري)" value={f.addressText} onChange={(e) => setF({ ...f, addressText: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="التليفون" placeholder="التليفون (اختياري)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="الموقع على الخريطة" placeholder="الموقع: لينك جوجل ماب أو إحداثيات (اختياري)" value={f.mapUrl} onChange={(e) => setF({ ...f, mapUrl: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="لينك المصدر" placeholder="لينك المصدر العام" value={f.sourceUrl} onChange={(e) => setF({ ...f, sourceUrl: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="اسم المصدر" placeholder="اسم المصدر" value={f.sourceLabel} onChange={(e) => setF({ ...f, sourceLabel: e.target.value })} style={{ padding: 8 }} />
+      <button type="button" onClick={async () => { const loc = f.mapUrl.trim() ? parseMapLink(f.mapUrl) : null; if (f.mapUrl.trim() && !loc) { setMsg('مش قادر أقرا الموقع من اللينك. الصق لينك طويل من جوجل ماب أو اكتب الإحداثيات كده: 31.30,30.60.'); return; } const r = await api('/manage/directory-listings', 'POST', { ...(loc ?? {}), kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' }); void load(); }}>إضافة</button>
+    </div>
+    <h2>{loading || err ? 'الأماكن' : `الأماكن (${items.length})`}</h2>
+    {loading && <p className="manage-message" role="status">جاري تحميل الأماكن...</p>}
+    {!loading && err && <div className="manage-panel" role="alert">
+      <p style={{ color: '#b00', margin: 0 }}>{err}</p>
+      <button type="button" onClick={() => void load()}>جرّب تاني</button>
+    </div>}
+    {!loading && !err && <>
+      <p>الإجمالي {items.length} · ظاهر على الموقع {items.length - hidden} · مخفي {hidden}{unconfirmed ? ` · غير متأكد ${unconfirmed}` : ''}</p>
+      <p className="note">جمب اسم كل مكان زرّين: «إخفاء من الموقع» بيشيله من الأماكن ومن صفحته على طول (وممكن ترجّعه بـ«إظهار على الموقع»)، و«تعديل» بيفتح بياناته كلها.</p>
+      <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        <input aria-label="بحث في الأماكن" placeholder="دوّر بالاسم أو التخصص أو القرية أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, flex: 1, minWidth: 220 }} />
+        <select aria-label="فلتر الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>{LISTING_STATUS_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <span className="note">ظاهر {shown.length}</span>
+      </div>
+      {pending.length > 0 && <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', borderColor: '#1a7f5a' }}>
+        <strong style={{ fontSize: 13 }}>توثيق كل غير الموثقين الظاهرين ({pending.length})</strong>
+        <input aria-label="سبب التوثيق الجماعي" placeholder="سبب التوثيق (5 حروف على الأقل)" value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} style={{ padding: 6, flex: 1, minWidth: 220 }} />
+        <button type="button" disabled={bulkBusy} onClick={() => void bulkVerify()}>{bulkBusy ? 'جاري التوثيق...' : `توثيق ${pending.length}`}</button>
+        {bulkNote && <span className="note" role="status">{bulkNote}</span>}
+      </div>}
+      <div className="results-list">{shown.map((l) => <article className="result-card" key={l.id}>
+        <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {l.nameAr}
+          <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {LISTING_STATUS[l.verificationStatus] ?? l.verificationStatus}</span>
+          <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} disabled={!!toggling[l.id]} onClick={() => void toggleVisibility(l)}>
+            {toggling[l.id] ? '...' : l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED' ? 'إخفاء من الموقع' : 'إظهار على الموقع'}
+          </button>
+          <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} onClick={async () => { const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { isFeatured: !l.isFeatured, reason: l.isFeatured ? 'شيل التثبيت من أول النتائج' : 'تثبيت المكان في أول النتائج' }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg(l.isFeatured ? 'اتشال التثبيت.' : 'اتثبت في أول نتائج تخصصه. علامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح.'); void load(); }}>
+            {l.isFeatured ? 'شيل التثبيت' : 'ثبّته في الأول'}
+          </button>
+          <EditBtn small needReason fields={[{ key: 'kind', label: 'النوع', value: l.kind.toUpperCase(), type: 'select', options: Object.entries(KINDS) }, { key: 'nameAr', label: 'الاسم', value: l.nameAr }, { key: 'specialtyAr', label: 'التخصص', value: l.specialtyAr }, { key: 'villageNameAr', label: 'القرية', value: l.villageNameAr }, { key: 'addressText', label: 'العنوان', value: l.addressText }, { key: 'phone', label: 'التليفون', value: l.phone }, { key: 'mapUrl', label: 'الموقع على الخريطة: الصق لينك جوجل ماب أو إحداثيات', value: '' }, { key: 'notes', label: 'ملاحظات', value: l.notes }]} onSave={async (c, reason) => { const w = withLocation(c); if (w.error) return w.error; const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { ...w.body, reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} />
+        </h2>
+        <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}{l.phone ? ` · ${l.phone}` : ''}</p>
+        <p>{l.organization ? <span className="result-type">مربوط بمنشأة: {l.organization.name}</span> : <span className="note">مش مربوط بمنشأة (معلومات بس، مش بيتحجز منه).</span>}</p>
+        <ListingSources listing={l} />
+        <p className="note">المواعيد: {hoursSummary(l.hours)}</p>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' }}>
+          <select aria-label="المنشأة" value={pick[l.id] ?? ''} onChange={(e) => setPick({ ...pick, [l.id]: e.target.value })}>
+            <option value="">اختار المنشأة...</option>
+            {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}{l.nameAr && o.name.includes(l.nameAr) ? ' (تشابه في الاسم)' : ''}</option>)}
+          </select>
+          <input aria-label="سبب الربط" placeholder="سبب الربط (5 حروف+)" value={why[l.id] ?? ''} onChange={(e) => setWhy({ ...why, [l.id]: e.target.value })} style={{ padding: 6 }} />
+          <button type="button" onClick={async () => {
+            const reason = (why[l.id] ?? '').trim();
+            if (!pick[l.id]) { setMsg('اختار المنشأة الأول.'); return; }
+            if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل.'); return; }
+            const r = await api(`/manage/directory-listings/${l.id}/link`, 'POST', { organizationId: pick[l.id], reason });
+            if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+            setMsg('اتربط المكان بالمنشأة. صفحة المكان هتعرض مواعيدها المتاحة.');
+            setPick({ ...pick, [l.id]: '' }); setWhy({ ...why, [l.id]: '' }); void load();
+          }}>ربط بمنشأة</button>
+          {l.organization && <button type="button" className="danger-button" onClick={async () => {
+            const reason = (why[l.id] ?? '').trim();
+            if (reason.length < 5) { setMsg('اكتب سبب 5 حروف على الأقل قبل فك الربط.'); return; }
+            const r = await api(`/manage/directory-listings/${l.id}/unlink`, 'POST', { reason });
+            if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+            setMsg('اتفك الربط. المكان رجع معلومات بس.'); setWhy({ ...why, [l.id]: '' }); void load();
+          }}>فك الربط</button>}
+        </div>
+        <div className="result-meta">
+          {(l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED') && <ReasonBtn label={l.verificationStatus === 'VERIFIED' ? 'إرجاع لغير موثق' : 'توثيق'} onRun={(reason) => review(l, l.verificationStatus === 'VERIFIED' ? 'UNVERIFIED' : 'VERIFIED', reason)} />}
+          <HoursBtn listing={l} setMsg={setMsg} onSaved={() => void load()} />
+          <DeleteBtn name={l.nameAr} onDelete={async (reason) => { const r = await api(`/manage/directory-listings/${l.id}`, 'DELETE', { reason, confirmName: l.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف المكان.'); void load(); return ''; }} />
+        </div>
+      </article>)}</div>
+      {shown.length === 0 && <p className="manage-message">مفيش مكان مطابق للبحث أو الفلتر.</p>}
+    </>}
+  </>;
+}
+
+export function ListingSources({ listing }: { listing: Listing }) {
+  const sources = listing.sources ?? [];
+  if (!sources.length) return <p className="note">مفيش مصادر مسجلة للمكان ده.</p>;
+  return <p className="note" style={{ wordBreak: 'break-word' }}>
+    المصادر: {sources.map((s, i) => <span key={`${s.url ?? s.label ?? ''}-${i}`}>
+      {s.label ? `${s.label} ` : ''}{s.url ? <a href={s.url} target="_blank" rel="noreferrer noopener">{s.url}</a> : 'بدون لينك'}{i < sources.length - 1 ? ' · ' : ''}
+    </span>)}
+  </p>;
+}

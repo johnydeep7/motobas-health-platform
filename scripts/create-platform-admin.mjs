@@ -1,8 +1,23 @@
+// The first platform administrator. Run it from the repository root, after `npm run build:api` (the client the API
+// uses is generated into apps/api/src/generated and compiled into apps/api/dist), or from a Render shell on the API
+// service, where the build has already run.
 import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
 import argon2 from 'argon2';
 
-const prisma = new PrismaClient();
+let PrismaClient;
+try {
+  // The generated client, the one the API itself uses. @prisma/client on its own is only a stub: importing
+  // PrismaClient from it throws "Named export 'PrismaClient' not found" and this script did exactly that.
+  ({ PrismaClient } = await import('../apps/api/dist/generated/prisma/client.js'));
+} catch {
+  throw new Error('The generated Prisma client is not built yet. Run `npm run build:api` first.');
+}
+const { PrismaPg } = await import('@prisma/adapter-pg');
+const { default: pg } = await import('pg');
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const email = process.env.PLATFORM_ADMIN_EMAIL?.trim().toLowerCase();
 const password = process.env.PLATFORM_ADMIN_PASSWORD;
 const displayName = process.env.PLATFORM_ADMIN_NAME?.trim();
