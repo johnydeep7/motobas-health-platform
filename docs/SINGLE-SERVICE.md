@@ -102,7 +102,8 @@ The installed Android build (1.0.6) calls `https://motobas-api.onrender.com/api/
 cannot be moved to another service. So that service is kept, and its start command becomes
 `node apps/api/dist/legacy-forwarder.js`: a transparent proxy to the merged service, not a redirect, because a redirect
 would bet on every client re-sending the method, body and headers on a 307/308 and would drop cookies belonging to the
-old hostname.
+old hostname. The destination is a fixed HTTPS origin from `FORWARD_TO`. The forwarder accepts only
+canonical API paths, passes query parameters unchanged to the API, and rejects unexpected upstream redirects.
 
 The forwarder is the one hop that could silently break rate limiting: the site would see the forwarder as the visitor.
 It resolves the visitor with the API's own rule (`apps/api/src/common/client-ip.ts`), signs it with

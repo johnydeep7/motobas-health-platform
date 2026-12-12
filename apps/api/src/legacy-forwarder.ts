@@ -3,7 +3,7 @@
  *
  * The installed Android build calls https://motobas-api.onrender.com/api/v1 directly, and that address cannot be moved
  * to the merged service: a Render hostname belongs to the service it was created for. So this process keeps the
- * hostname answering and passes every request to the merged service, which is where the API now lives.
+ * hostname answering and passes API requests to the merged service, which is where the API now lives.
  *
  * It is a transparent proxy, not a redirect. A redirect would make the app re-send the request itself, which is a
  * client-by-client bet on preserving the method, the body and the headers on a 307/308, and it would drop cookies that
@@ -17,17 +17,31 @@
  * Lifetime: until every installed app points at the merged host. It sleeps when it is not called, so it costs no
  * instance hours while idle; see the doc for the retirement step.
  */
-import { createServer, request as httpRequest, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { clientIp } from './common/client-ip';
-import { HOP_BY_HOP, forwardedHeaders } from './common/forwarded-headers';
+import { legacyResponseHeaders, forwardedHeaders } from './common/forwarded-headers';
+import { apiRequestTarget, parseForwardOrigin } from './common/legacy-forwarder-target';
 
-const target = (process.env.FORWARD_TO ?? '').trim().replace(/\/+$/, '');
+function configuredOrigin(): URL {
+  try { return parseForwardOrigin(process.env.FORWARD_TO ?? ''); }
+  catch {
+    console.error('FORWARD_TO must be an HTTPS origin without credentials, path, query or fragment');
+    process.exit(1);
+  }
+}
+
+const target = configuredOrigin();
 const port = Number(process.env.PORT ?? 10000);
 const secret = process.env.INTERNAL_PROXY_SECRET ?? '';
 
 function forward(req: IncomingMessage, res: ServerResponse) {
-  const targetUrl = new URL(target);
+  const path = apiRequestTarget(req.url ?? '');
+  if (path === undefined) {
+    res.writeHead(400, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ statusCode: 400, message: 'Invalid API request target' }));
+    return;
+  }
   const visitor = clientIp({
     get: (name: string) => {
       const value = req.headers[name.toLowerCase()];
@@ -36,20 +50,24 @@ function forward(req: IncomingMessage, res: ServerResponse) {
     socket: req.socket,
   });
   const started = Date.now();
-  const send = targetUrl.protocol === 'https:' ? httpsRequest : httpRequest;
-  const upstream = send(
+  // The URL overload fixes the socket destination. The validated origin-form target is only an HTTP path.
+  const upstream = httpsRequest(
+    target,
     {
-      protocol: targetUrl.protocol,
-      hostname: targetUrl.hostname,
-      port: targetUrl.port || (targetUrl.protocol === 'https:' ? 443 : 80),
       method: req.method,
-      path: `${targetUrl.pathname.replace(/\/+$/, '')}${req.url ?? '/'}`,
-      headers: forwardedHeaders(req.headers, visitor, targetUrl, secret),
+      path,
+      headers: forwardedHeaders(req.headers, visitor, target, secret),
     },
     (answer) => {
-      const headers = { ...answer.headers };
-      for (const name of Object.keys(headers)) if (HOP_BY_HOP.has(name.toLowerCase())) delete headers[name];
-      res.writeHead(answer.statusCode ?? 502, headers);
+      const status = answer.statusCode ?? 502;
+      if (status >= 300 && status < 400 && status !== 304) {
+        answer.destroy();
+        res.writeHead(502, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ statusCode: 502, message: 'Unexpected redirect from upstream API' }));
+        console.error('legacy API forwarder: unexpected upstream redirect');
+        return;
+      }
+      res.writeHead(status, legacyResponseHeaders(answer.headers));
       answer.pipe(res);
       // Request paths and query strings can contain private data. Keep only status and timing.
       console.log(`legacy API forwarder: upstream status=${answer.statusCode ?? 502} durationMs=${Date.now() - started}`);
@@ -66,10 +84,6 @@ function forward(req: IncomingMessage, res: ServerResponse) {
   req.pipe(upstream);
 }
 
-if (!/^https?:\/\/[^/]+/.test(target)) {
-  console.error(`FORWARD_TO is not a URL (${target.length === 0 ? 'empty' : target}). Set it to the merged service, for example https://motobas-web.onrender.com.`);
-  process.exit(1);
-}
 if (secret.length < 16) {
   console.error('INTERNAL_PROXY_SECRET is missing or too short: the site would count every app visitor as this forwarder.');
   process.exit(1);
@@ -80,7 +94,7 @@ const server = createServer((req, res) => {
   // would report a sleeping site as an unhealthy forwarder.
   if (req.url === '/healthz' || req.url === '/healthz/') {
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', role: 'legacy-api-forwarder', target }));
+    res.end(JSON.stringify({ status: 'ok', role: 'legacy-api-forwarder', target: target.origin }));
     return;
   }
   forward(req, res);
@@ -88,7 +102,7 @@ const server = createServer((req, res) => {
 
 server.listen(port, () => {
   const address = server.address();
-  console.log(`legacy API forwarder on :${typeof address === 'object' ? address?.port : port} -> ${target}`);
+  console.log(`legacy API forwarder on :${typeof address === 'object' ? address?.port : port} -> ${target.origin}`);
 });
 
 const stop = () => {
