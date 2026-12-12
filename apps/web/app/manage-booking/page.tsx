@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiBase } from '../_lib/api-base';
+import { apiClient } from '../_lib/api-client';
 import { normalizeDigits } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
 import { loadSavedBooking, forgetSavedBooking } from '../_lib/saved-booking';
@@ -10,6 +10,8 @@ import { track } from '../_lib/track';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink } from '../_lib/clinic';
+
+const api = apiClient();
 
 type ManagedBooking = {
   publicReference: string;
@@ -58,13 +60,9 @@ export default function ManageBookingPage() {
   const lookup = useCallback(async (ref: string, tok: string) => {
     setBusy(true); setMessage(''); setBooking(null);
     try {
-      const response = await fetch(`${apiBase}/bookings/manage/lookup`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ publicReference: ref.trim(), manageToken: tok.trim() }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error('تعذر العثور على الحجز. راجع رقم الحجز ورمز الإدارة.');
-      setBooking(data as ManagedBooking);
+      const res = await api('/bookings/manage/lookup', 'POST', { publicReference: ref.trim(), manageToken: tok.trim() });
+      if (!res.ok) throw new Error('تعذر العثور على الحجز. راجع رقم الحجز ورمز الإدارة.');
+      setBooking(res.data as ManagedBooking);
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
     finally { setBusy(false); }
   }, []);
@@ -98,8 +96,8 @@ export default function ManageBookingPage() {
       for (let i = 0; i <= 5 && out.length < 12; i++) {
         const d = new Date(Date.now() + i * 86_400_000);
         const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
-        const res = await fetch(`${apiBase}/directory/services/${booking.service.id}/slots?date=${iso}`, { cache: 'no-store' });
-        if (res.ok) out.push(...((await res.json()) as { items: Slot[] }).items);
+        const res = await api(`/directory/services/${booking.service.id}/slots?date=${iso}`);
+        if (res.ok) out.push(...(res.data as { items: Slot[] }).items);
       }
       setSlots(out.slice(0, 12)); if (!out.length) setMessage('مفيش مواعيد فاضية في الأيام الجاية. كلم العيادة.');
     } catch { setMessage('حدث خطأ في الاتصال بالخدمة.'); }
@@ -109,12 +107,9 @@ export default function ManageBookingPage() {
   async function moveTo(slotId: string) {
     setBusy(true); setMessage('');
     try {
-      const response = await fetch(`${apiBase}/bookings/manage/reschedule`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), slotId }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.code === 'TOO_LATE_TO_CHANGE' ? `ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.` : response.status === 409 ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'تعذر تغيير الميعاد.');
+      const res = await api('/bookings/manage/reschedule', 'POST', { publicReference: reference.trim(), manageToken: token.trim(), slotId });
+      const data = res.data as { code?: string; clinicPhone?: string };
+      if (!res.ok) throw new Error(data.code === 'TOO_LATE_TO_CHANGE' ? `ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.` : res.status === 409 ? 'الميعاد ده اتحجز. اختار ميعاد تاني.' : 'تعذر تغيير الميعاد.');
       setMoving(false); await lookup(reference, token); setMessage('تم تغيير الميعاد.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
     finally { setBusy(false); }
@@ -124,12 +119,9 @@ export default function ManageBookingPage() {
     if (!booking) return;
     setBusy(true); setMessage('');
     try {
-      const response = await fetch(`${apiBase}/bookings/manage/cancel`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-        body: JSON.stringify({ publicReference: reference.trim(), manageToken: token.trim(), reason: 'إلغاء من صفحة متابعة الحجز' }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message ?? 'تعذر إلغاء الحجز.');
+      const res = await api('/bookings/manage/cancel', 'POST', { publicReference: reference.trim(), manageToken: token.trim(), reason: 'إلغاء من صفحة متابعة الحجز' });
+      const data = res.data as { message?: string };
+      if (!res.ok) throw new Error(data.message ?? 'تعذر إلغاء الحجز.');
       setConfirmCancel(false); await lookup(reference, token); setMessage('تم إلغاء الحجز.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدث خطأ في الاتصال بالخدمة.'); }
     finally { setBusy(false); }
