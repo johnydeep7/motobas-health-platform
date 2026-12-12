@@ -1,3 +1,5 @@
+import { foldArabic } from './arabic';
+
 /**
  * The speciality layer over the directory.
  *
@@ -10,17 +12,7 @@
  */
 
 /** Arabic folding: the same normalisation the search uses, so «أنف وأذن» and «انف واذن» meet. */
-export function foldSpecialty(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه')
-    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export const foldSpecialty = (text: string): string => foldArabic(text, { digits: true });
 
 /** A speciality a patient picks, with the labels that belong to it. */
 export type SpecialtyGroup = { key: string; nameAr: string; aliases: string[] };
