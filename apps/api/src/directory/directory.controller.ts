@@ -5,6 +5,7 @@ import { DirectoryListingsService } from './directory-listings.service';
 import { DirectoryClaimsService } from './directory-claims.service';
 import { FacilityPageService } from '../facility/facility.service';
 import { clientIp } from '../common/client-ip';
+import { getPublicCache, PUBLIC_READ_CACHE_CONTROL } from '../common/public-cache';
 
 @Controller('directory')
 export class DirectoryController {
@@ -15,6 +16,17 @@ export class DirectoryController {
     private readonly claims: DirectoryClaimsService,
   ) {}
 
+  /**
+   * A public read: the same answer for every visitor, so a 30-second in-process cache sits in front of the query.
+   * The header is set only once the read succeeded, so a 500 can never be handed to a shared cache as a cacheable
+   * answer, and an error is always followed by a fresh attempt.
+   */
+  private async readThrough<T>(res: Response, key: string, load: () => Promise<T>): Promise<T> {
+    const value = await getPublicCache().get(key, load);
+    res.setHeader('Cache-Control', PUBLIC_READ_CACHE_CONTROL);
+    return value;
+  }
+
   @Get('services/:serviceId/slots')
   listPublicSlots(@Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Query('date') date?: string) {
     if (!date) throw new BadRequestException('date query parameter is required (YYYY-MM-DD)');
@@ -22,8 +34,9 @@ export class DirectoryController {
   }
 
   @Get('listings')
-  listings(@Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string, @Query('group') group?: string) {
-    return this.placeListings.listPublicListings({ specialty, village, kind, q, group });
+  listings(@Res({ passthrough: true }) res: Response, @Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string, @Query('group') group?: string) {
+    const key = `listings:${specialty ?? ''}:${village ?? ''}:${kind ?? ''}:${group ?? ''}:${(q ?? '').trim().slice(0, 80)}`;
+    return this.readThrough(res, key, () => this.placeListings.listPublicListings({ specialty, village, kind, q, group }));
   }
 
   /**
@@ -38,17 +51,18 @@ export class DirectoryController {
 
   /** Every village the directory holds a place in, with how many, so each one has a page of its own. */
   @Get('village-pages')
-  villagePages() { return this.placeListings.listVillagePages(); }
+  villagePages(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'village-pages', () => this.placeListings.listVillagePages()); }
 
   /** The speciality index: every group a patient can pick, with how many places are in it today. */
   @Get('specialties')
-  specialties() { return this.placeListings.listSpecialties(); }
+  specialties(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'specialties', () => this.placeListings.listSpecialties()); }
 
   /** «أقرب ميعاد النهاردة»: the next bookable slots of today, one per service. */
   @Get('today-slots')
-  todaySlots(@Query('limit') limit?: string) {
+  todaySlots(@Res({ passthrough: true }) res: Response, @Query('limit') limit?: string) {
     const n = Number(limit);
-    return this.placeListings.listTodaySlots(Number.isFinite(n) && n > 0 ? Math.floor(n) : 6);
+    const wanted = Number.isFinite(n) && n > 0 ? Math.floor(n) : 6;
+    return this.readThrough(res, `today-slots:${wanted}`, () => this.placeListings.listTodaySlots(wanted));
   }
 
   /** What a visitor can book at this place, once an admin has linked it to an organisation. */
@@ -56,10 +70,10 @@ export class DirectoryController {
   listingBooking(@Param('id', new ParseUUIDPipe()) id: string) { return this.directory.listingBooking(id); }
 
   @Get('villages')
-  villages() { return this.placeListings.listVillages(); }
+  villages(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'villages', () => this.placeListings.listVillages()); }
 
   @Get('areas')
-  areas() { return this.placeListings.listAreas(); }
+  areas(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'areas', () => this.placeListings.listAreas()); }
 
   /** Public page of one clinic: what the clinic publishes, its doctors and its bookable services. */
   @Get('clinics/:branchId')
@@ -67,7 +81,7 @@ export class DirectoryController {
 
   /** Every facility with a public page, for the sitemap. */
   @Get('places')
-  places() { return this.placeListings.listPublicPlaces(); }
+  places(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'places', () => this.placeListings.listPublicPlaces()); }
 
   /** One photo a facility uploaded for its page. Cached hard: a photo never changes once it is stored. */
   @Get('branches/:branchId/photos/:photoId')
@@ -84,7 +98,8 @@ export class DirectoryController {
   getService(@Param('serviceId', new ParseUUIDPipe()) serviceId: string) { return this.directory.getPublicService(serviceId); }
 
   @Get('services')
-  listServices(@Query('q') query?: string, @Query('villageId', new ParseUUIDPipe({ optional: true })) villageId?: string, @Query('category') category?: string) {
-    return this.directory.listPublicServices({ query, villageId, category });
+  listServices(@Res({ passthrough: true }) res: Response, @Query('q') query?: string, @Query('villageId', new ParseUUIDPipe({ optional: true })) villageId?: string, @Query('category') category?: string) {
+    const key = `services:${villageId ?? ''}:${category ?? ''}:${(query ?? '').trim().slice(0, 80)}`;
+    return this.readThrough(res, key, () => this.directory.listPublicServices({ query, villageId, category }));
   }
 }

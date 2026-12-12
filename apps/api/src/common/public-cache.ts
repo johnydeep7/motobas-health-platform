@@ -1,0 +1,80 @@
+/**
+ * A short-lived, in-process cache for the public directory reads.
+ *
+ * Why it exists: every public read costs a rate-limit upsert plus its own query, and on the free stack those are the
+ * only database round trips a visitor causes. A listing changes when a clinic edits its services, when a facility is
+ * approved, or when a slot is taken, so the answer is allowed to be a few seconds old but never a minute old: the TTL
+ * is 30 seconds by default, which is also the s-maxage the controller publishes, so a CDN in front and this cache
+ * agree on how stale an answer can be.
+ *
+ * What it must never hold: anything patient-specific or authenticated. Only the endpoints in the directory controller
+ * that answer the same thing for every visitor use it, and they take no session, no cookie and no identity.
+ *
+ * One load per key at a time: a key that expires while several requests are in flight gets a single query and the
+ * callers share the answer, so a cold key cannot stampede the database.
+ *
+ * Off unless the process is production (or PUBLIC_CACHE=on), so the integration tests and a local run see live data.
+ */
+export const PUBLIC_READ_CACHE_CONTROL = 'public, max-age=15, s-maxage=30, stale-while-revalidate=60';
+
+export const DEFAULT_PUBLIC_CACHE_TTL_MS = 30_000;
+const MAX_ENTRIES = 500;
+
+export interface PublicCacheStats { hits: number; misses: number; entries: number }
+
+export class PublicCache {
+  private readonly entries = new Map<string, { value: unknown; expiresAt: number }>();
+  private readonly inFlight = new Map<string, Promise<unknown>>();
+  private hits = 0;
+  private misses = 0;
+
+  constructor(private readonly ttlMs: number, private readonly enabled = true) {}
+
+  stats(): PublicCacheStats { return { hits: this.hits, misses: this.misses, entries: this.entries.size }; }
+
+  /** Drop every entry now. Nothing needs it in normal running; the TTL is the invalidation. */
+  clear() { this.entries.clear(); }
+
+  async get<T>(key: string, load: () => Promise<T>): Promise<T> {
+    if (!this.enabled || this.ttlMs <= 0) return load();
+    const now = Date.now();
+    const hit = this.entries.get(key);
+    if (hit && hit.expiresAt > now) { this.hits += 1; return hit.value as T; }
+    const running = this.inFlight.get(key) as Promise<T> | undefined;
+    if (running) return running;
+    this.misses += 1;
+    const promise = load()
+      .then((value) => { this.store(key, value); return value; })
+      .finally(() => { this.inFlight.delete(key); });
+    this.inFlight.set(key, promise);
+    return promise;
+  }
+
+  private store(key: string, value: unknown) {
+    const now = Date.now();
+    if (this.entries.size >= MAX_ENTRIES) {
+      for (const [k, entry] of this.entries) if (entry.expiresAt <= now) this.entries.delete(k);
+      // Still full: drop the oldest key (Map keeps insertion order) rather than growing without bound.
+      if (this.entries.size >= MAX_ENTRIES) this.entries.delete(this.entries.keys().next().value as string);
+    }
+    this.entries.set(key, { value, expiresAt: now + this.ttlMs });
+  }
+}
+
+export function createPublicCache(env: NodeJS.ProcessEnv = process.env): PublicCache {
+  const raw = Number(env.PUBLIC_CACHE_TTL_MS ?? DEFAULT_PUBLIC_CACHE_TTL_MS);
+  const ttlMs = Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_PUBLIC_CACHE_TTL_MS;
+  const enabled = env.PUBLIC_CACHE === 'on' || (env.PUBLIC_CACHE !== 'off' && env.NODE_ENV === 'production');
+  return new PublicCache(ttlMs, enabled);
+}
+
+let shared: PublicCache | undefined;
+
+/** One cache per process, so every public read shares the same entries and the same TTL. */
+export function getPublicCache(): PublicCache {
+  if (!shared) shared = createPublicCache();
+  return shared;
+}
+
+/** Test helper: forget the process-wide cache so the next call builds a fresh one. */
+export function resetPublicCacheForTests() { shared = undefined; }
