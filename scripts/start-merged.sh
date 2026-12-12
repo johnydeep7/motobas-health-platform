@@ -35,4 +35,4 @@ API_PORT="$api_port" API_HOST=127.0.0.1 node --max-old-space-size="${API_HEAP_MB
 
 node scripts/wait-for-url.mjs "http://127.0.0.1:${api_port}/api/v1/health" "${API_READY_TIMEOUT_MS:-240000}"
 
-exec node --max-old-space-size="${WEB_HEAP_MB:-160}" --max-semi-space-size=4 node_modules/next/dist/bin/next start apps/web -p "$public_port" -H 0.0.0.0
+API_INTERNAL_URL="http://127.0.0.1:${api_port}" exec node --max-old-space-size="${WEB_HEAP_MB:-160}" --max-semi-space-size=4 node_modules/next/dist/bin/next start apps/web -p "$public_port" -H 0.0.0.0

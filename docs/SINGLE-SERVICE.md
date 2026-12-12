@@ -37,7 +37,9 @@ Render  :$PORT ──> next start            the site, and the only port Render 
 ```
 
 `scripts/start-merged.sh` starts the API on loopback, waits for `/api/v1/health`, then replaces itself with
-`next start` on `$PORT`. The API binds `API_HOST=127.0.0.1` and never sees the public port.
+`next start` on `$PORT`. The API binds `API_HOST=127.0.0.1` and never sees the public port. The start script
+sets `API_INTERNAL_URL` to the loopback API address for Next, overriding the Blueprint value for SSR and `/healthz`.
+The public rewrite is built with the same loopback address.
 
 Nothing about the trust chain between the two apps changes. The browser talks to one origin, so the session cookie stays
 first-party and no CORS is involved; the site's middleware still resolves the visitor's address and signs it with
@@ -109,14 +111,15 @@ request sent through the forwarder with `x-forwarded-for: 198.51.100.55, 172.70.
 `198.51.100.55`.
 
 It sleeps when nobody calls it, so it costs almost no instance hours. It must **not** be monitored: an UptimeRobot check
-every five minutes would keep it awake all day and spend the hours the merge saved. The warm-window workflow now finds
-monitors by the address they check, keeps any monitor on the old hostname paused for good, and warms the merged service
-through `/healthz`.
+every five minutes would keep it awake all day and spend the hours the merge saved. The workflow is unchanged in this PR and still controls and probes both old endpoints.
+The merged build does not depend on it. During cutover, use the manual monitor plan below instead.
 
 ## Cutover, in order
 
 1. **Review the branch.** `git diff main...single-service`. CI (Sonar) runs on the pull request as usual.
-2. **Merge to `main`.** Render deploys `main`; nothing else in this plan touches a running service before the sync.
+2. **After cutover approval, stop the old automation before merging.** Suspend the existing Warm window workflow and
+   any scheduled dispatches that call it. They would otherwise resume the old API monitor or probe its public hostname.
+   Arrange manual control of the merged site monitor during the existing warm window, then merge to `main`.
 3. **Sync the Blueprint** in Render (`Blueprints` → the Motobas blueprint → Manual sync). Two things change:
    - `motobas-web` gets the merged build and start command, `/healthz` as its health check, and the API's secrets copied
      with `fromService` (no value is re-typed).
@@ -132,19 +135,21 @@ through `/healthz`.
    - `SELECT key FROM rate_limit_counters ORDER BY reset_at DESC LIMIT 5;` after a few minutes of traffic: keys must be
      visitor addresses, not a Cloudflare range and not a Render address
 6. **Verify the forwarder**: `https://motobas-api.onrender.com/api/v1/health` → 200 and `/healthz` → 200.
-7. **Run the warm window manually** (Actions → Warm window → Run workflow, state `auto`) and confirm it reports the site
-   monitor resumed and the old API monitor paused.
+7. **Switch the monitors manually.** Keep the old API monitor paused, set the site monitor to the merged service’s
+   `/healthz`, and verify both monitors in UptimeRobot. Do not run the unchanged workflow after cutover.
 8. **Watch Render's memory graph** for `motobas-web` for an hour of normal traffic, then a day. Above ~450 MB, roll back.
 
 ## Rollback
 
-**Fast (minutes, no code):** Render dashboard → `motobas-web` → Events → the deploy before the cutover → *Rollback to
+**Fast (minutes, no code):** Restore the old API deploy first, then restore the old web deploy. A web-only rollback
+would still send the old web build through the forwarder, which points back at the web host. Render dashboard → `motobas-web` → Events → the deploy before the cutover → *Rollback to
 this deploy*; the same on `motobas-api`. The old web deploy reads `API_INTERNAL_URL`, which still holds the public API
 address in the dashboard, and every secret is unchanged, so the two-service layout comes back without an environment
 edit. Two things to check afterwards: `motobas-api`'s start command is the old
 `node scripts/migrate-deploy.mjs && node apps/api/dist/main.js` (a Blueprint sync can overwrite it, in which case set it
 back in the dashboard), and remove `DISABLE_AUTOMATION_JOBS` / `DISABLE_PATIENT_REMINDERS` from `motobas-api` or its
-reminders stay off.
+reminders stay off. Verify the old API hostname serves the real API directly (including `/api/v1/health` and
+a public API read), then restore the previous monitoring setup and scheduled dispatches.
 
 **Clean (rebuild from source):** revert the merge commit on `main` and sync the Blueprint. Both services rebuild exactly
 as they were.
@@ -158,8 +163,7 @@ this in order:
    confirm the site still works. Render resolves `fromService` from the other service, so deleting that service first
    would leave the merged one without a database URL.
 2. Delete the `motobas-api` service in Render.
-3. Delete the retired monitor in UptimeRobot (the workflow only pauses it) and remove `RETIRED` handling from
-   `warm-window.yml` if the monitor is gone.
+3. Remove the retired monitor in UptimeRobot. Any replacement warm-window workflow is a separate change.
 
 ## What this branch does not verify
 

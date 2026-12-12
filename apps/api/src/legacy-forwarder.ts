@@ -51,14 +51,15 @@ function forward(req: IncomingMessage, res: ServerResponse) {
       for (const name of Object.keys(headers)) if (HOP_BY_HOP.has(name.toLowerCase())) delete headers[name];
       res.writeHead(answer.statusCode ?? 502, headers);
       answer.pipe(res);
-      console.log(`${req.method} ${req.url} -> ${answer.statusCode} ${Date.now() - started}ms ${visitor}`);
+      // Request paths and query strings can contain private data. Keep only status and timing.
+      console.log(`legacy API forwarder: upstream status=${answer.statusCode ?? 502} durationMs=${Date.now() - started}`);
     },
   );
   // A visitor of the installed app is waiting on this: give the merged service time to answer, then fail loudly
   // instead of leaving a socket open that nobody will close.
   upstream.setTimeout(75_000, () => upstream.destroy(new Error('upstream timeout')));
-  upstream.on('error', (error: Error) => {
-    console.error(`${req.method} ${req.url} could not be forwarded: ${error.message}`);
+  upstream.on('error', () => {
+    console.error('legacy API forwarder: upstream request failed');
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ statusCode: 502, message: 'Service is starting, retry shortly', messageAr: 'الخدمة بتجهّز، جرّب تاني بعد لحظات.' }));
   });
@@ -85,7 +86,10 @@ const server = createServer((req, res) => {
   forward(req, res);
 });
 
-server.listen(port, () => console.log(`legacy API forwarder on :${port} -> ${target}`));
+server.listen(port, () => {
+  const address = server.address();
+  console.log(`legacy API forwarder on :${typeof address === 'object' ? address?.port : port} -> ${target}`);
+});
 
 const stop = () => {
   console.log('stopping the legacy API forwarder');
