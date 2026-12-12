@@ -19,6 +19,7 @@ import { whatsappTo } from '../_lib/clinic';
 import { apiClient, getCsrfToken, setCsrfToken } from '../_lib/api-client';
 import { facilityWord } from '../_lib/facility';
 import { PASSWORD_RULE_AR, typedPasswordProblem } from '../_lib/password';
+import { BOOKING_STATUS_AR } from '../_lib/labels';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string; type?: string }; branchName?: string };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string };
@@ -26,7 +27,6 @@ type Slot = { id: string; startsAt: string; capacity: number; bookedCount: numbe
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const csrf = getCsrfToken;
-const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'تمت الزيارة', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض' };
 
 /** The reminder text reception sends on WhatsApp when the platform cannot reach the patient itself. */
 const reminderText = (b: Booking) => b.confirmedStartAt
@@ -253,7 +253,7 @@ export default function StaffPage() {
         <PasswordPanel call={api3} onDone={(m) => { pwPromptRef.current = false; setPwPrompt(false); setMsg(m); }} />
       </> : null}
       {view === 'list' && <div className="results-list">{bookings.length ? bookings.map((b) => <article className={`result-card${focusBooking === b.id ? ' result-card-focus' : ''}`} key={b.id} data-booking={b.id}>
-        <h2>{b.patientNameSnapshot} <span className="result-type">{STATUS_AR[b.status] ?? b.status}</span></h2><p>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</p>
+        <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2><p>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</p>
         <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>
         <p>{b.confirmedStartAt ? `الموعد: ${fmt.format(new Date(b.confirmedStartAt))}` : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''}</p>
         {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="result-meta"><a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))} target="_blank" rel="noopener noreferrer">واتساب للمريض</a>{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الموعد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>تمت الزيارة</button><button type="button" onClick={() => void act(b, 'no-show')}>لم يحضر</button></>}<button type="button" className="danger-button" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}

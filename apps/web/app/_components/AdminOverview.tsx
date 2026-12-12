@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { BOOKING_STATUS_AR, VERIFICATION_AR } from '../_lib/labels';
 
 type Ov = { days: number; daily: Array<{ date: string; bookings: number }>; clinicsByStatus: Record<string, number>; activeBranches: number; directoryListings: number; newClinics: number; newAccounts: number;
   window?: { from: string; to: string }; bookings: { total: number; today: number; upcoming?: number; byStatus: Record<string, number>; bySource: Record<string, number> }; rates: { noShowPct: number | null; cancelPct: number | null }; topServices: Array<{ name: string; bookings: number }> };
@@ -18,7 +19,6 @@ const AUDIT_AR: Record<string, string> = {
   PAYMENT_PAID: 'دفع أونلاين مكتمل', PAYMENT_REFUND_DUE: 'دفع محتاج استرداد',
 };
 type Audit = { entries: Array<{ id: string; action: string; actorType: string; entityType: string; reason: string | null; createdAt: string }> };
-const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'اكتمل', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض', VERIFIED: 'موثقة', UNVERIFIED: 'غير موثقة' };
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' });
 
 /** Dependency-free SVG charts: no chart library, no third party, nothing extra to download on mobile. */
@@ -58,9 +58,9 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
     </div>
     {ov.window && <p style={{ fontSize: 13 }}>الأرقام بتعد المواعيد حسب يوم الموعد (بتوقيت القاهرة) من {ov.window.from} لحد {ov.window.to}، والمواعيد الجاية بعد كده بتتعد لوحدها.</p>}
     <Bars data={ov.daily.map((d) => ({ k: d.date, v: d.bookings }))} label={`الحجوزات كل يوم (آخر ${ov.days} يوم)`} />
-    <HBars label="الحجوزات حسب الحالة" rows={Object.entries(ov.bookings.byStatus).map(([k, v]) => ({ k, name: STATUS_AR[k] ?? k, v }))} />
+    <HBars label="الحجوزات حسب الحالة" rows={Object.entries(ov.bookings.byStatus).map(([k, v]) => ({ k, name: BOOKING_STATUS_AR[k] ?? k, v }))} />
     <HBars label="أكتر الخدمات حجزًا" rows={ov.topServices.map((t) => ({ k: t.name, name: t.name, v: t.bookings }))} />
-    <HBars label="العيادات حسب التوثيق" rows={Object.entries(ov.clinicsByStatus).map(([k, v]) => ({ k, name: STATUS_AR[k] ?? k, v }))} />
+    <HBars label="العيادات حسب التوثيق" rows={Object.entries(ov.clinicsByStatus).map(([k, v]) => ({ k, name: VERIFICATION_AR[k] ?? k, v }))} />
     <h3>آخر العمليات في سجل المراجعة</h3>
     <ul>{audit?.entries.length ? audit.entries.map((e) => <li key={e.id}>{fmt.format(new Date(e.createdAt))} · {AUDIT_AR[e.action] ?? e.action}{e.reason ? ` · ${e.reason}` : ''}</li>) : <li>لا توجد عمليات</li>}</ul>
   </section>;

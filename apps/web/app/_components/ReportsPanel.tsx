@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { BOOKING_STATUS_AR } from '../_lib/labels';
 
 type Day = { date: string; hours: Array<{ hour: number; bookings: number }>; totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; byBranch: Array<{ branchId: string; branch: string; clinic: string; bookings: number }>; truncated: boolean;
   bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; payment: { status: string; amountCents: number; currency: string } | null }> };
@@ -10,7 +11,6 @@ type Stats = { from: string; to: string; totals: { bookings: number; activeBooki
   forecast: { method: string; confidence: 'insufficient' | 'low' | 'medium'; items: Array<{ date: string; weekday: string; alreadyBooked: number; expected: number | null; low: number; high: number }> }; insights: string[] };
 export type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
-const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'اكتمل', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض' };
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
 const cairoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const addDaysKey = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -47,7 +47,7 @@ function exportCsv(day: Day) {
   const cell = (v: unknown) => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; return `"${t.replace(/"/g, '""')}"`; };
   const head = ['التاريخ', 'الوقت', 'الاسم', 'الموبايل', 'الحالة', 'الخدمة', 'الدكتور', 'العيادة', 'الفرع', 'الدفع', 'حالة الدفع', 'السعر', 'ملاحظة', 'مرجع'];
   const time = (b: Day['bookings'][number]) => { const t = b.confirmedStartAt ?? b.preferredStartAt; return t ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) : ''; };
-  const rows = day.bookings.map((b) => [day.date, time(b), b.patientNameSnapshot, b.patientPhoneSnapshot, STATUS_AR[b.status] ?? b.status, b.service, b.doctor ?? '', b.clinic.name, b.branch.name, b.paymentMethod === 'ONLINE' ? 'أونلاين' : 'كاش', b.payment?.status ?? '', b.price ?? '', b.operationalNote ?? '', b.publicReference]);
+  const rows = day.bookings.map((b) => [day.date, time(b), b.patientNameSnapshot, b.patientPhoneSnapshot, BOOKING_STATUS_AR[b.status] ?? b.status, b.service, b.doctor ?? '', b.clinic.name, b.branch.name, b.paymentMethod === 'ONLINE' ? 'أونلاين' : 'كاش', b.payment?.status ?? '', b.price ?? '', b.operationalNote ?? '', b.publicReference]);
   const blob = new Blob(['\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bookings-${day.date}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -87,7 +87,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
         <div style={{ ...card, flex: 1, minWidth: 110 }}><p style={big}>{day.totals.activeBookings}</p><p>حجز فعّال</p></div>
         <div style={{ ...card, flex: 1, minWidth: 110 }}><p style={big}>{day.totals.bookings}</p><p>كل الحجوزات</p></div>
       </div>
-      <p>{Object.entries(day.totals.byStatus).map(([k, v]) => `${STATUS_AR[k] ?? k}: ${v}`).join(' · ') || 'مفيش حجوزات في اليوم ده.'}</p>
+      <p>{Object.entries(day.totals.byStatus).map(([k, v]) => `${BOOKING_STATUS_AR[k] ?? k}: ${v}`).join(' · ') || 'مفيش حجوزات في اليوم ده.'}</p>
       {day.hours.some((h) => h.bookings > 0)
         ? <div style={card}><Bars label={`حجوزات يوم ${day.date} بالساعة (توقيت القاهرة)`} data={day.hours.filter((h) => h.bookings > 0 || (h.hour >= 7 && h.hour <= 23)).map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))} /></div>
         : <p className="manage-message">{day.totals.bookings > 0
@@ -97,7 +97,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
       {day.bookings.length > 0 && <button type="button" onClick={() => exportCsv(day)}>تنزيل كملف Excel (CSV)</button>}
       {day.truncated && <p className="manage-message">النتائج كتير، ظاهر أول 1000 حجز بس.</p>}
       <div className="results-list">{day.bookings.map((b) => <article className="result-card" key={b.id}>
-        <h2>{b.patientNameSnapshot} <span className="result-type">{STATUS_AR[b.status] ?? b.status}</span></h2>
+        <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2>
         <p>{b.confirmedStartAt ? fmt.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''} · {b.service}{b.doctor ? ` · ${b.doctor}` : ''}</p>
         <p>{b.clinic.name} / {b.branch.name}</p>
         <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>

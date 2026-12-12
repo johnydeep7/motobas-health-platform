@@ -5,13 +5,13 @@ import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiBase } from '../../_lib/api-base';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
+import { BOOKING_MODE_AR } from '../../_lib/labels';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
 type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
 type Service = { id: string; isActive: boolean; bookingMode: string; durationMinutes: number | null; capacity: number; medicalService: { nameAr: string }; branch: { name: string; organization: { name: string } }; schedules: Schedule[] };
 type Me = { id: string; fullName: string; professionalBio: string | null; defaultAppointmentMinutes: number; verification: string; specialties: Array<{ specialty: { nameAr: string } }>; services: Service[]; upcomingSlots: Slot[] };
 
-const MODE_AR: Record<string, string> = { DIRECT: 'حجز فوري', REQUEST: 'طلب بيتأكد', CONTACT_ONLY: 'اتصال بس' };
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -130,7 +130,7 @@ export default function DoctorMePage() {
           <h2>خدماتك ومواعيد العمل</h2>
           {me.services.length === 0 && <p>لسه مفيش خدمات مربوطة بيك. إدارة المنشأة بتربط الخدمات بالفروع.</p>}
           {me.services.map((s) => <div key={s.id} style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8, marginTop: 8 }}>
-            <p><strong>{s.medicalService.nameAr}</strong> · {s.branch.organization.name} / {s.branch.name} · {MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · ${s.durationMinutes} دقيقة` : ''}{s.isActive ? '' : ' · موقوفة'}</p>
+            <p><strong>{s.medicalService.nameAr}</strong> · {s.branch.organization.name} / {s.branch.name} · {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · ${s.durationMinutes} دقيقة` : ''}{s.isActive ? '' : ' · موقوفة'}</p>
             {s.schedules.length
               ? <div>{s.schedules.map((h) => <p key={h.id}>{WD[h.weekday]} {h.startTime}-{h.endTime} <button type="button" disabled={busy} onClick={() => void removeHours(s.id, h.id)} style={{ marginInlineStart: 8 }}>شيل</button></p>)}</div>
               : <p>مفيش ساعات عمل مسجلة للخدمة دي.</p>}

@@ -7,13 +7,10 @@ import { bookingCta, bookingState } from '../_lib/facility';
 import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
+import { KIND_AR } from '../_lib/kinds';
 
 type HoursWindow = PlaceHourWindow;
 
-const KIND_AR: Record<string, string> = {
-  DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
-  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
-};
 const telHref = phoneTel;
 const isMobile = phoneIsMobile;
 const waHref = phoneWa;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
+import { BOOKING_STATUS_AR } from '../_lib/labels';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -31,7 +32,6 @@ type DayReport = {
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
-const STATUS_AR: Record<string, string> = { PENDING: 'قيد المراجعة', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'تمت الزيارة', CANCELLED: 'ملغي', NO_SHOW: 'لم يحضر', EXPIRED: 'منتهي', REJECTED: 'مرفوض' };
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
 const dayLabel = (key: string, offset: number) => offset === 0 ? 'اليوم' : offset === 1 ? 'بكرة' : offset === -1 ? 'إمبارح'
@@ -120,7 +120,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
       {rows.length ? <div className="results-list">{rows.map((b) => {
         const start = b.confirmedStartAt ?? b.preferredStartAt;
         return <article className="result-card" key={b.id} data-booking={b.id}>
-          <h2>{b.patientNameSnapshot} <span className="result-type">{STATUS_AR[b.status] ?? b.status}</span></h2>
+          <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2>
           <p>{start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
           <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>
           <div className="result-meta">

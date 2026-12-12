@@ -13,6 +13,7 @@ import { getFeatures } from '../_lib/features';
 import { getAd } from '../_lib/ads';
 import { directoryJsonLd, directoryMetadata, jsonLdScript } from '../_lib/seo';
 import type { SeoPlace } from '../_lib/seo';
+import { KIND_AR } from '../_lib/kinds';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,10 +29,6 @@ type Listing = {
 };
 type Listings = { items: Listing[]; verified: number; unverified: number; groups?: SpecialtyItem[] };
 
-const KIND_AR: Record<string, string> = {
-  DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
-  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
-};
 
 /** The public directory stays off until the owner turns it on. Confirmed places are marked; the rest carry a visible note. */
 const isEnabled = () => process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
