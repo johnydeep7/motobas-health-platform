@@ -5,6 +5,7 @@ import { decodeImagePayload, hasImageSignature, IMAGE_MIME, MAX_IMAGE_BYTES } fr
 import {
   FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
 } from './facility.dto';
+import { cairoDayKey } from '../common/cairo';
 
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 /** Who changed something: a signed-in facility user, or the platform admin. Both end up in the audit log. */
@@ -37,10 +38,6 @@ export function facilityShapeFor(type: string): FacilityShape {
 export { hasImageSignature };
 
 /** Today's date in Cairo as YYYY-MM-DD: the offers on a page follow the clinic's own day, not the server's. */
-function cairoToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-}
-
 /**
  * The facility's own page content: the catalogue of items, the offers, and the photos it uploaded.
  * Everything here belongs to one branch; the caller (staff controller or admin controller) has already decided
@@ -364,7 +361,7 @@ export class FacilityPageService {
   }
 
   async publicPage(branchId: string, organizationType: string, now: Date = new Date()) {
-    const today = cairoToday(now);
+    const today = cairoDayKey(now);
     const [items, offers, photos, rules] = await Promise.all([
       this.prisma.facilityItem.findMany({
         where: { branchId, isVisible: true },

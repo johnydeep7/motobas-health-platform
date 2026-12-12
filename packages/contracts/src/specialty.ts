@@ -1,3 +1,5 @@
+import { foldArabic } from './arabic';
+
 /**
  * The specialties a patient actually asks for, in their words, and the local map that turns a complaint typed in
  * Egyptian Arabic into a suggestion. Both apps read this one file, so a tap on the web and a tap in the app land on
@@ -19,16 +21,8 @@ export const SPECIALTIES: Specialty[] = [
   { label: 'أشعة', keywords: ['اشعه', 'أشعة', 'رنين', 'مقطعيه', 'سونار', 'ايكو', 'اكس راي', 'xray', 'موجات صوتيه'] },
 ];
 
-/** The same normalisation the directory search uses: diacritics off, alef/ya/ta unified, spaces collapsed. */
-export const normalise = (text: string) => text
-  .toLowerCase()
-  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-  .replace(/[أإآٱ]/g, 'ا')
-  .replace(/ى/g, 'ي')
-  .replace(/ة/g, 'ه')
-  .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-  .replace(/\s+/g, ' ')
-  .trim();
+/** The same normalisation the directory search uses, from the one fold function in arabic.ts. */
+export const normalise = (text: string) => foldArabic(text, { punctuation: true });
 
 /**
  * A suggestion, not a diagnosis: the patient's own words in Egyptian Arabic matched against a small local list.

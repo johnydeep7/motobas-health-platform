@@ -11,12 +11,9 @@ import { ActivationDto } from './dto/activation.dto';
 import { PlatformAdminService } from './platform-admin.service';
 import { ReportsService } from '../reports/reports.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
+import { cairoDayKey } from '../common/cairo';
 
 /** The calendar day the clinics are working in, as the day report expects it (YYYY-MM-DD, Africa/Cairo). */
-function cairoToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-}
-
 @Controller('platform-admin')
 export class PlatformAdminController {
   constructor(private readonly service: PlatformAdminService, private readonly bookings: BookingService, private readonly reports: ReportsService) {}
@@ -92,7 +89,7 @@ export class PlatformAdminController {
     // Without a date this used to answer 400 while its sibling reports/analytics quietly defaults to the last 30 days.
     // The admin panel always sends a date, so the 400 only ever hit API callers, but a report that defaults to today
     // in the clinic's own timezone is the obvious behaviour and matches the rest of the surface.
-    return this.bookings.dayReport({ organizationId }, date ?? cairoToday(), { type: 'ADMIN', id: req.platformAdmin!.id });
+    return this.bookings.dayReport({ organizationId }, date ?? cairoDayKey(), { type: 'ADMIN', id: req.platformAdmin!.id });
   }
 
   @Get('reports/analytics')

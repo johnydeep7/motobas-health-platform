@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
+import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
 
 type Day = { date: string; hours: Array<{ hour: number; bookings: number }>; totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; byBranch: Array<{ branchId: string; branch: string; clinic: string; bookings: number }>; truncated: boolean;
   bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; payment: { status: string; amountCents: number; currency: string } | null }> };
@@ -12,8 +13,7 @@ type Stats = { from: string; to: string; totals: { bookings: number; activeBooki
 export type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
-const cairoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-const addDaysKey = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
 /** Egyptian weeks start on Saturday. */
 const startOfWeekKey = (iso: string) => addDaysKey(iso, -((new Date(`${iso}T12:00:00Z`).getUTCDay() + 1) % 7));
 type Preset = '7' | '30' | '90' | 'week' | 'month' | 'custom';
@@ -53,7 +53,7 @@ function exportCsv(day: Day) {
 }
 
 export default function ReportsPanel({ load, base, extra }: { load: Loader; base: string; extra?: string }) {
-  const today = cairoToday();
+  const today = cairoDayKey();
   const [date, setDate] = useState(today);
   const [preset, setPreset] = useState<Preset>('30'); const [from, setFrom] = useState(addDaysKey(today, -29)); const [to, setTo] = useState(today);
   const range = preset === '7' ? { from: addDaysKey(today, -6), to: today }
@@ -78,7 +78,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
     <h2>تقرير اليوم</h2>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <label htmlFor="rep-date">اليوم</label><input id="rep-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-      <button type="button" onClick={() => setDate(cairoToday())}>النهارده</button>
+      <button type="button" onClick={() => setDate(cairoDayKey())}>النهارده</button>
     </div>
     {err && <p className="manage-message">{err}</p>}
     {day && <>

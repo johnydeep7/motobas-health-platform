@@ -4,14 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { decodeImagePayload, ImagePayload } from '../common/image-payload';
 import { AdCreateDto, AdImageDto, AdUpdateDto } from './ads.dto';
 import { FeaturesService } from './features.service';
+import { cairoDayKey } from '../common/cairo';
 
 export type AdPlacement = 'SEARCH_TOP' | 'HOME_BANNER';
 
 /** Today in Cairo as YYYY-MM-DD: an ad's dates follow the town's day, not the server's. */
-function cairoToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-}
-
 /** A date-only column read at UTC midnight, the same way the offers read theirs. */
 function dayValue(ymd: string): Date { return new Date(`${ymd}T00:00:00.000Z`); }
 
@@ -68,7 +65,7 @@ export class AdsService {
    */
   async listPublic(placement: AdPlacement) {
     if (!(await this.features.placementOn(placement))) return { placement, items: [] };
-    const today = dayValue(cairoToday());
+    const today = dayValue(cairoDayKey());
     const rows = await this.prisma.adSlot.findMany({
       where: {
         placement,

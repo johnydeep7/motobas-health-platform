@@ -1,9 +1,7 @@
 /** Shared helpers for directory places, so the list, the suggestions and the place page all word things the same way. */
 
-export const KIND_AR: Record<string, string> = {
-  DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
-  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
-};
+/** The kind of place in a patient's words, from the shared contracts package. */
+export { PLACE_KIND_AR as KIND_AR } from './labels';
 
 /** Local Egyptian numbers (01xxxxxxxxx) become +201xxxxxxxxx for the dialer; the number shown stays the stored one. */
 export const telHref = (phone: string) => { const d = phone.replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('0') ? '+20' + d.slice(1) : d); };
@@ -27,7 +25,8 @@ export function formatClock(hhmm: string): string {
 }
 
 /** Weekday index in Cairo (0 = Sunday), so "today" follows the place's own day, not the phone's setting. */
-export const cairoWeekday = () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(new Date()));
+/** Today's weekday in Cairo. One implementation, shared with the web app. */
+export { cairoWeekday } from './cairo';
 
 type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> };
 type Hours = { note: string | null; checkedAt: string | null; days: DayHours[] } | null | undefined;
