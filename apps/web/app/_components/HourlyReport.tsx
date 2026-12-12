@@ -6,7 +6,7 @@ type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 type Hourly = {
   enabled: boolean; from?: string; to?: string; days?: number; clamped?: boolean;
   totals?: { bookings: number; active: number };
-  byHour?: Array<{ hour: number; bookings: number; pct: number | null }>;
+  byHour?: Array<{ hour: number; bookings: number; active: number }>;
   byWeekday?: Array<{ weekday: number; nameAr: string; bookings: number }>;
   peak?: { weekday: number; hour: number; n: number } | null;
   max?: number; truncated?: boolean;
@@ -59,11 +59,11 @@ export default function HourlyReport({ load, base, extra }: { load: Loader; base
     <p data-hourly-totals>إجمالي {report.totals?.bookings ?? 0} حجز · منهم {report.totals?.active ?? 0} لسه واخدين ميعادهم
       {busiest ? ` · أزحم ساعة ${clock(busiest.hour)} يوم ${report.byWeekday?.find((d) => d.weekday === busiest.weekday)?.nameAr ?? ''}` : ''}</p>
     <table style={{ borderCollapse: 'collapse', width: '100%', maxWidth: 520, fontSize: 13 }}>
-      <thead><tr><th style={{ textAlign: 'start' }}>الساعة</th><th style={{ textAlign: 'start' }}>حجوزات</th><th style={{ textAlign: 'start' }}>النسبة</th></tr></thead>
+      <thead><tr><th style={{ textAlign: 'start' }}>الساعة</th><th style={{ textAlign: 'start' }}>حجوزات</th><th style={{ textAlign: 'start' }}>لسه واخدة ميعادها</th></tr></thead>
       <tbody>{hours.map((h) => <tr key={h.hour} data-hourly-row={h.hour}>
         <th style={{ textAlign: 'start', fontWeight: 400 }}>{clock(h.hour)}</th>
         <td><span style={{ display: 'inline-block', height: 10, width: `${(h.bookings / max) * 100}%`, minWidth: h.bookings ? 4 : 0, background: '#0f766e', borderRadius: 3 }} /> {h.bookings}</td>
-        <td>{h.pct === null ? '—' : `${h.pct}%`}</td>
+        <td>{h.active}</td>
       </tr>)}</tbody>
     </table>
     {report.truncated && <p className="note" data-hourly-truncated>الحجوزات في المدة دي أكتر من اللي التقرير بيقراه في مرة واحدة، فالأرقام دي مش كاملة. قلّل المدة عشان تشوف الكل.</p>}
