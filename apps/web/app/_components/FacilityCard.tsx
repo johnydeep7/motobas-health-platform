@@ -27,6 +27,8 @@ export type FacilityCardPlace = {
   bookingServiceId?: string | null;
   bookingMode?: string | null;
   isFeatured?: boolean;
+  /** Up to three real open times, sent only while the owner's card switch is on. */
+  nextSlots?: { id: string; startsAt: string }[] | null;
 };
 
 /** «النهاردة ٤:٣٠ م» for today, «بكرة ٩:٠٠ ص» for tomorrow, otherwise the weekday and the time, in Cairo's clock. */
@@ -80,6 +82,12 @@ export default function FacilityCard({ place, showPhoto }: { place: FacilityCard
       <h2><a href={href}>{place.nameAr}</a></h2>
       <p className="facility-card-meta">{place.villageNameAr}{place.addressText ? ` · ${place.addressText}` : ''}</p>
       {place.nextSlotAt && <p className="facility-card-slot">أقرب ميعاد: {slotLabel(place.nextSlotAt)}</p>}
+      {/* Three real times, straight into the booking page: the patient books from the card, not from a second page. */}
+      {(place.nextSlots?.length ?? 0) > 0 && <div className="card-slots">
+        {place.nextSlots!.slice(0, 3).map((slot) => <a key={slot.id} className="card-slot" href={`/book?service=${place.bookingServiceId ?? place.id}&mode=DIRECT`}>
+          {slotLabel(slot.startsAt)}
+        </a>)}
+      </div>}
       {place.phone && <p className="facility-card-phone">تليفون: <span dir="ltr">{phoneLocal(place.phone)}</span></p>}
       <div className="facility-card-actions">
         {action.tracked
