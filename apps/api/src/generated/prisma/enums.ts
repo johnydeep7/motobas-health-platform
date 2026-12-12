@@ -299,3 +299,12 @@ export const InboundMessageStatus = {
 } as const
 
 export type InboundMessageStatus = (typeof InboundMessageStatus)[keyof typeof InboundMessageStatus]
+
+
+export const FacilitySubmissionStatus = {
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type FacilitySubmissionStatus = (typeof FacilitySubmissionStatus)[keyof typeof FacilitySubmissionStatus]

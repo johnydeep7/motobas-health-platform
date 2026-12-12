@@ -966,6 +966,23 @@ export type EnumInboundMessageStatusWithAggregatesFilter<$PrismaModel = never> =
   _max?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel>
 }
 
+export type EnumFacilitySubmissionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FacilitySubmissionStatus | Prisma.EnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFacilitySubmissionStatusFilter<$PrismaModel> | $Enums.FacilitySubmissionStatus
+}
+
+export type EnumFacilitySubmissionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FacilitySubmissionStatus | Prisma.EnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFacilitySubmissionStatusWithAggregatesFilter<$PrismaModel> | $Enums.FacilitySubmissionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFacilitySubmissionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFacilitySubmissionStatusFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1860,6 +1877,23 @@ export type NestedEnumInboundMessageStatusWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumInboundMessageStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumFacilitySubmissionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.FacilitySubmissionStatus | Prisma.EnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFacilitySubmissionStatusFilter<$PrismaModel> | $Enums.FacilitySubmissionStatus
+}
+
+export type NestedEnumFacilitySubmissionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.FacilitySubmissionStatus | Prisma.EnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.FacilitySubmissionStatus[] | Prisma.ListEnumFacilitySubmissionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumFacilitySubmissionStatusWithAggregatesFilter<$PrismaModel> | $Enums.FacilitySubmissionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumFacilitySubmissionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumFacilitySubmissionStatusFilter<$PrismaModel>
 }
 
 

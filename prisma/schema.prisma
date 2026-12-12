@@ -348,34 +348,36 @@ model Organization {
   directoryListings  DirectoryListing[]
   directoryClaims    DirectoryClaim[]
   staffNotifications StaffNotification[]
+  submissions        FacilitySubmission[]
 
   @@index([type, verificationStatus])
   @@map("organizations")
 }
 
 model Branch {
-  id                 String                   @id @default(uuid()) @db.Uuid
-  organizationId     String                   @map("organization_id") @db.Uuid
-  villageId          String                   @map("village_id") @db.Uuid
-  name               String                   @db.VarChar(160)
-  addressLine        String                   @map("address_line") @db.VarChar(300)
-  directions         String?                  @db.VarChar(500)
-  latitude           Decimal?                 @db.Decimal(9, 6)
-  longitude          Decimal?                 @db.Decimal(9, 6)
-  phone              String?                  @db.VarChar(20)
+  id                  String                   @id @default(uuid()) @db.Uuid
+  organizationId      String                   @map("organization_id") @db.Uuid
+  villageId           String                   @map("village_id") @db.Uuid
+  name                String                   @db.VarChar(160)
+  addressLine         String                   @map("address_line") @db.VarChar(300)
+  directions          String?                  @db.VarChar(500)
+  latitude            Decimal?                 @db.Decimal(9, 6)
+  longitude           Decimal?                 @db.Decimal(9, 6)
+  phone               String?                  @db.VarChar(20)
   /// Photo links the clinic added itself (https only). Empty means the clinic has not added any.
-  photoUrls          String[]                 @default([]) @map("photo_urls")
-  isActive           Boolean                  @default(true) @map("is_active")
-  organization       Organization             @relation(fields: [organizationId], references: [id])
-  village            Village                  @relation(fields: [villageId], references: [id])
-  services           BranchService[]
-  doctorLinks        DoctorOrganizationLink[]
-  memberships        OrganizationMembership[]
-  hours              BranchHours[]
-  photos             BranchPhoto[]
-  items              FacilityItem[]
-  offers             FacilityOffer[]
-  staffNotifications StaffNotification[]
+  photoUrls           String[]                 @default([]) @map("photo_urls")
+  isActive            Boolean                  @default(true) @map("is_active")
+  organization        Organization             @relation(fields: [organizationId], references: [id])
+  village             Village                  @relation(fields: [villageId], references: [id])
+  services            BranchService[]
+  doctorLinks         DoctorOrganizationLink[]
+  memberships         OrganizationMembership[]
+  hours               BranchHours[]
+  photos              BranchPhoto[]
+  items               FacilityItem[]
+  offers              FacilityOffer[]
+  staffNotifications  StaffNotification[]
+  facilitySubmissions FacilitySubmission[]
 
   @@unique([id, organizationId])
   @@index([villageId, isActive])
@@ -1262,4 +1264,38 @@ model AdSlot {
 
   @@index([placement, isActive])
   @@map("ad_slots")
+}
+
+enum FacilitySubmissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// What a facility filled in about itself and sent for review. Nothing in `payload` reaches a public page until the
+/// owner approves it: approving copies the (possibly corrected) values into the live tables, which is the only path
+/// that publishes. The payload uses the same field names the live profile uses, so approving is a straight copy.
+model FacilitySubmission {
+  id                String                   @id @default(uuid()) @db.Uuid
+  organizationId    String                   @map("organization_id") @db.Uuid
+  branchId          String                   @map("branch_id") @db.Uuid
+  submittedByUserId String?                  @map("submitted_by_user_id") @db.Uuid
+  status            FacilitySubmissionStatus @default(PENDING)
+  /// What the facility proposes: name, type, intro, address, point, phone, hours, logo, and its services.
+  payload           Json
+  /// The owner's corrected version, when he changed something before approving.
+  adminPayload      Json?                    @map("admin_payload")
+  /// The facility's own words to the owner, e.g. "المواعيد اتغيرت من أول الشهر".
+  note              String?                  @db.VarChar(600)
+  decisionReason    String?                  @map("decision_reason") @db.VarChar(500)
+  decidedByAdminId  String?                  @map("decided_by_admin_id") @db.VarChar(60)
+  decidedAt         DateTime?                @map("decided_at") @db.Timestamptz(3)
+  createdAt         DateTime                 @default(now()) @map("created_at")
+  updatedAt         DateTime                 @updatedAt @map("updated_at")
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch            Branch                   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([branchId, status])
+  @@map("facility_submissions")
 }
