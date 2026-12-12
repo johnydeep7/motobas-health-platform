@@ -116,7 +116,10 @@ test('on, a facility reads its own bookings grouped by the Cairo hour, and nobod
   // 09:00 holds three bookings, 17:00 one that was cancelled, 13:00 one in the second branch, and the tenth-day one at 09:00.
   assert.equal(report.byHour[9].bookings, 4);
   assert.equal(report.byHour[13].bookings, 1);
-  assert.equal(report.byHour[17].bookings, 0, 'a cancelled booking holds no hour');
+  // The cancelled one is still a booking in its hour, and it is the active count that says it holds no time.
+  assert.equal(report.byHour[17].bookings, 1);
+  assert.equal(report.byHour[17].active, 0, 'a cancelled booking holds no hour');
+  assert.equal(report.byHour[9].active, 4);
   assert.equal(report.byHour[11].bookings, 0, 'the other facility\'s booking is not in this report');
   assert.equal(report.totals.active, 5);
   assert.equal(report.peak.hour, 9);
