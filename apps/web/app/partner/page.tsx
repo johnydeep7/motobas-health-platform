@@ -6,7 +6,7 @@ import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
 
 const TITLE = 'كن شريك نجاح';
-const DESCRIPTION = 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: قدّم طلب شراكة مع ميعاد، وهنكلمك على رقمك.';
+const DESCRIPTION = 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: ابعت طلب شراكة مع ميعاد، وهنكلمك على رقمك.';
 
 export const metadata: Metadata = {
   title: TITLE,
