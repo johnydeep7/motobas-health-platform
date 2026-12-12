@@ -68,6 +68,17 @@ services:
         fromService: { type: web, name: motobas-api, envVarKey: SECURITY_EVENT_SALT }
       - key: STAFF_INITIAL_PASSWORD
         fromService: { type: web, name: motobas-api, envVarKey: STAFF_INITIAL_PASSWORD }
+      # Error tracking (Sentry free plan) and the Turnstile secret for the public booking form. Both are optional:
+      # without them the API sends no error report and skips the Turnstile check, and the site keeps working.
+      # The two NEXT_PUBLIC_ values are baked into the web build, which this one service builds in the same pass.
+      - key: SENTRY_DSN
+        sync: false
+      - key: NEXT_PUBLIC_SENTRY_DSN
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        sync: false
       # Stage the merged service with both job runners disabled; only enable them here after the old API is stopped.
       - key: DISABLE_AUTOMATION_JOBS
         value: "true"
