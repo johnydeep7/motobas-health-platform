@@ -20,7 +20,7 @@ const fail = (message) => {
   console.error('');
   console.error('BUILD STOPPED: EXPO_PUBLIC_API_BASE_URL is not usable.');
   console.error(`  ${message}`);
-  console.error('  Set it in apps/mobile/eas.json for this build profile (production: https://motobas-api.onrender.com/api/v1).');
+  console.error('  Set it in apps/mobile/eas.json for this build profile (production: https://motobas-web.onrender.com/api/v1).');
   console.error('');
   process.exit(1);
 };
