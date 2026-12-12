@@ -53,7 +53,10 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <div className="chips" style={{ margin: 0 }}>
         {l.phone && <a className="chip on" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>}
         {l.phone && isMobile(l.phone) && <a className="chip" href={waHref(l.phone)} target="_blank" rel="noopener noreferrer" onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}>واتساب</a>}
-        <a className="chip" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك</a>
+        {/* Directions and sharing sit with the phone, where a visitor already has their thumb: one tap to the map,
+            one tap to hand the place to someone on WhatsApp. */}
+        <a className="chip" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات</a>
+        <a className="chip" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك على واتساب</a>
       </div>
     </section>
 

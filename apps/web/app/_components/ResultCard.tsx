@@ -1,5 +1,6 @@
 import TrackLink from './TrackLink';
-import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
+import { absoluteUrl } from '../_lib/site';
 import { openNowLabel } from '../_lib/kinds';
 
 export type ResultCardPlace = {
@@ -11,6 +12,10 @@ export type ResultCardPlace = {
 /** A maps search built from the place name and village, so the visitor can get directions in one tap. */
 export const mapsHref = (name: string, village: string) =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
+
+/** The card's own words for WhatsApp: the name, the village, and the absolute page link, so the message works anywhere. */
+export const shareHref = (id: string, name: string, village: string) =>
+  whatsappShareLink(`${name} - ${village}\n${absoluteUrl(`/directory/place/${id}`)}`);
 
 /**
  * One place in a directory list: the plain card the directory has always drawn. It keeps the hooks the in-browser
@@ -34,6 +39,7 @@ export default function ResultCard({ place: l, kindLabel, search }: { place: Res
         {l.phone && phoneIsMobile(l.phone) && <TrackLink href={phoneWa(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
         <a href={`/directory/place/${l.id}`}>التفاصيل</a>
         <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
+        <a href={shareHref(l.id, l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">شارك</a>
       </span>
     </div>
   </article>;
