@@ -13,6 +13,7 @@ import { clientIp } from './common/client-ip';
 import { isPhotoUploadPath, normalizePath } from './common/request-path';
 import { getRateStore } from './common/rate-limit';
 import { recordSecurityEvent } from './common/security-events';
+import { startErrorTracking } from './common/sentry';
 
 /**
  * The path the router will actually act on, from common/request-path: lower case, no repeated slashes, no trailing
@@ -20,6 +21,8 @@ import { recordSecurityEvent } from './common/security-events';
  * uncounted bucket, or a 3 MB parser on a path with no route, by changing the case of a URL.
  */
 async function bootstrap() {
+  // Before anything else, so a failure while the app is still starting is reported too. No DSN, no-op.
+  startErrorTracking();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // Behind a reverse proxy set TRUST_PROXY (e.g. 1) so req.ip is the real client IP for rate limiting.
   const trustProxy = process.env.TRUST_PROXY;

@@ -6,6 +6,7 @@ import './theme.css';
 import Announcements from './_components/Announcements';
 import InstallPrompt from './_components/InstallPrompt';
 import PublicAnalytics from './_components/PublicAnalytics';
+import ErrorReporter from './_components/ErrorReporter';
 import PwaRegister from './_components/PwaRegister';
 import { SITE_NAME } from './_lib/seo';
 import { BRAND_LINE } from './_components/BrandLockup';
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       {children}
       <InstallPrompt />
       <PublicAnalytics />
+      <ErrorReporter />
       <PwaRegister />
     </body>
   </html>;

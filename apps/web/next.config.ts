@@ -3,10 +3,17 @@ import type { NextConfig } from 'next';
 // The browser only talks to this site. /api/v1/* is forwarded to the API, so the login cookie
 // is first-party (no cross-site cookie problems on iPhone/Safari) and no CORS is involved.
 const apiInternal = (process.env.API_INTERNAL_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
+// The release every error report from the browser names: the service plus the commit this build came from.
+// It is inlined at build time because the browser cannot read the build's environment at run time.
+const release = `motobas-web@${(process.env.RENDER_GIT_COMMIT ?? process.env.GIT_COMMIT ?? 'dev').slice(0, 7)}`;
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_RELEASE: release },
   async headers() {
-    const csp = ["default-src 'self'", "script-src 'self' 'unsafe-inline' https://cloud.umami.is", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https:", "font-src 'self' data:", "connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev", "frame-src https://www.openstreetmap.org", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join('; ');
+    // Three third parties, each named where it is used and nowhere else: Umami for cookieless visitor counts,
+    // Cloudflare Turnstile for the booking form's bot check (one script, one iframe, one verify call), and Sentry for
+    // error reports from the browser.
+    const csp = ["default-src 'self'", "script-src 'self' 'unsafe-inline' https://cloud.umami.is https://challenges.cloudflare.com", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: https:", "font-src 'self' data:", "connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev https://challenges.cloudflare.com https://*.ingest.sentry.io https://*.ingest.de.sentry.io", "frame-src https://www.openstreetmap.org https://challenges.cloudflare.com", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join('; ');
     return [{ source: '/:path*', headers: [
       { key: 'Content-Security-Policy', value: csp },
       { key: 'X-Frame-Options', value: 'DENY' },
