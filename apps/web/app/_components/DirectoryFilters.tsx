@@ -116,9 +116,9 @@ export default function DirectoryFilters({ items, kindLabels, initial, hideSpeci
     </div>;
   };
 
-  return <section className="dir-filters" aria-label="فلترة الدليل">
+  return <section className="dir-filters" aria-label="فلترة الأماكن">
     <div className="search dir-search">
-      <label className="sr-only" htmlFor="dir-q">ابحث في الدليل</label>
+      <label className="sr-only" htmlFor="dir-q">ابحث بالاسم أو التخصص</label>
       <input id="dir-q" type="search" value={q} autoComplete="off" placeholder="ابحث باسم المكان أو الدكتور أو التخصص أو القرية" onChange={(e) => setQ(e.target.value)} />
       {q && <button type="button" onClick={() => setQ('')}>مسح</button>}
     </div>

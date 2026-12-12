@@ -46,11 +46,11 @@ export default function HomeSearch({ directoryEnabled }: { directoryEnabled: boo
     {query.trim() && <section id="home-search-results" aria-label="نتائج البحث الفورية" aria-live="polite" style={{ background: '#fff', color: '#183c3a', borderRadius: 16, marginTop: 8, padding: 16, textAlign: 'right', boxShadow: '0 5px 18px #003a3a20' }}>
       {busy && <p role="status" style={{ margin: '0 0 8px' }}>بندور على الخدمات المتاحة للحجز...</p>}
       {services.slice(0, 4).map((s) => <p key={s.id} style={{ margin: '8px 0' }}><a href={`/provider?id=${s.id}`} style={{ color: '#075c58', fontWeight: 700 }}>{s.medicalService.nameAr}</a><br /><small>{s.branch.organization.name} · متاح للحجز</small></p>)}
-      {matches.length > 0 && <p style={{ fontWeight: 700, margin: '12px 0 4px' }}>أماكن من الدليل</p>}
+      {matches.length > 0 && <p style={{ fontWeight: 700, margin: '12px 0 4px' }}>أماكن</p>}
       {matches.map((p) => <p key={p.id} style={{ margin: '8px 0' }}><a href={`/directory/place/${p.id}`} style={{ color: '#075c58', fontWeight: 700 }}>{p.nameAr}</a><br /><small>{p.specialtyAr} · {p.villageNameAr} · {p.verification === 'VERIFIED' ? 'موثّق' : 'لسه بيتأكد'}</small></p>)}
       {!busy && !services.length && !matches.length && <p style={{ margin: '4px 0' }}>{failed ? 'تعذر تحميل الخدمات. جرب تاني.' : 'مفيش نتائج مطابقة. جرب اسم أو تخصص أو قرية تانية.'}</p>}
       {services.length > 4 && <p><a href={`/search?q=${encodeURIComponent(query.trim())}`} style={{ color: '#075c58' }}>كل الخدمات المتاحة للحجز</a></p>}
-      {directoryEnabled && <p style={{ marginBottom: 0 }}><a href="/directory" style={{ color: '#075c58' }}>افتح دليل الأماكن</a></p>}
+      {directoryEnabled && <p style={{ marginBottom: 0 }}><a href="/directory" style={{ color: '#075c58' }}>ميعادك</a></p>}
     </section>}
   </div>;
 }

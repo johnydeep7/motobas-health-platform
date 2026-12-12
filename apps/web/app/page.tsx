@@ -90,7 +90,7 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd()) }} />
       <header className="topbar">
         <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
-        <nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a></nav>
+        <nav className="top-links">{directoryOn && <a href="/directory">ميعادك</a>}<a href="/manage-booking">إدارة الحجز</a></nav>
       </header>
 
       <section className="flow-hero">

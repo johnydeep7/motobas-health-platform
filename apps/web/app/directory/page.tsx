@@ -65,13 +65,13 @@ async function getSpecialties(on: boolean): Promise<SpecialtyItem[]> {
 }
 
 export default async function DirectoryPage({ searchParams }: { searchParams: SearchParams }) {
-  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>دليل الأماكن</span></nav></header>;
+  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>ميعادك</span></nav></header>;
 
   if (!isEnabled()) {
     return <main className="shell search-page">
       {header}
       <section className="manage-panel">
-        <p className="eyebrow">دليل الأماكن</p>
+        <p className="eyebrow">ميعادك</p>
         <h1>الصفحة دي لسه مش منشورة</h1>
         <p className="intro">بنجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقراها من مصادر عامة. لما الصفحة تتفتح، الأماكن اللي اتأكدت بتظهر عادي، والباقي بيظهر وعليه علامة إنه لسه بيتأكد. لحد دلوقتي الصفحة مش متاحة للجمهور.</p>
         <p className="note">لو بتدور على خدمة متاحة للحجز دلوقتي، استخدم البحث.</p>
@@ -114,8 +114,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(directoryJsonLd(all.items as unknown as SeoPlace[])) }} />
     {header}
     <section className="results-head">
-      <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
-      <h1>دليل الأماكن الطبية</h1>
+      <p className="eyebrow">مطوبس وقراها</p>
+      <h1>دكاترة وعيادات مطوبس وقراها</h1>
       <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'
         : `${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
@@ -135,7 +135,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         <p>مفيش مكان منشور في التخصص ده دلوقتي. جرّب تخصص تاني من اللي فوق.</p>
         <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">شوف كل التخصصات</a>
       </div> : <div className="empty-state">
-        <h2>الدليل لسه بيتجهز</h2>
+        <h2>الأماكن لسه بتتجهز</h2>
         <p>الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.</p>
         <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
       </div>}

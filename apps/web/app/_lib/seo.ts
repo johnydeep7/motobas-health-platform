@@ -382,8 +382,8 @@ export function siteJsonLd(): Record<string, unknown> {
 }
 
 export function directoryMetadata(): Metadata {
-  const title = 'دليل الأماكن الطبية في مطوبس';
-  const description = 'أطباء وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في مدينة مطوبس وقرى المركز، بعناوينهم وتليفوناتهم ومواعيد العمل.';
+  const title = 'دكاترة وعيادات مطوبس وقراها';
+  const description = 'دكاترة وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في مطوبس وقراها، بعناوينهم وتليفوناتهم ومواعيد العمل، والمواعيد المتاحة للحجز.';
   const url = absoluteUrl('/directory');
   return {
     title,
@@ -397,10 +397,10 @@ export function directoryMetadata(): Metadata {
 
 /** One village's page: its own title, its own description, and the count it really holds. */
 export function villageMetadata(nameAr: string, count: number): Metadata {
-  const title = `الأماكن الطبية في ${nameAr} · دليل مطوبس`;
+  const title = `دكاترة وعيادات ${nameAr}`;
   const description = count
-    ? `أطباء وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في ${nameAr}، مركز مطوبس: ${count} مكان بعناوينهم وتليفوناتهم ومواعيد العمل، والتخصصات المتاحة في البلد.`
-    : `الأماكن الطبية في ${nameAr}، مركز مطوبس: عناوين وتليفونات ومواعيد العمل.`;
+    ? `${count} دكتور وعيادة وصيدلية ومعمل في ${nameAr}، مركز مطوبس: عناوين وتليفونات ومواعيد العمل، والتخصصات المتاحة في البلد.`
+    : `دكاترة وعيادات وصيدليات ومعامل تحاليل في ${nameAr}، مركز مطوبس: عناوين وتليفونات ومواعيد العمل.`;
   const url = absoluteUrl(`/directory/village/${encodeURIComponent(nameAr)}`);
   return {
     title,
@@ -417,14 +417,14 @@ export function villageJsonLd(nameAr: string, places: SeoPlace[]): Record<string
   return {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: `الأماكن الطبية في ${nameAr}`,
+    name: `دكاترة وعيادات ${nameAr}`,
     url: absoluteUrl(`/directory/village/${encodeURIComponent(nameAr)}`),
-    isPartOf: { '@type': 'CollectionPage', name: 'دليل الأماكن الطبية في مطوبس', url: absoluteUrl('/directory') },
+    isPartOf: { '@type': 'CollectionPage', name: 'دكاترة وعيادات مطوبس وقراها', url: absoluteUrl('/directory') },
     breadcrumb: {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: absoluteUrl('/') },
-        { '@type': 'ListItem', position: 2, name: 'دليل الأماكن', item: absoluteUrl('/directory') },
+        { '@type': 'ListItem', position: 2, name: 'ميعادك', item: absoluteUrl('/directory') },
         { '@type': 'ListItem', position: 3, name: nameAr },
       ],
     },
@@ -443,7 +443,7 @@ export function directoryJsonLd(places: SeoPlace[]): Record<string, unknown> {
   return {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'دليل الأماكن الطبية في مطوبس',
+    name: 'دكاترة وعيادات مطوبس وقراها',
     numberOfItems: places.length,
     itemListElement: places.slice(0, 200).map((p, i) => ({
       '@type': 'ListItem',

@@ -48,7 +48,7 @@ describe('directory page: counts and filters', () => {
     render(page);
     const before = api.calls.length;
 
-    fireEvent.change(screen.getByLabelText('ابحث في الدليل'), { target: { value: 'الشفا' } });
+    fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'الشفا' } });
 
     expect(screen.getByText('بيظهر 1 من 2 مكان')).toBeInTheDocument();
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-dir-card]'));
@@ -57,7 +57,7 @@ describe('directory page: counts and filters', () => {
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(true);
     expect(api.calls.length).toBe(before);
 
-    fireEvent.change(screen.getByLabelText('ابحث في الدليل'), { target: { value: 'مفيش حاجة كده' } });
+    fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'مفيش حاجة كده' } });
     expect(screen.getByText('بيظهر 0 من 2 مكان')).toBeInTheDocument();
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(false);
   });
@@ -94,7 +94,7 @@ describe('directory page: counts and filters', () => {
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
     expect(screen.getByText('مفيش أماكن منشورة لحد الآن')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'الدليل لسه بيتجهز' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'الأماكن لسه بتتجهز' })).toBeInTheDocument();
   });
 });
 

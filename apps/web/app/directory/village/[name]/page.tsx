@@ -27,15 +27,15 @@ const villageName = (raw: string) => decodeURIComponent(raw).trim();
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const nameAr = villageName((await params).name);
-  if (!isEnabled() || !nameAr) return { title: 'دليل الأماكن', robots: { index: false, follow: true } };
+  if (!isEnabled() || !nameAr) return { title: 'ميعادك', robots: { index: false, follow: true } };
   const places = await getVillagePlaces(nameAr);
-  if (!places.length) return { title: 'دليل الأماكن', robots: { index: false, follow: true } };
+  if (!places.length) return { title: 'ميعادك', robots: { index: false, follow: true } };
   return villageMetadata(nameAr, places.length);
 }
 
 export default async function VillagePage({ params }: { params: Params }) {
   const nameAr = villageName((await params).name);
-  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/directory">دليل الأماكن</a><a href="/manage-booking">إدارة الحجز</a></nav></header>;
+  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/directory">ميعادك</a><a href="/manage-booking">إدارة الحجز</a></nav></header>;
 
   if (!isEnabled() || !nameAr) notFound();
   const [places, villages, features] = await Promise.all([getVillagePlaces(nameAr), listVillagePages(), getFeatures()]);
@@ -62,11 +62,11 @@ export default async function VillagePage({ params }: { params: Params }) {
     {header}
     <section className="results-head">
       <nav className="note" aria-label="مسار الصفحة" data-village-breadcrumb>
-        <a href="/directory">دليل الأماكن</a> · <span>{nameAr}</span>
+        <a href="/directory">ميعادك</a> · <span>{nameAr}</span>
       </nav>
-      <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
-      <h1>الأماكن الطبية في {nameAr}</h1>
-      <p data-village-summary>{items.length} مكان في {nameAr} وقراها القريبة، بعناوينهم وتليفوناتهم ومواعيد العمل.</p>
+      <p className="eyebrow">مطوبس وقراها</p>
+      <h1>دكاترة وعيادات {nameAr}</h1>
+      <p data-village-summary>{items.length} مكان في {nameAr}، بعناوينهم وتليفوناتهم ومواعيد العمل.</p>
       <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty />
     </section>
     <section className="results-list" aria-live="polite">
@@ -82,13 +82,13 @@ export default async function VillagePage({ params }: { params: Params }) {
       </div>
     </section>
     {others.length > 0 && <section className="manage-panel" aria-label="قرى تانية" data-village-others>
-      <h2>أماكن في قرى قريبة</h2>
+      <h2>قرى قريبة</h2>
       <div className="dir-filter-row">
         {others.map((v) => <a key={v.nameAr} className="dir-filter-tab" href={`/directory/village/${encodeURIComponent(v.nameAr)}`}>
           {v.nameAr}<span className="n">{v.count}</span>
         </a>)}
       </div>
-      <p className="note"><a href="/directory">شوف الدليل كله</a> · <a href="/register-clinic">سجّل مكانك</a></p>
+      <p className="note"><a href="/directory">شوف كل الأماكن</a> · <a href="/register-clinic">سجّل مكانك</a></p>
     </section>}
     <SiteFooter contact={await getSiteContact()} />
   </main>;

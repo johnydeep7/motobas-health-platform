@@ -98,8 +98,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   })();
   return <main className="shell search-page">
     <SearchTracker query={params.q ?? ''} />
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links">{directoryOn && <a href="/directory">دليل الأماكن</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/trust">التوثيق والتقييمات</a><span>نتائج البحث</span></nav></header>
-    <section className="results-head"><p className="eyebrow">دليل الخدمات الصحية المحلي</p><h1>نتائج البحث</h1><p>عبارة البحث: {params.q?.trim() || 'كل الخدمات المتاحة'}</p>
+    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links">{directoryOn && <a href="/directory">ميعادك</a>}<a href="/manage-booking">إدارة الحجز</a><a href="/trust">التوثيق والتقييمات</a><span>نتائج البحث</span></nav></header>
+    <section className="results-head"><p className="eyebrow">مطوبس وقراها</p><h1>نتائج البحث</h1><p>عبارة البحث: {params.q?.trim() || 'كل الخدمات المتاحة'}</p>
       <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
       <nav className="chips" aria-label="تخصصات سريعة">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((k) => <a key={k} className={`chip${params.q === k ? ' on' : ''}`} href={keep({ q: params.q === k ? '' : k })}>{k}</a>)}</nav>
       {villages.length > 0 && <nav className="chips" aria-label="القرية أو البلد"><a className={`chip${!params.villageId ? ' on' : ''}`} href={keep({ villageId: '' })}>كل مطوبس وضواحيها</a>{villages.map((v) => <a key={v.id} className={`chip${params.villageId === v.id ? ' on' : ''}`} href={keep({ villageId: v.id })}>{v.nameAr}</a>)}</nav>}
@@ -121,8 +121,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
 
       {/* The directory's own places: a pharmacy or a lab with no online booking is still an answer, and the visitor
           can call it, message it or open its location right here. */}
-          {places.items.length > 0 && <section data-places-section aria-label="أماكن في الدليل">
-        <div className="section-heading"><h2>أماكن في الدليل</h2><span>{places.count} مكان</span></div>
+          {places.items.length > 0 && <section data-places-section aria-label="أماكن">
+        <div className="section-heading"><h2>أماكن</h2><span>{places.count} مكان</span></div>
         {cards
           ? <div className="directory-grid">{shownPlaces.slice(0, PLACES_SHOWN).map((p) => <FacilityCard key={p.id} place={p} showPhoto={features.FACILITY_CARD_PHOTO} />)}</div>
           : <div className="results-list">
@@ -147,10 +147,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
             </article>;
           })}
         </div>}
-        {places.count > PLACES_SHOWN && <p className="note"><a href={directoryHref}>شوف كل الأماكن ({places.count}) في الدليل</a></p>}
+        {places.count > PLACES_SHOWN && <p className="note"><a href={directoryHref}>شوف كل الأماكن ({places.count})</a></p>}
       </section>}
 
-      {!results.length && !places.items.length && <div className="empty-state"><h2>لا توجد نتائج منشورة حاليًا</h2><p>قد لا تكون بيانات مقدمي الخدمة قد أُضيفت أو تم اعتمادها بعد.</p>{directoryOn && <p><a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">اتفرج على دليل الأماكن</a></p>}</div>}
+      {!results.length && !places.items.length && <div className="empty-state"><h2>لا توجد نتائج منشورة حاليًا</h2><p>قد لا تكون بيانات مقدمي الخدمة قد أُضيفت أو تم اعتمادها بعد.</p>{directoryOn && <p><a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">اتفرج على ميعادك</a></p>}</div>}
     </section>
   </main>;
 }

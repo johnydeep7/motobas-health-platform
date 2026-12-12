@@ -21,7 +21,7 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other }: {
   return <main className="shell manage-page">
     <header className="topbar">
       <a href="/" className="brand">ميعاد</a>
-      <nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><a href="/trust">التوثيق</a></nav>
+      <nav className="top-links"><a href="/search">البحث</a><a href="/directory">ميعادك</a><a href="/trust">التوثيق</a></nav>
     </header>
     <article className="manage-panel legal">
       <p className="eyebrow">{eyebrow}</p>
