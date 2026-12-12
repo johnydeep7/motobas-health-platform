@@ -113,7 +113,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     const code = (r.data as { code?: string } | undefined)?.code;
     if (code === 'CONSENT_REQUIRED' || code === 'CONSENT_VERSION_MISMATCH') { setAgreed(false); loadNotice(); setMsg('اقرأ ملخص البيانات ووافق عليه عشان نكمل.'); return; }
     setVtoken(''); setCodeSent(false); setCode('');
-    setMsg(r.status === 409 ? 'الميعاد اتحجز. اختار ميعاد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : r.status === 0 ? 'مفيش اتصال.' : 'مقدرناش نكمّل الحجز. راجع البيانات.');
+    setMsg(r.status === 409 ? 'الميعاد اتحجز. اختار ميعاد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'التحقق خلص. اطلب رمز جديد.' : r.status === 0 ? 'مفيش اتصال.' : 'مقدرناش نكمّل الحجز. راجع البيانات.');
   }
 
   /** Who the visit is with and where, taken from the service's own record when it has loaded. */
