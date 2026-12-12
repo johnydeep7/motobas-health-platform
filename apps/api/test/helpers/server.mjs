@@ -14,6 +14,13 @@
 // Two files asking for the same environment in the same process share one server, which matters when the
 // runner is told not to isolate files (`--test-isolation=none`). Under the default per-file isolation each
 // file still gets its own server, on its own free port.
+//
+// TODO: give the suite its own rate-limit counters. When REDIS_URL is unset the API keeps them in the
+// Postgres database (common/rate-limit.ts), so every file shares one budget: abuse.integration.test.mjs sets
+// RATE_LIMIT_MULTIPLIER to 1 and expects 60 booking requests per IP, and it gets 429 on the first one if it
+// runs after other files have spent that budget. It passes today only because the glob puts it first. Either
+// start a throwaway Redis for the suite (the same way it starts Postgres) or prefix the counter key with a
+// per-file tag, so the order of the files stops mattering.
 import { after } from 'node:test';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
