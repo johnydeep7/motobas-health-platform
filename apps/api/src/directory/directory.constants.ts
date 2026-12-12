@@ -12,7 +12,7 @@ export const KIND_SEARCH_LABEL: Record<string, string> = {
   MEDICAL_SUPPLIES: 'مستلزمات طبية',
 };
 /** What a place's card can say beyond its name and area, once the owner has turned the cards on. */
-type PlaceCardExtras = {
+export type PlaceCardExtras = {
   photoUrl: string | null;
   photoThumbUrl: string | null;
   nextSlotAt: string | null;

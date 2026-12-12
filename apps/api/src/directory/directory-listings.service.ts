@@ -13,7 +13,7 @@ import { isReadablePlaceName } from '../common/place-name';
  * The places side of the directory: pharmacies, labs and clinics as places, browsed by speciality, area, village
  * or kind, plus the card extras (photo, open now, next free time) those lists draw.
  */
-import { KIND_SEARCH_LABEL, NO_CARD } from './directory.constants';
+import { KIND_SEARCH_LABEL, NO_CARD, type PlaceCardExtras } from './directory.constants';
 
 @Injectable()
 export class DirectoryListingsService {
