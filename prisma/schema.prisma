@@ -180,6 +180,7 @@ model PlatformAdmin {
   recoveryCodes   PlatformAdminRecoveryCode[]
   loginChallenges PlatformAdminLoginChallenge[]
   deviceTokens    PlatformAdminDeviceToken[]
+  pushSubscriptions PlatformAdminPushSubscription[]
 
   @@map("platform_admins")
 }
@@ -1219,6 +1220,28 @@ model PlatformAdminDeviceToken {
 
   @@index([adminId])
   @@map("platform_admin_device_tokens")
+}
+
+/// One browser the owner switched booking alerts on in, signed in as a platform administrator. The same free Web Push
+/// path as the patient reminders: the browser's own push service delivers it, so a new booking reaches him without an
+/// SMS, a WhatsApp account or a message credit. The row belongs to the administrator, never to a booking, and the last
+/// attempt is kept so the panel can say plainly whether the phone really rang.
+model PlatformAdminPushSubscription {
+  id            String        @id @default(uuid()) @db.Uuid
+  adminId       String        @map("admin_id") @db.Uuid
+  endpoint      String        @unique @db.VarChar(500)
+  p256dh        String        @db.VarChar(200)
+  auth          String        @db.VarChar(100)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  /// The last time the push service accepted a notification for this browser.
+  lastSeenAt    DateTime      @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// The last attempt, whether it worked or not, and the push service's answer when it did not.
+  lastAttemptAt DateTime?     @map("last_attempt_at") @db.Timestamptz(3)
+  lastError     String?       @map("last_error") @db.VarChar(300)
+  admin         PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("platform_admin_push_subscriptions")
 }
 
 /// One switch the owner flips in the admin panel. Everything the platform grows beyond what is live today ships

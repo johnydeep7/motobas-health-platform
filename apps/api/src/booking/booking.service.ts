@@ -14,6 +14,7 @@ import { getRateStore } from '../common/rate-limit';
 import { sqlTable } from '../common/db-schema';
 import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
 import { BOOKING_CONSENT_SHA256, BOOKING_CONSENT_TEXT, BOOKING_CONSENT_VERSION, bookingNotice } from './booking-consent';
+import { AdminBookingPushService } from '../admin-alerts/admin-booking-push.service';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -85,7 +86,7 @@ export function computePendingExpiry(now: Date, preferredStartAt?: Date | null):
 @Injectable()
 export class BookingService {
   private readonly logger = new Logger(BookingService.name);
-  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher) {}
+  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher, private readonly bookingPush: AdminBookingPushService) {}
 
   async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string }, staff = false, staffActorUserId?: string) {
     const phone = normalizePhone(input.patientPhone);
@@ -173,6 +174,10 @@ export class BookingService {
       // The clinic's bell is fed from the outbox row this transaction just wrote. Without this the row waits for the
       // dispatcher's next 30 second tick, so a receptionist heard about a booking up to half a minute late.
       this.outbox.kick();
+      // The owner's phone, told that a booking exists. Deliberately not awaited: the booking is committed and its answer
+      // is already on the way, so a slow or broken push service cannot add a millisecond to it or fail it. The call only
+      // schedules the alert; the sending happens after this request is done.
+      this.bookingPush.notifyCreated(created.id);
       // One-time secret: only the original HTTPS response receives it; only its hash is persisted.
       let payment: Awaited<ReturnType<PaymentsService['startOnlinePayment']>> | undefined;
       if (input.paymentMethod === 'ONLINE') {
