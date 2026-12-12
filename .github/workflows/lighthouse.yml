@@ -69,23 +69,10 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - name: Set up the API
+        uses: ./.github/actions/api-setup
         with:
-          node-version: '22'
-          cache: npm
-
-      - name: Install the API and web workspaces
-        run: npm ci --workspace @motobas/api --workspace @motobas/web --include-workspace-root
-
-      - name: Generate the Prisma client
-        run: npx prisma generate --schema prisma/schema.prisma
-
-      - name: Apply the migrations to the throwaway database
-        run: npx prisma migrate deploy --schema prisma/schema.prisma
-
-      - name: Build the API
-        run: npm run build:api
+          install: apps
 
       # The same fixtures the API contract run uses: one verified clinic with a bookable service and slots, one
       # pharmacy, one clinic place and one lab place. The two passwords are generated here and die with the job;
