@@ -20,18 +20,18 @@ export function cleanIdentifier(raw: string): string {
 }
 
 export function loginErrorText(r: LoginResult): string {
-  if (r.networkError) return 'مفيش اتصال بالسيرفر دلوقتي. اتأكد من النت وجرب تاني بعد شوية.';
+  if (r.networkError) return 'مفيش اتصال بالموقع دلوقتي. اتأكد من النت وجرب تاني بعد شوية.';
   if (r.status === 429) return 'محاولات كتير. استنى حوالي ربع ساعة وجرب تاني.';
   if (r.status === 401 || r.status === 400) return 'البريد/الموبايل أو كلمة المرور غلط. اتأكد وجرب تاني.';
-  if (r.status === 502 || r.status === 503 || r.status === 504) return 'السيرفر بيصحى من النوم. استنى دقيقة وجرب تاني.';
+  if (r.status === 502 || r.status === 503 || r.status === 504) return 'الموقع بيصحى من النوم. استنى دقيقة وجرب تاني.';
   return 'حصلت مشكلة غير متوقعة. جرب تاني بعد شوية.';
 }
 
 export function totpErrorText(r: LoginResult): string {
-  if (r.networkError) return 'مفيش اتصال بالسيرفر دلوقتي. اتأكد من النت وجرب تاني.';
+  if (r.networkError) return 'مفيش اتصال بالموقع دلوقتي. اتأكد من النت وجرب تاني.';
   if (r.status === 429) return 'محاولات كتير على الكود. استنى ربع ساعة وجرب تاني.';
   if (r.status === 401 || r.status === 400) return 'الكود مش مظبوط أو وقته خلص. جرّب الكود اللي في التطبيق دلوقتي، أو كود استرجاع، أو سجّل دخول من الأول.';
-  if (r.status === 502 || r.status === 503 || r.status === 504) return 'السيرفر بيصحى من النوم. استنى دقيقة وجرب تاني.';
+  if (r.status === 502 || r.status === 503 || r.status === 504) return 'الموقع بيصحى من النوم. استنى دقيقة وجرب تاني.';
   return 'حصلت مشكلة غير متوقعة. جرب تاني بعد شوية.';
 }
 
@@ -116,7 +116,7 @@ export default function LoginForm({ title, idLabel, idKind, submit, submitTotp, 
       </div>
       <button type="submit" disabled={busy || !id || !pw}>{busy ? 'جاري الدخول...' : 'دخول'}</button>
     </form>
-    {slow && <p className="manage-message" role="status">السيرفر بيصحى بعد فترة خمول، ممكن ياخد لحد دقيقة. استنى ومتقفلش الصفحة.</p>}
+    {slow && <p className="manage-message" role="status">الموقع بيصحى بعد فترة خمول، ممكن ياخد لحد دقيقة. استنى ومتقفلش الصفحة.</p>}
     {error && <p className="manage-message" role="alert" style={{ borderColor: '#a83232' }}>{error}</p>}
     {footer}
   </section>;

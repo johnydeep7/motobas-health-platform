@@ -343,7 +343,7 @@ describe('payments panel', () => {
     const off = { ...overview, providerMode: 'none', canTakeOnline: false };
     const { call } = fakeCall({ 'GET /payments/organizations/o1/overview': { data: off } });
     render(<PaymentsPanel call={call} organizationId="o1" />);
-    expect(await screen.findByText('الدفع الأونلاين مقفول على السيرفر. المرضى هيدفعوا كاش في العيادة.')).toBeInTheDocument();
+    expect(await screen.findByText('الدفع الأونلاين مقفول على ميعاد. المرضى هيدفعوا كاش في العيادة.')).toBeInTheDocument();
   });
 
   it('removes the payment account after a confirmation', async () => {

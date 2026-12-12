@@ -79,7 +79,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
       <T>{s.price !== null ? `السعر: ${formatPrice(s.price, 'EGP')} (اتأكدنا منه مع المكان)` : 'السعر مش مؤكد عندنا. اسأل المكان قبل ما تروح.'}</T>
       {s.durationMinutes ? <T muted size={14}>الكشف حوالي {s.durationMinutes} دقيقة</T> : null}
       {state === 'BOOKABLE' && s.nextSlotAt ? <T muted size={14}>أقرب ميعاد: {slotFmt(s.nextSlotAt)}</T> : null}
-      {state === 'NO_SLOTS' ? <T muted size={14}>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
+      {state === 'NO_SLOTS' ? <T muted size={14}>مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.</T> : null}
       <T muted size={13}>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع كاش أو أونلاين' : 'الحجز مجاني، والدفع كاش في المكان'}</T>
       {state === 'BOOKABLE' || state === 'REQUEST'
         ? <Btn label={state === 'BOOKABLE' ? 'احجز ميعاد' : 'اطلب حجز'} onPress={() => onBook(asService(s))} />

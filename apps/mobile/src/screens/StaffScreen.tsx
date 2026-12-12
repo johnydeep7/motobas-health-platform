@@ -110,7 +110,7 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     const clean = id.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
     const r = await staffLogin(clean.includes('@') ? clean : clean.replace(/\s/g, ''), pw);
     setBusy(false);
-    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت أو السيرفر لسه بيصحى. جرب تاني بعد دقيقة.' : r.status >= 500 ? 'في مشكلة عندنا. جرب تاني بعد شوية.' : 'البريد/الموبايل أو كلمة المرور غلط. لو نسيتها كلم المدير.'); return; }
+    if (!r.ok) { setMsg(r.status === 429 ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت، أو الموقع لسه بيصحى. جرّب تاني بعد دقيقة.' : r.status >= 500 ? 'في مشكلة عندنا. جرب تاني بعد شوية.' : 'البريد/الموبايل أو كلمة المرور غلط. لو نسيتها كلم المدير.'); return; }
     const ms = r.data.user.memberships;
     // The branch read needs the token, so the session starts before the memberships are expanded.
     setTokens({ access: r.data.accessToken, refresh: r.data.refreshToken });

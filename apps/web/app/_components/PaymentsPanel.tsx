@@ -19,7 +19,7 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
     const ids = f.integrationIds.split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^\d+$/.test(x) ? Number(x) : x));
     const r = await call(`/payments/organizations/${organizationId}/account`, 'PUT', { publicKey: f.publicKey.trim(), secretKey: f.secretKey.trim(), hmacSecret: f.hmacSecret.trim(), integrationIds: ids });
     if (r.ok) { setF({ publicKey: '', secretKey: '', hmacSecret: '', integrationIds: '' }); setMsg('تم حفظ حساب الدفع. المفاتيح اتخزنت مشفرة ومش هتظهر تاني.'); void load(); }
-    else setMsg(r.status === 400 ? 'الدفع مش متفعل على السيرفر، أو البيانات ناقصة.' : 'الحفظ فشل أو دورك مش بيسمح.');
+    else setMsg(r.status === 400 ? 'الدفع مش متفعل على ميعاد، أو البيانات ناقصة.' : 'الحفظ فشل أو دورك مش بيسمح.');
   }
   async function removeAccount() {
     if (!window.confirm('حذف حساب الدفع؟ الدفع الأونلاين هيتوقف على كل خدمات العيادة.')) return;
@@ -36,7 +36,7 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
   return <section aria-label="الدفع الأونلاين" style={{ margin: '16px 0' }}>
     <h2>الدفع الأونلاين</h2>
     {msg && <p className="manage-message">{msg}</p>}
-    {o.providerMode === 'none' && <p className="manage-message">الدفع الأونلاين مقفول على السيرفر. المرضى هيدفعوا كاش في العيادة.</p>}
+    {o.providerMode === 'none' && <p className="manage-message">الدفع الأونلاين مقفول على ميعاد. المرضى هيدفعوا كاش في العيادة.</p>}
     <p>الفلوس بتروح لـ: <strong>{o.destination === 'PLATFORM' ? 'حساب المنصة (الأدمن بيحول لك)' : 'حساب العيادة نفسها'}</strong></p>
     {o.destination === 'PLATFORM' && <button type="button" onClick={() => void toDestinationClinic()}>التحويل لحساب العيادة</button>}
     {o.destination === 'CLINIC' && <>

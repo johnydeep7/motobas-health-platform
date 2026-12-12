@@ -220,7 +220,7 @@ describe('staff dashboard, signed in', () => {
     await screen.findByRole('heading', { name: 'الحجوزات' });
 
     fireEvent.click(await screen.findByRole('button', { name: 'الدفع الأونلاين' }));
-    expect(await screen.findByText('الدفع الأونلاين مقفول على السيرفر. المرضى هيدفعوا كاش في العيادة.')).toBeInTheDocument();
+    expect(await screen.findByText('الدفع الأونلاين مقفول على ميعاد. المرضى هيدفعوا كاش في العيادة.')).toBeInTheDocument();
   });
 
   it('changes the password only when the two entries match and are long enough', async () => {

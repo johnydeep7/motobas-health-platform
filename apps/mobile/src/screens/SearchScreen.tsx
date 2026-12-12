@@ -38,7 +38,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
     firstLoad.current = false;
     if (r.ok) { setItems(r.data.items); setPhase('idle'); return; }
     setPhase('error');
-    setMsg(isTimeout(r) ? 'السيرفر مش بيرد. أول تشغيل بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'مقدرناش نحمّل النتائج.');
+    setMsg(isTimeout(r) ? 'الموقع مش بيرد دلوقتي. أول فتح بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'مقدرناش نحمّل النتائج.');
   }, []);
 
   useEffect(() => { void listVillages().then((r) => { if (r.ok) setVillages(r.data.items); }); }, []);
@@ -119,7 +119,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
       <T muted lines={short ? 2 : undefined}>{item.branch.organization.name} · {item.branch.name}</T>
       <T muted>{item.branch.village.nameAr}{item.doctor ? ` · د. ${item.doctor.fullName}` : ''}</T>
       {state === 'BOOKABLE' && item.nextSlotAt ? <T muted>{`أقرب ميعاد: ${new Date(item.nextSlotAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}`}</T> : null}
-      {state === 'NO_SLOTS' ? <T muted>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
+      {state === 'NO_SLOTS' ? <T muted>مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.</T> : null}
       {state === 'BOOKABLE' || state === 'REQUEST'
         ? <Btn testID="service-book-button" label={state === 'BOOKABLE' ? 'احجز ميعاد' : 'اطلب حجز'} onPress={() => onBook(item)} />
         : item.branch.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${item.branch.phone}`)} /> : <T muted>تواصل مباشر مع مقدم الخدمة</T>}

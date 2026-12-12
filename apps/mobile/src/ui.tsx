@@ -68,7 +68,7 @@ export const Loading = ({ text = 'جاري التحميل...' }: { text?: string
  * sleeps and the first request can take a minute, so the screen says what is happening rather than looking dead.
  */
 export const Waking = () => <Card>
-  <T bold>بنجهّز السيرفر...</T>
+  <T bold>بنجهّز الموقع...</T>
   <T muted size={14}>أول فتح بعد فترة سكون بياخد لحد دقيقة على الاستضافة المجانية. استنى شوية، مفيش داعي تقفل التطبيق.</T>
   <ActivityIndicator color={colors.brand} />
 </Card>;

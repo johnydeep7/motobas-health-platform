@@ -30,7 +30,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
     const r = await getListings(COLD_START_TIMEOUT_MS);
     clearTimeout(slow);
     if (r.ok) { setData(r.data); setState('ok'); return; }
-    setMsg(isTimeout(r) ? 'السيرفر مش بيرد. أول تشغيل بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'مقدرناش نحمّل الدليل.');
+    setMsg(isTimeout(r) ? 'الموقع مش بيرد دلوقتي. أول فتح بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'مقدرناش نحمّل الدليل.');
     setState('error');
   }, []);
   useEffect(() => { void load(); }, [load]);

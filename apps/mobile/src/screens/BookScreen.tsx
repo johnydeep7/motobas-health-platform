@@ -76,7 +76,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
         const wanted = preset.current && r.data.items.find((s) => s.id === preset.current!.id);
         if (wanted) { setSlotId(wanted.id); preset.current = undefined; }
         else if (r.data.items.length) setSlotId(r.data.items[0].id);
-      } else { setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'مقدرناش نحمّل المواعيد. جرّب تاني.'); setSlotPhase('error'); }
+      } else { setSlotErr(isTimeout(r) ? 'الموقع مش بيرد دلوقتي. جرّب تاني بعد شوية.' : 'مقدرناش نحمّل المواعيد. جرّب تاني.'); setSlotPhase('error'); }
     });
   }, [date, direct, service.id, slotRetry]);
 
