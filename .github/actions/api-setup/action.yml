@@ -1,0 +1,53 @@
+name: API setup
+description: >
+  Node, the workspaces, the Prisma client, the migrations and a built API: the block five workflows repeated
+  verbatim until it lived here. A Node or Prisma bump is now one edit.
+
+inputs:
+  node-version:
+    description: Node version to install.
+    default: '22'
+  install:
+    description: >
+      "all" installs every workspace (npm ci --ignore-scripts); "apps" installs only the API and the web app,
+      which is what the two scanning workflows need and is faster.
+    default: all
+  migrate:
+    description: Apply the migrations to the database in DATABASE_URL. Turn it off for a job with no database.
+    default: 'true'
+  build-api:
+    description: Build the API (which builds packages/contracts first).
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+
+    - name: Install the workspaces
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${{ inputs.install }}" = "apps" ]; then
+          npm ci --workspace @motobas/api --workspace @motobas/web --include-workspace-root
+        else
+          npm ci --ignore-scripts
+        fi
+
+    - name: Generate the Prisma client
+      shell: bash
+      run: npx prisma generate --schema prisma/schema.prisma
+
+    - name: Apply the database migrations
+      if: inputs.migrate == 'true'
+      shell: bash
+      run: npx prisma migrate deploy --schema prisma/schema.prisma
+
+    - name: Build the API
+      if: inputs.build-api == 'true'
+      shell: bash
+      run: npm run build:api

@@ -59,23 +59,8 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Install the monorepo workspaces
-        run: npm ci --ignore-scripts
-
-      - name: Generate the Prisma client
-        run: npx prisma generate --schema prisma/schema.prisma
-
-      - name: Apply the database migrations
-        run: npx prisma migrate deploy --schema prisma/schema.prisma
-
-      - name: Build the API for the integration suite
-        run: npm run build:api
+      - name: Set up the API
+        uses: ./.github/actions/api-setup
 
       # The suite spawns the built API and exercises it over HTTP; it writes coverage/lcov.info.
       - name: Run this shard of the integration suite with coverage

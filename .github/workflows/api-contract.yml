@@ -59,23 +59,8 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-
-      - name: Install the workspaces
-        run: npm ci --ignore-scripts
-
-      - name: Generate the Prisma client
-        run: npx prisma generate --schema prisma/schema.prisma
-
-      - name: Apply the database migrations
-        run: npx prisma migrate deploy --schema prisma/schema.prisma
-
-      - name: Build the API
-        run: npm run build:api
+      - name: Set up the API
+        uses: ./.github/actions/api-setup
 
       - name: Install the Bruno CLI
         run: |
