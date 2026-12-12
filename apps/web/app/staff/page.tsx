@@ -247,7 +247,7 @@ export default function StaffPage() {
       {view === 'facility' && canManage && panelBranchId ? <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
       {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
       {view === 'reports' ? <ReportsPanel load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
-      {view === 'reports' ? <HourlyReport load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
+      {view === 'reports' ? <HourlyReport load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}/reports` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`} /> : null}
       {view === 'password' ? <>
         {pwPrompt && <p className="manage-message">اكتب الباسورد اللي استلمته من الإدارة في خانة «الحالية»، وباسوردك الجديد مرتين.</p>}
         <PasswordPanel call={api3} onDone={(m) => { pwPromptRef.current = false; setPwPrompt(false); setMsg(m); }} />

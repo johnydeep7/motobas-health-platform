@@ -22,7 +22,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe('the hourly report', () => {
   it('draws nothing at all while the switch is off', async () => {
     const { load, asked } = loader({ enabled: false });
-    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1" />);
+    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1/reports" />);
     await waitFor(() => expect(asked).toHaveLength(1));
     expect(container.querySelector('[data-hourly-report]')).toBeNull();
     expect(asked[0]).toContain('/bookings/organizations/o1/reports/hourly?');
@@ -30,7 +30,7 @@ describe('the hourly report', () => {
 
   it('reads the real hours, and says a quiet hour is a zero rather than hiding it', async () => {
     const { load } = loader(report());
-    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1" />);
+    const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1/reports" />);
     await waitFor(() => expect(container.querySelector('[data-hourly-report]')).not.toBeNull());
     expect(container.querySelectorAll('[data-hourly-row]')).toHaveLength(24);
     expect(container.querySelector('[data-hourly-row="9"]')?.textContent).toContain('3');
@@ -43,7 +43,7 @@ describe('the hourly report', () => {
     const { load, asked } = loader(report());
     render(<HourlyReport load={load} base="/reports" extra="organizationId=org-1" />);
     await waitFor(() => expect(asked).toHaveLength(1));
-    expect(asked[0]).toContain('/reports/reports/hourly?');
+    expect(asked[0]).toContain('/reports/hourly?');
     expect(asked[0]).toContain('organizationId=org-1');
     expect(asked[0]).toContain('from=');
   });

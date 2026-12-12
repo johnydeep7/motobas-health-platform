@@ -31,7 +31,7 @@ export default function HourlyReport({ load, base, extra }: { load: Loader; base
   const fetchReport = useCallback(async (windowDays: number) => {
     const qs = new URLSearchParams({ from: keyAgo(windowDays - 1), to: cairoToday() });
     if (extra) for (const [key, value] of new URLSearchParams(extra)) qs.set(key, value);
-    const response = await load(`${base}/reports/hourly?${qs.toString()}`);
+    const response = await load(`${base}/hourly?${qs.toString()}`);
     if (!response.ok) { setError('مقدرناش نقرا التقرير دلوقتي. جرّب تاني.'); return; }
     setError('');
     setReport(response.data as Hourly);
