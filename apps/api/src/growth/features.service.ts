@@ -15,6 +15,7 @@ export const FEATURE_KEYS = [
   'FEATURED_PLACEMENT',
   'FACILITY_REVIEW',
   'SPECIALTY_BROWSE',
+  'HOURLY_REPORTS',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -45,6 +46,10 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
   SPECIALTY_BROWSE: {
     labelAr: 'التصفح والتنسيق حسب التخصص',
     descriptionAr: 'الدليل بيتجمّع في تخصصات واضحة («أطفال»، «أسنان»، «تحاليل»...) من التخصصات اللي الأماكن مسجّلة بيها، وكل تخصص ليه ترتيب مفهوم: المثبت الأول، وبعده اللي ينفع تحجز فيه، وبعده المفتوح دلوقتي. لو مقفول، الدليل زي ما هو.',
+  },
+  HOURLY_REPORTS: {
+    labelAr: 'تقرير الحجوزات بالساعة',
+    descriptionAr: 'تقرير بالساعة بيجمّع الحجوزات اللي موجودة بالفعل على ساعات اليوم: للمنشأة في شاشتها، وللمنصة كلها عندك. المدة محدودة: أسبوع افتراضيًا وشهر كحد أقصى. لو مقفول، الشاشات زي ما هي.',
   },
   FACILITY_REVIEW: {
     labelAr: 'مراجعة تعديلات المنشآت قبل النشر',

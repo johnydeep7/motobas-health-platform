@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
+import HourlyReport from '../_components/HourlyReport';
 import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
 import AutomationPanel from '../_components/AutomationPanel';
 import { apiBase } from '../_lib/api-base';
@@ -109,6 +110,7 @@ export default function AdminPage() {
         <label htmlFor="rep-org">العيادة</label>
         <select id="rep-org" value={repOrg} onChange={(e) => setRepOrg(e.target.value)}><option value="">كل العيادات</option>{[...new Map(branches.map((b) => [b.organization.id, b.organization.name])).entries()].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
         <ReportsPanel load={loadRep} base="/reports" extra={repOrg ? `organizationId=${repOrg}` : undefined} />
+        <HourlyReport load={loadRep} base="/reports" extra={repOrg ? `organizationId=${repOrg}` : undefined} />
       </>}
       <h2>المنشآت</h2>
       <div className="results-list">{orgs.length ? orgs.map((o) => <article className="result-card" key={o.id}>
