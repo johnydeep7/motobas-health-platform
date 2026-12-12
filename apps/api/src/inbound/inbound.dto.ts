@@ -4,7 +4,6 @@ import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, M
 export const CONTACT_TOPICS = ['BOOKING', 'CLINIC_ACCOUNT', 'DIRECTORY_DATA', 'PAYMENT', 'OTHER'] as const;
 export const PARTNER_TYPES = ['CLINIC', 'LAB', 'PHARMACY', 'RADIOLOGY', 'MARKETING', 'OTHER'] as const;
 export const INBOUND_STATUSES = ['NEW', 'READ', 'ANSWERED', 'CLOSED', 'SPAM'] as const;
-export const INBOUND_KINDS = ['CONTACT', 'PARTNER'] as const;
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 

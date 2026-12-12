@@ -187,8 +187,3 @@ export function getRateStore(warn?: (m: string) => void): RateStore {
   if (!shared) shared = createRateStore(warn);
   return shared;
 }
-
-/** Replace the process-wide store (tests, or a caller that builds its own pool). */
-export function setRateStore(store: RateStore): void {
-  shared = store;
-}

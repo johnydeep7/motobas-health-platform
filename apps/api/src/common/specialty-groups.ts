@@ -81,5 +81,3 @@ export function specialtyGroupOf(specialtyAr: string): SpecialtyGroup | null {
   return { key: `other-${folded.replace(/[^\p{L}\p{N}]+/gu, '-')}`, nameAr: raw, aliases: [raw] };
 }
 
-/** The same groups keyed for a lookup by the key a page carries in its address. */
-export const SPECIALTY_BY_KEY = new Map(SPECIALTY_GROUPS.map((g) => [g.key, g]));

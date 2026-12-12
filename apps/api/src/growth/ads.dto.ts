@@ -1,5 +1,5 @@
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength,
+  IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -48,9 +48,4 @@ export class AdUpdateDto {
 /** Deleting an ad asks for the reason the admin panel already asks for everywhere else. */
 export class AdDeleteDto {
   @IsString() @Length(5, 500) reason!: string;
-}
-
-/** The admin panel's list is short, but it still refuses a runaway body. */
-export class AdListQueryDto {
-  @IsOptional() @IsArray() @ArrayMaxSize(4) @IsIn(['SEARCH_TOP', 'HOME_BANNER'], { each: true }) placements?: string[];
 }

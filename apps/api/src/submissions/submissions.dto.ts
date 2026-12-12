@@ -54,7 +54,6 @@ export class FacilitySubmissionDto {
 }
 
 /** The owner correcting a submission before approving it: the same shape, plus why he changed it. */
-export class SubmissionCorrectionDto extends FacilitySubmissionDto {}
 
 export class SubmissionDecisionDto {
   @IsOptional() @IsString() @Length(3, 500) reason?: string;

@@ -235,7 +235,6 @@ export const adminQueues = () => adminCall<{ organizations: AdminOrg[]; doctors:
 export const adminReview = (kind: 'organizations' | 'doctors', id: string, decision: 'VERIFIED' | 'REJECTED', reason: string) => adminCall(`/${kind}/${id}/review`, { method: 'POST', body: { decision, reason } });
 /** The owner's phone, registered for the "a message arrived" bell. Uses the administrator session, not a clinic one. */
 export const registerAdminDevice = (token: string, platform: 'android' | 'ios') => adminCall('/devices', { method: 'POST', body: { token, platform } });
-export const adminDevices = () => adminCall<{ count: number; devices: Array<{ id: string; platform: string; lastSeenAt: string }> }>('/devices');
 
 // ---- doctor self-service (staff login with a doctor account) ----
 export type DoctorMe = {

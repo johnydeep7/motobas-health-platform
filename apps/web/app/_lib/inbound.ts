@@ -25,14 +25,6 @@ export const PARTNER_TYPES: Array<{ value: PartnerType; label: string }> = [
   { value: 'OTHER', label: 'غير ذلك' },
 ];
 
-/** The words the panel shows for a partner type, so the inbox list is readable without opening the row. */
-export const PARTNER_TYPE_LABEL: Record<PartnerType, string> = Object.fromEntries(
-  PARTNER_TYPES.map((t) => [t.value, t.label]),
-) as Record<PartnerType, string>;
-
-export const CONTACT_TOPIC_LABEL: Record<ContactTopic, string> = Object.fromEntries(
-  CONTACT_TOPICS.map((t) => [t.value, t.label]),
-) as Record<ContactTopic, string>;
 
 /** An Egyptian mobile as people write it, or an international number with a country code. */
 export const PHONE_PATTERN = /^(?:\+?[0-9]{8,15}|0[0-9]{9,10})$/;

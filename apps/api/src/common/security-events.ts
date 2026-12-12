@@ -195,10 +195,6 @@ export function getSecurityEventLog(): SecurityEventLog {
   return shared;
 }
 
-export function setSecurityEventLog(log: SecurityEventLog): void {
-  shared = log;
-}
-
 /** Convenience for call sites that only want to say "this happened". */
 export function recordSecurityEvent(kind: SecurityEventKind, route: string, ip?: string): void {
   try {
