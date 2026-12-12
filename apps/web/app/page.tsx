@@ -93,16 +93,6 @@ export default async function HomePage() {
         <nav className="top-links">{directoryOn && <a href="/directory">ميعادك</a>}<a href="/manage-booking">إدارة الحجز</a></nav>
       </header>
 
-      {/* Real availability, not a promise: these times come from the clinics' own schedules and disappear as they fill.
-          One row at the top, so the first thing a patient sees is a time they can take today. */}
-      {todaySlots.length > 0 && <section className="today-strip" aria-labelledby="today-title">
-        <h2 id="today-title">متاح النهاردة</h2>
-        <div className="today-chips">{todaySlots.map((s) => <a className="today-chip" key={s.slotId} href={`/book?service=${s.serviceId}&mode=DIRECT`}>
-          <span>{s.serviceName}</span><b>{slotTime.format(new Date(s.startsAt))}</b>
-        </a>)}</div>
-        <p className="today-note">مواعيد حقيقية من جدول المكان. لو الميعاد اتاخد قبل ما تدوس، صفحة الحجز هتوريك أقرب مواعيد المكان.</p>
-      </section>}
-
       <section className="flow-hero">
         {/* The brand's own two lines stay exactly where the owner put them: the short one, then the sentence that
             is now the page's heading. Trimming the page around them is our call; trimming them is not. */}
@@ -110,7 +100,11 @@ export default async function HomePage() {
           <p className="flow-kicker">{BRAND_LINE}</p>
           <h1 className="flow-hero-title">{BRAND_HERO_LINE}</h1>
         </div>
-        <HomeFlow services={services} totalServices={total} />
+        {/* The times come after the page has said what it is, and before the picker: what this is, then the
+            times that make it worth staying. */}
+        <HomeFlow services={services} totalServices={total} todaySlots={todaySlots.map((s) => ({
+          slotId: s.slotId, serviceId: s.serviceId, serviceName: s.serviceName, startsAt: s.startsAt,
+        }))} />
       </section>
       {homeAd && <section className="landing ad-landing"><AdBanner ad={homeAd} space="home" /></section>}
 
