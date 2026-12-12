@@ -9,17 +9,12 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const ctx = {};
 
-async function login(email, password = 'Correct-Horse-9') {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: email, password }) });
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]);
-  const csrf = cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1];
-  return { status: r.status, cookie: cookies.join('; '), csrf };
-}
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
 
 before(async () => {
@@ -32,7 +27,7 @@ before(async () => {
   // A branch the admin has not verified yet: it must never reach the sitemap list.
   const draftOrg = await prisma.organization.create({ data: { name: 'Draft Clinic', type: 'CLINIC' } });
   const draftBranch = await prisma.branch.create({ data: { organizationId: draftOrg.id, villageId: village.id, name: 'فرع غير موثق', addressLine: 'شارع 2' } });
-  const hash = await argon2.hash('Correct-Horse-9');
+  const hash = await argon2.hash(TEST_PASSWORD);
   const user = await prisma.user.create({ data: { email: `seo-${randomUUID().slice(0, 6)}@t.test`, displayName: 'owner', passwordHash: hash, status: 'ACTIVE' } });
   await prisma.organizationMembership.create({ data: { userId: user.id, organizationId: org.id, role: 'OWNER', status: 'ACTIVE' } });
   Object.assign(ctx, { org, branch, draftBranch, user });
@@ -53,7 +48,7 @@ test('the public place list holds every verified, active facility and nothing el
 });
 
 test('the facility fills its address and phone from its own page screen', async () => {
-  const s = await login(ctx.user.email);
+  const s = await login(API, ctx.user.email);
   const r = await staff(s, 'PATCH', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/profile`, {
     addressLine: 'شارع الجمهورية، أمام مسجد النور', phone: '01004419520',
   });
@@ -68,7 +63,7 @@ test('the facility fills its address and phone from its own page screen', async 
 });
 
 test('a phone that is not a phone number is refused, and the stored one stays', async () => {
-  const s = await login(ctx.user.email);
+  const s = await login(API, ctx.user.email);
   const bad = await staff(s, 'PATCH', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/profile`, { phone: 'call me maybe' });
   assert.equal(bad.status, 400);
   const empty = await staff(s, 'PATCH', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/profile`, { addressLine: '' });
@@ -78,7 +73,7 @@ test('a phone that is not a phone number is refused, and the stored one stays', 
 });
 
 test('clearing the phone takes it off the public page instead of leaving a blank one', async () => {
-  const s = await login(ctx.user.email);
+  const s = await login(API, ctx.user.email);
   const r = await staff(s, 'PATCH', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/profile`, { phone: null });
   assert.equal(r.status, 200);
   const page = await (await fetch(API + `/directory/clinics/${ctx.branch.id}`)).json();
@@ -86,7 +81,7 @@ test('clearing the phone takes it off the public page instead of leaving a blank
 });
 
 test('the page screen reports which Google fields are still empty', async () => {
-  const s = await login(ctx.user.email);
+  const s = await login(API, ctx.user.email);
   const r = await staff(s, 'GET', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/page`);
   assert.equal(r.status, 200);
   const body = await r.json();

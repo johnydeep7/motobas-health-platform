@@ -8,17 +8,12 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const ctx = {};
 
-async function login(email, password = 'Correct-Horse-9') {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: email, password }) });
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]);
-  const csrf = cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1];
-  return { status: r.status, cookie: cookies.join('; '), csrf };
-}
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
 
 before(async () => {
@@ -32,7 +27,7 @@ before(async () => {
   const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع 1', phone: '01000000002' } });
   const otherBranch = await prisma.branch.create({ data: { organizationId: otherOrg.id, villageId: village.id, name: 'فرع تاني', addressLine: 'شارع 2' } });
   const pendingBranch = await prisma.branch.create({ data: { organizationId: (await prisma.organization.create({ data: { name: 'Clinic C', type: 'CLINIC' } })).id, villageId: village.id, name: 'مش موثق', addressLine: 'شارع 3' } });
-  const hash = await argon2.hash('Correct-Horse-9');
+  const hash = await argon2.hash(TEST_PASSWORD);
   const mkUser = async (name, organizationId, role, branchId = null) => {
     const u = await prisma.user.create({ data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' } });
     await prisma.organizationMembership.create({ data: { userId: u.id, organizationId, branchId, role, status: 'ACTIVE' } });
@@ -52,7 +47,7 @@ after(async () => { await prisma.$disconnect(); });
 const profileUrl = () => `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/profile`;
 
 test('clinic saves its page and reads it back unchanged', async () => {
-  const s = await login((await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
   const body = {
     organizationDescription: 'عيادة باطنة وأطفال',
     logoUrl: 'https://example.org/logo.png',
@@ -75,7 +70,7 @@ test('clinic saves its page and reads it back unchanged', async () => {
 });
 
 test('bad hours, bad links and half a location are refused', async () => {
-  const s = await login((await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
   assert.equal((await staff(s, 'PATCH', profileUrl(), { hours: [{ weekday: 2, opensAt: '14:00', closesAt: '10:00' }] })).status, 400);
   assert.equal((await staff(s, 'PATCH', profileUrl(), { hours: [{ weekday: 9, opensAt: '10:00', closesAt: '14:00' }] })).status, 400);
   assert.equal((await staff(s, 'PATCH', profileUrl(), { hours: [{ weekday: 2, opensAt: '10:00', closesAt: '14:00' }, { weekday: 2, opensAt: '10:00', closesAt: '18:00' }] })).status, 400);
@@ -88,10 +83,10 @@ test('bad hours, bad links and half a location are refused', async () => {
 });
 
 test('only the clinic’s managers can edit its page', async () => {
-  const rec = await login((await prisma.user.findUnique({ where: { id: ctx.rec.id } })).email);
+  const rec = await login(API, (await prisma.user.findUnique({ where: { id: ctx.rec.id } })).email);
   assert.equal((await staff(rec, 'GET', profileUrl())).status, 403);
   assert.equal((await staff(rec, 'PATCH', profileUrl(), { directions: 'x' })).status, 403);
-  const other = await login((await prisma.user.findUnique({ where: { id: ctx.otherMgr.id } })).email);
+  const other = await login(API, (await prisma.user.findUnique({ where: { id: ctx.otherMgr.id } })).email);
   assert.equal((await staff(other, 'GET', profileUrl())).status, 403);
   assert.equal((await staff(other, 'PATCH', profileUrl(), { directions: 'x' })).status, 403);
   assert.equal((await fetch(API + profileUrl())).status, 401);
@@ -113,7 +108,7 @@ test('public clinic page shows what the clinic published and hides unverified do
 });
 
 test('clearing a field removes it from the public page', async () => {
-  const s = await login((await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
   const r = await staff(s, 'PATCH', profileUrl(), { organizationDescription: '', photoUrls: [], latitude: null, longitude: null, hours: [] });
   assert.equal(r.status, 200);
   const saved = await r.json();
@@ -128,7 +123,7 @@ test('clearing a field removes it from the public page', async () => {
 });
 
 test('the service page carries the clinic page link and its hours', async () => {
-  const s = await login((await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
   await staff(s, 'PATCH', profileUrl(), { hours: [{ weekday: 3, opensAt: '11:00', closesAt: '15:00' }], latitude: 31.4, longitude: 30.9 });
   const d = await (await fetch(API + `/directory/services/${ctx.svc.id}`)).json();
   assert.equal(d.branch.id, ctx.branch.id);

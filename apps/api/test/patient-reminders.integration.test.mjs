@@ -12,6 +12,7 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import webPush from 'web-push';
 import { consentFor } from './helpers/consent.mjs';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -22,12 +23,6 @@ process.env.WEB_PUSH_PUBLIC_KEY = keys.publicKey;
 process.env.WEB_PUSH_PRIVATE_KEY = keys.privateKey;
 const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 
-async function login(email, password = 'Correct-Horse-9') {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: email, password }) });
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]);
-  const csrf = cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1];
-  return { status: r.status, cookie: cookies.join('; '), csrf };
-}
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
 const publicPost = (p, body) => fetch(API + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
@@ -70,7 +65,7 @@ before(async () => {
   const other = await prisma.organization.create({ data: { name: 'عيادة تانية', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520' } });
   const otherBranch = await prisma.branch.create({ data: { organizationId: other.id, villageId: village.id, name: 'فرع برة', addressLine: 'شارع تاني' } });
-  const hash = await argon2.hash('Correct-Horse-9');
+  const hash = await argon2.hash(TEST_PASSWORD);
   const reception = await prisma.user.create({ data: { email: `rec-${randomUUID().slice(0, 6)}@t.test`, displayName: 'rec', passwordHash: hash, status: 'ACTIVE' } });
   await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
   const outsider = await prisma.user.create({ data: { email: `out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: hash, status: 'ACTIVE' } });
@@ -151,7 +146,7 @@ test('sending is a clean skip with no browser subscribed, on a cancelled booking
 test('«وصل» marks the patient as arrived, once, and only for a confirmed booking', async () => {
   const booking = await directBooking(ctx.direct.id);
   const id = (await prisma.booking.findUnique({ where: { publicReference: booking.publicReference }, select: { id: true } })).id;
-  const s = await login((await prisma.user.findUnique({ where: { id: ctx.reception.id } })).email);
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.reception.id } })).email);
   const base = `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${id}`;
 
   const first = await staff(s, 'POST', `${base}/check-in`);
@@ -177,7 +172,7 @@ test('«وصل» marks the patient as arrived, once, and only for a confirmed bo
 test('another clinic cannot check a booking in', async () => {
   const booking = await directBooking(ctx.direct.id);
   const id = (await prisma.booking.findUnique({ where: { publicReference: booking.publicReference }, select: { id: true } })).id;
-  const s = await login((await prisma.user.findUnique({ where: { id: ctx.outsider.id } })).email);
+  const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.outsider.id } })).email);
   const r = await staff(s, 'POST', `/bookings/organizations/${ctx.otherBranch.organizationId}/branches/${ctx.otherBranch.id}/${id}/check-in`);
   assert.ok(r.status === 403 || r.status === 404, `got ${r.status}`);
   assert.notEqual((await prisma.booking.findUnique({ where: { id }, select: { status: true } })).status, 'CHECKED_IN');

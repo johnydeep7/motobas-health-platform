@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -17,12 +18,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = {};
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 
-async function login(email, password = 'Correct-Horse-9') {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: email, password }) });
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]);
-  const csrf = cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1];
-  return { status: r.status, cookie: cookies.join('; '), csrf };
-}
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
 
 before(async () => {
@@ -34,7 +29,7 @@ before(async () => {
   const org = await prisma.organization.create({ data: { name: 'Org A', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const mkBranch = (name) => prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name, addressLine: 'x' } });
   const [bA, bB] = [await mkBranch('A'), await mkBranch('B')];
-  const hash = await argon2.hash('Correct-Horse-9');
+  const hash = await argon2.hash(TEST_PASSWORD);
   const mkUser = async (name, role, branchId) => {
     const u = await prisma.user.create({ data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' } });
     await prisma.organizationMembership.create({ data: { userId: u.id, organizationId: org.id, branchId, role, status: 'ACTIVE' } });
@@ -54,14 +49,14 @@ const mkReq = async (svc) => (await fetch(API + '/bookings', { method: 'POST', h
 
 test('login: good password works, bad password and unknown user get the same 401', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email;
-  assert.equal((await login(email)).status, 201);
-  assert.equal((await login(email, 'nope-nope-nope')).status, 401);
-  assert.equal((await login('nobody@t.test')).status, 401);
+  assert.equal((await login(API, email)).status, 201);
+  assert.equal((await login(API, email, 'nope-nope-nope')).status, 401);
+  assert.equal((await login(API, 'nobody@t.test')).status, 401);
 });
 
 test('staff write without CSRF token or with bad origin is refused', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email;
-  const s = await login(email); const b = await mkReq(ctx.svcA2);
+  const s = await login(API, email); const b = await mkReq(ctx.svcA2);
   const row = await prisma.booking.findUnique({ where: { publicReference: b.publicReference } });
   const url = `/bookings/organizations/${ctx.org.id}/branches/${ctx.bA.id}/${row.id}/cancel`;
   assert.equal((await staff({ ...s, csrf: '' }, 'POST', url, {})).status, 403);
@@ -72,7 +67,7 @@ test('staff write without CSRF token or with bad origin is refused', async () =>
 
 test('reception sees own branch, is blocked on another branch; no session = 401', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email;
-  const s = await login(email);
+  const s = await login(API, email);
   const ok = await staff(s, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.bA.id}`); assert.equal(ok.status, 200);
   assert.equal((await staff(s, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.bB.id}`)).status, 403);
   assert.equal((await fetch(API + `/bookings/organizations/${ctx.org.id}/branches/${ctx.bA.id}`)).status, 401);
@@ -80,7 +75,7 @@ test('reception sees own branch, is blocked on another branch; no session = 401'
 
 test('doctor only sees bookings of own services and cannot reissue tokens', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.docA.id } })).email;
-  const s = await login(email);
+  const s = await login(API, email);
   const mine = await mkReq(ctx.svcA); const other = await mkReq(ctx.svcA2);
   const list = await (await staff(s, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.bA.id}?limit=200`)).json();
   const refs = list.bookings.map((b) => b.publicReference);
@@ -91,7 +86,7 @@ test('doctor only sees bookings of own services and cannot reissue tokens', asyn
 
 test('reception reissues a lost token: old token dies, new token works', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email;
-  const s = await login(email); const b = await mkReq(ctx.svcA2);
+  const s = await login(API, email); const b = await mkReq(ctx.svcA2);
   const row = await prisma.booking.findUnique({ where: { publicReference: b.publicReference } });
   const r = await staff(s, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.bA.id}/${row.id}/reissue-token`);
   assert.equal(r.status, 201); const n = await r.json();
@@ -102,14 +97,14 @@ test('reception reissues a lost token: old token dies, new token works', async (
 
 test('logout revokes the session', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email;
-  const s = await login(email);
+  const s = await login(API, email);
   assert.equal((await staff(s, 'GET', '/auth/me')).status, 200);
   assert.equal((await staff(s, 'POST', '/auth/logout')).status, 201);
   assert.equal((await staff(s, 'GET', '/auth/me')).status, 401);
 });
 
 test('scheduling: manager builds rule + slots, overlap rejected, reception can read slots but not write', async () => {
-  const m = await login((await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
+  const m = await login(API, (await prisma.user.findUnique({ where: { id: ctx.mgr.id } })).email);
   const base = `/organizations/${ctx.org.id}/branches/${ctx.bA.id}/services/${ctx.svcA2.id}/schedule`;
   const day = new Date(Date.now() + 3 * 86400_000); const ds = day.toISOString().slice(0, 10);
   const weekday = new Date(ds + 'T12:00:00Z').getUTCDay();
@@ -122,7 +117,7 @@ test('scheduling: manager builds rule + slots, overlap rejected, reception can r
   const byDate = await (await staff(m, 'GET', `${base}/slots?date=${ds}`)).json();
   assert.equal(byDate.length, list.length, 'single date param returns the same slots');
   assert.equal((await staff(m, 'GET', `${base}/slots`)).status, 400, 'no date params is a 400');
-  const rec = await login((await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email);
+  const rec = await login(API, (await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email);
   assert.equal((await staff(rec, 'GET', `${base}/slots?from=${ds}&to=${ds}`)).status, 200);
   assert.equal((await staff(rec, 'POST', base + '/rules', rule)).status, 403);
   const pub = await (await fetch(API + `/directory/services/${ctx.svcA2.id}/slots?date=${ds}`)).json();
@@ -136,7 +131,7 @@ test('bad date format is a 400, not a crash', async () => {
 
 test('mobile client: bearer token works without cookies/CSRF; browsers never receive the raw token', async () => {
   const email = (await prisma.user.findUnique({ where: { id: ctx.recA.id } })).email;
-  const body = JSON.stringify({ identifier: email, password: 'Correct-Horse-9' });
+  const body = JSON.stringify({ identifier: email, password: TEST_PASSWORD });
   const web = await (await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body })).json();
   assert.ok(web.csrfToken); assert.equal(web.accessToken, undefined);
   const mob = await (await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-client-type': 'mobile' }, body })).json();
