@@ -22,7 +22,7 @@ describe('the facility card', () => {
       { startsAt: '2026-12-12T11:00:00.000Z', serviceId: 'sv1' },
       { startsAt: '2026-12-12T12:00:00.000Z', serviceId: 'sv1' },
     ];
-    const { container } = render(<FacilityCard place={{ ...place, nextSlots, bookingServiceId: 'sv1' }} />);
+    const { container } = render(<FacilityCard place={{ ...place, nextSlots, bookingServiceId: 'sv1' }} showPhoto={false} />);
 
     const buttons = container.querySelectorAll('.card-slot');
     expect(buttons).toHaveLength(3);
