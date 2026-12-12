@@ -90,6 +90,9 @@ test('a wrong number is refused, and a place that is not public is not claimable
 test('a patient who happens to be signed in can still send a claim', async () => {
   // A browser with a session cookie (a patient, a clinic owner, or the owner himself signed in as admin) is not an
   // attack: the claim endpoint reads no cookie, so the CSRF guard must leave it alone.
+  // The claim endpoint allows five an hour per address and the counter lives in the database, so the earlier tests in
+  // this file have already spent most of it. This check is about the CSRF guard, not about the budget.
+  await prisma.rateLimitCounter.deleteMany({ where: { key: { contains: 'directory-claim' } } });
   const place = await prisma.directoryListing.create({ data: {
     key: `${tag}-signed-in`, kind: 'PHARMACY', nameAr: `صيدلية ${tag}`, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
     phone: '01000000009', sources: [], verificationStatus: 'VERIFIED',
