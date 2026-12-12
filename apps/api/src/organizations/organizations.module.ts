@@ -7,9 +7,10 @@ import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { SchedulingModule } from '../scheduling/scheduling.module';
 import { FacilityModule } from '../facility/facility.module';
+import { SubmissionsModule } from '../submissions/submissions.module';
 
 @Module({
-  imports: [SchedulingModule, FacilityModule],
+  imports: [SchedulingModule, FacilityModule, SubmissionsModule],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
   providers: [OrganizationsService, SessionAuthGuard, OrganizationMembershipGuard],
 })
