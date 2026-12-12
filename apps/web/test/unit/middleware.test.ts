@@ -41,6 +41,18 @@ describe('middleware', () => {
     expect(forwarded('x-motobas-proxy-secret')).toBe('shared');
   });
 
+  // During the single-service cutover the request arrives through the forwarder that keeps the old API hostname
+  // answering. That hop sees the visitor's real chain; this server only sees the forwarder, so a claim it signed with
+  // the shared secret is trusted instead of the chain.
+  it('trusts an address signed by a hop that holds the shared secret', () => {
+    const { forwarded } = run(
+      { 'x-forwarded-for': '10.0.0.7', 'x-motobas-client-ip': '203.0.113.44', 'x-motobas-proxy-secret': 'shared' },
+      { secret: 'shared' },
+    );
+    expect(forwarded('x-motobas-client-ip')).toBe('203.0.113.44');
+    expect(forwarded('x-motobas-proxy-secret')).toBe('shared');
+  });
+
   it('sets nothing when the shared secret is not configured', () => {
     const { forwarded } = run({ 'x-forwarded-for': '198.51.100.7', 'x-motobas-client-ip': '10.0.0.1' });
     expect(forwarded('x-motobas-client-ip')).toBeUndefined();

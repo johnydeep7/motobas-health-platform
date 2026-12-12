@@ -1,36 +1,38 @@
 # Render Blueprint for the Motobas platform (free plan).
 # Deploy: Render dashboard -> New -> Blueprint -> pick this repo. Then fill the
 # secrets marked sync:false (DATABASE_URL from Neon, and later Telegram/Paymob keys).
+#
+# One service runs the site and the API (docs/SINGLE-SERVICE.md). Two free services awake 11 hours a day cost about
+# 670 of the 750 free instance hours a month; one costs half, which is what lets the awake window grow. The second
+# service below is not a second copy of the platform: it is the old API hostname kept alive as a forwarder, because the
+# installed Android build calls that hostname directly and a Render hostname cannot be moved to another service.
 services:
   - type: web
-    name: motobas-api
+    name: motobas-web
     runtime: node
     plan: free
     region: frankfurt
-    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api
+    # The API and the site are built in one pass. API_INTERNAL_URL is set for the web build only: the browser's
+    # /api/v1 rewrite is resolved against it, and in the merged service the API is on loopback.
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api && API_INTERNAL_URL=http://127.0.0.1:4000 npm run build:web
     # The code and the schema ship together: without this a deploy that adds a column starts against the old schema,
     # which is how 0.43.1 reached production without its migration. A failing migration aborts the deploy and the
     # previous instance keeps serving, so this cannot take the site down.
     #
     # Render's pre-deploy command is paid-only: on a Free service the field makes the whole Blueprint sync fail
     # ("pre-deploy command is not supported for free tier services"), so it cannot live here while the plan is free.
-    # The start command therefore runs the migration itself, before the server accepts traffic, with the same
+    # The start command therefore runs the migration itself, before either server accepts traffic, with the same
     # guarantee: a failing migration exits non-zero, the deploy fails, and the previous instance keeps serving.
+    #
     # The migration goes through scripts/migrate-deploy.mjs because the connection string arrives with paste
     # artefacts (a leading newline or quotes) that pg tolerates and Prisma rejects.
-    startCommand: node scripts/migrate-deploy.mjs && node apps/api/dist/main.js
-    healthCheckPath: /api/v1/health
+    startCommand: node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh
+    # Answered by the site, which only answers once the API behind it can reach the database: the instance joins the
+    # rotation when both are up, not when the API alone is.
+    healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DATABASE_URL
-        sync: false
-      - key: WEB_ORIGIN
-        sync: false
-      - key: OTP_SECRET
-        generateValue: true
-      - key: INTERNAL_PROXY_SECRET
-        sync: false
       - key: TRUST_PROXY
         value: "1"
       - key: DIRECTORY_SHOW_UNVERIFIED
@@ -40,36 +42,90 @@ services:
         value: "false"
       - key: MESSAGING_PROVIDER
         value: console
+      - key: PUBLIC_DIRECTORY_ENABLED
+        value: "true"
+      # The public address of the site, baked into the build for canonical links, the sitemap and the share previews.
+      # Empty falls back to https://motobas-web.onrender.com, so a missed value is not a broken deploy.
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      # Kept for the previous deploy, which reads it to reach the API: a rollback must not need an environment edit.
+      # The merged build ignores it (see buildCommand) and the supervisor hands the site a loopback value at runtime.
+      - key: API_INTERNAL_URL
+        value: https://motobas-api.onrender.com
+      # Every secret below already exists on the motobas-api service, and Render copies it from there rather than
+      # asking for it again: no value has to be re-typed during the cutover, and a rollback to the previous deploy of
+      # either service keeps using the same values it uses today. The retirement note in docs/SINGLE-SERVICE.md says
+      # what to pin here before motobas-api is deleted.
+      - key: DATABASE_URL
+        fromService: { type: web, name: motobas-api, envVarKey: DATABASE_URL }
+      - key: WEB_ORIGIN
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_ORIGIN }
+      - key: OTP_SECRET
+        fromService: { type: web, name: motobas-api, envVarKey: OTP_SECRET }
+      - key: INTERNAL_PROXY_SECRET
+        fromService: { type: web, name: motobas-api, envVarKey: INTERNAL_PROXY_SECRET }
       # Free patient reminders (Web Push). A VAPID key pair the API signs with; without it the site simply does not
-      # offer the reminder button. Generate once with `npx web-push generate-vapid-keys` and paste both values in the
-      # dashboard, never in the repo. The subject is only a contact the push service can reach.
+      # offer the reminder button.
+      - key: WEB_PUSH_PUBLIC_KEY
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_PUSH_PUBLIC_KEY }
+      - key: WEB_PUSH_PRIVATE_KEY
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_PUSH_PRIVATE_KEY }
+      - key: WEB_PUSH_SUBJECT
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_PUSH_SUBJECT }
+      # Salt for the hashed visitor addresses in the security log. Without it the code falls back to a constant salt,
+      # which makes those hashes brute-forceable over the IPv4 space.
+      - key: SECURITY_EVENT_SALT
+        fromService: { type: web, name: motobas-api, envVarKey: SECURITY_EVENT_SALT }
+
+  # The old API hostname, forwarding to the merged service. It sleeps when nobody calls it, so it costs almost no
+  # hours; retire it when no installed build calls it any more (docs/SINGLE-SERVICE.md has the check and the step).
+  - type: web
+    name: motobas-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api
+    startCommand: node apps/api/dist/legacy-forwarder.js
+    # Answered by the forwarder itself: this process is healthy when it can start, and probing the merged service
+    # would report a sleeping site as an unhealthy forwarder.
+    healthCheckPath: /healthz
+    envVars:
+      - key: FORWARD_TO
+        value: https://motobas-web.onrender.com
+      - key: NODE_ENV
+        value: production
+      # Unchanged, and the same value the merged service copies: it is how the forwarder tells the site who the
+      # visitor is, and how the API the forwarder used to be verified the site's own claim.
+      - key: INTERNAL_PROXY_SECRET
+        sync: false
+      # No longer read by this process. They stay so that rolling this service back to the previous deploy restores
+      # the full API without anyone re-entering a secret; delete them once the forwarder is retired.
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: OTP_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DIRECTORY_SHOW_UNVERIFIED
+        value: "true"
+      - key: OTP_REQUIRED
+        value: "false"
+      - key: MESSAGING_PROVIDER
+        value: console
+      # During the cutover this process is still a full API for a few minutes, next to the merged service's API, and
+      # two copies of the in-process job runners would send the same reminder twice. Both are off here for good: this
+      # service is a forwarder. A rollback removes these two values, which is the step that turns the jobs back on.
+      - key: DISABLE_AUTOMATION_JOBS
+        value: "true"
+      - key: DISABLE_PATIENT_REMINDERS
+        value: "true"
       - key: WEB_PUSH_PUBLIC_KEY
         sync: false
       - key: WEB_PUSH_PRIVATE_KEY
         sync: false
       - key: WEB_PUSH_SUBJECT
         sync: false
-      # Salt for the hashed visitor addresses in the security log. The value is set in the dashboard
-      # (sync: false) so it never enters the repo. Without it the code falls back to a constant salt,
-      # which makes those hashes brute-forceable over the IPv4 space.
       - key: SECURITY_EVENT_SALT
-        sync: false
-
-  - type: web
-    name: motobas-web
-    runtime: node
-    plan: free
-    region: frankfurt
-    buildCommand: npm ci --include=dev && npm run build:web
-    startCommand: npm run start --workspace @motobas/web
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: INTERNAL_PROXY_SECRET
-        sync: false
-      - key: API_INTERNAL_URL
-        value: https://motobas-api.onrender.com
-      - key: PUBLIC_DIRECTORY_ENABLED
-        value: "true"
-      - key: NEXT_PUBLIC_SITE_URL
         sync: false

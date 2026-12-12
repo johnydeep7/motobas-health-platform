@@ -9,6 +9,12 @@ import type { NextRequest } from 'next/server';
 // rightmost entry that is not a Cloudflare edge address — scanning from the right means anything a visitor prepends to
 // the header can never be chosen. apps/api/src/common/client-ip.ts applies the same rule to callers that reach the API
 // directly; docs/OPERATIONS.md shows how to confirm it against a deployment.
+//
+// One case overrides that scan: a hop in front of this server that holds the shared secret may resolve the visitor
+// itself and sign the answer. The legacy API hostname's forwarder is that hop during the single-service cutover
+// (docs/SINGLE-SERVICE.md): it sees the visitor's real chain and this server only sees the forwarder, so without this
+// every visitor of the installed app would be counted as the forwarder. Only a correct secret is trusted, and both
+// headers are removed before the request goes upstream, so a visitor cannot set either of them.
 const CLOUDFLARE_V4 = [
   '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
   '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
@@ -39,16 +45,33 @@ const isPrivate = (value: string) =>
   /^100\.(6[4-9]|[7-9]\d|1[0-1]\d|12[0-7])\./.test(value) ||
   value === '::1' || /^(fd|fe80)/i.test(value);
 
+/** Equal without telling the caller how much of the secret it got right (this runtime has no timingSafeEqual). */
+const sameSecret = (given: string, expected: string) => {
+  const left = new TextEncoder().encode(given);
+  const right = new TextEncoder().encode(expected);
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let i = 0; i < left.length; i += 1) difference |= left[i] ^ right[i];
+  return difference === 0;
+};
+
+const visitorFromChain = (chain: string[]) => {
+  for (let i = chain.length - 1; i >= 0; i -= 1) {
+    if (!isCloudflareEdge(chain[i]) && !isPrivate(chain[i])) return chain[i];
+  }
+  return undefined;
+};
+
 export function middleware(req: NextRequest) {
   const headers = new Headers(req.headers);
+  const claimedIp = headers.get('x-motobas-client-ip');
+  const claimedSecret = headers.get('x-motobas-proxy-secret');
   headers.delete('x-motobas-client-ip');
   headers.delete('x-motobas-proxy-secret');
   const secret = process.env.INTERNAL_PROXY_SECRET;
   const chain = (req.headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  let ip: string | undefined;
-  for (let i = chain.length - 1; i >= 0; i -= 1) {
-    if (!isCloudflareEdge(chain[i]) && !isPrivate(chain[i])) { ip = chain[i]; break; }
-  }
+  const signed = Boolean(secret && claimedIp && claimedSecret && sameSecret(claimedSecret, secret));
+  const ip = signed ? claimedIp ?? undefined : visitorFromChain(chain);
   if (secret && ip) { headers.set('x-motobas-client-ip', ip); headers.set('x-motobas-proxy-secret', secret); }
   return NextResponse.next({ request: { headers } });
 }
