@@ -3,7 +3,7 @@
 // Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -11,20 +11,19 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const PORT = 4193; const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `vp${randomUUID().slice(0, 8)}`;
 const villageA = `قرية ${tag} أ`;
 const villageB = `قرية ${tag} ب`;
-let child;
 
 const villages = async () => (await fetch(`${API}/directory/village-pages`)).json();
 const listings = async (qs = '') => (await fetch(`${API}/directory/listings${qs}`)).json();
 
+let API = '';
+
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', DISABLE_AUTOMATION_JOBS: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', PUBLIC_DIRECTORY_ENABLED: 'true' }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { DISABLE_AUTOMATION_JOBS: 'true', PUBLIC_DIRECTORY_ENABLED: 'true' } }));
   const add = (suffix, data) => prisma.directoryListing.create({ data: {
     key: `${tag}-${suffix}`, kind: 'CLINIC', nameAr: `مكان ${suffix} ${tag}`, specialtyAr: 'أسنان', phone: '01000000000', sources: [],
     verificationStatus: 'VERIFIED', ...data,
@@ -37,7 +36,6 @@ before(async () => {
 });
 
 after(async () => {
-  child?.kill();
   await prisma.directoryListing.deleteMany({ where: { key: { startsWith: tag } } });
   await prisma.$disconnect();
 });

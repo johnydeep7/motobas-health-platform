@@ -1,0 +1,115 @@
+// One way to start the API for an integration test.
+//
+// Every file used to spawn `node dist/main.js` itself, on a hardcoded port from a list somebody had to keep
+// unique, and then wait for /health in its own copy of a polling loop. The ports collided when two files ran
+// at once, the loop had drifted between files, and the same five environment variables were repeated in
+// twenty-two combinations. This is that code once.
+//
+// A file says only what makes it different:
+//
+//   const { api: API } = await startApi();                       // the common setup
+//   const { api: API } = await startApi({ env: { PUBLIC_DIRECTORY_ENABLED: 'true' } });
+//   const { api: API } = await startApi({ env: { DISABLE_OUTBOX_DISPATCHER: undefined } });  // omit a default
+//
+// Two files asking for the same environment in the same process share one server, which matters when the
+// runner is told not to isolate files (`--test-isolation=none`). Under the default per-file isolation each
+// file still gets its own server, on its own free port.
+import { after } from 'node:test';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** What an integration test wants by default: no background job racing it, and no rate limit in the way. */
+export const BASE_ENV = {
+  DISABLE_BOOKING_EXPIRY_JOB: 'true',
+  DISABLE_OUTBOX_DISPATCHER: 'true',
+  RATE_LIMIT_MULTIPLIER: '1000',
+  OTP_REQUIRED: 'false',
+};
+
+const started = new Map();
+const children = new Set();
+
+function killAll() {
+  for (const child of children) {
+    try { child.kill(); } catch { /* already gone */ }
+  }
+  children.clear();
+}
+process.on('exit', killAll);
+process.on('SIGINT', () => { killAll(); process.exit(130); });
+process.on('SIGTERM', () => { killAll(); process.exit(143); });
+// The file's own root-level teardown: without this the child keeps the runner's event loop open and the
+// whole file hangs after its last test, which looks exactly like a slow suite rather than a stuck one.
+after(killAll);
+
+/** A port nothing is listening on, asked of the kernel rather than kept in a list. */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.unref();
+    probe.on('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const address = probe.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      probe.close(() => (port ? resolve(port) : reject(new Error('could not find a free port'))));
+    });
+  });
+}
+
+async function waitForHealth(api, child) {
+  let exited = null;
+  child.once('exit', (code, signal) => { exited = { code, signal }; });
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (exited) throw new Error(`the API exited before it answered /health (code ${exited.code}, signal ${exited.signal})`);
+    try {
+      const response = await fetch(`${api}/health`);
+      if (response.ok) return;
+    } catch { /* not listening yet */ }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`the API did not answer /health at ${api} within 30 seconds`);
+}
+
+/**
+ * Start the built API and wait until it answers. `env` is merged over BASE_ENV; a key set to undefined is
+ * dropped, which is how a file says it needs the default switched off.
+ */
+export async function startApi({ env = {}, stdio = 'ignore' } = {}) {
+  const merged = {};
+  for (const [key, value] of Object.entries({ ...BASE_ENV, ...env })) {
+    if (value !== undefined) merged[key] = String(value);
+  }
+  const key = JSON.stringify(Object.entries(merged).sort());
+  const existing = started.get(key);
+  if (existing) return existing;
+
+  const port = await freePort();
+  const child = spawn('node', ['dist/main.js'], {
+    cwd: ROOT,
+    env: { ...process.env, ...merged, API_PORT: String(port) },
+    stdio,
+  });
+  children.add(child);
+  const base = `http://127.0.0.1:${port}`;
+  const api = `${base}/api/v1`;
+  try {
+    await waitForHealth(api, child);
+  } catch (error) {
+    child.kill();
+    children.delete(child);
+    throw error;
+  }
+  const handle = {
+    api,
+    base,
+    port,
+    child,
+    stop: () => { child.kill(); children.delete(child); started.delete(key); },
+  };
+  started.set(key, handle);
+  return handle;
+}

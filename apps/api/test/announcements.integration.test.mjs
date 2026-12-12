@@ -2,7 +2,7 @@
 // counters he judges the wording by. Needs PostgreSQL with migrations applied and `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -11,14 +11,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4161;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `an${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-17';
-let child; const ctx = {};
+const ctx = {};
 
 const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
 const live = async (audience) => (await (await fetch(`${API}/announcements?audience=${audience}`)).json());
@@ -29,15 +27,10 @@ const create = async (body) => {
 /** Keeps the live list small: `listLive` returns at most five, so a test that leaves them on can hide the next one. */
 const retire = (id) => call(ctx.H, 'POST', `/platform-admin/manage/announcements/${id}/active`, { active: false, reason: 'انتهاء الاختبار' });
 
+let API = '';
+
 before(async () => {
-  child = spawn('node', ['dist/main.js'], {
-    cwd: root,
-    env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' },
-    stdio: 'ignore',
-  });
-  for (let i = 0; i < 60; i++) {
-    try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); }
-  }
+  ({ api: API } = await startApi());
   await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
   assert.ok(lr.ok, 'admin login ' + lr.status);
@@ -46,7 +39,6 @@ before(async () => {
 
 after(async () => {
   await prisma.announcement.deleteMany({ where: { bodyAr: { startsWith: tag } } });
-  child?.kill();
   await prisma.$disconnect();
 });
 
