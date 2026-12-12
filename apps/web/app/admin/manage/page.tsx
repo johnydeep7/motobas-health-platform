@@ -8,6 +8,7 @@ import FacilityPagePanel from '../../_components/FacilityPagePanel';
 import SecurityPanel from '../../_components/SecurityPanel';
 import AnnouncementsPanel from '../../_components/AnnouncementsPanel';
 import GrowthPanel from '../../_components/GrowthPanel';
+import ReviewQueuePanel from '../../_components/ReviewQueuePanel';
 import PasswordAction from '../../_components/PasswordAction';
 import AdminInboxPanel from '../../_components/AdminInboxPanel';
 import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel';
@@ -205,7 +206,7 @@ const errOf = (data: Json) => (typeof data.message === 'string' ? data.message :
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security' | 'growth'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -258,7 +259,7 @@ export default function ManagePage() {
   if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">ميعاد</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
-    { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['places', '📍', 'القرى والمراكز']] },
+    { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['review', '📝', 'طلبات تعديل المنشآت'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
     { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['growth', '🧩', 'المفاتيح والمساحات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
@@ -289,6 +290,7 @@ export default function ManagePage() {
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
       {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
+      {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'contact' && <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}

@@ -77,10 +77,13 @@ export class SubmissionsService {
     const payload = this.normalize(dto);
     if (!payload.organization && !payload.branch && !payload.services) throw new BadRequestException('Nothing to submit');
 
-    const open = await this.prisma.facilitySubmission.findFirst({ where: { branchId, status: 'PENDING' }, select: { id: true } });
+    const open = await this.prisma.facilitySubmission.findFirst({ where: { branchId, status: 'PENDING' }, select: { id: true, payload: true } });
+    // A second submission adds to the open one field by field instead of replacing it, so a facility that fixes one
+    // thing does not silently withdraw the rest of what it asked for.
+    const merged = open ? this.merge(open.payload as Payload, payload) : payload;
     const saved = await this.prisma.$transaction(async (tx) => {
       const row = open
-        ? await tx.facilitySubmission.update({ where: { id: open.id }, data: { payload: payload as Prisma.InputJsonValue, note: clean(dto.note, 600), submittedByUserId: userId, adminPayload: Prisma.DbNull } })
+        ? await tx.facilitySubmission.update({ where: { id: open.id }, data: { payload: merged as Prisma.InputJsonValue, note: clean(dto.note, 600) ?? (open ? undefined : null), submittedByUserId: userId, adminPayload: Prisma.DbNull } })
         : await tx.facilitySubmission.create({ data: { organizationId, branchId, submittedByUserId: userId, payload: payload as Prisma.InputJsonValue, note: clean(dto.note, 600) } });
       await tx.auditLog.create({ data: {
         actorUserId: userId, actorType: AuditActorType.USER, action: 'FACILITY_SUBMISSION_SENT', entityType: 'FacilitySubmission', entityId: row.id,
@@ -133,10 +136,11 @@ export class SubmissionsService {
 
   /** The owner correcting a submission. Nothing is published here; the correction is what an approval would apply. */
   async correct(adminId: string, id: string, dto: FacilitySubmissionDto) {
-    const current = await this.prisma.facilitySubmission.findUnique({ where: { id }, select: { id: true, status: true } });
+    const current = await this.prisma.facilitySubmission.findUnique({ where: { id }, select: { id: true, status: true, payload: true } });
     if (!current) throw new NotFoundException('Submission not found');
     if (current.status !== 'PENDING') throw new BadRequestException('Only a pending submission can be corrected');
-    const payload = this.normalize(dto);
+    // The owner corrects fields; everything the facility asked for and he left alone stays as the facility sent it.
+    const payload = this.merge(current.payload as Payload, this.normalize(dto));
     const saved = await this.prisma.facilitySubmission.update({
       where: { id }, data: { adminPayload: payload as Prisma.InputJsonValue },
       select: { id: true, payload: true, adminPayload: true },
@@ -243,6 +247,15 @@ export class SubmissionsService {
         },
       });
     }
+  }
+
+  /** Adds the new submission onto the open one: a field the facility sent this time wins, the rest stands. */
+  private merge(previous: Payload, next: Payload): Payload {
+    const out: Payload = { ...previous };
+    if (next.organization) out.organization = { ...(previous.organization ?? {}), ...next.organization };
+    if (next.branch) out.branch = { ...(previous.branch ?? {}), ...next.branch };
+    if (next.services) out.services = next.services;
+    return out;
   }
 
   /** Keeps only the fields the facility actually sent, so an approval never overwrites a field with an empty one. */
