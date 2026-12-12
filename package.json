@@ -1,44 +1,45 @@
 {
-  "name": "motobas-health-platform",
-  "version": "0.51.0",
-  "private": true,
-  "workspaces": [
-    "apps/api",
-    "apps/web",
-    "packages/*"
-  ],
-  "scripts": {
-    "dev:web": "npm run dev --workspace @motobas/web",
-    "dev:api": "npm run start:dev --workspace @motobas/api",
-    "build:web": "npm run build --workspace @motobas/web",
-    "build:api": "npm run build --workspace @motobas/api",
-    "db:generate": "npm run prisma:generate --workspace @motobas/api",
-    "db:validate": "npm run prisma:validate --workspace @motobas/api",
-    "db:migrate": "npm run prisma:migrate --workspace @motobas/api",
-    "typecheck": "npm run typecheck --workspace @motobas/contracts && npm run typecheck --workspace @motobas/api && npm run typecheck --workspace @motobas/web",
-    "admin:create": "node scripts/create-platform-admin.mjs",
-    "directory:import": "node scripts/import-directory.mjs",
-    "db:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
-    "test:db:up": "bash scripts/test-db.sh up",
-    "test:db:down": "bash scripts/test-db.sh down",
-    "pretest:integration": "node scripts/assert-test-db.mjs",
-    "test:unit": "node --test apps/api/test/*.unit.test.mjs",
-    "test:integration": "node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs",
-    "pretest:integration:coverage": "node scripts/assert-test-db.mjs",
-    "test:integration:coverage": "mkdir -p coverage && c8 --reporter=lcov --reporter=text-summary --report-dir=coverage --exclude='**/generated/**' --exclude='apps/api/test/**' node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs"
-  },
-  "engines": {
-    "node": ">=22.12 <25"
-  },
-  "overrides": {
-    "@prisma/config": {
-      "effect": "3.22.5"
-    }
-  },
-  "devDependencies": {
-    "@vitest/coverage-v8": "^5.1.2",
-    "c8": "^12.0.0",
-    "embedded-postgres": "19.0.0-beta.20",
-    "vitest": "^5.1.2"
+ "name": "motobas-health-platform",
+ "version": "0.51.0",
+ "private": true,
+ "workspaces": [
+  "apps/api",
+  "apps/web",
+  "packages/*"
+ ],
+ "scripts": {
+  "dev:web": "npm run dev --workspace @motobas/web",
+  "dev:api": "npm run start:dev --workspace @motobas/api",
+  "build:web": "npm run build --workspace @motobas/web",
+  "build:api": "npm run build:contracts && npm run build --workspace @motobas/api",
+  "db:generate": "npm run prisma:generate --workspace @motobas/api",
+  "db:validate": "npm run prisma:validate --workspace @motobas/api",
+  "db:migrate": "npm run prisma:migrate --workspace @motobas/api",
+  "typecheck": "npm run build:contracts && npm run typecheck --workspace @motobas/api && npm run typecheck --workspace @motobas/web",
+  "admin:create": "node scripts/create-platform-admin.mjs",
+  "directory:import": "node scripts/import-directory.mjs",
+  "db:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
+  "test:db:up": "bash scripts/test-db.sh up",
+  "test:db:down": "bash scripts/test-db.sh down",
+  "pretest:integration": "node scripts/assert-test-db.mjs",
+  "test:unit": "node --test apps/api/test/*.unit.test.mjs",
+  "test:integration": "node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs",
+  "pretest:integration:coverage": "node scripts/assert-test-db.mjs",
+  "test:integration:coverage": "mkdir -p coverage && c8 --reporter=lcov --reporter=text-summary --report-dir=coverage --exclude='**/generated/**' --exclude='apps/api/test/**' node --test --test-concurrency=1 apps/api/test/*.integration.test.mjs",
+  "build:contracts": "npm run build --workspace @motobas/contracts"
+ },
+ "engines": {
+  "node": ">=22.12 <25"
+ },
+ "overrides": {
+  "@prisma/config": {
+   "effect": "3.22.5"
   }
+ },
+ "devDependencies": {
+  "@vitest/coverage-v8": "^5.1.2",
+  "c8": "^12.0.0",
+  "embedded-postgres": "19.0.0-beta.20",
+  "vitest": "^5.1.2"
+ }
 }

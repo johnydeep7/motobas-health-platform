@@ -61,5 +61,5 @@ export function cairoMinuteOfDay(now: Date): number {
   return hour * 60 + minute;
 }
 
-/** The hour of the day in Cairo (0–23), from the one Cairo clock in common/cairo.ts. */
-export { cairoHour } from '../common/cairo';
+/** The hour of the day in Cairo (0–23), from the one Cairo clock in packages/contracts/src/cairo.ts. */
+export { cairoHour } from '@motobas/contracts';

@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { decodeImagePayload, ImagePayload } from '../common/image-payload';
 import { AdCreateDto, AdImageDto, AdUpdateDto } from './ads.dto';
 import { FeaturesService } from './features.service';
-import { cairoDayKey } from '../common/cairo';
+import { cairoDayKey } from '@motobas/contracts';
 
 export type AdPlacement = 'SEARCH_TOP' | 'HOME_BANNER';
 

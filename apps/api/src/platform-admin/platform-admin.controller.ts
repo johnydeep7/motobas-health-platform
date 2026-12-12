@@ -11,7 +11,7 @@ import { ActivationDto } from './dto/activation.dto';
 import { PlatformAdminService } from './platform-admin.service';
 import { ReportsService } from '../reports/reports.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
-import { cairoDayKey } from '../common/cairo';
+import { cairoDayKey } from '@motobas/contracts';
 
 /** The calendar day the clinics are working in, as the day report expects it (YYYY-MM-DD, Africa/Cairo). */
 @Controller('platform-admin')

@@ -5,7 +5,7 @@ import { decodeImagePayload, hasImageSignature, IMAGE_MIME, MAX_IMAGE_BYTES } fr
 import {
   FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
 } from './facility.dto';
-import { cairoDayKey } from '../common/cairo';
+import { cairoDayKey } from '@motobas/contracts';
 
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 /** Who changed something: a signed-in facility user, or the platform admin. Both end up in the audit log. */

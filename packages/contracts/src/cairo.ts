@@ -8,13 +8,23 @@
 export const CAIRO_TZ = 'Africa/Cairo';
 
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: CAIRO_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const hourFmt = new Intl.DateTimeFormat('en-GB', { timeZone: CAIRO_TZ, hour: '2-digit', hourCycle: 'h23' });
 
 /** The calendar day in Cairo as YYYY-MM-DD. */
 export const cairoDayKey = (now: Date = new Date()): string => dayFmt.format(now);
 
-/** Cairo's weekday, 0 = Sunday, so "open today" follows the clinic's day rather than the visitor's device. */
-export function cairoWeekday(now: Date = new Date()): number {
-  const short = new Intl.DateTimeFormat('en-US', { timeZone: CAIRO_TZ, weekday: 'short' }).format(now);
+/** The hour of the day in Cairo, 0 to 23. The hourly reports and the reminder window read it. */
+export const cairoHour = (now: Date): number => Number(hourFmt.format(now));
+
+/**
+ * Cairo's weekday, 0 = Sunday, so "open today" follows the clinic's day rather than the visitor's device.
+ *
+ * A YYYY-MM-DD key is read as that calendar day (noon UTC keeps it stable whatever the offset does); a moment is
+ * read in Cairo. The server counts reports by day key, the screens ask about now.
+ */
+export function cairoWeekday(value: Date | string = new Date()): number {
+  if (typeof value === 'string') return new Date(`${value}T12:00:00Z`).getUTCDay();
+  const short = new Intl.DateTimeFormat('en-US', { timeZone: CAIRO_TZ, weekday: 'short' }).format(value);
   return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(short);
 }
 
