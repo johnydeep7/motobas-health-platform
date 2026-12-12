@@ -1,10 +1,8 @@
 /** How each kind of place is named to a patient, and one tap to its location. Shared by the search results,
  *  the directory and the place page so the same place never carries two different labels. */
 
-export const KIND_AR: Record<string, string> = {
-  DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
-  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
-};
+/** The kind of place in a patient's words. One map for both apps, in the shared contracts package. */
+export { PLACE_KIND_AR as KIND_AR } from '../../../../packages/contracts/src/labels';
 
 /** A maps search built from the place name and village, so the visitor can get directions in one tap. */
 export const placeMapsHref = (name: string, village: string) =>

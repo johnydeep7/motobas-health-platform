@@ -1,9 +1,7 @@
 /** Shared helpers for directory places, so the list, the suggestions and the place page all word things the same way. */
 
-export const KIND_AR: Record<string, string> = {
-  DOCTOR: 'طبيب', CLINIC: 'عيادة', PHARMACY: 'صيدلية', LAB: 'معمل تحاليل',
-  RADIOLOGY: 'مركز أشعة', HOSPITAL: 'مستشفى', FAMILY_HEALTH_UNIT: 'وحدة صحية', OPTICS: 'نظارات وبصريات', MEDICAL_SUPPLIES: 'مستلزمات طبية',
-};
+/** The kind of place in a patient's words, from the shared contracts package. */
+export { PLACE_KIND_AR as KIND_AR } from './labels';
 
 /** Local Egyptian numbers (01xxxxxxxxx) become +201xxxxxxxxx for the dialer; the number shown stays the stored one. */
 export const telHref = (phone: string) => { const d = phone.replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('0') ? '+20' + d.slice(1) : d); };

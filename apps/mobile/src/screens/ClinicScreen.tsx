@@ -3,9 +3,11 @@ import { Image, Linking, ScrollView, View } from 'react-native';
 import { API_BASE, Clinic, getClinic, Service, trackEvent } from '../api';
 import { blockLabel, bookingState, catalogHeading, cairoWeekdayToday, FACILITY_TYPE_AR, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading, WEEKDAYS_AR } from '../facility';
 import { Btn, Card, colors, Loading, Notice, T } from '../ui';
+import { BOOKING_MODE_AR } from '../labels';
 
 const CATEGORY: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
-const MODE_AR: Record<string, string> = { DIRECT: 'حجز مباشر بميعاد', REQUEST: 'طلب حجز يأكده الاستقبال', CONTACT_ONLY: 'تواصل مع العيادة' };
+// The booking mode in the words the site uses, from the shared contracts package.
+const MODE_AR = BOOKING_MODE_AR;
 const slotFmt = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 
 /**
