@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import HomeFlow from './_components/HomeFlow';
 import type { FlowService } from './_components/HomeFlow';
-import BrandLockup, { BRAND_HERO_LINE, BRAND_LINE } from './_components/BrandLockup';
+import BrandLockup, { BRAND_LINE } from './_components/BrandLockup';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { getSiteContact } from './_lib/site-contact';
@@ -96,7 +96,6 @@ export default async function HomePage() {
       <section className="flow-hero">
         <div className="flow-hero-inner">
           <p className="flow-kicker">{BRAND_LINE}</p>
-          <p className="flow-tagline">{BRAND_HERO_LINE}</p>
         </div>
         <HomeFlow services={services} totalServices={total} />
       </section>
@@ -112,22 +111,15 @@ export default async function HomePage() {
         <p className="note">المواعيد دي من جدول المكان نفسه، وبتتشال أول ما حد يحجزها. <a href="/directory?open=1">شوف الأماكن المفتوحة دلوقتي</a></p>
       </section>}
 
-      <section className="landing app-cta" aria-labelledby="app-title">
-        <div className="section-heading"><h2 id="app-title">ميعاد على موبايلك</h2></div>
-        <p>نفس الخدمة على موبايلك: بحث وحجز ومتابعة الحجوزات، وشاشة مخصصة للموظفين. تطبيق أندرويد متاح للتنزيل دلوقتي، والموقع نفسه بيتثبّت على شاشتك الرئيسية من المتصفح.</p>
-        <div className="cta-row">
-          <a className="btn btn-accent" href={ANDROID_APK_URL} rel="nofollow">نزّل تطبيق أندرويد</a>
-          <a className="btn btn-ghost" href="/search">ابدأ بالبحث من الموقع</a>
-        </div>
-        <p className="note">على آيفون: افتح الموقع من سفاري، وبعدين «مشاركة» ← «إضافة إلى الشاشة الرئيسية». التنزيل مباشر من غير متجر ومن غير رسوم.</p>
+      {/* One slim strip instead of a full block: the app is a second door, not the point of the page. */}
+      <section className="landing app-strip" aria-labelledby="app-title">
+        <p className="app-strip-line"><strong id="app-title">ميعاد على موبايلك</strong> تطبيق أندرويد متاح للتنزيل دلوقتي، وعلى آيفون ثبّت الموقع من سفاري.</p>
+        <a className="btn btn-accent" href={ANDROID_APK_URL} rel="nofollow">نزّل تطبيق أندرويد</a>
       </section>
 
-      <section className="landing" aria-labelledby="why-title">
-        <div className="section-heading"><h2 id="why-title">ليه ميعاد؟</h2></div>
-        <div className="cards two">
-          <article className="category"><h3>بدون حساب</h3><p>ابحث واحجز برقم موبايلك بس، ومفيش رسوم على المريض.</p></article>
-          <article className="category"><h3>من مطوبس لأهل مطوبس</h3><p>عيادات ومعامل المدينة والقرى، بمواعيد بتتحدث من العيادة نفسها.</p></article>
-        </div>
+      <section className="landing why-strip" aria-labelledby="why-title">
+        <h2 id="why-title">ليه ميعاد؟</h2>
+        <p>ابحث واحجز برقم موبايلك بس، ومفيش رسوم على المريض. عيادات ومعامل مطوبس وقراها، بمواعيد بتتحدث من العيادة نفسها.</p>
       </section>
 
       <section className="landing" aria-labelledby="faq-title">
