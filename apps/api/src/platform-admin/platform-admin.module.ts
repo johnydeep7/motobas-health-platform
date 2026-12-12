@@ -10,9 +10,10 @@ import { AnalyticsModule } from '../analytics/analytics.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { FacilityModule } from '../facility/facility.module';
 import { ReportsModule } from '../reports/reports.module';
+import { DirectoryModule } from '../directory/directory.module';
 
 @Module({
-  imports: [BookingModule, PaymentsModule, AnalyticsModule, FacilityModule, ReportsModule],
+  imports: [BookingModule, PaymentsModule, AnalyticsModule, FacilityModule, ReportsModule, DirectoryModule],
   controllers: [PlatformAdminController, AdminManageController],
   providers: [PlatformAdminService, AdminManageService, PlatformAdminGuard],
 })

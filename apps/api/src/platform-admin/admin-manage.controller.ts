@@ -6,6 +6,7 @@ import {
   FacilityDeleteDto, FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
 } from '../facility/facility.dto';
 import { AnalyticsService } from '../analytics/analytics.service';
+import { DirectoryClaimsService } from '../directory/directory-claims.service';
 import { BookingService } from '../booking/booking.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
@@ -23,6 +24,7 @@ export class AdminManageController {
     private readonly manage: AdminManageService,
     private readonly facility: FacilityPageService,
     private readonly analytics: AnalyticsService,
+    private readonly claims: DirectoryClaimsService,
     private readonly bookings: BookingService,
   ) {}
 
@@ -186,6 +188,12 @@ export class AdminManageController {
   // ---------- Directory listings ----------
   /** Places' owners asking to take over their page: the queue behind the «استلم الصفحة» button on each place. */
   @Get('directory-claims') listDirectoryClaims(@Query('status') status?: string) { return this.manage.listDirectoryClaims(status); }
+
+  /** The owner's decision on a claim that has no account behind it yet: a record of who he spoke to, and when. */
+  @Post('directory-claims/:id/decision')
+  decideDirectoryClaim(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: { approve?: boolean; note?: string }) {
+    return this.claims.decide(req.platformAdmin!.id, id, body?.approve === true, body?.note);
+  }
 
   @Get('directory-listings') listDirectoryListings() { return this.manage.listDirectoryListings(); }
 
