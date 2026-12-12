@@ -88,7 +88,7 @@ test('the HTTPS forwarder fixes the origin, rejects invalid targets and redirect
     switch (req.url?.split('?')[0]) {
       case '/api/v1/directory/fail': return req.socket.destroy();
       case '/api/v1/directory/redirect': res.writeHead(302, { location: 'https://elsewhere.invalid/' }); return res.end();
-      default: res.setHeader('location', 'https://elsewhere.invalid/'); res.end(req.url);
+      default: res.setHeader('location', 'https://elsewhere.invalid/'); res.end('upstream ok');
     }
   });
   upstream.listen(0, '127.0.0.1');
@@ -135,7 +135,7 @@ test('the HTTPS forwarder fixes the origin, rejects invalid targets and redirect
   const path = '/api/v1/directory/listings?q=synthetic-private-search';
   const success = await call(path);
   assert.equal(success.status, 200);
-  assert.equal(success.body, path);
+  assert.equal(success.body, 'upstream ok');
   assert.equal(success.headers.location, undefined);
   assert.deepEqual(received[0], { path, host: authority, forwardingHost: authority, forwarded: undefined });
   const redirect = await call('/api/v1/directory/redirect');
