@@ -26,6 +26,19 @@ describe('the home page first screen', () => {
     expect(screen.getByRole('button', { name: 'أسنان' })).toBeInTheDocument();
   });
 
+  it('keeps the brand lines above the question, in the brand treatment', async () => {
+    home();
+    render(await HomePage());
+
+    const short = screen.getByText('وقتك عند الدكتور مهم');
+    const sentence = screen.getByText('احجز ميعادك عند الدكتور في مطوبس');
+    const question = screen.getByRole('heading', { level: 1 });
+    // Both lines are brand copy the owner chose: they stay above the question, and the trim happens around them.
+    for (const line of [short, sentence]) {
+      expect(line.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('turns a complaint in the patient own words into the clinics that have a time', async () => {
     home();
     render(await HomePage());

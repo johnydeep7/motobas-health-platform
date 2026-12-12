@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import HomeFlow from './_components/HomeFlow';
 import type { FlowService } from './_components/HomeFlow';
-import BrandLockup, { BRAND_LINE } from './_components/BrandLockup';
+import BrandLockup, { BRAND_HERO_LINE, BRAND_LINE } from './_components/BrandLockup';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { getSiteContact } from './_lib/site-contact';
@@ -94,8 +94,11 @@ export default async function HomePage() {
       </header>
 
       <section className="flow-hero">
+        {/* The brand's own two lines stay exactly where the owner put them: the short one, then the sentence.
+            Trimming the page around them is our call; trimming them is not. */}
         <div className="flow-hero-inner">
           <p className="flow-kicker">{BRAND_LINE}</p>
+          <p className="flow-tagline">{BRAND_HERO_LINE}</p>
         </div>
         <HomeFlow services={services} totalServices={total} />
       </section>
