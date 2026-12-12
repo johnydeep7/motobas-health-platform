@@ -35,7 +35,7 @@ export class DirectoryController {
 
   @Get('listings')
   listings(@Res({ passthrough: true }) res: Response, @Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string, @Query('group') group?: string) {
-    const key = `listings:${specialty ?? ''}:${village ?? ''}:${kind ?? ''}:${group ?? ''}:${(q ?? '').trim().slice(0, 80)}`;
+    const key = `listings:${specialty ?? ''}:${village ?? ''}:${kind ?? ''}:${group ?? ''}:${(q ?? '').trim()}`;
     return this.readThrough(res, key, () => this.placeListings.listPublicListings({ specialty, village, kind, q, group }));
   }
 
@@ -99,7 +99,7 @@ export class DirectoryController {
 
   @Get('services')
   listServices(@Res({ passthrough: true }) res: Response, @Query('q') query?: string, @Query('villageId', new ParseUUIDPipe({ optional: true })) villageId?: string, @Query('category') category?: string) {
-    const key = `services:${villageId ?? ''}:${category ?? ''}:${(query ?? '').trim().slice(0, 80)}`;
+    const key = `services:${villageId ?? ''}:${category ?? ''}:${(query ?? '').trim()}`;
     return this.readThrough(res, key, () => this.directory.listPublicServices({ query, villageId, category }));
   }
 }
