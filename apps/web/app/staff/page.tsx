@@ -54,8 +54,8 @@ function PasswordPanel({ call, onDone }: { call: (path: string, method?: string,
   }
   return <div className="manage-message"><strong>تغيير كلمة المرور</strong><br />
     <input type="password" aria-label="كلمة المرور الحالية" placeholder="كلمة المرور الحالية" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} style={{ margin: 4 }} /><br />
-    <input type="password" aria-label="كلمة المرور الجديدةة" placeholder={`كلمة المرور الجديدةة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ margin: 4 }} /><br />
-    <input type="password" aria-label="تأكيد كلمة المرور" placeholder="تأكيد كلمة المرور الجديدةة" value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ margin: 4 }} /><br />
+    <input type="password" aria-label="كلمة المرور الجديدة" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ margin: 4 }} /><br />
+    <input type="password" aria-label="تأكيد كلمة المرور" placeholder="تأكيد كلمة المرور الجديدة" value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ margin: 4 }} /><br />
     <button type="button" disabled={busy} onClick={() => void submit()}>حفظ</button>
     {msg && <p>{msg}</p>}
   </div>;
@@ -249,7 +249,7 @@ export default function StaffPage() {
       {view === 'reports' ? <ReportsPanel load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
       {view === 'reports' ? <HourlyReport load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}/reports` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`} /> : null}
       {view === 'password' ? <>
-        {pwPrompt && <p className="manage-message">اكتب كلمة المرور اللي استلمتها من الإدارة في خانة «الحالية»، وكلمة المرور الجديدةة مرتين.</p>}
+        {pwPrompt && <p className="manage-message">اكتب كلمة المرور اللي استلمتها من الإدارة في خانة «الحالية»، وكلمة المرور الجديدة مرتين.</p>}
         <PasswordPanel call={api3} onDone={(m) => { pwPromptRef.current = false; setPwPrompt(false); setMsg(m); }} />
       </> : null}
       {view === 'list' && <div className="results-list">{bookings.length ? bookings.map((b) => <article className={`result-card${focusBooking === b.id ? ' result-card-focus' : ''}`} key={b.id} data-booking={b.id}>

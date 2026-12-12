@@ -137,7 +137,7 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
   const [cur, setCur] = useState(''); const [nw, setNw] = useState(''); const [cf, setCf] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   async function go() {
     setMsg('');
-    if (nw.length < 12) { setMsg('كلمة المرور الجديدةة لازم تكون 12 حرف على الأقل.'); return; }
+    if (nw.length < 12) { setMsg('كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.'); return; }
     if (nw !== cf) { setMsg('تأكيد كلمة المرور مش مطابق.'); return; }
     setBusy(true);
     const r = await staffChangePassword(cur, nw);
@@ -148,8 +148,8 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <T bold size={20}>تغيير كلمة المرور</T>
     <Field label="كلمة المرور الحالية" value={cur} onChangeText={setCur} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-    <Field label="كلمة المرور الجديدةة (12 حرف على الأقل)" value={nw} onChangeText={setNw} secureTextEntry autoCapitalize="none" autoCorrect={false} />
-    <Field label="تأكيد كلمة المرور الجديدةة" value={cf} onChangeText={setCf} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+    <Field label="كلمة المرور الجديدة (12 حرف على الأقل)" value={nw} onChangeText={setNw} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+    <Field label="تأكيد كلمة المرور الجديدة" value={cf} onChangeText={setCf} secureTextEntry autoCapitalize="none" autoCorrect={false} />
     <Notice text={msg} /><Btn label="حفظ" onPress={() => void go()} busy={busy} disabled={!cur || !nw || !cf} />
   </ScrollView>;
 }

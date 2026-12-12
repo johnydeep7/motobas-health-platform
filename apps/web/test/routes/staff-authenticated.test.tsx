@@ -230,11 +230,11 @@ describe('staff dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'كلمة المرور' }));
 
     fireEvent.change(screen.getByLabelText('كلمة المرور الحالية'), { target: { value: 'old-password-1' } });
-    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدةة'), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'short' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByText('كلمة المرور لازم تكون 12 حرف على الأقل. المكتوب 5 حرف بس.')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدةة'), { target: { value: 'a-long-enough-password' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'a-long-enough-password' } });
     fireEvent.change(screen.getByLabelText('تأكيد كلمة المرور'), { target: { value: 'a-different-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     expect(await screen.findByText('تأكيد كلمة المرور مش مطابق.')).toBeInTheDocument();
