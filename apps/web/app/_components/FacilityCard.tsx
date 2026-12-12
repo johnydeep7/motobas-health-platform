@@ -1,0 +1,92 @@
+import TrackLink from './TrackLink';
+import { apiBase } from '../_lib/api-base';
+import { KIND_AR, openNowLabel } from '../_lib/kinds';
+import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+
+/**
+ * The place's card in the search results and the directory: a photo, the name, the kind and speciality, the area,
+ * whether it is open now, the nearest time a patient can actually book, and one clear action.
+ *
+ * Every field is drawn only when the data behind it exists. A place with no photo shows no photo frame, a place with
+ * no published hours shows no state chip, and a place with nothing bookable gets «اتصل» or «التفاصيل» rather than a
+ * «احجز» button that leads to a form that cannot send. Nothing here is invented: no ratings, no counts, no times.
+ */
+export type FacilityCardPlace = {
+  id: string;
+  kind: string;
+  nameAr: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  addressText?: string | null;
+  phone?: string | null;
+  verification?: 'VERIFIED' | 'UNVERIFIED' | string;
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  photoUrl?: string | null;
+  photoThumbUrl?: string | null;
+  nextSlotAt?: string | null;
+  bookingServiceId?: string | null;
+  bookingMode?: string | null;
+  isFeatured?: boolean;
+};
+
+/** «النهاردة ٤:٣٠ م» for today, «بكرة ٩:٠٠ ص» for tomorrow, otherwise the weekday and the time, in Cairo's clock. */
+export function slotLabel(iso: string, now: Date = new Date()): string {
+  const when = new Date(iso);
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  const time = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(when);
+  const today = day(now);
+  const tomorrow = day(new Date(now.getTime() + 86_400_000));
+  if (day(when) === today) return `النهاردة ${time}`;
+  if (day(when) === tomorrow) return `بكرة ${time}`;
+  const weekday = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long' }).format(when);
+  return `${weekday} ${time}`;
+}
+
+/** The one action the card offers: book it, call it, or read more about it. */
+function primaryAction(place: FacilityCardPlace): { label: string; href: string; tracked: boolean } {
+  const serviceId = place.bookingServiceId;
+  if (serviceId) {
+    const mode = place.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT';
+    return { label: mode === 'REQUEST' ? 'اطلب حجز' : 'احجز', href: `/book?service=${serviceId}&mode=${mode}`, tracked: false };
+  }
+  if (place.phone) return { label: 'اتصل', href: phoneTel(place.phone), tracked: true };
+  return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false };
+}
+
+export default function FacilityCard({ place, showPhoto }: { place: FacilityCardPlace; showPhoto: boolean }) {
+  const href = `/directory/place/${place.id}`;
+  const open = openNowLabel(place.openNow);
+  const kind = KIND_AR[place.kind] ?? place.kind;
+  const photo = showPhoto ? place.photoThumbUrl ?? place.photoUrl ?? null : null;
+  const action = primaryAction(place);
+  const unverified = place.verification !== undefined && place.verification !== 'VERIFIED';
+  // The same hooks the in-browser filters already use on the plain cards, so filtering and its counts keep working.
+  const haystack = `${place.nameAr} ${place.specialtyAr} ${place.villageNameAr} ${place.addressText ?? ''} ${place.phone ?? ''} ${kind}`;
+  return <article className="facility-card" data-facility-card data-dir-card data-dir-id={place.id}
+    data-kind={place.kind} data-specialty={place.specialtyAr} data-village={place.villageNameAr} data-search={haystack}>
+    {photo && <a className="facility-card-media" href={href} tabIndex={-1} aria-hidden="true">
+      {/* A fixed frame and a small copy: the card never shifts the page and never downloads a full-size photo. */}
+      <img src={`${apiBase}${photo}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
+    </a>}
+    <div className="facility-card-body">
+      <div className="facility-card-tags">
+        {place.isFeatured && <span className="ad-mark">إعلان</span>}
+        <span className="result-type">{kind}</span>
+        {place.specialtyAr && <span className="facility-card-specialty">{place.specialtyAr}</span>}
+        {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
+        {unverified && <span className="badge-unverified">لسه بيتأكد</span>}
+      </div>
+      <h2><a href={href}>{place.nameAr}</a></h2>
+      <p className="facility-card-meta">{place.villageNameAr}{place.addressText ? ` · ${place.addressText}` : ''}</p>
+      {place.nextSlotAt && <p className="facility-card-slot">أقرب ميعاد: {slotLabel(place.nextSlotAt)}</p>}
+      {place.phone && <p className="facility-card-phone">تليفون: <span dir="ltr">{phoneLocal(place.phone)}</span></p>}
+      <div className="facility-card-actions">
+        {action.tracked
+          ? <TrackLink className="cta cta-brand" href={action.href} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: place.id }}>{action.label}</TrackLink>
+          : <a className="cta cta-brand" href={action.href}>{action.label}</a>}
+        {place.phone && phoneIsMobile(place.phone) && <TrackLink href={phoneWa(place.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: place.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
+        {action.label !== 'التفاصيل' && <a href={href}>التفاصيل</a>}
+      </div>
+    </div>
+  </article>;
+}

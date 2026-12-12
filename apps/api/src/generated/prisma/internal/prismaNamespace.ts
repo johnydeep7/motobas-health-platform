@@ -448,7 +448,9 @@ export const ModelName = {
   RateLimitCounter: 'RateLimitCounter',
   InboundMessage: 'InboundMessage',
   SiteContactSettings: 'SiteContactSettings',
-  PlatformAdminDeviceToken: 'PlatformAdminDeviceToken'
+  PlatformAdminDeviceToken: 'PlatformAdminDeviceToken',
+  FeatureSwitch: 'FeatureSwitch',
+  AdSlot: 'AdSlot'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -464,7 +466,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingConsent" | "patientPushSubscription" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken"
+    modelProps: "platformAdmin" | "platformAdminRecoveryCode" | "platformAdminLoginChallenge" | "securityEvent" | "platformAdminSession" | "user" | "authSession" | "patientProfile" | "governorate" | "district" | "village" | "organization" | "branch" | "branchHours" | "branchPhoto" | "facilityItem" | "facilityOffer" | "organizationMembership" | "doctorProfile" | "specialty" | "doctorSpecialty" | "doctorOrganizationLink" | "medicalService" | "branchService" | "scheduleRule" | "scheduleException" | "availabilitySlot" | "booking" | "bookingConsent" | "patientPushSubscription" | "bookingEvent" | "notificationOutbox" | "consentRecord" | "notificationLog" | "staffNotification" | "staffNotificationRead" | "auditLog" | "phoneVerification" | "refreshToken" | "deviceToken" | "telegramLink" | "payment" | "paymentAccount" | "directoryListing" | "directoryListingHours" | "directoryClaim" | "analyticsEvent" | "announcement" | "rateLimitCounter" | "inboundMessage" | "siteContactSettings" | "platformAdminDeviceToken" | "featureSwitch" | "adSlot"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4316,6 +4318,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    FeatureSwitch: {
+      payload: Prisma.$FeatureSwitchPayload<ExtArgs>
+      fields: Prisma.FeatureSwitchFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.FeatureSwitchFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.FeatureSwitchFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>
+        }
+        findFirst: {
+          args: Prisma.FeatureSwitchFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.FeatureSwitchFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>
+        }
+        findMany: {
+          args: Prisma.FeatureSwitchFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>[]
+        }
+        create: {
+          args: Prisma.FeatureSwitchCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>
+        }
+        createMany: {
+          args: Prisma.FeatureSwitchCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.FeatureSwitchCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>[]
+        }
+        delete: {
+          args: Prisma.FeatureSwitchDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>
+        }
+        update: {
+          args: Prisma.FeatureSwitchUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>
+        }
+        deleteMany: {
+          args: Prisma.FeatureSwitchDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.FeatureSwitchUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.FeatureSwitchUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>[]
+        }
+        upsert: {
+          args: Prisma.FeatureSwitchUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$FeatureSwitchPayload>
+        }
+        aggregate: {
+          args: Prisma.FeatureSwitchAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateFeatureSwitch>
+        }
+        groupBy: {
+          args: Prisma.FeatureSwitchGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeatureSwitchGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.FeatureSwitchCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.FeatureSwitchCountAggregateOutputType> | number
+        }
+      }
+    }
+    AdSlot: {
+      payload: Prisma.$AdSlotPayload<ExtArgs>
+      fields: Prisma.AdSlotFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AdSlotFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AdSlotFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>
+        }
+        findFirst: {
+          args: Prisma.AdSlotFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AdSlotFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>
+        }
+        findMany: {
+          args: Prisma.AdSlotFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>[]
+        }
+        create: {
+          args: Prisma.AdSlotCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>
+        }
+        createMany: {
+          args: Prisma.AdSlotCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AdSlotCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>[]
+        }
+        delete: {
+          args: Prisma.AdSlotDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>
+        }
+        update: {
+          args: Prisma.AdSlotUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>
+        }
+        deleteMany: {
+          args: Prisma.AdSlotDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AdSlotUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AdSlotUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>[]
+        }
+        upsert: {
+          args: Prisma.AdSlotUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AdSlotPayload>
+        }
+        aggregate: {
+          args: Prisma.AdSlotAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAdSlot>
+        }
+        groupBy: {
+          args: Prisma.AdSlotGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AdSlotGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AdSlotCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AdSlotCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4493,6 +4643,7 @@ export const OrganizationScalarFieldEnum = {
   type: 'type',
   description: 'description',
   logoUrl: 'logoUrl',
+  isFeatured: 'isFeatured',
   verificationStatus: 'verificationStatus',
   verifiedAt: 'verifiedAt',
   lastReviewedAt: 'lastReviewedAt',
@@ -4540,6 +4691,12 @@ export const BranchPhotoScalarFieldEnum = {
   width: 'width',
   height: 'height',
   data: 'data',
+  isCover: 'isCover',
+  thumbMimeType: 'thumbMimeType',
+  thumbByteSize: 'thumbByteSize',
+  thumbWidth: 'thumbWidth',
+  thumbHeight: 'thumbHeight',
+  thumbData: 'thumbData',
   createdAt: 'createdAt'
 } as const
 
@@ -4973,6 +5130,7 @@ export const DirectoryListingScalarFieldEnum = {
   hoursCheckedAt: 'hoursCheckedAt',
   organizationId: 'organizationId',
   verificationStatus: 'verificationStatus',
+  isFeatured: 'isFeatured',
   verifiedAt: 'verifiedAt',
   verifiedBy: 'verifiedBy',
   createdAt: 'createdAt',
@@ -5106,6 +5264,43 @@ export const PlatformAdminDeviceTokenScalarFieldEnum = {
 } as const
 
 export type PlatformAdminDeviceTokenScalarFieldEnum = (typeof PlatformAdminDeviceTokenScalarFieldEnum)[keyof typeof PlatformAdminDeviceTokenScalarFieldEnum]
+
+
+export const FeatureSwitchScalarFieldEnum = {
+  key: 'key',
+  labelAr: 'labelAr',
+  descriptionAr: 'descriptionAr',
+  isEnabled: 'isEnabled',
+  updatedAt: 'updatedAt'
+} as const
+
+export type FeatureSwitchScalarFieldEnum = (typeof FeatureSwitchScalarFieldEnum)[keyof typeof FeatureSwitchScalarFieldEnum]
+
+
+export const AdSlotScalarFieldEnum = {
+  id: 'id',
+  placement: 'placement',
+  titleAr: 'titleAr',
+  linkUrl: 'linkUrl',
+  imageMimeType: 'imageMimeType',
+  imageByteSize: 'imageByteSize',
+  imageWidth: 'imageWidth',
+  imageHeight: 'imageHeight',
+  imageData: 'imageData',
+  smallMimeType: 'smallMimeType',
+  smallByteSize: 'smallByteSize',
+  smallWidth: 'smallWidth',
+  smallHeight: 'smallHeight',
+  smallData: 'smallData',
+  startsOn: 'startsOn',
+  endsOn: 'endsOn',
+  isActive: 'isActive',
+  position: 'position',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AdSlotScalarFieldEnum = (typeof AdSlotScalarFieldEnum)[keyof typeof AdSlotScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -5889,6 +6084,8 @@ export type GlobalOmitConfig = {
   inboundMessage?: Prisma.InboundMessageOmit
   siteContactSettings?: Prisma.SiteContactSettingsOmit
   platformAdminDeviceToken?: Prisma.PlatformAdminDeviceTokenOmit
+  featureSwitch?: Prisma.FeatureSwitchOmit
+  adSlot?: Prisma.AdSlotOmit
 }
 
 /* Types for Logging */

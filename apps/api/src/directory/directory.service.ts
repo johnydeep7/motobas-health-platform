@@ -9,6 +9,7 @@ import { cairoDate, cairoDayStart, openStateNow } from './open-now';
 import { matchRank } from '../common/arabic-search';
 import { isReadablePlaceName } from '../common/place-name';
 import { FacilityPageService } from '../facility/facility.service';
+import { FeaturesService } from '../growth/features.service';
 import { sqlTable } from '../common/db-schema';
 
 /** The words a patient types for a kind of place, so «صيدلية» and «معمل» find the places themselves and not only
@@ -25,12 +26,25 @@ const KIND_SEARCH_LABEL: Record<string, string> = {
   MEDICAL_SUPPLIES: 'مستلزمات طبية',
 };
 
+/** What a place's card can say beyond its name and area, once the owner has turned the cards on. */
+type PlaceCardExtras = {
+  photoUrl: string | null;
+  photoThumbUrl: string | null;
+  nextSlotAt: string | null;
+  bookingServiceId: string | null;
+  bookingMode: string | null;
+};
+
+/** A place with nothing to add: no photo and nothing bookable. The card renders exactly its name, kind and area. */
+const NO_CARD: PlaceCardExtras = { photoUrl: null, photoThumbUrl: null, nextSlotAt: null, bookingServiceId: null, bookingMode: null };
+
 @Injectable()
 export class DirectoryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly payments: PaymentsService,
     private readonly facility: FacilityPageService,
+    private readonly features: FeaturesService,
   ) {}
 
   async listPublicServices(filters: { query?: string; villageId?: string; category?: string }) {
@@ -70,21 +84,39 @@ export class DirectoryService {
         branch: { select: {
           id: true, organizationId: true, name: true, addressLine: true, phone: true,
           village: { select: { nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } } },
-          organization: { select: { name: true, type: true } },
+          organization: { select: { name: true, type: true, isFeatured: true } },
+          photos: { orderBy: [{ isCover: 'desc' as const }, { position: 'asc' as const }], take: 1, select: { id: true, thumbByteSize: true } },
         } },
         doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
       },
     });
     const nextSlots = await this.nextSlotMap(rows.map((r) => r.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([...new Set(rows.map((r) => r.branch.organizationId))]);
-    return { items: rows.map(({ acceptsOnlinePayment, priceVerifiedAt, ...r }) => {
+    const features = await this.features.map();
+    const items = rows.map(({ acceptsOnlinePayment, priceVerifiedAt, ...r }) => {
       const nextSlotAt = nextSlots.get(r.id) ?? null;
+      // The card's photo and the «إعلان» mark exist only while the owner's switches are on; with them off this is the
+      // same object it has always been, so the search page and its tests read exactly what they read before.
+      const { photos, ...branch } = r.branch;
+      const { isFeatured, ...organization } = branch.organization;
+      const photo = photos[0];
       return {
-        ...r, price: priceVerifiedAt ? r.price : null,
+        ...r, branch: { ...branch, organization },
+        price: priceVerifiedAt ? r.price : null,
         onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: r.price, priceVerifiedAt }, onlineOrgs.has(r.branch.organizationId)),
         nextSlotAt, bookingState: publicBookingState(r.bookingMode, nextSlotAt),
+        ...(features.FACILITY_CARD ? {
+          photoUrl: features.FACILITY_CARD_PHOTO && photo ? this.facility.photoPath(branch.id, photo.id) : null,
+          photoThumbUrl: features.FACILITY_CARD_PHOTO && photo ? this.facility.photoPath(branch.id, photo.id, photo.thumbByteSize ? 'thumb' : 'full') : null,
+          isFeatured: features.FEATURED_PLACEMENT ? isFeatured : false,
+        } : {}),
       };
-    }), count: rows.length, limit: 50 };
+    });
+    // A pinned facility leads the results while the switch is on; otherwise the order is exactly what it was.
+    if (features.FEATURED_PLACEMENT) {
+      items.sort((a, b) => Number((b as { isFeatured?: boolean }).isFeatured ?? false) - Number((a as { isFeatured?: boolean }).isFeatured ?? false));
+    }
+    return { items, count: rows.length, limit: 50 };
   }
 
   /** Villages and towns that currently have at least one bookable service, for the area filter. */
@@ -105,16 +137,28 @@ export class DirectoryService {
         ...(f.kind ? { kind: f.kind } : {}),
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true,
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true, isFeatured: true,
         hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
     const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));
     // hours stays null when nobody published any, so the page can say the hours are unknown instead of showing a blank table.
     const now = new Date();
+    const features = await this.features.map();
+    // The card fields exist only while the owner's switch is on: with it off this endpoint answers exactly what it
+    // answered before the cards existed, so every page and test that reads it keeps working unchanged.
+    const cards = features.FACILITY_CARD;
+    const extras = cards
+      ? await this.placeCardExtras(
+        [...new Set(sorted.map((r) => r.organizationId).filter((id): id is string => Boolean(id)))],
+        features.FACILITY_CARD_PHOTO,
+        now,
+      )
+      : new Map<string, PlaceCardExtras>();
     const withHours = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, ...r }) => {
       const publicHours = toPublicHours(hours, hoursNote, hoursCheckedAt);
-      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now) };
+      const card = cards ? (extras.get(r.organizationId ?? '') ?? NO_CARD) : null;
+      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now), ...(card ?? {}) };
     });
     const query = f.q?.trim();
     // Ranked, not just filtered: the place's own name and specialty first, its address last, so «صيدلية» leads with
@@ -134,6 +178,17 @@ export class DirectoryService {
       : withHours;
     const bySpecialty: Record<string, typeof items> = {};
     for (const r of items) (bySpecialty[r.specialtyAr] ??= []).push(r);
+    // «تثبيت في أول النتائج»: the owner's pinned places lead their specialty, and every one of them says «إعلان».
+    // With the switch off nothing is reordered and the flag never leaves this method.
+    if (features.FEATURED_PLACEMENT) {
+      for (const key of Object.keys(bySpecialty)) {
+        bySpecialty[key].sort((a, b) => Number(b.isFeatured ?? false) - Number(a.isFeatured ?? false));
+      }
+    } else {
+      for (const key of Object.keys(bySpecialty)) {
+        for (const row of bySpecialty[key]) delete (row as { isFeatured?: boolean }).isFeatured;
+      }
+    }
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;
     return { count: items.length, verified, unverified: items.length - verified, bySpecialty };
   }
@@ -270,6 +325,65 @@ export class DirectoryService {
   }
 
   /** Earliest open future slot per service (one query), so patients can see "next available" without opening each service. */
+  /**
+   * What a place's card can honestly show beyond its name: the photo its facility set as its cover, and the earliest
+   * time a patient can really book there. Only an organisation the admin linked to a place has either; the 116
+   * information-only places get nothing, and their card stays clean rather than padded.
+   */
+  private async placeCardExtras(organizationIds: string[], withPhoto: boolean, now: Date): Promise<Map<string, PlaceCardExtras>> {
+    const out = new Map<string, PlaceCardExtras>();
+    if (!organizationIds.length) return out;
+    const branches = await this.prisma.branch.findMany({
+      where: { organizationId: { in: organizationIds }, isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true, organizationId: true,
+        photos: { orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }], take: 1, select: { id: true, thumbByteSize: true } },
+      },
+    });
+    const photo = new Map<string, { branchId: string; photoId: string; hasThumb: boolean }>();
+    for (const branch of branches) {
+      if (photo.has(branch.organizationId) || !branch.photos.length) continue;
+      photo.set(branch.organizationId, { branchId: branch.id, photoId: branch.photos[0].id, hasThumb: Boolean(branch.photos[0].thumbByteSize) });
+    }
+    const services = await this.prisma.branchService.findMany({
+      where: {
+        isActive: true, medicalService: { isActive: true },
+        branch: { isActive: true, organizationId: { in: organizationIds }, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+        OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }],
+      },
+      select: { id: true, bookingMode: true, branch: { select: { organizationId: true } } },
+    });
+    const serviceById = new Map(services.map((s) => [s.id, s]));
+    const slots = services.length
+      ? await this.prisma.availabilitySlot.findMany({
+        where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now } },
+        orderBy: { startsAt: 'asc' }, take: 400,
+        select: { branchServiceId: true, startsAt: true, capacity: true, bookedCount: true },
+      })
+      : [];
+    const next = new Map<string, { at: Date; serviceId: string; mode: string }>();
+    for (const slot of slots) {
+      if (slot.bookedCount >= slot.capacity) continue;
+      const service = serviceById.get(slot.branchServiceId);
+      if (!service || next.has(service.branch.organizationId)) continue;
+      next.set(service.branch.organizationId, { at: slot.startsAt, serviceId: slot.branchServiceId, mode: service.bookingMode });
+    }
+    for (const organizationId of organizationIds) {
+      const picture = withPhoto ? photo.get(organizationId) : undefined;
+      const slot = next.get(organizationId);
+      out.set(organizationId, {
+        photoUrl: picture ? this.facility.photoPath(picture.branchId, picture.photoId) : null,
+        // Without the small copy the card uses the full photo, which still renders; it is simply heavier.
+        photoThumbUrl: picture ? this.facility.photoPath(picture.branchId, picture.photoId, picture.hasThumb ? 'thumb' : 'full') : null,
+        nextSlotAt: slot ? slot.at.toISOString() : null,
+        bookingServiceId: slot ? slot.serviceId : null,
+        bookingMode: slot ? slot.mode : null,
+      });
+    }
+    return out;
+  }
+
   private async nextSlotMap(ids: string[]): Promise<Map<string, Date>> {
     if (!ids.length) return new Map();
     const rows = await this.prisma.availabilitySlot.groupBy({

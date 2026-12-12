@@ -617,7 +617,8 @@ export type $DirectoryListingHoursPayload<ExtArgs extends runtime.Types.Extensio
     opensAt: string | null
     closesAt: string | null
     /**
-     * * The closing time is on the next day (a pharmacy open 08:00 to 01:00). Never inferred from the times alone.
+     * *
+     *    * The closing time is on the next day (a pharmacy open 08:00 to 01:00). Never inferred from the times alone.
      */
     endsNextDay: boolean
   }, ExtArgs["result"]["directoryListingHours"]>

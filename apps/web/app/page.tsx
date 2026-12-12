@@ -9,6 +9,9 @@ import { ANDROID_APK_URL } from './_lib/site';
 import { listTodaySlots } from './_lib/today';
 import { apiBase } from './_lib/api-base';
 import { bookingState } from './_lib/facility';
+import AdBanner from './_components/AdBanner';
+import { getFeatures } from './_lib/features';
+import { getAd } from './_lib/ads';
 
 /** «3:30 م» in Cairo's own clock, for the times the clinics publish. */
 const slotTime = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
@@ -79,6 +82,9 @@ async function getFlowServices(): Promise<{ services: FlowService[]; total: numb
 
 export default async function HomePage() {
   const [contact, todaySlots, { services, total }] = await Promise.all([getSiteContact(), listTodaySlots(6), getFlowServices()]);
+  // The banner is only asked for when the owner's switch is on, so with it off this page makes no extra request.
+  const features = await getFeatures();
+  const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
   return (
     <main className="shell">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd()) }} />
@@ -94,6 +100,7 @@ export default async function HomePage() {
         </div>
         <HomeFlow services={services} totalServices={total} />
       </section>
+      {homeAd && <section className="landing ad-landing"><AdBanner ad={homeAd} space="home" /></section>}
       {/* Real availability, not a promise: these times come from the clinics' own schedules and disappear as they fill. */}
       {todaySlots.length > 0 && <section className="landing today-strip" aria-labelledby="today-title">
         <div className="section-heading"><h2 id="today-title">أقرب ميعاد النهاردة</h2><span>مواعيد متاحة للحجز دلوقتي</span></div>

@@ -32,6 +32,9 @@ export type BranchPhotoAvgAggregateOutputType = {
   byteSize: number | null
   width: number | null
   height: number | null
+  thumbByteSize: number | null
+  thumbWidth: number | null
+  thumbHeight: number | null
 }
 
 export type BranchPhotoSumAggregateOutputType = {
@@ -39,6 +42,9 @@ export type BranchPhotoSumAggregateOutputType = {
   byteSize: number | null
   width: number | null
   height: number | null
+  thumbByteSize: number | null
+  thumbWidth: number | null
+  thumbHeight: number | null
 }
 
 export type BranchPhotoMinAggregateOutputType = {
@@ -50,6 +56,12 @@ export type BranchPhotoMinAggregateOutputType = {
   width: number | null
   height: number | null
   data: runtime.Bytes | null
+  isCover: boolean | null
+  thumbMimeType: string | null
+  thumbByteSize: number | null
+  thumbWidth: number | null
+  thumbHeight: number | null
+  thumbData: runtime.Bytes | null
   createdAt: Date | null
 }
 
@@ -62,6 +74,12 @@ export type BranchPhotoMaxAggregateOutputType = {
   width: number | null
   height: number | null
   data: runtime.Bytes | null
+  isCover: boolean | null
+  thumbMimeType: string | null
+  thumbByteSize: number | null
+  thumbWidth: number | null
+  thumbHeight: number | null
+  thumbData: runtime.Bytes | null
   createdAt: Date | null
 }
 
@@ -74,6 +92,12 @@ export type BranchPhotoCountAggregateOutputType = {
   width: number
   height: number
   data: number
+  isCover: number
+  thumbMimeType: number
+  thumbByteSize: number
+  thumbWidth: number
+  thumbHeight: number
+  thumbData: number
   createdAt: number
   _all: number
 }
@@ -84,6 +108,9 @@ export type BranchPhotoAvgAggregateInputType = {
   byteSize?: true
   width?: true
   height?: true
+  thumbByteSize?: true
+  thumbWidth?: true
+  thumbHeight?: true
 }
 
 export type BranchPhotoSumAggregateInputType = {
@@ -91,6 +118,9 @@ export type BranchPhotoSumAggregateInputType = {
   byteSize?: true
   width?: true
   height?: true
+  thumbByteSize?: true
+  thumbWidth?: true
+  thumbHeight?: true
 }
 
 export type BranchPhotoMinAggregateInputType = {
@@ -102,6 +132,12 @@ export type BranchPhotoMinAggregateInputType = {
   width?: true
   height?: true
   data?: true
+  isCover?: true
+  thumbMimeType?: true
+  thumbByteSize?: true
+  thumbWidth?: true
+  thumbHeight?: true
+  thumbData?: true
   createdAt?: true
 }
 
@@ -114,6 +150,12 @@ export type BranchPhotoMaxAggregateInputType = {
   width?: true
   height?: true
   data?: true
+  isCover?: true
+  thumbMimeType?: true
+  thumbByteSize?: true
+  thumbWidth?: true
+  thumbHeight?: true
+  thumbData?: true
   createdAt?: true
 }
 
@@ -126,6 +168,12 @@ export type BranchPhotoCountAggregateInputType = {
   width?: true
   height?: true
   data?: true
+  isCover?: true
+  thumbMimeType?: true
+  thumbByteSize?: true
+  thumbWidth?: true
+  thumbHeight?: true
+  thumbData?: true
   createdAt?: true
   _all?: true
 }
@@ -225,6 +273,12 @@ export type BranchPhotoGroupByOutputType = {
   width: number | null
   height: number | null
   data: runtime.Bytes
+  isCover: boolean
+  thumbMimeType: string | null
+  thumbByteSize: number | null
+  thumbWidth: number | null
+  thumbHeight: number | null
+  thumbData: runtime.Bytes | null
   createdAt: Date
   _count: BranchPhotoCountAggregateOutputType | null
   _avg: BranchPhotoAvgAggregateOutputType | null
@@ -260,6 +314,12 @@ export type BranchPhotoWhereInput = {
   width?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
   height?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
   data?: Prisma.BytesFilter<"BranchPhoto"> | runtime.Bytes
+  isCover?: Prisma.BoolFilter<"BranchPhoto"> | boolean
+  thumbMimeType?: Prisma.StringNullableFilter<"BranchPhoto"> | string | null
+  thumbByteSize?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbWidth?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbHeight?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbData?: Prisma.BytesNullableFilter<"BranchPhoto"> | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFilter<"BranchPhoto"> | Date | string
   branch?: Prisma.XOR<Prisma.BranchScalarRelationFilter, Prisma.BranchWhereInput>
 }
@@ -273,6 +333,12 @@ export type BranchPhotoOrderByWithRelationInput = {
   width?: Prisma.SortOrderInput | Prisma.SortOrder
   height?: Prisma.SortOrderInput | Prisma.SortOrder
   data?: Prisma.SortOrder
+  isCover?: Prisma.SortOrder
+  thumbMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbByteSize?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbWidth?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbHeight?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbData?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   branch?: Prisma.BranchOrderByWithRelationInput
 }
@@ -289,6 +355,12 @@ export type BranchPhotoWhereUniqueInput = Prisma.AtLeast<{
   width?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
   height?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
   data?: Prisma.BytesFilter<"BranchPhoto"> | runtime.Bytes
+  isCover?: Prisma.BoolFilter<"BranchPhoto"> | boolean
+  thumbMimeType?: Prisma.StringNullableFilter<"BranchPhoto"> | string | null
+  thumbByteSize?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbWidth?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbHeight?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbData?: Prisma.BytesNullableFilter<"BranchPhoto"> | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFilter<"BranchPhoto"> | Date | string
   branch?: Prisma.XOR<Prisma.BranchScalarRelationFilter, Prisma.BranchWhereInput>
 }, "id">
@@ -302,6 +374,12 @@ export type BranchPhotoOrderByWithAggregationInput = {
   width?: Prisma.SortOrderInput | Prisma.SortOrder
   height?: Prisma.SortOrderInput | Prisma.SortOrder
   data?: Prisma.SortOrder
+  isCover?: Prisma.SortOrder
+  thumbMimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbByteSize?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbWidth?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbHeight?: Prisma.SortOrderInput | Prisma.SortOrder
+  thumbData?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.BranchPhotoCountOrderByAggregateInput
   _avg?: Prisma.BranchPhotoAvgOrderByAggregateInput
@@ -322,6 +400,12 @@ export type BranchPhotoScalarWhereWithAggregatesInput = {
   width?: Prisma.IntNullableWithAggregatesFilter<"BranchPhoto"> | number | null
   height?: Prisma.IntNullableWithAggregatesFilter<"BranchPhoto"> | number | null
   data?: Prisma.BytesWithAggregatesFilter<"BranchPhoto"> | runtime.Bytes
+  isCover?: Prisma.BoolWithAggregatesFilter<"BranchPhoto"> | boolean
+  thumbMimeType?: Prisma.StringNullableWithAggregatesFilter<"BranchPhoto"> | string | null
+  thumbByteSize?: Prisma.IntNullableWithAggregatesFilter<"BranchPhoto"> | number | null
+  thumbWidth?: Prisma.IntNullableWithAggregatesFilter<"BranchPhoto"> | number | null
+  thumbHeight?: Prisma.IntNullableWithAggregatesFilter<"BranchPhoto"> | number | null
+  thumbData?: Prisma.BytesNullableWithAggregatesFilter<"BranchPhoto"> | runtime.Bytes | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"BranchPhoto"> | Date | string
 }
 
@@ -333,6 +417,12 @@ export type BranchPhotoCreateInput = {
   width?: number | null
   height?: number | null
   data: runtime.Bytes
+  isCover?: boolean
+  thumbMimeType?: string | null
+  thumbByteSize?: number | null
+  thumbWidth?: number | null
+  thumbHeight?: number | null
+  thumbData?: runtime.Bytes | null
   createdAt?: Date | string
   branch: Prisma.BranchCreateNestedOneWithoutPhotosInput
 }
@@ -346,6 +436,12 @@ export type BranchPhotoUncheckedCreateInput = {
   width?: number | null
   height?: number | null
   data: runtime.Bytes
+  isCover?: boolean
+  thumbMimeType?: string | null
+  thumbByteSize?: number | null
+  thumbWidth?: number | null
+  thumbHeight?: number | null
+  thumbData?: runtime.Bytes | null
   createdAt?: Date | string
 }
 
@@ -357,6 +453,12 @@ export type BranchPhotoUpdateInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  thumbMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbByteSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbWidth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbHeight?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   branch?: Prisma.BranchUpdateOneRequiredWithoutPhotosNestedInput
 }
@@ -370,6 +472,12 @@ export type BranchPhotoUncheckedUpdateInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  thumbMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbByteSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbWidth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbHeight?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -382,6 +490,12 @@ export type BranchPhotoCreateManyInput = {
   width?: number | null
   height?: number | null
   data: runtime.Bytes
+  isCover?: boolean
+  thumbMimeType?: string | null
+  thumbByteSize?: number | null
+  thumbWidth?: number | null
+  thumbHeight?: number | null
+  thumbData?: runtime.Bytes | null
   createdAt?: Date | string
 }
 
@@ -393,6 +507,12 @@ export type BranchPhotoUpdateManyMutationInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  thumbMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbByteSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbWidth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbHeight?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -405,6 +525,12 @@ export type BranchPhotoUncheckedUpdateManyInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  thumbMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbByteSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbWidth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbHeight?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -427,6 +553,12 @@ export type BranchPhotoCountOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  isCover?: Prisma.SortOrder
+  thumbMimeType?: Prisma.SortOrder
+  thumbByteSize?: Prisma.SortOrder
+  thumbWidth?: Prisma.SortOrder
+  thumbHeight?: Prisma.SortOrder
+  thumbData?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -435,6 +567,9 @@ export type BranchPhotoAvgOrderByAggregateInput = {
   byteSize?: Prisma.SortOrder
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
+  thumbByteSize?: Prisma.SortOrder
+  thumbWidth?: Prisma.SortOrder
+  thumbHeight?: Prisma.SortOrder
 }
 
 export type BranchPhotoMaxOrderByAggregateInput = {
@@ -446,6 +581,12 @@ export type BranchPhotoMaxOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  isCover?: Prisma.SortOrder
+  thumbMimeType?: Prisma.SortOrder
+  thumbByteSize?: Prisma.SortOrder
+  thumbWidth?: Prisma.SortOrder
+  thumbHeight?: Prisma.SortOrder
+  thumbData?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -458,6 +599,12 @@ export type BranchPhotoMinOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   data?: Prisma.SortOrder
+  isCover?: Prisma.SortOrder
+  thumbMimeType?: Prisma.SortOrder
+  thumbByteSize?: Prisma.SortOrder
+  thumbWidth?: Prisma.SortOrder
+  thumbHeight?: Prisma.SortOrder
+  thumbData?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -466,6 +613,9 @@ export type BranchPhotoSumOrderByAggregateInput = {
   byteSize?: Prisma.SortOrder
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
+  thumbByteSize?: Prisma.SortOrder
+  thumbWidth?: Prisma.SortOrder
+  thumbHeight?: Prisma.SortOrder
 }
 
 export type BranchPhotoCreateNestedManyWithoutBranchInput = {
@@ -522,6 +672,10 @@ export type BytesFieldUpdateOperationsInput = {
   set?: runtime.Bytes
 }
 
+export type NullableBytesFieldUpdateOperationsInput = {
+  set?: runtime.Bytes | null
+}
+
 export type BranchPhotoCreateWithoutBranchInput = {
   id?: string
   position?: number
@@ -530,6 +684,12 @@ export type BranchPhotoCreateWithoutBranchInput = {
   width?: number | null
   height?: number | null
   data: runtime.Bytes
+  isCover?: boolean
+  thumbMimeType?: string | null
+  thumbByteSize?: number | null
+  thumbWidth?: number | null
+  thumbHeight?: number | null
+  thumbData?: runtime.Bytes | null
   createdAt?: Date | string
 }
 
@@ -541,6 +701,12 @@ export type BranchPhotoUncheckedCreateWithoutBranchInput = {
   width?: number | null
   height?: number | null
   data: runtime.Bytes
+  isCover?: boolean
+  thumbMimeType?: string | null
+  thumbByteSize?: number | null
+  thumbWidth?: number | null
+  thumbHeight?: number | null
+  thumbData?: runtime.Bytes | null
   createdAt?: Date | string
 }
 
@@ -582,6 +748,12 @@ export type BranchPhotoScalarWhereInput = {
   width?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
   height?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
   data?: Prisma.BytesFilter<"BranchPhoto"> | runtime.Bytes
+  isCover?: Prisma.BoolFilter<"BranchPhoto"> | boolean
+  thumbMimeType?: Prisma.StringNullableFilter<"BranchPhoto"> | string | null
+  thumbByteSize?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbWidth?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbHeight?: Prisma.IntNullableFilter<"BranchPhoto"> | number | null
+  thumbData?: Prisma.BytesNullableFilter<"BranchPhoto"> | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFilter<"BranchPhoto"> | Date | string
 }
 
@@ -593,6 +765,12 @@ export type BranchPhotoCreateManyBranchInput = {
   width?: number | null
   height?: number | null
   data: runtime.Bytes
+  isCover?: boolean
+  thumbMimeType?: string | null
+  thumbByteSize?: number | null
+  thumbWidth?: number | null
+  thumbHeight?: number | null
+  thumbData?: runtime.Bytes | null
   createdAt?: Date | string
 }
 
@@ -604,6 +782,12 @@ export type BranchPhotoUpdateWithoutBranchInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  thumbMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbByteSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbWidth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbHeight?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -615,6 +799,12 @@ export type BranchPhotoUncheckedUpdateWithoutBranchInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  thumbMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbByteSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbWidth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbHeight?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -626,6 +816,12 @@ export type BranchPhotoUncheckedUpdateManyWithoutBranchInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   data?: Prisma.BytesFieldUpdateOperationsInput | runtime.Bytes
+  isCover?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  thumbMimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  thumbByteSize?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbWidth?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbHeight?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  thumbData?: Prisma.NullableBytesFieldUpdateOperationsInput | runtime.Bytes | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -640,6 +836,12 @@ export type BranchPhotoSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   width?: boolean
   height?: boolean
   data?: boolean
+  isCover?: boolean
+  thumbMimeType?: boolean
+  thumbByteSize?: boolean
+  thumbWidth?: boolean
+  thumbHeight?: boolean
+  thumbData?: boolean
   createdAt?: boolean
   branch?: boolean | Prisma.BranchDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["branchPhoto"]>
@@ -653,6 +855,12 @@ export type BranchPhotoSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   width?: boolean
   height?: boolean
   data?: boolean
+  isCover?: boolean
+  thumbMimeType?: boolean
+  thumbByteSize?: boolean
+  thumbWidth?: boolean
+  thumbHeight?: boolean
+  thumbData?: boolean
   createdAt?: boolean
   branch?: boolean | Prisma.BranchDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["branchPhoto"]>
@@ -666,6 +874,12 @@ export type BranchPhotoSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   width?: boolean
   height?: boolean
   data?: boolean
+  isCover?: boolean
+  thumbMimeType?: boolean
+  thumbByteSize?: boolean
+  thumbWidth?: boolean
+  thumbHeight?: boolean
+  thumbData?: boolean
   createdAt?: boolean
   branch?: boolean | Prisma.BranchDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["branchPhoto"]>
@@ -679,10 +893,16 @@ export type BranchPhotoSelectScalar = {
   width?: boolean
   height?: boolean
   data?: boolean
+  isCover?: boolean
+  thumbMimeType?: boolean
+  thumbByteSize?: boolean
+  thumbWidth?: boolean
+  thumbHeight?: boolean
+  thumbData?: boolean
   createdAt?: boolean
 }
 
-export type BranchPhotoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "branchId" | "position" | "mimeType" | "byteSize" | "width" | "height" | "data" | "createdAt", ExtArgs["result"]["branchPhoto"]>
+export type BranchPhotoOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "branchId" | "position" | "mimeType" | "byteSize" | "width" | "height" | "data" | "isCover" | "thumbMimeType" | "thumbByteSize" | "thumbWidth" | "thumbHeight" | "thumbData" | "createdAt", ExtArgs["result"]["branchPhoto"]>
 export type BranchPhotoInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   branch?: boolean | Prisma.BranchDefaultArgs<ExtArgs>
 }
@@ -707,6 +927,18 @@ export type $BranchPhotoPayload<ExtArgs extends runtime.Types.Extensions.Interna
     width: number | null
     height: number | null
     data: runtime.Bytes
+    /**
+     * The photo the search card shows for this facility. At most one per branch; the first upload becomes it.
+     */
+    isCover: boolean
+    /**
+     * A small copy the browser made at upload time, so a result card never downloads a full-size photo.
+     */
+    thumbMimeType: string | null
+    thumbByteSize: number | null
+    thumbWidth: number | null
+    thumbHeight: number | null
+    thumbData: runtime.Bytes | null
     createdAt: Date
   }, ExtArgs["result"]["branchPhoto"]>
   composites: {}
@@ -1140,6 +1372,12 @@ export interface BranchPhotoFieldRefs {
   readonly width: Prisma.FieldRef<"BranchPhoto", 'Int'>
   readonly height: Prisma.FieldRef<"BranchPhoto", 'Int'>
   readonly data: Prisma.FieldRef<"BranchPhoto", 'Bytes'>
+  readonly isCover: Prisma.FieldRef<"BranchPhoto", 'Boolean'>
+  readonly thumbMimeType: Prisma.FieldRef<"BranchPhoto", 'String'>
+  readonly thumbByteSize: Prisma.FieldRef<"BranchPhoto", 'Int'>
+  readonly thumbWidth: Prisma.FieldRef<"BranchPhoto", 'Int'>
+  readonly thumbHeight: Prisma.FieldRef<"BranchPhoto", 'Int'>
+  readonly thumbData: Prisma.FieldRef<"BranchPhoto", 'Bytes'>
   readonly createdAt: Prisma.FieldRef<"BranchPhoto", 'DateTime'>
 }
     

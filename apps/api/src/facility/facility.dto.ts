@@ -1,6 +1,7 @@
 import {
-  ArrayMaxSize, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength,
+  ArrayMaxSize, IsBoolean, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, MinLength, ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 /** A calendar day the facility picked for an offer: YYYY-MM-DD, the same shape the booking screens use. */
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -46,6 +47,17 @@ export class FacilityOfferUpdateDto {
 }
 
 /**
+ * The small copy of a photo, made by the browser at upload time (a card never needs more than about 480 pixels).
+ * Optional: a photo uploaded without one still works, and the card simply asks for the full picture.
+ */
+export class FacilityPhotoThumbDto {
+  @IsString() @MinLength(100) @MaxLength(900_000) data!: string;
+  @IsString() @Matches(/^image\/(jpeg|png|webp)$/, { message: 'mimeType must be image/jpeg, image/png or image/webp' }) mimeType!: string;
+  @IsOptional() @IsInt() @Min(1) @Max(2000) width?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(2000) height?: number;
+}
+
+/**
  * A photo the facility uploads for its page. The browser shrinks it before sending, so one photo is a few hundred
  * kilobytes; the API still refuses anything over its own limit.
  */
@@ -57,6 +69,8 @@ export class FacilityPhotoUploadDto {
   @IsOptional() @IsInt() @Min(1) @Max(8000) height?: number;
   /** Optional order; photos keep the order they were added in unless this is sent. */
   @IsOptional() @IsInt() @Min(0) @Max(10_000) position?: number;
+  /** The same picture at card width, so a result card never downloads the full photo. */
+  @IsOptional() @ValidateNested() @Type(() => FacilityPhotoThumbDto) thumb?: FacilityPhotoThumbDto;
 }
 
 /** The admin's delete: a reason is recorded, the same as every other destructive admin action. */

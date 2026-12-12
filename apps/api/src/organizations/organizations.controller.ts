@@ -196,6 +196,15 @@ export class OrganizationsController {
     return this.facility.deletePhoto(branchId, photoId, { kind: 'USER', userId: req.authUser!.id });
   }
 
+  /** «خليها الصورة الرئيسية»: the photo the search card shows for this facility. */
+  @Post(':organizationId/branches/:branchId/photos/:photoId/cover')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  async setPhotoCover(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('photoId') photoId: string) {
+    await this.organizations.assertBranch(organizationId, branchId);
+    return this.facility.setCover(branchId, photoId, { kind: 'USER', userId: req.authUser!.id });
+  }
+
   @Post(':organizationId/members')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)

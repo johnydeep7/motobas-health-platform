@@ -10,7 +10,7 @@ export const normalizePath = (path: string): string => {
 };
 
 /**
- * The two routes that accept a facility photo: the clinic's own panel and the platform admin's. A photo arrives as
+ * The routes that accept a photo: the clinic's own panel, the platform admin's, and the owner's ad spaces. A photo arrives as
  * base64 JSON and is a few hundred kilobytes, so these two get the larger body parser.
  *
  * These are written out in full on purpose. The first version of this matched any path ending in /photos, which
@@ -21,6 +21,9 @@ export const normalizePath = (path: string): string => {
 const PHOTO_UPLOAD_PATHS: readonly RegExp[] = [
   /^\/api\/v1\/organizations\/[^/]+\/branches\/[^/]+\/photos$/,
   /^\/api\/v1\/platform-admin\/manage\/branches\/[^/]+\/photos$/,
+  // An ad space carries a wide banner plus a phone-sized copy of it, so it needs the larger parser as well.
+  /^\/api\/v1\/platform-admin\/manage\/ads$/,
+  /^\/api\/v1\/platform-admin\/manage\/ads\/[^/]+$/,
 ];
 
 export const isPhotoUploadPath = (path: string): boolean => {

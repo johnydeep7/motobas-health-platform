@@ -12,6 +12,7 @@ enum UserStatus {
   INVITED
   SUSPENDED
 }
+
 enum OrganizationType {
   CLINIC
   LABORATORY
@@ -23,6 +24,7 @@ enum OrganizationType {
   OPTICS
   MEDICAL_SUPPLIES
 }
+
 enum VerificationStatus {
   UNVERIFIED
   PENDING
@@ -30,6 +32,7 @@ enum VerificationStatus {
   REJECTED
   SUSPENDED
 }
+
 enum MembershipRole {
   OWNER
   MANAGER
@@ -37,22 +40,26 @@ enum MembershipRole {
   RECEPTION
   STAFF
 }
+
 enum MembershipStatus {
   INVITED
   ACTIVE
   REVOKED
 }
+
 enum ProviderType {
   DOCTOR
   CLINIC
   LABORATORY
   RADIOLOGY
 }
+
 enum BookingMode {
   DIRECT
   REQUEST
   CONTACT_ONLY
 }
+
 enum BookingStatus {
   PENDING
   CONFIRMED
@@ -63,6 +70,7 @@ enum BookingStatus {
   EXPIRED
   REJECTED
 }
+
 /// How the agreement was taken: the patient on the booking page, or reception recording it on the phone.
 /// How a booking's notice was agreed to: the patient on the booking page, or reception recording it on the phone.
 /// Separate from ConsentChannel, which is the messaging opt-in on ConsentRecord: this one is evidence about a booking.
@@ -70,6 +78,7 @@ enum BookingConsentChannel {
   WEBSITE
   PHONE
 }
+
 enum PaymentMethod {
   CASH_AT_CLINIC
   ONLINE
@@ -90,21 +99,25 @@ enum BookingSource {
   WALK_IN
   ADMIN
 }
+
 enum SlotStatus {
   OPEN
   BLOCKED
   CLOSED
 }
+
 enum NotificationChannel {
   WHATSAPP
   SMS
 }
+
 enum NotificationStatus {
   QUEUED
   ACCEPTED
   DELIVERED
   FAILED
 }
+
 /// What a clinic's staff bell can show. Written by the notification outbox dispatcher, so the outbox stays the only
 /// source of events; the clinic-facing copy lives in staff_notifications and is read through the staff API.
 enum StaffNotificationType {
@@ -114,54 +127,59 @@ enum StaffNotificationType {
   BOOKING_REMINDER
   MESSAGE_UNDELIVERED
 }
+
 enum ConsentPurpose {
   SERVICE_MESSAGES
   MARKETING
 }
+
 enum ConsentChannel {
   WHATSAPP
   SMS
   EMAIL
 }
+
 enum ConsentState {
   GRANTED
   WITHDRAWN
 }
+
 enum ServiceCategory {
   CONSULTATION
   LAB_TEST
   RADIOLOGY_EXAM
   OTHER
 }
+
 enum AuditActorType {
   USER
   SYSTEM
   ADMIN
 }
+
 enum PlatformAdminStatus {
   ACTIVE
   DISABLED
 }
 
-
 model PlatformAdmin {
-  id           String              @id @default(uuid()) @db.Uuid
-  email        String              @unique @db.VarChar(254)
-  displayName  String              @map("display_name") @db.VarChar(120)
-  passwordHash String              @map("password_hash") @db.VarChar(255)
-  status       PlatformAdminStatus @default(ACTIVE)
+  id              String                        @id @default(uuid()) @db.Uuid
+  email           String                        @unique @db.VarChar(254)
+  displayName     String                        @map("display_name") @db.VarChar(120)
+  passwordHash    String                        @map("password_hash") @db.VarChar(255)
+  status          PlatformAdminStatus           @default(ACTIVE)
   /// TOTP shared secret (base32). Set when enrolment starts; only trusted once totpEnabledAt is set.
-  totpSecret     String?   @map("totp_secret") @db.VarChar(64)
+  totpSecret      String?                       @map("totp_secret") @db.VarChar(64)
   /// When the administrator proved the authenticator app works. NULL means password-only sign-in, as before.
-  totpEnabledAt  DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  totpEnabledAt   DateTime?                     @map("totp_enabled_at") @db.Timestamptz(3)
   /// The last TOTP counter accepted, so a code cannot be presented twice.
-  totpLastCounter BigInt?  @map("totp_last_counter")
-  createdAt    DateTime            @default(now()) @map("created_at")
-  updatedAt    DateTime            @updatedAt @map("updated_at")
-  sessions     PlatformAdminSession[]
-  recoveryCodes    PlatformAdminRecoveryCode[]
-  loginChallenges  PlatformAdminLoginChallenge[]
-  deviceTokens     PlatformAdminDeviceToken[]
+  totpLastCounter BigInt?                       @map("totp_last_counter")
+  createdAt       DateTime                      @default(now()) @map("created_at")
+  updatedAt       DateTime                      @updatedAt @map("updated_at")
+  sessions        PlatformAdminSession[]
+  recoveryCodes   PlatformAdminRecoveryCode[]
+  loginChallenges PlatformAdminLoginChallenge[]
+  deviceTokens    PlatformAdminDeviceToken[]
 
   @@map("platform_admins")
 }
@@ -224,73 +242,76 @@ model PlatformAdminSession {
 }
 
 model User {
-  id              String       @id @default(uuid()) @db.Uuid
-  phone           String?      @unique @db.VarChar(20)
-  email           String?      @unique @db.VarChar(254)
-  passwordHash    String?      @map("password_hash") @db.VarChar(255)
+  id                      String                   @id @default(uuid()) @db.Uuid
+  phone                   String?                  @unique @db.VarChar(20)
+  email                   String?                  @unique @db.VarChar(254)
+  passwordHash            String?                  @map("password_hash") @db.VarChar(255)
   // Set when the platform admin gives an account its password. The panel asks that person to choose their own at the
   // next sign-in, and the flag clears when they do. It never blocks the password that was set.
-  passwordChangeRequired Boolean @default(false) @map("password_change_required")
-  status          UserStatus   @default(INVITED)
-  displayName     String       @map("display_name") @db.VarChar(120)
-  createdAt       DateTime     @default(now()) @map("created_at")
-  updatedAt       DateTime     @updatedAt @map("updated_at")
-  memberships     OrganizationMembership[]
-  doctorProfile   DoctorProfile?
-  patientProfile  PatientProfile?
-  sessions        AuthSession[]
-  refreshTokens   RefreshToken[]
-  deviceTokens    DeviceToken[]
-  auditEvents     AuditLog[]
-  notificationReads StaffNotificationRead[]
-  directoryClaims DirectoryClaim[]
-  attestedBookingConsents BookingConsent[] @relation("BookingConsentAttestedBy")
+  passwordChangeRequired  Boolean                  @default(false) @map("password_change_required")
+  status                  UserStatus               @default(INVITED)
+  displayName             String                   @map("display_name") @db.VarChar(120)
+  createdAt               DateTime                 @default(now()) @map("created_at")
+  updatedAt               DateTime                 @updatedAt @map("updated_at")
+  memberships             OrganizationMembership[]
+  doctorProfile           DoctorProfile?
+  patientProfile          PatientProfile?
+  sessions                AuthSession[]
+  refreshTokens           RefreshToken[]
+  deviceTokens            DeviceToken[]
+  auditEvents             AuditLog[]
+  notificationReads       StaffNotificationRead[]
+  directoryClaims         DirectoryClaim[]
+  attestedBookingConsents BookingConsent[]         @relation("BookingConsentAttestedBy")
 
   @@map("users")
 }
 
 model AuthSession {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @map("user_id") @db.Uuid
-  tokenHash   String   @unique @map("token_hash") @db.VarChar(255)
-  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
-  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
-  familyId    String?  @map("family_id") @db.Uuid
-  createdAt   DateTime @default(now()) @map("created_at")
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  familyId  String?   @map("family_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, expiresAt])
   @@index([familyId])
   @@map("auth_sessions")
 }
 
 model PatientProfile {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String?  @unique @map("user_id") @db.Uuid
-  fullName    String   @map("full_name") @db.VarChar(120)
-  phone       String   @db.VarChar(20)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  bookings    Booking[]
-  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String?   @unique @map("user_id") @db.Uuid
+  fullName  String    @map("full_name") @db.VarChar(120)
+  phone     String    @db.VarChar(20)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  bookings  Booking[]
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([phone])
   @@map("patient_profiles")
 }
 
 model Governorate {
-  id        String   @id @default(uuid()) @db.Uuid
-  nameAr    String   @map("name_ar") @db.VarChar(100)
-  nameEn    String?  @map("name_en") @db.VarChar(100)
+  id        String     @id @default(uuid()) @db.Uuid
+  nameAr    String     @map("name_ar") @db.VarChar(100)
+  nameEn    String?    @map("name_en") @db.VarChar(100)
   districts District[]
+
   @@map("governorates")
 }
 
 model District {
-  id            String     @id @default(uuid()) @db.Uuid
-  governorateId String     @map("governorate_id") @db.Uuid
-  nameAr        String     @map("name_ar") @db.VarChar(100)
+  id            String      @id @default(uuid()) @db.Uuid
+  governorateId String      @map("governorate_id") @db.Uuid
+  nameAr        String      @map("name_ar") @db.VarChar(100)
   governorate   Governorate @relation(fields: [governorateId], references: [id])
   villages      Village[]
+
   @@unique([governorateId, nameAr])
   @@map("districts")
 }
@@ -301,24 +322,27 @@ model Village {
   nameAr     String   @map("name_ar") @db.VarChar(120)
   district   District @relation(fields: [districtId], references: [id])
   branches   Branch[]
+
   @@unique([districtId, nameAr])
   @@map("villages")
 }
 
 model Organization {
-  paymentAccount PaymentAccount?
-  paymentDestination String @default("CLINIC") @map("payment_destination") @db.VarChar(10)
-  id                 String               @id @default(uuid()) @db.Uuid
-  name               String               @db.VarChar(180)
+  paymentAccount     PaymentAccount?
+  paymentDestination String                   @default("CLINIC") @map("payment_destination") @db.VarChar(10)
+  id                 String                   @id @default(uuid()) @db.Uuid
+  name               String                   @db.VarChar(180)
   type               OrganizationType
   /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
-  description        String?              @db.VarChar(1200)
-  logoUrl            String?              @map("logo_url") @db.VarChar(500)
-  verificationStatus VerificationStatus   @default(UNVERIFIED) @map("verification_status")
-  verifiedAt         DateTime?            @map("verified_at")
-  lastReviewedAt     DateTime?            @map("last_reviewed_at")
-  createdAt          DateTime             @default(now()) @map("created_at")
-  updatedAt          DateTime             @updatedAt @map("updated_at")
+  description        String?                  @db.VarChar(1200)
+  logoUrl            String?                  @map("logo_url") @db.VarChar(500)
+  /// The owner pinned this facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
+  isFeatured         Boolean                  @default(false) @map("is_featured")
+  verificationStatus VerificationStatus       @default(UNVERIFIED) @map("verification_status")
+  verifiedAt         DateTime?                @map("verified_at")
+  lastReviewedAt     DateTime?                @map("last_reviewed_at")
+  createdAt          DateTime                 @default(now()) @map("created_at")
+  updatedAt          DateTime                 @updatedAt @map("updated_at")
   branches           Branch[]
   memberships        OrganizationMembership[]
   directoryListings  DirectoryListing[]
@@ -330,27 +354,27 @@ model Organization {
 }
 
 model Branch {
-  id             String       @id @default(uuid()) @db.Uuid
-  organizationId String       @map("organization_id") @db.Uuid
-  villageId      String       @map("village_id") @db.Uuid
-  name           String       @db.VarChar(160)
-  addressLine    String       @map("address_line") @db.VarChar(300)
-  directions     String?      @db.VarChar(500)
-  latitude       Decimal?     @db.Decimal(9, 6)
-  longitude      Decimal?     @db.Decimal(9, 6)
-  phone          String?      @db.VarChar(20)
+  id                 String                   @id @default(uuid()) @db.Uuid
+  organizationId     String                   @map("organization_id") @db.Uuid
+  villageId          String                   @map("village_id") @db.Uuid
+  name               String                   @db.VarChar(160)
+  addressLine        String                   @map("address_line") @db.VarChar(300)
+  directions         String?                  @db.VarChar(500)
+  latitude           Decimal?                 @db.Decimal(9, 6)
+  longitude          Decimal?                 @db.Decimal(9, 6)
+  phone              String?                  @db.VarChar(20)
   /// Photo links the clinic added itself (https only). Empty means the clinic has not added any.
-  photoUrls      String[]     @default([]) @map("photo_urls")
-  isActive       Boolean      @default(true) @map("is_active")
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  village        Village      @relation(fields: [villageId], references: [id])
-  services       BranchService[]
-  doctorLinks    DoctorOrganizationLink[]
-  memberships    OrganizationMembership[]
-  hours          BranchHours[]
-  photos         BranchPhoto[]
-  items          FacilityItem[]
-  offers         FacilityOffer[]
+  photoUrls          String[]                 @default([]) @map("photo_urls")
+  isActive           Boolean                  @default(true) @map("is_active")
+  organization       Organization             @relation(fields: [organizationId], references: [id])
+  village            Village                  @relation(fields: [villageId], references: [id])
+  services           BranchService[]
+  doctorLinks        DoctorOrganizationLink[]
+  memberships        OrganizationMembership[]
+  hours              BranchHours[]
+  photos             BranchPhoto[]
+  items              FacilityItem[]
+  offers             FacilityOffer[]
   staffNotifications StaffNotification[]
 
   @@unique([id, organizationId])
@@ -376,16 +400,24 @@ model BranchHours {
 /// A photo the facility uploaded for its own public page. The bytes live in the database because the platform runs
 /// on free hosting with no file storage; the public page reads them from a cacheable endpoint.
 model BranchPhoto {
-  id        String   @id @default(uuid()) @db.Uuid
-  branchId  String   @map("branch_id") @db.Uuid
-  position  Int      @default(0)
-  mimeType  String   @map("mime_type") @db.VarChar(40)
-  byteSize  Int      @map("byte_size")
-  width     Int?
-  height    Int?
-  data      Bytes    @db.ByteA
-  createdAt DateTime @default(now()) @map("created_at")
-  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  id            String   @id @default(uuid()) @db.Uuid
+  branchId      String   @map("branch_id") @db.Uuid
+  position      Int      @default(0)
+  mimeType      String   @map("mime_type") @db.VarChar(40)
+  byteSize      Int      @map("byte_size")
+  width         Int?
+  height        Int?
+  data          Bytes    @db.ByteA
+  /// The photo the search card shows for this facility. At most one per branch; the first upload becomes it.
+  isCover       Boolean  @default(false) @map("is_cover")
+  /// A small copy the browser made at upload time, so a result card never downloads a full-size photo.
+  thumbMimeType String?  @map("thumb_mime_type") @db.VarChar(40)
+  thumbByteSize Int?     @map("thumb_byte_size")
+  thumbWidth    Int?     @map("thumb_width")
+  thumbHeight   Int?     @map("thumb_height")
+  thumbData     Bytes?   @map("thumb_data") @db.ByteA
+  createdAt     DateTime @default(now()) @map("created_at")
+  branch        Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@index([branchId, position])
   @@map("branch_photos")
@@ -451,49 +483,54 @@ model OrganizationMembership {
 }
 
 model DoctorProfile {
-  id              String                   @id @default(uuid()) @db.Uuid
-  userId          String?                  @unique @map("user_id") @db.Uuid
-  fullName        String                   @map("full_name") @db.VarChar(160)
-  professionalBio String?                  @map("professional_bio") @db.VarChar(1500)
-  credentialRef   String?                  @map("credential_ref") @db.VarChar(300)
-  /** Default length of one appointment for this doctor; a branch service can override it. */
-  defaultAppointmentMinutes Int            @default(20) @map("default_appointment_minutes")
-  verification    VerificationStatus       @default(UNVERIFIED)
-  user            User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  specialties     DoctorSpecialty[]
-  organizationLinks DoctorOrganizationLink[]
-  services        BranchService[]
-  availabilitySlots AvailabilitySlot[]
+  id                        String                   @id @default(uuid()) @db.Uuid
+  userId                    String?                  @unique @map("user_id") @db.Uuid
+  fullName                  String                   @map("full_name") @db.VarChar(160)
+  professionalBio           String?                  @map("professional_bio") @db.VarChar(1500)
+  credentialRef             String?                  @map("credential_ref") @db.VarChar(300)
+  /**
+   * Default length of one appointment for this doctor; a branch service can override it.
+   */
+  defaultAppointmentMinutes Int                      @default(20) @map("default_appointment_minutes")
+  verification              VerificationStatus       @default(UNVERIFIED)
+  user                      User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  specialties               DoctorSpecialty[]
+  organizationLinks         DoctorOrganizationLink[]
+  services                  BranchService[]
+  availabilitySlots         AvailabilitySlot[]
 
   @@index([fullName])
   @@map("doctor_profiles")
 }
 
 model Specialty {
-  id        String             @id @default(uuid()) @db.Uuid
-  nameAr    String             @map("name_ar") @db.VarChar(120)
-  nameEn    String?            @map("name_en") @db.VarChar(120)
-  doctors   DoctorSpecialty[]
+  id      String            @id @default(uuid()) @db.Uuid
+  nameAr  String            @map("name_ar") @db.VarChar(120)
+  nameEn  String?           @map("name_en") @db.VarChar(120)
+  doctors DoctorSpecialty[]
+
   @@unique([nameAr])
   @@map("specialties")
 }
 
 model DoctorSpecialty {
-  doctorId    String @map("doctor_id") @db.Uuid
-  specialtyId String @map("specialty_id") @db.Uuid
+  doctorId    String        @map("doctor_id") @db.Uuid
+  specialtyId String        @map("specialty_id") @db.Uuid
   doctor      DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   specialty   Specialty     @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+
   @@id([doctorId, specialtyId])
   @@map("doctor_specialties")
 }
 
 model DoctorOrganizationLink {
-  id             String       @id @default(uuid()) @db.Uuid
-  doctorId       String       @map("doctor_id") @db.Uuid
-  branchId       String       @map("branch_id") @db.Uuid
-  isActive       Boolean      @default(true) @map("is_active")
-  doctor         DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  branch         Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  id       String        @id @default(uuid()) @db.Uuid
+  doctorId String        @map("doctor_id") @db.Uuid
+  branchId String        @map("branch_id") @db.Uuid
+  isActive Boolean       @default(true) @map("is_active")
+  doctor   DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  branch   Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
   @@unique([doctorId, branchId])
   @@map("doctor_organization_links")
 }
@@ -506,33 +543,34 @@ model MedicalService {
   description String?         @db.VarChar(1000)
   isActive    Boolean         @default(true) @map("is_active")
   offerings   BranchService[]
+
   @@index([category, isActive])
   @@map("medical_services")
 }
 
 model BranchService {
-  id                String        @id @default(uuid()) @db.Uuid
-  branchId          String        @map("branch_id") @db.Uuid
-  medicalServiceId  String        @map("medical_service_id") @db.Uuid
-  doctorId          String?       @map("doctor_id") @db.Uuid
-  bookingMode       BookingMode   @default(REQUEST) @map("booking_mode")
-  durationMinutes   Int?          @map("duration_minutes")
-  bufferMinutes     Int           @default(0) @map("buffer_minutes")
-  capacity          Int           @default(1)
-  homeCollectionAvailable Boolean @default(false) @map("home_collection_available")
-  preparationInstructions String? @map("preparation_instructions") @db.VarChar(1000)
-  price             Decimal?      @db.Decimal(10, 2)
-  currency          String        @default("EGP") @db.VarChar(3)
-  priceVerifiedAt   DateTime?     @map("price_verified_at")
-  acceptsOnlinePayment Boolean    @default(false) @map("accepts_online_payment")
-  isActive          Boolean       @default(true) @map("is_active")
-  branch            Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  medicalService    MedicalService @relation(fields: [medicalServiceId], references: [id])
-  doctor            DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
-  schedules         ScheduleRule[]
-  exceptions        ScheduleException[]
-  slots             AvailabilitySlot[]
-  bookings          Booking[]
+  id                      String              @id @default(uuid()) @db.Uuid
+  branchId                String              @map("branch_id") @db.Uuid
+  medicalServiceId        String              @map("medical_service_id") @db.Uuid
+  doctorId                String?             @map("doctor_id") @db.Uuid
+  bookingMode             BookingMode         @default(REQUEST) @map("booking_mode")
+  durationMinutes         Int?                @map("duration_minutes")
+  bufferMinutes           Int                 @default(0) @map("buffer_minutes")
+  capacity                Int                 @default(1)
+  homeCollectionAvailable Boolean             @default(false) @map("home_collection_available")
+  preparationInstructions String?             @map("preparation_instructions") @db.VarChar(1000)
+  price                   Decimal?            @db.Decimal(10, 2)
+  currency                String              @default("EGP") @db.VarChar(3)
+  priceVerifiedAt         DateTime?           @map("price_verified_at")
+  acceptsOnlinePayment    Boolean             @default(false) @map("accepts_online_payment")
+  isActive                Boolean             @default(true) @map("is_active")
+  branch                  Branch              @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  medicalService          MedicalService      @relation(fields: [medicalServiceId], references: [id])
+  doctor                  DoctorProfile?      @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  schedules               ScheduleRule[]
+  exceptions              ScheduleException[]
+  slots                   AvailabilitySlot[]
+  bookings                Booking[]
 
   @@unique([id, branchId])
   @@index([branchId, isActive])
@@ -541,86 +579,89 @@ model BranchService {
 }
 
 model ScheduleRule {
-  id              String       @id @default(uuid()) @db.Uuid
-  branchServiceId String       @map("branch_service_id") @db.Uuid
+  id              String        @id @default(uuid()) @db.Uuid
+  branchServiceId String        @map("branch_service_id") @db.Uuid
   weekday         Int
-  startTime       String       @map("start_time") @db.VarChar(5)
-  endTime         String       @map("end_time") @db.VarChar(5)
-  effectiveFrom   DateTime     @map("effective_from") @db.Date
-  effectiveTo     DateTime?    @map("effective_to") @db.Date
-  isActive        Boolean      @default(true) @map("is_active")
+  startTime       String        @map("start_time") @db.VarChar(5)
+  endTime         String        @map("end_time") @db.VarChar(5)
+  effectiveFrom   DateTime      @map("effective_from") @db.Date
+  effectiveTo     DateTime?     @map("effective_to") @db.Date
+  isActive        Boolean       @default(true) @map("is_active")
   branchService   BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+
   @@unique([branchServiceId, weekday, effectiveFrom, startTime])
   @@index([branchServiceId, weekday, isActive])
   @@map("schedule_rules")
 }
 
 model ScheduleException {
-  id              String       @id @default(uuid()) @db.Uuid
-  branchServiceId String       @map("branch_service_id") @db.Uuid
-  date            DateTime     @db.Date
-  isClosed        Boolean      @default(true) @map("is_closed")
-  startTime       String?      @map("start_time") @db.VarChar(5)
-  endTime         String?      @map("end_time") @db.VarChar(5)
-  reason          String?      @db.VarChar(300)
+  id              String        @id @default(uuid()) @db.Uuid
+  branchServiceId String        @map("branch_service_id") @db.Uuid
+  date            DateTime      @db.Date
+  isClosed        Boolean       @default(true) @map("is_closed")
+  startTime       String?       @map("start_time") @db.VarChar(5)
+  endTime         String?       @map("end_time") @db.VarChar(5)
+  reason          String?       @db.VarChar(300)
   branchService   BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+
   @@unique([branchServiceId, date])
   @@index([branchServiceId, date])
   @@map("schedule_exceptions")
 }
 
 model AvailabilitySlot {
-  id              String       @id @default(uuid()) @db.Uuid
-  branchServiceId String       @map("branch_service_id") @db.Uuid
-  doctorId        String?      @map("doctor_id") @db.Uuid
-  slotKey         String       @unique @map("slot_key") @db.VarChar(180)
-  startsAt        DateTime     @map("starts_at") @db.Timestamptz(3)
-  endsAt          DateTime     @map("ends_at") @db.Timestamptz(3)
-  capacity        Int          @default(1)
-  bookedCount     Int          @default(0) @map("booked_count")
-  status          SlotStatus   @default(OPEN)
-  generatedAt     DateTime     @default(now()) @map("generated_at")
-  branchService   BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+  id              String         @id @default(uuid()) @db.Uuid
+  branchServiceId String         @map("branch_service_id") @db.Uuid
+  doctorId        String?        @map("doctor_id") @db.Uuid
+  slotKey         String         @unique @map("slot_key") @db.VarChar(180)
+  startsAt        DateTime       @map("starts_at") @db.Timestamptz(3)
+  endsAt          DateTime       @map("ends_at") @db.Timestamptz(3)
+  capacity        Int            @default(1)
+  bookedCount     Int            @default(0) @map("booked_count")
+  status          SlotStatus     @default(OPEN)
+  generatedAt     DateTime       @default(now()) @map("generated_at")
+  branchService   BranchService  @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
   doctor          DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   bookings        Booking[]
+
   @@unique([id, branchServiceId])
   @@index([branchServiceId, startsAt, status])
   @@map("availability_slots")
 }
 
 model Booking {
-  id                    String        @id @default(uuid()) @db.Uuid
-  publicReference       String        @unique @map("public_reference") @db.VarChar(20)
-  patientProfileId      String?       @map("patient_profile_id") @db.Uuid
-  patientNameSnapshot   String        @map("patient_name_snapshot") @db.VarChar(120)
-  patientPhoneSnapshot  String        @map("patient_phone_snapshot") @db.VarChar(20)
-  branchId              String        @map("branch_id") @db.Uuid
-  branchServiceId       String        @map("branch_service_id") @db.Uuid
-  slotId                String?       @map("slot_id") @db.Uuid
-  status                BookingStatus @default(PENDING)
-  mode                  BookingMode
-  source                BookingSource @default(WEBSITE)
-  preferredStartAt      DateTime?     @map("preferred_start_at") @db.Timestamptz(3)
-  confirmedStartAt      DateTime?     @map("confirmed_start_at") @db.Timestamptz(3)
-  confirmedEndAt        DateTime?     @map("confirmed_end_at") @db.Timestamptz(3)
-  operationalNote       String?       @map("operational_note") @db.VarChar(300)
-  idempotencyKey        String        @map("idempotency_key") @db.VarChar(128)
-  manageTokenHash       String        @map("manage_token_hash") @db.VarChar(255)
-  manageTokenExpiresAt  DateTime      @map("manage_token_expires_at") @db.Timestamptz(3)
-  cancellationReason    String?       @map("cancellation_reason") @db.VarChar(500)
-  expiresAt             DateTime?     @map("expires_at") @db.Timestamptz(3)
-  paymentMethod         PaymentMethod @default(CASH_AT_CLINIC) @map("payment_method")
-  createdAt             DateTime      @default(now()) @map("created_at")
-  updatedAt             DateTime      @updatedAt @map("updated_at")
-  payments              Payment[]
-  patient               PatientProfile? @relation(fields: [patientProfileId], references: [id], onDelete: SetNull)
-  branchService         BranchService @relation(fields: [branchServiceId, branchId], references: [id, branchId])
-  slot                  AvailabilitySlot? @relation(fields: [slotId, branchServiceId], references: [id, branchServiceId])
-  events                BookingEvent[]
-  notifications         NotificationLog[]
-  staffNotifications    StaffNotification[]
-  pushSubscriptions     PatientPushSubscription[]
-  consent               BookingConsent?
+  id                   String                    @id @default(uuid()) @db.Uuid
+  publicReference      String                    @unique @map("public_reference") @db.VarChar(20)
+  patientProfileId     String?                   @map("patient_profile_id") @db.Uuid
+  patientNameSnapshot  String                    @map("patient_name_snapshot") @db.VarChar(120)
+  patientPhoneSnapshot String                    @map("patient_phone_snapshot") @db.VarChar(20)
+  branchId             String                    @map("branch_id") @db.Uuid
+  branchServiceId      String                    @map("branch_service_id") @db.Uuid
+  slotId               String?                   @map("slot_id") @db.Uuid
+  status               BookingStatus             @default(PENDING)
+  mode                 BookingMode
+  source               BookingSource             @default(WEBSITE)
+  preferredStartAt     DateTime?                 @map("preferred_start_at") @db.Timestamptz(3)
+  confirmedStartAt     DateTime?                 @map("confirmed_start_at") @db.Timestamptz(3)
+  confirmedEndAt       DateTime?                 @map("confirmed_end_at") @db.Timestamptz(3)
+  operationalNote      String?                   @map("operational_note") @db.VarChar(300)
+  idempotencyKey       String                    @map("idempotency_key") @db.VarChar(128)
+  manageTokenHash      String                    @map("manage_token_hash") @db.VarChar(255)
+  manageTokenExpiresAt DateTime                  @map("manage_token_expires_at") @db.Timestamptz(3)
+  cancellationReason   String?                   @map("cancellation_reason") @db.VarChar(500)
+  expiresAt            DateTime?                 @map("expires_at") @db.Timestamptz(3)
+  paymentMethod        PaymentMethod             @default(CASH_AT_CLINIC) @map("payment_method")
+  createdAt            DateTime                  @default(now()) @map("created_at")
+  updatedAt            DateTime                  @updatedAt @map("updated_at")
+  payments             Payment[]
+  patient              PatientProfile?           @relation(fields: [patientProfileId], references: [id], onDelete: SetNull)
+  branchService        BranchService             @relation(fields: [branchServiceId, branchId], references: [id, branchId])
+  slot                 AvailabilitySlot?         @relation(fields: [slotId, branchServiceId], references: [id, branchServiceId])
+  events               BookingEvent[]
+  notifications        NotificationLog[]
+  staffNotifications   StaffNotification[]
+  pushSubscriptions    PatientPushSubscription[]
+  consent              BookingConsent?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
@@ -633,18 +674,18 @@ model Booking {
 /// Arabic text was on screen, the exact text of that version, and when the patient agreed. One row per booking, written
 /// in the same transaction as the booking. A staff phone booking has none: the patient never saw the page.
 model BookingConsent {
-  id         String   @id @default(uuid()) @db.Uuid
-  bookingId  String   @unique @map("booking_id") @db.Uuid
-  version    String   @db.VarChar(40)
-  textAr     String   @map("text_ar")
-  textSha256 String   @map("text_sha256") @db.VarChar(64)
-  channel    BookingConsentChannel @default(WEBSITE)
+  id               String                @id @default(uuid()) @db.Uuid
+  bookingId        String                @unique @map("booking_id") @db.Uuid
+  version          String                @db.VarChar(40)
+  textAr           String                @map("text_ar")
+  textSha256       String                @map("text_sha256") @db.VarChar(64)
+  channel          BookingConsentChannel @default(WEBSITE)
   /// The staff member who took the booking and recorded the patient's agreement on the phone. Null when the patient
   /// agreed on the page themselves.
-  attestedByUserId String? @map("attested_by_user_id") @db.Uuid
-  acceptedAt DateTime @default(now()) @map("accepted_at") @db.Timestamptz(3)
-  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  attestedBy User?    @relation("BookingConsentAttestedBy", fields: [attestedByUserId], references: [id], onDelete: SetNull)
+  attestedByUserId String?               @map("attested_by_user_id") @db.Uuid
+  acceptedAt       DateTime              @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  booking          Booking               @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  attestedBy       User?                 @relation("BookingConsentAttestedBy", fields: [attestedByUserId], references: [id], onDelete: SetNull)
 
   @@index([attestedByUserId])
   @@map("booking_consents")
@@ -671,46 +712,49 @@ model PatientPushSubscription {
 }
 
 model BookingEvent {
-  id          String   @id @default(uuid()) @db.Uuid
-  bookingId   String   @map("booking_id") @db.Uuid
-  actorUserId String?  @map("actor_user_id") @db.Uuid
-  actorPlatformAdminId String? @map("actor_platform_admin_id") @db.Uuid
-  eventType   String   @map("event_type") @db.VarChar(50)
-  oldStatus   String?  @map("old_status") @db.VarChar(30)
-  newStatus   String?  @map("new_status") @db.VarChar(30)
-  reason      String?  @db.VarChar(500)
-  metadata    Json?
-  createdAt   DateTime @default(now()) @map("created_at")
-  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  id                   String   @id @default(uuid()) @db.Uuid
+  bookingId            String   @map("booking_id") @db.Uuid
+  actorUserId          String?  @map("actor_user_id") @db.Uuid
+  actorPlatformAdminId String?  @map("actor_platform_admin_id") @db.Uuid
+  eventType            String   @map("event_type") @db.VarChar(50)
+  oldStatus            String?  @map("old_status") @db.VarChar(30)
+  newStatus            String?  @map("new_status") @db.VarChar(30)
+  reason               String?  @db.VarChar(500)
+  metadata             Json?
+  createdAt            DateTime @default(now()) @map("created_at")
+  booking              Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
   @@index([bookingId, createdAt])
   @@map("booking_events")
 }
 
 model NotificationOutbox {
-  id             String   @id @default(uuid()) @db.Uuid
-  eventKey       String   @unique @map("event_key") @db.VarChar(180)
-  eventType      String   @map("event_type") @db.VarChar(60)
-  aggregateType  String   @map("aggregate_type") @db.VarChar(60)
-  aggregateId    String   @map("aggregate_id") @db.Uuid
-  payload        Json
-  availableAt    DateTime @default(now()) @map("available_at") @db.Timestamptz(3)
-  processedAt    DateTime? @map("processed_at") @db.Timestamptz(3)
-  attemptCount   Int      @default(0) @map("attempt_count")
-  lastError      String?  @map("last_error") @db.VarChar(500)
-  createdAt      DateTime @default(now()) @map("created_at")
+  id            String    @id @default(uuid()) @db.Uuid
+  eventKey      String    @unique @map("event_key") @db.VarChar(180)
+  eventType     String    @map("event_type") @db.VarChar(60)
+  aggregateType String    @map("aggregate_type") @db.VarChar(60)
+  aggregateId   String    @map("aggregate_id") @db.Uuid
+  payload       Json
+  availableAt   DateTime  @default(now()) @map("available_at") @db.Timestamptz(3)
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(3)
+  attemptCount  Int       @default(0) @map("attempt_count")
+  lastError     String?   @map("last_error") @db.VarChar(500)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
   @@index([processedAt, availableAt])
   @@map("notification_outbox")
 }
 
 model ConsentRecord {
-  id          String         @id @default(uuid()) @db.Uuid
-  phone       String         @db.VarChar(20)
-  purpose     ConsentPurpose
-  channel     ConsentChannel
-  state       ConsentState
-  policyVersion String       @map("policy_version") @db.VarChar(30)
-  source      String         @db.VarChar(50)
-  recordedAt  DateTime       @default(now()) @map("recorded_at")
+  id            String         @id @default(uuid()) @db.Uuid
+  phone         String         @db.VarChar(20)
+  purpose       ConsentPurpose
+  channel       ConsentChannel
+  state         ConsentState
+  policyVersion String         @map("policy_version") @db.VarChar(30)
+  source        String         @db.VarChar(50)
+  recordedAt    DateTime       @default(now()) @map("recorded_at")
+
   @@index([phone, purpose, channel, recordedAt])
   @@map("consent_records")
 }
@@ -728,6 +772,7 @@ model NotificationLog {
   queuedAt          DateTime            @default(now()) @map("queued_at")
   deliveredAt       DateTime?           @map("delivered_at")
   booking           Booking?            @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
   @@index([status, queuedAt])
   @@index([bookingId, queuedAt])
   @@map("notification_logs")
@@ -737,20 +782,20 @@ model NotificationLog {
 /// Written once per notification_outbox event (unique event_key), never by a second event source, so replaying the
 /// outbox cannot produce a duplicate. Read state is per staff member, in staff_notification_reads.
 model StaffNotification {
-  id             String                @id @default(uuid()) @db.Uuid
-  organizationId String                @map("organization_id") @db.Uuid
+  id             String                  @id @default(uuid()) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
   /// The branch the event happened at. A member tied to a branch sees only their branch; a clinic-wide member sees all.
-  branchId       String?               @map("branch_id") @db.Uuid
-  bookingId      String?               @map("booking_id") @db.Uuid
+  branchId       String?                 @map("branch_id") @db.Uuid
+  bookingId      String?                 @map("booking_id") @db.Uuid
   type           StaffNotificationType
-  eventKey       String                @unique @map("event_key") @db.VarChar(180)
+  eventKey       String                  @unique @map("event_key") @db.VarChar(180)
   /// Everything the panel and the mobile app need to render the item and open the booking: reference, patient name,
   /// service, times, reason. Arabic title and body are built by the API so every client shows the same words.
   data           Json
-  createdAt      DateTime              @default(now()) @map("created_at")
-  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  branch         Branch?               @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  booking        Booking?              @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt      DateTime                @default(now()) @map("created_at")
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch         Branch?                 @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  booking        Booking?                @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   reads          StaffNotificationRead[]
 
   @@index([organizationId, branchId, createdAt])
@@ -771,46 +816,49 @@ model StaffNotificationRead {
 }
 
 model AuditLog {
-  id          String          @id @default(uuid()) @db.Uuid
-  actorUserId String?         @map("actor_user_id") @db.Uuid
-  actorType   AuditActorType  @default(USER) @map("actor_type")
-  action      String          @db.VarChar(100)
-  entityType  String          @map("entity_type") @db.VarChar(80)
-  entityId    String          @map("entity_id") @db.VarChar(80)
-  reason      String?         @db.VarChar(500)
+  id          String         @id @default(uuid()) @db.Uuid
+  actorUserId String?        @map("actor_user_id") @db.Uuid
+  actorType   AuditActorType @default(USER) @map("actor_type")
+  action      String         @db.VarChar(100)
+  entityType  String         @map("entity_type") @db.VarChar(80)
+  entityId    String         @map("entity_id") @db.VarChar(80)
+  reason      String?        @db.VarChar(500)
   metadata    Json?
-  createdAt   DateTime        @default(now()) @map("created_at")
-  actor       User?           @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  actor       User?          @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
   @@index([entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
   @@map("audit_logs")
 }
 
 model PhoneVerification {
-  id               String    @id @default(uuid()) @db.Uuid
-  phone            String    @db.VarChar(20)
-  codeHash         String    @map("code_hash") @db.VarChar(64)
-  attempts         Int       @default(0)
-  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
-  verifiedAt       DateTime? @map("verified_at") @db.Timestamptz(3)
-  tokenHash        String?   @unique @map("token_hash") @db.VarChar(64)
-  tokenExpiresAt   DateTime? @map("token_expires_at") @db.Timestamptz(3)
-  consumedAt       DateTime? @map("consumed_at") @db.Timestamptz(3)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id             String    @id @default(uuid()) @db.Uuid
+  phone          String    @db.VarChar(20)
+  codeHash       String    @map("code_hash") @db.VarChar(64)
+  attempts       Int       @default(0)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  verifiedAt     DateTime? @map("verified_at") @db.Timestamptz(3)
+  tokenHash      String?   @unique @map("token_hash") @db.VarChar(64)
+  tokenExpiresAt DateTime? @map("token_expires_at") @db.Timestamptz(3)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
   @@index([phone, createdAt])
   @@map("phone_verifications")
 }
 
 /// Rotating refresh tokens for native clients. Reuse of a rotated token revokes the whole family.
 model RefreshToken {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
-  familyId   String    @map("family_id") @db.Uuid
-  tokenHash  String    @unique @map("token_hash") @db.VarChar(255)
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at")
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(255)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@index([familyId])
   @@map("refresh_tokens")
@@ -825,6 +873,7 @@ model DeviceToken {
   createdAt  DateTime @default(now()) @map("created_at")
   lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@map("device_tokens")
 }
@@ -835,24 +884,25 @@ model TelegramLink {
   chatId    String   @map("chat_id") @db.VarChar(30)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
+
   @@index([chatId])
   @@map("telegram_links")
 }
 
 model Payment {
-  id           String        @id @default(uuid()) @db.Uuid
-  bookingId    String        @map("booking_id") @db.Uuid
-  provider     String        @db.VarChar(20)
-  providerRef  String?       @map("provider_ref") @db.VarChar(100)
-  destination  String        @default("CLINIC") @db.VarChar(10)
-  amountCents  Int           @map("amount_cents")
-  currency     String        @db.VarChar(3)
-  status       PaymentStatus @default(PENDING)
-  expiresAt    DateTime      @map("expires_at") @db.Timestamptz(3)
-  paidAt       DateTime?     @map("paid_at") @db.Timestamptz(3)
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  id          String        @id @default(uuid()) @db.Uuid
+  bookingId   String        @map("booking_id") @db.Uuid
+  provider    String        @db.VarChar(20)
+  providerRef String?       @map("provider_ref") @db.VarChar(100)
+  destination String        @default("CLINIC") @db.VarChar(10)
+  amountCents Int           @map("amount_cents")
+  currency    String        @db.VarChar(3)
+  status      PaymentStatus @default(PENDING)
+  expiresAt   DateTime      @map("expires_at") @db.Timestamptz(3)
+  paidAt      DateTime?     @map("paid_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  booking     Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([bookingId])
   @@index([status, expiresAt])
@@ -860,15 +910,15 @@ model Payment {
 }
 
 model PaymentAccount {
-  id             String   @id @default(uuid()) @db.Uuid
-  organizationId String   @unique @map("organization_id") @db.Uuid
-  provider       String   @db.VarChar(20)
-  publicKey      String   @map("public_key") @db.VarChar(200)
-  secretKeyEnc   String   @map("secret_key_enc") @db.VarChar(1000)
-  hmacSecretEnc  String   @map("hmac_secret_enc") @db.VarChar(1000)
-  integrationIds Json     @map("integration_ids")
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @unique @map("organization_id") @db.Uuid
+  provider       String       @db.VarChar(20)
+  publicKey      String       @map("public_key") @db.VarChar(200)
+  secretKeyEnc   String       @map("secret_key_enc") @db.VarChar(1000)
+  hmacSecretEnc  String       @map("hmac_secret_enc") @db.VarChar(1000)
+  integrationIds Json         @map("integration_ids")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("payment_accounts")
@@ -877,34 +927,42 @@ model PaymentAccount {
 /// Information-only listings (hospitals, pharmacies, doctors, family health units) collected from public sources.
 /// Never public until verificationStatus = VERIFIED. Not bookable. Separate from Organization on purpose.
 model DirectoryListing {
-  id                 String             @id @default(uuid()) @db.Uuid
-  key                String             @unique @db.VarChar(120)
-  kind               String             @db.VarChar(24)
-  nameAr             String             @map("name_ar") @db.VarChar(200)
-  specialtyAr        String             @map("specialty_ar") @db.VarChar(120)
-  villageNameAr      String             @map("village_name_ar") @db.VarChar(120)
-  addressText        String?            @map("address_text") @db.VarChar(300)
+  id                 String                  @id @default(uuid()) @db.Uuid
+  key                String                  @unique @db.VarChar(120)
+  kind               String                  @db.VarChar(24)
+  nameAr             String                  @map("name_ar") @db.VarChar(200)
+  specialtyAr        String                  @map("specialty_ar") @db.VarChar(120)
+  villageNameAr      String                  @map("village_name_ar") @db.VarChar(120)
+  addressText        String?                 @map("address_text") @db.VarChar(300)
   latitude           Float?
   longitude          Float?
-  phone              String?            @db.VarChar(40)
+  phone              String?                 @db.VarChar(40)
   sources            Json
-  fieldStatus        Json               @default("{}") @map("field_status")
-  conflicts          Json               @default("[]")
-  notes              String?            @db.VarChar(600)
-  /** A line under the opening-hours table, e.g. a second shift or "closed on holidays". Empty when nobody published one. */
-  hoursNote          String?            @map("hours_note") @db.VarChar(300)
-  /** The day someone last read the opening hours at their published source. Null while no hours are stored. */
-  hoursCheckedAt     DateTime?          @map("hours_checked_at")
+  fieldStatus        Json                    @default("{}") @map("field_status")
+  conflicts          Json                    @default("[]")
+  notes              String?                 @db.VarChar(600)
+  /**
+   * A line under the opening-hours table, e.g. a second shift or "closed on holidays". Empty when nobody published one.
+   */
+  hoursNote          String?                 @map("hours_note") @db.VarChar(300)
+  /**
+   * The day someone last read the opening hours at their published source. Null while no hours are stored.
+   */
+  hoursCheckedAt     DateTime?               @map("hours_checked_at")
   hours              DirectoryListingHours[]
   claims             DirectoryClaim[]
-  /** The organisation this place belongs to, once an admin links them. Null means the place is information only. */
-  organizationId     String?            @map("organization_id") @db.Uuid
-  organization       Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  verificationStatus VerificationStatus @default(UNVERIFIED) @map("verification_status")
-  verifiedAt         DateTime?          @map("verified_at")
-  verifiedBy         String?            @map("verified_by") @db.VarChar(60)
-  createdAt          DateTime           @default(now()) @map("created_at")
-  updatedAt          DateTime           @updatedAt @map("updated_at")
+  /**
+   * The organisation this place belongs to, once an admin links them. Null means the place is information only.
+   */
+  organizationId     String?                 @map("organization_id") @db.Uuid
+  organization       Organization?           @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  verificationStatus VerificationStatus      @default(UNVERIFIED) @map("verification_status")
+  /// The owner pinned this place to the top of the directory. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
+  isFeatured         Boolean                 @default(false) @map("is_featured")
+  verifiedAt         DateTime?               @map("verified_at")
+  verifiedBy         String?                 @map("verified_by") @db.VarChar(60)
+  createdAt          DateTime                @default(now()) @map("created_at")
+  updatedAt          DateTime                @updatedAt @map("updated_at")
 
   @@index([verificationStatus, specialtyAr])
   @@index([organizationId])
@@ -914,15 +972,17 @@ model DirectoryListing {
 /// Published opening hours of a directory place: one row per open window, or one row for a day known to be closed.
 /// A weekday with no row is a day nobody published, which the pages show as unknown rather than as closed.
 model DirectoryListingHours {
-  id        String           @id @default(uuid()) @db.Uuid
-  listingId String           @map("listing_id") @db.Uuid
-  weekday   Int
-  isClosed  Boolean          @default(false) @map("is_closed")
-  opensAt   String?          @map("opens_at") @db.VarChar(5)
-  closesAt  String?          @map("closes_at") @db.VarChar(5)
-  /** The closing time is on the next day (a pharmacy open 08:00 to 01:00). Never inferred from the times alone. */
-  endsNextDay Boolean        @default(false) @map("ends_next_day")
-  listing   DirectoryListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  id          String           @id @default(uuid()) @db.Uuid
+  listingId   String           @map("listing_id") @db.Uuid
+  weekday     Int
+  isClosed    Boolean          @default(false) @map("is_closed")
+  opensAt     String?          @map("opens_at") @db.VarChar(5)
+  closesAt    String?          @map("closes_at") @db.VarChar(5)
+  /**
+   * The closing time is on the next day (a pharmacy open 08:00 to 01:00). Never inferred from the times alone.
+   */
+  endsNextDay Boolean          @default(false) @map("ends_next_day")
+  listing     DirectoryListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
 
   @@unique([listingId, weekday, opensAt])
   @@index([listingId])
@@ -939,29 +999,29 @@ enum DirectoryClaimStatus {
 /// (organisation PENDING, branch, owner membership), and this row ties that organisation to the place. Nothing is
 /// linked or published until a platform admin approves it in the existing review queue.
 model DirectoryClaim {
-  id                String               @id @default(uuid()) @db.Uuid
-  listingId         String               @map("listing_id") @db.Uuid
-  organizationId    String?              @map("organization_id") @db.Uuid
-  userId            String?              @map("user_id") @db.Uuid
-  status            DirectoryClaimStatus @default(PENDING)
+  id                  String               @id @default(uuid()) @db.Uuid
+  listingId           String               @map("listing_id") @db.Uuid
+  organizationId      String?              @map("organization_id") @db.Uuid
+  userId              String?              @map("user_id") @db.Uuid
+  status              DirectoryClaimStatus @default(PENDING)
   /// What the claimant calls themselves, so the admin can judge the request even before reading the account.
-  contactName       String               @map("contact_name") @db.VarChar(120)
-  contactPhone      String?              @map("contact_phone") @db.VarChar(40)
-  contactEmail      String?              @map("contact_email") @db.VarChar(254)
+  contactName         String               @map("contact_name") @db.VarChar(120)
+  contactPhone        String?              @map("contact_phone") @db.VarChar(40)
+  contactEmail        String?              @map("contact_email") @db.VarChar(254)
   /// The place's phone as the claimant gave it. Used to fill a listing that had none when the claim is approved.
-  submittedPlacePhone String?            @map("submitted_place_phone") @db.VarChar(40)
+  submittedPlacePhone String?              @map("submitted_place_phone") @db.VarChar(40)
   /// The specialty the place page showed when the claim was made, so a later edit cannot rewrite what was claimed.
-  specialtyAr       String?              @map("specialty_ar") @db.VarChar(120)
-  message           String?              @db.VarChar(600)
+  specialtyAr         String?              @map("specialty_ar") @db.VarChar(120)
+  message             String?              @db.VarChar(600)
   /// A hash of the visitor address, never the address itself: only ever used to spot one source claiming many places.
-  ipHash            String               @default("") @map("ip_hash") @db.VarChar(64)
-  decidedAt         DateTime?            @map("decided_at") @db.Timestamptz(3)
-  decidedBy         String?              @map("decided_by") @db.VarChar(60)
-  createdAt         DateTime             @default(now()) @map("created_at")
-  updatedAt         DateTime             @updatedAt @map("updated_at")
-  listing           DirectoryListing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  organization      Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  user              User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ipHash              String               @default("") @map("ip_hash") @db.VarChar(64)
+  decidedAt           DateTime?            @map("decided_at") @db.Timestamptz(3)
+  decidedBy           String?              @map("decided_by") @db.VarChar(60)
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  listing             DirectoryListing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  user                User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
   @@index([listingId, status])
@@ -1157,4 +1217,49 @@ model PlatformAdminDeviceToken {
 
   @@index([adminId])
   @@map("platform_admin_device_tokens")
+}
+
+/// One switch the owner flips in the admin panel. Everything the platform grows beyond what is live today ships
+/// behind one of these, off, so the public pages stay exactly as they are until he turns a piece on. A missing row
+/// reads as off, which is what makes a fresh database quiet.
+model FeatureSwitch {
+  key           String   @id @db.VarChar(40)
+  labelAr       String   @map("label_ar") @db.VarChar(120)
+  descriptionAr String   @map("description_ar") @db.VarChar(400)
+  isEnabled     Boolean  @default(false) @map("is_enabled")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("feature_switches")
+}
+
+/// An advertisement the owner runs in one fixed space on the public site: above the search results, or the banner on
+/// the home page. Nothing is sold and nothing is billed; this is the mechanism only. An ad shows when its own switch is
+/// on, the ad itself is on, and today is inside its dates. The bytes live in the database for the same reason the
+/// facility photos do: the platform runs on free hosting with no file storage.
+model AdSlot {
+  id            String    @id @default(uuid()) @db.Uuid
+  /// SEARCH_TOP (above the results) or HOME_BANNER (the home page banner).
+  placement     String    @db.VarChar(20)
+  titleAr       String    @map("title_ar") @db.VarChar(120)
+  linkUrl       String    @map("link_url") @db.VarChar(600)
+  imageMimeType String    @map("image_mime_type") @db.VarChar(40)
+  imageByteSize Int       @map("image_byte_size")
+  imageWidth    Int       @map("image_width")
+  imageHeight   Int       @map("image_height")
+  imageData     Bytes     @map("image_data") @db.ByteA
+  /// The same picture at phone width, made by the browser at upload time, so a phone never fetches the wide one.
+  smallMimeType String?   @map("small_mime_type") @db.VarChar(40)
+  smallByteSize Int?      @map("small_byte_size")
+  smallWidth    Int?      @map("small_width")
+  smallHeight   Int?      @map("small_height")
+  smallData     Bytes?    @map("small_data") @db.ByteA
+  startsOn      DateTime? @map("starts_on") @db.Date
+  endsOn        DateTime? @map("ends_on") @db.Date
+  isActive      Boolean   @default(true) @map("is_active")
+  position      Int       @default(0)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@index([placement, isActive])
+  @@map("ad_slots")
 }

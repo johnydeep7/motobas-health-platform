@@ -17,6 +17,7 @@ import { StaffInboxModule } from './inbox/staff-inbox.module';
 import { InboundModule } from './inbound/inbound.module';
 import { SiteContactModule } from './site-contact/site-contact.module';
 import { PatientPushModule } from './patient-push/patient-push.module';
+import { GrowthModule } from './growth/growth.module';
 
-@Module({ imports: [JobHeartbeatModule, PrismaModule, AnnouncementsModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule, StaffInboxModule, InboundModule, SiteContactModule, PatientPushModule] })
+@Module({ imports: [JobHeartbeatModule, PrismaModule, AnnouncementsModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule, StaffInboxModule, InboundModule, SiteContactModule, PatientPushModule, GrowthModule] })
 export class AppModule {}

@@ -298,3 +298,18 @@ export type SiteContactSettings = Prisma.SiteContactSettingsModel
  * session, and it only ever receives "a message arrived", never the message itself.
  */
 export type PlatformAdminDeviceToken = Prisma.PlatformAdminDeviceTokenModel
+/**
+ * Model FeatureSwitch
+ * One switch the owner flips in the admin panel. Everything the platform grows beyond what is live today ships
+ * behind one of these, off, so the public pages stay exactly as they are until he turns a piece on. A missing row
+ * reads as off, which is what makes a fresh database quiet.
+ */
+export type FeatureSwitch = Prisma.FeatureSwitchModel
+/**
+ * Model AdSlot
+ * An advertisement the owner runs in one fixed space on the public site: above the search results, or the banner on
+ * the home page. Nothing is sold and nothing is billed; this is the mechanism only. An ad shows when its own switch is
+ * on, the ad itself is on, and today is inside its dates. The bytes live in the database for the same reason the
+ * facility photos do: the platform runs on free hosting with no file storage.
+ */
+export type AdSlot = Prisma.AdSlotModel

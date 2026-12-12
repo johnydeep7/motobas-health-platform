@@ -1,0 +1,118 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { AuditActorType } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * The switches the owner flips in the admin panel. Every piece the platform grew beyond what is live ships behind one
+ * of these and starts off, so the public pages keep looking and behaving exactly as they do today until he turns a
+ * piece on. A key with no row reads as off, which is what keeps a fresh database quiet.
+ */
+export const FEATURE_KEYS = [
+  'FACILITY_CARD',
+  'FACILITY_CARD_PHOTO',
+  'ADS_SEARCH_TOP',
+  'ADS_HOME_BANNER',
+  'FEATURED_PLACEMENT',
+] as const;
+
+export type FeatureKey = (typeof FEATURE_KEYS)[number];
+export type FeatureMap = Record<FeatureKey, boolean>;
+
+/** What each switch is called and does, in the owner's language. The row in the database carries the same words. */
+export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: string }> = {
+  FACILITY_CARD: {
+    labelAr: 'البطاقة الكبيرة للمنشأة',
+    descriptionAr: 'المنشأة تظهر في نتائج البحث والدليل ببطاقة كبيرة: صورة، والاسم والتخصص، والمنطقة، وحالة «مفتوح دلوقتي»، وأقرب ميعاد متاح، وزر «احجز». لو مقفول، النتائج تفضل زي ما هي دلوقتي بالظبط.',
+  },
+  FACILITY_CARD_PHOTO: {
+    labelAr: 'صورة أو لوجو المنشأة على البطاقة',
+    descriptionAr: 'تظهر الصورة اللي المنشأة رفعتها من صفحتها على البطاقة. لو مقفول، البطاقة تظهر من غير صورة.',
+  },
+  ADS_SEARCH_TOP: {
+    labelAr: 'مساحة إعلان فوق نتائج البحث',
+    descriptionAr: 'مساحة واحدة فوق النتائج. مش بتظهر غير لما يكون فيه إعلان شغال في تواريخه، وبيتكتب عليها «إعلان». مفيش بيع ولا فاتورة، المساحة بس.',
+  },
+  ADS_HOME_BANNER: {
+    labelAr: 'بانر إعلان في الصفحة الرئيسية',
+    descriptionAr: 'بانر في الرئيسية تحت البحث. نفس الشرط: إعلان شغال في تواريخه، ومكتوب عليه «إعلان».',
+  },
+  FEATURED_PLACEMENT: {
+    labelAr: 'تثبيت منشأة في أول النتائج',
+    descriptionAr: 'المنشأة اللي عليها علامة «مثبتة» تطلع في أول نتائج البحث والدليل، وبيظهر عليها «إعلان». التثبيت بيتعمل من تبويب المنشآت أو الدليل.',
+  },
+};
+
+const isKey = (value: string): value is FeatureKey => (FEATURE_KEYS as readonly string[]).includes(value);
+
+@Injectable()
+export class FeaturesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Every switch, on or off. One query, so a public page can ask once per request. */
+  async map(): Promise<FeatureMap> {
+    const out = Object.fromEntries(FEATURE_KEYS.map((key) => [key, false])) as FeatureMap;
+    const rows = await this.prisma.featureSwitch.findMany({ select: { key: true, isEnabled: true } });
+    for (const row of rows) if (isKey(row.key)) out[row.key] = row.isEnabled;
+    return out;
+  }
+
+  async isOn(key: FeatureKey): Promise<boolean> {
+    const row = await this.prisma.featureSwitch.findUnique({ where: { key }, select: { isEnabled: true } });
+    return row?.isEnabled === true;
+  }
+
+  /** The admin panel's list: the five switches in a fixed order, with the words that explain each one. */
+  async list() {
+    const rows = await this.prisma.featureSwitch.findMany();
+    const byKey = new Map(rows.map((row) => [row.key, row]));
+    return FEATURE_KEYS.map((key) => {
+      const row = byKey.get(key);
+      const copy = FEATURE_COPY[key];
+      return {
+        key,
+        labelAr: row?.labelAr ?? copy.labelAr,
+        descriptionAr: row?.descriptionAr ?? copy.descriptionAr,
+        isEnabled: row?.isEnabled === true,
+        updatedAt: row?.updatedAt ?? null,
+      };
+    });
+  }
+
+  /** Flip one switch. The audit log keeps who did it and why, like every other admin change. */
+  async set(adminId: string, key: string, enabled: boolean, reason?: string | null) {
+    if (!isKey(key)) throw new NotFoundException('Unknown switch');
+    const copy = FEATURE_COPY[key];
+    const previous = await this.prisma.featureSwitch.findUnique({ where: { key }, select: { isEnabled: true } });
+    const saved = await this.prisma.featureSwitch.upsert({
+      where: { key },
+      create: { key, labelAr: copy.labelAr, descriptionAr: copy.descriptionAr, isEnabled: enabled },
+      update: { isEnabled: enabled },
+      select: { key: true, labelAr: true, descriptionAr: true, isEnabled: true, updatedAt: true },
+    });
+    await this.prisma.auditLog.create({ data: {
+      actorType: AuditActorType.ADMIN,
+      action: enabled ? 'FEATURE_SWITCH_ON' : 'FEATURE_SWITCH_OFF',
+      entityType: 'FeatureSwitch',
+      entityId: key,
+      reason: reason?.slice(0, 500) ?? null,
+      metadata: { platformAdminId: adminId, from: previous?.isEnabled === true, to: enabled },
+    } });
+    return saved;
+  }
+
+  /** The public answer: five booleans and nothing else. No admin ids, no reasons, no dates. */
+  async publicMap(): Promise<FeatureMap> {
+    return this.map();
+  }
+
+  /** Only the placements that are actually switched on, so a page can skip the ad request entirely. */
+  async placementOn(placement: 'SEARCH_TOP' | 'HOME_BANNER'): Promise<boolean> {
+    const key: FeatureKey = placement === 'SEARCH_TOP' ? 'ADS_SEARCH_TOP' : 'ADS_HOME_BANNER';
+    return this.isOn(key);
+  }
+
+  assertPlacement(value: string): 'SEARCH_TOP' | 'HOME_BANNER' {
+    if (value !== 'SEARCH_TOP' && value !== 'HOME_BANNER') throw new BadRequestException('placement must be SEARCH_TOP or HOME_BANNER');
+    return value;
+  }
+}
