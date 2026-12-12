@@ -1,13 +1,16 @@
-import { BadRequestException, Controller, Get, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { BadRequestException, Body, Controller, Get, Header, Param, ParseUUIDPipe, Post, Query, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { DirectoryService } from './directory.service';
+import { DirectoryClaimsService } from './directory-claims.service';
 import { FacilityPageService } from '../facility/facility.service';
+import { clientIp } from '../common/client-ip';
 
 @Controller('directory')
 export class DirectoryController {
   constructor(
     private readonly directory: DirectoryService,
     private readonly facility: FacilityPageService,
+    private readonly claims: DirectoryClaimsService,
   ) {}
 
   @Get('services/:serviceId/slots')
@@ -20,6 +23,20 @@ export class DirectoryController {
   listings(@Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string, @Query('group') group?: string) {
     return this.directory.listPublicListings({ specialty, village, kind, q, group });
   }
+
+  /**
+   * «أنا صاحب المكان»: a name, a phone number and a word, and the owner gets a request to review. No account, no
+   * password, and nothing about the place changes until he approves.
+   */
+  @Post('listings/:id/claim')
+  @Header('Cache-Control', 'no-store')
+  claimPlace(@Req() req: Request, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: { name?: string; phone?: string; message?: string }) {
+    return this.claims.submit(id, { name: body?.name ?? '', phone: body?.phone ?? '', message: body?.message }, clientIp(req));
+  }
+
+  /** Every village the directory holds a place in, with how many, so each one has a page of its own. */
+  @Get('village-pages')
+  villagePages() { return this.directory.listVillagePages(); }
 
   /** The speciality index: every group a patient can pick, with how many places are in it today. */
   @Get('specialties')

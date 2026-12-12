@@ -25,7 +25,7 @@ export default async function DeleteAccountPage() {
   return <main className="shell manage-page">
     <header className="topbar">
       <a href="/" className="brand">ميعاد</a>
-      <nav className="top-links"><a href="/search">البحث</a><a href="/directory">دليل الأماكن</a><a href="/privacy">سياسة الخصوصية</a></nav>
+      <nav className="top-links"><a href="/search">البحث</a><a href="/directory">ميعادك</a><a href="/privacy">سياسة الخصوصية</a></nav>
     </header>
     <article className="manage-panel legal">
       <p className="eyebrow">الخصوصية وبياناتك</p>

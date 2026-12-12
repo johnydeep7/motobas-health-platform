@@ -32,7 +32,7 @@ describe('HomeSearch', () => {
     fireEvent.change(screen.getByLabelText('اسم الطبيب أو التخصص أو الخدمة'), { target: { value: 'باطنة' } });
 
     expect(await screen.findByText('كشف باطنة')).toBeInTheDocument();
-    expect(screen.getByText('أماكن من الدليل')).toBeInTheDocument();
+    expect(screen.getByText('أماكن')).toBeInTheDocument();
     expect(screen.getByText('عيادة النور')).toBeInTheDocument();
     expect(calls.some((c) => c.url === `/api/v1/directory/services?q=${encodeURIComponent('باطنة')}`)).toBe(true);
   });
@@ -132,7 +132,7 @@ describe('DirectoryFilters', () => {
 
   it('filters by what the visitor types, ignoring diacritics and letter variants', () => {
     renderDirectory();
-    fireEvent.change(screen.getByLabelText('ابحث في الدليل'), { target: { value: 'الاطفال' } });
+    fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'الاطفال' } });
     expect(screen.getByText('بيظهر 1 من 3 مكان')).toBeInTheDocument();
   });
 
@@ -156,7 +156,7 @@ describe('DirectoryLiveFilter', () => {
         <DirectoryLiveFilter />
       </div>,
     );
-    fireEvent.change(screen.getByLabelText('ابحث في الدليل'), { target: { value: 'معمل' } });
+    fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'معمل' } });
 
     expect(screen.getByText('1 نتيجة')).toBeInTheDocument();
     expect(document.querySelectorAll('[data-dir-card]')[1].hasAttribute('hidden')).toBe(false);
@@ -165,7 +165,7 @@ describe('DirectoryLiveFilter', () => {
 
   it('says plainly when nothing matches', () => {
     render(<div><DirectoryLiveFilter /></div>);
-    fireEvent.change(screen.getByLabelText('ابحث في الدليل'), { target: { value: 'zzz' } });
+    fireEvent.change(screen.getByLabelText('ابحث بالاسم أو التخصص'), { target: { value: 'zzz' } });
     expect(screen.getByText('مفيش نتائج. جرّب كلمة تانية.')).toBeInTheDocument();
   });
 });

@@ -92,7 +92,7 @@ describe('directory page', () => {
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
-    expect(screen.getByRole('heading', { name: 'دليل الأماكن الطبية' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'دكاترة وعيادات مطوبس وقراها' })).toBeInTheDocument();
     expect(screen.getByText('1 مكان في مطوبس وقراها')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.queryByText('لسه بيتأكد')).not.toBeInTheDocument();

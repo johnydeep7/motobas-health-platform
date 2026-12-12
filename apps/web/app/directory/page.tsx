@@ -5,13 +5,12 @@ import SiteFooter from '../_components/SiteFooter';
 import { getSiteContact } from '../_lib/site-contact';
 import DirectoryFilters from '../_components/DirectoryFilters';
 import FacilityCard from '../_components/FacilityCard';
+import ResultCard from '../_components/ResultCard';
 import SpecialtyIndex from '../_components/SpecialtyIndex';
 import type { SpecialtyItem } from '../_components/SpecialtyIndex';
 import AdBanner from '../_components/AdBanner';
 import { getFeatures } from '../_lib/features';
 import { getAd } from '../_lib/ads';
-import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
-import { openNowLabel } from '../_lib/kinds';
 import { directoryJsonLd, directoryMetadata, jsonLdScript } from '../_lib/seo';
 import type { SeoPlace } from '../_lib/seo';
 
@@ -65,23 +64,14 @@ async function getSpecialties(on: boolean): Promise<SpecialtyItem[]> {
   } catch { return []; }
 }
 
-/** Local and international Egyptian numbers both dial and match WhatsApp; the number shown is the stored one. */
-const telHref = phoneTel;
-const isMobile = phoneIsMobile;
-const waHref = phoneWa;
-
-/** A maps search built from the place name and village, so the visitor can get directions in one tap. */
-const mapsHref = (name: string, village: string) =>
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
-
 export default async function DirectoryPage({ searchParams }: { searchParams: SearchParams }) {
-  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>دليل الأماكن</span></nav></header>;
+  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>ميعادك</span></nav></header>;
 
   if (!isEnabled()) {
     return <main className="shell search-page">
       {header}
       <section className="manage-panel">
-        <p className="eyebrow">دليل الأماكن</p>
+        <p className="eyebrow">ميعادك</p>
         <h1>الصفحة دي لسه مش منشورة</h1>
         <p className="intro">بنجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقراها من مصادر عامة. لما الصفحة تتفتح، الأماكن اللي اتأكدت بتظهر عادي، والباقي بيظهر وعليه علامة إنه لسه بيتأكد. لحد دلوقتي الصفحة مش متاحة للجمهور.</p>
         <p className="note">لو بتدور على خدمة متاحة للحجز دلوقتي، استخدم البحث.</p>
@@ -124,8 +114,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(directoryJsonLd(all.items as unknown as SeoPlace[])) }} />
     {header}
     <section className="results-head">
-      <p className="eyebrow">دليل الخدمات الصحية المحلي</p>
-      <h1>دليل الأماكن الطبية</h1>
+      <p className="eyebrow">مطوبس وقراها</p>
+      <h1>دكاترة وعيادات مطوبس وقراها</h1>
       <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'
         : `${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
@@ -139,31 +129,13 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
         <div className="section-heading"><h2>{specialty}</h2><span data-dir-count>{items.length} مكان</span></div>
         <div className="directory-grid">{items.map((l) => cards
           ? <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
-          : <article className="result-card" key={l.id} data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`}>
-          <div>
-            <span className="result-type">{KIND_AR[l.kind] ?? l.kind}</span>
-            {openNowLabel(l.openNow) && <span className={`open-now ${openNowLabel(l.openNow)!.tone}`} data-open-now={l.openNow}>{openNowLabel(l.openNow)!.text}</span>}
-            {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}
-            <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
-            <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
-            {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
-          </div>
-          <div className="result-meta">
-            <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'مفيش تليفون منشور'}</span>
-            <span className="result-links">
-              {l.phone && <TrackLink href={telHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
-              {l.phone && isMobile(l.phone) && <TrackLink href={waHref(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
-              <a href={`/directory/place/${l.id}`}>التفاصيل</a>
-              <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
-            </span>
-          </div>
-        </article>)}</div>
+          : <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={`${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`} />)}</div>
       </section>) : groupKey ? <div className="empty-state" data-specialty-empty>
         <h2>مفيش أماكن في التخصص ده</h2>
         <p>مفيش مكان منشور في التخصص ده دلوقتي. جرّب تخصص تاني من اللي فوق.</p>
         <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">شوف كل التخصصات</a>
       </div> : <div className="empty-state">
-        <h2>الدليل لسه بيتجهز</h2>
+        <h2>الأماكن لسه بتتجهز</h2>
         <p>الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.</p>
         <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
       </div>}

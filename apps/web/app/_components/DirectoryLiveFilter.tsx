@@ -28,7 +28,7 @@ export default function DirectoryLiveFilter() {
     setShown(needle ? count : null);
   }, [q]);
   return <div className="search" role="search" style={{ margin: '12px 0' }}>
-    <label className="sr-only" htmlFor="dir-q">ابحث في الدليل</label>
+    <label className="sr-only" htmlFor="dir-q">ابحث بالاسم أو التخصص</label>
     <input id="dir-q" type="search" value={q} autoComplete="off" placeholder="ابحث باسم المكان أو الدكتور أو التخصص أو القرية" onChange={(e) => setQ(e.target.value)} />
     {shown !== null && <p className="note" aria-live="polite">{shown ? `${shown} نتيجة` : 'مفيش نتائج. جرّب كلمة تانية.'}</p>}
   </div>;

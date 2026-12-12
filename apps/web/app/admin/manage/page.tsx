@@ -713,9 +713,18 @@ function ClaimsTab({ setMsg }: { setMsg: (m: string) => void }) {
     void load();
     return '';
   }
+  async function decideOnly(c: Claim, approve: boolean, note: string): Promise<string> {
+    const r = await api(`/manage/directory-claims/${c.id}/decision`, 'POST', { approve, note });
+    if (!r.ok) return errOf(r.data as Json);
+    setMsg(approve
+      ? 'اتسجل إن المكان ده بتاع اللي في الطلب. لسه محتاج يعمل حساب من «سجّل مكانك» عشان يستلم الصفحة بنفسه.'
+      : 'اترفض الطلب، ومفيش حاجة اتغيرت على المكان.');
+    void load();
+    return '';
+  }
   return <>
     <h2>طلبات استلام الصفحات</h2>
-    <p className="hint">صاحب المكان بيبعت طلب من زرار «استلم الصفحة» اللي على صفحة المكان. الطلب بيعمل منشأة قيد المراجعة، وأنت اللي بتقرر: الاعتماد بيوثّق المنشأة ويربط المكان بيها، ولو المكان كان ملوش رقم بيتحط الرقم اللي في الطلب. مفيش حاجة بتتفعّل لوحدها.</p>
+    <p className="hint">صاحب المكان بيبعت طلب من زرار «أنا صاحب المكان» اللي على صفحة المكان، أو بحساب كامل من «سجّل مكانك». الطلب بيعمل منشأة قيد المراجعة، وأنت اللي بتقرر: الاعتماد بيوثّق المنشأة ويربط المكان بيها، ولو المكان كان ملوش رقم بيتحط الرقم اللي في الطلب. مفيش حاجة بتتفعّل لوحدها.</p>
     <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
       {(['PENDING', 'APPROVED', 'REJECTED'] as const).map((k) => <button key={k} type="button" className={status === k ? 'chip on' : 'chip'} onClick={() => setStatus(k)}>
         {CLAIM_STATUS[k]}{counts[k] ? ` (${counts[k]})` : ''}
@@ -742,6 +751,11 @@ function ClaimsTab({ setMsg }: { setMsg: (m: string) => void }) {
         {c.status === 'PENDING' && c.organization && <>
           <ReasonBtn label="اعتماد واستلام الصفحة" onRun={(reason) => decide(c, 'VERIFIED', reason)} />
           <ReasonBtn label="رفض الطلب" danger onRun={(reason) => decide(c, 'REJECTED', reason)} />
+        </>}
+        {/* A claim that came from «أنا صاحب المكان» has no account yet: the owner's decision is the record of it. */}
+        {c.status === 'PENDING' && !c.organization && <>
+          <ReasonBtn label="اعتماد الطلب" onRun={(reason) => decideOnly(c, true, reason)} />
+          <ReasonBtn label="رفض الطلب" danger onRun={(reason) => decideOnly(c, false, reason)} />
         </>}
       </div>
     </article>)}</div> : <p className="manage-message">مفيش طلبات في الحالة دي.</p>)}

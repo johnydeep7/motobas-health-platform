@@ -63,6 +63,18 @@ export const getPlace = cache(async (id: string): Promise<SeoPlace | null> => {
 export const getPlaceBooking = cache((id: string): Promise<PlaceBooking | null> =>
   readJson<PlaceBooking>(`/directory/listings/${encodeURIComponent(id)}/booking`));
 
+/** Every village the directory holds a place in, with how many, for the village pages and the sitemap. */
+export const listVillagePages = cache(async (): Promise<Array<{ nameAr: string; count: number; verified: number }>> => {
+  const data = await readJson<{ items?: Array<{ nameAr: string; count: number; verified: number }> }>('/directory/village-pages');
+  return data?.items ?? [];
+});
+
+/** One village's places, asked of the directory itself so the page and its count can never disagree. */
+export const getVillagePlaces = cache(async (nameAr: string): Promise<SeoPlace[]> => {
+  const data = await readJson<{ bySpecialty?: Record<string, SeoPlace[]> }>(`/directory/listings?village=${encodeURIComponent(nameAr)}`);
+  return data ? Object.values(data.bySpecialty ?? {}).flat() : [];
+});
+
 export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> => {
   const data = await readJson<{ bySpecialty?: Record<string, SeoPlace[]> }>('/directory/listings');
   return data ? Object.values(data.bySpecialty ?? {}).flat() : [];

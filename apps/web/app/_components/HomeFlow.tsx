@@ -97,8 +97,8 @@ export default function HomeFlow({ services, totalServices }: { services: FlowSe
       {fallback && <p className="flow-hint" role="status">مفيش {specialty} متاح للحجز دلوقتي. دي أقرب العيادات المتاحة:</p>}
       {shown.length === 0 && !fallback && <div className="empty-state">
         <h2>مفيش مواعيد متاحة للحجز دلوقتي</h2>
-        <p>الأماكن اللي في الدليل تقدر تتصل بيها على طول، والمواعيد بتظهر أول ما العيادة تفتحها.</p>
-        <a className="btn btn-accent" href="/directory">شوف دليل الأماكن</a>
+        <p>الأماكن اللي عندنا تقدر تتصل بيها على طول، والمواعيد بتظهر أول ما العيادة تفتحها.</p>
+        <a className="btn btn-accent" href="/directory">ميعادك</a>
       </div>}
       <ul className="flow-list">
         {(fallback ? bookable : shown).map((s) => <li key={s.id} className="flow-clinic">
@@ -114,7 +114,7 @@ export default function HomeFlow({ services, totalServices }: { services: FlowSe
       </ul>
       <p className="flow-more">
         <a href={`/search${specialty ? `?q=${encodeURIComponent(specialty)}` : ''}`}>شوف كل النتايج في البحث</a>
-        {totalServices > shown.length && <span> · {totalServices} خدمة في الدليل</span>}
+        {totalServices > shown.length && <span> · {totalServices} خدمة متاحة</span>}
       </p>
     </>}
   </section>;
