@@ -60,6 +60,9 @@ npm run test:coverage --workspace @motobas/web
 Locally, the cheap checks that catch most breakage are `npm run typecheck`, `npm run test:unit`,
 `npm run test:coverage --workspace @motobas/web`, and `npm run typecheck --prefix apps/mobile`.
 
+`test:unit` and `test:integration` find their files by name: a unit test must end in `.unit.test.mjs`
+and an integration test in `.integration.test.mjs`. A file named any other way runs in neither.
+
 Work on a branch and open a pull request; do not push straight to `main`.
 
 ## Store submission
