@@ -1,23 +1,20 @@
 // Village list, village search, public service profile, next-slot, and booking reminders.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4118; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let child; const ctx = {};
+const ctx = {};
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', MESSAGING_PROVIDER: 'console', OUTBOX_INTERVAL_MS: '700', REMINDER_MIN_AGE_HOURS: '0', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  // The reminder goes out through the outbox on its own, so the dispatcher stays on here.
+  ({ api: API } = await startApi({ stdio: 'inherit', env: { DISABLE_OUTBOX_DISPATCHER: undefined, MESSAGING_PROVIDER: 'console', OUTBOX_INTERVAL_MS: '700', REMINDER_MIN_AGE_HOURS: '0' } }));
   const tag = randomUUID().slice(0, 6);
   // Readable place names all the way up: /directory/areas hides a machine-generated district or
   // governorate label too, so a fixture named after its random tag would come back with null labels.
@@ -38,7 +35,7 @@ before(async () => {
   await prisma.availabilitySlot.create({ data: { branchServiceId: svc.id, slotKey: 'f-' + tag, startsAt: full, endsAt: new Date(full.getTime() + 1800_000), capacity: 1, bookedCount: 1 } });
   Object.assign(ctx, { tag, v1, v2, vJunk, svc, branch, soon });
 });
-after(async () => { child.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('villages list includes the village; search by village name finds the service with nextSlotAt skipping the full slot', async () => {
   const v = await (await fetch(API + '/directory/villages')).json();
