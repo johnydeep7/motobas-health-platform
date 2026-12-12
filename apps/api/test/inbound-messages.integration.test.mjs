@@ -3,7 +3,7 @@
 // and `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -12,14 +12,13 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4167;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `in${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-17';
-const children = []; const ctx = {};
+const ctx = {};
 
 const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
 const submit = async (kind, body) => {
@@ -34,21 +33,8 @@ const partnerBody = (over = {}) => ({
 });
 const adminCall = (method, p, body) => call(ctx.H, method, p, body);
 
-function startApp(env) {
-  const child = spawn('node', ['dist/main.js'], {
-    cwd: root,
-    env: { ...process.env, DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', INBOUND_MAX_PER_SENDER_PER_HOUR: '1000', ...env },
-    stdio: 'ignore',
-  });
-  children.push(child);
-  return child;
-}
-
 before(async () => {
-  startApp({ API_PORT: String(PORT) });
-  for (let i = 0; i < 60; i++) {
-    try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); }
-  }
+  ({ api: API } = await startApi({ env: { INBOUND_MAX_PER_SENDER_PER_HOUR: '1000' } }));
   await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
   assert.ok(lr.ok, 'admin login ' + lr.status);
@@ -57,7 +43,6 @@ before(async () => {
 
 after(async () => {
   await prisma.inboundMessage.deleteMany({ where: { name: { startsWith: tag } } });
-  for (const child of children) child?.kill();
   await prisma.$disconnect();
 });
 
@@ -218,14 +203,9 @@ test('a note can be kept without changing the status, and an unknown message is 
 test('one address cannot fill the inbox: the sixth message in an hour is refused', async () => {
   // The suite's main instance multiplies the limits so its own traffic never trips them. This check needs the real
   // numbers, so it runs its own API on another port with the multiplier off.
-  const PORT2 = 4168;
-  const API2 = `http://127.0.0.1:${PORT2}/api/v1`;
+  const API2 = (await startApi({ env: { RATE_LIMIT_MULTIPLIER: '1', INBOUND_MAX_PER_SENDER_PER_HOUR: '2' } })).api;
   // Two limits guard this form: the per-address one in main.ts, and the service's own "one address is flooding" rule.
   // This instance runs both at their real numbers, and starts with this address's hour empty so the count is its own.
-  startApp({ API_PORT: String(PORT2), RATE_LIMIT_MULTIPLIER: '1', INBOUND_MAX_PER_SENDER_PER_HOUR: '2' });
-  for (let i = 0; i < 60; i++) {
-    try { await fetch(API2 + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); }
-  }
   // The counter lives in the database the suite shares, so an earlier run's five messages would already have used up
   // this address's hour. The check is about the limiter, not about what previous runs left behind.
   await prisma.rateLimitCounter.deleteMany({ where: { key: { contains: 'public/contact' } } });

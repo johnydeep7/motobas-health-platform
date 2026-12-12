@@ -10,7 +10,7 @@
 // Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -19,13 +19,13 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4151; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+let API = ''; const ORIGIN = 'http://localhost:3000';
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = randomUUID().slice(0, 8);
 const J = { 'content-type': 'application/json' };
-let child; const ctx = {};
+const ctx = {};
 
 /** Raw SQL written here on purpose: the test reads the same way production writes, so an empty search_path is visible. */
 const q = async (sql, values) => (await pool.query(sql, values)).rows;
@@ -42,12 +42,7 @@ const booking = (slotId, n, mode = 'DIRECT', extra = {}) => ({
 before(async () => {
   // The production condition: a session that starts with no schema on its search_path.
   await q(`ALTER ROLE ${(await q('SELECT current_user AS u'))[0].u} SET search_path TO ''`);
-  child = spawn('node', ['dist/main.js'], {
-    cwd: root,
-    env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: ORIGIN },
-    stdio: 'ignore',
-  });
-  for (let i = 0; i < 60; i += 1) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
 
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
@@ -68,7 +63,6 @@ before(async () => {
 });
 
 after(async () => {
-  child?.kill();
   await q(`ALTER ROLE ${(await q('SELECT current_user AS u'))[0].u} RESET search_path`).catch(() => undefined);
   await prisma.$disconnect();
   await pool.end();

@@ -4,24 +4,20 @@
 // Run: DATABASE_URL=... node --test apps/api/test/directory-claim.integration.test.mjs (needs migrations + build:api)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4181;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `dc${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const PW = 'Correct-Horse-9';
 const ADMIN_PW = 'Admin-Correct-Horse-16';
-let child; const ctx = {};
+const ctx = {};
 
 const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
 
@@ -42,8 +38,7 @@ async function newListing(extra = {}) {
 }
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: 'http://localhost:3000' }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: 'http://localhost:3000' } }));
   await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
   assert.ok(lr.ok, 'admin login ' + lr.status);
@@ -53,7 +48,7 @@ before(async () => {
   ctx.village = await prisma.village.create({ data: { districtId: ctx.dist.id, nameAr: `V-${tag}` } });
 });
 
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('a claim creates a pending organisation and nothing is linked or published yet', async () => {
   ctx.listing = await newListing();

@@ -2,7 +2,7 @@
 // Needs PostgreSQL + `npm run build:api`. Run through `npm run test:integration`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -13,10 +13,10 @@ import * as argon2 from 'argon2';
 import webPush from 'web-push';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4123; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let child; const ctx = {};
+const ctx = {};
 const keys = webPush.generateVAPIDKeys();
 process.env.WEB_PUSH_PUBLIC_KEY = keys.publicKey;
 process.env.WEB_PUSH_PRIVATE_KEY = keys.privateKey;
@@ -58,11 +58,10 @@ async function requestBooking(serviceId) {
 const subscription = () => ({ endpoint: `https://push.example/${randomUUID()}`, keys: { p256dh: 'B' + 'a'.repeat(86), auth: 'b'.repeat(22) } });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], {
-    cwd: root,
-    env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', DISABLE_PATIENT_REMINDERS: 'true', DISABLE_AUTOMATION_JOBS: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', MESSAGING_PROVIDER: 'console', WEB_ORIGIN: ORIGIN, WEB_PUSH_PUBLIC_KEY: keys.publicKey, WEB_PUSH_PRIVATE_KEY: keys.privateKey },
-    stdio: 'ignore',
-  });
+  ({ api: API } = await startApi({ env: {
+    DISABLE_PATIENT_REMINDERS: 'true', DISABLE_AUTOMATION_JOBS: 'true', MESSAGING_PROVIDER: 'console', WEB_ORIGIN: ORIGIN,
+    WEB_PUSH_PUBLIC_KEY: keys.publicKey, WEB_PUSH_PRIVATE_KEY: keys.privateKey,
+  } }));
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
@@ -79,9 +78,8 @@ before(async () => {
   const direct = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 30 } });
   const request = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST' } });
   Object.assign(ctx, { org, branch, otherBranch, reception, outsider, direct, request });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('the browser is told whether this server can send reminders, and with which public key', async () => {
   const r = await fetch(API + '/public/patient-reminders/config');

@@ -1,7 +1,7 @@
 // Telegram bot: linking by contact share, OTP delivery, not-linked handling, webhook secret. Uses a local mock of the Telegram Bot API.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import http from 'node:http';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -9,12 +9,12 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const PORT = 4115, TG = 4116; const API = `http://127.0.0.1:${PORT}/api/v1`;
+const TG = 4116; let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = { 'content-type': 'application/json' };
 const sent = []; let blockChat = null; let pollQueue = [];
-let child, mock;
+let mock;
 const SECRET = 'whsec_test_123456';
 
 before(async () => {
@@ -32,10 +32,12 @@ before(async () => {
       res.end('{"ok":true,"result":true}');
     });
   }).listen(TG);
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'true', MESSAGING_PROVIDER: 'telegram', TELEGRAM_BOT_TOKEN: 'TESTTOKEN', TELEGRAM_BOT_USERNAME: 'MotobasBot', TELEGRAM_API_BASE: `http://127.0.0.1:${TG}`, TELEGRAM_WEBHOOK_SECRET: SECRET, TELEGRAM_POLLING: 'true' }, stdio: 'inherit' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); return; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ stdio: 'inherit', env: {
+    OTP_REQUIRED: 'true', MESSAGING_PROVIDER: 'telegram', TELEGRAM_BOT_TOKEN: 'TESTTOKEN', TELEGRAM_BOT_USERNAME: 'MotobasBot',
+    TELEGRAM_API_BASE: `http://127.0.0.1:${TG}`, TELEGRAM_WEBHOOK_SECRET: SECRET, TELEGRAM_POLLING: 'true',
+  } }));
 });
-after(async () => { child.kill(); mock.close(); await prisma.telegramLink.deleteMany({ where: { phone: { in: ['+201012345678', '+201055555555'] } } }); await prisma.$disconnect(); });
+after(async () => { mock.close(); await prisma.telegramLink.deleteMany({ where: { phone: { in: ['+201012345678', '+201055555555'] } } }); await prisma.$disconnect(); });
 
 const otpReq = (phone) => fetch(API + '/bookings/otp/request', { method: 'POST', headers: J, body: JSON.stringify({ phone }) });
 const hook = (update, secret = SECRET) => fetch(API + '/telegram/webhook', { method: 'POST', headers: { ...J, ...(secret ? { 'x-telegram-bot-api-secret-token': secret } : {}) }, body: JSON.stringify(update) });

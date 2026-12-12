@@ -1,7 +1,7 @@
 // Day report + statistics/forecast: scope, privacy, numbers.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -10,11 +10,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4130; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = { 'content-type': 'application/json' };
-let child; const ctx = {};
+const ctx = {};
 const post = (p, b, h = {}) => fetch(API + p, { method: 'POST', headers: { ...J, ...h }, body: JSON.stringify(b) });
 const login = async (identifier) => (await (await post('/auth/login', { identifier, password: 'Correct-Horse-9' }, { 'x-client-type': 'mobile' })).json()).accessToken;
 const get = (p, t) => fetch(API + p, { headers: { authorization: `Bearer ${t}` } });
@@ -24,8 +24,7 @@ let seq = 0;
 const mk = (svc, key, status, phone, hourUtc = 8) => prisma.booking.create({ data: { publicReference: 'R' + randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase(), patientNameSnapshot: 'مريض ' + phone.slice(-4), patientPhoneSnapshot: phone, branchId: svc.branchId, branchServiceId: svc.id, status, mode: 'REQUEST', preferredStartAt: new Date(`${key}T${String(hourUtc).padStart(2, '0')}:00:00Z`), confirmedStartAt: new Date(`${key}T${String(hourUtc).padStart(2, '0')}:00:00Z`), confirmedEndAt: new Date(`${key}T${String(hourUtc).padStart(2, '0')}:30:00Z`), idempotencyKey: 'k' + ++seq + randomUUID(), manageTokenHash: createHash('sha256').update(randomUUID()).digest('hex'), manageTokenExpiresAt: new Date(Date.now() + 864e5), paymentMethod: 'CASH_AT_CLINIC' } });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ stdio: 'inherit' }));
   const tag = randomUUID().slice(0, 6); const hash = await argon2.hash('Correct-Horse-9');
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } }); const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ق' } });
@@ -50,7 +49,7 @@ before(async () => {
   ctx.tok = { ownerA: await login(ownerA.email), recA: await login(recA.email), ownerB: await login(ownerB.email), d1: await login(d1.u.email), d2: await login(d2.u.email) };
   ctx.tok.admin = (await (await post('/platform-admin/login', { email: ctx.adminEmail, password: 'Correct-Horse-9' }, { 'x-client-type': 'mobile' })).json()).accessToken;
 });
-after(async () => { child.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 const dayUrl = (c, date) => `/bookings/organizations/${c.A.org.id}/branches/${c.A.branch.id}/day?date=${date}`;
 

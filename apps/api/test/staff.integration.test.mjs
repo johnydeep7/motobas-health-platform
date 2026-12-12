@@ -1,7 +1,7 @@
 // Auth, CSRF, role scoping and staff booking flows. Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -11,10 +11,10 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4113; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let child; const ctx = {};
+const ctx = {};
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 
 async function login(email, password = 'Correct-Horse-9') {
@@ -26,7 +26,7 @@ async function login(email, password = 'Correct-Horse-9') {
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: ORIGIN }, stdio: 'ignore' });
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
@@ -47,9 +47,8 @@ before(async () => {
   ctx.svcA = await prisma.branchService.create({ data: { branchId: bA.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', doctorId: doctor.id } });
   ctx.svcA2 = await prisma.branchService.create({ data: { branchId: bA.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', durationMinutes: 30 } });
   Object.assign(ctx, { org, bA, bB });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 const mkReq = async (svc) => (await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc.id, mode: 'REQUEST', patientName: 'Pat Ient', patientPhone: phone(), preferredStartAt: new Date(Date.now() + 3 * 86400_000).toISOString(), ...(await consentFor(API)) }) })).json();
 

@@ -9,7 +9,7 @@
 // Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -18,12 +18,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4192; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `hr${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
-let child; const ctx = {};
+const ctx = {};
 let seq = 0;
 
 const post = (p, b, h = {}) => fetch(API + p, { method: 'POST', headers: { ...J, ...h }, body: JSON.stringify(b) });
@@ -45,8 +45,7 @@ const mk = (svc, key, status, hour, minute = 0) => prisma.booking.create({ data:
 } });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', DISABLE_AUTOMATION_JOBS: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { DISABLE_AUTOMATION_JOBS: 'true' } }));
   const hash = await argon2.hash('Correct-Horse-9');
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
@@ -84,7 +83,6 @@ before(async () => {
 });
 
 after(async () => {
-  child?.kill();
   await prisma.featureSwitch.updateMany({ where: { key: 'HOURLY_REPORTS' }, data: { isEnabled: false } });
   await prisma.booking.deleteMany({ where: { branchService: { branch: { organization: { name: { contains: tag } } } } } });
   await prisma.branchService.deleteMany({ where: { branch: { organization: { name: { contains: tag } } } } });

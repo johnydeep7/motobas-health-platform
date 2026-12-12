@@ -2,7 +2,7 @@
 // Needs PostgreSQL + `npm run build:api`. The Redis test runs only when TEST_REDIS_URL is set.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -12,23 +12,20 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4114; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const children = []; const ctx = {};
+const ctx = {};
 const J = { 'content-type': 'application/json' };
-const start = async (port, env = {}) => {
-  const c = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(port), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', TRUST_PROXY: 'true', ...env }, stdio: 'inherit' });
-  children.push(c);
-  for (let i = 0; i < 40; i++) { try { await fetch(`http://127.0.0.1:${port}/api/v1/health`); return c; } catch { await new Promise((r) => setTimeout(r, 500)); } }
-  return c;
-};
+// The rate-limit tests need two instances of one configuration against one database, so each call starts its
+// own server and the caller keeps the handle. Nothing here shares a server with another file.
+const start = async (env = {}) => startApi({ stdio: 'inherit', reuse: false, env: { TRUST_PROXY: 'true', ...env } });
 const mobileLogin = (identifier, password = 'Correct-Horse-9') => fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier, password }) });
 const refresh = (refreshToken) => fetch(API + '/auth/refresh', { method: 'POST', headers: J, body: JSON.stringify({ refreshToken }) });
 const me = (t) => fetch(API + '/auth/me', { headers: { authorization: `Bearer ${t}` } });
 
 before(async () => {
-  await start(PORT);
+  ({ api: API } = await startApi({ stdio: 'inherit', env: { TRUST_PROXY: 'true' } }));
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
@@ -41,7 +38,7 @@ before(async () => {
   const svc = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', durationMinutes: 30 } });
   Object.assign(ctx, { rec, org, branch, svc, hash });
 });
-after(async () => { children.forEach((c) => c.kill()); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('booking state machine: terminal states stay terminal, illegal edges rejected', async () => {
   const { canTransition, assertTransition } = await import(path.join(root, 'dist/booking/booking.state.js'));
@@ -154,53 +151,53 @@ test('platform admin: mobile login returns a bearer token and a CSRF token; bear
 
 test('Redis rate limit is shared across API instances', { skip: !process.env.TEST_REDIS_URL }, async () => {
   const env = { REDIS_URL: process.env.TEST_REDIS_URL, RATE_LIMIT_MULTIPLIER: '1' };
-  await start(4115, env); await start(4116, env);
+  const one = await start(env); const two = await start(env);
   const ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.7`;
-  const hit = (port) => fetch(`http://127.0.0.1:${port}/api/v1/auth/login`, { method: 'POST', headers: { ...J, 'x-forwarded-for': ip }, body: JSON.stringify({ identifier: 'nobody@h.test', password: 'wrong-password-123' }) });
+  const hit = (base) => fetch(`${base}/api/v1/auth/login`, { method: 'POST', headers: { ...J, 'x-forwarded-for': ip }, body: JSON.stringify({ identifier: 'nobody@h.test', password: 'wrong-password-123' }) });
   const codes = [];
-  for (let i = 0; i < 4; i++) codes.push((await hit(4115)).status);
-  for (let i = 0; i < 4; i++) codes.push((await hit(4116)).status);
+  for (let i = 0; i < 4; i++) codes.push((await hit(one.base)).status);
+  for (let i = 0; i < 4; i++) codes.push((await hit(two.base)).status);
   assert.ok(codes.every((c) => c === 401), codes.join());
-  const ninth = await hit(4115); assert.equal(ninth.status, 429);
+  const ninth = await hit(one.base); assert.equal(ninth.status, 429);
   assert.ok(Number(ninth.headers.get('retry-after')) > 0);
-  assert.equal((await hit(4116)).status, 429, 'other instance sees the same counter');
+  assert.equal((await hit(two.base)).status, 429, 'other instance sees the same counter');
 });
 
 // The free hosting tier has no Redis, so the shared counters are rows in the platform database. Two API processes
 // against one database must share a bucket, and the bucket must survive a restart.
 test('rate limits are shared across API instances and survive a restart', async () => {
   const env = { RATE_LIMIT_MULTIPLIER: '1', REDIS_URL: '' };
-  const first = await start(4117, env);
-  await start(4118, env);
+  const first = await start(env);
+  const second = await start(env);
   const visitor = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.7`;
   // Two entries, the way the proxies leave the header for a caller that arrives from inside the platform's own network
   // (the web server, an internal caller): the address the proxy saw, then a Cloudflare edge. A visitor on the public
   // hostnames has a public address there instead, and the second half of this test covers that shape.
-  const hit = (port, chain = `${visitor}, 172.70.10.5`) => fetch(`http://127.0.0.1:${port}/api/v1/auth/login`, {
+  const hit = (base, chain = `${visitor}, 172.70.10.5`) => fetch(`${base}/api/v1/auth/login`, {
     method: 'POST', headers: { ...J, 'x-forwarded-for': chain }, body: JSON.stringify({ identifier: 'nobody@h.test', password: 'wrong-password-123' }),
   });
   const codes = [];
-  for (let i = 0; i < 4; i++) codes.push((await hit(4117)).status);
-  for (let i = 0; i < 4; i++) codes.push((await hit(4118)).status);
+  for (let i = 0; i < 4; i++) codes.push((await hit(first.base)).status);
+  for (let i = 0; i < 4; i++) codes.push((await hit(second.base)).status);
   assert.ok(codes.every((c) => c === 401), `eight attempts allowed, got ${codes.join()}`);
-  const ninth = await hit(4117);
+  const ninth = await hit(first.base);
   assert.equal(ninth.status, 429);
   assert.ok(Number(ninth.headers.get('retry-after')) > 0);
-  assert.equal((await hit(4118)).status, 429, 'the other instance counts the same bucket');
+  assert.equal((await hit(second.base)).status, 429, 'the other instance counts the same bucket');
   // Prepending an address does not buy a fresh bucket: the key is the entry the proxies wrote, not the first one.
-  assert.equal((await hit(4118, `10.9.9.9, ${visitor}, 172.70.10.5`)).status, 429, 'a spoofed prefix does not reset the limit');
+  assert.equal((await hit(second.base, `10.9.9.9, ${visitor}, 172.70.10.5`)).status, 429, 'a spoofed prefix does not reset the limit');
 
   // A restart loses nothing: the counter lives in the database, not in the process that just stopped.
-  first.kill();
+  first.stop();
   await new Promise((r) => setTimeout(r, 500));
-  await start(4117, env);
-  assert.equal((await hit(4117)).status, 429, 'a restarted instance still refuses inside the same window');
+  const restarted = await start(env);
+  assert.equal((await hit(restarted.base)).status, 429, 'a restarted instance still refuses inside the same window');
 
   // The same rule for a real visitor: a public address, Cloudflare edge last. The address the proxies appended is the
   // one counted, and a prepended address does not reset that bucket either. A different identifier, because the API
   // locks an account after ten failed logins whatever address they come from, and this phase adds eight more.
   const publicVisitor = `203.0.113.${10 + Math.floor(Math.random() * 200)}`;
-  const publicHit = (chain = `${publicVisitor}, 172.70.10.5`) => fetch('http://127.0.0.1:4118/api/v1/auth/login', {
+  const publicHit = (chain = `${publicVisitor}, 172.70.10.5`) => fetch(`${second.base}/api/v1/auth/login`, {
     method: 'POST', headers: { ...J, 'x-forwarded-for': chain }, body: JSON.stringify({ identifier: 'nobody-public@h.test', password: 'wrong-password-123' }),
   });
   const publicCodes = [];

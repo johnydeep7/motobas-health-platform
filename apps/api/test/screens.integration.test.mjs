@@ -1,7 +1,7 @@
 // Doctor profile/schedule endpoint and admin branch/service activation catalog.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -10,17 +10,16 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4117; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = { 'content-type': 'application/json' };
-let child; const ctx = {};
+const ctx = {};
 const login = async (identifier) => (await (await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier, password: 'Correct-Horse-9' }) })).json()).accessToken;
 const A = (t, extra = {}) => ({ headers: { authorization: `Bearer ${t}`, ...J }, ...extra });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ stdio: 'inherit' }));
   const tag = randomUUID().slice(0, 6);
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
@@ -42,7 +41,7 @@ before(async () => {
   await prisma.platformAdmin.create({ data: { email: adminEmail, displayName: 'A', passwordHash: hash, status: 'ACTIVE' } });
   Object.assign(ctx, { tag, org, branch, svc, doctor, docUser, otherUser, adminEmail });
 });
-after(async () => { child.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('doctor sees own profile, specialties, services, rules and upcoming slots; bio edit is audited', async () => {
   const t = await login(ctx.docUser.email);

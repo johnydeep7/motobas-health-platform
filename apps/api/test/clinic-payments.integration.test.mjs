@@ -1,22 +1,22 @@
 // Paymob mode: every clinic uses its own account (money goes to the clinic). Paymob itself is a local fake server.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
+import * as argon2 from 'argon2';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4120; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = { 'content-type': 'application/json' };
-let child, fake; const ctx = {}; let adminTok; const intentions = [];
+let fake; const ctx = {}; let adminTok; const intentions = [];
 const login = async (e) => (await (await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: e, password: 'Correct-Horse-9' }) })).json()).accessToken;
 const phone = () => '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const mkSlot = (svc) => { const t = new Date(Date.now() + 48 * 3_600_000); return prisma.availabilitySlot.create({ data: { branchServiceId: svc, slotKey: randomUUID(), startsAt: t, endsAt: new Date(t.getTime() + 1800_000), capacity: 1, bookedCount: 0 } }); };
@@ -27,8 +27,20 @@ const put = (token, org, body) => fetch(`${API}/payments/organizations/${org}/ac
 before(async () => {
   fake = createServer((req, res) => { let d = ''; req.on('data', (c) => (d += c)); req.on('end', () => { intentions.push({ auth: req.headers.authorization, body: JSON.parse(d) }); res.writeHead(201, { 'content-type': 'application/json' }); res.end(JSON.stringify({ client_secret: 'csk_' + intentions.length, intention_order_id: Math.floor(Math.random() * 1e12) })); }); });
   await new Promise((r) => fake.listen(0, '127.0.0.1', r));
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), PAYMENT_PROVIDER: 'paymob', PAYMOB_BASE_URL: `http://127.0.0.1:${fake.address().port}`, PUBLIC_API_BASE_URL: API, PAYMOB_SECRET_KEY: 'sk_platform_SECRETVALUE', PAYMOB_PUBLIC_KEY: 'pk_platform_abcdef', PAYMOB_HMAC_SECRET: 'hmac_platform_SECRETVALUE', PAYMOB_INTEGRATION_IDS: '7777', PAYMENT_CREDENTIALS_KEY: randomBytes(32).toString('base64'), DISABLE_OUTBOX_DISPATCHER: 'true', DISABLE_BOOKING_EXPIRY_JOB: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({
+    stdio: 'inherit',
+    // PUBLIC_API_BASE_URL has to name the server being started, so it is built from the port the helper picks.
+    env: ({ api }) => ({
+      PAYMENT_PROVIDER: 'paymob',
+      PAYMOB_BASE_URL: `http://127.0.0.1:${fake.address().port}`,
+      PUBLIC_API_BASE_URL: api,
+      PAYMOB_SECRET_KEY: 'sk_platform_SECRETVALUE',
+      PAYMOB_PUBLIC_KEY: 'pk_platform_abcdef',
+      PAYMOB_HMAC_SECRET: 'hmac_platform_SECRETVALUE',
+      PAYMOB_INTEGRATION_IDS: '7777',
+      PAYMENT_CREDENTIALS_KEY: randomBytes(32).toString('base64'),
+    }),
+  }));
   const tag = randomUUID().slice(0, 6); const hash = await argon2.hash('Correct-Horse-9');
   await prisma.platformAdmin.create({ data: { email: `adm-${tag}@s.test`, displayName: 'Adm', passwordHash: hash, status: 'ACTIVE' } });
   adminTok = (await (await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `adm-${tag}@s.test`, password: 'Correct-Horse-9' }) })).json()).accessToken;
@@ -47,7 +59,7 @@ before(async () => {
     ctx[n] = { org, svc, owner, recep };
   }
 });
-after(async () => { child.kill(); fake.close(); await prisma.$disconnect(); });
+after(async () => { fake.close(); await prisma.$disconnect(); });
 
 test('without its own provider account a clinic cannot take online payment', async () => {
   const d = await (await fetch(API + '/directory/services/' + ctx.A.svc.id)).json(); assert.equal(d.onlinePaymentAvailable, false);

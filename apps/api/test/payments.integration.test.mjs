@@ -1,7 +1,7 @@
 // Cash at clinic (default) and online payment through the mock provider; Paymob adapter checked against its documented HMAC and a fake HTTP server.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import { createServer } from 'node:http';
 import { createHmac, randomUUID } from 'node:crypto';
 import pg from 'pg';
@@ -11,11 +11,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4119; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = 'mock-secret-local-only';
-let child; const ctx = {};
+const ctx = {};
 const sign = (id, cents, outcome) => createHmac('sha256', SECRET).update(`${id}:${cents}:${outcome}`).digest('hex');
 const hook = (body, sig) => fetch(API + '/payments/webhook/mock', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mock-signature': sig ?? sign(body.paymentId, body.amountCents, body.outcome) }, body: JSON.stringify(body) });
 const phone = () => '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
@@ -23,8 +23,8 @@ const mkSlot = async (svc, h) => { const t = new Date(Date.now() + h * 3_600_000
 const book = async (svc, method) => { const slot = await mkSlot(svc, 48); const r = await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ branchServiceId: svc, mode: 'DIRECT', patientName: 'Pay Patient', patientPhone: phone(), slotId: slot.id, ...(method ? { paymentMethod: method } : {}), ...(await consentFor(API)) }) }); return { r, slot, body: await r.json() }; };
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), PAYMENT_PROVIDER: 'mock', MOCK_PAYMENT_SECRET: SECRET, EXPIRY_INTERVAL_MS: '700', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  // The hold-time check below needs the booking expiry job running, so it drops the helper's default.
+  ({ api: API } = await startApi({ stdio: 'inherit', env: { DISABLE_BOOKING_EXPIRY_JOB: undefined, PAYMENT_PROVIDER: 'mock', MOCK_PAYMENT_SECRET: SECRET, EXPIRY_INTERVAL_MS: '700' } }));
   const tag = randomUUID().slice(0, 6);
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' + tag } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' + tag } });
@@ -37,7 +37,7 @@ before(async () => {
   ctx.online = await mk({ price: 150.5, priceVerifiedAt: new Date(), acceptsOnlinePayment: true });
   ctx.noPriceOptIn = await mk({ acceptsOnlinePayment: true, priceVerifiedAt: new Date() });     // opted in but no price
 });
-after(async () => { child.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('cash at the clinic is the default and creates no payment', async () => {
   const { r, body } = await book(ctx.plain.id);

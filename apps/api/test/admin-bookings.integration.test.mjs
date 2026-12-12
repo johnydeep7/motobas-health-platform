@@ -3,7 +3,7 @@
 // Run: DATABASE_URL=... node --test apps/api/test/admin-bookings.integration.test.mjs
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -13,13 +13,12 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4141; const API = `http://127.0.0.1:${PORT}/api/v1`;
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `ab${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-17';
-let child; const ctx = {};
+const ctx = {};
 
 const call = (H, method, p, body, extra) => fetch(API + p, { method, headers: { ...H, ...(extra ?? {}) }, body: body ? JSON.stringify(body) : undefined });
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
@@ -27,8 +26,10 @@ const hours = (h) => new Date(Date.now() + h * 3600_000);
 const mkSlot = (capacity = 1, startH = 72) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
 const book = async (slotId, name = 'مريض اختبار') => call(J, 'POST', '/bookings', { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: phone(), slotId, ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
 
+let API = '';
+
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: 'http://localhost:3000' }, stdio: 'ignore' });
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: 'http://localhost:3000' } }));
   for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
   await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'Admin', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
@@ -43,7 +44,7 @@ before(async () => {
   ctx.service = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
 });
 
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('the admin bookings list needs an administrator', async () => {
   assert.equal((await fetch(API + '/platform-admin/manage/bookings')).status, 401);

@@ -1,7 +1,7 @@
 // Clinic operations: weekly schedule, phone/walk-in booking, closing visits (attended / no-show). Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -10,18 +10,17 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4140; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = { 'content-type': 'application/json' };
-let child; const c = {};
+const c = {};
 const call = (method, p, t, body, h = {}) => fetch(API + p, { method, headers: { ...J, 'x-client-type': 'mobile', ...(t ? { authorization: `Bearer ${t}` } : {}), ...h }, body: body ? JSON.stringify(body) : undefined });
 const login = async (identifier) => (await (await call('POST', '/auth/login', null, { identifier, password: 'Correct-Horse-9' })).json()).accessToken;
 const hrs = (h) => new Date(Date.now() + h * 3600_000);
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ stdio: 'inherit' }));
   const tag = randomUUID().slice(0, 6); const hash = await argon2.hash('Correct-Horse-9');
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' + tag } }); const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ق' } });
@@ -39,7 +38,7 @@ before(async () => {
   Object.assign(c, { tag, A, B, tok: { mgrA: await login(mgrA.email), recA: await login(recA.email), docA: await login(docA.email), recB: await login(recB.email) } });
   c.slots = []; for (const h of [24, 25, 26]) c.slots.push(await prisma.availabilitySlot.create({ data: { branchServiceId: A.svc.id, slotKey: randomUUID(), startsAt: hrs(h), endsAt: hrs(h + 0.5), capacity: 1 } }));
 });
-after(async () => { child.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 const base = () => `/organizations/${c.A.org.id}/branches/${c.A.branch.id}`;
 

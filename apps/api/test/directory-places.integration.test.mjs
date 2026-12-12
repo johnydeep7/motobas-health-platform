@@ -3,22 +3,17 @@
 // Run: DATABASE_URL=... node --test apps/api/test/directory-places.integration.test.mjs (needs migrations + build:api)
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 
-const PORT = 4123;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let child;
 let junkVillage; let realVillage;
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', RATE_LIMIT_MULTIPLIER: '1000' }, stdio: 'inherit' });
+  ({ api: API } = await startApi({ stdio: 'inherit', env: { DISABLE_OUTBOX_DISPATCHER: undefined } }));
   const junkGov = await prisma.governorate.create({ data: { nameAr: 'G-amtest0001' } });
   const junkDistrict = await prisma.district.create({ data: { governorateId: junkGov.id, nameAr: 'مtest01' } });
   junkVillage = await prisma.village.create({ data: { districtId: junkDistrict.id, nameAr: 'ق03e6ce' } });
@@ -31,14 +26,9 @@ before(async () => {
     const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId, name: 'Main', addressLine: 'x' } });
     await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
   }
-  for (let i = 0; i < 40; i++) {
-    try { const r = await fetch(API + '/health'); if (r.status < 500) break; } catch {}
-    await new Promise((r) => setTimeout(r, 500));
-  }
 });
 
 after(async () => {
-  child?.kill();
   await prisma.$disconnect();
 });
 

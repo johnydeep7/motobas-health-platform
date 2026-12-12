@@ -2,24 +2,20 @@
 // has an open slot, and a contact-only one is never given a booking form. Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4152; const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = randomUUID().slice(0, 8);
-let child; const ctx = {};
+const ctx = {};
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000' }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi());
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
@@ -44,7 +40,7 @@ before(async () => {
   } });
 });
 
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 const getJson = async (p) => { const r = await fetch(API + p); return { status: r.status, body: await r.json() }; };
 const byId = (services, id) => services.find((s) => s.id === id);

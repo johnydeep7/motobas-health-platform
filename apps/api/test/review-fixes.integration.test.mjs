@@ -4,7 +4,7 @@
 // Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -14,12 +14,12 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4147; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = randomUUID().slice(0, 8);
 const PW = 'Correct-Horse-9';
-let child; const ctx = {};
+const ctx = {};
 
 const J = { 'content-type': 'application/json' };
 // Every attempt carries its own visitor address, the way the web proxy forwards one, so the per-address tiers can be
@@ -38,8 +38,7 @@ const days = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000).toISOString()
 const pngBase64 = (bytes) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(bytes)]).toString('base64');
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: ORIGIN }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i += 1) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
@@ -52,7 +51,7 @@ before(async () => {
   await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: clinic.id, branchId: null, role: 'OWNER', status: 'ACTIVE' } });
   Object.assign(ctx, { clinic, branch, svc, owner });
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('a stranger cannot lock the clinic out of its own panel', async () => {
   const email = ctx.owner.email;

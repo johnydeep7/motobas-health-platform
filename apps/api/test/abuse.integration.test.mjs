@@ -4,7 +4,7 @@
 // Run: DATABASE_URL=... node --test apps/api/test/abuse.integration.test.mjs
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -13,12 +13,10 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4119;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
 const SERVICE_CEILING = 20; // high enough that the other tests never touch it, low enough to exercise it
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let child; const ctx = {};
+const ctx = {};
 const J = { 'content-type': 'application/json' };
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
@@ -45,21 +43,17 @@ const book = async (serviceId, slotId, extra = {}) => fetch(API + '/bookings', {
   body: JSON.stringify({ branchServiceId: serviceId, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId, ...(await consentFor(API)) }),
 });
 
+let API = '';
+
 before(async () => {
-  child = spawn('node', ['dist/main.js'], {
-    cwd: root,
+  ({ api: API } = await startApi({
+    stdio: 'inherit',
     env: {
-      ...process.env,
-      API_PORT: String(PORT),
-      DISABLE_BOOKING_EXPIRY_JOB: 'true',
-      DISABLE_OUTBOX_DISPATCHER: 'true',
-      OTP_REQUIRED: 'false',
       RATE_LIMIT_MULTIPLIER: '1', // the limits have to bite here, unlike the other suites
       BOOKINGS_PER_SERVICE_PER_HOUR: String(SERVICE_CEILING),
       CHALLENGE_SECRET: 'test-challenge-secret-0123456789',
     },
-    stdio: 'inherit',
-  });
+  }));
   const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
@@ -68,12 +62,8 @@ before(async () => {
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });
   ctx.main = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
   ctx.ceiling = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
-  for (let i = 0; i < 40; i += 1) {
-    try { const r = await fetch(API + '/health'); if (r.status < 500) break; } catch { /* starting */ }
-    await new Promise((r) => setTimeout(r, 500));
-  }
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('the challenge endpoint hands out a signed, short-lived puzzle', async () => {
   const c = await challenge();

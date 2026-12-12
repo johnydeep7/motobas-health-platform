@@ -2,7 +2,7 @@
 // Needs PostgreSQL + `npm run build:api`. Run through `npm run test:integration`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -12,10 +12,10 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4117; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let child; const ctx = {};
+const ctx = {};
 const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 
 async function login(email, password = 'Correct-Horse-9') {
@@ -65,7 +65,7 @@ async function directBooking(serviceId) {
 const inboxOf = async (s, query = '') => (await staff(s, 'GET', `/staff/notifications${query}`)).json();
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', MESSAGING_PROVIDER: 'console', WEB_ORIGIN: ORIGIN }, stdio: 'ignore' });
+  ({ api: API } = await startApi({ env: { MESSAGING_PROVIDER: 'console', WEB_ORIGIN: ORIGIN } }));
   const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
@@ -90,9 +90,8 @@ before(async () => {
   ctx.svcPrice = await prisma.branchService.create({ data: { branchId: bA.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 30, price: 150, currency: 'EGP', priceVerifiedAt: new Date() } });
   ctx.svcB = await prisma.branchService.create({ data: { branchId: bB.id, medicalServiceId: ms.id, bookingMode: 'REQUEST' } });
   Object.assign(ctx, { org, other, bA, bB, bOther });
-  for (let i = 0; i < 40; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 test('a new booking reaches the branch reception and the clinic-wide manager, not the other branch', async () => {
   const { dispatcher, ps } = await makeDispatcher();

@@ -3,7 +3,7 @@
 // Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const PORT = 4141; const API = `http://127.0.0.1:${PORT}/api/v1`; const ORIGIN = 'http://localhost:3000';
+let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `pw${randomUUID().slice(0, 8)}`;
@@ -21,7 +21,7 @@ const ADMIN_PW = 'Admin-Correct-Horse-16';
 /** The platform default that new clinic accounts start with (the owner's own single password in production). */
 const SHARED_PW = 'Owner-Default-12';
 const OWNER_TYPED = 'Clinic-Own-2026';
-let child; const ctx = {};
+const ctx = {};
 
 const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: body ? JSON.stringify(body) : undefined });
 
@@ -43,8 +43,7 @@ async function signInMobile(identifier, password) {
 const setPassword = (userId, body) => call(ctx.admin, 'POST', `/platform-admin/manage/users/${userId}/password`, body);
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false', WEB_ORIGIN: ORIGIN, STAFF_INITIAL_PASSWORD: SHARED_PW }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN, STAFF_INITIAL_PASSWORD: SHARED_PW } }));
   await prisma.platformAdmin.create({ data: { email: `admin-${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
   const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `admin-${tag}@s.test`, password: ADMIN_PW }) });
   assert.ok(lr.ok, 'admin login ' + lr.status);
@@ -66,7 +65,7 @@ before(async () => {
   ctx.staffId = member.userId; ctx.staffEmail = `staff-${tag}@s.test`;
 });
 
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 const auditRows = (userId) => prisma.auditLog.findMany({ where: { entityType: 'User', entityId: userId, action: 'USER_PASSWORD_SET' }, orderBy: { createdAt: 'asc' } });
 
