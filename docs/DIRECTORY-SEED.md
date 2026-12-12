@@ -56,7 +56,7 @@ Only a phone call, a visit or the provider can confirm: current phone numbers, o
 
 ## Public page (added in 0.24.0)
 
-The public directory lives at `/directory` in the web app and is **off by default**. Set `PUBLIC_DIRECTORY_ENABLED=true` (web app env; the Docker image takes it as a build arg, see `infra/Dockerfile.web`) and the page lists the entries an admin has verified. While it is off the page shows a short "not published yet" notice and the nav link is hidden.
+The public directory lives at `/directory` in the web app and is **off by default**. Set `PUBLIC_DIRECTORY_ENABLED=true` (web app env; it is read per request, so a restart is enough, see `render.yaml`) and the page lists the entries an admin has verified. While it is off the page shows a short "not published yet" notice and the nav link is hidden.
 
 What the page can and cannot do:
 - It reads `GET /api/v1/directory/listings`. REJECTED rows are never returned. UNVERIFIED rows are returned by default (the owner asked for places to be listed before they are confirmed) and the page marks each of them «لسه بيتأكد» with a line telling people to call first. Set `DIRECTORY_SHOW_UNVERIFIED=false` on the API to go back to verified-only. Source URLs, notes, field status and conflicts never leave the admin screens.
