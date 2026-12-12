@@ -18,10 +18,12 @@ type Opt = { value: string; label: string; count: number };
  * changes from the first character and no request is made. Options show how many places
  * they lead to, so a filter never dead-ends at 119 rows.
  */
-export default function DirectoryFilters({ items, kindLabels, initial }: {
+export default function DirectoryFilters({ items, kindLabels, initial, hideSpecialty }: {
   items: FilterItem[];
   kindLabels: Record<string, string>;
   initial: { kind?: string; specialty?: string; village?: string; q?: string; openNow?: boolean };
+  /** The speciality index above already picks the speciality, so this row would only repeat it. */
+  hideSpecialty?: boolean;
 }) {
   const [kind, setKind] = useState(initial.kind ?? '');
   const [specialty, setSpecialty] = useState(initial.specialty ?? '');
@@ -129,7 +131,7 @@ export default function DirectoryFilters({ items, kindLabels, initial }: {
       </div>
     </div>}
     {group('نوع المكان', 'كل الأنواع', kinds, kind, setKind)}
-    {group('التخصص', 'كل التخصصات', specialties, specialty, setSpecialty)}
+    {!hideSpecialty && group('التخصص', 'كل التخصصات', specialties, specialty, setSpecialty)}
     {group('القرية أو البلد', 'كل الأماكن', villages, village, setVillage)}
     <div className="dir-filter-foot">
       <span className="dir-filter-count" aria-live="polite">{filtering ? `بيظهر ${visible.size} من ${items.length} مكان` : `${items.length} مكان`}</span>

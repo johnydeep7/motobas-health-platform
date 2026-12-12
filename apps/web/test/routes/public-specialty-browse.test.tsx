@@ -76,7 +76,9 @@ describe('the speciality layer on the directory', () => {
     expect(urls(net.calls).some((u) => u.includes('/directory/listings?group=children'))).toBe(true);
     expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual(['أطفال']);
     expect(container.querySelector('[data-specialty-active]')?.textContent).toContain('أطفال');
-    expect(container.querySelector('[data-dir-summary]')?.textContent).toContain('تخصص «أطفال»');
+    expect(container.querySelector('[data-dir-summary]')?.textContent).toContain('أطفال ·');
+    // The index is the only place a speciality is picked: the filter row inside the panel does not repeat it.
+    expect([...container.querySelectorAll('.dir-filter-label')].filter((h) => h.textContent === 'التخصص')).toHaveLength(1);
     expect(container.querySelector('[data-specialty-link="children"]')?.getAttribute('aria-current')).toBe('page');
   });
 
