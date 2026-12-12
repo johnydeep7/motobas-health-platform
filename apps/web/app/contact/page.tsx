@@ -5,7 +5,7 @@ import { absoluteUrl } from '../_lib/site';
 import { getSiteContact, lineHref, telHref, whatsappHref } from '../_lib/site-contact';
 
 const TITLE = 'تواصل ودعم';
-const DESCRIPTION = 'ابعت رسالة لإدارة ميعاد: مشكلة في حجز، حساب عيادة، معلومة غلط في الدليل، أو دفع. بنرد على الرقم اللي تكتبه.';
+const DESCRIPTION = 'ابعت رسالة لإدارة ميعاد: مشكلة في حجز، حساب عيادة، معلومة غلط في مكان، أو دفع. بنرد على الرقم اللي تكتبه.';
 
 export const metadata: Metadata = {
   title: TITLE,

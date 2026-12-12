@@ -119,9 +119,9 @@ describe('admin review dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ملخص المنصة وسجل المراجعة' }));
     expect(await screen.findByRole('heading', { name: 'آخر العمليات في سجل المراجعة' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'الدفع ودليل الأماكن' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الدفع والأماكن' }));
     expect(await screen.findByText('وجهة الدفع الأونلاين')).toBeInTheDocument();
-    expect(await screen.findByText('دليل الأماكن (غير مؤكد)')).toBeInTheDocument();
+    expect(await screen.findByText('أماكن (غير مؤكد)')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'تقارير الحجوزات والإحصائيات' }));
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();

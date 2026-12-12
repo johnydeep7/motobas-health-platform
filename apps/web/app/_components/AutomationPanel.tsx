@@ -119,7 +119,7 @@ export default function AutomationPanel({ call }: { call: (path: string, method?
       <h3>تقرير يوم {digest.date}</h3>
       <p>حجوزات جديدة: {n(digest.bookings.created)} · مؤكدة: {n(digest.bookings.confirmed)} · ملغية: {n(digest.bookings.cancelled)} · منتهية: {n(digest.bookings.expired)} · مستنية رد: {n(digest.bookings.pending)}</p>
       <p>زيارات اليوم: {n(digest.visits.scheduled)} · تمت: {n(digest.visits.completed)} · لم يحضر: {n(digest.visits.noShow)} · ملغية: {n(digest.visits.cancelled)}</p>
-      <p>أماكن جديدة في الدليل: {n(digest.newPlaces)} · عيادات جديدة: {n(digest.newOrganizations)} · مرضى جدد: {n(digest.newPatients)}</p>
+      <p>أماكن جديدة: {n(digest.newPlaces)} · عيادات جديدة: {n(digest.newOrganizations)} · مرضى جدد: {n(digest.newPatients)}</p>
       <p>تذكيرات اتبعتت: {n(digest.notifications.remindersSent)} · فشلت: {n(digest.notifications.failed)} · مفيش قناة: {n(digest.notifications.noChannel)} · لسه في الطابور: {n(digest.notifications.queued)}</p>
       <p>مواعيد النهاردة الجاية: {n(digest.today.upcoming)}</p>
       {digest.topClinics.length > 0 && <>

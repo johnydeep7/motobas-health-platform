@@ -91,7 +91,7 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
       : <p className="hint">لسه مفيش صور. ارفع صورة واجهة المكان أو الكشف أو الأجهزة، وهتظهر للناس على صفحة المكان.</p>}
     <input id="photo-input" ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy}
       onChange={(e) => void upload(e.target.files)} style={{ marginTop: 8 }} />
-    <p className="hint">{busy ? 'جاري الرفع...' : (hint ?? 'الصورة بتتصغّر تلقائي قبل الرفع، فمش بتاخد وقت ولا مساحة. الصورة الرئيسية هي اللي بتظهر في نتائج البحث والدليل.')}</p>
+    <p className="hint">{busy ? 'جاري الرفع...' : (hint ?? 'الصورة بتتصغّر تلقائي قبل الرفع، فمش بتاخد وقت ولا مساحة. الصورة الرئيسية هي اللي بتظهر في نتائج البحث وصفحات الأماكن.')}</p>
     {msg && <p role="status">{msg}</p>}
   </div>;
 }

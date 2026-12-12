@@ -5,7 +5,7 @@ export default function PlaceNotFound() {
     <section className="manage-panel">
       <p className="eyebrow">تفاصيل المكان</p>
       <h1>الصفحة دي مش متاحة</h1>
-      <p className="intro">المكان ده مش موجود في الدليل أو اتشال.</p>
+      <p className="intro">المكان ده مش موجود في ميعادك أو اتشال.</p>
       <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">ارجع لميعادك</a>
     </section>
   </main>;

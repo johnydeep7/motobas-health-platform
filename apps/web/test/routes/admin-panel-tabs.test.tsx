@@ -98,9 +98,9 @@ describe('admin panel tabs', () => {
     panel((url) => (url.includes('/manage/directory-listings') ? { status: 500, body: {} } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الدليل' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الأماكن' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر تحميل الدليل (500). جرّب تاني.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر تحميل الأماكن (500). جرّب تاني.');
     expect(screen.getByRole('button', { name: 'جرّب تاني' })).toBeInTheDocument();
   });
 
@@ -108,9 +108,9 @@ describe('admin panel tabs', () => {
     panel();
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الدليل' }));
+    fireEvent.click(screen.getByRole('button', { name: 'الأماكن' }));
 
-    expect(await screen.findByText('الدليل (1)')).toBeInTheDocument();
+    expect(await screen.findByText('الأماكن (1)')).toBeInTheDocument();
     expect(screen.getByText(/عيادة الرحمة/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'https://example.com/listing' })).toHaveAttribute('href', 'https://example.com/listing');
   });

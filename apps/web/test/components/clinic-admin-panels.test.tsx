@@ -70,7 +70,7 @@ describe('admin panels', () => {
   it('offers both payment destinations and the directory review queue', async () => {
     render(<AdminPaymentsDirectory call={failing()} />);
     expect(screen.getByRole('button', { name: 'وجهة الدفع الأونلاين' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'دليل الأماكن (غير مؤكد)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'أماكن (غير مؤكد)' })).toBeInTheDocument();
   });
 
   it('reports a failed day report rather than an empty one', async () => {

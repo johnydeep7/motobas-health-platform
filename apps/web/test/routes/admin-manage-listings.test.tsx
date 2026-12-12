@@ -20,9 +20,9 @@ describe('admin directory section', () => {
       return undefined;
     });
     render(<ManagePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /الدليل/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /الأماكن/ }));
 
-    expect(await screen.findByRole('heading', { name: 'الدليل (1)' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'الأماكن (1)' })).toBeInTheDocument();
     expect(screen.getByText('الإجمالي 1 · ظاهر على الموقع 1 · مخفي 0 · غير متأكد 1')).toBeInTheDocument();
     expect(screen.getByText(/https:\/\/example\.test\/clinic/)).toBeInTheDocument();
     expect(screen.getByText('المواعيد: المواعيد مش منشورة')).toBeInTheDocument();
@@ -45,10 +45,10 @@ describe('admin directory section', () => {
       return undefined;
     });
     render(<ManagePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /الدليل/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /الأماكن/ }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر تحميل الدليل (502)');
-    expect(screen.queryByRole('heading', { name: 'الدليل (0)' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر تحميل الأماكن (502)');
+    expect(screen.queryByRole('heading', { name: 'الأماكن (0)' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'جرّب تاني' })).toBeInTheDocument();
   });
 
@@ -60,14 +60,14 @@ describe('admin directory section', () => {
       return undefined;
     });
     render(<ManagePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /الدليل/ }));
-    await screen.findByRole('heading', { name: 'الدليل (2)' });
+    fireEvent.click(await screen.findByRole('button', { name: /الأماكن/ }));
+    await screen.findByRole('heading', { name: 'الأماكن (2)' });
 
-    fireEvent.change(screen.getByLabelText('بحث في الدليل'), { target: { value: 'صيدلية' } });
+    fireEvent.change(screen.getByLabelText('بحث في الأماكن'), { target: { value: 'صيدلية' } });
     expect(screen.getByText('ظاهر 1')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'الدليل (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'الأماكن (2)' })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('بحث في الدليل'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('بحث في الأماكن'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('فلتر الحالة'), { target: { value: 'UNVERIFIED' } });
     expect(screen.getByText('ظاهر 1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'توثيق 1' })).toBeInTheDocument();
@@ -86,8 +86,8 @@ describe('admin directory section', () => {
       return undefined;
     });
     render(<ManagePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /الدليل/ }));
-    await screen.findByRole('heading', { name: 'الدليل (2)' });
+    fireEvent.click(await screen.findByRole('button', { name: /الأماكن/ }));
+    await screen.findByRole('heading', { name: 'الأماكن (2)' });
 
     expect(screen.getByText('الإجمالي 2 · ظاهر على الموقع 1 · مخفي 1')).toBeInTheDocument();
 
@@ -112,8 +112,8 @@ describe('admin directory section', () => {
       return undefined;
     });
     render(<ManagePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /الدليل/ }));
-    await screen.findByRole('heading', { name: 'الدليل (1)' });
+    fireEvent.click(await screen.findByRole('button', { name: /الأماكن/ }));
+    await screen.findByRole('heading', { name: 'الأماكن (1)' });
 
     fireEvent.click(screen.getByRole('button', { name: 'تعديل' }));
     // The add-place form above carries the same labels, so edit inside the row's own form.
@@ -138,8 +138,8 @@ describe('admin directory section', () => {
       return undefined;
     });
     render(<ManagePage />);
-    fireEvent.click(await screen.findByRole('button', { name: /الدليل/ }));
-    await screen.findByRole('heading', { name: 'الدليل (2)' });
+    fireEvent.click(await screen.findByRole('button', { name: /الأماكن/ }));
+    await screen.findByRole('heading', { name: 'الأماكن (2)' });
 
     expect(screen.getByRole('button', { name: 'توثيق 1' })).toBeInTheDocument();
   });

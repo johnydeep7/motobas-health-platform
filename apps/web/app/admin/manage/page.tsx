@@ -259,7 +259,7 @@ export default function ManagePage() {
   if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">ميعاد</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
-    { title: 'الدليل والأماكن', tabs: [['listings', '📒', 'الدليل'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['review', '📝', 'طلبات تعديل المنشآت'], ['places', '📍', 'القرى والمراكز']] },
+    { title: 'الأماكن', tabs: [['listings', '📒', 'الأماكن'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['review', '📝', 'طلبات تعديل المنشآت'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
     { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['growth', '🧩', 'المفاتيح والمساحات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي والباسورد']] },
   ];
@@ -546,8 +546,8 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
     const [r, o] = await Promise.all([api('/manage/directory-listings'), api('/manage/organizations')]);
     const rows = (r.data as { items?: unknown }).items;
     if (r.ok && Array.isArray(rows)) { setItems(rows as Listing[]); setErr(''); }
-    // A failed request used to leave the section saying "الدليل (0)", which reads as an empty directory.
-    else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل الدليل (${r.status}). جرّب تاني.`);
+    // A failed request used to leave the section saying "الأماكن (0)", which reads as an empty directory.
+    else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل الأماكن (${r.status}). جرّب تاني.`);
     if (o.ok) setOrgs(o.data as Array<{ id: string; name: string; branches: Array<{ id: string; name: string }> }>);
     setLoading(false);
   }, []);
@@ -593,7 +593,7 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
     setBulkReason(''); void load();
   }
   return <>
-    <h2>إضافة مكان للدليل</h2>
+    <h2>إضافة مكان</h2>
     <p>القاعدة: مصدر عام لكل مكان (لينك أو اسم المصدر). الأماكن الجديدة تبدأ غير موثقة.</p>
     <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       <select aria-label="النوع" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
@@ -607,17 +607,17 @@ function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <input aria-label="اسم المصدر" placeholder="اسم المصدر" value={f.sourceLabel} onChange={(e) => setF({ ...f, sourceLabel: e.target.value })} style={{ padding: 8 }} />
       <button type="button" onClick={async () => { const loc = f.mapUrl.trim() ? parseMapLink(f.mapUrl) : null; if (f.mapUrl.trim() && !loc) { setMsg('مش قادر أقرا الموقع من اللينك. الصق لينك طويل من جوجل ماب أو اكتب الإحداثيات كده: 31.30,30.60.'); return; } const r = await api('/manage/directory-listings', 'POST', { ...(loc ?? {}), kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' }); void load(); }}>إضافة</button>
     </div>
-    <h2>{loading || err ? 'الدليل' : `الدليل (${items.length})`}</h2>
-    {loading && <p className="manage-message" role="status">جاري تحميل الدليل...</p>}
+    <h2>{loading || err ? 'الأماكن' : `الأماكن (${items.length})`}</h2>
+    {loading && <p className="manage-message" role="status">جاري تحميل الأماكن...</p>}
     {!loading && err && <div className="manage-panel" role="alert">
       <p style={{ color: '#b00', margin: 0 }}>{err}</p>
       <button type="button" onClick={() => void load()}>جرّب تاني</button>
     </div>}
     {!loading && !err && <>
       <p>الإجمالي {items.length} · ظاهر على الموقع {items.length - hidden} · مخفي {hidden}{unconfirmed ? ` · غير متأكد ${unconfirmed}` : ''}</p>
-      <p className="note">جمب اسم كل مكان زرّين: «إخفاء من الموقع» بيشيله من الدليل ومن صفحته على طول (وممكن ترجّعه بـ«إظهار على الموقع»)، و«تعديل» بيفتح بياناته كلها.</p>
+      <p className="note">جمب اسم كل مكان زرّين: «إخفاء من الموقع» بيشيله من الأماكن ومن صفحته على طول (وممكن ترجّعه بـ«إظهار على الموقع»)، و«تعديل» بيفتح بياناته كلها.</p>
       <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input aria-label="بحث في الدليل" placeholder="دوّر بالاسم أو التخصص أو القرية أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, flex: 1, minWidth: 220 }} />
+        <input aria-label="بحث في الأماكن" placeholder="دوّر بالاسم أو التخصص أو القرية أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, flex: 1, minWidth: 220 }} />
         <select aria-label="فلتر الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>{LISTING_STATUS_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <span className="note">ظاهر {shown.length}</span>
       </div>
@@ -709,7 +709,7 @@ function ClaimsTab({ setMsg }: { setMsg: (m: string) => void }) {
       ? 'اترفض الطلب، والمنشأة اللي كان هيعملها اتقفلت.'
       : claim?.linked
         ? `اتوثّقت المنشأة واتربط المكان بصفحتها${claim.phoneFilled ? '، واتحط رقم المكان اللي في الطلب' : ''}.`
-        : 'اتوثّقت المنشأة، بس المكان مربوط بمنشأة تانية. فك الربط من تبويب «الدليل» الأول.');
+        : 'اتوثّقت المنشأة، بس المكان مربوط بمنشأة تانية. فك الربط من تبويب «الأماكن» الأول.');
     void load();
     return '';
   }
@@ -957,7 +957,7 @@ function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <h2>{o.name}</h2>
       <p>زيارات الصفحة: {o.views} · اتصال: {o.contactTaps.CALL ?? 0} · واتساب: {o.contactTaps.WHATSAPP ?? 0} · حجوزات: {bk?.bookings ?? 0} (مؤكد أو أكثر: {bk?.confirmed ?? 0})</p>
     </article>; }) : <div className="empty-state"><p>مفيش زيارات لسه.</p></div>}</div>
-    <h2>زيارات وضغطات أماكن الدليل</h2>
+    <h2>زيارات وضغطات الأماكن</h2>
     <div className="results-list">{data.perListing.length ? data.perListing.map((l) => <article className="result-card" key={l.directoryListingId}><h2>{l.name}</h2><p>أحداث مسجلة: {l.events}</p></article>) : <div className="empty-state"><p>مفيش بيانات لسه.</p></div>}</div>
   </>;
 }

@@ -22,7 +22,7 @@ export function generateMetadata(): Metadata {
 }
 
 const steps = [
-  { n: '١', title: 'ابحث', text: 'اكتب التخصص أو اسم الطبيب أو نوع التحليل، أو اتفرج على الدليل حسب القرية.' },
+  { n: '١', title: 'ابحث', text: 'اكتب التخصص أو اسم الطبيب أو نوع التحليل، أو اتفرج على ميعادك حسب القرية.' },
   { n: '٢', title: 'اختار الموعد', text: 'المواعيد المتاحة قدامك، ولو المكان بيأكد الطلبات بنفسه بتشوف حالة الطلب أول بأول.' },
   { n: '٣', title: 'احجز من غير حساب', text: 'بتاخد رقم حجز ورمز، وتقدر تتابع أو تلغي الحجز بيهم من غير ما تعمل حساب.' },
 ];
@@ -38,7 +38,7 @@ const format = (value: number) => new Intl.NumberFormat('ar-EG').format(value);
 export default async function AboutPage() {
   const [stats, contact] = await Promise.all([getSiteStats(), getSiteContact()]);
   const numbers = [
-    stats ? { value: stats.places, label: 'مكان طبي في الدليل' } : null,
+    stats ? { value: stats.places, label: 'مكان طبي في ميعادك' } : null,
     stats && stats.clinics > 0 ? { value: stats.clinics, label: 'عيادة ومعمل بصفحة على المنصة' } : null,
     stats ? { value: stats.specialties, label: 'تخصص طبي' } : null,
     stats ? { value: stats.villages, label: 'قرية ومدينة فيها أماكن' } : null,
@@ -52,12 +52,12 @@ export default async function AboutPage() {
 
     <section className="hero">
       <p className="eyebrow">عن المنصة</p>
-      <h1>مطوبس كلها<br />في دليل واحد</h1>
+      <h1>مطوبس كلها<br />في مكان واحد</h1>
       <p className="intro">ميعاد بيجمع العيادات والمعامل والصيدليات ومراكز الأشعة في مدينة مطوبس وقرى مركز مطوبس في كفر الشيخ، وبيخليك تحجز ميعادك من غير حساب.</p>
       <p className="note">مجاني للمريض، ومن غير رسوم على الحجز.</p>
     </section>
 
-    {numbers.length > 0 && <section className="trust-strip" aria-label="أرقام الدليل" style={{ gridTemplateColumns: `repeat(auto-fit,minmax(150px,1fr))` }}>
+    {numbers.length > 0 && <section className="trust-strip" aria-label="أرقام ميعادك" style={{ gridTemplateColumns: `repeat(auto-fit,minmax(150px,1fr))` }}>
       {numbers.map((item) => <div key={item.label}><b>{format(item.value)}</b><span>{item.label}</span></div>)}
     </section>}
 
@@ -65,7 +65,7 @@ export default async function AboutPage() {
       <div className="section-heading"><h2 id="what-title">إيه اللي بنعمله</h2></div>
       <div className="cards two">
         <article className="category">
-          <h3>دليل محلي، مش دليل عام</h3>
+          <h3>محلي، مش عام</h3>
           <p>الأماكن هنا كلها في مركز مطوبس وقراه، بأسمائها المحلية وعناوينها وتليفوناتها ومواعيد العمل. المكان اللي مش في المركز مش موجود عندنا، وده اللي بيخلي البحث مفيد.</p>
         </article>
         <article className="category">
