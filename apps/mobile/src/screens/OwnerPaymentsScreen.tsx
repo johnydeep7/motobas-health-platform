@@ -11,7 +11,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
   const [f, setF] = useState({ publicKey: '', secretKey: '', hmacSecret: '', integrationIds: '' });
   const load = useCallback(async () => {
     const r = await ownerPaymentOverview(organizationId);
-    if (r.ok) setO(r.data); else if (r.status === 401) onExpired(); else setMsg(r.status === 403 ? 'الشاشة دي للمالك بس.' : 'تعذر تحميل إعدادات الدفع.');
+    if (r.ok) setO(r.data); else if (r.status === 401) onExpired(); else setMsg(r.status === 403 ? 'الشاشة دي للمالك بس.' : 'مقدرناش نحمّل إعدادات الدفع.');
   }, [organizationId, onExpired]);
   useEffect(() => { void load(); }, [load]);
 

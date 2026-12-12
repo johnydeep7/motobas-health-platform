@@ -12,7 +12,7 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
   const [f, setF] = useState({ name: '', mode: 'DIRECT', duration: '30', price: '' });
   const [edit, setEdit] = useState<Record<string, { duration: string; price: string; mode: string }>>({});
   const base = `/organizations/${organizationId}/branches/${branchId}/services`;
-  const load = useCallback(async () => { const r = await call(base); if (r.ok) setList(r.data as Svc[]); else setMsg('تعذر تحميل الخدمات.'); }, [call, base]);
+  const load = useCallback(async () => { const r = await call(base); if (r.ok) setList(r.data as Svc[]); else setMsg('مقدرناش نحمّل الخدمات.'); }, [call, base]);
   useEffect(() => { void load(); }, [load]);
 
   async function add() {
@@ -21,14 +21,14 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
     if (!Number.isInteger(dur) || dur < 5 || dur > 480) { setMsg('مدة الكشف بالدقايق من 5 لـ 480.'); return; }
     if (price !== undefined && (!Number.isFinite(price) || price < 0)) { setMsg('السعر غير صحيح.'); return; }
     const r = await call(base, 'POST', { serviceName: f.name.trim(), bookingMode: f.mode, durationMinutes: dur, ...(price === undefined ? {} : { price }) });
-    if (r.ok) { setF({ name: '', mode: 'DIRECT', duration: '30', price: '' }); setMsg('اتضافت. هتظهر للناس بعد ما الإدارة تفعّلها.'); void load(); } else setMsg('تعذر الإضافة.');
+    if (r.ok) { setF({ name: '', mode: 'DIRECT', duration: '30', price: '' }); setMsg('اتضافت. هتظهر للناس بعد ما الإدارة تفعّلها.'); void load(); } else setMsg('مقدرناش نضيف.');
   }
   async function save(s: Svc) {
     const e = edit[s.id]; if (!e) return; setMsg('');
     const dur = Number(e.duration); const price = e.price.trim() === '' ? undefined : Number(e.price);
     if (!Number.isInteger(dur) || dur < 5 || dur > 480 || (price !== undefined && (!Number.isFinite(price) || price < 0))) { setMsg('راجع المدة والسعر.'); return; }
     const r = await call(`${base}/${s.id}`, 'PATCH', { durationMinutes: dur, bookingMode: e.mode, ...(price === undefined ? {} : { price }) });
-    setMsg(r.ok ? 'اتحفظ.' : 'تعذر الحفظ.'); if (r.ok) { setEdit((c) => { const n = { ...c }; delete n[s.id]; return n; }); void load(); }
+    setMsg(r.ok ? 'اتحفظ.' : 'مقدرناش نحفظ.'); if (r.ok) { setEdit((c) => { const n = { ...c }; delete n[s.id]; return n; }); void load(); }
   }
   const val = (s: Svc) => edit[s.id] ?? { duration: String(s.durationMinutes ?? ''), price: s.price === null ? '' : String(s.price), mode: s.bookingMode };
   const set = (s: Svc, k: 'duration' | 'price' | 'mode', v: string) => setEdit((c) => ({ ...c, [s.id]: { ...val(s), [k]: v } }));

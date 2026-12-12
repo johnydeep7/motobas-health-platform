@@ -76,7 +76,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
         const wanted = preset.current && r.data.items.find((s) => s.id === preset.current!.id);
         if (wanted) { setSlotId(wanted.id); preset.current = undefined; }
         else if (r.data.items.length) setSlotId(r.data.items[0].id);
-      } else { setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'تعذر تحميل المواعيد. جرّب تاني.'); setSlotPhase('error'); }
+      } else { setSlotErr(isTimeout(r) ? 'السيرفر مش بيرد. جرّب تاني بعد شوية.' : 'مقدرناش نحمّل المواعيد. جرّب تاني.'); setSlotPhase('error'); }
     });
   }, [date, direct, service.id, slotRetry]);
 
@@ -87,7 +87,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     setBusy(false);
     if (r.ok) { setCodeSent(true); setMsg('بعتنا رمز التحقق على رقمك.'); }
     else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') { setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? '')); setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، وبعدين ارجع واطلب الرمز.'); }
-    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرب تاني.' : r.status === 0 ? 'مفيش اتصال.' : 'تعذر إرسال الرمز.');
+    else setMsg(r.status === 429 ? 'طلبات كتير. استنى دقيقة وجرب تاني.' : r.status === 0 ? 'مفيش اتصال.' : 'مقدرناش نبعت الرمز.');
   }
   async function verify(c: string = code) {
     setBusy(true); setMsg('');
@@ -113,7 +113,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     const code = (r.data as { code?: string } | undefined)?.code;
     if (code === 'CONSENT_REQUIRED' || code === 'CONSENT_VERSION_MISMATCH') { setAgreed(false); loadNotice(); setMsg('اقرأ ملخص البيانات ووافق عليه عشان نكمل.'); return; }
     setVtoken(''); setCodeSent(false); setCode('');
-    setMsg(r.status === 409 ? 'الموعد اتحجز. اختار موعد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : r.status === 0 ? 'مفيش اتصال.' : 'تعذر إتمام الحجز. راجع البيانات.');
+    setMsg(r.status === 409 ? 'الميعاد اتحجز. اختار ميعاد تاني.' : r.status === 429 ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.' : r.status === 401 ? 'انتهى التحقق من الرقم. اطلب رمز جديد.' : r.status === 0 ? 'مفيش اتصال.' : 'مقدرناش نكمّل الحجز. راجع البيانات.');
   }
 
   /** Who the visit is with and where, taken from the service's own record when it has loaded. */
@@ -127,7 +127,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
   if (done) return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}><Card>
     <T bold size={20}>{done.status === 'CONFIRMED' ? 'الحجز اتأكد' : 'استلمنا طلب الحجز'}</T>
     {context}
-    <T bold>{confirmedStartAt ? `موعد الزيارة: ${fmtDateTime(confirmedStartAt)}` : requestedDay ? `اليوم المطلوب (لسه مش مؤكد): ${new Date(`${requestedDay}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}` : ''}</T>
+    <T bold>{confirmedStartAt ? `ميعاد الزيارة: ${fmtDateTime(confirmedStartAt)}` : requestedDay ? `اليوم المطلوب (لسه مش مؤكد): ${new Date(`${requestedDay}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}` : ''}</T>
     <T>رقم الحجز: {done.publicReference}</T>
     {done.payment ? <><Btn label={`ادفع ${(done.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي`} onPress={() => void Linking.openURL(done.payment!.checkoutUrl)} /><T muted>الحجز بيتلغي لو الدفع ما اتمش في المهلة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</T></> : <T muted>الدفع كاش في العيادة.</T>}
     <T muted>اتحفظ في "حجوزاتي" على الموبايل، ومنها تقدر تتابعه أو تلغيه.</T>

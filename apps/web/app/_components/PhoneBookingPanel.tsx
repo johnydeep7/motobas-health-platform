@@ -32,7 +32,7 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
     const r = await call(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: sid, slotId: slot, patientName: name.trim(), patientPhone: p, idempotencyKey: key, consentAttested: attested });
     if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone({ ref: d.publicReference, token: d.manageToken ?? '' }); setName(''); setPhone(''); setAttested(false); onDone(); }
     else if ((r.data as { code?: string })?.code === 'CONSENT_REQUIRED') setMsg('لازم تأكد إن المريض وافق على تسجيل بياناته قبل الحجز.');
-    else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'تعذر الحجز. راجع البيانات.');
+    else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'مقدرناش الحجز. راجع البيانات.');
   }
 
   return <div className="manage-message">

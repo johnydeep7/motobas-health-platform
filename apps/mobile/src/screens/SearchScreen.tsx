@@ -38,7 +38,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
     firstLoad.current = false;
     if (r.ok) { setItems(r.data.items); setPhase('idle'); return; }
     setPhase('error');
-    setMsg(isTimeout(r) ? 'السيرفر مش بيرد. أول تشغيل بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'تعذر تحميل النتائج.');
+    setMsg(isTimeout(r) ? 'السيرفر مش بيرد. أول تشغيل بعد فترة سكون ممكن ياخد دقيقة. جرّب تاني.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'مقدرناش نحمّل النتائج.');
   }, []);
 
   useEffect(() => { void listVillages().then((r) => { if (r.ok) setVillages(r.data.items); }); }, []);
@@ -121,7 +121,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
       {state === 'BOOKABLE' && item.nextSlotAt ? <T muted>{`أقرب ميعاد: ${new Date(item.nextSlotAt).toLocaleString('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}`}</T> : null}
       {state === 'NO_SLOTS' ? <T muted>الحجز بمواعيد مش متاح دلوقتي. كلم المكان تحجز.</T> : null}
       {state === 'BOOKABLE' || state === 'REQUEST'
-        ? <Btn testID="service-book-button" label={state === 'BOOKABLE' ? 'احجز موعد' : 'اطلب حجز'} onPress={() => onBook(item)} />
+        ? <Btn testID="service-book-button" label={state === 'BOOKABLE' ? 'احجز ميعاد' : 'اطلب حجز'} onPress={() => onBook(item)} />
         : item.branch.phone ? <Btn label="اتصال" kind="ghost" onPress={() => void Linking.openURL(`tel:${item.branch.phone}`)} /> : <T muted>تواصل مباشر مع مقدم الخدمة</T>}
       {item.branch.id ? (short
         ? <Pressable testID="service-branch-details" accessibilityRole="link" accessibilityLabel="بيانات المكان" hitSlop={10} onPress={() => onClinic(item.branch.id)}><T muted size={14} style={{ textDecorationLine: 'underline' }}>بيانات المكان</T></Pressable>

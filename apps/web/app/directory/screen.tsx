@@ -140,7 +140,6 @@ export default async function directoryScreen(params: SearchParams, page: number
       all.items.length, (page - 1) * DIRECTORY_PAGE_SIZE)) }} />
     {header}
     <section className="results-head">
-      <p className="eyebrow">مطوبس وقراها</p>
       <h1>دكاترة وعيادات مطوبس وقراها</h1>
       <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'

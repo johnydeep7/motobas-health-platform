@@ -13,9 +13,9 @@ import { sqlTable } from '../common/db-schema';
 const TEXT: Record<string, string> = {
   BOOKING_CREATED: 'تم استلام حجزك في مطوبس. رقم الحجز: {ref}.',
   BOOKING_CONFIRMED: 'تم تأكيد حجزك {ref}. {when}',
-  BOOKING_RESCHEDULED: 'تم تغيير موعد حجزك {ref}. الموعد الجديد: {when}',
+  BOOKING_RESCHEDULED: 'تم تغيير ميعاد حجزك {ref}. الميعاد الجديد: {when}',
   BOOKING_CANCELLED: 'تم إلغاء الحجز {ref}.',
-  BOOKING_REMINDER: 'تذكير بموعدك في مطوبس. رقم الحجز: {ref}. {when}',
+  BOOKING_REMINDER: 'تذكير بميعادك في مطوبس. رقم الحجز: {ref}. {when}',
   BOOKING_EXPIRED: 'انتهت صلاحية طلب الحجز {ref} لأنه لم يتم الرد عليه. يمكنك إرسال طلب جديد.',
 };
 
@@ -137,7 +137,7 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
           // A booking whose patient erased their details carries a placeholder instead of a number. Nothing is sent,
           // and the row is still marked processed below so it does not retry for ever.
           if (b && isDeliverablePhone(b.patientPhoneSnapshot)) {
-            const when = b.confirmedStartAt ? `الموعد: ${b.confirmedStartAt.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}.` : '';
+            const when = b.confirmedStartAt ? `الميعاد: ${b.confirmedStartAt.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}.` : '';
             await this.provider.send({ to: b.patientPhoneSnapshot, channel: 'WHATSAPP', kind: 'NOTIFICATION', text: TEXT[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim() });
           }
         }

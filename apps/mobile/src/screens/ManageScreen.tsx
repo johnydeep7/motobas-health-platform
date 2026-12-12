@@ -13,7 +13,7 @@ const hhmm = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
 function useServices(base: string) {
   const [svcs, setSvcs] = useState<Svc[]>([]); const [sid, setSid] = useState(''); const [err, setErr] = useState('');
-  const reload = useCallback(async () => { const r = await staffCall(`${base}/services`); if (r.ok) { const l = r.data as Svc[]; setSvcs(l); setSid((c) => c || l[0]?.id || ''); } else setErr('تعذر تحميل الخدمات.'); }, [base]);
+  const reload = useCallback(async () => { const r = await staffCall(`${base}/services`); if (r.ok) { const l = r.data as Svc[]; setSvcs(l); setSid((c) => c || l[0]?.id || ''); } else setErr('مقدرناش نحمّل الخدمات.'); }, [base]);
   useEffect(() => { void reload(); }, [reload]);
   return { svcs, sid, setSid, err, reload };
 }
@@ -26,15 +26,15 @@ export function ScheduleEditor({ organizationId, branchId }: { organizationId: s
   const loadRules = useCallback(async () => { if (!sid) return; const r = await staffCall(`${base}/services/${sid}/schedule/rules`); if (r.ok) setRules((r.data as Rule[]).filter((x) => x.isActive)); }, [base, sid]);
   useEffect(() => { void loadRules(); }, [loadRules]);
   const svc = svcs.find((s) => s.id === sid);
-  async function publish() { const t = today(); const r = await staffCall(`${base}/services/${sid}/schedule/slots/generate`, 'POST', { fromDate: t, toDate: plusDays(t, 27) }); setMsg(r.ok ? 'المواعيد اتحدثت لـ 4 أسابيع قدام.' : 'تعذر تحديث المواعيد.'); }
+  async function publish() { const t = today(); const r = await staffCall(`${base}/services/${sid}/schedule/slots/generate`, 'POST', { fromDate: t, toDate: plusDays(t, 27) }); setMsg(r.ok ? 'المواعيد اتحدثت لـ 4 أسابيع قدام.' : 'مقدرناش نحدّث المواعيد.'); }
   async function add() {
     setMsg(''); if (!hhmm(from) || !hhmm(to)) { setMsg('اكتب الوقت بالشكل 10:00'); return; } if (to <= from) { setMsg('وقت النهاية لازم يكون بعد البداية.'); return; }
     const r = await staffCall(`${base}/services/${sid}/schedule/rules`, 'POST', { weekday: day, startTime: from, endTime: to, effectiveFrom: today() });
-    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده متسجل قبل كده.' : 'تعذر الحفظ. اتأكد إن مدة الخدمة متحددة.'); return; }
+    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده متسجل قبل كده.' : 'مقدرناش نحفظ. اتأكد إن مدة الخدمة متحددة.'); return; }
     await publish(); void loadRules();
   }
   function remove(id: string) {
-    Alert.alert('حذف', 'حذف اليوم ده من مواعيد العمل؟ الحجوزات الموجودة مش هتتأثر.', [{ text: 'لا' }, { text: 'نعم', style: 'destructive', onPress: () => void (async () => { const r = await staffCall(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE'); if (r.ok) { setMsg('اتحذف.'); void loadRules(); } else setMsg('تعذر الحذف.'); })() }]);
+    Alert.alert('حذف', 'حذف اليوم ده من مواعيد العمل؟ الحجوزات الموجودة مش هتتأثر.', [{ text: 'لا' }, { text: 'نعم', style: 'destructive', onPress: () => void (async () => { const r = await staffCall(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE'); if (r.ok) { setMsg('اتحذف.'); void loadRules(); } else setMsg('مقدرناش نحذف.'); })() }]);
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <T bold size={20}>مواعيد العمل</T>
@@ -72,7 +72,7 @@ export function PhoneBooking({ organizationId, branchId }: { organizationId: str
     const r = await staffCall(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: cur.id, slotId: slot, patientName: name.trim(), patientPhone: p, consentAttested: attested }); // the API issues the idempotency key
     setBusy(false);
     if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone(`الحجز اتأكد. رقم الحجز: ${d.publicReference}${d.manageToken ? ` · رمز المتابعة للمريض: ${d.manageToken} (يظهر مرة واحدة)` : ''}`); setName(''); setPhone(''); setSlot(''); }
-    else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'تعذر الحجز. راجع البيانات.');
+    else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'مقدرناش الحجز. راجع البيانات.');
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <T bold size={20}>حجز تليفون / حضور مباشر</T>

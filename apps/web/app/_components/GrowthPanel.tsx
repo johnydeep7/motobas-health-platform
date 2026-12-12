@@ -42,7 +42,7 @@ export default function GrowthPanel({ call }: { call: Call }) {
     const r = await call(`/manage/features/${row.key}`, 'PATCH', { enabled: !row.isEnabled });
     await load();
     setBusy('');
-    setMsg(r.ok ? (row.isEnabled ? `اتقفل: ${row.labelAr}. الموقع رجع زي ما كان.` : `اتفتح: ${row.labelAr}.`) : 'تعذر تغيير المفتاح.');
+    setMsg(r.ok ? (row.isEnabled ? `اتقفل: ${row.labelAr}. الموقع رجع زي ما كان.` : `اتفتح: ${row.labelAr}.`) : 'مقدرناش نغيّر المفتاح.');
   }
 
   const on = (key: string) => switches.find((s) => s.key === key)?.isEnabled === true;
@@ -93,7 +93,7 @@ function AdRowView({ ad, call, onChanged, setMsg }: { ad: AdRow; call: Call; onC
     setBusy(true); setMsg('');
     const r = await call(`/manage/ads/${ad.id}`, 'PATCH', { ...patch, ...(note ? { reason: note } : {}) });
     setBusy(false);
-    if (!r.ok) { setMsg('تعذر حفظ التعديل.'); return; }
+    if (!r.ok) { setMsg('مقدرناش نحفظ التعديل.'); return; }
     setEdit(false);
     await onChanged();
     setMsg('اتحفظ.');
@@ -104,7 +104,7 @@ function AdRowView({ ad, call, onChanged, setMsg }: { ad: AdRow; call: Call; onC
     setBusy(true);
     const r = await call(`/manage/ads/${ad.id}`, 'DELETE', { reason: reason.trim() });
     setBusy(false);
-    if (!r.ok) { setMsg('تعذر الحذف.'); return; }
+    if (!r.ok) { setMsg('مقدرناش نحذف.'); return; }
     await onChanged();
     setMsg('اتحذف الإعلان.');
   }
@@ -161,7 +161,7 @@ function AdForm({ placement, call, onSaved, setMsg }: { placement: 'SEARCH_TOP' 
       image, ...(small ? { small } : {}),
     });
     setBusy(false);
-    if (!r.ok) { setMsg('تعذر حفظ الإعلان. اتأكد من العنوان واللينك والصورة.'); return; }
+    if (!r.ok) { setMsg('مقدرناش نحفظ الإعلان. اتأكد من العنوان واللينك والصورة.'); return; }
     setOpen(false); setTitleAr(''); setLinkUrl(''); setStartsOn(''); setEndsOn(''); setImage(null); setSmall(null);
     await onSaved();
     setMsg('اتحفظ الإعلان. هيظهر بس لو مفتاح المساحة دي مفتوح.');

@@ -29,7 +29,7 @@ export default function MyBookingsScreen() {
   function cancel(b: Row) {
     Alert.alert('إلغاء الحجز', `إلغاء الحجز ${b.ref}؟`, [{ text: 'لا' }, { text: 'نعم، إلغاء', style: 'destructive', onPress: async () => {
       const r = await cancelBooking(b.ref, b.token);
-      setMsg(r.ok ? 'تم الإلغاء.' : 'تعذر الإلغاء.'); void refresh();
+      setMsg(r.ok ? 'تم الإلغاء.' : 'مقدرناش الإلغاء.'); void refresh();
     } }]);
   }
   if (privacy) return <PrivacyScreen onBack={() => { setPrivacy(false); void refresh(); }} onChanged={() => void refresh()} />;
@@ -54,7 +54,7 @@ export default function MyBookingsScreen() {
       <T bold>{item.ref}</T>
       {item.info ? <>
         <T>{statusAr[item.info.status] ?? item.info.status}</T>
-        <T muted>{item.info.confirmedStartAt ? `الموعد: ${fmtDateTime(item.info.confirmedStartAt)}` : item.info.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(item.info.preferredStartAt)}` : ''}</T>
+        <T muted>{item.info.confirmedStartAt ? `الميعاد: ${fmtDateTime(item.info.confirmedStartAt)}` : item.info.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(item.info.preferredStartAt)}` : ''}</T>
         {['PENDING', 'CONFIRMED'].includes(item.info.status) && <Btn label="إلغاء الحجز" kind="danger" onPress={() => cancel(item)} />}
       </> : <>
         <T muted>الرمز انتهت صلاحيته أو الحجز مش موجود. لو محتاج رمز جديد كلم العيادة.</T>

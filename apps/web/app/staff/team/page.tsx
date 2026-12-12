@@ -28,7 +28,7 @@ export default function TeamPage() {
 
   const loadMembers = useCallback(async (id: string) => {
     const r = await api(`/organizations/${id}/members`);
-    if (r.ok) setMembers(r.data as Member[]); else setMsg('تعذر تحميل الفريق. جرّب تحديث الصفحة.');
+    if (r.ok) setMembers(r.data as Member[]); else setMsg('مقدرناش نحمّل الفريق. جرّب تحديث الصفحة.');
   }, []);
 
   const enter = useCallback(async (user: { memberships: Membership[] }) => {

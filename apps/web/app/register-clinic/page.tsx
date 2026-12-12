@@ -42,7 +42,7 @@ export default function RegisterClinicPage() {
         <label>البلد<select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}><option value="">اختار</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}</option>)}</select></label>
         <label>العنوان بالتفصيل<input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></label>
         <label>تليفون العيادة (اختياري)<input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
-        <button type="submit" disabled={busy}>{busy ? 'جاري الإرسال...' : 'إرسال الطلب'}</button>
+        <button type="submit" disabled={busy}>{busy ? 'بنبعت...' : 'إرسال الطلب'}</button>
         {msg && <p className="manage-message">{msg}</p>}
       </form>}
     </section>

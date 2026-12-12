@@ -48,7 +48,7 @@ export const Field = (p: TextInputProps & { label: string; hideLabel?: boolean }
 
 /**
  * One row of chips that scrolls sideways instead of wrapping. Two wrapped rows of specialty chips cost about 76 points
- * on a short phone, which was exactly enough to push a service card's احجز موعد below the fold: the one button a
+ * on a short phone, which was exactly enough to push a service card's احجز ميعاد below the fold: the one button a
  * patient came for. The chips stay in a plain left-to-right row so the first one is on screen and the rest are one swipe
  * away; a right-to-left row would put its leading chips off the left edge of a scroll view, where they cannot be reached.
  */

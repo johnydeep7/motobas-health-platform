@@ -91,7 +91,7 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
 
   const load = useCallback(async () => {
     const [r] = await Promise.all([call(base), loadSubmission()]);
-    if (r.ok) apply(r.data as Profile); else setMsg(`تعذر تحميل بيانات ${placeWord}.`);
+    if (r.ok) apply(r.data as Profile); else setMsg(`مقدرناش نحمّل بيانات ${placeWord}.`);
     setLoading(false);
   }, [call, base, apply, loadSubmission]);
   useEffect(() => { void load(); }, [load]);
@@ -136,7 +136,7 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
       });
       setBusy(false);
       if (r.ok) { setNote(''); await loadSubmission(); setMsg('طلبك اتبعت للمراجعة. صفحة المكان هتفضل زي ما هي لحد ما الإدارة توافق.'); }
-      else setMsg('تعذر إرسال الطلب. راجع البيانات وجرب تاني.');
+      else setMsg('مقدرناش نبعت الطلب. راجع البيانات وجرب تاني.');
       return;
     }
     const r = await call(base, 'PATCH', {
@@ -149,7 +149,7 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
     });
     setBusy(false);
     if (r.ok) { apply(r.data as Profile); setMsg(`اتحفظ. البيانات دي ظاهرة دلوقتي للي يفتح صفحة ${placeWord}.`); }
-    else setMsg('تعذر الحفظ. راجع البيانات وجرب تاني.');
+    else setMsg('مقدرناش نحفظ. راجع البيانات وجرب تاني.');
   }
 
   const setSlot = (day: number, idx: number, key: 'from' | 'to', value: string) =>

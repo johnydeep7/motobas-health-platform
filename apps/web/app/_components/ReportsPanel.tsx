@@ -66,7 +66,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
   const run = useCallback(async () => {
     setErr('');
     const [d, s] = await Promise.all([load(q(`day?date=${date}`)), load(q(`analytics?from=${range.from}&to=${range.to}`))]);
-    if (d.ok) setDay(d.data as Day); else { setDay(null); setErr('تعذر تحميل حجوزات اليوم (أو دورك مش بيسمح).'); }
+    if (d.ok) setDay(d.data as Day); else { setDay(null); setErr('مقدرناش نحمّل حجوزات اليوم (أو دورك مش بيسمح).'); }
     if (s.ok) setStats(s.data as Stats); else setStats(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, range.from, range.to, base, extra, load]);

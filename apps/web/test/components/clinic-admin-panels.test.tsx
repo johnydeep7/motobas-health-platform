@@ -14,7 +14,7 @@ const failing = () => vi.fn(async () => ({ ok: false, status: 500, data: {} }));
 describe('clinic panels', () => {
   it('tells the manager the profile could not be loaded instead of throwing', async () => {
     render(<ClinicProfilePanel call={failing()} organizationId="o1" branchId="b1" />);
-    expect(await screen.findByText('تعذر تحميل بيانات العيادة.')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش نحمّل بيانات العيادة.')).toBeInTheDocument();
   });
 
   it('lists the clinic services and marks the ones waiting for admin activation', async () => {
@@ -64,7 +64,7 @@ describe('clinic panels', () => {
 describe('admin panels', () => {
   it('reports that the platform numbers failed to load', async () => {
     render(<AdminOverview call={failing()} />);
-    expect(await screen.findByText('تعذر تحميل الأرقام.')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش نحمّل الأرقام.')).toBeInTheDocument();
   });
 
   it('offers both payment destinations and the directory review queue', async () => {
@@ -75,6 +75,6 @@ describe('admin panels', () => {
 
   it('reports a failed day report rather than an empty one', async () => {
     render(<ReportsPanel load={async () => ({ ok: false, data: {} })} base="/reports" />);
-    expect(await screen.findByText('تعذر تحميل حجوزات اليوم (أو دورك مش بيسمح).')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش نحمّل حجوزات اليوم (أو دورك مش بيسمح).')).toBeInTheDocument();
   });
 });

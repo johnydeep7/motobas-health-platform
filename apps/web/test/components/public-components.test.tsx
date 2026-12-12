@@ -43,7 +43,7 @@ describe('HomeSearch', () => {
 
     fireEvent.change(screen.getByLabelText('اسم الطبيب أو التخصص أو الخدمة'), { target: { value: 'أشعة' } });
 
-    expect(await screen.findByText('تعذر تحميل الخدمات. جرب تاني.')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش نحمّل الخدمات. جرب تاني.')).toBeInTheDocument();
   });
 
   it('does not load the directory when the directory is switched off', async () => {

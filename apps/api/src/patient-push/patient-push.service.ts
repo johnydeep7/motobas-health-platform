@@ -117,7 +117,7 @@ export class PatientPushService {
     const service = booking.branchService.medicalService.nameAr;
     const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(start);
     const payload = JSON.stringify({
-      title: kind === 'EVENING' ? 'موعدك قرب' : 'موعدك بعد شوية',
+      title: kind === 'EVENING' ? 'ميعادك قرب' : 'ميعادك بعد شوية',
       body: `${service} · ${clinic}\n${when} · رقم الحجز ${booking.publicReference}`,
       tag: `booking-${booking.publicReference}-${kind}`,
       url: REMINDER_URL,

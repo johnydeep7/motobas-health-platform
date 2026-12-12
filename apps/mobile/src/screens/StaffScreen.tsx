@@ -181,7 +181,7 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
     setBusy(true);
     const r = await staffList(session.token, org, branch, status || undefined);
     setBusy(false);
-    if (r.ok) setRows(r.data.bookings); else if (r.status === 401) onExpired(); else setMsg('تعذر تحميل الحجوزات.');
+    if (r.ok) setRows(r.data.bookings); else if (r.status === 401) onExpired(); else setMsg('مقدرناش نحمّل الحجوزات.');
     if (r.ok) setLoadedOnce(true);
   }, [session.token, org, branch, status, onExpired]);
   useEffect(() => { void load(); }, [load]);
@@ -219,14 +219,14 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
     setPicker({ b, date, slots: [] });
     const r = await staffSlots(session.token, org, branch, b.branchServiceId, date);
     if (r.ok) setPicker({ b, date, slots: r.data.filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) });
-    else setMsg('تعذر تحميل المواعيد.');
+    else setMsg('مقدرناش نحمّل المواعيد.');
   }
   async function assign(slotId: string) {
     if (!picker) return;
     const action = picker.b.status === 'PENDING' ? 'confirm' : 'reschedule';
     const r = await staffAction(session.token, org, branch, picker.b.id, action, { slotId });
-    if (!r.ok) { setMsg(r.status === 409 ? 'الموعد مبقاش متاح أو الحجز اتغير. اختار تاني.' : 'العملية فشلت.'); return; }
-    setMsg(action === 'confirm' ? 'تم تأكيد الحجز.' : 'تم تغيير الموعد.'); setPicker(null); void load();
+    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد مبقاش متاح أو الحجز اتغير. اختار تاني.' : 'العملية فشلت.'); return; }
+    setMsg(action === 'confirm' ? 'تم تأكيد الحجز.' : 'تم تغيير الميعاد.'); setPicker(null); void load();
   }
 
   // Scroll the booking an item opened to, once the list that contains it has rendered.
@@ -251,7 +251,7 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
       <Notice text={msg} />
       {focusMissing ? <Notice text="الحجز اللي في الإشعار مش ظاهر في قائمتك. يمكن يكون في فرع تاني أو الحساب مش شايفه." /> : null}
       {picker && <Card>
-        <T bold>اختار موعد لـ {picker.b.patientNameSnapshot}</T>
+        <T bold>اختار ميعاد لـ {picker.b.patientNameSnapshot}</T>
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{nextDays(7).map((d) => <Chip key={d} label={d.slice(5)} active={d === picker.date} onPress={() => void openPicker(picker.b, d)} />)}</View>
         {picker.slots.length ? (() => { const pref = picker.b.preferredStartAt ? new Date(picker.b.preferredStartAt).getTime() : Date.now(); const best = [...picker.slots].sort((a, b) => Math.abs(new Date(a.startsAt).getTime() - pref) - Math.abs(new Date(b.startsAt).getTime() - pref))[0]; return <Btn label={`${picker.b.status === 'PENDING' ? 'تأكيد' : 'نقل'} على ${fmtTime(best.startsAt)} (أقرب ميعاد)`} onPress={() => void assign(best.id)} />; })() : null}
         {picker.date ? (picker.slots.length ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{picker.slots.map((sl) => <Chip key={sl.id} label={fmtTime(sl.startsAt)} onPress={() => void assign(sl.id)} />)}</View> : <T muted>مفيش مواعيد فاضية.</T>) : null}
@@ -264,10 +264,10 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
       <T bold>{b.patientNameSnapshot} · {statusAr[b.status] ?? b.status}</T>
       <T muted>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</T>
       <T muted>{b.patientPhoneSnapshot} · {b.publicReference}</T>
-      <T muted>{b.confirmedStartAt ? `الموعد: ${fmtDateTime(b.confirmedStartAt)}` : b.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(b.preferredStartAt)}` : ''}</T>
+      <T muted>{b.confirmedStartAt ? `الميعاد: ${fmtDateTime(b.confirmedStartAt)}` : b.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(b.preferredStartAt)}` : ''}</T>
       <Btn label={`اتصال بالمريض ${b.patientPhoneSnapshot}`} kind="ghost" onPress={() => void Linking.openURL(`tel:${b.patientPhoneSnapshot}`)} />
       {['PENDING', 'CONFIRMED'].includes(b.status) && <View style={{ gap: 8 }}>
-        {(b.status === 'CONFIRMED' || b.mode === 'REQUEST') && <Btn label={b.status === 'PENDING' ? 'تأكيد' : 'تغيير الموعد'} onPress={() => void openPicker(b, b.preferredStartAt && cairoDay(b.preferredStartAt) >= nextDays(1)[0] ? cairoDay(b.preferredStartAt) : nextDays(2)[1])} />}
+        {(b.status === 'CONFIRMED' || b.mode === 'REQUEST') && <Btn label={b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'} onPress={() => void openPicker(b, b.preferredStartAt && cairoDay(b.preferredStartAt) >= nextDays(1)[0] ? cairoDay(b.preferredStartAt) : nextDays(2)[1])} />}
         {b.status === 'CONFIRMED' && <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Btn label="تمت الزيارة" onPress={() => void act(b, 'complete')} /><Btn label="لم يحضر" kind="ghost" onPress={() => void act(b, 'no-show')} /></View>}
         {canManage && <Btn label="رمز إدارة جديد" kind="ghost" onPress={() => void act(b, 'reissue-token')} />}
         <Btn label="إلغاء" kind="danger" onPress={() => void act(b, 'cancel')} />

@@ -27,7 +27,7 @@ export default function ReportsView({ fetcher, base, extra, onExpired }: { fetch
     setMsg('');
     const [d, s] = await Promise.all([fetcher(q(`day?date=${date}`)), fetcher(q(`analytics?days=${span}`))]);
     if (d.status === 401) { onExpired?.(); return; }
-    if (d.ok) setDay(d.data as Day); else { setDay(null); setMsg('تعذر تحميل التقرير (أو دورك مش بيسمح).'); }
+    if (d.ok) setDay(d.data as Day); else { setDay(null); setMsg('مقدرناش نحمّل التقرير (أو دورك مش بيسمح).'); }
     setStats(s.ok ? (s.data as Stats) : null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, span, base, extra]);

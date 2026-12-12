@@ -32,7 +32,7 @@ export default function DoctorMePage() {
   const load = useCallback(async () => {
     const r = await api('/me/doctor');
     if (r.ok) { const d = r.data as Me; setMe(d); setBio(d.professionalBio ?? ''); setMinutes(String(d.defaultAppointmentMinutes ?? 20)); setMsg(''); }
-    else setMsg(r.status === 404 ? 'الحساب ده مش مربوط بملف طبيب. اطلب من إدارة المنصة تربطه بملفك.' : 'تعذر تحميل بياناتك. جرّب تحديث الصفحة.');
+    else setMsg(r.status === 404 ? 'الحساب ده مش مربوط بملف طبيب. اطلب من إدارة المنصة تربطه بملفك.' : 'مقدرناش نحمّل بياناتك. جرّب تحديث الصفحة.');
   }, []);
 
   useEffect(() => {

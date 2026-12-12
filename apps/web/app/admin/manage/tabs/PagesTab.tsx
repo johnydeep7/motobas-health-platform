@@ -10,7 +10,7 @@ export function PagesTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [open, setOpen] = useState('');
   const [q, setQ] = useState('');
-  const load = useCallback(async () => { const r = await api('/manage/organizations'); if (r.ok) setOrgs(r.data as Org[]); else setMsg('تعذر تحميل المنشآت.'); }, [setMsg]);
+  const load = useCallback(async () => { const r = await api('/manage/organizations'); if (r.ok) setOrgs(r.data as Org[]); else setMsg('مقدرناش نحمّل المنشآت.'); }, [setMsg]);
   useEffect(() => { void load(); }, [load]);
   const adminCall = useCallback((path: string, method?: string, body?: unknown) => api(`/manage${path}`, method, body), []);
   const term = q.trim();

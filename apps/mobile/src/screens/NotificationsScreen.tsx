@@ -76,7 +76,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
   async function markAll() {
     setMsg('');
     const r = await staffNotificationsReadAll();
-    if (!r.ok) { setMsg('تعذر تحديد الكل كمقروء. جرب تاني.'); return; }
+    if (!r.ok) { setMsg('مقدرناش تحديد الكل كمقروء. جرب تاني.'); return; }
     const n = Number(r.data.unreadCount ?? 0);
     setUnread(n); onUnread(n);
     setItems((cur) => cur.map((x) => ({ ...x, read: true })));
@@ -93,7 +93,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
         <Btn label="رجوع" kind="ghost" onPress={onBack} />
       </View>
       {unread > 0 ? <Btn label={`تحديد الكل كمقروء (${unread})`} kind="ghost" onPress={() => void markAll()} /> : null}
-      {failed ? <Notice text="تعذر تحميل الإشعارات. اسحب لأسفل للمحاولة تاني." /> : null}
+      {failed ? <Notice text="مقدرناش نحمّل الإشعارات. اسحب لأسفل للمحاولة تاني." /> : null}
       <Notice text={msg} />
     </View>}
     ListEmptyComponent={!loaded || busy ? <T muted>جاري التحميل...</T> : failed ? undefined : <Notice text="مفيش إشعارات لسه. أول ما يوصل حجز جديد هتلاقيه هنا." />}

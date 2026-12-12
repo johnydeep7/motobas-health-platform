@@ -89,7 +89,7 @@ export default function NotificationBell({ call, organizationId, onOpen }: { cal
       <button type="button" className="notif-backdrop" aria-label="إغلاق الإشعارات" onClick={() => setOpen(false)} />
       <div className="notif-panel" role="dialog" aria-label="الإشعارات">
         <div className="notif-head"><strong>الإشعارات</strong>{unread > 0 && <button type="button" disabled={busy} onClick={() => void markAll()}>تحديد الكل كمقروء</button>}</div>
-        {failed && <p className="notif-empty">تعذر تحميل الإشعارات. جرّب تحديث الصفحة.</p>}
+        {failed && <p className="notif-empty">مقدرناش نحمّل الإشعارات. جرّب تحديث الصفحة.</p>}
         {!failed && !items.length && <p className="notif-empty">مفيش إشعارات لسه. أول ما يوصل حجز جديد هتلاقيه هنا.</p>}
         <ul className="notif-list">
           {items.map((item) => <li key={item.id}>

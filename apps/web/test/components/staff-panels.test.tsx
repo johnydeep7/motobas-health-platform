@@ -94,7 +94,7 @@ describe('reports panel', () => {
   it('shows the permission error when the day cannot be loaded', async () => {
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: false, data: {} } : { ok: false, data: {} });
     render(<ReportsPanel load={load} base="/reports" />);
-    expect(await screen.findByText('تعذر تحميل حجوزات اليوم (أو دورك مش بيسمح).')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش نحمّل حجوزات اليوم (أو دورك مش بيسمح).')).toBeInTheDocument();
   });
 
   it('switches the period and shows the custom date fields only for a custom range', async () => {
@@ -276,7 +276,7 @@ describe('services panel', () => {
   it('shows the load error when the branch has no service list', async () => {
     const { call } = fakeCall({ [`GET ${base}`]: { status: 500, data: {} } });
     render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
-    expect(await screen.findByText('تعذر تحميل الخدمات.')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش نحمّل الخدمات.')).toBeInTheDocument();
   });
 });
 
@@ -509,6 +509,6 @@ describe('clinic profile panel', () => {
   it('shows the load error when the profile is not readable', async () => {
     const { call } = fakeCall({ [`GET ${base}`]: { status: 403, data: {} } });
     render(<ClinicProfilePanel call={call} organizationId="o1" branchId="b1" />);
-    expect(await screen.findByText('تعذر تحميل بيانات العيادة.')).toBeInTheDocument();
+    expect(await screen.findByText('مقدرناش نحمّل بيانات العيادة.')).toBeInTheDocument();
   });
 });

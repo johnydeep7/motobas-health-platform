@@ -6,7 +6,7 @@ import { Btn, Card, Notice, T } from '../ui';
 /** Platform admin only: where each verified clinic's online payments go. Default is the clinic's own account. */
 export default function AdminPaymentsView({ onExpired }: { onExpired: () => void }) {
   const [d, setD] = useState<AdminDestinations | null>(null); const [msg, setMsg] = useState('');
-  const load = useCallback(async () => { const r = await adminPaymentDestinations(); if (r.ok) setD(r.data); else if (r.status === 401) onExpired(); else setMsg('تعذر التحميل.'); }, [onExpired]);
+  const load = useCallback(async () => { const r = await adminPaymentDestinations(); if (r.ok) setD(r.data); else if (r.status === 401) onExpired(); else setMsg('مقدرناش التحميل.'); }, [onExpired]);
   useEffect(() => { void load(); }, [load]);
   async function go(id: string, name: string, to: 'CLINIC' | 'PLATFORM') {
     const run = async () => { const r = await adminSetDestination(id, to); setMsg(r.ok ? 'تم التحويل. العيادة لازم تفعّل الدفع على الخدمات تاني.' : r.status === 400 ? 'حساب المنصة مش متضبط على السيرفر.' : 'العملية فشلت.'); void load(); };

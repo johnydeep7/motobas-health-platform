@@ -26,24 +26,24 @@ export default function SchedulePanel({ call, organizationId, branchId, placeWor
 
   async function publish() {
     const t = todayCairo(); const r = await call(`${base}/services/${sid}/schedule/slots/generate`, 'POST', { fromDate: t, toDate: plusDays(t, 27) });
-    setMsg(r.ok ? 'المواعيد اتحدثت لـ 4 أسابيع قدام.' : 'تعذر تحديث المواعيد.'); return r.ok;
+    setMsg(r.ok ? 'المواعيد اتحدثت لـ 4 أسابيع قدام.' : 'مقدرناش نحدّث المواعيد.'); return r.ok;
   }
   async function add() {
     setMsg(''); if (to <= from) { setMsg('وقت النهاية لازم يكون بعد البداية.'); return; }
     const r = await call(`${base}/services/${sid}/schedule/rules`, 'POST', { weekday: day, startTime: from, endTime: to, effectiveFrom: todayCairo() });
-    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده متسجل قبل كده.' : 'تعذر الحفظ. اتأكد إن مدة الخدمة متحددة.'); return; }
+    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده متسجل قبل كده.' : 'مقدرناش نحفظ. اتأكد إن مدة الخدمة متحددة.'); return; }
     await publish(); void loadRules(sid);
   }
   async function remove(id: string) {
     if (!window.confirm('حذف اليوم ده من مواعيد العمل؟ الحجوزات الموجودة مش هتتأثر.')) return;
-    const r = await call(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE'); if (r.ok) { void loadRules(sid); setMsg('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.'); } else setMsg('تعذر الحذف.');
+    const r = await call(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE'); if (r.ok) { void loadRules(sid); setMsg('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.'); } else setMsg('مقدرناش نحذف.');
   }
   /** A direct service with no hours cannot be booked at all; turning it into a request is the one-click fix. */
   async function makeRequest() {
     if (!svc || !window.confirm('نحوّل الخدمة دي لـ«طلب حجز»؟ المريض هيختار اليوم، والاستقبال هيأكد الميعاد. المواعيد المنشورة هتتشال.')) return;
     setMsg('');
     const r = await call(`${base}/services/${svc.id}`, 'PATCH', { bookingMode: 'REQUEST' });
-    if (!r.ok) { setMsg('تعذر التغيير. جربه من «الخدمات والأسعار».'); return; }
+    if (!r.ok) { setMsg('مقدرناش نغيّر. جربه من «الخدمات والأسعار».'); return; }
     setSvcs((cur) => cur.map((s) => (s.id === svc.id ? { ...s, bookingMode: 'REQUEST' } : s)));
     setMsg('بقت «طلب حجز». المرضى هيقدروا يبعتوا طلب من صفحة المكان دلوقتي.');
   }

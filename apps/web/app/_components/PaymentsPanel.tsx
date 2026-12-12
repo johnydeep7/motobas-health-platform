@@ -11,7 +11,7 @@ type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boo
 export default function PaymentsPanel({ call, organizationId }: { call: Call; organizationId: string }) {
   const [o, setO] = useState<Overview | null>(null); const [msg, setMsg] = useState('');
   const [f, setF] = useState({ publicKey: '', secretKey: '', hmacSecret: '', integrationIds: '' });
-  const load = useCallback(async () => { const r = await call(`/payments/organizations/${organizationId}/overview`); if (r.ok) setO(r.data as Overview); else setMsg('تعذر تحميل إعدادات الدفع.'); }, [call, organizationId]);
+  const load = useCallback(async () => { const r = await call(`/payments/organizations/${organizationId}/overview`); if (r.ok) setO(r.data as Overview); else setMsg('مقدرناش نحمّل إعدادات الدفع.'); }, [call, organizationId]);
   useEffect(() => { void load(); }, [load]);
 
   async function save(e: FormEvent) {
