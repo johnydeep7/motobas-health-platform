@@ -1,14 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import ChipRow from './ChipRow';
 import { isFiltering, type FilterOption, type FilterValue } from '../_lib/directory-filter';
 
 /**
- * The directory's filter controls: the search box, «مفتوح دلوقتي», and the kind, speciality and village chips, each
- * carrying how many places it leads to. It draws the controls and nothing else — the page decides what happens when
- * one is picked, so /directory can re-render its list and a village page can hide the cards it already has.
+ * The directory's filter controls: the search box, «مفتوح دلوقتي», and the village chips, each carrying how many places
+ * it leads to. It draws the controls and nothing else — the page decides what happens when one is picked, so /directory
+ * can re-render its list and a village page can hide the cards it already has.
+ *
+ * The speciality and the place type are chosen in the index above the list, so this panel does not offer them twice:
+ * `hideSpecialty` and `hideKind` drop those rows while that index is on the page.
  */
-export default function DirectoryFilterBar({ value, onChange, onReset, kinds, specialties, villages, openCount, hideSpecialty, shown, total }: {
+export default function DirectoryFilterBar({ value, onChange, onReset, kinds, specialties, villages, openCount, hideSpecialty, hideKind, shown, total }: {
   value: FilterValue;
   onChange: (patch: Partial<FilterValue>) => void;
   onReset: () => void;
@@ -19,17 +23,19 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
   openCount: number;
   /** The speciality index above already picks the speciality, so this row would only repeat it. */
   hideSpecialty?: boolean;
+  /** The same index already picks the place type («صيدليات», «معامل التحاليل»), so its chips would repeat it too. */
+  hideKind?: boolean;
   /** How many places the visitor is looking at, and how many the directory holds. */
   shown: number;
   total: number;
 }) {
   const filtering = isFiltering(value);
-  // On a phone the three chip rows are what makes the panel taller than the screen, so they sit behind one «فلتر»
-  // control. The search box and «مفتوح دلوقتي» stay where they are: they are the two things a visitor reaches for.
+  // On a phone the chip rows are what makes the panel taller than the screen, so they sit behind one «فلتر» control.
+  // The search box and «مفتوح دلوقتي» stay where they are: they are the two things a visitor reaches for.
   const [chipsOpen, setChipsOpen] = useState(false);
   const chosen = [
-    kinds.find((o) => o.value === value.kind)?.label,
-    specialties.find((o) => o.value === value.specialty)?.label,
+    !hideKind && kinds.find((o) => o.value === value.kind)?.label,
+    !hideSpecialty && specialties.find((o) => o.value === value.specialty)?.label,
     villages.find((o) => o.value === value.village)?.label,
   ].filter((label): label is string => Boolean(label));
 
@@ -38,7 +44,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
     const sum = options.reduce((n, o) => n + o.count, 0);
     return <div className="dir-filter-group">
       <h3 className="dir-filter-label">{label}</h3>
-      <div className="dir-filter-row" role="group" aria-label={label}>
+      <ChipRow label={label}>
         <button type="button" className="dir-filter-tab" aria-pressed={!current} onClick={() => apply('')}>
           {allLabel}<span className="n">{sum}</span>
         </button>
@@ -48,7 +54,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
           onClick={() => apply(current === o.value ? '' : o.value)}>
           {o.label}<span className="n">{o.count}</span>
         </button>)}
-      </div>
+      </ChipRow>
     </div>;
   };
 
@@ -75,7 +81,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
       {/* What is applied stays readable while the chips are folded away, so nothing is hidden from the visitor. */}
       {chosen.length > 0 && <p className="dir-more-applied" data-dir-applied>{chosen.join(' · ')}</p>}
       <div id="dir-more-groups" className={chipsOpen ? 'dir-more-groups is-open' : 'dir-more-groups'}>
-        {group('نوع المكان', 'كل الأنواع', kinds, value.kind, (kind) => onChange({ kind }))}
+        {!hideKind && group('نوع المكان', 'كل الأنواع', kinds, value.kind, (kind) => onChange({ kind }))}
         {!hideSpecialty && group('التخصص', 'كل التخصصات', specialties, value.specialty, (specialty) => onChange({ specialty }))}
         {group('القرية أو البلد', 'كل الأماكن', villages, value.village, (village) => onChange({ village }))}
       </div>

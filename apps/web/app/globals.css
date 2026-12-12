@@ -66,10 +66,28 @@ html{font-size:17px}
 .dir-filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 6px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 18px rgba(23,43,58,.05)}
 .dir-filters .dir-search{margin:0;box-shadow:none;border:1px solid var(--line);background:#f8fbfa;padding:4px}
 .dir-filters .dir-search input{font-size:16px;padding:10px}
+/* One field, not a field inside a field: the input draws no box of its own, so the panel reads as one control. */
+.dir-filters .dir-search input{appearance:none;-webkit-appearance:none;border:0;background:transparent;box-shadow:none}
 .dir-filters .dir-search button{min-height:44px;padding:0 18px;font-size:15px;border-radius:10px}
 .dir-filter-group{display:flex;flex-direction:column;gap:7px;min-width:0}
 .dir-filter-label{margin:0;font-size:13px;font-weight:700;color:#5b6b66}
+/* A wide screen wraps a chip row instead of scrolling it. A scroll track under a filter reads as clutter, and a chip
+   parked past the edge is a filter the visitor cannot see; a row that still runs long folds its tail behind «المزيد»
+   (ChipRow). A phone keeps the scrolling row it has inside the folded «فلتر» panel. */
 .dir-filter-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:#b9cfc6 transparent;-webkit-overflow-scrolling:touch}.dir-filter-row::-webkit-scrollbar{height:9px}.dir-filter-row::-webkit-scrollbar-thumb{background:#b9cfc6;border-radius:999px}.dir-filter-row::-webkit-scrollbar-track{background:#eef4f1;border-radius:999px}
+@media(min-width:701px){
+  .dir-filter-row{flex-wrap:wrap;overflow:visible;scrollbar-width:none;padding-bottom:2px}
+  .dir-filter-row::-webkit-scrollbar{display:none}
+  /* A wide screen has the width for the label and its chips on one line: three rows of the panel become three lines
+     instead of six, and the eye reads «التخصص» and what is chosen in it as one thing. */
+  .dir-filter-group{flex-direction:row;align-items:flex-start;gap:12px}
+  .dir-filter-label{flex:0 0 auto;min-width:88px;padding-top:13px}
+}
+/* The folded tail of a chip row: its chips sit in the same flex line as the rest while the row is open. */
+.dir-chip-tail{display:contents}
+.dir-chip-tail:not(.is-open){display:none}
+.dir-more-chips{background:#f0f7f4;border-style:dashed;color:#0f6b4f}
+.dir-more-chips:hover{background:#e6f2ec}
 .dir-filter-tab{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 14px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
 .dir-filter-tab:hover{background:#f0f7f4}
 .dir-filter-tab[aria-pressed="true"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff;box-shadow:0 2px 8px rgba(15,107,79,.3)}
