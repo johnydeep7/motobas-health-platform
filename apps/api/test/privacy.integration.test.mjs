@@ -5,7 +5,7 @@
 // Run: DATABASE_URL=... node --test apps/api/test/privacy.integration.test.mjs
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -15,12 +15,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
-const PORT = 4121;
-const API = `http://127.0.0.1:${PORT}/api/v1`;
+let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const H = { 'content-type': 'application/json' };
-let child; const ctx = {};
+const ctx = {};
 const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 const key = () => randomUUID() + randomUUID();
@@ -29,7 +28,7 @@ const get = (p, bearer) => fetch(API + p, { headers: bearer ? { authorization: `
 const del = (p, bearer) => fetch(API + p, { method: 'DELETE', headers: bearer ? { authorization: `Bearer ${bearer}` } : {} });
 
 before(async () => {
-  child = spawn('node', ['dist/main.js'], { cwd: root, env: { ...process.env, API_PORT: String(PORT), DISABLE_BOOKING_EXPIRY_JOB: 'true', DISABLE_OUTBOX_DISPATCHER: 'true', RATE_LIMIT_MULTIPLIER: '1000', OTP_REQUIRED: 'false' }, stdio: 'inherit' });
+  ({ api: API } = await startApi({ stdio: 'inherit' }));
   for (let i = 0; i < 40; i += 1) {
     try { const r = await fetch(API + '/health'); if (r.status < 500) break; } catch { /* server still starting */ }
     await new Promise((r) => setTimeout(r, 500));
@@ -43,7 +42,7 @@ before(async () => {
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });
   ctx.service = await prisma.branchService.create({ data: { branchId: ctx.branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
 });
-after(async () => { child?.kill(); await prisma.$disconnect(); });
+after(async () => { await prisma.$disconnect(); });
 
 const mkSlot = async (startH = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity: 1 } });
 const book = async (p = phone(), name = 'Test Patient') => {
