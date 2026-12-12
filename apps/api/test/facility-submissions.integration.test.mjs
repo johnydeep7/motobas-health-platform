@@ -12,6 +12,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -20,12 +21,6 @@ const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 const ctx = {};
 
-async function login(identifier, password = 'Correct-Horse-9') {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: J, body: JSON.stringify({ identifier, password }) });
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]);
-  const csrf = cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1];
-  return { status: r.status, cookie: cookies.join('; '), csrf };
-}
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
 const admin = (method, p, body) => fetch(API + p, { method, headers: { ...ctx.adminH }, body: body ? JSON.stringify(body) : undefined });
 
@@ -45,11 +40,11 @@ before(async () => {
   const otherBranch = await prisma.branch.create({ data: { organizationId: otherOrg.id, villageId: village.id, name: `Other br ${tag}`, addressLine: 'شارع ٢' } });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
   const service = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', price: 150 } });
-  const hash = await argon2.hash('Correct-Horse-9');
+  const hash = await argon2.hash(TEST_PASSWORD);
   const owner = await prisma.user.create({ data: { email: `owner-${tag}@t.test`, displayName: 'Owner', passwordHash: hash, status: 'ACTIVE' } });
   await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: org.id, role: 'OWNER', status: 'ACTIVE' } });
   Object.assign(ctx, { org, otherOrg, branch, otherBranch, service });
-  ctx.owner = await login(`owner-${tag}@t.test`);
+  ctx.owner = await login(API, `owner-${tag}@t.test`);
   assert.ok(ctx.owner.status === 200 || ctx.owner.status === 201, 'owner login ' + ctx.owner.status);
 });
 

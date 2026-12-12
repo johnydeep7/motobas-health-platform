@@ -15,6 +15,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import * as argon2 from 'argon2';
 import { createHash, randomUUID } from 'node:crypto';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = '';
 const ORIGIN = 'http://localhost:3000';
@@ -27,11 +28,6 @@ const hours = (h) => new Date(Date.now() + h * 3600_000);
 const key = () => randomUUID() + randomUUID();
 const post = (p, body, extra = {}) => fetch(API + p, { method: 'POST', headers: { ...J, ...extra }, body: JSON.stringify(body) });
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
-async function login(email, password) {
-  const r = await post('/auth/login', { identifier: email, password });
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]);
-  return { status: r.status, cookie: cookies.join('; '), csrf: cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1] };
-}
 const notice = () => fetch(API + '/bookings/consent').then((r) => r.json());
 const mkSlot = (serviceId, h = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: serviceId, slotKey: randomUUID(), startsAt: hours(h), endsAt: hours(h + 0.5), capacity: 1 } });
 const bookBody = (serviceId, slotId, extra = {}) => ({ branchServiceId: serviceId, mode: 'DIRECT', patientName: 'مريض الموافقة', patientPhone: phone(), slotId, ...extra });
@@ -51,7 +47,7 @@ before(async () => {
   };
   Object.assign(ctx, await mkClinic('Consent Clinic'), await mkClinic('Other Clinic').then((o) => ({ other: o })));
 
-  const reception = await prisma.user.create({ data: { email: `consent-${randomUUID().slice(0, 6)}@t.test`, displayName: 'Reception', passwordHash: await argon2.hash('Correct-Horse-9'), status: 'ACTIVE' } });
+  const reception = await prisma.user.create({ data: { email: `consent-${randomUUID().slice(0, 6)}@t.test`, displayName: 'Reception', passwordHash: await argon2.hash(TEST_PASSWORD), status: 'ACTIVE' } });
   await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
   ctx.reception = reception;
 
@@ -135,7 +131,7 @@ test('an idempotent replay returns the same booking and does not add a second ag
 });
 
 test('a phone booking without the receptionist attesting the patient agreed is refused', async () => {
-  const session = await login(ctx.reception.email, 'Correct-Horse-9');
+  const session = await login(API, ctx.reception.email, TEST_PASSWORD);
   const slot = await mkSlot(ctx.service.id);
   const before = await prisma.booking.count();
   const r = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, { branchServiceId: ctx.service.id, slotId: slot.id, patientName: 'مريض تليفون', patientPhone: phone() });
@@ -148,7 +144,7 @@ test('a phone booking without the receptionist attesting the patient agreed is r
 
 test('a phone booking records the receptionist attestation: who took it, the same notice, and when', async () => {
   const n = await notice();
-  const session = await login(ctx.reception.email, 'Correct-Horse-9');
+  const session = await login(API, ctx.reception.email, TEST_PASSWORD);
   const slot = await mkSlot(ctx.service.id);
   const started = Date.now();
   const r = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, { branchServiceId: ctx.service.id, slotId: slot.id, patientName: 'مريض تليفون', patientPhone: phone(), consentAttested: true });
@@ -173,7 +169,7 @@ test('the clinic can produce the agreement later, and only for its own bookings'
   const n = await notice();
   const slot = await mkSlot(ctx.service.id);
   const created = await (await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), { 'Idempotency-Key': key() })).json();
-  const session = await login(ctx.reception.email, 'Correct-Horse-9');
+  const session = await login(API, ctx.reception.email, TEST_PASSWORD);
 
   const read = await staff(session, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${created.id}/consent`);
   assert.equal(read.status, 200);

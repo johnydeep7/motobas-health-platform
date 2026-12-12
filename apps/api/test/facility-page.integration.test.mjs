@@ -8,11 +8,11 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { login, TEST_PASSWORD as PW } from './helpers/auth.mjs';
 
 let API = ''; const ORIGIN = 'http://localhost:3000';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const tag = randomUUID().slice(0, 8);
-const PW = 'Correct-Horse-9';
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 const ctx = {};
 
@@ -25,12 +25,6 @@ const TINY_JPEG_B64 = [
   'JMmrmTCX/9k=',
 ].join('');
 
-async function login(email, password = PW) {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: email, password }) });
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]);
-  const csrf = cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1];
-  return { status: r.status, cookie: cookies.join('; '), csrf };
-}
 const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
 const publicPage = async () => (await fetch(API + `/directory/clinics/${ctx.branchA.id}`)).json();
 const pageUrl = (orgId, branchId) => `/organizations/${orgId}/branches/${branchId}`;
@@ -67,7 +61,7 @@ before(async () => {
 after(async () => { await prisma.$disconnect(); });
 
 test('the facility adds an item and controls availability and visibility', async () => {
-  const s = await login(ctx.ownerA.email);
+  const s = await login(API, ctx.ownerA.email);
   const created = await staff(s, 'POST', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/items`, { nameAr: 'جهاز قياس ضغط', categoryAr: 'أجهزة', price: 120 });
   assert.equal(created.status, 201);
   const { id } = await created.json();
@@ -97,7 +91,7 @@ test('the facility adds an item and controls availability and visibility', async
 });
 
 test('an offer shows while it is running and drops off on its own', async () => {
-  const s = await login(ctx.ownerA.email);
+  const s = await login(API, ctx.ownerA.email);
   const base = `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/offers`;
   const expired = await (await staff(s, 'POST', base, { titleAr: 'عرض قديم', endsOn: ymd(-2) })).json();
   const running = await (await staff(s, 'POST', base, { titleAr: 'خصم 10% على التحاليل', details: 'طول الأسبوع', endsOn: ymd(3) })).json();
@@ -114,7 +108,7 @@ test('an offer shows while it is running and drops off on its own', async () => 
 });
 
 test('a photo uploads, is served publicly with caching, and only to its own branch', async () => {
-  const s = await login(ctx.ownerA.email);
+  const s = await login(API, ctx.ownerA.email);
   const base = `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/photos`;
   const up = await staff(s, 'POST', base, { data: TINY_JPEG_B64, mimeType: 'image/jpeg', width: 64, height: 64 });
   assert.equal(up.status, 201);
@@ -136,15 +130,15 @@ test('a photo uploads, is served publicly with caching, and only to its own bran
 });
 
 test('a facility cannot touch another facility’s page', async () => {
-  const sA = await login(ctx.ownerA.email);
+  const sA = await login(API, ctx.ownerA.email);
   const { id } = await (await staff(sA, 'POST', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/items`, { nameAr: 'تحليل سكر' })).json();
-  const sB = await login(ctx.ownerB.email);
+  const sB = await login(API, ctx.ownerB.email);
   assert.equal((await staff(sB, 'GET', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/page`)).status, 403);
   assert.equal((await staff(sB, 'PATCH', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/items/${id}`, { price: 1 })).status, 403);
   assert.equal((await staff(sB, 'DELETE', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/items/${id}`)).status, 403);
   assert.equal((await staff(sB, 'POST', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/photos`, { data: TINY_JPEG_B64, mimeType: 'image/jpeg' })).status, 403);
   // A receptionist runs bookings, not the page.
-  const rec = await login(ctx.recA.email);
+  const rec = await login(API, ctx.recA.email);
   assert.equal((await staff(rec, 'POST', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/items`, { nameAr: 'حاجة' })).status, 403);
   assert.equal((await staff(rec, 'GET', `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/page`)).status, 403);
   assert.equal((await fetch(API + `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/page`)).status, 401);
