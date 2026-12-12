@@ -31,9 +31,11 @@ export class DirectoryClaimsService {
     });
     if (!listing || listing.verificationStatus === VerificationStatus.REJECTED) throw new NotFoundException('Place not found');
     const name = (input.name ?? '').trim();
-    if (name.length < 2 || name.length > 120) throw new BadRequestException('اكتب اسمك.');
-    const phone = normalizePhone((input.phone ?? '').trim());
-    if (!isDeliverablePhone(phone)) throw new BadRequestException('اكتب رقم موبايل صحيح.');
+    if (name.length < 2 || name.length > 120) throw new BadRequestException({ messageAr: 'اكتب اسمك.' });
+    // normalizePhone also rejects a number that is not a real shape; both answers say the same thing to the patient.
+    let phone: string;
+    try { phone = normalizePhone((input.phone ?? '').trim()); } catch { throw new BadRequestException({ messageAr: 'اكتب رقم موبايل صحيح.' }); }
+    if (!isDeliverablePhone(phone)) throw new BadRequestException({ messageAr: 'اكتب رقم موبايل صحيح.' });
     const ipHash = this.hashIp(clientIp || 'unknown');
     // A person who taps it five times in an hour is not five claims.
     const { count } = await getRateStore((m) => console.warn(m)).hit(`directory-claim:${ipHash}`, 60 * 60_000);

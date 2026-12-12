@@ -31,7 +31,9 @@ export default function ClaimOwnerForm({ listingId, listingName }: { listingId: 
       });
       const data = (await r.json().catch(() => ({}))) as { messageAr?: string };
       if (r.ok) { setDone(data.messageAr ?? 'وصلنا طلبك.'); return; }
-      setMsg(data.messageAr ?? (r.status === 429 ? 'محاولات كتير. جرّب بعد شوية.' : 'راجع الاسم ورقم الموبايل.'));
+      setMsg(data.messageAr ?? (r.status === 429 ? 'محاولات كتير. جرّب بعد شوية.'
+        : r.status === 403 ? 'الصفحة بقت قديمة. اعمل تحديث للصفحة وجرّب تاني.'
+        : 'راجع الاسم ورقم الموبايل.'));
     } catch { setMsg('حصلت مشكلة في الاتصال. جرّب تاني.'); }
     setBusy(false);
   }
