@@ -87,10 +87,15 @@ async function waitForHealth(api, child) {
  * dropped, which is how a file says it needs the default switched off.
  *
  * `env` may also be a function of the chosen port, for a variable that has to name the server itself
- * (PUBLIC_API_BASE_URL): the port is not known until it has been asked for. Such a server is never shared.
+ * (PUBLIC_API_BASE_URL): the port is not known until it has been asked for.
+ *
+ * `reuse: false` starts a second server with the same configuration instead of handing back the first. That is
+ * what a test of two instances sharing a counter needs. Neither of those servers is ever shared with another
+ * file; everything else is keyed by its environment.
  */
-export async function startApi({ env = {}, stdio = 'ignore' } = {}) {
+export async function startApi({ env = {}, stdio = 'ignore', reuse = true } = {}) {
   const dynamic = typeof env === 'function';
+  const shareable = reuse && !dynamic;
   const merged = {};
   const fill = (raw) => {
     for (const [key, value] of Object.entries({ ...BASE_ENV, ...raw })) {
@@ -98,7 +103,7 @@ export async function startApi({ env = {}, stdio = 'ignore' } = {}) {
     }
   };
   if (!dynamic) fill(env);
-  const key = dynamic ? null : JSON.stringify(Object.entries(merged).sort());
+  const key = shareable ? JSON.stringify(Object.entries(merged).sort()) : null;
   if (key) {
     const existing = started.get(key);
     if (existing) return existing;
