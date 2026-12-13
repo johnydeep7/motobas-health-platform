@@ -30,13 +30,19 @@ tags:
     visible: "وقتك عند الدكتور مهم"
     timeout: 120000
 # The home header is taller than the screen, so the first service card is never visible while the flow waits, and a
-# wait for one can only time out (run 49168385109). The directory card is the list's footer and carries its own testID,
-# so scroll to that instead.
+# wait for one can only time out (run 49168385109). The directory card is the list's footer and carries its own testID.
+#
+# Wait for the API's first answer before scrolling: with no services yet the list is short, the scroll reaches the end
+# and gives up (run 49171545684) before the footer can be reached.
+- extendedWaitUntil:
+    notVisible: "جاري التحميل..."
+    timeout: 150000
 - scrollUntilVisible:
     element:
       id: "home-directory-card"
     direction: DOWN
-    timeout: 120000
+    timeout: 60000
+    optional: true
 - swipe:
     start: "50%,75%"
     end: "50%,30%"

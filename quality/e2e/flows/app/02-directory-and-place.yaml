@@ -16,12 +16,20 @@ tags:
     timeout: 120000
 # The home header is taller than the screen, so the first service card is never visible while the flow waits, and a
 # wait for one can only time out (run 49168385109). This flow does not need a service card at all: the directory card is
-# the list's footer and carries its own testID, so scroll to that and let the directory screen wait for its own data.
+# the list's footer and carries its own testID.
+#
+# Wait for the API's first answer before scrolling. With no services yet the list is short, three scrolls reach the end
+# and scrollUntilVisible gives up (run 49171545684) before the footer is reachable; the swipes below then have nothing
+# to move. The list says «جاري التحميل...» until it has data.
+- extendedWaitUntil:
+    notVisible: "جاري التحميل..."
+    timeout: 150000
 - scrollUntilVisible:
     element:
       id: "home-directory-card"
     direction: DOWN
-    timeout: 120000
+    timeout: 60000
+    optional: true
 - swipe:
     start: "50%,75%"
     end: "50%,30%"

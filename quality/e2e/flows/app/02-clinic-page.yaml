@@ -17,13 +17,20 @@ tags:
     timeout: 120000
 # The list is empty until the free API answers, and the home header (title, ten specialty buttons, the complaint field
 # and the search box) is taller than the screen, so the first service card is never on screen while the flow waits: a
-# wait for a card's button can only time out here, which is what runs 49057890652 and 49168385109 did. Scroll to the
-# card's own testID instead, which both waits for the services and brings the button into view.
+# wait for a card's button can only time out here, which is what runs 49057890652 and 49168385109 did.
+#
+# Scrolling straight away is also wrong, and that is what run 49171545684 showed: with no services yet the list holds
+# only the header and the footer, so three scrolls reach the end, scrollUntilVisible gives up with "scrolling down made
+# no progress (end of content?)", and the cards arrive afterwards with nothing left to look for. So wait for the API's
+# first answer first - the list says «جاري التحميل...» until it has one - and scroll after that.
+- extendedWaitUntil:
+    notVisible: "جاري التحميل..."
+    timeout: 150000
 - scrollUntilVisible:
     element:
       id: "service-branch-details"
     direction: DOWN
-    timeout: 150000
+    timeout: 60000
 - takeScreenshot: 02-home-services
 # The app labels this button "بيانات المكان" (apps/mobile/src/screens/SearchScreen.tsx). It used to be
 # "بيانات العيادة", and tapping the old label failed the whole flow. Tap the stable testID instead of any label.
