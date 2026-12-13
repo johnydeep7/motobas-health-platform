@@ -23,12 +23,20 @@ describe('the privacy policy', () => {
     expect(screen.getAllByRole('link', { name: /johanydeep779@gmail\.com/ })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
   });
 
+  it('says what is actually kept about the visitor address, and covers the claim form', async () => {
+    render(await PrivacyPage());
+
+    expect(screen.queryByText(/ولا نخزّنه في قاعدة بياناتنا/)).toBeNull();
+    expect(screen.getByText(/عدّاد الطلبات/)).toBeInTheDocument();
+    expect(screen.getByText(/هل دي عيادتك/)).toBeInTheDocument();
+  });
+
   it('no longer calls itself a draft and links to the terms', async () => {
     render(await PrivacyPage());
 
     expect(screen.queryByText(/نص مبدئي/)).toBeNull();
     expect(screen.getByRole('link', { name: 'اقرأ كمان شروط الاستخدام' })).toHaveAttribute('href', '/terms');
-    expect(screen.getByText(/آخر تحديث: 13 ديسمبر 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/آخر تحديث: 14 ديسمبر 2026/)).toBeInTheDocument();
   });
 
   it('tells search engines to index it at its own address', () => {
