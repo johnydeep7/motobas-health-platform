@@ -2,20 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, FlatList, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
-import { Btn, Card, Chip, ChipRow, colors, Field, Notice, T, Waking } from '../ui';
+import { Btn, Card, Chip, ChipRow, colors, Featured, Field, Notice, T, Waking } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
-import { SPECIALTIES, suggestSpecialty } from '../specialty';
+import { suggestSpecialty } from '../specialty';
 
 type Phase = 'idle' | 'loading' | 'waking' | 'error';
 
 /** Same Arabic normalisation the directory uses, so a bare first letter still matches. */
 const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
-export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }: {
+/** `initialQuery` is what the first screen hands over when a tile or its search box is used, so this screen opens on
+ * those results instead of on an empty box. */
+export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace, initialQuery }: {
   onBook: (s: Service) => void; onClinic: (branchId: string) => void; onDirectory: () => void; onPlace: (id: string) => void;
+  initialQuery?: string;
 }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuery ?? '');
   const [complaint, setComplaint] = useState('');
   const [suggestion, setSuggestion] = useState<{ label: string; matched: string } | null>(null);
   const [items, setItems] = useState<Service[]>([]);
@@ -67,23 +70,10 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
   // doing that would leave an empty band under every list.)
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 16 + insets.bottom }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      {/* The same path as the web home page: what do you need, then the clinics that have a time. */}
-      <T bold size={short ? 20 : 24}>محتاج إيه النهاردة؟</T>
-      <T muted size={14}>اختار التخصص، أو اكتب اللي حاسس بيه بكلامك.</T>
-      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
-        {SPECIALTIES.slice(0, 10).map((sp) => <Pressable key={sp.label} accessibilityRole="button" accessibilityLabel={sp.label}
-          onPress={() => { setQ(q === sp.label ? '' : sp.label); setSuggestion(null); }}
-          style={{ width: '48%', minHeight: 52, justifyContent: 'center', alignItems: 'center', borderRadius: 12,
-            borderWidth: 1.5, borderColor: q === sp.label ? colors.brand : colors.lineStrong,
-            backgroundColor: q === sp.label ? colors.brandSoft : colors.surface }}>
-          <T bold size={16} style={{ color: q === sp.label ? colors.brandDark : colors.ink }}>{sp.label}</T>
-        </Pressable>)}
-      </View>
-      <Field label="مش عارف تختار؟ اكتب شكوتك" value={complaint} onChangeText={(v) => { setComplaint(v); setSuggestion(null); }}
-        placeholder="مثال: سناني بتوجعني" returnKeyType="search"
-        onSubmitEditing={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} />
-      <Btn label="اقترح لي تخصص" onPress={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} disabled={complaint.trim().length < 2} />
-      {suggestion ? <Notice text={`قصدك ${suggestion.label}؟ لو مش هو، اختار تخصص تاني من فوق.`} /> : null}
+      {/* The heading and the speciality tiles live on the first screen (screens/HomeScreen.tsx): a tile there opens this
+          screen with its speciality already in the box. The search box comes first here, because a person who arrived
+          with a speciality is looking for its results, and the way through for someone who cannot name one sits at the
+          bottom of the list where it is the next thing to read rather than the first. */}
       <Field testID="home-search-input" hideLabel={short} label="أو ابحث باسم الدكتور أو المكان" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
       {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}
       <ChipRow>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</ChipRow>
@@ -97,6 +87,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
           <Card>
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
               <T muted size={14} style={{ backgroundColor: colors.soft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>{KIND_AR[l.kind] ?? l.kind}</T>
+              {l.featured ? <Featured /> : null}
               {l.verification !== 'VERIFIED' ? <T size={14} bold style={{ backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}
             </View>
             <T bold size={17}>{l.nameAr}</T>
@@ -106,7 +97,19 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
         </Pressable>)}
       </View> : null}
     </View>}
-    ListFooterComponent={<View style={{ marginTop: 4 }}><Card testID="home-directory-card">
+    ListFooterComponent={<View style={{ marginTop: 4, gap: 12 }}>
+      {/* The way through for someone who cannot name a speciality: the same words and the same suggestion it always had,
+          moved under the results so the search box stays the first thing on the screen. */}
+      <Card testID="home-complaint-card">
+        <T bold size={17}>مش عارف تختار؟</T>
+        <T muted size={14}>اكتب اللي حاسس بيه بكلامك، وإحنا نقترح التخصص.</T>
+        <Field label="اكتب شكوتك" value={complaint} onChangeText={(v) => { setComplaint(v); setSuggestion(null); }}
+          placeholder="مثال: سناني بتوجعني" returnKeyType="search"
+          onSubmitEditing={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} />
+        <Btn label="اقترح لي تخصص" onPress={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} disabled={complaint.trim().length < 2} />
+        {suggestion ? <Notice text={`قصدك ${suggestion.label}؟ لو مش هو، اختار تخصص تاني من فوق.`} /> : null}
+      </Card>
+      <Card testID="home-directory-card">
       <T bold size={17}>دليل الأماكن الطبية</T>
       <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال، وأي مكان متاح للحجز بيظهر مواعيده في صفحته.</T>
       <Btn testID="home-directory-open" label="دليل الأماكن الطبية" onPress={onDirectory} />

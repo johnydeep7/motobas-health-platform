@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, Share, View } from 'react-native';
 import { getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
-import { Btn, Card, colors, Notice, T } from '../ui';
+import { Btn, Card, colors, Featured, Notice, T } from '../ui';
 import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
 import { bookingState } from '../facility';
 
@@ -70,7 +70,10 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
     <Btn label="رجوع" kind="ghost" onPress={onBack} />
     <Card>
-      <T muted size={14}>{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</T>
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <T muted size={14}>{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</T>
+        {l.featured ? <Featured /> : null}
+      </View>
       <T bold size={22}>{l.nameAr}</T>
       <T muted>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
       {unverified ? <T size={14} bold style={{ alignSelf: 'flex-end', backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, Listing, Listings, trackEvent } from '../api';
-import { Btn, Card, Chip, colors, Field, Loading, Notice, T, Waking } from '../ui';
+import { Btn, Card, Chip, colors, Featured, Field, Loading, Notice, T, Waking } from '../ui';
 import { KIND_AR } from '../place';
 
 const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
@@ -80,6 +80,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
         {items.map((l, i) => <Card key={l.id}>
           <Row>
             <T muted size={14} style={{ backgroundColor: colors.soft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>{KIND_AR[l.kind] ?? l.kind}</T>
+            {l.featured ? <Featured /> : null}
             {l.verification !== 'VERIFIED' ? <T size={14} bold style={{ backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}
           </Row>
           <T bold size={18}>{l.nameAr}</T>

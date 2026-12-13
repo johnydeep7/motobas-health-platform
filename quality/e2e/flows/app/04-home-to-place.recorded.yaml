@@ -26,8 +26,11 @@ tags:
   - recorded
 ---
 - launchApp
+# The wordmark in the app header (apps/mobile/App.tsx, testID brand-name). The header carries the wordmark alone since
+# the slogan became the headline of the first screen, so this waits for the id instead of for a line that moved.
 - extendedWaitUntil:
-    visible: "وقتك عند الدكتور مهم"
+    visible:
+      id: "brand-name"
     timeout: 120000
 # The home header is taller than the screen, so the first service card is never visible while the flow waits, and a
 # wait for one can only time out (run 49168385109). The directory card is the list's footer and carries its own testID.

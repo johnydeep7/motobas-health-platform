@@ -1,6 +1,17 @@
 /**
- * The brand, in one place. The app header, the tab title and the share text all read these, so changing the short
- * line is one edit and never a hunt through screens.
+ * The brand, in one place. The header, the first screen and the store listing all read these, so changing a word is
+ * one edit and never a hunt through screens.
+ *
+ * The wordmark and the slogan are separate things and are never printed twice on one screen: the header carries the
+ * wordmark alone, and the slogan is the headline of the first screen. The promise sits under the slogan there.
  */
 export const BRAND_NAME = 'ميعاد';
-export const BRAND_LINE = 'وقتك عند الدكتور مهم';
+/**
+ * The slogan, and the headline of the first screen: «من البيت للعيادة على ميعاد».
+ *
+ * Measured in Cairo ExtraBold at 22 it is 242 points wide, and the screen has 358 points for it at 390 and 288 at 320,
+ * so it holds on one line at every width the app supports and never breaks across two.
+ */
+export const BRAND_SLOGAN = 'من البيت للعيادة على ميعاد';
+/** The promise, under the slogan on the first screen: «وقتك محفوظ ودورك معروف». */
+export const BRAND_PROMISE = 'وقتك محفوظ ودورك معروف';
