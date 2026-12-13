@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DirectoryPage from '../../app/directory/page';
 import { mockFetch, urls } from '../helpers/fetch';
 
@@ -63,8 +63,8 @@ describe('the speciality layer on the directory', () => {
     // One heading per speciality, not per label, and the index above the results says how many each holds.
     expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual(['أطفال', 'أسنان']);
     const links = [...container.querySelectorAll('[data-specialty-link]')];
-    expect(links.map((a) => a.getAttribute('data-specialty-link'))).toEqual(['all', 'children', 'dental']);
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/directory', '/directory?group=children', '/directory?group=dental']);
+    expect(links.map((a) => a.getAttribute('data-specialty-link'))).toEqual(['all', 'dental', 'children']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/directory', '/directory?group=dental', '/directory?group=children']);
     expect(container.querySelector('[data-specialty-link="children"]')?.textContent).toContain('2');
   });
 
@@ -77,12 +77,29 @@ describe('the speciality layer on the directory', () => {
     expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual(['أطفال']);
     expect(container.querySelector('[data-specialty-active]')?.textContent).toContain('أطفال');
     expect(container.querySelector('[data-dir-summary]')?.textContent).toContain('أطفال ·');
-    // The index is the only place a speciality is picked: the filter row inside the panel does not repeat it.
-    expect([...container.querySelectorAll('.dir-filter-label')].filter((h) => h.textContent === 'التخصص')).toHaveLength(1);
-    // Nor is the place type: «صيدليات» and «معامل التحاليل» are specialities in the index, so the panel drops its own
-    // «نوع المكان» row rather than offering the same choice again under a second name.
-    expect([...container.querySelectorAll('.dir-filter-label')].map((h) => h.textContent)).not.toContain('نوع المكان');
+    // The index is the only place a speciality is picked: the filter panel does not repeat it.
+    expect(container.querySelectorAll('[data-specialty-index]')).toHaveLength(1);
+    expect(container.querySelectorAll('.dir-filters [data-filter-picker="dir-specialty"]')).toHaveLength(0);
+    // Nor is the place type: «صيدليات» and «معامل التحاليل» are in the index, so the panel drops its own picker rather
+    // than offering the same choice again under a second name.
+    expect(container.querySelectorAll('.dir-filters [data-filter-picker="dir-kind"]')).toHaveLength(0);
     expect(container.querySelector('[data-specialty-link="children"]')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('keeps the speciality in the address when a filter changes, so a copied address lands on the same speciality', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    window.history.replaceState(null, '', '/directory');
+    api({ items: places, switches: { SPECIALTY_BROWSE: true } });
+    render(await DirectoryPage({ searchParams: Promise.resolve({ group: 'children' }) }));
+
+    // The address still names the speciality once the page has settled.
+    await waitFor(() => expect(window.location.search).toBe('?group=children'));
+
+    // A filter rewrites the address, and the speciality the visitor arrived on stays in it: the page is «أطفال»
+    // narrowed, not the whole directory with a search in it.
+    fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'عيادة' } });
+    await waitFor(() => expect(window.location.search).toContain('q='));
+    expect(window.location.search).toContain('group=children');
   });
 
   it('ignores a group in the address while the switch is off, so the old page is the page', async () => {
@@ -95,50 +112,57 @@ describe('the speciality layer on the directory', () => {
     expect(container.querySelector('[data-specialty-index]')).toBeNull();
   });
 
-  it('folds a long index behind «المزيد» and keeps every speciality in the page', async () => {
+  it('shows every speciality with its count, and folds none of them away', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    const many = Array.from({ length: 20 }, (_, i) => ({ key: `k${i}`, nameAr: `تخصص ${i}`, count: 1 }));
+    const many = Array.from({ length: 20 }, (_, i) => ({ key: `k${i}`, nameAr: `تخصص ${i}`, count: i + 1 }));
     mockFetch((url) => {
       if (url.includes('/directory/specialties')) return { body: { enabled: true, items: many } };
       if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'أسنان': [places[2]] }, count: 1, verified: 1, unverified: 0, groups: many } };
       if (url.includes('/public/features')) return { body: { switches: { SPECIALTY_BROWSE: true } } };
       return undefined;
     });
-    const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
-
-    const row = container.querySelector('[data-specialty-index] .dir-filter-row')!;
-    // Folded: the tail is closed, so the reader sees the first thirteen chips and a way to the rest.
-    expect(row.querySelector('.dir-chip-tail')?.classList.contains('is-open')).toBe(false);
-    expect(row.querySelector('[data-chips-more]')?.getAttribute('aria-expanded')).toBe('false');
-    // Nothing is dropped from the page: every speciality is still a link a crawler or a keyboard reaches.
-    expect([...container.querySelectorAll('[data-specialty-link]')]).toHaveLength(21);
-
-    fireEvent.click(row.querySelector('[data-chips-more]')!);
-    expect(row.querySelector('.dir-chip-tail')?.classList.contains('is-open')).toBe(true);
-  });
-
-  it('folds the index earlier on a phone, so the specialities stay on screen', async () => {
-    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    const many = Array.from({ length: 20 }, (_, i) => ({ key: `k${i}`, nameAr: `تخصص ${i}`, count: 1 }));
-    mockFetch((url) => {
-      if (url.includes('/directory/specialties')) return { body: { enabled: true, items: many } };
-      if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'أسنان': [places[2]] }, count: 1, verified: 1, unverified: 0, groups: many } };
-      if (url.includes('/public/features')) return { body: { switches: { SPECIALTY_BROWSE: true } } };
-      return undefined;
-    });
-    // A phone: the row shows six chips and «المزيد» holds the other fifteen.
+    // A phone folds nothing either: the index is the same index at every width.
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('700px'), media: query, onchange: null,
       addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
     }));
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
-    const row = container.querySelector('[data-specialty-index] .dir-filter-row')!;
-    const visible = [...row.querySelectorAll('[data-specialty-link]')].filter((a) => !a.closest('.dir-chip-tail'));
-    expect(visible).toHaveLength(6);
-    expect(row.querySelector('[data-chips-more]')?.textContent).toContain('15');
-    // Nothing is dropped: every speciality is still in the page, one tap away.
-    expect(container.querySelectorAll('[data-specialty-link]')).toHaveLength(21);
+    // All twenty, plus «كل التخصصات», are links on the page — no «المزيد», no hidden tail, nothing behind a tap.
+    const links = [...container.querySelectorAll('[data-specialty-link]')];
+    expect(links).toHaveLength(21);
+    expect(container.querySelector('[data-chips-more]')).toBeNull();
+    expect(container.querySelector('.dir-chip-tail')).toBeNull();
+    expect(container.textContent).not.toContain('المزيد');
+    // Every link carries its own count, so a visitor can see how much is behind it before tapping.
+    for (const link of links.slice(1)) expect(link.querySelector('.n')?.textContent).not.toBe('');
+  });
+
+  it('files the specialities under human groups and the kinds of place under their own heading', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    const index = [
+      { key: 'dental', nameAr: 'أسنان', count: 23 },
+      { key: 'ortho', nameAr: 'عظام', count: 3 },
+      { key: 'children', nameAr: 'أطفال', count: 7 },
+      { key: 'family', nameAr: 'طب الأسرة', count: 22 },
+      { key: 'ent', nameAr: 'أنف وأذن وحنجرة', count: 2 },
+      { key: 'pharmacy', nameAr: 'صيدليات', count: 10 },
+      { key: 'labs', nameAr: 'معامل التحاليل', count: 12 },
+    ];
+    mockFetch((url) => {
+      if (url.includes('/directory/specialties')) return { body: { enabled: true, items: index } };
+      if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'أسنان': [places[2]] }, count: 1, verified: 1, unverified: 0, groups: index } };
+      if (url.includes('/public/features')) return { body: { switches: { SPECIALTY_BROWSE: true } } };
+      return undefined;
+    });
+    const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
+
+    // A pharmacy and a lab are somewhere to go, not a speciality: they are filed apart, not mixed in with «أسنان».
+    const blocks = [...container.querySelectorAll('[data-index-block]')];
+    expect(blocks.map((b) => b.getAttribute('data-index-block'))).toEqual(['أسنان وعظام', 'باطنة وأطفال', 'أنف وأذن وتخاطب', 'أنواع الأماكن']);
+    expect([...blocks[3].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual(['labs', 'pharmacy']);
+    // Inside a group the busiest comes first, so the thumb reaches the thing most people came for.
+    expect([...blocks[1].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual(['family', 'children']);
   });
 
   it('says the speciality has nothing rather than pretending the directory is empty', async () => {

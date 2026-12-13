@@ -107,17 +107,22 @@ describe('DirectoryFilters', () => {
   }
 
   const footCount = () => document.querySelector('.dir-filter-count')?.textContent;
+  const footDrawn = () => document.querySelector('.dir-filter-foot') !== null;
+
+  const pickKind = (value: string) => fireEvent.change(screen.getByLabelText('النوع'), { target: { value } });
 
   it('counts the places and offers each filter with how many it leads to', () => {
     renderDirectory();
-    expect(footCount()).toBe('3 مكان');
-    expect(screen.getByRole('button', { name: /عيادة\s*2/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /معمل تحاليل\s*1/ })).toBeInTheDocument();
+    // Nothing filtered: the count row is not drawn, because the page above already says how many places there are.
+    expect(footDrawn()).toBe(false);
+    const options = [...(screen.getByLabelText('النوع') as HTMLSelectElement).options].map((o) => o.textContent);
+    expect(options).toContain('عيادة (2)');
+    expect(options).toContain('معمل تحاليل (1)');
   });
 
   it('hides the cards that do not match the chosen kind and updates the group count', () => {
     renderDirectory();
-    fireEvent.click(screen.getByRole('button', { name: /معمل تحاليل\s*1/ }));
+    pickKind('LAB');
 
     expect(screen.getByText('بيظهر 1 من 3 مكان')).toBeInTheDocument();
     expect(document.querySelector('[data-dir-id="b"]')?.hasAttribute('hidden')).toBe(false);
@@ -126,7 +131,7 @@ describe('DirectoryFilters', () => {
 
   it('writes the filter into the address so the page can be shared', () => {
     renderDirectory();
-    fireEvent.click(screen.getByRole('button', { name: /معمل تحاليل\s*1/ }));
+    pickKind('LAB');
     expect(window.location.pathname + window.location.search).toBe('/directory?kind=LAB');
   });
 
@@ -138,9 +143,10 @@ describe('DirectoryFilters', () => {
 
   it('offers a reset once a filter is on, and clears everything with it', () => {
     renderDirectory();
-    fireEvent.click(screen.getByRole('button', { name: /معمل تحاليل\s*1/ }));
+    pickKind('LAB');
     fireEvent.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
-    expect(footCount()).toBe('3 مكان');
+    // Back to nothing filtered, so the count row goes with the filters.
+    expect(footDrawn()).toBe(false);
     expect(window.location.pathname).toBe('/directory');
   });
 });

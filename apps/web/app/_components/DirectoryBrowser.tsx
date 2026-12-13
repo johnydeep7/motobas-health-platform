@@ -38,8 +38,10 @@ export type BrowserPlace = {
  * every place the directory holds, not only the ones on this page: a search that matches four places shows all four
  * wherever they sit, and never asks the visitor to load another page to see them.
  */
-export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind }: {
+export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group }: {
   places: BrowserPlace[];
+  /** The speciality this page was opened for, as the address names it; kept in the address when a filter changes. */
+  group?: string;
   /** The order the sections are drawn in — the order the API put the specialities in. */
   sectionOrder: string[];
   kindLabels: Record<string, string>;
@@ -86,9 +88,12 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
   }, [shown, sectionOrder]);
 
-  // The address follows the filters, so a filtered view can be shared or reloaded as it was.
+  // The address follows the filters, so a filtered view can be shared or reloaded as it was — and it keeps the
+  // speciality it arrived with. A visitor who lands on «أسنان», picks a village and copies the address must get
+  // «أسنان في القرية», not the whole directory: the speciality is the way in, so losing it silently is losing the page.
   useEffect(() => {
     const u = new URLSearchParams();
+    if (group) u.set('group', group);
     if (value.kind) u.set('kind', value.kind);
     if (value.specialty) u.set('specialty', value.specialty);
     if (value.village) u.set('village', value.village);
@@ -96,7 +101,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     if (value.q) u.set('q', value.q);
     const s = u.toString();
     try { window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory'); } catch { /* ignore */ }
-  }, [value]);
+  }, [value, group]);
 
   const remaining = Math.max(0, places.length - page * pageSize);
 

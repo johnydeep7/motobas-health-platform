@@ -140,10 +140,16 @@ export default async function directoryScreen(params: SearchParams, page: number
       all.items.length, (page - 1) * DIRECTORY_PAGE_SIZE)) }} />
     {header}
     <section className="results-head">
-      <h1>دكاترة وعيادات مطوبس وقراها</h1>
+      {/* The visible headline, and only that. The page's title and meta description — the words Google reads, which
+          carry «دكاترة وعيادات مطوبس وقراها» — are set in _lib/seo.ts (directoryMetadata and directoryPageMetadata) and
+          are not read from this line, so rewording the headline a visitor sees cannot change what is indexed. */}
+      <h1>وقتك محفوظ ودورك معروف</h1>
+      {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
+          above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
       <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'
-        : `${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
+        : <>{`${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}
+          {specialties.length > 0 && <> · <a className="index-all" href="/directory" data-specialty-link="all">كل التخصصات</a></>}</>}</p>
       {all.unverified > 0 && <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>}
       {specialties.length > 0 && <SpecialtyIndex items={specialties} active={groupKey} activeNameAr={activeNameAr} />}
       {searchAd && <AdBanner ad={searchAd} space="search" />}
@@ -159,7 +165,8 @@ export default async function directoryScreen(params: SearchParams, page: number
       showPhoto={features.FACILITY_CARD_PHOTO}
       facilityCards={cards}
       hideSpecialty={specialties.length > 0}
-      hideKind={specialties.length > 0} /> : <section className="results-list">
+      hideKind={specialties.length > 0}
+      group={groupKey} /> : <section className="results-list">
       {groupKey ? <div className="empty-state" data-specialty-empty>
         <h2>مفيش أماكن في التخصص ده</h2>
         <p>مفيش مكان منشور في التخصص ده دلوقتي. جرّب تخصص تاني من اللي فوق.</p>
