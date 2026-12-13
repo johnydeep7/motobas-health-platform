@@ -12,7 +12,7 @@ Kafr El Sheikh. Read this before changing anything.
 | `apps/mobile` | Expo (React Native) app for patients and clinic staff. **Outside** the npm workspaces, own lockfile. |
 | `packages/contracts` | Types shared by the API and the web app. |
 | `prisma/` | Schema and migrations. Migrations are append-only; never edit an applied one. |
-| `docs/` | Engineering and operations docs. Start with `ENGINEERING-PATTERNS.md` and `OPERATIONS.md`. |
+| `docs/` | Engineering and operations docs. For the whole project in one place, start with `docs/PROJECT-PACK.md`; for the engineering habits, `ENGINEERING-PATTERNS.md` and `OPERATIONS.md`. |
 
 ## Expo and EAS work: read the skills first
 
