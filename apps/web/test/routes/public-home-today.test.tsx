@@ -26,9 +26,13 @@ const base = {
     trustLineAr: 'الأرقام محسوبة من بيانات الدليل.',
     rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز».',
   },
-  stats: { places: 119, villages: 26, phones: 60, bookingsThisMonth: null, minBookings: 5 },
+  stats: {
+    places: 119, villages: 26, phones: 60, publishedHours: 26, bookableClinics: 0,
+    bookingsThisMonth: null, minBookings: 5, tiles: [],
+  },
   specialities: [],
   openNow: { mode: 'NONE', publishedHours: 26, items: [] },
+  slots: { mode: 'NONE', horizonHours: 72, today: false, items: [] },
   offers: [],
   faqs: [{ q: 'هل يلزم حساب للحجز؟', a: 'لا.' }],
 };

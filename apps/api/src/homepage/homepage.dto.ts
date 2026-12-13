@@ -2,7 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
-import { PLACE_KINDS, SECTION_KEYS } from './homepage.defaults';
+import { PLACE_KINDS, SECTION_KEYS, STAT_TILE_KEYS } from './homepage.defaults';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -10,6 +10,19 @@ const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? 
 export class QuickChipDto {
   @Transform(trimmed) @IsString() @Length(1, 40) label!: string;
   @Transform(trimmed) @IsString() @Length(1, 200) href!: string;
+}
+
+/** One figure in the strip: whether it shows, and the words under it. The figure itself is never stored. */
+export class StatTileDto {
+  @IsIn(STAT_TILE_KEYS as unknown as string[]) key!: string;
+  @IsOptional() @IsBoolean() enabled?: boolean;
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(60) labelAr?: string;
+}
+
+/** One question and its answer, as the owner wrote them. */
+export class FaqDto {
+  @Transform(trimmed) @IsString() @Length(1, 200) q!: string;
+  @Transform(trimmed) @IsString() @Length(1, 600) a!: string;
 }
 
 /**
@@ -23,7 +36,10 @@ export class HomepageSectionDto {
   @IsOptional() @IsInt() @Min(0) @Max(20) minCards?: number;
   @IsOptional() @IsInt() @Min(0) @Max(1000) minBookings?: number;
   @IsOptional() @IsInt() @Min(0) @Max(24) laterHours?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(336) horizonHours?: number;
   @IsOptional() @IsArray() @ArrayMaxSize(12) @IsIn(PLACE_KINDS as unknown as string[], { each: true }) kinds?: string[];
+  @IsOptional() @IsArray() @ArrayMaxSize(6) @ValidateNested({ each: true }) @Type(() => StatTileDto) tiles?: StatTileDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(12) @ValidateNested({ each: true }) @Type(() => FaqDto) faqs?: FaqDto[];
   @IsOptional() @IsArray() @ArrayMaxSize(5) @IsString({ each: true }) @MaxLength(300, { each: true }) steps?: string[];
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(200) titleAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) sublineAr?: string;

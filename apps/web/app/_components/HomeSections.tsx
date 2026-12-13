@@ -1,7 +1,7 @@
 import AdBanner from './AdBanner';
 import HomeQueueWidget from './HomeQueueWidget';
 import type { PublicAd } from '../_lib/ads';
-import type { HomepagePayload, HomepageSection, OfferCard, OpenNowCard } from '../_lib/homepage';
+import type { HomepagePayload, HomepageSection, OfferCard, OpenNowCard, SlotCard, StatTile } from '../_lib/homepage';
 import { KIND_AR } from '../_lib/kinds';
 import { phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
 
@@ -15,26 +15,108 @@ import { phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
 
 const kindLabel = (kind: string) => KIND_AR[kind as keyof typeof KIND_AR] ?? '';
 
-/** «١٠:٠٠ م» already carries its own suffix from the API; the card shows it exactly as it arrived. */
+const CAIRO = 'Africa/Cairo';
+const dayKey = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: CAIRO });
+const clock = (date: Date) => date.toLocaleTimeString('ar-EG', { timeZone: CAIRO, hour: 'numeric', minute: '2-digit' });
+const weekdayAr = (date: Date) => date.toLocaleDateString('ar-EG', { timeZone: CAIRO, weekday: 'long' });
+
+/**
+ * «١٠:٠٠ ص» for a time today, «بكرة ١٠:٠٠ ص» for tomorrow, and the weekday beyond that. A chip never says «النهاردة»
+ * about a time that is not today: the label comes from the date the chip carries, not from where the chip sits.
+ */
+function slotLabel(iso: string, now: Date): string {
+  const date = new Date(iso);
+  const today = dayKey(now);
+  const tomorrow = dayKey(new Date(now.getTime() + 86_400_000));
+  const day = dayKey(date);
+  if (day === today) return clock(date);
+  if (day === tomorrow) return `بكرة ${clock(date)}`;
+  return `${weekdayAr(date)} ${clock(date)}`;
+}
+
+/** «٢٠ دقيقة», «ساعة», «ساعة ونصف»: a duration a patient can read, never a raw number of minutes. */
+function durationAr(minutes: number | null): string | null {
+  if (!minutes || minutes <= 0) return null;
+  if (minutes < 60) return `${minutes.toLocaleString('ar-EG')} دقيقة`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const hourText = hours === 1 ? 'ساعة' : hours === 2 ? 'ساعتين' : `${hours.toLocaleString('ar-EG')} ساعات`;
+  if (!rest) return hourText;
+  return `${hourText} و${rest.toLocaleString('ar-EG')} دقيقة`;
+}
+
+/**
+ * «الأرقام الحقيقية»: the tiles the owner left on, each one counted at load, each one worded by him.
+ *
+ * A tile whose figure is zero is not drawn at all, and the API has already dropped those. The booking figure keeps its
+ * own rule: below the threshold he set it is absent, never a zero dressed as news.
+ */
 export function HomeStats({ stats, trustLine }: { stats: HomepagePayload['stats']; trustLine: string }) {
-  const tiles = [
-    { value: stats.places, label: 'مكانًا في الدليل' },
-    { value: stats.villages, label: 'قرية ومنطقة' },
-    { value: stats.phones, label: 'برقم هاتف منشور' },
-  ].filter((tile) => tile.value > 0);
+  const tiles: StatTile[] = stats.tiles ?? [];
   if (!tiles.length) return null;
   return <section className="landing home-stats" aria-labelledby="home-stats-title">
     <h2 id="home-stats-title" className="sr-only">أرقام الدليل</h2>
     <ul className="stat-strip">
-      {tiles.map((tile) => <li key={tile.label} className="stat-tile">
+      {tiles.map((tile) => <li key={tile.key} className="stat-tile">
         <strong>{tile.value.toLocaleString('ar-EG')}</strong>
-        <span>{tile.label}</span>
+        <span>{tile.labelAr}</span>
       </li>)}
     </ul>
     <p className="note">{trustLine}</p>
     {stats.bookingsThisMonth !== null && <p className="note">
       {stats.bookingsThisMonth.toLocaleString('ar-EG')} حجزًا مؤكدًا هذا الشهر. الرقم يُعرض بعد أن يتجاوز {stats.minBookings.toLocaleString('ar-EG')} حجوزات، ولا يُعرض أصغر من ذلك.
     </p>}
+  </section>;
+}
+
+/** One clinic with free appointments: who it is, what the appointment is for, and the soonest times as real chips. */
+function SlotCardView({ card, now }: { card: SlotCard; now: Date }) {
+  const duration = durationAr(card.durationMinutes);
+  const kind = kindLabel(card.kind);
+  const meta = [card.villageNameAr, kind].filter(Boolean).join(' · ');
+  return <article className="slot-card">
+    <h3>{card.nameAr}</h3>
+    {meta && <p className="place-meta">{meta}</p>}
+    <p className="slot-service">
+      <span>{card.serviceName}{duration ? ` · ${duration}` : ''}</span>
+      <span className={card.bookingMode === 'DIRECT' ? 'slot-mode is-direct' : 'slot-mode'}>
+        {card.bookingMode === 'DIRECT' ? 'يتأكد فورًا' : 'الحجز يتبعت للعيادة وتؤكده'}
+      </span>
+    </p>
+    {card.price !== null && <p className="slot-price">{card.price.toLocaleString('ar-EG')} جنيهًا</p>}
+    <div className="chips">
+      {card.times.map((time) => <a
+        className="chip chip-time"
+        key={time.slotId}
+        href={`/book?service=${encodeURIComponent(time.serviceId)}&slot=${encodeURIComponent(time.slotId)}&at=${encodeURIComponent(time.startsAt)}&date=${dayKey(new Date(time.startsAt))}&mode=${card.bookingMode}`}
+      >{slotLabel(time.startsAt, now)}</a>)}
+    </div>
+    <a className="slot-all" href={card.href}>كل مواعيد العيادة</a>
+  </article>;
+}
+
+/**
+ * «مواعيد متاحة النهاردة»: the section that makes the page do something no other page here does.
+ *
+ * The times are the clinic's own published slots, read from the same table the booking page reads, so a chip is a real
+ * appointment. When the soonest one is not today the heading says so («أقرب مواعيد متاحة») instead of claiming today,
+ * and when there is nothing at all the section is not drawn.
+ */
+export function HomeSlots({ slots }: { slots: HomepagePayload['slots'] }) {
+  if (slots.mode !== 'OPEN' || !slots.items.length) return null;
+  const now = new Date();
+  return <section className="landing" id="today-slots" aria-labelledby="slots-title">
+    <div className="section-heading">
+      <h2 id="slots-title">{slots.today ? 'مواعيد متاحة النهاردة' : 'أقرب مواعيد متاحة'}</h2>
+      <a className="more-link" href="/search">كل المواعيد</a>
+    </div>
+    <p className="section-sub">{slots.today
+      ? 'المواعيد محسوبة من جدول كل عيادة وبتتحدث لوحدها. اختار الوقت وهتكمل الحجز في خطوتين، برقم موبايلك بس.'
+      : 'مفيش مواعيد فاضية النهاردة. دي أقرب المواعيد اللي عندنا، وبتتحدَّث لوحدها.'}</p>
+    <div className="slot-list">
+      {slots.items.map((card) => <SlotCardView key={card.branchId} card={card} now={now} />)}
+    </div>
+    <p className="note">العيادات اللي مش بتفتح الحجز أونلاين مش بتظهر هنا؛ مواعيدها في صفحتها في الدليل مع رقمها.</p>
   </section>;
 }
 
@@ -56,9 +138,12 @@ export function HomeSpecialties({ specialities }: { specialities: HomepagePayloa
 }
 
 function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LATER' }) {
+  const kind = kindLabel(card.kind);
+  // A pharmacy's kind and its speciality are the same word, and printing it twice reads like a fault on the card.
+  const meta = [card.specialtyAr, card.villageNameAr, kind && kind !== card.specialtyAr ? kind : ''].filter(Boolean).join(' · ');
   return <article className="place-card">
     <h3>{card.nameAr}</h3>
-    <p className="place-meta">{card.specialtyAr}{card.villageNameAr ? ` · ${card.villageNameAr}` : ''}{kindLabel(card.kind) ? ` · ${kindLabel(card.kind)}` : ''}</p>
+    <p className="place-meta">{meta}</p>
     <p className="clock-chip">{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</p>
     <div className="card-actions">
       {card.phone && <a className="btn btn-brand" href={phoneTel(card.phone)} dir="ltr">{phoneLocal(card.phone)}</a>}
@@ -130,11 +215,11 @@ export function HomeSteps({ steps }: { steps: string[] }) {
   </section>;
 }
 
-/** «اعرف دورك»: the card itself is a client component because it asks the API for the queue position. */
+/** «عندك حجز؟»: the strip itself is a client component because it asks the API for the queue position. */
 export function HomeWidget({ section }: { section: HomepageSection }) {
   return <HomeQueueWidget
-    titleAr={section.titleAr ?? 'اعرف دورك'}
-    sublineAr={section.sublineAr ?? 'أدخل رقم الحجز ورمز المتابعة لمعرفة ترتيبك في قائمة اليوم والوقت المتوقع لوصول دورك.'}
+    titleAr={section.titleAr ?? 'عندك حجز؟'}
+    sublineAr={section.sublineAr ?? 'اكتب رقم الحجز ورمز المتابعة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.'}
     buttonAr={section.buttonAr ?? 'اعرض الدور'}
   />;
 }

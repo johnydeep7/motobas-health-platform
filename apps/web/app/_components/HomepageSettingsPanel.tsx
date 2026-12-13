@@ -14,9 +14,12 @@ import { useCallback, useEffect, useState } from 'react';
  * order it is on screen, which is the order the page draws.
  */
 type Chip = { label: string; href: string };
+type Tile = { key: string; enabled: boolean; labelAr?: string };
+type Faq = { q: string; a: string };
 type Section = {
   key: string; enabled: boolean; limit: number;
-  minCards?: number; minBookings?: number; laterHours?: number; kinds?: string[];
+  minCards?: number; minBookings?: number; laterHours?: number; horizonHours?: number; kinds?: string[];
+  tiles?: Tile[]; faqs?: Faq[];
   steps?: string[]; titleAr?: string; sublineAr?: string; buttonAr?: string; href?: string;
 };
 type Settings = {
@@ -26,15 +29,21 @@ type Settings = {
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
 const LABELS: Record<string, string> = {
+  widget: 'عندك حجز؟',
+  slots: 'مواعيد متاحة النهاردة',
   stats: 'الأرقام الحقيقية',
   specialties: 'التخصصات',
   openNow: 'مفتوح الآن',
   banner: 'المساحة الإعلانية',
   offers: 'العروض المميزة',
   steps: 'الحجز في ثلاث خطوات',
-  widget: 'اعرف دورك',
   partner: 'للعيادات والمعامل',
   faq: 'الأسئلة الشائعة',
+};
+
+const TILE_LABELS: Record<string, string> = {
+  places: 'مكانًا في الدليل', villages: 'قرية ومنطقة',
+  hours: 'مكانًا بمواعيد عمل منشورة', bookable: 'عيادات بمواعيد حجز أونلاين',
 };
 
 const KIND_LABELS: Record<string, string> = {
@@ -92,7 +101,15 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
         ...(s.key === 'openNow' ? {
           minCards: Number(s.minCards ?? 1), laterHours: Number(s.laterHours ?? 6), kinds: s.kinds ?? [],
         } : {}),
-        ...(s.key === 'stats' ? { minBookings: Number(s.minBookings ?? 5) } : {}),
+        ...(s.key === 'stats' ? {
+          minBookings: Number(s.minBookings ?? 5),
+          tiles: (s.tiles ?? []).map((tile) => ({
+            key: tile.key, enabled: tile.enabled !== false,
+            ...(tile.labelAr && tile.labelAr.trim() ? { labelAr: tile.labelAr.trim() } : {}),
+          })),
+        } : {}),
+        ...(s.key === 'slots' ? { horizonHours: Number(s.horizonHours ?? 72) } : {}),
+        ...(s.key === 'faq' ? { faqs: (s.faqs ?? []).map((f) => ({ q: f.q.trim(), a: f.a.trim() })).filter((f) => f.q && f.a) } : {}),
         ...(s.key === 'steps' ? { steps: (s.steps ?? []).map((t) => t.trim()).filter(Boolean) } : {}),
         ...(s.titleAr !== undefined ? { titleAr: s.titleAr.trim() } : {}),
         ...(s.sublineAr !== undefined ? { sublineAr: s.sublineAr.trim() } : {}),
@@ -156,6 +173,39 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           <label>أقل عدد حجوزات قبل ظهور رقم الحجوزات</label>
           <input type="number" min={0} max={1000} value={section.minBookings ?? 5} onChange={(e) => setSection(i, { minBookings: Number(e.target.value) })} style={{ width: 100 }} />
           <p className="hint">أقل من الرقم ده الرقم مش بيظهر خالص، مش بيظهر صفر.</p>
+          <label>الخانات</label>
+          <p className="hint">الرقم نفسه بيتحسب من الدليل وقت فتح الصفحة، ومش بيتحفظ. الخانة اللي رقمها صفر مش بتظهر.</p>
+          {(section.tiles ?? []).map((tile, ti) => <div key={tile.key} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 400, flex: '0 0 150px' }}>
+              <input type="checkbox" checked={tile.enabled !== false} onChange={(e) => setSection(i, {
+                tiles: (section.tiles ?? []).map((t, idx) => idx === ti ? { ...t, enabled: e.target.checked } : t),
+              })} /> {TILE_LABELS[tile.key] ?? tile.key}
+            </label>
+            <input aria-label={`نص الخانة ${ti + 1}`} value={tile.labelAr ?? ''} placeholder={TILE_LABELS[tile.key] ?? ''} onChange={(e) => setSection(i, {
+              tiles: (section.tiles ?? []).map((t, idx) => idx === ti ? { ...t, labelAr: e.target.value } : t),
+            })} style={{ flex: '1 1 200px' }} />
+          </div>)}
+        </div>}
+
+        {section.key === 'slots' && <div style={{ marginTop: 8 }}>
+          <label>كام ساعة قدام يدوّر على مواعيد</label>
+          <input type="number" min={1} max={336} value={section.horizonHours ?? 72} onChange={(e) => setSection(i, { horizonHours: Number(e.target.value) })} style={{ width: 100 }} />
+          <p className="hint">المواعيد بتيجي من جدول كل عيادة لحظة فتح الصفحة. لو مفيش موعد في المدة دي القسم مش بيظهر.</p>
+        </div>}
+
+        {section.key === 'faq' && <div style={{ marginTop: 8 }}>
+          <label>الأسئلة والأجوبة</label>
+          <p className="hint">امسح السؤال وجوابه لو مش عايزه. لو مسحتهم كلهم بترجع الأسئلة المعتمدة.</p>
+          {(section.faqs ?? []).map((faq, fi) => <div key={fi} style={{ margin: '8px 0' }}>
+            <input aria-label={`سؤال ${fi + 1}`} value={faq.q} placeholder="السؤال" onChange={(e) => setSection(i, {
+              faqs: (section.faqs ?? []).map((f, idx) => idx === fi ? { ...f, q: e.target.value } : f),
+            })} />
+            <textarea aria-label={`جواب ${fi + 1}`} rows={2} value={faq.a} placeholder="الجواب" onChange={(e) => setSection(i, {
+              faqs: (section.faqs ?? []).map((f, idx) => idx === fi ? { ...f, a: e.target.value } : f),
+            })} />
+            <button type="button" onClick={() => setSection(i, { faqs: (section.faqs ?? []).filter((_, idx) => idx !== fi) })}>امسح السؤال</button>
+          </div>)}
+          {(section.faqs ?? []).length < 12 && <button type="button" onClick={() => setSection(i, { faqs: [...(section.faqs ?? []), { q: '', a: '' }] })}>+ سؤال</button>}
         </div>}
 
         {section.key === 'openNow' && <div style={{ marginTop: 8 }}>

@@ -6,8 +6,8 @@ import { toPublicHours, type DayHours } from '../directory/listing-hours';
 import { specialtyGroupOf } from '../common/specialty-groups';
 import {
   DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_HEADLINE, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS, DEFAULT_SEARCH_PLACEHOLDER,
-  DEFAULT_SUBLINE, DEFAULT_TRUST_LINE, HOMEPAGE_ID, SECTION_KEYS, isSafeHref,
-  type HomepageSection, type SectionKey,
+  DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, SECTION_KEYS, STAT_TILE_KEYS, STAT_TILE_LABELS,
+  isSafeHref, type HomepageSection, type SectionKey, type StatTileKey,
 } from './homepage.defaults';
 import type { HomepageSectionDto, UpdateHomepageDto } from './homepage.dto';
 
@@ -16,6 +16,15 @@ const TOWN = 'مطوبس';
 
 /** How long a visitor's browser may keep the composed page: short, so a place he adds shows up on the next visit. */
 export const HOMEPAGE_CACHE_SECONDS = 60;
+
+/** How far ahead «مواعيد متاحة النهاردة» looks when the owner has not said, and the widest he may set it. */
+const DEFAULT_HORIZON_HOURS = 72;
+const MAX_HORIZON_HOURS = 336;
+
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/** Every figure on this page is written the way the rest of it is written: with Arabic-Indic digits. */
+const arabicDigits = (value: string): string => value.replace(/[0-9]/g, (digit) => ARABIC_DIGITS[Number(digit)]);
 
 export type HomepageSettingsView = {
   headlineAr: string;
@@ -27,21 +36,26 @@ export type HomepageSettingsView = {
   rankingNoteAr: string;
 };
 
+/** One figure in the strip, already counted and already worded: the page draws what it is given and adds nothing. */
+export type HomepageStatTile = { key: StatTileKey; labelAr: string; value: number };
+
 export type HomepageStats = {
   places: number;
   villages: number;
   phones: number;
+  /** Places that published opening hours, which is how many «مفتوح الآن» can ever speak about. */
+  publishedHours: number;
+  /** Clinics with a free appointment inside the horizon. The figure that says the platform can be used today. */
+  bookableClinics: number;
   /** Confirmed bookings this month, or null when there are too few to say out loud. Never a zero dressed as news. */
   bookingsThisMonth: number | null;
   minBookings: number;
+  /** The tiles to draw: only the ones he left on and only the ones whose figure is above zero. */
+  tiles: HomepageStatTile[];
 };
 
 export type OpenNowCard = {
-  id: string;
-  nameAr: string;
-  specialtyAr: string;
-  villageNameAr: string;
-  kind: string;
+  id: string; nameAr: string; specialtyAr: string; villageNameAr: string; kind: string;
   /** The published number, so «اتصل» is a real call and not a second trip to the place page. */
   phone: string | null;
   /** «يقفل ١٠:٠٠ م» while it is open, «يفتح ١٠:٠٠ ص» while the section is in its later-today state. */
@@ -62,11 +76,40 @@ export type OfferCard = {
   href: string;
 };
 
+/** One free appointment, as a chip the patient can press. The service travels with it, because booking needs both. */
+export type SlotTime = { slotId: string; serviceId: string; startsAt: string };
+
+/** One clinic with something free to book, and the soonest times it has. */
+export type SlotCard = {
+  branchId: string;
+  nameAr: string;
+  kind: string;
+  villageNameAr: string;
+  serviceName: string;
+  durationMinutes: number | null;
+  price: number | null;
+  currency: string;
+  /** AUTO books on the spot; REQUEST goes to the clinic to confirm, and the card says which. */
+  bookingMode: 'DIRECT' | 'REQUEST';
+  times: SlotTime[];
+  href: string;
+};
+
+export type HomepageSlots = {
+  /** OPEN when there is a real time to show. NONE hides the section instead of drawing an empty box. */
+  mode: 'OPEN' | 'NONE';
+  horizonHours: number;
+  /** True when the soonest appointment is today, which is what lets the page say «النهاردة» and mean it. */
+  today: boolean;
+  items: SlotCard[];
+};
+
 export type HomepagePayload = {
   settings: HomepageSettingsView;
   stats: HomepageStats;
   specialities: Array<{ key: string; nameAr: string; count: number; href: string }>;
   openNow: { mode: 'OPEN' | 'LATER' | 'NONE'; publishedHours: number; items: OpenNowCard[] };
+  slots: HomepageSlots;
   offers: OfferCard[];
   faqs: Array<{ q: string; a: string }>;
 };
@@ -76,14 +119,14 @@ const toMinutes = (clock: string): number => {
   return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : 0;
 };
 
-/** «10:00 م» for a stored "22:00", so the card says the closing time the way the page says every other time. */
+/** «١٠:٠٠ م» for a stored "22:00", so the card says the closing time the way the page says every other time. */
 function clockAr(hhmm: string): string {
   const minutes = toMinutes(hhmm);
   const hour24 = Math.floor(minutes / 60) % 24;
   const minute = minutes % 60;
   const suffix = hour24 < 12 ? 'ص' : 'م';
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  return `${hour12}:${String(minute).padStart(2, '0')} ${suffix}`;
+  return `${arabicDigits(String(hour12))}:${arabicDigits(String(minute).padStart(2, '0'))} ${suffix}`;
 }
 
 /** The window a place is inside right now, including one that started yesterday and ends after midnight. */
@@ -111,6 +154,39 @@ function opensLater(days: DayHours[], now: Date, withinHours: number): string | 
   return `${String(Math.floor(next / 60)).padStart(2, '0')}:${String(next % 60).padStart(2, '0')}`;
 }
 
+/** The tiles he saved, or the approved four when he never touched them; anything that is not a known tile is dropped. */
+function readTiles(value: Prisma.JsonValue | null | undefined): Array<{ key: StatTileKey; enabled: boolean; labelAr?: string }> {
+  const rows = Array.isArray(value) ? value : [];
+  const tiles: Array<{ key: StatTileKey; enabled: boolean; labelAr?: string }> = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    const key = String((row as Prisma.JsonObject).key ?? '');
+    if (!(STAT_TILE_KEYS as readonly string[]).includes(key)) continue;
+    if (tiles.some((tile) => tile.key === key)) continue;
+    const enabled = typeof (row as Prisma.JsonObject).enabled === 'boolean' ? Boolean((row as Prisma.JsonObject).enabled) : true;
+    const label = typeof (row as Prisma.JsonObject).labelAr === 'string' ? String((row as Prisma.JsonObject).labelAr).trim() : '';
+    tiles.push({ key: key as StatTileKey, enabled, ...(label ? { labelAr: label } : {}) });
+  }
+  // A tile he never saved is still on the strip: the approved design does not lose a figure because an older panel
+  // saved the section before the tile existed.
+  for (const fallback of DEFAULT_TILES) if (!tiles.some((tile) => tile.key === fallback.key)) tiles.push({ ...fallback });
+  return tiles;
+}
+
+/** The questions he wrote, or nothing: an empty list means the page shows the approved set. */
+function readFaqs(value: Prisma.JsonValue | null | undefined): Array<{ q: string; a: string }> {
+  const rows = Array.isArray(value) ? value : [];
+  const faqs: Array<{ q: string; a: string }> = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    const q = String((row as Prisma.JsonObject).q ?? '').trim();
+    const a = String((row as Prisma.JsonObject).a ?? '').trim();
+    if (q && a) faqs.push({ q: q.slice(0, 200), a: a.slice(0, 600) });
+    if (faqs.length >= 12) break;
+  }
+  return faqs;
+}
+
 /** Anything that is not a section the page knows is dropped, and a section the owner left out is added back disabled. */
 function readSections(value: Prisma.JsonValue | null | undefined): HomepageSection[] {
   const rows = Array.isArray(value) ? value : [];
@@ -130,8 +206,11 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
     if (typeof row.minCards === 'number') section.minCards = row.minCards;
     if (typeof row.minBookings === 'number') section.minBookings = row.minBookings;
     if (typeof row.laterHours === 'number') section.laterHours = row.laterHours;
+    if (typeof row.horizonHours === 'number' && Number.isInteger(row.horizonHours) && row.horizonHours >= 1) section.horizonHours = Math.min(row.horizonHours, MAX_HORIZON_HOURS);
     if (Array.isArray(row.kinds)) section.kinds = row.kinds.map(String);
     if (Array.isArray(row.steps)) section.steps = row.steps.map(String).filter(Boolean);
+    if (key === 'stats') section.tiles = readTiles(row.tiles);
+    if (key === 'faq') section.faqs = readFaqs(row.faqs);
     for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
       if (typeof row[field] === 'string' && (row[field] as string).trim()) section[field] = (row[field] as string).trim();
     }
@@ -152,6 +231,22 @@ function readChips(value: Prisma.JsonValue | null | undefined): Array<{ label: s
     .slice(0, 4);
   return chips.length ? chips : DEFAULT_CHIPS.map((c) => ({ ...c }));
 }
+
+/** One free slot as the query returns it, before it is grouped into a clinic card. */
+type FreeSlot = {
+  slotId: string;
+  startsAt: Date;
+  serviceId: string;
+  bookingMode: 'DIRECT' | 'REQUEST';
+  serviceName: string;
+  durationMinutes: number | null;
+  price: number | null;
+  currency: string;
+  branchId: string;
+  organizationName: string;
+  organizationType: string;
+  villageNameAr: string;
+};
 
 /**
  * The home page: its own copy and layout from the panel, and every number on it counted from the directory and the
@@ -256,7 +351,17 @@ export class HomepageService {
     if (section.minCards !== undefined && section.key === 'openNow') out.minCards = section.minCards;
     if (section.minBookings !== undefined && section.key === 'stats') out.minBookings = section.minBookings;
     if (section.laterHours !== undefined && section.key === 'openNow') out.laterHours = section.laterHours;
+    if (section.horizonHours !== undefined && section.key === 'slots') out.horizonHours = section.horizonHours;
     if (section.kinds !== undefined && section.key === 'openNow') out.kinds = section.kinds;
+    if (section.tiles !== undefined && section.key === 'stats') {
+      out.tiles = readTiles(section.tiles as unknown as Prisma.JsonValue);
+    }
+    if (section.faqs !== undefined && section.key === 'faq') {
+      // An empty list is how he asks for the approved questions back, so it is stored as nothing at all.
+      const faqs = readFaqs(section.faqs as unknown as Prisma.JsonValue);
+      if (faqs.length) out.faqs = faqs;
+      else delete out.faqs;
+    }
     if (section.steps !== undefined && section.key === 'steps') out.steps = section.steps.map((s) => s.trim()).filter(Boolean);
     for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
       if (section[field] === undefined) continue;
@@ -284,7 +389,7 @@ export class HomepageService {
 
   /**
    * Everything the page needs, in one answer: the settings, the numbers counted now, the specialities that actually
-   * hold places, the places open at this minute (or opening later today), and the offers that are running.
+   * hold places, the free appointments, the places open at this minute (or opening later today), and the offers running.
    */
   async page(now: Date = new Date()): Promise<HomepagePayload> {
     const settings = await this.read();
@@ -314,12 +419,35 @@ export class HomepageService {
       },
     });
 
+    const openNow = this.openNow(listings, section('openNow'), now);
+
+    // One read of the free slots answers two questions: which clinics can take a booking today, and what times the
+    // page may offer. It is the same table the booking page reads, so the times on the home page are real.
+    const slotsSection = section('slots');
+    const horizonHours = Math.min(Math.max(slotsSection.horizonHours ?? DEFAULT_HORIZON_HOURS, 1), MAX_HORIZON_HOURS);
+    const free = await this.freeSlots(now, horizonHours);
+    const bookableClinics = new Set(free.map((slot) => slot.branchId)).size;
+
+    const values: Record<StatTileKey, number> = {
+      places: listings.length,
+      villages: villages.size,
+      hours: openNow.publishedHours,
+      bookable: bookableClinics,
+    };
+    const tiles: HomepageStatTile[] = (section('stats').tiles ?? DEFAULT_TILES)
+      .filter((tile) => tile.enabled !== false && (STAT_TILE_KEYS as readonly string[]).includes(tile.key))
+      .map((tile) => ({ key: tile.key, labelAr: (tile.labelAr ?? '').trim() || STAT_TILE_LABELS[tile.key], value: values[tile.key] ?? 0 }))
+      .filter((tile) => tile.value > 0);
+
     const stats: HomepageStats = {
       places: listings.length,
       villages: villages.size,
       phones: listings.filter((l) => (l.phone ?? '').trim().length > 0).length,
+      publishedHours: openNow.publishedHours,
+      bookableClinics,
       bookingsThisMonth: bookingsThisMonth >= minBookings ? bookingsThisMonth : null,
       minBookings,
+      tiles,
     };
 
     const groups = new Map<string, { key: string; nameAr: string; count: number }>();
@@ -336,11 +464,114 @@ export class HomepageService {
       .slice(0, Math.max(1, section('specialties').limit))
       .map((g) => ({ ...g, href: `/directory?group=${encodeURIComponent(g.key)}` }));
 
-    const openNow = this.openNow(listings, section('openNow'), now);
-
+    const slots = this.slotCards(free, slotsSection, horizonHours);
     const offers = await this.offers(section('offers').limit, now);
+    const faqs = (section('faq').faqs ?? []).length ? section('faq').faqs! : DEFAULT_FAQS;
 
-    return { settings, stats, specialities, openNow, offers, faqs: DEFAULT_FAQS };
+    return { settings, stats, specialities, openNow, slots, offers, faqs };
+  }
+
+  /**
+   * Every free appointment in the horizon, from the table the booking page itself reads. A slot that is full is not
+   * free, and a doctor the admin has not verified is not offered to a patient anywhere else, so not here either.
+   */
+  private async freeSlots(now: Date, horizonHours: number): Promise<FreeSlot[]> {
+    const until = new Date(now.getTime() + horizonHours * 3_600_000);
+    const rows = await this.prisma.availabilitySlot.findMany({
+      where: {
+        status: 'OPEN',
+        startsAt: { gt: now, lte: until },
+        branchService: {
+          isActive: true,
+          branch: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+          medicalService: { isActive: true },
+        },
+      },
+      orderBy: { startsAt: 'asc' },
+      take: 500,
+      select: {
+        id: true, startsAt: true, capacity: true, bookedCount: true,
+        branchService: {
+          select: {
+            id: true, bookingMode: true, durationMinutes: true, price: true, currency: true,
+            medicalService: { select: { nameAr: true } },
+            doctor: { select: { verification: true } },
+            branch: {
+              select: {
+                id: true, village: { select: { nameAr: true } },
+                organization: { select: { name: true, type: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    const free: FreeSlot[] = [];
+    for (const row of rows) {
+      if (row.bookedCount >= row.capacity) continue;
+      const service = row.branchService;
+      if (service.doctor && service.doctor.verification !== VerificationStatus.VERIFIED) continue;
+      free.push({
+        slotId: row.id,
+        startsAt: row.startsAt,
+        serviceId: service.id,
+        bookingMode: service.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST',
+        serviceName: service.medicalService.nameAr,
+        durationMinutes: service.durationMinutes,
+        price: service.price === null ? null : Number(service.price),
+        currency: service.currency,
+        branchId: service.branch.id,
+        organizationName: service.branch.organization.name,
+        organizationType: service.branch.organization.type,
+        villageNameAr: service.branch.village?.nameAr ?? '',
+      });
+    }
+    return free;
+  }
+
+  /**
+   * The free appointments grouped into one card per clinic, soonest first: a patient decides on a clinic, and the three
+   * times under it are the same service so the card never mixes two prices. When nothing is free the section is absent
+   * rather than empty.
+   */
+  private slotCards(free: FreeSlot[], section: HomepageSection, horizonHours: number): HomepageSlots {
+    const limit = Math.min(Math.max(section.limit ?? 3, 0), 6);
+    if (!section.enabled || limit === 0 || !free.length) return { mode: 'NONE', horizonHours, today: false, items: [] };
+
+    const byBranch = new Map<string, FreeSlot[]>();
+    for (const slot of free) {
+      const list = byBranch.get(slot.branchId) ?? [];
+      list.push(slot);
+      byBranch.set(slot.branchId, list);
+    }
+    const items: SlotCard[] = [...byBranch.values()]
+      .map((list) => {
+        // The card leads with its soonest appointment, and the other two are that same service, so one price and one
+        // booking mode describe every time on it.
+        const first = list[0];
+        const times = list
+          .filter((slot) => slot.serviceId === first.serviceId)
+          .slice(0, 3)
+          .map((slot) => ({ slotId: slot.slotId, serviceId: slot.serviceId, startsAt: slot.startsAt.toISOString() }));
+        return {
+          branchId: first.branchId,
+          nameAr: first.organizationName,
+          kind: first.organizationType,
+          villageNameAr: first.villageNameAr,
+          serviceName: first.serviceName,
+          durationMinutes: first.durationMinutes,
+          price: first.price,
+          currency: first.currency,
+          bookingMode: first.bookingMode,
+          times,
+          href: `/clinic/${first.branchId}`,
+        };
+      })
+      .sort((a, b) => String(a.times[0]?.startsAt).localeCompare(String(b.times[0]?.startsAt)))
+      .slice(0, limit);
+    const todayKey = cairoDate(new Date());
+    const today = items.some((item) => item.times[0] && cairoDate(new Date(item.times[0].startsAt)) === todayKey);
+    return { mode: items.length ? 'OPEN' : 'NONE', horizonHours, today, items };
   }
 
   /**

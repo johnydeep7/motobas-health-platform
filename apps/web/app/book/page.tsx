@@ -75,6 +75,11 @@ function BookForm() {
   const params = useSearchParams();
   const serviceId = params.get('service') ?? '';
   const queryMode: 'DIRECT' | 'REQUEST' = params.get('mode') === 'REQUEST' ? 'REQUEST' : 'DIRECT';
+  // A link from the home page's «مواعيد متاحة النهاردة» names the exact appointment, so the patient lands on it rather
+  // than on the same service with the first free time picked for them. Each part is optional: a plain link still works.
+  const wantedSlot = params.get('slot') ?? '';
+  const wantedAt = params.get('at') ?? '';
+  const wantedDate = params.get('date') ?? '';
   // The link decides how the page starts; the service itself decides what it can accept. A shared or stale link that
   // says DIRECT for a service that only takes requests would otherwise fail at the last step.
   const [mode, setMode] = useState<'DIRECT' | 'REQUEST'>(queryMode);
@@ -139,16 +144,29 @@ function BookForm() {
         if (!started.current) { started.current = true; track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId }); }
       } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
   }, [serviceId]);
-  useEffect(() => { const d = bookableDays(mode); setDays(d); setDate((current) => (d.includes(current) ? current : d[0])); }, [mode]);
+  useEffect(() => {
+    const d = bookableDays(mode);
+    setDays(d);
+    // The day named in the link wins when it is one of the days this page may book, so a chip from the home page keeps
+    // the appointment the patient actually pressed.
+    setDate((current) => (d.includes(current) ? current : d.includes(wantedDate) ? wantedDate : d[0]));
+  }, [mode, wantedDate]);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
   useEffect(() => {
     if (mode !== 'DIRECT' || !serviceId || !date) return;
     let live = true; setSlots([]); setSlotId(''); setSlotsLoading(true);
     void get(`/directory/services/${encodeURIComponent(serviceId)}/slots?date=${date}`)
-      .then((res) => { if (live && res.ok) { const items = (res.data as { items: Slot[] }).items; setSlots(items); if (items[0]) setSlotId(items[0].id); } })
+      .then((res) => {
+        if (!live || !res.ok) return;
+        const items = (res.data as { items: Slot[] }).items;
+        setSlots(items);
+        const asked = items.find((item) => item.id === wantedSlot);
+        if (asked) setSlotId(asked.id);
+        else if (items[0]) setSlotId(items[0].id);
+      })
       .catch(() => undefined).finally(() => { if (live) setSlotsLoading(false); });
     return () => { live = false; };
-  }, [date, mode, serviceId]);
+  }, [date, mode, serviceId, wantedSlot]);
   async function sendCode() {
     setBusy(true); setMsg(''); setBotUrl('');
     const r = await post('/bookings/otp/request', { phone });
@@ -167,7 +185,9 @@ function BookForm() {
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setMsg('');
     const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC', consentAccepted: agreed, consentVersion: consent?.version };
-    if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = preferredStartFor(date);
+    if (mode === 'DIRECT') body.slotId = slotId;
+    // A request carries the exact time the patient pressed when the link named one, and the day's placeholder otherwise.
+    else body.preferredStartAt = wantedAt && Date.parse(wantedAt) > Date.now() ? wantedAt : preferredStartFor(date);
     if (turnstileToken) body.turnstileToken = turnstileToken;
     // Fresh answer if the one prepared while typing is stale; an empty answer still books, on the API's tighter limits.
     const ready = challenge.current;

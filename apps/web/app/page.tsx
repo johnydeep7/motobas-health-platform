@@ -7,7 +7,7 @@ import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
 import { getHomepage, sectionOf } from './_lib/homepage';
 import {
-  HomeBanner, HomeFaq, HomeOffers, HomeOpenNow, HomePartner, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
+  HomeBanner, HomeFaq, HomeOffers, HomeOpenNow, HomePartner, HomeSlots, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
 } from './_components/HomeSections';
 
 /**
@@ -28,13 +28,14 @@ export default async function HomePage() {
   const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
   // The banner is only asked for when the owner's switch is on, so with it off this page makes no extra request.
   const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
-  const { settings, stats, specialities, openNow, offers, faqs } = page;
+  const { settings, stats, specialities, openNow, slots, offers, faqs } = page;
 
   const draw = (key: string) => {
     const section = sectionOf(page, key);
     if (!section.enabled) return null;
     switch (key) {
       case 'stats': return <HomeStats stats={stats} trustLine={settings.trustLineAr} />;
+      case 'slots': return <HomeSlots slots={slots} />;
       case 'specialties': return <HomeSpecialties specialities={specialities.slice(0, Math.max(1, section.limit))} />;
       case 'openNow': return <HomeOpenNow openNow={{ ...openNow, items: openNow.items.slice(0, Math.max(0, section.limit)) }} />;
       case 'banner': return <HomeBanner ad={homeAd} />;
