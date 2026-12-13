@@ -63,6 +63,7 @@ WhatsApp with the reminder already written, which is how most local clinics alre
 MESSAGING_PROVIDER=console npm run dev:api
 
 # the digest job is idempotent: it saves the previous Cairo day once and says so in the heartbeat
+# the site and the API are one Render service, so this is the merged host; the old motobas-api host is suspended
 curl -s -H "authorization: Bearer $ADMIN_TOKEN" \
-  https://motobas-api.onrender.com/api/v1/platform-admin/automation/status | jq .jobs
+  https://motobas-web.onrender.com/api/v1/platform-admin/automation/status | jq .jobs
 ```
