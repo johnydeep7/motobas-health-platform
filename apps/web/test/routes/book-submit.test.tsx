@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import BookPage, { bookableDays, preferredStartFor } from '../../app/book/page';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import BookPage, { bookableDays, dayLabel, dayOffset, preferredStartFor } from '../../app/book/page';
 import { nav, resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
 
@@ -105,6 +105,57 @@ describe('book page, after submit', () => {
     // A direct booking reads the clinic's own published slots, which are always ahead, so today stays on offer.
     expect(bookableDays('DIRECT', lateEvening)[0]).toBe('2026-12-13');
     expect(bookableDays('REQUEST', lateEvening)).toHaveLength(10);
+  });
+
+  it('labels every day by the date it carries, not by its place in the list', () => {
+    const lateEvening = new Date('2026-12-13T21:30:00+02:00');
+    const request = bookableDays('REQUEST', lateEvening);
+    // The list starts at tomorrow, so the first chip is the 14th and has to say «بكرة». It used to say «اليوم» because
+    // the label came from the chip's index, which told a patient booking at night that they had picked today.
+    expect(request[0]).toBe('2026-12-14');
+    expect(dayOffset(request[0], lateEvening)).toBe(1);
+    expect(dayLabel(request[0], lateEvening)).toBe('بكرة');
+    expect(dayLabel(request[1], lateEvening)).not.toBe('اليوم');
+    // The ordinary case: the list really does start today, and «اليوم» is the truth.
+    const afternoon = new Date('2026-12-13T17:00:00+02:00');
+    const sameDay = bookableDays('REQUEST', afternoon);
+    expect(sameDay[0]).toBe('2026-12-13');
+    expect(dayLabel(sameDay[0], afternoon)).toBe('اليوم');
+    expect(dayLabel(sameDay[1], afternoon)).toBe('بكرة');
+    // A direct booking keeps today on offer late in the evening, so its first chip is still «اليوم».
+    const direct = bookableDays('DIRECT', lateEvening);
+    expect(dayLabel(direct[0], lateEvening)).toBe('اليوم');
+    expect(dayLabel(direct[1], lateEvening)).toBe('بكرة');
+  });
+
+  it('asks for the day the chip named, and the confirmation shows that same day', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-13T21:30:00+02:00') });
+    try {
+      resetNav();
+      nav.searchParams = new URLSearchParams('service=s1&mode=REQUEST');
+      const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'PENDING', publicReference: 'MTB-7777777777', manageToken: 'tok-day' } }
+        : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
+      render(<BookPage />);
+
+      await screen.findByText('كشف باطنة');
+      const chips = within(screen.getByLabelText('اختر اليوم')).getAllByRole('radio');
+      expect(chips[0]).toHaveTextContent('بكرة');
+      fireEvent.click(chips[0]);
+      fillPatient();
+      await agreeToNotice();
+      fireEvent.click(screen.getByRole('button', { name: 'أرسل طلب الحجز' }));
+
+      expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
+      const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+      const body = JSON.parse(String(sent?.init?.body)) as { preferredStartAt: string };
+      // The chip said «بكرة», so the request has to name the 14th, not the 13th.
+      expect(body.preferredStartAt).toBe(new Date('2026-12-14T10:00:00+02:00').toISOString());
+      const shownDay = new Date('2026-12-14T12:00:00+02:00').toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' });
+      expect(document.body.textContent).toContain(shownDay);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sends a time that is still ahead when the patient asks for today after the placeholder hour', () => {

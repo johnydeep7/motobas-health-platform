@@ -37,7 +37,17 @@ export function bookableDays(mode: 'DIRECT' | 'REQUEST', now: Date = new Date())
   const start = mode === 'REQUEST' && cairoHour(now) >= LAST_REQUEST_HOUR ? 1 : 0;
   return Array.from({ length: 10 }, (_, i) => cairoDay(now.getTime() + (i + start) * 86400_000));
 }
-const dayLabel = (d: string, i: number) => relativeDayLabel(d, i);
+/**
+ * How many days a day key sits from today in Cairo: 0 today, 1 tomorrow, -1 yesterday.
+ *
+ * The list can start at tomorrow (a request made at or after LAST_REQUEST_HOUR), so the chip's label cannot come from
+ * its position in the list: at 21:30 on 13 December the first chip is the 14th, and calling it «اليوم» tells the
+ * patient the wrong day. Noon UTC keeps both keys stable whatever the offset does, so the difference is whole days.
+ */
+export function dayOffset(key: string, now: Date = new Date()): number {
+  return Math.round((Date.parse(`${key}T12:00:00Z`) - Date.parse(`${cairoDayKey(now)}T12:00:00Z`)) / 86_400_000);
+}
+export const dayLabel = (key: string, now: Date = new Date()) => relativeDayLabel(key, dayOffset(key, now));
 const timeFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 
 /**
@@ -254,7 +264,7 @@ function BookForm() {
     {context}
     <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختر اليوم والميعاد.' : 'طلب حجز: اختر اليوم المناسب، وسيتصل بك المكان لتأكيد الوقت.'}</p>
     <span className="field-label" id="days-l">اختر اليوم</span>
-    <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d, i) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d, i)}</button>)}</div>
+    <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d)}</button>)}</div>
     {mode === 'DIRECT' && <>
       <span className="field-label" id="slots-l">المواعيد المتاحة</span>
       {slotsLoading ? <p className="manage-message">جارٍ تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر{detail?.branch.phone ? <>, أو تواصل مع المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
