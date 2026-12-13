@@ -1,0 +1,57 @@
+# SCRATCH - proof that the e2e gate blocks, deleted with the branch it lives on.
+#
+# This is `.github/workflows/e2e-gate.yml` with two changes and no escape clause: it asks for the newest app-e2e run on
+# `scratch/gate-proof` instead of main, and it has no repair exception. The branch it names carries a deliberately
+# failing flow, so its newest app-e2e run is red, so a pull request from that branch shows the gate failing on a real
+# red run.
+#
+# It exists because a gate that has only ever been green is a gate nobody has seen work, and the failure that matters is
+# the quiet one: green while the suite rots. Nothing here stays in the repository.
+name: gate-proof
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  scratch-is-green:
+    name: gate proof - the scratch branch's newest app-e2e run is red, so this fails
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: The newest app-e2e run on the scratch branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 600))
+          while :; do
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-e2e.yml --branch scratch/gate-proof --limit 1 \
+                    --json databaseId,status,conclusion,url,displayTitle,createdAt)
+            if [ "$(jq 'length' <<<"$run")" -eq 0 ]; then
+              echo "::error::no app-e2e run exists on the scratch branch, so this proof cannot show anything."
+              exit 1
+            fi
+            status=$(jq -r '.[0].status' <<<"$run")
+            if [ "$status" != "in_progress" ] && [ "$status" != "queued" ] && [ "$status" != "pending" ]; then break; fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::the scratch branch's app-e2e run is still $status after 10 minutes; this proof needs it finished."
+              exit 1
+            fi
+            echo "the scratch branch's newest app-e2e run is $status; waiting for it to finish."
+            sleep 30
+          done
+          conclusion=$(jq -r '.[0].conclusion' <<<"$run")
+          url=$(jq -r '.[0].url' <<<"$run")
+          created=$(jq -r '.[0].createdAt' <<<"$run")
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::this is the gate blocking, on purpose: the newest app-e2e run on scratch/gate-proof finished $conclusion ($created): $url. This pull request exists only to show that a red run stops a merge, and it is closed and deleted afterwards."
+            exit 1
+          fi
+          echo "::error::the scratch branch's app-e2e run came back green ($url), so the proof did not run as designed."
+          exit 1
