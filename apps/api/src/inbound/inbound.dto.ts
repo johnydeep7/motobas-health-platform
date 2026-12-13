@@ -3,7 +3,7 @@ import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, M
 
 export const CONTACT_TOPICS = ['BOOKING', 'CLINIC_ACCOUNT', 'DIRECTORY_DATA', 'PAYMENT', 'OTHER'] as const;
 export const PARTNER_TYPES = ['CLINIC', 'LAB', 'PHARMACY', 'RADIOLOGY', 'MARKETING', 'OTHER'] as const;
-export const INBOUND_STATUSES = ['NEW', 'READ', 'ANSWERED', 'CLOSED', 'SPAM'] as const;
+export const INBOUND_STATUSES = ['NEW', 'READ', 'ANSWERED', 'CLOSED', 'SPAM', 'ARCHIVED'] as const;
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -42,6 +42,15 @@ export class InboundSubmissionDto {
 export class InboundStatusDto {
   @IsIn(INBOUND_STATUSES as unknown as string[]) status!: (typeof INBOUND_STATUSES)[number];
   @IsOptional() @Transform(trimmed) @IsString() @Length(2, 1000) note?: string;
+}
+
+/**
+ * Deleting a message for good, because the person asked for it. The tracking number has to be typed: a click is too
+ * easy a way to destroy the only copy of somebody's request, and there is no undo.
+ */
+export class InboundDeleteDto {
+  @Transform(trimmed) @IsString() @Length(4, 40) confirmReference!: string;
+  @IsOptional() @Transform(trimmed) @IsString() @Length(2, 500) reason?: string;
 }
 
 /** A note he writes without changing the status, e.g. "اتصلت ومردش، هجرّب بكرة". */

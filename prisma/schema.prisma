@@ -1166,6 +1166,8 @@ enum InboundMessageStatus {
   ANSWERED
   CLOSED
   SPAM
+  /// Kept but out of the way: nothing is owed on it any more, and it is not deleted either.
+  ARCHIVED
 }
 
 /// One row per submission from /contact or /partner. Readable and answerable from the admin panel, never only by

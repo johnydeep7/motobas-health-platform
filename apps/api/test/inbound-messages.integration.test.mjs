@@ -197,7 +197,7 @@ test('a note can be kept without changing the status, and an unknown message is 
   assert.equal(row.adminNote, 'هجرب أكلمه بكرة');
 
   assert.equal((await adminCall('POST', `/platform-admin/manage/inbox/${randomUUID()}/status`, { status: 'READ' })).status, 404);
-  assert.equal((await adminCall('POST', `/platform-admin/manage/inbox/${sent.body.id}/status`, { status: 'ARCHIVED' })).status, 400);
+  assert.equal((await adminCall('POST', `/platform-admin/manage/inbox/${sent.body.id}/status`, { status: 'GONE' })).status, 400, 'a status the inbox does not have is refused');
 });
 
 test('one address cannot fill the inbox: the sixth message in an hour is refused', async () => {

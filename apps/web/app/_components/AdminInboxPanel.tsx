@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { DeleteBtn } from '../admin/manage/shared';
 
 /**
  * The owner's inbox: every message from /contact and every request from /partner, in one list he can read and act on.
@@ -19,7 +20,7 @@ type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boo
 
 const PARTNER: Record<string, string> = { CLINIC: 'عيادة', LAB: 'معمل', PHARMACY: 'صيدلية', RADIOLOGY: 'مركز أشعة', MARKETING: 'شريك تسويقي', OTHER: 'غير ذلك' };
 const TOPIC: Record<string, string> = { BOOKING: 'مشكلة في حجز', CLINIC_ACCOUNT: 'حساب عيادة أو معمل', DIRECTORY_DATA: 'معلومة غلط في مكان', PAYMENT: 'دفع أو استرجاع', OTHER: 'حاجة تانية' };
-const STATUS: Record<string, string> = { NEW: 'جديد', READ: 'مقروء', ANSWERED: 'تم الرد', CLOSED: 'مقفول', SPAM: 'سبام' };
+const STATUS: Record<string, string> = { NEW: 'جديد', READ: 'مقروء', ANSWERED: 'تم الرد', CLOSED: 'مقفول', SPAM: 'سبام', ARCHIVED: 'مؤرشف' };
 
 const when = (iso: string) => {
   const date = new Date(iso);
@@ -124,12 +125,21 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
           {row.status !== 'READ' && row.status !== 'ANSWERED' && <button type="button" onClick={() => void setRowStatus(row, 'READ')}>قرأتها</button>}
           {row.status !== 'ANSWERED' && <button type="button" onClick={() => void setRowStatus(row, 'ANSWERED')}>تم الرد</button>}
           {row.status !== 'CLOSED' && <button type="button" onClick={() => void setRowStatus(row, 'CLOSED')}>اقفلها</button>}
+          {row.status !== 'ARCHIVED' && <button type="button" onClick={() => void setRowStatus(row, 'ARCHIVED')}>أرشفها</button>}
+          {row.status === 'ARCHIVED' && <button type="button" onClick={() => void setRowStatus(row, 'NEW')}>رجّعها للوارد</button>}
           {row.status !== 'SPAM' && <button type="button" onClick={() => void setRowStatus(row, 'SPAM')}>سبام</button>}
           {row.status === 'SPAM' && <button type="button" onClick={() => void setRowStatus(row, 'NEW')}>رجّعها للوارد</button>}
           <button type="button" onClick={() => { setNoteFor(noteFor === row.id ? null : row.id); setNote(row.adminNote ?? ''); }}>
             {noteFor === row.id ? 'إلغاء الملاحظة' : 'ملاحظة'}
           </button>
           <a href={`https://wa.me/${row.phone.replace(/^\+/, '')}`} target="_blank" rel="noopener noreferrer">واتساب</a>
+          {/* Deleting is for a person who asked for their message to be removed. It cannot be undone, so the tracking
+              number has to be typed, and the audit log records that it happened without keeping what it said. */}
+          <DeleteBtn small name={row.reference} onDelete={async (reason) => {
+            const r = await call(`/manage/inbox/${row.id}`, 'DELETE', { confirmReference: row.reference, reason });
+            if (!r.ok) return 'الرسالة ما اتحذفتش. جرّب تاني.';
+            setMsg(`الرسالة ${row.reference} اتحذفت نهائي.`); await load(); return '';
+          }} />
         </div>
 
         {noteFor === row.id && <div className="facility-add">

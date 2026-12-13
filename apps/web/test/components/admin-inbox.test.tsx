@@ -87,6 +87,40 @@ describe('the admin inbox', () => {
     expect(screen.getByRole('button', { name: 'رجّعها للوارد' })).toBeInTheDocument();
   });
 
+  it('archives a message he is done with, without deleting it', async () => {
+    const { call, calls } = panel((path, method) => (path.includes('/manage/inbox')
+      ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
+      : { ok: true, status: 200, data: {} }));
+    render(<AdminInboxPanel call={call} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'أرشفها' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/manage/inbox/m1/status')).toBe(true));
+    const sent = calls.find((c) => c.path === '/manage/inbox/m1/status');
+    expect(sent?.body).toEqual({ status: 'ARCHIVED' });
+  });
+
+  it('deletes only after the tracking number is typed, and says what happened', async () => {
+    const { call, calls } = panel((path, method) => (path.includes('/manage/inbox') && method === 'GET'
+      ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
+      : path === '/manage/inbox/m1' && method === 'DELETE'
+        ? { ok: true, status: 200, data: { deleted: true, reference: 'TB-1A2B3C4D' } }
+        : { ok: true, status: 200, data: {} }));
+    render(<AdminInboxPanel call={call} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف' }));
+    // Nothing is sent until both the reason and the typed reference are there.
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'صاحب الرسالة طلب حذف بياناته' } });
+    fireEvent.change(screen.getByLabelText(/تأكيد الاسم/), { target: { value: 'TB-1A2B3C4D' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+    const sent = calls.find((c) => c.method === 'DELETE');
+    expect(sent?.path).toBe('/manage/inbox/m1');
+    expect(sent?.body).toEqual({ confirmReference: 'TB-1A2B3C4D', reason: 'صاحب الرسالة طلب حذف بياناته' });
+    expect(await screen.findByText('الرسالة TB-1A2B3C4D اتحذفت نهائي.')).toBeInTheDocument();
+  });
+
   it('says there is nothing in the filter instead of showing an empty page', async () => {
     const { call } = panel(() => ({ ok: true, status: 200, data: { items: [], counts: { byStatus: {}, byKind: {}, new: 0 } } }));
     render(<AdminInboxPanel call={call} />);
