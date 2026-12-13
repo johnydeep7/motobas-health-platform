@@ -144,7 +144,11 @@ test('what he saves is what the page shows, and the order he sends is the order 
   assert.equal(body.settings.headlineAr, 'عنوان تجريبي للرئيسية');
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، أشعة');
   assert.deepEqual(body.settings.quickChips, [{ label: 'أشعة', href: '/search?q=أشعة' }]);
-  assert.deepEqual(body.settings.sections.map((s) => s.key), ['offers', 'stats', 'openNow']);
+  // The three he sent lead, in his order; the rest keep the approved order behind them so no section disappears from
+  // the page because a save did not mention it.
+  const keys = body.settings.sections.map((s) => s.key);
+  assert.deepEqual(keys.slice(0, 3), ['offers', 'stats', 'openNow']);
+  assert.deepEqual(keys.slice(3), ['specialties', 'banner', 'steps', 'widget', 'partner', 'faq']);
   assert.equal(body.settings.sections[1].enabled, false);
   assert.equal(body.settings.sections[1].minBookings, 7);
   assert.deepEqual(body.settings.sections[2].kinds, ['CLINIC']);
