@@ -18,7 +18,7 @@ describe('the privacy policy', () => {
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
     expect(screen.getByText(/رقم 151 لسنة 2020/)).toBeInTheDocument();
     expect(screen.getByText(/24 شهر/)).toBeInTheDocument();
-    expect(screen.getByText(/بيانات الكارت مش بتوصل لسيرفراتنا/)).toBeInTheDocument();
+    expect(screen.getByText(/بيانات البطاقة فلا تصل إلى خوادمنا/)).toBeInTheDocument();
     expect(screen.getByText(/تطلب مسح بياناتك/)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /johanydeep779@gmail\.com/ })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
   });
@@ -28,7 +28,7 @@ describe('the privacy policy', () => {
 
     expect(screen.queryByText(/نص مبدئي/)).toBeNull();
     expect(screen.getByRole('link', { name: 'اقرأ كمان شروط الاستخدام' })).toHaveAttribute('href', '/terms');
-    expect(screen.getByText(/آخر تحديث: 11 ديسمبر 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/آخر تحديث: 13 ديسمبر 2026/)).toBeInTheDocument();
   });
 
   it('tells search engines to index it at its own address', () => {
@@ -43,9 +43,9 @@ describe('the terms of use', () => {
     render(await TermsPage());
 
     expect(screen.getByRole('heading', { name: 'شروط الاستخدام' })).toBeInTheDocument();
-    expect(screen.getByText(/مش بديل عن الكشف عند دكتور/)).toBeInTheDocument();
+    expect(screen.getByText(/وليست بديلًا عن الكشف عند طبيب/)).toBeInTheDocument();
     expect(screen.getByText(/اتصل بالإسعاف على 123/)).toBeInTheDocument();
-    expect(screen.getByText(/الحجز بيفضل «طلب» لحد ما العيادة تأكده/)).toBeInTheDocument();
+    expect(screen.getByText(/يبقى الحجز «طلبًا» حتى تؤكده العيادة/)).toBeInTheDocument();
     expect(screen.getByText(/الحجز مجاني للمريض/)).toBeInTheDocument();
     expect(screen.getByText(/قانون جمهورية مصر العربية/)).toBeInTheDocument();
   });
