@@ -13,7 +13,8 @@ import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { hashIp } from '../dist/common/security-events.js';
 import * as argon2 from 'argon2';
 
 let API = '';
@@ -42,7 +43,8 @@ before(async () => {
 });
 
 after(async () => {
-  await prisma.directoryClaim.deleteMany({ where: { listingId: { in: [ctx.place.id, ctx.other.id, ctx.rejected.id] } } });
+  const listings = [ctx.place.id, ctx.other.id, ctx.rejected.id, ctx.hashed?.id].filter(Boolean);
+  await prisma.directoryClaim.deleteMany({ where: { listingId: { in: listings } } });
   await prisma.directoryListing.deleteMany({ where: { key: { startsWith: tag } } });
   await prisma.$disconnect();
 });
@@ -65,6 +67,31 @@ test('a name and a phone number are a request, not a takeover', async () => {
   const place = await prisma.directoryListing.findUnique({ where: { id: ctx.place.id } });
   assert.equal(place.verificationStatus, 'VERIFIED');
   assert.equal(place.organizationId, null);
+});
+
+// The address in the column has to be a salted hash. The bare digest it used to be was not a pseudonym: an IPv4
+// address has about four billion values, so anyone with a dump of this table could hash every address in seconds and
+// read the column back. The salt (SECURITY_EVENT_SALT) is what stops that, and it is the same helper the security log
+// and the clinic sign-up already use.
+test('the visitor address is stored as a salted hash, not as a digest of the address', async () => {
+  const address = '203.0.113.7';
+  ctx.hashed = await prisma.directoryListing.create({ data: {
+    key: `${tag}-hashed`, kind: 'PHARMACY', nameAr: `صيدلية ${tag}`, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
+    phone: '01000000009', sources: [], verificationStatus: 'VERIFIED',
+  } });
+  // A chain with only a public address in it, so the address the API keys on is known here.
+  const response = await fetch(`${API}/directory/listings/${ctx.hashed.id}/claim`, {
+    method: 'POST',
+    headers: { ...J, 'x-forwarded-for': address },
+    body: JSON.stringify({ name: 'صاحب المكان', phone: '01001234569' }),
+  });
+  assert.equal(response.status, 201, await response.text());
+  const row = await prisma.directoryClaim.findFirst({ where: { listingId: ctx.hashed.id } });
+  assert.equal(row.ipHash, hashIp(address), 'the column is keyed with the shared salted helper');
+  assert.notEqual(row.ipHash, createHash('sha256').update(address).digest('hex'), 'not a plain digest of the address');
+  assert.notEqual(row.ipHash, createHash('sha256').update(address).digest('hex').slice(0, 32));
+  assert.equal(row.ipHash.length, 32);
+  assert.ok(!row.ipHash.includes(address), 'the address itself is not in the value');
 });
 
 test('one place holds one open claim, so the queue does not fill with the same place', async () => {
