@@ -10,6 +10,13 @@
 .results-head select{width:auto;min-width:160px}.manage-message input[type=date]{width:auto;margin:8px 0}
 .manage-form button[type=button],.result-meta button,.manage-message button{border:0;border-radius:9px;padding:10px 16px;background:var(--brand);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .result-meta .danger-button{margin-top:0}
+/* The acceptance switch sits between the facility's name and its action row, as one compact line of the same card
+   rather than a panel of its own: a big padded box in the middle of the card read as a separate block and pushed the
+   actions far from the facility they belong to. */
+.booking-acceptance{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:12px;background:#f6faf8}
+.booking-acceptance strong{font-size:14px}
+.booking-acceptance .hint{margin:0;font-size:13px}
+.booking-acceptance .chip{min-height:38px;padding:6px 14px}
 
 .landing{padding:10px 0 46px}.cards.two{grid-template-columns:repeat(2,1fr)}.step-n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;margin-bottom:10px}
 .app-cta{background:var(--brand);color:#fff;border-radius:20px;padding:40px clamp(22px,5vw,48px);margin-bottom:46px}.app-cta h2{margin:0 0 8px;font-size:26px}.app-cta p{margin:0 0 20px;max-width:620px;opacity:.92}.cta{display:inline-block;background:#fff;color:var(--brand);text-decoration:none;font-weight:700;padding:12px 26px;border-radius:10px}

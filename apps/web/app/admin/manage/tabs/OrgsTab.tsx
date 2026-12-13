@@ -112,7 +112,7 @@ export function BookingAcceptance({ org, reload, setMsg }: { org: Org; reload: (
     setMsg(acceptance === 'AUTO' ? `اتظبطت: الحجز بقى يتأكد فورًا على ${n} خدمة.` : `اتظبطت: الحجز بقى طلب بيتأكد من العيادة على ${n} خدمة.`);
     reload();
   }
-  return <div className="manage-panel" data-booking-acceptance={org.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+  return <div className="booking-acceptance" data-booking-acceptance={org.id}>
     <strong>قبول الحجز:</strong>
     <button type="button" disabled={busy} aria-pressed={auto} className={auto ? 'chip on' : 'chip'} onClick={() => void set('AUTO')}>تلقائي</button>
     <button type="button" disabled={busy} aria-pressed={confirm} className={confirm ? 'chip on' : 'chip'} onClick={() => void set('CONFIRM')}>يحتاج تأكيد من العيادة</button>
