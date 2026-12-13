@@ -141,9 +141,12 @@ APK becomes usable again only when the old API hostname serves the real API agai
 
 ## What this branch does not verify
 
-- **Render's own numbers for the merged instance.** The memory figures are from this repository's code on a local
-  machine with the same Node major; Render's 512 MB limit and 0.1 CPU are specifications, not measurements. The first
-  real memory reading is the post-cutover check.
+- **Render's own numbers for the merged instance, under traffic.** Measured on the deployed free container on
+  2026-12-13, a few minutes after a deploy and before the instance had served real traffic:
+  `GET /api/v1/platform-admin/system/memory` (platform administrator session required) read the cgroup at 305 MB used
+  of 512 MB, a 393.7 MB peak since the instance started, and an API process at 183 MB RSS. The local figures held: the
+  steady state is lower than the 339 MB measured here, and the worst moment so far is a deploy boot rather than
+  traffic. What is still unmeasured is a busy day: a steady 380 MB would put that boot peak within reach of 512 MB.
 - **The merged cold start.** Not timed: the API's 36.6 s boot is the parent measurement, and the merged figure is
   arithmetic on top of it.
 - **CPU contention.** A 0.1 CPU cap cannot be reproduced here; the merged service's throughput under load is unknown
