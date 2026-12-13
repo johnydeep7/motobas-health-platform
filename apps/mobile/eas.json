@@ -14,13 +14,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://motobas-api.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://motobas-web.onrender.com/api/v1"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://motobas-api.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://motobas-web.onrender.com/api/v1"
       }
     }
   },

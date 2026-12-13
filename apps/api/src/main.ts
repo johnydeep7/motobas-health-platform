@@ -134,11 +134,15 @@ async function bootstrap() {
   app.enableCors({ origin: allowedOrigins, credentials: true });
   app.useGlobalFilters(new ErrorLogFilter());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
-  // Render and most hosts inject PORT; API_PORT stays supported for local and Docker runs.
+  // Render and most hosts inject PORT; API_PORT stays supported for local and Docker runs. In the merged service the
+  // supervisor gives the API its own port and sets API_HOST, so the API is only reachable from the site in the same
+  // container instead of from anything that can see the container's network (docs/SINGLE-SERVICE.md).
   const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
   // Render stops an instance with SIGTERM. Without a handler the process dies mid-request and writes no coverage,
   // so a test run that stops the API the same way measures nothing: close the server first, then exit.
   app.enableShutdownHooks();
-  await app.listen(port);
+  const host = process.env.API_HOST?.trim();
+  if (host) await app.listen(port, host);
+  else await app.listen(port);
 }
 void bootstrap();
