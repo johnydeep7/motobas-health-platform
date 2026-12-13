@@ -62,7 +62,7 @@ that touches the live server.
 | 7 | Add the medical disclaimer and the emergency number inside the app | agent | one notice above «تأكيد الحجز», on the confirmation screen and in the footer of «حجوزاتي» | 0 | done: `apps/mobile/src/legal.tsx` `MedicalNotice` |
 | 8 | Build the web page at `/delete-account` and deploy it | agent | `apps/web/app/delete-account/`, linked from `/privacy`, `/terms` and the sitemap | 0 | done: `https://motobas-web.onrender.com/delete-account` once this merges |
 | 9 | Bump the version and build the production AAB | agent runs it, Ahmed approves the build | `npx eas-cli build -p android --profile production`, `versionCode` 10; the `eas-build-post-install` hook refuses a build whose API URL is missing, not https, or loopback | 0 on the free plan | not started |
-| 10 | Check the artifact before uploading | agent | package `com.motobas.health`, `versionCode` 10, `targetSdk` 36, API URL `https://motobas-api.onrender.com/api/v1`, release not debug | 0 | after 9 |
+| 10 | Check the artifact before uploading | agent | package `com.motobas.health`, `versionCode` 10, `targetSdk` 36, API URL `https://motobas-web.onrender.com/api/v1`, release not debug | 0 | after 9 |
 | 11 | Install that exact build from internal testing and walk the review script on a real phone | Ahmed on the device, agent writes the script | the internal testing track, up to 100 testers | 0 | after 3 |
 | 12 | Create the app in Play Console | Ahmed | name «دليل مطوبس», package `com.motobas.health`, default language Arabic, free, category Medical | 0 | after 3 |
 | 13 | Store listing text and graphics | agent drafts, Ahmed uploads | the Arabic copy below, icon 512x512, feature graphic 1024x500, 2 to 8 phone screenshots | 0 | copy ready, screenshots not taken |
@@ -210,7 +210,8 @@ the demo account are the same as on Play.
 
 - Privacy policy and terms of use, written in Arabic, published and answering 200 today at
   `https://motobas-web.onrender.com/privacy` and `/terms`. Linked from inside the app (`apps/mobile/src/legal.tsx`).
-- API and web deployed and answering: `https://motobas-api.onrender.com/api/v1` and `https://motobas-web.onrender.com`.
+- API and site deployed and answering on one host: `https://motobas-web.onrender.com`, with the API under `/api/v1`
+  (`/api/v1/health` answers ok). The old `motobas-api.onrender.com` is suspended and serves nothing.
 - Android APKs built and distributed directly, which is the free route and stays available.
 - Account deletion inside the app, for patients and for staff, plus the web page Play asks for at `/delete-account`
   (see above).

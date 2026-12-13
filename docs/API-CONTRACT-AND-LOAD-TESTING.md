@@ -71,13 +71,14 @@ assertion that failed; the job does not touch the live site or the live database
 
 ```bash
 # smoke: one patient journey, every step asserted, pass or fail
+# The site and the API are one Render service now, so this is the merged host; motobas-api is suspended.
 k6 run quality/e2e/load/smoke.js \
-  -e BASE=https://motobas-api.onrender.com/api/v1 \
+  -e BASE=https://motobas-web.onrender.com/api/v1 \
   -e SLOT_DATE=2026-12-12
 
 # peak: a busy evening for a small town, three scenarios at once
 k6 run quality/e2e/load/peak.js \
-  -e BASE=https://motobas-api.onrender.com/api/v1 \
+  -e BASE=https://motobas-web.onrender.com/api/v1 \
   -e SLOT_DATE=2026-12-12 \
   -e HOLD=5m
 ```
@@ -87,7 +88,9 @@ the live site, read it from the clinic page or the admin day screen.
 
 **What the numbers mean.** A run against the live site measures the free Render host, not the application. That
 instance saturates at roughly 22 requests per second whatever the code does, so a run that reaches that ceiling has
-measured the hosting plan. The API also rate-limits per source address (the directory allows 240 requests a minute
+measured the hosting plan. That figure came from the API on a service of its own; the merged service shares its one
+0.1 CPU with the site's server-side rendering, so expect less than 22, and treat any ceiling you find as the plan's.
+The API also rate-limits per source address (the directory allows 240 requests a minute
 per path, bookings 60 per 15 minutes), so one runner measures that guard too. More than one machine, as
 `.github/workflows/load-fanout.yml` does with eight runners, is how the totals are raised; the aggregate is the server
 measurement.
