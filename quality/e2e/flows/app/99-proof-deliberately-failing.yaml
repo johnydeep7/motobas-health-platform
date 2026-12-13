@@ -1,0 +1,16 @@
+# SCRATCH - this file exists only to prove the e2e gate blocks, and is deleted with the branch it lives on.
+#
+# It asserts text that is on no screen, so app-e2e goes red on the branch that carries it. The gate copy in
+# .github/workflows/gate-proof.yml asks that branch for its newest app-e2e run, so a pull request from this branch shows
+# a gate failing for a real red run - the one thing a gate that has only ever been green cannot show.
+appId: com.motobas.health
+name: 99-proof-deliberately-failing
+tags:
+  - app
+  - proof
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "وقتك عند الدكتور مهم"
+    timeout: 120000
+- assertVisible: "هذا النص غير موجود، وهو موجود فقط ليفشل هذا الفلو"
