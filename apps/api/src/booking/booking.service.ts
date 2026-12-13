@@ -15,6 +15,7 @@ import { sqlTable } from '../common/db-schema';
 import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
 import { BOOKING_CONSENT_SHA256, BOOKING_CONSENT_TEXT, BOOKING_CONSENT_VERSION, bookingNotice } from './booking-consent';
 import { AdminBookingPushService } from '../admin-alerts/admin-booking-push.service';
+import { cairoDayStart } from '../directory/open-now';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -321,7 +322,8 @@ export class BookingService {
     const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { id: true, price: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, phone: true, addressLine: true } }, doctor: { select: { fullName: true } } } });
     const payment = await this.payments.summaryFor(booking.id);
     const history = await this.publicHistory(booking.id);
-    return { paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: svc.price === null ? null : Number(svc.price), currency: svc.currency }, history, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
+    const queue = await this.queueAhead(booking);
+    return { queue, paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: svc.price === null ? null : Number(svc.price), currency: svc.currency }, history, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
   }
 
   /**
@@ -679,6 +681,28 @@ export class BookingService {
 
   private async enqueue(tx: Prisma.TransactionClient, bookingId: string, eventType: string) {
     await tx.notificationOutbox.create({ data: { eventKey: `${eventType.toLowerCase()}:${bookingId}:${randomBytes(4).toString('hex')}`, eventType, aggregateType: 'BOOKING', aggregateId: bookingId, payload: { bookingId } } });
+  }
+
+  /**
+   * «اعرف دورك»: how many patients are ahead of this one today at the same branch.
+   *
+   * Counted from the bookings that are already confirmed for the same Cairo day and start earlier, so the number is
+   * the clinic's own list rather than an estimate. Nothing is returned for a booking that is not confirmed yet, or one
+   * with no agreed time: a queue position without a time would be a guess dressed as a fact.
+   */
+  private async queueAhead(booking: { id: string; branchId: string; status: BookingStatus; confirmedStartAt: Date | null }) {
+    if (!booking.confirmedStartAt) return null;
+    if (booking.status !== BookingStatus.CONFIRMED && booking.status !== BookingStatus.CHECKED_IN) return null;
+    const dayStart = cairoDayStart(booking.confirmedStartAt);
+    const ahead = await this.prisma.booking.count({
+      where: {
+        branchId: booking.branchId,
+        id: { not: booking.id },
+        status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
+        confirmedStartAt: { gte: dayStart, lt: booking.confirmedStartAt },
+      },
+    });
+    return { ahead, position: ahead + 1 };
   }
 
   private async findPublicManaged(reference: string, token: string) {

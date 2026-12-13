@@ -45,12 +45,12 @@ const clinic = {
 };
 
 describe('home page', () => {
-  it('opens on the booking path with one field that also searches', async () => {
+  it('opens on the owner’s own line with one field that searches', async () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
     render(await HomePage());
-    // One field takes the doctor's name, the speciality, or the complaint: the search page is what it falls back to.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('احجز ميعادك واوصل في دورك');
-    expect(screen.getByLabelText('اسم الدكتور أو التخصص أو اللي حاسس بيه')).toBeInTheDocument();
+    // The heading is the sentence he chose for the directory page, and the one field under it goes to the search page.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('وقتك محفوظ ودورك معروف');
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(screen.getByRole('search')).toHaveAttribute('action', '/search');
   });
 });
