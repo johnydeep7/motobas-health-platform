@@ -13,6 +13,7 @@ import { PlatformAdminReportingService } from './platform-admin-reporting.servic
 import { ReportsService } from '../reports/reports.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import { cairoDayKey } from '@motobas/contracts';
+import { systemMemory } from '../common/system-memory';
 
 /** The calendar day the clinics are working in, as the day report expects it (YYYY-MM-DD, Africa/Cairo). */
 @Controller('platform-admin')
@@ -50,6 +51,16 @@ export class PlatformAdminController {
     // Browser clients on another origin cannot read the API-scoped CSRF cookie, so it is also returned. Native apps get a bearer token.
     return { admin: session.admin, expiresAt: session.expiresAt.toISOString(), csrfToken, ...(req.get('x-client-type') === 'mobile' ? { accessToken: session.token } : {}) };
   }
+
+  /**
+   * What the instance is actually using: the reading the free 512 MB container cannot otherwise give.
+   * Render keeps its memory graph behind paid compute, so the container's own cgroup is asked instead, next to the
+   * API process's heap. Administrator-only, a few file reads, and nothing about the platform beyond its own memory.
+   */
+  @UseGuards(PlatformAdminGuard)
+  @Get('system/memory')
+  @Header('Cache-Control', 'no-store')
+  instanceMemory() { return systemMemory(); }
 
   /** The security log right now: failed logins, refusals, and whether any of it is over the alert thresholds. */
   @UseGuards(PlatformAdminGuard)
