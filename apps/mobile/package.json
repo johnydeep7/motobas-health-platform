@@ -26,6 +26,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "postinstall": "node scripts/check-api-url.mjs",
     "eas-build-post-install": "node scripts/check-api-url.mjs"
   },
   "private": true

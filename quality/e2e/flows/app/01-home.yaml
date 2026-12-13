@@ -27,4 +27,8 @@ tags:
     duration: 400
 - assertVisible:
     id: "home-search-input"
+# A build pointed at a host that is not serving is the failure that wasted an evening on 2026-12-13: the app opened, the
+# header drew, and every card was missing. The screen says so in words, so assert the words are not there. This catches
+# a bad build even when the APK came from the build cache; 02-clinic-page then proves the cards really arrived.
+- assertNotVisible: "مقدرناش نحمّل النتائج."
 - takeScreenshot: 01-home
