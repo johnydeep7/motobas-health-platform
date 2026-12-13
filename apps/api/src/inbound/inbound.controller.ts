@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { clientIp } from '../common/client-ip';
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
-import { InboundNoteDto, InboundStatusDto, InboundSubmissionDto } from './inbound.dto';
+import { InboundDeleteDto, InboundNoteDto, InboundStatusDto, InboundSubmissionDto } from './inbound.dto';
 import { InboundService } from './inbound.service';
 
 /**
@@ -59,6 +59,14 @@ export class InboundAdminController {
   @Header('Cache-Control', 'no-store')
   setStatus(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: InboundStatusDto) {
     return this.inbound.setStatus(req.platformAdmin!.id, id, body);
+  }
+
+  /** Delete a message for good, because the person asked. Irreversible; the tracking number has to be typed. */
+  @Delete(':id')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  remove(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: InboundDeleteDto) {
+    return this.inbound.remove(req.platformAdmin!.id, id, body);
   }
 
   @Post(':id/note')

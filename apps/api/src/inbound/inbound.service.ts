@@ -4,7 +4,7 @@ import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { AdminPushService } from '../admin-alerts/admin-push.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizePhone } from '../booking/phone';
-import { InboundNoteDto, InboundStatusDto, InboundSubmissionDto } from './inbound.dto';
+import { InboundDeleteDto, InboundNoteDto, InboundStatusDto, InboundSubmissionDto } from './inbound.dto';
 
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 
@@ -199,6 +199,36 @@ export class InboundService {
         metadata: { platformAdminId: adminId, from: current.status, to: dto.status, name: current.name, kind: current.kind },
       } });
       return updated;
+    });
+  }
+
+  /**
+   * Delete a message for good, because the person who sent it asked. Irreversible, so the caller has to type the
+   * tracking number: a stray click must not be able to destroy the only copy of somebody's request.
+   *
+   * The audit row says a message was deleted and which reference it was, and deliberately carries no name, no phone
+   * and no words: keeping the content in the audit log would defeat the deletion it is recording.
+   */
+  async remove(adminId: string, id: string, dto: InboundDeleteDto) {
+    const current = await this.prisma.inboundMessage.findUnique({
+      where: { id }, select: { id: true, kind: true, status: true },
+    });
+    if (!current) throw new NotFoundException('Message not found');
+    const reference = this.reference(current.id);
+    if (dto.confirmReference.trim().toUpperCase() !== reference) {
+      throw new BadRequestException('The tracking number does not match; nothing was deleted');
+    }
+    return this.prisma.$transaction(async (tx: Tx) => {
+      await tx.auditLog.create({ data: {
+        actorType: AuditActorType.ADMIN,
+        action: 'INBOUND_MESSAGE_DELETED',
+        entityType: 'InboundMessage',
+        entityId: id,
+        reason: (dto.reason ?? '').trim().slice(0, 500) || 'حذف رسالة بناءً على طلب صاحبها',
+        metadata: { platformAdminId: adminId, reference, kind: current.kind, previousStatus: current.status },
+      } });
+      await tx.inboundMessage.delete({ where: { id } });
+      return { deleted: true, reference };
     });
   }
 
