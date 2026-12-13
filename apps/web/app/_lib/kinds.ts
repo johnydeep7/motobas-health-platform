@@ -8,10 +8,10 @@ export { PLACE_KIND_AR as KIND_AR } from '../../../../packages/contracts/src/lab
 export const placeMapsHref = (name: string, village: string) =>
   'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${name} ${village} مطوبس`);
 
-/** What «مفتوح دلوقتي» says on a card, or null when nobody published the place's hours. */
+/** What «مفتوح الآن» says on a card, or null when nobody published the place's hours. */
 export function openNowLabel(state: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null | undefined): { text: string; tone: 'open' | 'closed' | 'unknown' } | null {
-  if (state === 'OPEN') return { text: 'مفتوح دلوقتي', tone: 'open' };
-  if (state === 'CLOSED') return { text: 'مقفول دلوقتي', tone: 'closed' };
-  if (state === 'UNKNOWN') return { text: 'المواعيد مش معروفة النهاردة', tone: 'unknown' };
+  if (state === 'OPEN') return { text: 'مفتوح الآن', tone: 'open' };
+  if (state === 'CLOSED') return { text: 'مغلق الآن', tone: 'closed' };
+  if (state === 'UNKNOWN') return { text: 'المواعيد غير معروفة اليوم', tone: 'unknown' };
   return null;
 }

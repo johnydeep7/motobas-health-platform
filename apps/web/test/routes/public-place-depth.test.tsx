@@ -34,10 +34,10 @@ describe('directory page: counts and filters', () => {
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
-    expect(screen.getByText('2 مكان في مطوبس وقراها · منهم 1 اتأكدوا و1 لسه بيتأكدوا')).toBeInTheDocument();
-    expect(screen.getByText('لسه بيتأكد')).toBeInTheDocument();
+    expect(screen.getByText('2 مكانًا في مطوبس وقُراها · منها 1 موثَّقًا و1 قيد التوثيق')).toBeInTheDocument();
+    expect(screen.getByText('قيد التوثيق')).toBeInTheDocument();
     expect(screen.getByText('بيانات من مصدر عام، اتصل وأكد قبل ما تروح.')).toBeInTheDocument();
-    expect(screen.getByText('مفيش تليفون منشور')).toBeInTheDocument();
+    expect(screen.getByText('لا يوجد رقم هاتف منشور')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'الخريطة' })[0]).toHaveAttribute('href', expect.stringContaining('google.com/maps/search'));
   });
 
@@ -50,7 +50,7 @@ describe('directory page: counts and filters', () => {
 
     fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'الشفا' } });
 
-    expect(screen.getByText('بيظهر 1 من 2 مكان')).toBeInTheDocument();
+    expect(screen.getByText('يظهر 1 من 2 مكانًا')).toBeInTheDocument();
     // The page draws the places that match and nothing else: the one that does not match is not on the page at all.
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-dir-card]'));
     expect(cards.map((c) => c.dataset.dirId)).toEqual(['l2']);
@@ -58,7 +58,7 @@ describe('directory page: counts and filters', () => {
     expect(api.calls.length).toBe(before);
 
     fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'مفيش حاجة كده' } });
-    expect(screen.getByText('بيظهر 0 من 2 مكان')).toBeInTheDocument();
+    expect(screen.getByText('يظهر 0 من 2 مكانًا')).toBeInTheDocument();
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(false);
   });
 
@@ -74,13 +74,13 @@ describe('directory page: counts and filters', () => {
     fireEvent.change(kind, { target: { value: 'PHARMACY' } });
 
     await waitFor(() => expect(window.location.search).toBe('?kind=PHARMACY'));
-    expect(screen.getByText('بيظهر 1 من 2 مكان')).toBeInTheDocument();
+    expect(screen.getByText('يظهر 1 من 2 مكانًا')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
     await waitFor(() => expect(window.location.search).toBe(''));
     // Nothing filtered again: the count row is gone, and the page's own summary still carries the count.
     expect(document.querySelector('.dir-filter-foot')).toBeNull();
-    expect(screen.getByText(/2 مكان في مطوبس وقراها/)).toBeInTheDocument();
+    expect(screen.getByText(/2 مكانًا في مطوبس وقُراها/)).toBeInTheDocument();
   });
 
   it('starts filtered from the query string', async () => {
@@ -88,7 +88,7 @@ describe('directory page: counts and filters', () => {
     mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({ kind: 'CLINIC' }) });
     render(page);
-    expect(screen.getByText('بيظهر 1 من 2 مكان')).toBeInTheDocument();
+    expect(screen.getByText('يظهر 1 من 2 مكانًا')).toBeInTheDocument();
   });
 
   it('shows the empty state when the directory has nothing published yet', async () => {
@@ -96,8 +96,8 @@ describe('directory page: counts and filters', () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
-    expect(screen.getByText('مفيش أماكن منشورة لحد الآن')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'الأماكن لسه بتتجهز' })).toBeInTheDocument();
+    expect(screen.getByText('لا توجد أماكن منشورة حتى الآن')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'الأماكن قيد التجهيز' })).toBeInTheDocument();
   });
 });
 
@@ -107,11 +107,11 @@ describe('place page: hours, booking and contact taps', () => {
     render(await placePage('l1'));
 
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
-    expect(screen.getByText('مقفول')).toBeInTheDocument();
-    expect(screen.getAllByText('مش معروف').length).toBeGreaterThan(0);
+    expect(screen.getByText('مغلق')).toBeInTheDocument();
+    expect(screen.getAllByText('غير معروف').length).toBeGreaterThan(0);
     expect(screen.getByText(/بعد نص الليل/)).toBeInTheDocument();
     expect(screen.getByText('المواعيد في رمضان بتتغير.')).toBeInTheDocument();
-    expect(screen.getByText(/اتقرت آخر مرة/)).toBeInTheDocument();
+    expect(screen.getByText(/وقُرئت آخر مرة/)).toBeInTheDocument();
   });
 
   it('says the hours are unknown when nobody published any', async () => {
@@ -119,9 +119,9 @@ describe('place page: hours, booking and contact taps', () => {
     render(await placePage('l2'));
 
     expect(screen.getByRole('heading', { name: 'صيدلية الشفا' })).toBeInTheDocument();
-    expect(screen.getByText('مواعيد العمل مش منشورة للمكان ده. اتصل واسأل قبل ما تروح.')).toBeInTheDocument();
-    expect(screen.getByText('دوّر على المكان في الخرايط')).toBeInTheDocument();
-    expect(screen.getByText(/اتجمعت من مصدر عام ولسه حدش أكدها/)).toBeInTheDocument();
+    expect(screen.getByText('مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.')).toBeInTheDocument();
+    expect(screen.getByText('ابحث عن المكان في الخرائط')).toBeInTheDocument();
+    expect(screen.getByText(/جُمعت هذه البيانات من مصدر عام ولم يتحقق منها أحد بالهاتف/)).toBeInTheDocument();
   });
 
   it('counts a call tap for the place it came from', async () => {
@@ -152,7 +152,7 @@ describe('place page: hours, booking and contact taps', () => {
     const slotLink = screen.getAllByRole('link').find((a) => (a.getAttribute('href') ?? '').startsWith('/book?service=s1'));
     expect(slotLink?.getAttribute('href')).toBe('/book?service=s1&mode=DIRECT');
     expect(screen.getByRole('link', { name: 'اطلب حجز' })).toHaveAttribute('href', '/book?service=s2&mode=REQUEST');
-    expect(screen.getByText('طلب حجز: اختار اليوم، والمكان هيتواصل معاك يأكد الميعاد.')).toBeInTheDocument();
+    expect(screen.getByText('طلب حجز: اختر اليوم، وسيتواصل معك المكان لتأكيد الموعد.')).toBeInTheDocument();
   });
 
   it('says online booking is not open for a place that is not linked to a clinic', async () => {
@@ -160,7 +160,7 @@ describe('place page: hours, booking and contact taps', () => {
     render(await placePage('l1'));
 
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
-    expect(screen.getByText(/الحجز أونلاين مش متاح للمكان ده لسه/)).toBeInTheDocument();
+    expect(screen.getByText(/الحجز الإلكتروني غير متاح لهذا المكان بعد/)).toBeInTheDocument();
     expect(screen.queryByText('الخدمات المتاحة للحجز')).not.toBeInTheDocument();
   });
 

@@ -3,7 +3,7 @@
 import { isFiltering, type FilterOption, type FilterValue } from '../_lib/directory-filter';
 
 /**
- * The directory's filter panel: the search box, «مفتوح دلوقتي», and one picker for the village, each carrying how many
+ * The directory's filter panel: the search box, «مفتوح الآن», and one picker for the village, each carrying how many
  * places it leads to. It draws the controls and nothing else — the page decides what happens when one is picked, so
  * /directory can re-render its list and a village page can hide the cards it already has.
  *
@@ -55,7 +55,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
       </div>
       {openCount > 0 && <button type="button" className="filter-switch" aria-pressed={value.openOnly}
         data-dir-open-toggle onClick={() => onChange({ openOnly: !value.openOnly })}>
-        مفتوح دلوقتي<span className="n">{openCount}</span>
+        مفتوح الآن<span className="n">{openCount}</span>
       </button>}
       {!hideKind && picker('dir-kind', 'النوع', 'كل الأنواع', kinds, value.kind, (kind) => onChange({ kind }))}
       {!hideSpecialty && picker('dir-specialty', 'التخصص', 'كل التخصصات', specialties, value.specialty, (specialty) => onChange({ specialty }))}
@@ -64,7 +64,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
     {/* Nothing is filtered: the count is already said above the list, so this row would only repeat it. It appears the
         moment a filter is on, with the way back — and takes 41px of the first screen back when it is not. */}
     {filtering && <div className="dir-filter-foot">
-      <span className="dir-filter-count" aria-live="polite">{`بيظهر ${shown} من ${total} مكان`}</span>
+      <span className="dir-filter-count" aria-live="polite">{`يظهر ${shown} من ${total} مكانًا`}</span>
       <button type="button" className="dir-filter-reset" onClick={onReset}>مسح الفلاتر</button>
     </div>}
   </section>;

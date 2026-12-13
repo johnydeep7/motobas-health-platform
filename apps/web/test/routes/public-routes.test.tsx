@@ -65,7 +65,7 @@ describe('search page', () => {
 
     render(await SearchPage({ searchParams: Promise.resolve({ q: 'باطنة' }) }));
 
-    expect(screen.getByText('بتدور على «باطنة»')).toBeInTheDocument();
+    expect(screen.getByText('البحث عن «باطنة»')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'كشف باطنة' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'مطوبس' })).toBeInTheDocument();
   });
@@ -73,7 +73,7 @@ describe('search page', () => {
   it('says there are no published results instead of looking broken', async () => {
     mockFetch(() => ({ body: { items: [] } }));
     render(await SearchPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText('مفيش نتايج للبحث ده')).toBeInTheDocument();
+    expect(screen.getByText('لا توجد نتائج لهذا البحث')).toBeInTheDocument();
   });
 });
 
@@ -83,7 +83,7 @@ describe('directory page', () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
-    expect(screen.getByRole('heading', { name: 'الصفحة دي لسه مش منشورة' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'هذه الصفحة غير منشورة بعد' })).toBeInTheDocument();
   });
 
   it('lists the places with their verification state when it is on', async () => {
@@ -93,9 +93,9 @@ describe('directory page', () => {
     render(page);
 
     expect(screen.getByRole('heading', { name: 'وقتك محفوظ ودورك معروف' })).toBeInTheDocument();
-    expect(screen.getByText('1 مكان في مطوبس وقراها')).toBeInTheDocument();
+    expect(screen.getByText('1 مكانًا في مطوبس وقُراها')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'عيادة النور' })).toBeInTheDocument();
-    expect(screen.queryByText('لسه بيتأكد')).not.toBeInTheDocument();
+    expect(screen.queryByText('قيد التوثيق')).not.toBeInTheDocument();
   });
 });
 
@@ -164,12 +164,12 @@ describe('static pages', () => {
 
   it('renders the trust page', () => {
     render(<TrustPage />);
-    expect(screen.getByRole('heading', { name: 'إزاي بنوثّق مقدمي الخدمة' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'كيف نوثّق مقدمي الخدمة' })).toBeInTheDocument();
   });
 
   it('renders the not-found page', () => {
     render(<NotFound />);
-    expect(screen.getByRole('heading', { name: 'الصفحة دي مش موجودة' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'هذه الصفحة غير موجودة' })).toBeInTheDocument();
   });
 });
 

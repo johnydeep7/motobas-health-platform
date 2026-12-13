@@ -45,7 +45,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <h1 style={{ margin: '2px 0 4px' }}>{l.nameAr}</h1>
         <p style={{ margin: 0, color: 'var(--muted)' }}>{joinAddress([l.villageNameAr, l.addressText])}</p>
         {openNow && <p style={{ margin: '6px 0 0', fontWeight: 700, color: openNow.tone === 'open' ? 'var(--brand)' : 'var(--muted)' }}><span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span></p>}
-        {unverified && <p style={{ margin: '8px 0 0' }}><span className="badge-unverified">لسه بيتأكد</span></p>}
+        {unverified && <p style={{ margin: '8px 0 0' }}><span className="badge-unverified">قيد التوثيق</span></p>}
       </div>
       <div className="chips" style={{ margin: 0 }}>
         {l.phone && <a className="chip on" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>}
@@ -60,7 +60,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
     {/* A linked place has a page of its own on each branch; one chip for one branch, one per branch when there are more. */}
     {booking?.linked && (booking.branches?.length ?? 0) > 0 && <section className="result-card" style={{ marginTop: 16 }} aria-label="صفحة المكان">
       <h2>صفحة المكان</h2>
-      <p className="note">الصفحة دي المكان بيديرها بنفسه: خدماته أو منتجاته بأسعارها، الصور، والمواعيد المتاحة.</p>
+      <p className="note">هذه الصفحة يديرها المكان بنفسه: خدماته أو منتجاته بأسعارها، والصور، والمواعيد المتاحة.</p>
       <div className="chips" style={{ margin: 0 }}>
         {(booking.branches ?? []).length === 1
           ? <a className="chip on" href={`/clinic/${booking.branches![0].id}`}>افتح صفحة المكان</a>
@@ -73,24 +73,24 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <h2>البيانات</h2>
         <p><strong>النوع:</strong> {KIND_AR[l.kind] ?? l.kind}</p>
         <p><strong>التخصص:</strong> {l.specialtyAr}</p>
-        <p><strong>القرية أو البلد:</strong> {l.villageNameAr}</p>
-        <p><strong>العنوان:</strong> {l.addressText ?? 'مفيش عنوان منشور لحد دلوقتي'}</p>
-        <p><strong>التليفون:</strong> {l.phone ? <span dir="ltr">{shownPhone(l.phone)}</span> : 'مفيش تليفون منشور'}</p>
-        {unverified && <p className="note">البيانات دي اتجمعت من مصدر عام ولسه حدش أكدها بالتليفون. اتصل وأكد قبل ما تروح.</p>}
+        <p><strong>القرية أو المدينة:</strong> {l.villageNameAr}</p>
+        <p><strong>العنوان:</strong> {l.addressText ?? 'لا يوجد عنوان منشور حتى الآن'}</p>
+        <p><strong>التليفون:</strong> {l.phone ? <span dir="ltr">{shownPhone(l.phone)}</span> : 'لا يوجد رقم هاتف منشور'}</p>
+        {unverified && <p className="note">جُمعت هذه البيانات من مصدر عام ولم يتحقق منها أحد بالهاتف. اتصل وتأكد قبل الذهاب.</p>}
       </section>
 
       <section className="result-card">
-        <h2>تعمل إيه لو محتاج خدمة أو ميعاد؟</h2>
+        <h2>ما الخطوات عند الحاجة إلى خدمة أو موعد؟</h2>
         <ol style={{ paddingInlineStart: 20, lineHeight: 1.9 }}>
-          <li>{l.phone ? <>اتصل على <a href={telHref(l.phone)} dir="ltr">{shownPhone(l.phone)}</a> واسأل عن المواعيد والسعر.</> : 'مفيش رقم منشور للمكان ده. اسأل في المنطقة أو دوّر على العنوان في الخريطة.'}</li>
+          <li>{l.phone ? <>اتصل على <a href={telHref(l.phone)} dir="ltr">{shownPhone(l.phone)}</a> واسأل عن المواعيد والسعر.</> : 'لا يوجد رقم منشور لهذا المكان. اسأل في المنطقة أو ابحث عن العنوان في الخريطة.'}</li>
           <li>{booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)))
-            ? 'الحجز أونلاين متاح تحت في «الخدمات المتاحة للحجز»: اختار الميعاد وكمّل بياناتك.'
-            : <>الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، شوف <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</>}</li>
+            ? 'الحجز الإلكتروني متاح أدناه في «الخدمات المتاحة للحجز»: اختر الموعد وأكمل بياناتك.'
+            : <>الحجز الإلكتروني غير متاح لهذا المكان بعد. للحجز بموعد، اعرض <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</>}</li>
           <li>{l.openNow === 'OPEN'
-            ? 'المكان مفتوح دلوقتي حسب المواعيد المنشورة. خد معاك أي تحاليل أو أشعة قديمة.'
+            ? 'المكان مفتوح الآن حسب المواعيد المنشورة. خذ معك أي تحاليل أو أشعة قديمة.'
             : l.openNow === 'CLOSED'
-              ? 'المكان مقفول دلوقتي حسب المواعيد المنشورة. اتصل تعرف أقرب وقت يفتح.'
-              : 'قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.'}</li>
+              ? 'المكان مغلق الآن حسب المواعيد المنشورة. اتصل لمعرفة أقرب وقت للفتح.'
+              : 'تأكد من أنه مفتوح اليوم قبل الذهاب، وخذ معك أي تحاليل أو أشعة قديمة.'}</li>
         </ol>
       </section>
     </div>
@@ -101,7 +101,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <table className="clinic-hours"><tbody>
           {WEEKDAYS_AR.map((day, idx) => {
             const d = l.hours?.days.find((x) => x.weekday === idx);
-            const label = !d || (!d.closed && !d.windows.length) ? 'مش معروف' : d.closed ? 'مقفول' : d.windows.map(hoursLabel).join('، ');
+            const label = !d || (!d.closed && !d.windows.length) ? 'غير معروف' : d.closed ? 'مغلق' : d.windows.map(hoursLabel).join('، ');
             return <tr key={day} className={idx === today ? 'today' : undefined}>
               <th scope="row">{day}</th>
               <td>{label}</td>
@@ -109,13 +109,13 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
           })}
         </tbody></table>
         {l.hours.note && <p className="note">{l.hours.note}</p>}
-        <p className="note">المواعيد دي منشورة في مصدر عام{l.hours.checkedAt ? `، اتقرت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وممكن تتغير في الأعياد أو الطوارئ. كلم المكان قبل ما تروح.</p>
-      </> : <p className="note">مواعيد العمل مش منشورة للمكان ده. اتصل واسأل قبل ما تروح.</p>}
+        <p className="note">هذه المواعيد منشورة في مصدر عام{l.hours.checkedAt ? `، وقُرئت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.</p>
+      </> : <p className="note">مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.</p>}
     </section>
 
     {booking?.linked && booking.services.length > 0 && <section className="result-card" style={{ marginTop: 16 }}>
       <h2>الخدمات المتاحة للحجز</h2>
-      <p className="note">الحجز بيتم مع {booking.organization?.name} نفسها، ولو الميعاد متاح بيتأكد على طول.</p>
+      <p className="note">يتم الحجز مع {booking.organization?.name} نفسها، وإذا كان الموعد متاحًا يتأكد فورًا.</p>
       {booking.services.map((sv) => {
         // The same state the facility's own page shows: a slot, a request, or a phone call. A contact-only service
         // never gets a booking link, because the API would refuse it.
@@ -138,16 +138,16 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <h2>المكان على الخريطة</h2>
       {hasPoint ? <>
         <iframe className="clinic-map" title={`خريطة ${l.nameAr}`} src={osmEmbedUrl(lat as number, lng as number)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-        <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرايط</a></p>
+        <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرائط</a></p>
       </> : <>
-        <p className="note">الموقع بالظبط لسه ما اتسجلش. ده بحث عن الاسم والقرية في الخرايط.</p>
-        <p><a className="chip" href={addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">دوّر على المكان في الخرايط</a></p>
+        <p className="note">لم يُسجَّل الموقع الدقيق بعد. هذا بحث بالاسم والقرية في الخرائط.</p>
+        <p><a className="chip" href={addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">ابحث عن المكان في الخرائط</a></p>
       </>}
     </section>
 
     {/* A place that already belongs to a clinic has its own page, so there is nothing to claim. */}
     {!booking?.linked && <section className="result-card" id="claim" style={{ marginTop: 16 }}>
-      <h2>هل المكان ده بتاعك؟</h2>
+      <h2>هل هذا المكان ملكك؟</h2>
       <ClaimOwnerForm listingId={l.id} listingName={l.nameAr} />
     </section>}
   </main>;

@@ -41,9 +41,9 @@ describe('the facility card', () => {
     // The facts that exist.
     expect(screen.getByText('د. منى عبد الله')).toBeInTheDocument();
     expect(screen.getByText(/أطفال/)).toBeInTheDocument();
-    expect(screen.getByText('مفتوح دلوقتي')).toBeInTheDocument();
+    expect(screen.getByText('مفتوح الآن')).toBeInTheDocument();
     // No slot is stored for this place, so the card says nothing about a time.
-    expect(screen.queryByText(/أقرب ميعاد/)).toBeNull();
+    expect(screen.queryByText(/أقرب موعد/)).toBeNull();
     // No rating, no review count: nothing is invented to fill the card.
     expect(container.textContent).not.toMatch(/تقييم|نجوم|review/i);
   });
@@ -58,7 +58,7 @@ describe('the facility card', () => {
   it('offers «احجز» only when there is a service a booking would reach', () => {
     const { rerender } = render(<FacilityCard place={{ ...place, bookingServiceId: 'svc-1', bookingMode: 'DIRECT', nextSlotAt: '2030-01-01T09:00:00.000Z' }} showPhoto={false} />);
     expect(screen.getByRole('link', { name: 'احجز' }).getAttribute('href')).toBe('/book?service=svc-1&mode=DIRECT');
-    expect(screen.getByText(/أقرب ميعاد/)).toBeInTheDocument();
+    expect(screen.getByText(/أقرب موعد/)).toBeInTheDocument();
     // A request-mode service asks for a confirmation, and the card says so instead of promising a time.
     rerender(<FacilityCard place={{ ...place, bookingServiceId: 'svc-2', bookingMode: 'REQUEST' }} showPhoto={false} />);
     expect(screen.getByRole('link', { name: 'اطلب حجز' }).getAttribute('href')).toBe('/book?service=svc-2&mode=REQUEST');

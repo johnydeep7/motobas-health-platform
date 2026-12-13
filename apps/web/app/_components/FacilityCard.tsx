@@ -31,15 +31,15 @@ export type FacilityCardPlace = {
   nextSlots?: { startsAt: string; serviceId?: string }[] | null;
 };
 
-/** «النهاردة ٤:٣٠ م» for today, «بكرة ٩:٠٠ ص» for tomorrow, otherwise the weekday and the time, in Cairo's clock. */
+/** «اليوم ٤:٣٠ م» for today, «غدًا ٩:٠٠ ص» for tomorrow, otherwise the weekday and the time, in Cairo's clock. */
 export function slotLabel(iso: string, now: Date = new Date()): string {
   const when = new Date(iso);
   const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
   const time = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(when);
   const today = day(now);
   const tomorrow = day(new Date(now.getTime() + 86_400_000));
-  if (day(when) === today) return `النهاردة ${time}`;
-  if (day(when) === tomorrow) return `بكرة ${time}`;
+  if (day(when) === today) return `اليوم ${time}`;
+  if (day(when) === tomorrow) return `غدًا ${time}`;
   const weekday = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long' }).format(when);
   return `${weekday} ${time}`;
 }
@@ -77,11 +77,11 @@ export default function FacilityCard({ place, showPhoto }: { place: FacilityCard
         {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
         {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
         {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
-        {unverified && <span className="badge-unverified">لسه بيتأكد</span>}
+        {unverified && <span className="badge-unverified">قيد التوثيق</span>}
       </div>
       <h2><a href={href}>{place.nameAr}</a></h2>
       <p className="facility-card-meta">{place.villageNameAr}{place.addressText ? ` · ${place.addressText}` : ''}</p>
-      {place.nextSlotAt && <p className="facility-card-slot">أقرب ميعاد: {slotLabel(place.nextSlotAt)}</p>}
+      {place.nextSlotAt && <p className="facility-card-slot">أقرب موعد: {slotLabel(place.nextSlotAt)}</p>}
       {/* Three real times, straight into the booking page: the patient books from the card, not from a second page. */}
       {(place.nextSlots?.length ?? 0) > 0 && <div className="card-slots">
         {place.nextSlots!.slice(0, 3).map((slot) => <a key={slot.startsAt} className="card-slot" href={`/book?service=${slot.serviceId ?? place.bookingServiceId ?? place.id}&mode=DIRECT`}>

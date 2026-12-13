@@ -12,13 +12,13 @@ import type { BookingState } from '../../../../packages/contracts/src/facility';
 export function bookingCta(state: BookingState, serviceId: string): { label: string; href: string | null; note: string } {
   switch (state) {
     case 'BOOKABLE':
-      return { label: 'احجز', href: `/book?service=${serviceId}&mode=DIRECT`, note: 'اختار الميعاد المتاح وهيتأكد على طول.' };
+      return { label: 'احجز', href: `/book?service=${serviceId}&mode=DIRECT`, note: 'اختر الموعد المتاح وسيتأكد فورًا.' };
     case 'REQUEST':
-      return { label: 'اطلب حجز', href: `/book?service=${serviceId}&mode=REQUEST`, note: 'طلب حجز: اختار اليوم، والمكان هيتواصل معاك يأكد الميعاد.' };
+      return { label: 'اطلب حجز', href: `/book?service=${serviceId}&mode=REQUEST`, note: 'طلب حجز: اختر اليوم، وسيتواصل معك المكان لتأكيد الموعد.' };
     case 'CONTACT_ONLY':
-      return { label: 'كلم المكان', href: null, note: 'الخدمة دي بتتم بالتواصل مع المكان، مفيش حجز أونلاين.' };
+      return { label: 'اتصل بالمكان', href: null, note: 'تُقدَّم هذه الخدمة بالتواصل مع المكان، ولا يوجد حجز إلكتروني.' };
     default:
-      return { label: 'كلم المكان', href: null, note: 'مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.' };
+      return { label: 'اتصل بالمكان', href: null, note: 'لا توجد مواعيد متاحة للحجز الآن. اتصل بالمكان للحجز.' };
   }
 }
 
