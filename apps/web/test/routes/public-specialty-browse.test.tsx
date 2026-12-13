@@ -117,6 +117,30 @@ describe('the speciality layer on the directory', () => {
     expect(row.querySelector('.dir-chip-tail')?.classList.contains('is-open')).toBe(true);
   });
 
+  it('folds the index earlier on a phone, so the specialities stay on screen', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    const many = Array.from({ length: 20 }, (_, i) => ({ key: `k${i}`, nameAr: `تخصص ${i}`, count: 1 }));
+    mockFetch((url) => {
+      if (url.includes('/directory/specialties')) return { body: { enabled: true, items: many } };
+      if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'أسنان': [places[2]] }, count: 1, verified: 1, unverified: 0, groups: many } };
+      if (url.includes('/public/features')) return { body: { switches: { SPECIALTY_BROWSE: true } } };
+      return undefined;
+    });
+    // A phone: the row shows six chips and «المزيد» holds the other fifteen.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('700px'), media: query, onchange: null,
+      addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    }));
+    const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
+
+    const row = container.querySelector('[data-specialty-index] .dir-filter-row')!;
+    const visible = [...row.querySelectorAll('[data-specialty-link]')].filter((a) => !a.closest('.dir-chip-tail'));
+    expect(visible).toHaveLength(6);
+    expect(row.querySelector('[data-chips-more]')?.textContent).toContain('15');
+    // Nothing is dropped: every speciality is still in the page, one tap away.
+    expect(container.querySelectorAll('[data-specialty-link]')).toHaveLength(21);
+  });
+
   it('says the speciality has nothing rather than pretending the directory is empty', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     api({ items: places, switches: { SPECIALTY_BROWSE: true }, emptyGroup: true });
