@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import BookPage from '../../app/book/page';
+import BookPage, { preferredStartFor } from '../../app/book/page';
 import { nav, resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
 
@@ -74,10 +74,10 @@ describe('book page, after submit', () => {
     expect(new Headers(sent?.init?.headers).get('Idempotency-Key')).toBeTruthy();
   });
 
-  it('receives a request booking instead of confirming it', async () => {
+  it('receives a request booking instead of confirming it, and the button asks for a request rather than a confirmation', async () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=REQUEST');
-    bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
+    const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
       ? { body: { status: 'PENDING', publicReference: 'MTB-9999999999', manageToken: 'tok-zzz' } }
       : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
     render(<BookPage />);
@@ -85,10 +85,26 @@ describe('book page, after submit', () => {
     await screen.findByText('كشف باطنة');
     fillPatient();
     await agreeToNotice();
-    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+    expect(screen.queryByRole('button', { name: 'تأكيد الحجز' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ابعت طلب الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
     expect(screen.getByText('MTB-9999999999')).toBeInTheDocument();
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    const body = JSON.parse(String(sent?.init?.body)) as { mode: string; preferredStartAt: string; slotId?: string };
+    expect(body.mode).toBe('REQUEST');
+    expect(body.slotId).toBeUndefined();
+    expect(new Date(body.preferredStartAt).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('sends a time that is still ahead when the patient asks for today after the placeholder hour', () => {
+    const now = new Date('2026-12-13T16:00:00+02:00').getTime();
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(now);
+    const today = preferredStartFor('2026-12-13');
+    expect(new Date(today).getTime()).toBeGreaterThan(now);
+    // A day that is still ahead keeps its own 10:00, so the request names the day the patient picked.
+    expect(preferredStartFor('2026-12-20')).toBe(new Date('2026-12-20T10:00:00+02:00').toISOString());
+    spy.mockRestore();
   });
 
   it('follows the service mode the API reports, not the one in the link', async () => {
