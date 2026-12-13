@@ -2,7 +2,7 @@
 // seconds, for .github/workflows/load-fanout.yml.
 //
 //   k6 run -e VUS=5 -e HOLD=40s -e WRITE_EVERY=8 -e SHARD=0 \
-//     -e BASE=https://motobas-api.onrender.com/api/v1 \
+//     -e BASE=https://motobas-web.onrender.com/api/v1 \
 //     --out json=out/step-0-shard-0.json quality/e2e/load/staircase.js
 //
 // One shard measures one source address, and the API rate-limits per address: a shard that sees 429s has measured the

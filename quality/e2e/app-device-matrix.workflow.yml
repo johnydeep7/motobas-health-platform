@@ -105,7 +105,7 @@ jobs:
         if: steps.gate.outputs.run == 'yes'
         run: |
           cp /tmp/apk-download/app.apk /tmp/app.apk
-          curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+          curl -fsS --max-time 150 --retry 2 https://motobas-web.onrender.com/api/v1/health || true
 
       - name: Make KVM usable
         if: steps.gate.outputs.run == 'yes'

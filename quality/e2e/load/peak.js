@@ -1,7 +1,7 @@
 // A realistic busy evening for Motubas: the whole town browsing the directory and a few of them booking.
 //
 //   k6 run quality/e2e/load/peak.js \
-//     -e BASE=https://motobas-api.onrender.com/api/v1 \
+//     -e BASE=https://motobas-web.onrender.com/api/v1 \
 //     -e SLOT_DATE=2026-12-12 \
 //     -e HOLD=5m
 //

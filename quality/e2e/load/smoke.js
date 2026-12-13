@@ -1,7 +1,7 @@
 // Smoke run for the Motobas API: one patient journey, start to finish, with a pass/fail verdict.
 //
 //   k6 run quality/e2e/load/smoke.js \
-//     -e BASE=https://motobas-api.onrender.com/api/v1 \
+//     -e BASE=https://motobas-web.onrender.com/api/v1 \
 //     -e SLOT_DATE=2026-12-12
 //
 // It is a correctness check under real HTTP, not a capacity measurement: one virtual user, one iteration, every

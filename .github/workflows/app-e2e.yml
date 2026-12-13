@@ -91,7 +91,7 @@ jobs:
         env:
           # The same address the EAS production profile ships (apps/mobile/eas.json), so the built APK talks to the
           # real API instead of falling back to localhost.
-          EXPO_PUBLIC_API_BASE_URL: https://motobas-api.onrender.com/api/v1
+          EXPO_PUBLIC_API_BASE_URL: https://motobas-web.onrender.com/api/v1
         run: |
           set -euo pipefail
           cd apps/mobile
@@ -144,7 +144,7 @@ jobs:
           ls -l /tmp/app.apk
 
       - name: Wake the free API so the first screen is not a cold start
-        run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+        run: curl -fsS --max-time 150 --retry 2 https://motobas-web.onrender.com/api/v1/health || true
 
       - name: Make KVM usable
         # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
@@ -288,7 +288,7 @@ jobs:
           mv /tmp/apk/app.apk /tmp/app.apk
 
       - name: Wake the free API
-        run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+        run: curl -fsS --max-time 150 --retry 2 https://motobas-web.onrender.com/api/v1/health || true
 
       - name: Make KVM usable
         # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
@@ -362,7 +362,7 @@ jobs:
           mv /tmp/apk/app.apk /tmp/app.apk
 
       - name: Wake the free API
-        run: curl -fsS --max-time 150 --retry 2 https://motobas-api.onrender.com/api/v1/health || true
+        run: curl -fsS --max-time 150 --retry 2 https://motobas-web.onrender.com/api/v1/health || true
 
       - name: Make KVM usable
         # The hosted runner's user is not in the kvm group, so the emulator falls back to software emulation and
