@@ -24,8 +24,15 @@ function cleanConnectionString(raw) {
 const url = cleanConnectionString(process.env.DATABASE_URL);
 
 if (!/^postgres(ql)?:\/\//.test(url)) {
-  const shape = url.length === 0 ? 'empty' : `length ${url.length}, starts with ${JSON.stringify(url.slice(0, 1))}`;
-  console.error(`DATABASE_URL is not a postgres connection string (${shape}). It must start with postgresql:// or postgres://.`);
+  // Nothing derived from the value is printed. A deploy log is read more widely than the secret itself, and the shape
+  // of the value (its length, its first character) is a property of the secret: SonarQube's S8689 flagged the earlier
+  // version of this line for exactly that. The message below is static and still names every cause this check exists
+  // to catch, so the operator keeps the diagnosis without the disclosure.
+  console.error(
+    'DATABASE_URL is not a postgres connection string. It must start with postgresql:// or postgres://. ' +
+      'Check the value set on the service for a leading newline or space, surrounding quotes, a missing scheme, ' +
+      'or a variable that was never set.',
+  );
   process.exit(1);
 }
 
