@@ -143,7 +143,7 @@ export default async function directoryScreen(params: SearchParams, page: number
       {/* The visible headline, and only that. The page's title and meta description — the words Google reads, which
           carry «دكاترة وعيادات مطوبس وقراها» — are set in _lib/seo.ts (directoryMetadata and directoryPageMetadata) and
           are not read from this line, so rewording the headline a visitor sees cannot change what is indexed. */}
-      <h1>دكاترة وعيادات مطوبس وقراها</h1>
+      <h1>وقتك محفوظ ودورك معروف</h1>
       {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
           above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
       <p data-dir-summary>{!all.items.length
