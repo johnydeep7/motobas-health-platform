@@ -41,6 +41,11 @@ services:
         value: console
       - key: PUBLIC_DIRECTORY_ENABLED
         value: "true"
+      # The address the site's /api/v1 rewrite and its server-side rendering use. In the merged service the API is on
+      # loopback: the build command and scripts/start-merged.sh both pass this same value, and declaring it here keeps
+      # the address the rewrite depends on with the rest of the configuration instead of living only in the dashboard.
+      - key: API_INTERNAL_URL
+        value: http://127.0.0.1:4000
       # The public address of the site, baked into the build for canonical links, the sitemap and the share previews.
       # Empty falls back to https://motobas-web.onrender.com, so a missed value is not a broken deploy.
       - key: NEXT_PUBLIC_SITE_URL
