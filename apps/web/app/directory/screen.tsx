@@ -144,9 +144,12 @@ export default async function directoryScreen(params: SearchParams, page: number
           carry «دكاترة وعيادات مطوبس وقراها» — are set in _lib/seo.ts (directoryMetadata and directoryPageMetadata) and
           are not read from this line, so rewording the headline a visitor sees cannot change what is indexed. */}
       <h1>دكاترة وعيادات مطوبس وقراها</h1>
+      {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
+          above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
       <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'
-        : `${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}</p>
+        : <>{`${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}
+          {specialties.length > 0 && <> · <a className="index-all" href="/directory" data-specialty-link="all">كل التخصصات</a></>}</>}</p>
       {all.unverified > 0 && <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>}
       {specialties.length > 0 && <SpecialtyIndex items={specialties} active={groupKey} activeNameAr={activeNameAr} />}
       {searchAd && <AdBanner ad={searchAd} space="search" />}

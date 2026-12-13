@@ -61,9 +61,11 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
       {!hideSpecialty && picker('dir-specialty', 'التخصص', 'كل التخصصات', specialties, value.specialty, (specialty) => onChange({ specialty }))}
       {picker('dir-village', 'القرية', 'كل الأماكن', villages, value.village, (village) => onChange({ village }))}
     </div>
-    <div className="dir-filter-foot">
-      <span className="dir-filter-count" aria-live="polite">{filtering ? `بيظهر ${shown} من ${total} مكان` : `${total} مكان`}</span>
-      {filtering && <button type="button" className="dir-filter-reset" onClick={onReset}>مسح الفلاتر</button>}
-    </div>
+    {/* Nothing is filtered: the count is already said above the list, so this row would only repeat it. It appears the
+        moment a filter is on, with the way back — and takes 41px of the first screen back when it is not. */}
+    {filtering && <div className="dir-filter-foot">
+      <span className="dir-filter-count" aria-live="polite">{`بيظهر ${shown} من ${total} مكان`}</span>
+      <button type="button" className="dir-filter-reset" onClick={onReset}>مسح الفلاتر</button>
+    </div>}
   </section>;
 }

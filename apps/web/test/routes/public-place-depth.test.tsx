@@ -78,7 +78,9 @@ describe('directory page: counts and filters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
     await waitFor(() => expect(window.location.search).toBe(''));
-    expect(screen.getByText('2 مكان')).toBeInTheDocument();
+    // Nothing filtered again: the count row is gone, and the page's own summary still carries the count.
+    expect(document.querySelector('.dir-filter-foot')).toBeNull();
+    expect(screen.getByText(/2 مكان في مطوبس وقراها/)).toBeInTheDocument();
   });
 
   it('starts filtered from the query string', async () => {

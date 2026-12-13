@@ -90,6 +90,7 @@ html{font-size:17px}
 .dir-filter-tab[aria-pressed="true"] .n{background:rgba(255,255,255,.22);color:#fff}
 .dir-filter-tab:disabled{opacity:.4;cursor:default}
 .dir-filter-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+.dir-filter-foot[hidden]{display:none!important}
 .dir-filter-count{font-size:14px;font-weight:700;color:#12372b}
 .dir-filter-reset{min-height:44px;padding:8px 16px;border:1.5px solid #0f6b4f;border-radius:12px;background:#fff;color:#0f6b4f;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .dir-filter-reset:hover{background:#f0f7f4}
@@ -228,14 +229,13 @@ html{font-size:17px}
    reads as an index, which is what this is. The count sits at the end of the row in small muted type instead of in a
    filled badge, so the name is what the eye lands on. */
 .specialty-index{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px;box-shadow:0 6px 18px rgba(23,43,58,.05)}
-.index-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.index-title{margin:0;font-size:13px;font-weight:700;color:#5b6b66}
-.index-all{display:inline-flex;align-items:center;min-height:34px;font-size:13px;font-weight:700;color:var(--brand);text-decoration:none}
+/* «كل التخصصات» is a link in the line above the index, not a row of its own. */
+.index-all{font-size:13px;font-weight:700;color:var(--brand);text-decoration:none}
 .index-all:hover{text-decoration:underline;text-underline-offset:3px}
-.index-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding-top:10px}
-@media(min-width:701px){.index-blocks{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 24px;padding-top:8px}}
+.index-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+@media(min-width:701px){.index-blocks{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 24px}}
 .index-block{min-width:0}
-.index-block-title{margin:0 0 2px;font-size:12px;font-weight:700;color:#8a9a94}
+.index-block-title{margin:0 0 2px;font-size:12px;line-height:1.3;font-weight:700;color:#8a9a94}
 .index-list{list-style:none;margin:0;padding:0}
 .index-list a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:2px 0;border-bottom:1px solid #eef3f2;font-size:14px;line-height:1.3;color:#12372b;text-decoration:none}
 .index-list li:last-child a{border-bottom:0}
@@ -246,10 +246,9 @@ html{font-size:17px}
 .index-list a[aria-current="page"] .n{color:var(--brand);font-weight:700}
 .index-active{margin:10px 0 0}
 @media(max-width:700px){
-  .specialty-index{padding:10px}
-  .index-head{padding-bottom:2px}
-  .index-blocks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-top:6px}
-  .index-block-title{font-size:11.5px;line-height:1.5}
+  .specialty-index{padding:6px}
+  .index-blocks{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+  .index-block-title{font-size:11.5px;margin:0 0 1px}
   .index-list a{font-size:13.5px;min-height:27px;gap:4px;padding:1px 0}
 }
 

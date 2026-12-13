@@ -13,7 +13,8 @@ export type { SpecialtyItem };
  * heading per group, one row per speciality, the count set small and muted at the end of the row rather than in a pill.
  *
  * This is the one place a speciality or a place type is chosen on the directory: the filter panel below it carries the
- * search box, «مفتوح دلوقتي» and the village, and does not repeat this index.
+ * search box, «مفتوح دلوقتي» and the village, and does not repeat this index. The way back to «كل التخصصات» sits in the
+ * line above, with the count, so the index itself is nothing but its groups.
  */
 export default function SpecialtyIndex({ items, active, activeNameAr }: {
   items: SpecialtyItem[];
@@ -23,10 +24,6 @@ export default function SpecialtyIndex({ items, active, activeNameAr }: {
   if (!items.length) return null;
   const blocks = indexBlocks(items);
   return <nav className="specialty-index" aria-label="التخصصات" data-specialty-index>
-    <div className="index-head">
-      <h3 className="index-title">التخصص</h3>
-      <a className="index-all" href="/directory" data-specialty-link="all">كل التخصصات</a>
-    </div>
     <div className="index-blocks">
       {blocks.map((block) => <section className="index-block" key={block.title} data-index-block={block.title}>
         <h4 className="index-block-title">{block.title}</h4>
