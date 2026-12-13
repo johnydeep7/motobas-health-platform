@@ -206,7 +206,9 @@ const s = StyleSheet.create({
   tiles: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: space.sm },
   // Three to a row as a share of the width rather than a fixed number, so the row is right on a 320 screen and on a 390
   // one without measuring anything at runtime, and square through aspectRatio so the number inside has room.
-  tile: { width: '31%', aspectRatio: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 8, justifyContent: 'space-between' },
+  // The count sits directly under its label and the pair is centred in the square, so the tile reads as one block
+  // instead of a label at the top and a number stranded at the bottom.
+  tile: { width: '31%', aspectRatio: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 8, justifyContent: 'center', gap: 2 },
   tileGhost: { backgroundColor: colors.wash },
   tileLabel: { lineHeight: 16 },
   tileNum: { fontFamily: font.heavy, fontSize: 22, lineHeight: 26, color: colors.brand },
