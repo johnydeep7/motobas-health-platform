@@ -243,6 +243,26 @@ seconds.
 There is no Redis on the free plan. Rate limits are rows in the Postgres database
 (`apps/api/src/common/rate-limit.ts`), which is also why the integration suite is order-sensitive about them.
 
+### Build minutes, and what does not cost a build
+
+Build pipeline minutes are a separate allowance from instance hours: **500 a month** on the free plan. Every deploy
+builds the whole monorepo (npm ci for both workspaces, Prisma generate, the API build, the site build) and takes about
+three minutes, so the allowance is worth roughly 160 deploys a month. It ran out once: 407 of 500 were spent by 13
+December.
+
+`render.yaml` therefore sets `buildFilter.ignoredPaths` so that a commit touching only documentation does not build:
+`docs/`, `architecture/`, `planning/`, `product/`, `ux/`, `prototype/`, and top-level markdown. A commit that changes
+anything else still builds.
+
+A commit that changes `render.yaml` builds twice, once from the Blueprint sync and once from auto-deploy on commit.
+That is deliberate: the alternative is turning one of them off, and either Blueprint auto-sync off (the configuration
+drifts silently until someone syncs by hand) or auto-deploy off (ordinary commits stop deploying) is worse than the
+duplicate on the two or three commits a month that touch the file.
+
+To confirm the filter is in force: Render → `motobas-web` → Settings → Build Filters, where Ignored Paths should list
+exactly those seven patterns. An empty list means `buildFilter` went missing from `render.yaml`, because a sync clears
+a service's filters when the field is absent.
+
 ## Backups, logs, monitoring
 
 - Database backups: `docs/BACKUPS.md`. They are encrypted, kept in private storage on Neon, and a restore is proven by
