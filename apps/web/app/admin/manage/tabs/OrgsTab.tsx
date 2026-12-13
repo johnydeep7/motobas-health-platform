@@ -58,6 +58,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
       <p className="hint">التثبيت في أول النتائج: {o.isFeatured ? 'مثبتة، وبتظهر عليها علامة «إعلان» لما مفتاح التثبيت يكون مفتوح' : 'مش مثبتة'}</p>
       <p>الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'} · الأعضاء: {o._count.memberships}</p>
+      <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
       <div className="result-meta" style={{ flexWrap: 'wrap' }}>
         <ReasonBtn label={o.isFeatured ? 'شيل التثبيت' : 'ثبّتها في الأول'} onRun={async () => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', { isFeatured: !o.isFeatured }); if (!r.ok) return errOf(r.data as Json); setMsg(o.isFeatured ? 'اتشال التثبيت.' : 'اتثبتت في أول النتائج. العلامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح في «المفاتيح والمساحات».'); void load(); return ''; }} />
         <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق. تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.'); setExpanded(o.id); void loadMembers(o.id); void load(); return ''; }} />
@@ -89,6 +90,34 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
       </div>}
     </article>)}</div>
   </>;
+}
+
+/**
+ * The one switch the owner actually uses: does a booking at this facility confirm instantly, or wait for the clinic?
+ *
+ * The state is read from the services themselves, never from a stored label, so it cannot claim something the services
+ * do not do. Services that disagree are shown as exactly that, and choosing a state resolves all of them in one call.
+ */
+export function BookingAcceptance({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const modes = org.branches.flatMap((b) => b.services).filter((s) => s.bookingMode === 'DIRECT' || s.bookingMode === 'REQUEST').map((s) => s.bookingMode);
+  const auto = modes.length > 0 && modes.every((m) => m === 'DIRECT');
+  const confirm = modes.length > 0 && modes.every((m) => m === 'REQUEST');
+  async function set(acceptance: 'AUTO' | 'CONFIRM') {
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/booking-acceptance`, 'PATCH', { acceptance });
+    setBusy(false);
+    if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
+    const n = (r.data as { servicesChanged?: number }).servicesChanged ?? 0;
+    setMsg(acceptance === 'AUTO' ? `اتظبطت: الحجز بقى يتأكد فورًا على ${n} خدمة.` : `اتظبطت: الحجز بقى طلب بيتأكد من العيادة على ${n} خدمة.`);
+    reload();
+  }
+  return <div className="manage-panel" data-booking-acceptance={org.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+    <strong>قبول الحجز:</strong>
+    <button type="button" disabled={busy} aria-pressed={auto} className={auto ? 'chip on' : 'chip'} onClick={() => void set('AUTO')}>تلقائي</button>
+    <button type="button" disabled={busy} aria-pressed={confirm} className={confirm ? 'chip on' : 'chip'} onClick={() => void set('CONFIRM')}>يحتاج تأكيد من العيادة</button>
+    <span className="hint">{auto ? 'المريض بياخد ميعاد مؤكد على طول.' : confirm ? 'المريض بيبعت طلب، والاستقبال يأكد الميعاد.' : modes.length ? 'الخدمات مختلفة دلوقتي: فيه خدمات بتتأكد فورًا وفيه بتستنى تأكيد. اختار واحد يطبق على كل الخدمات.' : 'مفيش خدمة بتستقبل حجز على المنشأة دي.'}</span>
+  </div>;
 }
 
 export function AddBranch({ orgId, villages, reload, setMsg }: { orgId: string; villages: { id: string; nameAr: string; district: string }[]; reload: () => void; setMsg: (m: string) => void }) {
