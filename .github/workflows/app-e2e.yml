@@ -64,14 +64,17 @@ jobs:
 
       # The flows target testIDs that the shipped release APK (apk-1.0.6) predates, so this job builds the APK from
       # the commit it is testing. It is a release build signed with the Expo template's debug keystore: self-contained,
-      # with the JS bundle inside the APK, so no Metro server is needed. The build is cached on the app source, so it
-      # runs only when apps/mobile changed and every other run restores it in seconds.
+      # with the JS bundle inside the APK, so no Metro server is needed. The build is cached on the app source and on this
+      # workflow file, so it runs only when one of them changes and every other run restores it in seconds.
       - name: Restore the APK built from this commit's app source
         id: apk-cache
         uses: actions/cache@v4
         with:
           path: .apk-cache
-          key: app-apk-${{ hashFiles('apps/mobile/**') }}
+          # The workflow file is in the key because the API address the build bakes in lives in this file. On
+          # 2026-12-13 it was not, so after the address moved to the merged host every run restored the older APK and
+          # the app opened to «مقدرناش نحمّل النتائج» while the run blamed the flows.
+          key: app-apk-${{ hashFiles('apps/mobile/**') }}-${{ hashFiles('.github/workflows/app-e2e.yml') }}
 
       - name: Set up Node 22 for the build
         if: steps.apk-cache.outputs.cache-hit != 'true'
@@ -85,6 +88,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      # The guard EAS runs as a post-install hook (apps/mobile/scripts/check-api-url.mjs) never ran on this path, which is
+      # how an APK pointed at the suspended motobas-api host was built and cached with nothing failing loudly.
+      - name: Stop if the API address is not usable
+        if: steps.apk-cache.outputs.cache-hit != 'true'
+        env:
+          EXPO_PUBLIC_API_BASE_URL: https://motobas-web.onrender.com/api/v1
+        run: node apps/mobile/scripts/check-api-url.mjs --enforce
 
       - name: Build the APK from this commit
         if: steps.apk-cache.outputs.cache-hit != 'true'
@@ -102,6 +113,26 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/.apk-cache"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/.apk-cache/app.apk"
           ls -l "$GITHUB_WORKSPACE/.apk-cache/app.apk"
+
+      # And prove it from the artifact itself: the address has to be inside the JS bundle the APK carries, and it has to
+      # be the address apps/mobile/eas.json declares - not the one this workflow handed the build. Comparing against the
+      # build's own argument would only prove the argument was passed; comparing against the project's declaration is what
+      # catches a build whose address drifted, which is exactly what shipped a dead bundle on 2026-12-13. It stops the
+      # build, it does not warn.
+      - name: Prove the built bundle carries the app's own address
+        if: steps.apk-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          expected=$(node -p "require('./apps/mobile/eas.json').build.production.env.EXPO_PUBLIC_API_BASE_URL")
+          test -n "$expected"
+          unzip -p apps/mobile/android/app/build/outputs/apk/release/app-release.apk assets/index.android.bundle > /tmp/index.android.bundle
+          if ! grep -qF "$expected" /tmp/index.android.bundle; then
+            echo "BUILD STOPPED: the JS bundle does not carry $expected, the address apps/mobile/eas.json declares."
+            echo "The bundle carries:"
+            grep -oE 'https://[a-z0-9.-]+onrender\.com[a-z0-9/._-]*' /tmp/index.android.bundle | sort -u || true
+            exit 1
+          fi
+          echo "the bundle carries $expected"
 
       - name: Keep the APK for the emulator job
         uses: actions/upload-artifact@v4
