@@ -42,6 +42,17 @@ test('manage endpoints require admin auth', async () => {
   assert.equal((await fetch(API + '/platform-admin/manage/organizations')).status, 401);
 });
 
+test('the memory reading is administrator-only, and answers with the instance it is running on', async () => {
+  assert.equal((await fetch(API + '/platform-admin/system/memory')).status, 401);
+  const r = await fetch(API + '/platform-admin/system/memory', { headers: ctx.H });
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.ok(['cgroup-v2', 'cgroup-v1', 'unavailable'].includes(body.container.source), 'container source ' + body.container.source);
+  assert.equal(body.container.source === 'unavailable', body.container.usedMb === null, 'a missing cgroup has no number to show');
+  assert.ok(body.api.rssMb > 0, 'the API process reports its own memory');
+  assert.match(body.at, /^\d{4}-\d{2}-\d{2}T/);
+});
+
 test('organization full lifecycle: create with branch and owner, update, status, members, delete blocked by confirm name', async () => {
   const H = ctx.H;
   const cr = await (await call(H, 'POST', '/platform-admin/manage/organizations', {

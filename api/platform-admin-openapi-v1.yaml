@@ -25,6 +25,40 @@ paths:
       responses:
         '201': { description: Session cookie set; administrator profile returned }
         '401': { description: Invalid credentials }
+  /platform-admin/system/memory:
+    get:
+      tags: [PlatformAdmin]
+      summary: What the instance is using, for the free container's memory question
+      description: The container's cgroup usage, peak and ceiling in megabytes, next to the API process's own heap. Administrator session required; not part of the public readiness response.
+      security:
+        - adminCookie: []
+      responses:
+        '200':
+          description: Memory reading; nulls where the platform does not expose that number
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  container:
+                    type: object
+                    properties:
+                      usedMb: { type: ['number', 'null'] }
+                      peakMb: { type: ['number', 'null'] }
+                      limitMb: { type: ['number', 'null'] }
+                      headroomMb: { type: ['number', 'null'] }
+                      source: { type: string, enum: [cgroup-v2, cgroup-v1, unavailable] }
+                  api:
+                    type: object
+                    properties:
+                      rssMb: { type: number }
+                      heapUsedMb: { type: number }
+                      heapTotalMb: { type: number }
+                      externalMb: { type: number }
+                  uptimeSeconds: { type: integer }
+                  node: { type: string }
+                  at: { type: string, format: date-time }
+        '401': { description: No platform administrator session }
   /platform-admin/dashboard:
     get:
       tags: [PlatformAdmin]
