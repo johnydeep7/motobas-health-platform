@@ -313,6 +313,25 @@ merged host.
 For push notifications, create an EAS project, put its id in `apps/mobile/app.json` under `expo.extra.eas.projectId`,
 and set `PUSH_PROVIDER=expo`.
 
+### The APK the UI tests install
+
+`app-e2e` builds its own APK from the commit under test, because the flows target testIDs a shipped release predates.
+Three things keep that APK honest, and all three exist because of 13 December 2026, when a stale APK pointed at the
+suspended host and every run reported "the flows failed" for two days:
+
+- **The build cache key includes the workflow file.** The address is set in `.github/workflows/app-e2e.yml`, so hashing
+  only `apps/mobile/**` meant a change to the address did not invalidate the cached APK. It now hashes both.
+- **The address is checked twice.** `apps/mobile/scripts/check-api-url.mjs` runs as a postinstall hook (so `npm ci` in
+  the build enforces it), and it compares the address the build was given against the one `apps/mobile/eas.json`
+  declares - two copies of one fact, and the build stops when they disagree. After the build, a step unzips
+  `assets/index.android.bundle` out of the APK and fails if it does not carry the declared address.
+- **The smoke flow says so in words.** `01-home` asserts the home screen is not showing «مقدرناش نحمّل النتائج.»,
+  which is what the app displays when it cannot reach the API. That check works even on a cached APK.
+
+`e2e-gate` turns a red suite into a blocked merge: it fails a pull request while the newest `app-e2e` run on main is
+red, and it lets a pull request through when it touches `quality/e2e/**` or `.github/workflows/**`, because that is the
+pull request that repairs the suite. The exception is deliberate and explained in the workflow itself.
+
 ## Messaging
 
 `MESSAGING_PROVIDER=webhook` posts `{to,text,channel,kind}` to `MESSAGING_WEBHOOK_URL` with
