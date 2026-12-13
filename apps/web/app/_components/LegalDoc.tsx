@@ -8,7 +8,7 @@ export type LegalBlock = { heading: string; paragraphs?: ReactNode[]; bullets?: 
  * The page both policies share: same card, same heading rhythm, same contact block, and a link to its
  * partner page. One copy of the shell means the privacy policy and the terms cannot drift apart.
  */
-export function LegalDoc({ eyebrow, title, updated, intro, blocks, other }: {
+export function LegalDoc({ eyebrow, title, updated, intro, blocks, other, notice }: {
   eyebrow: string;
   title: string;
   /** The date the text last changed, in Arabic, e.g. "9 ديسمبر 2026". */
@@ -17,6 +17,8 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other }: {
   blocks: LegalBlock[];
   /** The sibling policy, linked at the end so a reader can move between the two. */
   other: { href: string; label: string };
+  /** The line under the date that says what changed in this revision, when the change clause calls for one. */
+  notice?: ReactNode;
 }) {
   return <main className="shell manage-page">
     <header className="topbar">
@@ -27,6 +29,7 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other }: {
       <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>
       <p className="legal-updated">آخر تحديث: {updated} · النسخة 1.0</p>
+      {notice && <p className="note">{notice}</p>}
       <p className="intro">{intro}</p>
       {blocks.map((block) => <section key={block.heading}>
         <h2>{block.heading}</h2>
