@@ -51,7 +51,7 @@ What a proxy hop could break, and what happened to it:
 | Signed visitor address for rate limits | Unchanged. Verified end to end: a request with `x-forwarded-for: 203.0.113.77, 172.70.10.5` to `/api/v1/auth/login` landed in `rate_limit_counters` as `203.0.113.77`. |
 | Cookies and sessions | Unchanged: same origin, same paths, first-party. |
 | SSE / streaming | None exist. No `text/event-stream`, no `@Sse`, no long-poll in the API. |
-| CORS | Unchanged and still needed for non-browser callers; `WEB_ORIGIN` also drives the CSRF origin check, so it must be set on the merged service (configure the same value as the old API). |
+| CORS | Unchanged and still needed for non-browser callers; `WEB_ORIGIN` also drives the CSRF origin check, so it must be set on the merged service (Render copies it from the old API at sync). |
 | Security headers | Unchanged: the site's `headers()` (CSP and the rest) and the API's own headers are both still applied by the same code. |
 | Body size limits | Unchanged: the API's 100 kB / 3 MB parsers are untouched and the request is piped, not buffered. |
 
@@ -106,20 +106,28 @@ version code 10) with `https://motobas-web.onrender.com/api/v1` in both EAS rele
    its signer matches the installed APK. The phone must install this APK as an update; a different signer cannot
    upgrade the existing install. Do not uninstall by default. The new APK is not usable against the public web host
    until that host serves the merged API. No APK build or distribution is part of the PR.
-2. Before merging, record both existing deploys and service settings. Set the merged service's runtime credentials
-   directly, including the existing database, origin, OTP, proxy and Web Push settings and security-event salt.
-   Check dashboard-only variables too (such as payment, Telegram or push settings if configured); they do not move
-   automatically. Set both `DISABLE_AUTOMATION_JOBS` and `DISABLE_PATIENT_REMINDERS` to `true` on the merged service
-   for the overlap. Do not rotate any existing secret as part of this move.
+2. Record both existing deploys and the Blueprint settings before merging. Render resolves the runtime settings
+   from `motobas-api` inside the workspace during Blueprint sync; no one needs to export or re-enter the secrets.
+   Keep the old service and its settings intact. Both `DISABLE_AUTOMATION_JOBS` and `DISABLE_PATIENT_REMINDERS`
+   are set to `true` on the merged service during overlap. With Auto Sync enabled, merging can start the sync
+   automatically; inspect Syncs and Deploys and use Manual sync only if no sync for that revision started.
 3. Suspend the old Warm window workflow and any scheduled dispatches that call it. Handle monitors explicitly: make
    the web monitor check `/healthz` once live, and pause the old API monitor before retiring the old service.
 4. Only after approval, merge and sync the Blueprint. Verify `/healthz`, `/api/v1/health`, `/`, `/directory`, an API
    directory read, account login, and the intended reminder configuration against the merged host. Check the new
    APK's directory and login locally on the owner's phone before retiring the old endpoint. Confirm that the signed
    IP received by the API still separates rate-limit buckets.
-5. Suspend the old API service in Render (removing a service from Blueprint YAML is not the shutdown step). Confirm
-   it is stopped, then unset both job-disable flags on the merged service and verify one active job runner. Keep the
-   old service settings for rollback rather than deleting it. Watch merged RAM under ordinary traffic.
+5. Leave the old API in place as the settings source and rollback target, with its monitor paused. Suspending
+   the service is a separate step after verification. Once the old API is stopped, change both overlap flags
+   in the Blueprint to `false` and verify the merged reminder and automation jobs. Updating only the dashboard
+   would let the next Blueprint sync turn the flags back on. Watch merged RAM under ordinary traffic.
+
+### Required before deleting the old service
+
+Replace every `fromService` reference to `motobas-api` with an independently configured value on `motobas-web`.
+Store secret values in Render, never as literals in the repository: mark those keys `sync: false` in the Blueprint
+and verify their exact existing values are staged securely in Render. Sync and verify the merged service before
+any deletion. Otherwise the next Blueprint sync cannot resolve the missing service, and rollback may also be lost.
 
 ## Rollback
 

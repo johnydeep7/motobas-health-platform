@@ -1,9 +1,8 @@
 # Render Blueprint for the Motobas platform (free plan).
-# Deploy: Render dashboard -> New -> Blueprint -> pick this repo. Then fill the
-# secrets marked sync:false (DATABASE_URL from Neon, and later Telegram/Paymob keys).
+# Cutover for the existing Render workspace. The motobas-api service must exist as the
+# source of the runtime settings listed below. See docs/SINGLE-SERVICE.md before syncing.
 #
-# One service runs the site and API. The old API service is intentionally not part of this Blueprint.
-# Follow docs/SINGLE-SERVICE.md to provision secrets, move monitors and suspend the retired service.
+# Only motobas-web is managed here. Keep the old API service as the settings source and rollback target.
 services:
   - type: web
     name: motobas-web
@@ -46,29 +45,31 @@ services:
       # Empty falls back to https://motobas-web.onrender.com, so a missed value is not a broken deploy.
       - key: NEXT_PUBLIC_SITE_URL
         sync: false
-      # Set these on motobas-web before cutover. It must not depend on the retired service for secrets.
+      # Resolve these in Render from the existing API service without exposing their values.
       - key: DATABASE_URL
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: DATABASE_URL }
       - key: WEB_ORIGIN
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_ORIGIN }
       - key: OTP_SECRET
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: OTP_SECRET }
       - key: INTERNAL_PROXY_SECRET
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: INTERNAL_PROXY_SECRET }
       # Free patient reminders (Web Push). A VAPID key pair the API signs with; without it the site simply does not
       # offer the reminder button.
       - key: WEB_PUSH_PUBLIC_KEY
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_PUSH_PUBLIC_KEY }
       - key: WEB_PUSH_PRIVATE_KEY
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_PUSH_PRIVATE_KEY }
       - key: WEB_PUSH_SUBJECT
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: WEB_PUSH_SUBJECT }
       # Salt for the hashed visitor addresses in the security log. Without it the code falls back to a constant salt,
       # which makes those hashes brute-forceable over the IPv4 space.
       - key: SECURITY_EVENT_SALT
-        sync: false
+        fromService: { type: web, name: motobas-api, envVarKey: SECURITY_EVENT_SALT }
+      - key: STAFF_INITIAL_PASSWORD
+        fromService: { type: web, name: motobas-api, envVarKey: STAFF_INITIAL_PASSWORD }
       # Stage the merged service with both job runners disabled; only enable them here after the old API is stopped.
       - key: DISABLE_AUTOMATION_JOBS
-        sync: false
+        value: "true"
       - key: DISABLE_PATIENT_REMINDERS
-        sync: false
+        value: "true"
