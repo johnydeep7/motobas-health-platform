@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { OrganizationType } from '../../generated/prisma/client';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { PHONE_INPUT } from '../../common/phone-input';
 
 /** Read from the Prisma enum so a new organization type can never be rejected here. */
@@ -172,6 +172,8 @@ export class ListingUpdateDto {
   @IsOptional() @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => SourceDto) sources?: SourceDto[];
   /** Pins the place to the top of the directory. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on. */
   @IsOptional() @IsBoolean() isFeatured?: boolean;
+  /** Where it sits among the pinned places of its own speciality: 1 is first. Null puts it back in the unnumbered group. */
+  @IsOptional() @ValidateIf((_, value) => value !== null) @IsInt() @Min(1) @Max(999) featuredRank?: number | null;
   @IsString() @Length(5, 500) reason!: string;
 }
 

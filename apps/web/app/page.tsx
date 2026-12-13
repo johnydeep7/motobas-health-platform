@@ -1,129 +1,85 @@
 import type { Metadata } from 'next';
-import HomeFlow from './_components/HomeFlow';
-import type { FlowService } from './_components/HomeFlow';
-import BrandLockup, { BRAND_HERO_LINE, BRAND_LINE } from './_components/BrandLockup';
+import BrandLockup from './_components/BrandLockup';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { getSiteContact } from './_lib/site-contact';
-import { ANDROID_APK_URL } from './_lib/site';
-import { listTodaySlots } from './_lib/today';
-import { apiBase } from './_lib/api-base';
-import { bookingState } from './_lib/facility';
-import AdBanner from './_components/AdBanner';
 import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
+import { getHomepage, sectionOf } from './_lib/homepage';
+import {
+  HomeBanner, HomeFaq, HomeOffers, HomeOpenNow, HomePartner, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
+} from './_components/HomeSections';
 
-/** «3:30 م» in Cairo's own clock, for the times the clinics publish. */
-const slotTime = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
-
-const faqs = [
-  { q: 'هل محتاج أعمل حساب؟', a: 'لا. البحث والحجز بدون حساب، وكل اللي محتاجه اسمك ورقم موبايلك. بعد الحجز بتاخد رقم حجز ورمز تتابع بيه.' },
-  { q: 'الحجز بيتأكد فورًا؟', a: 'لو المكان بيحجز على طول، الحجز بيتأكد فورًا. ولو طالب حجز، المكان هو اللي بيأكده، وحالة الحجز بتظهر لك.' },
-  { q: 'التطبيق متاح فين؟', a: 'تطبيق أندرويد متاح للتنزيل من الصفحة دي، وعلى آيفون تقدر تثبّت الموقع على الشاشة الرئيسية من سفاري. الاتنين بيشتغلوا على نفس الحجوزات.' },
-  { q: 'بياناتي بتتحفظ إزاي؟', a: 'بنجمع أقل حاجة محتاجينها للحجز: الاسم والموبايل. ومش بنوري بياناتك لحد غير المكان اللي حجزت فيه.' },
-];
-
-// Reads PUBLIC_DIRECTORY_ENABLED per request so the directory link follows the server's setting without a rebuild.
+/**
+ * The home page the owner approved: his headline, then the sections in the order he arranged in the panel.
+ *
+ * Every word and every number on it comes from somewhere real. The copy and the order come from the settings row he
+ * edits himself; the figures, the places open now and the running offers are counted by the API at the moment the page
+ * is built. A section with nothing true to show draws nothing, so a quiet day looks quiet rather than broken.
+ */
 export const dynamic = 'force-dynamic';
 
 const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 
-/** The home page carries the site's own name, description, canonical link and share card. */
+/** The page carries the site's own name, description, canonical link and share card. The city lives here, not in the H1. */
 export function generateMetadata(): Metadata { return homeMetadata(); }
 
-type ApiService = {
-  id: string; bookingMode: string; nextSlotAt?: string | null;
-  medicalService: { nameAr: string; category: string };
-  branch: { name: string; phone: string | null; village: { nameAr: string }; organization: { name: string } };
-};
-
-/** The last moment that still counts as "tomorrow" in Cairo, so "النهاردة وبكرة" means the same thing to everyone. */
-function endOfTomorrow(): number {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-  const noon = new Date(`${today}T12:00:00+02:00`).getTime();
-  return noon + 2 * 86400000 - 12 * 3600000; // noon tomorrow + 12h = midnight at the end of tomorrow
-}
-
-/**
- * Only the services with a real slot in the next two days make it onto the home page: a card that says "احجز" and
- * then shows no time is worse than not showing the card at all.
- */
-async function getFlowServices(): Promise<{ services: FlowService[]; total: number }> {
-  try {
-    const response = await fetch(`${apiBase}/directory/services`, { cache: 'no-store' });
-    if (!response.ok) return { services: [], total: 0 };
-    const data = (await response.json()) as { items: ApiService[] };
-    const items = data.items ?? [];
-    const cutoff = endOfTomorrow();
-    const soon = items.filter((item) => {
-      const state = bookingState(item);
-      if (state === 'REQUEST') return true;
-      if (state !== 'BOOKABLE' || !item.nextSlotAt) return false;
-      return new Date(item.nextSlotAt).getTime() <= cutoff;
-    }).sort((a, b) => (a.nextSlotAt ?? '').localeCompare(b.nextSlotAt ?? ''));
-    return {
-      total: items.length,
-      services: soon.map((item) => {
-        const state = bookingState(item);
-        return {
-          id: item.id,
-          name: item.medicalService.nameAr,
-          org: item.branch.organization.name,
-          branch: item.branch.name,
-          village: item.branch.village.nameAr,
-          nextSlotAt: item.nextSlotAt ?? null,
-          state: state === 'BOOKABLE' ? 'BOOKABLE' : state === 'REQUEST' ? 'REQUEST' : 'NO_SLOTS',
-          phone: item.branch.phone,
-        } satisfies FlowService;
-      }),
-    };
-  } catch { return { services: [], total: 0 }; }
-}
-
 export default async function HomePage() {
-  const [contact, todaySlots, { services, total }] = await Promise.all([getSiteContact(), listTodaySlots(6), getFlowServices()]);
+  const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
   // The banner is only asked for when the owner's switch is on, so with it off this page makes no extra request.
-  const features = await getFeatures();
   const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
+  const { settings, stats, specialities, openNow, offers, faqs } = page;
+
+  const draw = (key: string) => {
+    const section = sectionOf(page, key);
+    if (!section.enabled) return null;
+    switch (key) {
+      case 'stats': return <HomeStats stats={stats} trustLine={settings.trustLineAr} />;
+      case 'specialties': return <HomeSpecialties specialities={specialities.slice(0, Math.max(1, section.limit))} />;
+      case 'openNow': return <HomeOpenNow openNow={{ ...openNow, items: openNow.items.slice(0, Math.max(0, section.limit)) }} />;
+      case 'banner': return <HomeBanner ad={homeAd} />;
+      case 'offers': return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} />;
+      case 'steps': return <HomeSteps steps={section.steps ?? []} />;
+      case 'widget': return <HomeWidget section={section} />;
+      case 'partner': return <HomePartner section={section} />;
+      case 'faq': return <HomeFaq faqs={faqs} limit={section.limit} />;
+      default: return null;
+    }
+  };
+
   return (
     <main className="shell">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd()) }} />
-      <header className="topbar">
+      <header className="topbar home-topbar">
         <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
-        <nav className="top-links">{directoryOn && <a href="/directory">ميعادك</a>}<a href="/manage-booking">إدارة الحجز</a></nav>
+        <nav className="top-links" aria-label="روابط الموقع">
+          <a href="/directory">التخصصات</a>
+          {directoryOn && <a href="/directory">الدليل</a>}
+          <a href="#know-your-turn">اعرف دورك</a>
+          <a href="/register-clinic">للعيادات</a>
+          <a href="/contact">تواصل</a>
+        </nav>
+        <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>
       </header>
 
-      <section className="flow-hero">
-        {/* The brand's own two lines stay exactly where the owner put them: the short one, then the sentence that
-            is now the page's heading. Trimming the page around them is our call; trimming them is not. */}
-        <div className="flow-hero-inner">
-          <p className="flow-kicker">{BRAND_LINE}</p>
-          <h1 className="flow-hero-title">{BRAND_HERO_LINE}</h1>
-        </div>
-        {/* The times come after the page has said what it is, and before the picker: what this is, then the
-            times that make it worth staying. */}
-        <HomeFlow services={services} totalServices={total} todaySlots={todaySlots.map((s) => ({
-          slotId: s.slotId, serviceId: s.serviceId, serviceName: s.serviceName, startsAt: s.startsAt,
-        }))} />
-      </section>
-      {homeAd && <section className="landing ad-landing"><AdBanner ad={homeAd} space="home" /></section>}
-
-      {/* One slim strip instead of a full block: the app is a second door, not the point of the page. */}
-      <section className="landing app-strip" aria-labelledby="app-title">
-        <p className="app-strip-line"><strong id="app-title">ميعاد على موبايلك</strong> تطبيق أندرويد متاح للتنزيل دلوقتي، وعلى آيفون ثبّت الموقع من سفاري.</p>
-        <a className="btn btn-accent" href={ANDROID_APK_URL} rel="nofollow">نزّل تطبيق أندرويد</a>
+      <section className="home-hero">
+        <p className="home-kicker">دليل مطوبس الطبي</p>
+        <h1>{settings.headlineAr}</h1>
+        <p className="intro">{settings.sublineAr}</p>
+        <form className="search" action="/search" method="get" role="search">
+          <label className="sr-only" htmlFor="home-search">ابحث في الدليل</label>
+          <input id="home-search" name="q" type="search" placeholder={settings.searchPlaceholderAr} autoComplete="off" />
+          <button type="submit">ابحث</button>
+        </form>
+        <p className="note">مطوبس وقُراها</p>
+        {settings.quickChips.length > 0 && <div className="chips">
+          {settings.quickChips.map((chip) => <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>{chip.label}</a>)}
+        </div>}
       </section>
 
-      <section className="landing why-strip" aria-labelledby="why-title">
-        <h2 id="why-title">ليه ميعاد؟</h2>
-        <p>ابحث واحجز برقم موبايلك بس، ومفيش رسوم على المريض. عيادات ومعامل مطوبس وقراها، بمواعيد بتتحدث من العيادة نفسها.</p>
-      </section>
+      {settings.sections.map((section) => <div key={section.key}>{draw(section.key)}</div>)}
 
-      <section className="landing" aria-labelledby="faq-title">
-        <div className="section-heading"><h2 id="faq-title">أسئلة شائعة</h2></div>
-        <div className="faq">{faqs.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
-      </section>
-      <SiteFooter contact={contact} />
+      <SiteFooter contact={contact} rankingNote={settings.rankingNoteAr} />
     </main>
   );
 }

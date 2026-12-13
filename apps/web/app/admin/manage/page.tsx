@@ -13,6 +13,7 @@ import ReviewQueuePanel from '../../_components/ReviewQueuePanel';
 import PasswordAction from '../../_components/PasswordAction';
 import AdminInboxPanel from '../../_components/AdminInboxPanel';
 import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel';
+import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import { api } from './shared';
@@ -32,7 +33,7 @@ import { AccountTab } from './tabs/AccountTab';
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'home' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -84,6 +85,7 @@ export default function ManagePage() {
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
   if (!authed) return <main className="shell manage-page"><header className="topbar"><a href="/" className="brand">ميعاد</a></header><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
+    { title: 'الصفحة الرئيسية', tabs: [['home', '🏠', 'الرئيسية']] },
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', '📒', 'الأماكن'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['review', '📝', 'طلبات تعديل المنشآت'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
@@ -119,6 +121,7 @@ export default function ManagePage() {
       {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'contact' && <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+      {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'account' && <AccountTab setMsg={setMsg} />}
     </section>

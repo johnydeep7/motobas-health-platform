@@ -1,112 +1,115 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import HomePage from '../../app/page';
 import { mockFetch } from '../helpers/fetch';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
-const service = {
-  id: 'sv1', bookingMode: 'DIRECT', nextSlotAt: '2026-12-11T13:00:00.000Z',
-  medicalService: { nameAr: 'كشف أسنان', category: 'CONSULTATION' },
-  branch: { name: 'الفرع الرئيسي', phone: '01004419520', village: { nameAr: 'مطوبس' }, organization: { name: 'عيادة النور' } },
-};
-
-const home = () => mockFetch((url) => (url.includes('/directory/services') ? { body: { items: [service] } } : undefined));
-
-describe('the home page first screen', () => {
-  it('asks one question and offers one field to answer it', async () => {
-    home();
-    render(await HomePage());
-
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('احجز ميعادك واوصل في دورك');
-    expect(screen.getByRole('heading', { level: 2, name: 'نساعدك إزاي؟' })).toBeInTheDocument();
-    // One field for the doctor's name, the speciality and the complaint. There used to be three.
-    expect(screen.getAllByRole('searchbox')).toHaveLength(1);
-    // The complaint box is a line of help under that field, not a second form.
-    expect(screen.getByText('مش عارف تختار؟ اكتب اللي حاسس بيه في نفس الخانة، وهنقترح عليك التخصص.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'أسنان' })).toBeInTheDocument();
-  });
-
-  it('keeps the brand lines exactly as the owner wrote them', async () => {
-    home();
-    render(await HomePage());
-
-    // The short line sits above the heading, and the heading itself is his sentence, not ours.
-    const short = screen.getByText('وقتك عند الدكتور مهم');
-    const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('احجز ميعادك واوصل في دورك');
-    expect(short.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('turns a complaint in the patient own words into the clinics that have a time', async () => {
-    home();
-    render(await HomePage());
-    const field = screen.getByRole('searchbox');
-
-    fireEvent.change(field, { target: { value: 'سناني بتوجعني' } });
-    expect(screen.getByRole('status')).toHaveTextContent('قصدك أسنان؟');
-
-    fireEvent.submit(field.closest('form') as HTMLFormElement);
-
-    expect(screen.getByRole('heading', { level: 2, name: 'مواعيد أسنان' })).toBeInTheDocument();
-    expect(screen.getByText('عيادة النور')).toBeInTheDocument();
-  });
-
-  it('leaves a doctor name to the search page instead of guessing a speciality', async () => {
-    home();
-    render(await HomePage());
-    const field = screen.getByRole('searchbox');
-
-    fireEvent.change(field, { target: { value: 'د منى حسن' } });
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    fireEvent.submit(field.closest('form') as HTMLFormElement);
-
-    // Nothing was intercepted: the field keeps its plain GET to the search page.
-    expect(field.closest('form')).toHaveAttribute('action', '/search');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('احجز ميعادك واوصل في دورك');
-    expect(screen.getByRole('heading', { level: 2, name: 'نساعدك إزاي؟' })).toBeInTheDocument();
-  });
-
-  it('picks a speciality from the chips without typing anything', async () => {
-    home();
-    render(await HomePage());
-
-    fireEvent.click(screen.getByRole('button', { name: 'أسنان' }));
-    expect(screen.getByRole('heading', { level: 2, name: 'مواعيد أسنان' })).toBeInTheDocument();
-  });
+/**
+ * The first screen the owner approved: his line as the heading, one field under it, and the three quick words.
+ *
+ * The heading is the sentence he chose for the directory page. The city is not in it: it lives in the page's title and
+ * description and in the line under the search box, which is where a search engine reads it anyway.
+ */
+const payload = (overrides: Record<string, unknown> = {}) => ({
+  settings: {
+    headlineAr: 'وقتك محفوظ ودورك معروف',
+    sublineAr: 'دليل مطوبس الطبي: مواعيد العمل، وأرقام التواصل، والمواعيد المتاحة للحجز، دون إنشاء حساب.',
+    searchPlaceholderAr: 'أسنان، معمل تحاليل، صيدلية',
+    quickChips: [
+      { label: 'مفتوح الآن', href: '#open-now' },
+      { label: 'أشعة', href: '/search?q=أشعة' },
+    ],
+    sections: [
+      { key: 'stats', enabled: true, limit: 3, minBookings: 5 },
+      { key: 'specialties', enabled: true, limit: 12 },
+    ],
+    trustLineAr: 'الأرقام محسوبة من بيانات الدليل وقت فتح الصفحة.',
+    rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز».',
+  },
+  stats: { places: 119, villages: 26, phones: 60, bookingsThisMonth: null, minBookings: 5 },
+  specialities: [{ key: 'dental', nameAr: 'أسنان', count: 23, href: '/directory?group=dental' }],
+  openNow: { mode: 'NONE', publishedHours: 0, items: [] },
+  offers: [],
+  faqs: [{ q: 'هل يلزم حساب للحجز؟', a: 'لا.' }],
+  ...overrides,
 });
 
-describe('the rest of the home page', () => {
-  it('keeps the app to one slim strip', async () => {
+const home = (body: unknown = payload()) => mockFetch((url) => (url.includes('/public/homepage') ? { body } : undefined));
+
+describe('the home page first screen', () => {
+  it('shows the owner’s headline as the one heading, without the city in it', async () => {
     home();
     render(await HomePage());
 
-    expect(screen.getByRole('link', { name: 'نزّل تطبيق أندرويد' })).toHaveAttribute('href', expect.stringContaining('/releases/download/'));
-    expect(screen.getByText(/تطبيق أندرويد متاح للتنزيل دلوقتي/)).toBeInTheDocument();
-    // The second button and the long paragraph that made this a block are gone.
-    expect(screen.queryByRole('link', { name: 'ابدأ بالبحث من الموقع' })).not.toBeInTheDocument();
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('وقتك محفوظ ودورك معروف');
+    expect(heading).not.toHaveTextContent('مطوبس');
+    // The city is still on the page, under the field, where it belongs.
+    expect(screen.getByText('مطوبس وقُراها')).toBeInTheDocument();
   });
 
-  it('says why in two lines instead of two cards', async () => {
+  it('offers one field whose placeholder is an example, and sends it to the search page', async () => {
     home();
     render(await HomePage());
 
-    expect(screen.getByRole('heading', { name: 'ليه ميعاد؟' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'بدون حساب' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'من مطوبس لأهل مطوبس' })).not.toBeInTheDocument();
+    const fields = screen.getAllByRole('searchbox');
+    expect(fields).toHaveLength(1);
+    expect(fields[0]).toHaveAttribute('placeholder', 'أسنان، معمل تحاليل، صيدلية');
+    expect(screen.getByRole('search')).toHaveAttribute('action', '/search');
   });
 
-  it('ends on the questions, all of them closed', async () => {
+  it('keeps the quick words the owner wrote, with their own links', async () => {
     home();
-    const { container } = render(await HomePage());
+    render(await HomePage());
 
-    const faq = screen.getByRole('heading', { name: 'أسئلة شائعة' }).closest('section') as HTMLElement;
-    const sections = container.querySelectorAll('main > section');
-    expect(sections[sections.length - 1]).toBe(faq);
+    expect(screen.getByRole('link', { name: 'مفتوح الآن' })).toHaveAttribute('href', '#open-now');
+    expect(screen.getByRole('link', { name: 'أشعة' })).toHaveAttribute('href', '/search?q=أشعة');
+  });
 
-    const answers = faq.querySelectorAll('details');
-    expect(answers.length).toBeGreaterThan(0);
-    answers.forEach((d) => expect(d.hasAttribute('open')).toBe(false));
-    expect(within(faq).getByText('هل محتاج أعمل حساب؟')).toBeInTheDocument();
+  it('renders the approved wording when the API cannot answer', async () => {
+    mockFetch(() => ({ status: 500, body: {} }));
+    render(await HomePage());
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('وقتك محفوظ ودورك معروف');
+    expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'أسنان، معمل تحاليل، صيدلية');
+  });
+
+  it('counts the numbers it shows and never prints a zero as news', async () => {
+    home(payload({ stats: { places: 0, villages: 0, phones: 0, bookingsThisMonth: null, minBookings: 5 } }));
+    render(await HomePage());
+
+    expect(screen.queryByText('مكانًا في الدليل')).not.toBeInTheDocument();
+    expect(screen.queryByText('٠')).not.toBeInTheDocument();
+  });
+
+  it('draws the sections in the order the owner arranged them', async () => {
+    home(payload({
+      settings: {
+        ...payload().settings,
+        sections: [
+          { key: 'specialties', enabled: true, limit: 12 },
+          { key: 'stats', enabled: true, limit: 3, minBookings: 5 },
+        ],
+      },
+    }));
+    render(await HomePage());
+
+    const specialties = screen.getByRole('heading', { level: 2, name: 'التخصصات' });
+    const stats = screen.getByText('مكانًا في الدليل');
+    expect(specialties.compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('leaves a section out entirely when the owner switched it off', async () => {
+    home(payload({
+      settings: {
+        ...payload().settings,
+        sections: [{ key: 'stats', enabled: false, limit: 3 }],
+      },
+    }));
+    render(await HomePage());
+
+    expect(screen.queryByText('مكانًا في الدليل')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 2, name: 'التخصصات' })).not.toBeInTheDocument();
   });
 });

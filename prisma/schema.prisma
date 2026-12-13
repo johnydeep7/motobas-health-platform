@@ -163,23 +163,23 @@ enum PlatformAdminStatus {
 }
 
 model PlatformAdmin {
-  id              String                        @id @default(uuid()) @db.Uuid
-  email           String                        @unique @db.VarChar(254)
-  displayName     String                        @map("display_name") @db.VarChar(120)
-  passwordHash    String                        @map("password_hash") @db.VarChar(255)
-  status          PlatformAdminStatus           @default(ACTIVE)
+  id                String                          @id @default(uuid()) @db.Uuid
+  email             String                          @unique @db.VarChar(254)
+  displayName       String                          @map("display_name") @db.VarChar(120)
+  passwordHash      String                          @map("password_hash") @db.VarChar(255)
+  status            PlatformAdminStatus             @default(ACTIVE)
   /// TOTP shared secret (base32). Set when enrolment starts; only trusted once totpEnabledAt is set.
-  totpSecret      String?                       @map("totp_secret") @db.VarChar(64)
+  totpSecret        String?                         @map("totp_secret") @db.VarChar(64)
   /// When the administrator proved the authenticator app works. NULL means password-only sign-in, as before.
-  totpEnabledAt   DateTime?                     @map("totp_enabled_at") @db.Timestamptz(3)
+  totpEnabledAt     DateTime?                       @map("totp_enabled_at") @db.Timestamptz(3)
   /// The last TOTP counter accepted, so a code cannot be presented twice.
-  totpLastCounter BigInt?                       @map("totp_last_counter")
-  createdAt       DateTime                      @default(now()) @map("created_at")
-  updatedAt       DateTime                      @updatedAt @map("updated_at")
-  sessions        PlatformAdminSession[]
-  recoveryCodes   PlatformAdminRecoveryCode[]
-  loginChallenges PlatformAdminLoginChallenge[]
-  deviceTokens    PlatformAdminDeviceToken[]
+  totpLastCounter   BigInt?                         @map("totp_last_counter")
+  createdAt         DateTime                        @default(now()) @map("created_at")
+  updatedAt         DateTime                        @updatedAt @map("updated_at")
+  sessions          PlatformAdminSession[]
+  recoveryCodes     PlatformAdminRecoveryCode[]
+  loginChallenges   PlatformAdminLoginChallenge[]
+  deviceTokens      PlatformAdminDeviceToken[]
   pushSubscriptions PlatformAdminPushSubscription[]
 
   @@map("platform_admins")
@@ -452,16 +452,22 @@ model FacilityItem {
 
 /// A promotion the facility publishes on its page. Dates are optional; an offer whose end date has passed stops showing.
 model FacilityOffer {
-  id        String    @id @default(uuid()) @db.Uuid
-  branchId  String    @map("branch_id") @db.Uuid
-  titleAr   String    @map("title_ar") @db.VarChar(160)
-  details   String?   @db.VarChar(400)
-  startsOn  DateTime? @map("starts_on") @db.Date
-  endsOn    DateTime? @map("ends_on") @db.Date
-  isVisible Boolean   @default(true) @map("is_visible")
-  createdAt DateTime  @default(now()) @map("created_at")
-  updatedAt DateTime  @updatedAt @map("updated_at")
-  branch    Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  id          String    @id @default(uuid()) @db.Uuid
+  branchId    String    @map("branch_id") @db.Uuid
+  titleAr     String    @map("title_ar") @db.VarChar(160)
+  details     String?   @db.VarChar(400)
+  /**
+   * The two prices the patient compares. Null on either one means the offer is shown without a price line at all: a
+   * price is a promise, so the page never fills the gap with a placeholder or a guess.
+   */
+  priceBefore Decimal?  @map("price_before") @db.Decimal(10, 2)
+  priceAfter  Decimal?  @map("price_after") @db.Decimal(10, 2)
+  startsOn    DateTime? @map("starts_on") @db.Date
+  endsOn      DateTime? @map("ends_on") @db.Date
+  isVisible   Boolean   @default(true) @map("is_visible")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  branch      Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
   @@index([branchId, isVisible])
   @@map("facility_offers")
@@ -962,6 +968,11 @@ model DirectoryListing {
   verificationStatus VerificationStatus      @default(UNVERIFIED) @map("verification_status")
   /// The owner pinned this place to the top of the directory. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                 @default(false) @map("is_featured")
+  /**
+   * Where the owner put this place among the featured ones of its own speciality: 1 is first. Null means he never set
+   * an order, and the place sorts after the numbered ones. It only means anything while isFeatured is true.
+   */
+  featuredRank       Int?                    @map("featured_rank")
   verifiedAt         DateTime?               @map("verified_at")
   verifiedBy         String?                 @map("verified_by") @db.VarChar(60)
   createdAt          DateTime                @default(now()) @map("created_at")
@@ -1205,6 +1216,33 @@ model SiteContactSettings {
   updatedBy      String?  @map("updated_by") @db.Uuid
 
   @@map("site_contact_settings")
+}
+
+/**
+ * The home page, written by the owner in the panel instead of in the code: the two lines at the top, the search box's
+ * placeholder, the quick words under it, the order of the sections, which sections show and how many cards each one
+ * carries, the note under the numbers, and the transparency line in the footer. One row with a fixed id.
+ * Every column is nullable and a missing row reads as the defaults in the code, which are the copy the owner approved.
+ * That is what keeps the page rendering on a fresh database and after a rollback, instead of failing because a setting
+ * was never saved.
+ */
+model HomepageSettings {
+  id                  String   @id @default("home") @db.VarChar(20)
+  headlineAr          String?  @map("headline_ar") @db.VarChar(200)
+  sublineAr           String?  @map("subline_ar") @db.VarChar(400)
+  searchPlaceholderAr String?  @map("search_placeholder_ar") @db.VarChar(160)
+  /// [{ label, href }]: the three quick words under the search box, in the order he put them.
+  quickChips          Json?    @map("quick_chips")
+  /// [{ key, enabled, limit, ... }]: the body sections in the order he arranged them, with the count each one may show.
+  sections            Json?
+  /// The line under the numbers explaining where they come from.
+  trustLineAr         String?  @map("trust_line_ar") @db.VarChar(300)
+  /// The footer sentence: paid positions are labelled, and ranking after them is not for sale.
+  rankingNoteAr       String?  @map("ranking_note_ar") @db.VarChar(400)
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  updatedBy           String?  @map("updated_by") @db.Uuid
+
+  @@map("homepage_settings")
 }
 
 /// A phone that asked for the owner's alerts. Registered from the admin build of the app with the administrator

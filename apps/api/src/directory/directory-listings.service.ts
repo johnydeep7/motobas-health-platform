@@ -35,7 +35,7 @@ export class DirectoryListingsService {
         ...(f.kind ? { kind: f.kind } : {}),
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true, isFeatured: true,
+      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true, isFeatured: true, featuredRank: true,
         hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
@@ -101,9 +101,12 @@ export class DirectoryListingsService {
       const openRank = (l: { openNow?: string | null }) => (l.openNow === 'OPEN' ? 1 : 0);
       const slotRank = (l: { organizationId?: string | null }) => (extras.get(l.organizationId ?? '')?.nextSlotAt ? 1 : 0);
       const verifiedRank = (l: { verification?: string }) => (l.verification === VerificationStatus.VERIFIED ? 1 : 0);
+      // The pinned places keep the order the owner gave them: 1 first, and the unnumbered ones after the numbered.
+      const rank = (l: { isFeatured?: boolean; featuredRank?: number | null }) =>
+        (l.isFeatured ? 0 : 1_000) + (l.featuredRank ?? 500);
       for (const key of Object.keys(bySpecialty)) {
         bySpecialty[key].sort((a, b) =>
-          Number(b.isFeatured ?? false) - Number(a.isFeatured ?? false)
+          rank(a) - rank(b)
           || slotRank(b) - slotRank(a)
           || openRank(b) - openRank(a)
           || verifiedRank(b) - verifiedRank(a)
