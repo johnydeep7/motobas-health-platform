@@ -3,7 +3,7 @@ import { AuditActorType, DirectoryClaimStatus, VerificationStatus } from '../gen
 import { PrismaService } from '../prisma/prisma.service';
 import { getRateStore } from '../common/rate-limit';
 import { isDeliverablePhone, normalizePhone } from '../booking/phone';
-import { createHash } from 'node:crypto';
+import { hashIp } from '../common/security-events';
 
 /** What a person sends when they say the place is theirs. */
 export type ClaimInput = { name: string; phone: string; message?: string };
@@ -19,11 +19,6 @@ export type ClaimInput = { name: string; phone: string; message?: string };
 export class DirectoryClaimsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** The visitor address is only ever kept as a hash, so one source claiming many places can be spotted. */
-  private hashIp(ip: string) {
-    return createHash('sha256').update(ip).digest('hex').slice(0, 64);
-  }
-
   async submit(listingId: string, input: ClaimInput, clientIp: string) {
     const listing = await this.prisma.directoryListing.findUnique({
       where: { id: listingId },
@@ -36,7 +31,10 @@ export class DirectoryClaimsService {
     let phone: string;
     try { phone = normalizePhone((input.phone ?? '').trim()); } catch { throw new BadRequestException({ messageAr: 'اكتب رقم موبايل صحيح.' }); }
     if (!isDeliverablePhone(phone)) throw new BadRequestException({ messageAr: 'اكتب رقم موبايل صحيح.' });
-    const ipHash = this.hashIp(clientIp || 'unknown');
+    // A salted hash (common/security-events), not a digest of the address: an IPv4 address has four billion values, so
+    // a plain digest is the address to anyone holding the table. This one still tells one sender from another, which is
+    // all the column was for.
+    const ipHash = hashIp(clientIp || 'unknown');
     // A person who taps it five times in an hour is not five claims.
     const { count } = await getRateStore((m) => console.warn(m)).hit(`directory-claim:${ipHash}`, 60 * 60_000);
     if (count > 5) throw new BadRequestException('محاولات كتير. جرّب بعد شوية.');
