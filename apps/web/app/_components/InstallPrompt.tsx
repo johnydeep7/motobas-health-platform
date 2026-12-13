@@ -96,13 +96,13 @@ export default function InstallPrompt() {
   };
 
   return <div className="install-prompt" role="region" aria-label="تثبيت التطبيق">
-    <span className="announcement-text">{announcement?.text ?? 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه زي أي تطبيق من غير ما تنزّل حاجة.'}</span>
+    <span className="announcement-text">{announcement?.text ?? 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه كأي تطبيق دون تنزيل شيء.'}</span>
     <span className="install-actions">
       <button type="button" className="announcement-action" onClick={() => void install()}>ثبّت التطبيق</button>
       {announcement?.button && <a className="announcement-link" href={announcement.button.url} target="_blank" rel="noopener noreferrer"
         onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: key })}>{announcement.button.label}</a>}
       <button type="button" className="announcement-close" aria-label="إغلاق" onClick={close}>×</button>
     </span>
-    {hint && <span className="install-hint">{isIos() ? 'من سفاري: زرار المشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</span>}
+    {hint && <span className="install-hint">{isIos() ? 'من سفاري: زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</span>}
   </div>;
 }

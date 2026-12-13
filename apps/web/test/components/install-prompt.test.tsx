@@ -23,7 +23,7 @@ const desktop = () => {
 };
 
 const announcements = (body: unknown[]) => mockFetch((url) => (url.includes('/announcements') ? { body } : undefined));
-const DEFAULT_TEXT = 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه زي أي تطبيق من غير ما تنزّل حاجة.';
+const DEFAULT_TEXT = 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه كأي تطبيق دون تنزيل شيء.';
 const offer = { id: 'ann-9', text: 'نزّل التطبيق وتابع حجوزاتك', style: 'BAR', trigger: 'AFTER_BOOKING', dismissible: true, button: { label: 'شوف التطبيق', url: 'https://example.com/app' } };
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
@@ -104,7 +104,7 @@ describe('the install offer', () => {
     const { calls } = announcements([]);
     render(<InstallPrompt />);
     fireEvent.click(await screen.findByRole('button', { name: 'ثبّت التطبيق' }));
-    expect(await screen.findByText(/من سفاري: زرار المشاركة/)).toBeInTheDocument();
+    expect(await screen.findByText(/من سفاري: زر المشاركة/)).toBeInTheDocument();
     await waitFor(() => expect(calls.some((c) => c.url.includes('/analytics/track') && JSON.parse(String(c.init?.body)).type === 'INSTALL_TAP')).toBe(true));
   });
 

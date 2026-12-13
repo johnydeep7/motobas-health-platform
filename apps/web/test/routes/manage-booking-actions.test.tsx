@@ -45,7 +45,7 @@ describe('manage booking: moving and cancelling', () => {
     render(<ManageBookingPage />);
     await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
     fireEvent.click(screen.getByRole('button', { name: 'غيّر الميعاد' }));
-    expect(await screen.findByText('مفيش مواعيد فاضية في الأيام الجاية. كلم العيادة.')).toBeInTheDocument();
+    expect(await screen.findByText('لا توجد مواعيد متاحة في الأيام القادمة. تواصل مع العيادة.')).toBeInTheDocument();
   });
 
   it('explains the two-hour cutoff and gives the clinic number', async () => {
@@ -60,7 +60,7 @@ describe('manage booking: moving and cancelling', () => {
     await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
     fireEvent.click(screen.getByRole('button', { name: 'غيّر الميعاد' }));
     fireEvent.click((await screen.findAllByRole('button', { name: /[٠-٩]/ }))[0]);
-    expect(await screen.findByText('ينفع تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. كلم العيادة على 01004419520.')).toBeInTheDocument();
+    expect(await screen.findByText('يمكن تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. تواصل مع العيادة على 01004419520.')).toBeInTheDocument();
   });
 
   it('asks for a second confirmation before cancelling, then cancels', async () => {
@@ -74,15 +74,15 @@ describe('manage booking: moving and cancelling', () => {
     await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
 
     fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
-    expect(screen.getByText('متأكد إنك عايز تلغي الحجز؟ مش هينفع ترجع عن الإلغاء.')).toBeInTheDocument();
+    expect(screen.getByText('هل أنت متأكد من إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.')).toBeInTheDocument();
     expect(urls(api.calls).some((u) => u.includes('/cancel'))).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'لا، احتفظ بالحجز' }));
-    expect(screen.queryByText('متأكد إنك عايز تلغي الحجز؟ مش هينفع ترجع عن الإلغاء.')).not.toBeInTheDocument();
+    expect(screen.queryByText('هل أنت متأكد من إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
-    fireEvent.click(screen.getByRole('button', { name: 'أيوه، الغي الحجز' }));
-    expect(await screen.findByText('اتلغى الحجز.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'نعم، ألغِ الحجز' }));
+    expect(await screen.findByText('أُلغي الحجز.')).toBeInTheDocument();
     const cancel = api.calls.find((c) => c.url.includes('/cancel'));
     expect(JSON.parse(String(cancel?.init?.body))).toMatchObject({ publicReference: 'MTB-1234567890', manageToken: token });
   });
@@ -97,7 +97,7 @@ describe('manage booking: moving and cancelling', () => {
     render(<ManageBookingPage />);
     await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
     fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
-    fireEvent.click(screen.getByRole('button', { name: 'أيوه، الغي الحجز' }));
+    fireEvent.click(screen.getByRole('button', { name: 'نعم، ألغِ الحجز' }));
     expect(await screen.findByText('الحجز فات ميعاده، كلم العيادة.')).toBeInTheDocument();
   });
 
@@ -111,7 +111,7 @@ describe('manage booking: moving and cancelling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'تفاصيل الحجز' })).toBeInTheDocument();
-    expect(screen.getByText('مدفوع أونلاين (150.00 جنيه)')).toBeInTheDocument();
+    expect(screen.getByText('مدفوع إلكترونيًا (150.00 جنيه)')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.includes('/lookup'))).toBe(true);
   });
 
@@ -131,6 +131,6 @@ describe('manage booking: moving and cancelling', () => {
     fireEvent.change(screen.getByLabelText('رقم الحجز'), { target: { value: 'MTB-0000000000' } });
     fireEvent.change(screen.getByLabelText('رمز إدارة الحجز'), { target: { value: token } });
     fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
-    expect(await screen.findByText('مقدرناش العثور على الحجز. راجع رقم الحجز ورمز الإدارة.')).toBeInTheDocument();
+    expect(await screen.findByText('لم نتمكن من العثور على الحجز. راجع رقم الحجز ورمز الإدارة.')).toBeInTheDocument();
   });
 });
