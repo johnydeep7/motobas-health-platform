@@ -15,17 +15,16 @@ tags:
 - extendedWaitUntil:
     visible: "وقتك عند الدكتور مهم"
     timeout: 120000
-# The list is empty until the free API answers, and it re-renders when the services arrive. The buttons are named for
-# what the clinic allows today: «اطلب حجز» while a clinic reviews requests, «احجز ميعاد» when it confirms at once.
-- extendedWaitUntil:
-    visible: "اطلب حجز|احجز ميعاد|بيانات المكان|تواصل مباشر مع مقدم الخدمة"
+# The list is empty until the free API answers, and the home header (title, ten specialty buttons, the complaint field
+# and the search box) is taller than the screen, so the first service card is never on screen while the flow waits: a
+# wait for a card's button can only time out here, which is what runs 49057890652 and 49168385109 did. Scroll to the
+# card's own testID instead, which both waits for the services and brings the button into view.
+- scrollUntilVisible:
+    element:
+      id: "service-branch-details"
+    direction: DOWN
     timeout: 150000
 - takeScreenshot: 02-home-services
-# On this 320x640 screen the card's second button sits at the very bottom edge, where the run does not count it as
-# visible. One swipe brings it up above the tab bar.
-- swipe:
-    direction: UP
-    duration: 400
 # The app labels this button "بيانات المكان" (apps/mobile/src/screens/SearchScreen.tsx). It used to be
 # "بيانات العيادة", and tapping the old label failed the whole flow. Tap the stable testID instead of any label.
 - tapOn:

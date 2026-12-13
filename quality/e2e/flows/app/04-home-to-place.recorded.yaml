@@ -29,20 +29,14 @@ tags:
 - extendedWaitUntil:
     visible: "وقتك عند الدكتور مهم"
     timeout: 120000
-# The list is empty until the free API answers. Without this wait the swipes below land on an empty screen and do
-# nothing, so the directory card is never reached: run 48463691094 failed the tap for exactly that reason.
-- extendedWaitUntil:
-    visible: "اطلب حجز|احجز ميعاد|بيانات المكان"
-    timeout: 150000
-# The directory card is the footer of the home list. Ask for the card's id first. The swipes below are the fallback:
-# the list clamps at its end and the card then sits fully in view above the tab bar. Four swipes were enough when this
-# flow was written; the list has more service cards now, so the count is six.
+# The home header is taller than the screen, so the first service card is never visible while the flow waits, and a
+# wait for one can only time out (run 49168385109). The directory card is the list's footer and carries its own testID,
+# so scroll to that instead.
 - scrollUntilVisible:
     element:
       id: "home-directory-card"
     direction: DOWN
-    timeout: 60000
-    optional: true
+    timeout: 120000
 - swipe:
     start: "50%,75%"
     end: "50%,30%"
