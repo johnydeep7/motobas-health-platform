@@ -25,6 +25,12 @@ export class CreateBookingDto {
    */
   @IsOptional() @IsBoolean() consentAccepted?: boolean;
   @IsOptional() @IsString() @Length(1, 40) consentVersion?: string;
+  /**
+   * The token the booking page's Cloudflare Turnstile widget earned, when it was ready in time. Optional on purpose:
+   * the token raises the caller's ceiling, and a page whose widget was slow, blocked or missing books exactly as it
+   * did before Turnstile existed. See booking/turnstile.ts.
+   */
+  @IsOptional() @IsString() @MaxLength(2048) turnstileToken?: string;
 }
 
 export class StaffCreateBookingDto {

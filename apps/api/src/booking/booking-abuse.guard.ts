@@ -2,14 +2,19 @@ import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable } 
 import { clientIp } from '../common/client-ip';
 import { getRateStore } from '../common/rate-limit';
 import { CHALLENGE_HEADER, CHALLENGE_SOLUTION_HEADER, verifyChallenge } from './booking-challenge';
+import { checkTurnstile } from './turnstile';
 
 /**
  * Who is booking, and how much they may book.
  *
- * Every public booking is one of three kinds:
- *   VERIFIED — the page answered the silent challenge (see booking-challenge.ts). Generous ceiling.
- *   APP      — a request shaped like the patient app, which cannot answer a challenge until it ships support.
- *   PLAIN    — anything else: a browser that could not answer, or a script. Tight ceiling.
+ * Every public booking is one of four kinds:
+ *   TURNSTILE — the page's Turnstile widget earned a token Cloudflare confirmed (see turnstile.ts). Widest ceiling.
+ *   VERIFIED  — the page answered the silent challenge (see booking-challenge.ts). Generous ceiling.
+ *   APP       — a request shaped like the patient app, which cannot answer a challenge until it ships support.
+ *   PLAIN     — anything else: a browser that could not answer, or a script. Tight ceiling.
+ *
+ * Turnstile can only raise a caller's tier, never lower it and never refuse a booking: a patient whose widget did
+ * not load books on the challenge's own limits, exactly as before it existed.
  *
  * The point of the split is that a real patient never has to do anything and never sees an error because of it: a
  * browser that cannot run the challenge falls back to PLAIN and still books, just within tighter limits.
@@ -20,10 +25,11 @@ import { CHALLENGE_HEADER, CHALLENGE_SOLUTION_HEADER, verifyChallenge } from './
  * patients out of a clinic.
  */
 
-export type BookingTier = 'VERIFIED' | 'APP' | 'PLAIN';
+export type BookingTier = 'TURNSTILE' | 'VERIFIED' | 'APP' | 'PLAIN';
 
 /** Booking attempts per address, by how well the caller proved itself. */
 export const BOOKING_TIER_LIMITS: Record<BookingTier, { limit: number; windowMs: number }> = {
+  TURNSTILE: { limit: 40, windowMs: 15 * 60_000 },
   VERIFIED: { limit: 30, windowMs: 15 * 60_000 },
   APP: { limit: 15, windowMs: 15 * 60_000 },
   PLAIN: { limit: 8, windowMs: 15 * 60_000 },
@@ -78,6 +84,16 @@ export class BookingAbuseGuard implements CanActivate {
       tier = count === 1 ? 'VERIFIED' : 'PLAIN';
     } else {
       tier = isAppRequest(req.headers) ? 'APP' : 'PLAIN';
+    }
+    // The second opinion, and only ever an upgrade: a confirmed token earns the widest ceiling, and a missing,
+    // forged, expired or unverifiable one leaves the caller on the tier the challenge already decided. A booking is
+    // never refused because of this layer, so every branch below keeps the booking possible.
+    const turnstile = await checkTurnstile(String((req.body as { turnstileToken?: string } | undefined)?.turnstileToken ?? ''), clientIp(req));
+    if (turnstile === 'passed') tier = 'TURNSTILE';
+    else if (turnstile === 'failed') {
+      // A token Cloudflare rejects is the one thing here that is evidence of a bot rather than of a slow phone:
+      // count it, so the address shows up in the counters, and carry on with the booking on the tier it had.
+      await store.hit(`booking-turnstile-refused:${clientIp(req)}`, 15 * 60_000);
     }
     req.bookingTier = tier;
 

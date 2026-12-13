@@ -12,6 +12,7 @@ import { markBookedNow } from '../_lib/announcements';
 import { saveBookingHere } from '../_lib/saved-booking';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
+import TurnstileGate from '../_components/TurnstileGate';
 import { addressMapLink } from '../_lib/clinic';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
@@ -74,6 +75,10 @@ function BookForm() {
   };
   useEffect(() => { loadConsent(); }, []);
   const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
+  // The Turnstile token, when the widget was ready before the patient pressed the button. Empty is a normal value:
+  // the booking goes through either way, and the API treats a missing token as "no second opinion".
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   // The silent challenge is answered while the patient fills the form, so pressing the button feels instant.
   const challenge = useRef<{ answer: Record<string, string>; at: number }>({ answer: {}, at: 0 });
   const refreshChallenge = () => {
@@ -125,11 +130,14 @@ function BookForm() {
     e.preventDefault(); setBusy(true); setMsg('');
     const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC', consentAccepted: agreed, consentVersion: consent?.version };
     if (mode === 'DIRECT') body.slotId = slotId; else body.preferredStartAt = new Date(`${date}T10:00:00+02:00`).toISOString();
+    if (turnstileToken) body.turnstileToken = turnstileToken;
     // Fresh answer if the one prepared while typing is stale; an empty answer still books, on the API's tighter limits.
     const ready = challenge.current;
     const answer = ready.at !== 0 && Date.now() - ready.at < 60_000 ? ready.answer : await answerBookingChallenge(apiBase);
     challenge.current = { answer: {}, at: 0 };
     const r = await post('/bookings', body, { 'Idempotency-Key': idemKey, ...answer });
+    // Whatever happened, the next attempt needs a fresh token: the one just sent is spent.
+    setTurnstileReset((n) => n + 1);
     refreshChallenge();
     setBusy(false);
     if (r.ok) {
@@ -248,6 +256,7 @@ function BookForm() {
         </label>
       </> : <p className="hint">{consentLoading ? 'لحظة، بنجيب نص الموافقة...' : 'مقدرناش نجيب نص الموافقة. حدّث الصفحة عشان تكمل.'}</p>}
     </section>
+    <TurnstileGate onToken={setTurnstileToken} resetSignal={turnstileReset} />
     <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>تأكيد الحجز</button>
     {msg && <p className="manage-message" role="alert">{msg}</p>}
     {botUrl.startsWith('https://t.me/') && <p><a href={botUrl} target="_blank" rel="noreferrer">افتح بوت تليجرام</a></p>}
