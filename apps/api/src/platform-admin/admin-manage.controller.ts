@@ -10,7 +10,7 @@ import { DirectoryClaimsService } from '../directory/directory-claims.service';
 import { BookingService } from '../booking/booking.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
-  AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
+  AdminPasswordDto, AdminProfileDto, BookingAcceptanceDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto,
   ListingVisibilityDto, MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
   OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
@@ -139,6 +139,12 @@ export class AdminManageController {
   }
   @Delete('medical-services/:id') deleteMedicalService(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
     return this.manage.deleteMedicalService(req.platformAdmin!.id, id, body);
+  }
+
+  /** One switch for the whole facility: does a booking confirm instantly, or wait for the clinic? */
+  @Patch('organizations/:organizationId/booking-acceptance')
+  setBookingAcceptance(@Req() req: PlatformAdminRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Body() body: BookingAcceptanceDto) {
+    return this.manage.setBookingAcceptance(req.platformAdmin!.id, organizationId, body.acceptance, (body as { reason?: string }).reason);
   }
 
   // ---------- Branch services (offerings) ----------

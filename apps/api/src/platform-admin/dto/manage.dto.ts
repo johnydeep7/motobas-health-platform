@@ -90,6 +90,15 @@ export class MedicalServiceUpdateDto {
   @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
+/**
+ * The organisation-wide booking switch: AUTO confirms a booking instantly, CONFIRM turns it into a request the clinic
+ * confirms. One value, applied to every service the facility offers.
+ */
+export class BookingAcceptanceDto {
+  @IsIn(['AUTO', 'CONFIRM']) acceptance!: 'AUTO' | 'CONFIRM';
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
 export class BranchServiceCreateDto {
   @IsUUID() medicalServiceId!: string;
   @IsOptional() @IsUUID() doctorId?: string;

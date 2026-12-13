@@ -44,7 +44,7 @@ export class AdminManageService {
   // ---------- Organizations ----------
   listOrganizations() {
     return this.prisma.organization.findMany({ orderBy: { createdAt: 'desc' }, take: 300, select: {
-      id: true, name: true, type: true, verificationStatus: true, verifiedAt: true, lastReviewedAt: true, createdAt: true,
+      id: true, name: true, type: true, verificationStatus: true, verifiedAt: true, lastReviewedAt: true, createdAt: true, bookingAcceptance: true,
       paymentDestination: true, paymentAccount: { select: { id: true } },
       branches: { orderBy: { name: 'asc' }, select: { id: true, name: true, addressLine: true, isActive: true, phone: true, directions: true,
         village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
@@ -54,6 +54,29 @@ export class AdminManageService {
           _count: { select: { bookings: true } } } } } },
       _count: { select: { memberships: true } },
     } });
+  }
+
+  /**
+   * The organisation-wide booking switch. One transaction changes every service of this facility that takes bookings
+   * at all, records the policy for the services it will grow later, and writes the same kind of audit row a per-service
+   * change writes. Contact-only services are left alone: a facility saying «تلقائي» does not turn a phone-only service
+   * into an online one.
+   */
+  async setBookingAcceptance(adminId: string, organizationId: string, acceptance: 'AUTO' | 'CONFIRM', reason?: string) {
+    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } });
+    if (!org) throw new NotFoundException('Organization not found');
+    const mode = acceptance === 'AUTO' ? 'DIRECT' : 'REQUEST';
+    return this.prisma.$transaction(async (tx) => {
+      const changed = await tx.branchService.updateMany({
+        where: { branch: { organizationId }, bookingMode: { in: ['DIRECT', 'REQUEST'] } },
+        data: { bookingMode: mode },
+      });
+      await tx.organization.update({ where: { id: organizationId }, data: { bookingAcceptance: acceptance } });
+      await this.audit(tx, adminId, 'ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED', 'Organization', organizationId, reason, {
+        acceptance, bookingMode: mode, servicesChanged: changed.count, name: org.name,
+      });
+      return { acceptance, servicesChanged: changed.count };
+    });
   }
 
   async createOrganization(adminId: string, dto: OrganizationCreateDto) {
@@ -244,7 +267,7 @@ export class AdminManageService {
 
   // ---------- Branch services (offerings) ----------
   async createBranchService(adminId: string, branchId: string, dto: BranchServiceCreateDto) {
-    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { id: true } });
+    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { id: true, organization: { select: { bookingAcceptance: true } } } });
     if (!branch) throw new NotFoundException('Branch not found');
     const medical = await this.prisma.medicalService.findUnique({ where: { id: dto.medicalServiceId }, select: { id: true } });
     if (!medical) throw new BadRequestException('Unknown medical service');
@@ -255,7 +278,8 @@ export class AdminManageService {
     return this.prisma.$transaction(async (tx) => {
       const offering = await tx.branchService.create({ data: {
         branchId, medicalServiceId: dto.medicalServiceId, doctorId: dto.doctorId ?? null,
-        bookingMode: dto.bookingMode ?? 'REQUEST', durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
+        // A service added to a facility that already chose a policy follows it instead of quietly defaulting to REQUEST.
+        bookingMode: dto.bookingMode ?? (branch.organization.bookingAcceptance === 'AUTO' ? 'DIRECT' : 'REQUEST'), durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
         capacity: dto.capacity ?? 1, price: dto.price, preparationInstructions: dto.preparationInstructions,
         homeCollectionAvailable: dto.homeCollectionAvailable ?? false, acceptsOnlinePayment: dto.acceptsOnlinePayment ?? false,
       } });

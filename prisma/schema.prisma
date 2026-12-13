@@ -339,6 +339,11 @@ model Organization {
   logoUrl            String?                  @map("logo_url") @db.VarChar(500)
   /// The owner pinned this facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                  @default(false) @map("is_featured")
+  /// The owner's booking policy for the whole facility: AUTO (instant confirmation) or CONFIRM (a request the clinic
+  /// confirms). Null means no policy was ever stated, and the services themselves say what happens; a policy is a
+  /// default for new services and a record of what the organisation switch was last set to, never a second truth about
+  /// an existing service.
+  bookingAcceptance  String?                  @map("booking_acceptance") @db.VarChar(10)
   verificationStatus VerificationStatus       @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?                @map("verified_at")
   lastReviewedAt     DateTime?                @map("last_reviewed_at")
