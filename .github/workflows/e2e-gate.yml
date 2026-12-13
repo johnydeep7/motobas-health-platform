@@ -1,0 +1,99 @@
+# The gate that stops a red UI suite from rotting quietly.
+#
+# Why this exists: app-e2e has no pull_request trigger. It runs on a push to main, on a schedule, and by hand, so its
+# result never stood between anyone and a merge. From 11 to 13 December 2026 every run of it was red - first because
+# the flows still waited for a home title the brand rename had removed, then because the APK the emulator installed
+# came from a build cache that predated the API host move - and nothing anywhere blocked or complained. Two days of a
+# red suite went unnoticed, which is how a suite becomes a light everyone walks past.
+#
+# The alternative was to make the app-e2e jobs required checks. It cannot work as things are: a required check has to
+# report on every pull request, and app-e2e only runs when someone dispatches it or main moves, so every pull request
+# would wait forever for a check that never appears. Running the whole workflow on every pull request instead would put
+# a ten-minute gradle build and a ten-minute emulator in front of every change, and an emulator flake would then block
+# merges. This gate asks the cheaper question - "is main's newest app-e2e run green?" - in seconds.
+#
+# THE EXCEPTION IS NOT A BUG. A pull request that touches quality/e2e/** or .github/workflows/** is allowed through even
+# when main is red, because that is the pull request that repairs the suite. Without the exception the gate would block
+# the fix for the red it exists to report, and the only way out would be an admin override. Do not remove it; if it ever
+# needs narrowing, narrow it, but keep a path that lets a repair merge while main is red.
+#
+# On reading old results: 9-10 December was a day of flow development, where most reds were followed by a flow fix in
+# the next commit. 11-13 December was one cause plus a stale build cache, not an unstable emulator: every failure in
+# that window traced to a flow assertion or to the build, none to the emulator booting, hanging or dying. Do not read
+# that run of reds as evidence that the emulator is flaky.
+#
+# While main's newest run is still going, this waits for it rather than blocking on an unknown. If it is still going
+# after fifteen minutes, the gate passes with a warning: an unfinished run is not a red one, and the next push or the
+# nightly run will settle it.
+name: e2e-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: e2e-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  main-is-green:
+    name: app-e2e is green on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Is this pull request the repair?
+        id: repair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" --jq '.[].filename')
+          if grep -qE '^(quality/e2e/|\.github/workflows/)' <<<"$files"; then
+            echo "repair=true" >> "$GITHUB_OUTPUT"
+            echo "This pull request touches the suite or its workflows, so it is the repair path: it is not blocked by a"
+            echo "red suite. The files it touches that made it a repair:"
+            grep -E '^(quality/e2e/|\.github/workflows/)' <<<"$files" || true
+          else
+            echo "repair=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: The newest app-e2e run on main has to be green
+        if: steps.repair.outputs.repair != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          deadline=$((SECONDS + 900))
+          while :; do
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow app-e2e.yml --branch main --limit 1 \
+                    --json databaseId,status,conclusion,url,displayTitle,createdAt)
+            if [ "$(jq 'length' <<<"$run")" -eq 0 ]; then
+              echo "::error::app-e2e has never run on main, so there is no evidence the UI suite works. Dispatch it once (Actions -> app-e2e -> Run workflow, ref main) and merge after it is green. If this pull request repairs the suite, touch quality/e2e/** or .github/workflows/** and it is allowed through."
+              exit 1
+            fi
+            status=$(jq -r '.[0].status' <<<"$run")
+            if [ "$status" != "in_progress" ] && [ "$status" != "queued" ] && [ "$status" != "pending" ]; then break; fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::warning::main's newest app-e2e run is still $status after 15 minutes ($(jq -r '.[0].url' <<<"$run")). Not blocking this pull request on an unfinished run; the next push or the nightly run will settle it."
+              exit 0
+            fi
+            echo "main's newest app-e2e run is $status; waiting for it to finish."
+            sleep 30
+          done
+          conclusion=$(jq -r '.[0].conclusion' <<<"$run")
+          url=$(jq -r '.[0].url' <<<"$run")
+          title=$(jq -r '.[0].displayTitle' <<<"$run")
+          created=$(jq -r '.[0].createdAt' <<<"$run")
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::main's newest app-e2e run finished $conclusion ($created, \"$title\"): $url. A red UI suite blocks merges until it is green again. If this pull request repairs the suite, touch quality/e2e/** or .github/workflows/** and it is allowed through."
+            exit 1
+          fi
+          echo "main's newest app-e2e run is green ($created, \"$title\"): $url"
