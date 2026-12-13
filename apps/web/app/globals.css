@@ -83,11 +83,6 @@ html{font-size:17px}
   .dir-filter-group{flex-direction:row;align-items:flex-start;gap:12px}
   .dir-filter-label{flex:0 0 auto;min-width:88px;padding-top:13px}
 }
-/* The folded tail of a chip row: its chips sit in the same flex line as the rest while the row is open. */
-.dir-chip-tail{display:contents}
-.dir-chip-tail:not(.is-open){display:none}
-.dir-more-chips{background:#f0f7f4;border-style:dashed;color:#0f6b4f}
-.dir-more-chips:hover{background:#e6f2ec}
 .dir-filter-tab{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px 14px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
 .dir-filter-tab:hover{background:#f0f7f4}
 .dir-filter-tab[aria-pressed="true"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff;box-shadow:0 2px 8px rgba(15,107,79,.3)}
@@ -228,19 +223,51 @@ html{font-size:17px}
 .dir-pager-of{margin-inline-end:4px;font-weight:700}
 @media(max-width:700px){.dir-pager{padding:16px 10px}.dir-pager-more{width:100%}}
 
-/* The chip rows fold behind one «فلتر» control on a phone, so the search box and «مفتوح دلوقتي» are what a visitor
-   meets first. The fold is CSS only at desktop width: the chips are always shown there, and the toggle is not drawn. */
-.dir-more{display:contents}
-.dir-more-groups{display:flex;flex-direction:column;gap:10px}
-.dir-more-toggle,.dir-more-applied{display:none}
+/* --- The speciality index: a contents block, every speciality on it, nothing folded away. ---
+   The pills are gone. A pill is a button's shape, and twenty of them in a row read as a wall; a row of a quiet table
+   reads as an index, which is what this is. The count sits at the end of the row in small muted type instead of in a
+   filled badge, so the name is what the eye lands on. */
+.specialty-index{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px;box-shadow:0 6px 18px rgba(23,43,58,.05)}
+.index-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.index-title{margin:0;font-size:13px;font-weight:700;color:#5b6b66}
+.index-all{display:inline-flex;align-items:center;min-height:34px;font-size:13px;font-weight:700;color:var(--brand);text-decoration:none}
+.index-all:hover{text-decoration:underline;text-underline-offset:3px}
+.index-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding-top:10px}
+@media(min-width:701px){.index-blocks{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 24px;padding-top:8px}}
+.index-block{min-width:0}
+.index-block-title{margin:0 0 2px;font-size:12px;font-weight:700;color:#8a9a94}
+.index-list{list-style:none;margin:0;padding:0}
+.index-list a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:2px 0;border-bottom:1px solid #eef3f2;font-size:14px;line-height:1.3;color:#12372b;text-decoration:none}
+.index-list li:last-child a{border-bottom:0}
+.index-list a:hover{color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+.index-list .t{min-width:0}
+.index-list .n{flex:0 0 auto;font-size:12px;color:#8a9a94;font-variant-numeric:tabular-nums}
+.index-list a[aria-current="page"]{color:var(--brand);font-weight:800}
+.index-list a[aria-current="page"] .n{color:var(--brand);font-weight:700}
+.index-active{margin:10px 0 0}
 @media(max-width:700px){
-  .dir-more{display:flex;flex-direction:column;gap:8px}
-  .dir-more-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 16px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-  .dir-more-toggle[aria-expanded="true"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff}
-  .dir-more-toggle .n{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#0f6b4f;color:#fff}
-  .dir-more-toggle[aria-expanded="true"] .n{background:rgba(255,255,255,.25);color:#fff}
-  .dir-more-caret{font-size:11px;opacity:.7}
-  .dir-more-applied{display:block;margin:0;font-size:13px;font-weight:700;color:#0f6b4f}
-  .dir-more-groups{display:none;flex-direction:column;gap:12px}
-  .dir-more-groups.is-open{display:flex}
+  .specialty-index{padding:10px}
+  .index-head{padding-bottom:2px}
+  .index-blocks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-top:6px}
+  .index-block-title{font-size:11.5px;line-height:1.5}
+  .index-list a{font-size:13.5px;min-height:27px;gap:4px;padding:1px 0}
+}
+
+/* --- The filter panel: one row of controls, all of them on screen. --- */
+.filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.filter-row .dir-search{flex:1 1 240px;margin:0}
+.filter-switch{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;min-height:46px;padding:0 16px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.filter-switch:hover{background:#f0f7f4}
+.filter-switch[aria-pressed="true"]{background:#0f6b4f;border-color:#0f6b4f;color:#fff}
+.filter-switch .n{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(15,107,79,.1);color:#0f6b4f}
+.filter-switch[aria-pressed="true"] .n{background:rgba(255,255,255,.22);color:#fff}
+.filter-select{display:inline-flex;align-items:center;gap:8px;flex:1 1 190px;min-width:0;min-height:46px;padding:0 12px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff}
+.filter-select-label{flex:0 0 auto;font-size:13px;font-weight:700;color:#5b6b66}
+.filter-select select{flex:1;min-width:0;border:0;background:transparent;outline:0;font:inherit;font-size:15px;font-weight:700;color:#12372b;padding:10px 0;cursor:pointer}
+@media(max-width:700px){
+  .dir-filters{padding:10px;gap:8px}
+  .filter-row .dir-search{flex:1 1 100%}
+  .filter-select{flex:1 1 140px;min-height:44px}
+  .filter-switch{flex:0 0 auto;justify-content:center;min-height:44px;padding:0 14px}
+  .dir-filter-foot{padding-top:8px}
 }

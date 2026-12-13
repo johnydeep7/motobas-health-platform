@@ -68,10 +68,11 @@ describe('directory page: counts and filters', () => {
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
-    const pharmacy = within(screen.getByRole('group', { name: 'نوع المكان' })).getByRole('button', { name: /صيدلية/ });
-    fireEvent.click(pharmacy);
+    const kind = screen.getByLabelText('النوع') as HTMLSelectElement;
+    // Each option says how many places it leads to, so the count is still visible before the visitor picks.
+    expect([...kind.options].map((o) => o.textContent)).toContain('صيدلية (1)');
+    fireEvent.change(kind, { target: { value: 'PHARMACY' } });
 
-    expect(pharmacy).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(window.location.search).toBe('?kind=PHARMACY'));
     expect(screen.getByText('بيظهر 1 من 2 مكان')).toBeInTheDocument();
 
