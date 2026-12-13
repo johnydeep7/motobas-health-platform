@@ -83,8 +83,9 @@ merged service is not a capacity improvement: it is an hours improvement that co
 
 Memory caveat: 339 MB of 512 leaves ~170 MB, and both processes have a 160 MB old-space cap, so a pathological burst on
 both at once could still reach the limit. The honest reading is that it fits with real margin for the current site, not
-that it is impossible to exhaust. Watch Render's memory graph on the merged service for a day before widening the
-window.
+that it is impossible to exhaust. Watch the merged service's own reading for a day before widening the window: the
+free plan has no memory graph, so `GET /api/v1/platform-admin/system/memory`, behind the platform administrator
+session, reports the container's usage and its peak since the instance started, next to the API process's heap.
 
 ## Cold start
 
