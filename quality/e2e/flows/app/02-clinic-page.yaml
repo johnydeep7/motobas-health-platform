@@ -26,10 +26,35 @@ tags:
 - extendedWaitUntil:
     notVisible: "جاري التحميل..."
     timeout: 150000
-- scrollUntilVisible:
-    element:
+# And scroll with the long drag the other flows use, not with scrollUntilVisible. Its own gesture is short and starts
+# mid-screen, where it lands on the specialty grid and moves nothing: run 49173253386 logged "scrolling down made no
+# progress after 3 scrolls (end of content?)" while the very next flow, using these drags, walked the same list to its
+# footer and passed. Each drag only happens while the button is still off screen, so this stops as soon as it is in view.
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- runFlow:
+    when:
+      notVisible:
+        id: "service-branch-details"
+    commands:
+      - swipe:
+          start: "50%,75%"
+          end: "50%,30%"
+          duration: 500
+- runFlow:
+    when:
+      notVisible:
+        id: "service-branch-details"
+    commands:
+      - swipe:
+          start: "50%,75%"
+          end: "50%,30%"
+          duration: 500
+- extendedWaitUntil:
+    visible:
       id: "service-branch-details"
-    direction: DOWN
     timeout: 60000
 - takeScreenshot: 02-home-services
 # The app labels this button "بيانات المكان" (apps/mobile/src/screens/SearchScreen.tsx). It used to be
