@@ -22,7 +22,7 @@ export default function SiteFooter({ contact, rankingNote }: { contact: SiteCont
     {contact.publicWhatsapp && <> · <a href={whatsappHref(contact.publicWhatsapp)}>واتساب</a></>}
     {extra.map((line) => <span key={`${line.label}-${line.value}`}> · <a href={lineHref(line.value)} dir={lineHref(line.value)?.startsWith('mailto:') || !lineHref(line.value) ? 'ltr' : undefined}>{line.label}</a></span>)}
     {rankingNote && <p className="footer-line">{rankingNote}</p>}
-    <p className="footer-line">في الحالات الطارئة اتصل بـ ١٢٣.</p>
+    <p className="footer-line">في الحالات الطارئة اتصل بالرقم ١٢٣.</p>
     <br />
     المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.
   </footer>;

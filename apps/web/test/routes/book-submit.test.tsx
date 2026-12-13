@@ -58,16 +58,16 @@ describe('book page, after submit', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
 
-    expect(await screen.findByRole('heading', { name: 'الحجز اتأكد' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'تم تأكيد الحجز' })).toBeInTheDocument();
     expect(screen.getByText('MTB-1234567890')).toBeInTheDocument();
     expect(screen.getByText('tok-abcdef')).toBeInTheDocument();
-    expect(screen.getByText('الدفع كاش في العيادة.')).toBeInTheDocument();
+    expect(screen.getByText('الدفع نقدًا في العيادة.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'انسخ بيانات الحجز' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'مشاركة بيانات الإدارة الخاصة' })).toBeInTheDocument();
-    const manage = screen.getByRole('link', { name: 'افتح صفحة إدارة الحجز (غيّر الميعاد أو الغي)' });
+    const manage = screen.getByRole('link', { name: 'افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)' });
     expect(manage).toHaveAttribute('href', '/manage-booking#r=MTB-1234567890&t=tok-abcdef');
-    expect(screen.getByRole('link', { name: 'ابعت رقم الحجز على واتساب' }).getAttribute('href')).toContain('MTB-1234567890');
-    expect(screen.getByText('رسالة واتساب فيها رقم الحجز بس. رمز الإدارة سري ومش بيتبعت فيها.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'أرسل رقم الحجز على واتساب' }).getAttribute('href')).toContain('MTB-1234567890');
+    expect(screen.getByText('رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.')).toBeInTheDocument();
 
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ branchServiceId: 's1', mode: 'DIRECT', slotId: 'sl1', paymentMethod: 'CASH_AT_CLINIC' });
@@ -86,7 +86,7 @@ describe('book page, after submit', () => {
     fillPatient();
     await agreeToNotice();
     expect(screen.queryByRole('button', { name: 'تأكيد الحجز' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'ابعت طلب الحجز' }));
+    fireEvent.click(screen.getByRole('button', { name: 'أرسل طلب الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
     expect(screen.getByText('MTB-9999999999')).toBeInTheDocument();
@@ -126,8 +126,8 @@ describe('book page, after submit', () => {
     await screen.findByText('كشف باطنة');
     fillPatient();
     await agreeToNotice();
-    expect(screen.getByText('حجز مباشر: اختار يوم وميعاد وخلاص.')).toBeInTheDocument();
-    expect(screen.getByLabelText('اختار اليوم')).toBeInTheDocument();
+    expect(screen.getByText('حجز مباشر: اختر اليوم والميعاد.')).toBeInTheDocument();
+    expect(screen.getByLabelText('اختر اليوم')).toBeInTheDocument();
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
@@ -149,10 +149,10 @@ describe('book page, after submit', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    await screen.findByRole('heading', { name: 'الحجز اتأكد' });
+    await screen.findByRole('heading', { name: 'تم تأكيد الحجز' });
 
     fireEvent.click(screen.getByRole('button', { name: 'انسخ بيانات الحجز' }));
-    expect(await screen.findByText('اتنسخت بيانات الحجز والرابط. احفظها في مكان خاص.')).toBeInTheDocument();
+    expect(await screen.findByText('تم نسخ بيانات الحجز والرابط. احفظها في مكان خاص.')).toBeInTheDocument();
     const copied = String(writeText.mock.calls[0]?.[0]);
     expect(copied).toContain('MTB-1234567890');
     expect(copied).toContain('tok-abcdef');
@@ -168,7 +168,7 @@ describe('book page, after submit', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    expect(await screen.findByText('التحقق خلص. اطلب رمز جديد.')).toBeInTheDocument();
+    expect(await screen.findByText('انتهت صلاحية التحقق. اطلب رمزًا جديدًا.')).toBeInTheDocument();
   });
 
   it('says the slot went while the patient was typing', async () => {
@@ -180,7 +180,7 @@ describe('book page, after submit', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    expect(await screen.findByText('الميعاد ده اتحجز. اختار ميعاد تاني.')).toBeInTheDocument();
+    expect(await screen.findByText('تم حجز هذا الميعاد. اختر ميعادًا آخر.')).toBeInTheDocument();
   });
 
   it('says the phone hit the booking limit', async () => {
@@ -192,7 +192,7 @@ describe('book page, after submit', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    expect(await screen.findByText('وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.')).toBeInTheDocument();
+    expect(await screen.findByText('بلغت الحد الأقصى من الحجوزات على هذا الرقم. تواصل مع العيادة.')).toBeInTheDocument();
   });
 
   it('asks for a verification code when the server requires one', async () => {
@@ -210,9 +210,9 @@ describe('book page, after submit', () => {
 
     await screen.findByText('كشف باطنة');
     fillPatient();
-    fireEvent.click(screen.getByRole('button', { name: 'ابعتلي رمز التحقق' }));
+    fireEvent.click(screen.getByRole('button', { name: 'أرسل رمز التحقق' }));
 
-    expect(await screen.findByText('افتح بوت تليجرام وشارك رقمك مرة واحدة، وبعدين ارجع واطلب الرمز.')).toBeInTheDocument();
+    expect(await screen.findByText('افتح بوت تليجرام وشارك رقمك مرة واحدة، ثم عُد واطلب الرمز.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'افتح بوت تليجرام' })).toHaveAttribute('href', 'https://t.me/motobas_bot');
   });
 
@@ -231,17 +231,17 @@ describe('book page, after submit', () => {
 
     await screen.findByText('كشف باطنة');
     fillPatient();
-    fireEvent.click(screen.getByRole('button', { name: 'ابعتلي رمز التحقق' }));
-    expect(await screen.findByText('بعتنا رمز على رقمك. اكتبه هنا.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'أرسل رمز التحقق' }));
+    expect(await screen.findByText('أرسلنا رمزًا إلى رقمك. اكتبه هنا.')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('رمز التحقق (6 أرقام)'), { target: { value: '111111' } });
     fireEvent.click(screen.getByRole('button', { name: 'تحقق' }));
-    expect(await screen.findByText('الرمز غلط أو منتهي.')).toBeInTheDocument();
+    expect(await screen.findByText('الرمز غير صحيح أو منتهي الصلاحية.')).toBeInTheDocument();
 
     verified = true;
     fireEvent.change(screen.getByLabelText('رمز التحقق (6 أرقام)'), { target: { value: '222222' } });
     fireEvent.click(screen.getByRole('button', { name: 'تحقق' }));
-    expect(await screen.findByText('الرقم اتأكد.')).toBeInTheDocument();
+    expect(await screen.findByText('تم تأكيد الرقم.')).toBeInTheDocument();
   });
 });
 
@@ -261,13 +261,13 @@ describe('book page, the booking notice', () => {
     expect(screen.getByText('بنبعت الاسم والرقم للعيادة اللي حجزت عندها.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');
     await waitFor(() => expect(button).toBeDisabled());
-    expect(screen.getByText('وافق على الملخص عشان تكمل.')).toBeInTheDocument();
+    expect(screen.getByText('وافق على الملخص لإكمال الحجز.')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST')).toBe(false);
 
     fireEvent.click(screen.getByRole('checkbox', { name: /موافق على حجز الميعاد/ }));
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
-    await screen.findByRole('heading', { name: 'الحجز اتأكد' });
+    await screen.findByRole('heading', { name: 'تم تأكيد الحجز' });
 
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ consentAccepted: true, consentVersion: '2026-12-11' });
@@ -285,7 +285,7 @@ describe('book page, the booking notice', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    expect(await screen.findByText('نص الموافقة اتحدّث. اقرأ الكلام الجديد ووافق عليه تاني.')).toBeInTheDocument();
+    expect(await screen.findByText('تم تحديث نص الموافقة. اقرأ النص الجديد ووافق عليه من جديد.')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('checkbox', { name: /موافق على حجز الميعاد/ })).not.toBeChecked());
   });
 });
@@ -307,7 +307,7 @@ describe('book page, the silent booking challenge', () => {
     await agreeToNotice();
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/bookings/challenge'))).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    await screen.findByRole('heading', { name: 'الحجز اتأكد' });
+    await screen.findByRole('heading', { name: 'تم تأكيد الحجز' });
 
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
     const headers = new Headers(sent?.init?.headers);
@@ -329,7 +329,7 @@ describe('book page, the silent booking challenge', () => {
     fillPatient();
     await agreeToNotice();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
-    expect(await screen.findByRole('heading', { name: 'الحجز اتأكد' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'تم تأكيد الحجز' })).toBeInTheDocument();
 
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
     const headers = new Headers(sent?.init?.headers);

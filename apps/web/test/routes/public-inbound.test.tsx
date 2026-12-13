@@ -15,20 +15,20 @@ describe('the contact page', () => {
   it('carries the form he asked for: name, phone, a small set of choices and a message', async () => {
     render(await ContactPage());
 
-    expect(screen.getByRole('heading', { name: 'ابعتلنا رسالة' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'أرسل لنا رسالة' })).toBeInTheDocument();
     expect(screen.getByLabelText('الاسم')).toBeRequired();
     expect(screen.getByLabelText(/رقم الموبايل/)).toBeRequired();
     expect(screen.getByLabelText('نوع المشكلة')).toBeInTheDocument();
     expect(screen.getByLabelText('رسالتك')).toBeRequired();
 
     const choices = Array.from((screen.getByLabelText('نوع المشكلة') as HTMLSelectElement).options).map((o) => o.textContent);
-    expect(choices).toEqual(['مشكلة في حجز', 'حساب عيادة أو معمل', 'معلومة غلط في مكان', 'دفع أو استرجاع', 'حاجة تانية']);
+    expect(choices).toEqual(['مشكلة في حجز', 'حساب عيادة أو معمل', 'معلومة غير صحيحة عن مكان', 'دفع أو استرجاع', 'موضوع آخر']);
   });
 
   it('gives the ways to reach him directly, without making the form the only door', async () => {
     render(await ContactPage());
 
-    expect(screen.getByRole('heading', { name: 'طرق تانية للتواصل' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'طرق أخرى للتواصل' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'johanydeep779@gmail.com' })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
     expect(screen.getByRole('link', { name: 'افتح إدارة الحجز' })).toHaveAttribute('href', '/manage-booking');
     expect(screen.getAllByRole('link', { name: 'دخول الموظفين' })[0]).toHaveAttribute('href', '/staff');
@@ -53,7 +53,7 @@ describe('the partner page', () => {
 
     const types = Array.from((screen.getByLabelText('نوع الشريك') as HTMLSelectElement).options).map((o) => o.textContent);
     expect(types).toEqual(['عيادة', 'معمل', 'صيدلية', 'مركز أشعة', 'شريك تسويقي', 'غير ذلك']);
-    expect(screen.getByText(/مش بنرفض حد عشان نوعه مش موجود/)).toBeInTheDocument();
+    expect(screen.getByText(/لا نرفض أحدًا لأن نوعه غير موجود/)).toBeInTheDocument();
   });
 
   it('still points a clinic at the self-signup page it already has', async () => {
@@ -88,11 +88,11 @@ describe('the about page', () => {
     render(await AboutPage());
 
     expect(screen.getByRole('heading', { name: /مطوبس كلها/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'لمين' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'لمن' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'الحجز في ٣ خطوات' })).toBeInTheDocument();
     expect(screen.getByText('ابحث')).toBeInTheDocument();
-    expect(screen.getByText('اختار الميعاد')).toBeInTheDocument();
-    expect(screen.getByText('احجز من غير حساب')).toBeInTheDocument();
+    expect(screen.getByText('اختر الميعاد')).toBeInTheDocument();
+    expect(screen.getByText('احجز دون حساب')).toBeInTheDocument();
   });
 
   it('shows the numbers the directory actually holds, counted from the live data', async () => {

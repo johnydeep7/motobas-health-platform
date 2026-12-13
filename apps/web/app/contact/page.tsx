@@ -5,7 +5,7 @@ import { absoluteUrl } from '../_lib/site';
 import { getSiteContact, lineHref, telHref, whatsappHref } from '../_lib/site-contact';
 
 const TITLE = 'تواصل ودعم';
-const DESCRIPTION = 'ابعت رسالة لإدارة ميعاد: مشكلة في حجز، حساب عيادة، معلومة غلط في مكان، أو دفع. بنرد على الرقم اللي تكتبه.';
+const DESCRIPTION = 'أرسل رسالة إلى إدارة ميعاد: مشكلة في حجز، أو حساب عيادة، أو معلومة غير صحيحة عن مكان، أو دفع. نرد على الرقم الذي تكتبه.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -27,33 +27,33 @@ export default async function ContactPage() {
   const direct: Route[] = [
     {
       title: 'إدارة الحجز',
-      text: 'لو معاك رقم الحجز ورمزه، تقدر تتابع الحجز أو تلغيه بنفسك من غير ما تستنى حد يرد عليك.',
+      text: 'إذا كان معك رقم الحجز ورمزه، يمكنك متابعة الحجز أو إلغاؤه بنفسك دون انتظار رد أحد.',
       href: '/manage-booking',
       link: 'افتح إدارة الحجز',
     },
     {
       title: 'دخول العيادات والمعامل',
-      text: 'لو عندك حساب مكان على ميعاد وكلمة المرور مش شغالة، مدير المكان هو اللي يعيد ضبطها لك من صفحة الفريق.',
+      text: 'إذا كان لديك حساب مكان على ميعاد وكلمة المرور لا تعمل، فمدير المكان هو من يعيد ضبطها من صفحة الفريق.',
       href: '/staff',
       link: 'دخول الموظفين',
     },
     ...(contact.publicEmail ? [{
       title: 'البريد الإلكتروني',
-      text: 'لأي شكوى أو موضوع مش داخل في الخانات اللي فوق. اكتب فيه رقم المتابعة لو الرسالة بعتها من هنا قبل كده.',
+      text: 'لأي شكوى أو موضوع لا يندرج تحت الخيارات أعلاه. اكتب فيه رقم المتابعة إذا كنت قد أرسلت رسالة من هنا من قبل.',
       href: `mailto:${contact.publicEmail}`,
       link: contact.publicEmail,
       ltr: true,
     }] : []),
     ...(contact.publicPhone ? [{
       title: 'التليفون',
-      text: 'اتصل بينا في مواعيد العمل. لو محدش رد، ابعت رسالة من الفورم وهنكلمك على الرقم اللي تكتبه.',
+      text: 'اتصل بنا في مواعيد العمل. وإذا لم يرد أحد، أرسل رسالة من النموذج وسنتصل بك على الرقم الذي تكتبه.',
       href: telHref(contact.publicPhone),
       link: contact.publicPhone,
       ltr: true,
     }] : []),
     ...(contact.publicWhatsapp ? [{
       title: 'واتساب',
-      text: 'نفس الرقم على واتساب. ابعت رسالتك ومعاها رقم المتابعة لو عندك.',
+      text: 'الرقم نفسه على واتساب. أرسل رسالتك ومعه رقم المتابعة إن وُجد.',
       href: whatsappHref(contact.publicWhatsapp),
       link: 'افتح واتساب',
     }] : []),
@@ -68,23 +68,23 @@ export default async function ContactPage() {
 
     <section className="results-head">
       <p className="eyebrow">تواصل ودعم</p>
-      <h1>ابعتلنا رسالة</h1>
-      <p>اكتب اللي حصل بالتفصيل، ولو عندك رقم حجز اكتبه في الرسالة. الرد بيوصلك على رقم الموبايل اللي هتكتبه، ولو حبيت تتابع رسالتك ابعت رقم المتابعة.</p>
+      <h1>أرسل لنا رسالة</h1>
+      <p>اكتب ما حدث بالتفصيل، وإذا كان لديك رقم حجز فاكتبه في الرسالة. يصل الرد إلى رقم الموبايل الذي ستكتبه، وإذا رغبت في متابعة رسالتك فأرسل رقم المتابعة.</p>
     </section>
 
     <InboundForm
       kind="contact"
-      submitLabel="ابعت الرسالة"
+      submitLabel="أرسل الرسالة"
       successTitle="وصلتنا رسالتك"
       successLines={[
-        'هنراجع الرسالة ونرد عليك على رقم الموبايل اللي كتبته.',
-        'لو المشكلة في حجز معاك، الرد هيكون أسرع لو حطيت رقم الحجز في نص الرسالة.',
-        'لو حبيت تبعت تفاصيل أكتر، ابعت رسالة تانية واكتب فيها رقم المتابعة اللي فوق.',
+        'سنراجع الرسالة ونرد عليك على رقم الموبايل الذي كتبته.',
+        'إذا كانت المشكلة في حجز، فسيكون الرد أسرع إذا وضعت رقم الحجز في نص الرسالة.',
+        'إذا رغبت في إرسال تفاصيل أكثر، أرسل رسالة أخرى واكتب فيها رقم المتابعة أعلاه.',
       ]}
     />
 
     <section className="landing" aria-labelledby="direct-title">
-      <div className="section-heading"><h2 id="direct-title">طرق تانية للتواصل</h2><span>من غير ما تبعت رسالة</span></div>
+      <div className="section-heading"><h2 id="direct-title">طرق أخرى للتواصل</h2><span>دون إرسال رسالة</span></div>
       <div className="cards">
         {direct.map((item) => <article className="category" key={item.title}>
           <h3>{item.title}</h3>

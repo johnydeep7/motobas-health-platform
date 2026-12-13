@@ -10,9 +10,9 @@ export type PartnerType = 'CLINIC' | 'LAB' | 'PHARMACY' | 'RADIOLOGY' | 'MARKETI
 export const CONTACT_TOPICS: Array<{ value: ContactTopic; label: string }> = [
   { value: 'BOOKING', label: 'مشكلة في حجز' },
   { value: 'CLINIC_ACCOUNT', label: 'حساب عيادة أو معمل' },
-  { value: 'DIRECTORY_DATA', label: 'معلومة غلط في مكان' },
+  { value: 'DIRECTORY_DATA', label: 'معلومة غير صحيحة عن مكان' },
   { value: 'PAYMENT', label: 'دفع أو استرجاع' },
-  { value: 'OTHER', label: 'حاجة تانية' },
+  { value: 'OTHER', label: 'موضوع آخر' },
 ];
 
 /** Every kind of partner the platform works with, so nobody has to choose "غير ذلك" because their kind is missing. */

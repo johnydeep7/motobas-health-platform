@@ -35,15 +35,15 @@ export default function PatientReminders({ reference, token, start }: {
   };
 
   if (status === 'on') return <p className="security-note" role="status">
-    التذكير شغال على الجهاز ده: إشعار مساء اليوم اللي قبل الميعاد، وإشعار تاني قبل الميعاد بحوالي ساعة. مجاني ومش محتاج رقم.
-    <span className="chips" style={{ marginTop: 8 }}><button type="button" className="chip" disabled={busy} onClick={() => void turn(false)}>بطّل التذكير</button></span>
+    التذكير مفعّل على هذا الجهاز: إشعار مساء اليوم السابق للميعاد، وإشعار آخر قبل الميعاد بنحو ساعة. مجاني ولا يحتاج رقمًا.
+    <span className="chips" style={{ marginTop: 8 }}><button type="button" className="chip" disabled={busy} onClick={() => void turn(false)}>أوقف التذكير</button></span>
   </p>;
 
-  if (status === 'denied') return <p className="security-note" role="status">المتصفح رافض إشعارات الموقع. من إعدادات المتصفح تقدر تسمح بيها، وبعد كده ارجع هنا ودوس «فعّل تذكير الميعاد».</p>;
-  if (status === 'error') return <p className="security-note" role="status">مقدرناش نفعّل التذكير دلوقتي. جرّب تاني، أو اعتمد على «أضف للتقويم».</p>;
+  if (status === 'denied') return <p className="security-note" role="status">المتصفح يرفض إشعارات الموقع. يمكنك السماح بها من إعدادات المتصفح، ثم العودة هنا والضغط على «فعّل تذكير الميعاد».</p>;
+  if (status === 'error') return <p className="security-note" role="status">لم نتمكن من تفعيل التذكير الآن. حاول مرة أخرى، أو استخدم «أضف للتقويم».</p>;
 
   return <>
     <span className="chips"><button type="button" className="chip" disabled={busy} onClick={() => void turn(true)}>فعّل تذكير الميعاد</button></span>
-    <p className="security-note">إشعار مجاني على المتصفح: مساء اليوم اللي قبل الميعاد، وقبل الميعاد بحوالي ساعة. مش محتاج تسجيل ولا رسايل.</p>
+    <p className="security-note">إشعار مجاني على المتصفح: مساء اليوم السابق للميعاد، وقبل الميعاد بنحو ساعة. لا يحتاج تسجيلًا ولا رسائل.</p>
   </>;
 }

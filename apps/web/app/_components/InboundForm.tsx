@@ -48,8 +48,8 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
     if (name.trim().length < 2) { setError('اكتب اسمك.'); return; }
     if (!PHONE_PATTERN.test(cleanPhone(phone))) { setError('اكتب رقم موبايل صحيح، مثل 01012345678.'); return; }
     if (kind === 'partner' && city.trim().length < 2) { setError('اكتب المدينة أو القرية.'); return; }
-    if (message.trim().length < 4) { setError('اكتب رسالتك في الخانة (4 حروف على الأقل).'); return; }
-    if (!consent) { setError('لازم توافق إننا نحفظ رسالتك ونرد عليك.'); return; }
+    if (message.trim().length < 4) { setError('اكتب رسالتك في الخانة (4 أحرف على الأقل).'); return; }
+    if (!consent) { setError('يجب الموافقة على حفظ رسالتك للرد عليك.'); return; }
     setBusy(true);
     try {
       const body: Record<string, unknown> = {
@@ -70,10 +70,10 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
       const data = (await res.json().catch(() => ({}))) as { reference?: string };
       if (res.ok && data.reference) { setDone({ reference: data.reference }); return; }
       setError(res.status === 429
-        ? 'وصلتنا رسائل كتير من نفس الجهاز في وقت قصير. جرّب تاني بعد ساعة، أو ابعت على الإيميل اللي تحت.'
-        : 'الرسالة ما وصلتش. راجع البيانات وجرّب تاني، أو ابعت على الإيميل اللي تحت.');
+        ? 'وصلتنا رسائل كثيرة من الجهاز نفسه في وقت قصير. حاول بعد ساعة، أو أرسل على البريد أدناه.'
+        : 'لم تصل الرسالة. راجع البيانات وحاول مرة أخرى، أو أرسل على البريد أدناه.');
     } catch {
-      setError('في مشكلة في الاتصال. جرّب تاني، أو ابعت على الإيميل اللي تحت.');
+      setError('حدثت مشكلة في الاتصال. حاول مرة أخرى، أو أرسل على البريد أدناه.');
     } finally {
       setBusy(false);
     }
@@ -84,19 +84,19 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
       <p className="eyebrow">تم الإرسال</p>
       <h2>{successTitle}</h2>
       <p>رقم المتابعة: <strong dir="ltr">{done.reference}</strong></p>
-      <p>خليه معاك، لو احتجت تسأل عن الرسالة.</p>
+      <p>احتفظ به للسؤال عن الرسالة عند الحاجة.</p>
       <ul>{successLines.map((line) => <li key={line}>{line}</li>)}</ul>
       <p><a href="/">الرجوع للصفحة الرئيسية</a></p>
     </div>;
   }
 
   return <form className="manage-form manage-panel" onSubmit={submit} noValidate>
-    <h2>{kind === 'contact' ? 'ابعت رسالتك' : 'قدّم طلب الشراكة'}</h2>
+    <h2>{kind === 'contact' ? 'أرسل رسالتك' : 'قدّم طلب الشراكة'}</h2>
 
     <label htmlFor={`${kind}-name`}>الاسم</label>
     <input id={`${kind}-name`} name="name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
 
-    <label htmlFor={`${kind}-phone`}>رقم الموبايل (اللي هنرد عليه)</label>
+    <label htmlFor={`${kind}-phone`}>رقم الموبايل (الذي سنرد عليه)</label>
     <input id={`${kind}-phone`} name="phone" dir="ltr" inputMode="tel" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01xxxxxxxxx" />
 
     <label htmlFor={`${kind}-choice`}>{kind === 'contact' ? 'نوع المشكلة' : 'نوع الشريك'}</label>
@@ -111,7 +111,7 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
 
     <label htmlFor={`${kind}-message`}>{kind === 'contact' ? 'رسالتك' : 'ملاحظات عن المكان أو الشراكة'}</label>
     <textarea id={`${kind}-message`} name="message" required minLength={4} maxLength={2000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)}
-      placeholder={kind === 'contact' ? 'اكتب المشكلة بالتفصيل، ولو فيها رقم حجز اكتبه.' : 'اسم المكان، التخصص أو الخدمات، ومواعيد العمل لو تحب.'} />
+      placeholder={kind === 'contact' ? 'اكتب المشكلة بالتفصيل، وإذا كان فيها رقم حجز فاكتبه.' : 'اسم المكان، والتخصص أو الخدمات، ومواعيد العمل إن أردت.'} />
 
     {/* The honeypot: off-screen, hidden from assistive tech, and never announced as a field. */}
     <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
@@ -121,10 +121,10 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
 
     <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 400 }}>
       <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ minHeight: 0, width: 22, height: 22, marginTop: 4 }} />
-      <span>أوافق إنكم تحفظوا الاسم والرقم والرسالة عشان تردوا عليّ. البيانات بتتشال لو طلبت.</span>
+      <span>أوافق على حفظ الاسم والرقم والرسالة للرد عليّ. وتُحذف البيانات إذا طلبت ذلك.</span>
     </label>
 
-    <button type="submit" disabled={busy}>{busy ? 'جاري الإرسال...' : submitLabel}</button>
+    <button type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال...' : submitLabel}</button>
     {error && <p className="manage-message" role="alert">{error}</p>}
   </form>;
 }

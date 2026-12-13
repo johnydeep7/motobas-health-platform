@@ -50,7 +50,7 @@ describe('the contact form', () => {
 
     fireEvent.change(screen.getByLabelText(/رقم الموبايل/), { target: { value: '01012345678' } });
     fireEvent.click(screen.getByRole('button', { name: 'ابعت الرسالة' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('لازم توافق');
+    expect(screen.getByRole('alert')).toHaveTextContent('يجب الموافقة');
     expect(calls.length).toBe(0);
   });
 
@@ -61,7 +61,7 @@ describe('the contact form', () => {
     fill();
     fireEvent.click(screen.getByRole('button', { name: 'ابعت الرسالة' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('جرّب تاني بعد ساعة');
+    expect(await screen.findByRole('alert')).toHaveTextContent('حاول بعد ساعة');
     expect(screen.getByLabelText('الاسم')).toHaveValue('أحمد');
   });
 
@@ -71,7 +71,7 @@ describe('the contact form', () => {
 
     fill();
     fireEvent.click(screen.getByRole('button', { name: 'ابعت الرسالة' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('ما وصلتش');
+    expect(await screen.findByRole('alert')).toHaveTextContent('لم تصل الرسالة');
     expect(screen.queryByText('وصلتنا رسالتك')).toBeNull();
   });
 

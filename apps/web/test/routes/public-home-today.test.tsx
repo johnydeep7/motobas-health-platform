@@ -115,6 +115,6 @@ describe('the footer', () => {
     render(await HomePage());
 
     expect(screen.getByText(/المواضع المدفوعة تُعلَّم/)).toBeInTheDocument();
-    expect(screen.getByText('في الحالات الطارئة اتصل بـ ١٢٣.')).toBeInTheDocument();
+    expect(screen.getByText('في الحالات الطارئة اتصل بالرقم ١٢٣.')).toBeInTheDocument();
   });
 });

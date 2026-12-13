@@ -25,7 +25,7 @@ describe('booking page', () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     mockFetch((url) => {
-      if (url.includes('/bookings/consent')) return { body: { version: '2026-12-11', title: 'قبل ما تأكد الحجز', intro: 'الحجز من غير حساب.', points: ['بنبعت الاسم والرقم للعيادة.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.', privacyPath: '/privacy', privacyLabel: 'سياسة الخصوصية' } };
+      if (url.includes('/bookings/consent')) return { body: { version: '2026-12-11', title: 'قبل تأكيد الحجز', intro: 'الحجز من غير حساب.', points: ['بنبعت الاسم والرقم للعيادة.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.', privacyPath: '/privacy', privacyLabel: 'سياسة الخصوصية' } };
       if (url.includes('/bookings/otp/config')) return { body: { required: false } };
       if (url.includes('/slots')) return { body: { items: [{ id: 'sl1', startsAt: '2026-12-07T10:00:00+02:00', endsAt: '2026-12-07T10:30:00+02:00', remainingCapacity: 2 }] } };
       if (url.includes('/directory/services/s1')) return { body: serviceDetail };
@@ -36,7 +36,7 @@ describe('booking page', () => {
 
     expect(screen.getByRole('heading', { name: 'احجز ميعادك' })).toBeInTheDocument();
     expect(await screen.findByText('كشف باطنة')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'كاش في العيادة' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'نقدًا في العيادة' })).toHaveAttribute('aria-checked', 'true');
     // The patient reads the notice and agrees before the booking can go through.
     fireEvent.click(await screen.findByRole('checkbox', { name: /موافق على حجز الميعاد/ }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
@@ -47,7 +47,7 @@ describe('booking page', () => {
     nav.searchParams = new URLSearchParams('');
     mockFetch(() => ({ body: {} }));
     render(<BookPage />);
-    expect(screen.getByText('اختار الخدمة من صفحة البحث الأول.')).toBeInTheDocument();
+    expect(screen.getByText('اختر الخدمة من صفحة البحث أولًا.')).toBeInTheDocument();
   });
 
   it('says the service is gone instead of showing an empty booking form', async () => {
@@ -55,7 +55,7 @@ describe('booking page', () => {
     nav.searchParams = new URLSearchParams('service=missing');
     mockFetch((url) => (url.includes('/bookings/otp/config') ? { body: { required: false } } : { status: 404 }));
     render(<BookPage />);
-    expect(await screen.findByText('الخدمة دي مش موجودة أو مش متاحة للحجز دلوقتي.')).toBeInTheDocument();
+    expect(await screen.findByText('هذه الخدمة غير موجودة أو غير متاحة للحجز الآن.')).toBeInTheDocument();
   });
 });
 
@@ -89,7 +89,7 @@ describe('manage booking page', () => {
     mockFetch(() => ({ body: { publicReference: 'MTB-1234567890', status: 'CANCELLED', mode: 'REQUEST', createdAt: '2026-12-06T20:00:00Z', confirmedStartAt: null, confirmedEndAt: null, preferredStartAt: null, cancellationReason: 'طلب المريض', service: null } }));
     render(<ManageBookingPage />);
 
-    expect(await screen.findByText('اتلغى الحجز')).toBeInTheDocument();
+    expect(await screen.findByText('أُلغي الحجز')).toBeInTheDocument();
     expect(screen.getByText('طلب المريض')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إلغاء الحجز' })).not.toBeInTheDocument();
   });

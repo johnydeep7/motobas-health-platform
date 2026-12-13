@@ -51,7 +51,7 @@ describe('the reminder offer on a booking', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'فعّل تذكير الميعاد' }));
 
-    expect(await screen.findByText(/التذكير شغال على الجهاز ده/)).toBeInTheDocument();
+    expect(await screen.findByText(/التذكير مفعّل على هذا الجهاز/)).toBeInTheDocument();
     expect(browser.requestPermission).toHaveBeenCalled();
     expect(browser.pushManager.subscribe).toHaveBeenCalled();
     const subscribe = api.calls.find((c) => c.url.endsWith('/subscribe'));
@@ -66,7 +66,7 @@ describe('the reminder offer on a booking', () => {
     browserWithPush({ permission: 'denied' });
     mockFetch(() => config(true));
     render(<PatientReminders reference={reference} token={token} start={START} />);
-    expect(await screen.findByText(/المتصفح رافض إشعارات الموقع/)).toBeInTheDocument();
+    expect(await screen.findByText(/المتصفح يرفض إشعارات الموقع/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'فعّل تذكير الميعاد' })).not.toBeInTheDocument();
   });
 
@@ -75,7 +75,7 @@ describe('the reminder offer on a booking', () => {
     const api = mockFetch((url) => (url.endsWith('/unsubscribe') ? { body: { ok: true } } : config(true)));
     render(<PatientReminders reference={reference} token={token} start={START} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'بطّل التذكير' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أوقف التذكير' }));
 
     expect(await screen.findByRole('button', { name: 'فعّل تذكير الميعاد' })).toBeInTheDocument();
     expect(browser.subscription.unsubscribe).toHaveBeenCalled();

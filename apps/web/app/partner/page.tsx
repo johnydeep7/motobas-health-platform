@@ -6,7 +6,7 @@ import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
 
 const TITLE = 'كن شريك نجاح';
-const DESCRIPTION = 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: ابعت طلب شراكة مع ميعاد، وهنكلمك على رقمك.';
+const DESCRIPTION = 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: أرسل طلب شراكة مع ميعاد، وسنتصل بك على رقمك.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 };
 
 const offers = [
-  { title: 'صفحة للمكان', text: 'خدماتك وأسعارك ومواعيدك وصور المكان، والناس توصلها من البحث في جوجل ومن ميعادك.' },
+  { title: 'صفحة للمكان', text: 'خدماتك وأسعارك ومواعيدك وصور المكان، ويصل إليها الناس من البحث في جوجل ومن ميعاد.' },
   { title: 'مواعيد وحجز', text: 'استقبل حجوزات من الموقع والتطبيق، وأكدها أو غيّرها من شاشة موظفين واحدة.' },
-  { title: 'تقارير', text: 'حجوزاتك وزيارات صفحتك وأوقات الذروة، بأرقام تقدر تبني عليها قرار.' },
+  { title: 'تقارير', text: 'حجوزاتك وزيارات صفحتك وأوقات الذروة، بأرقام يمكنك بناء قرار عليها.' },
 ];
 
 export default async function PartnerPage() {
@@ -33,11 +33,11 @@ export default async function PartnerPage() {
     <section className="results-head">
       <p className="eyebrow">شراكة</p>
       <h1>كن شريك نجاح</h1>
-      <p>المنصة بتوصل المريض بأقرب مكان طبي في مطوبس وقراها. لو عندك مكان أو خدمة تقدمها لأهل المركز، ابعتلنا وهنكلمك.</p>
+      <p>تصل المنصة المريض بأقرب مكان طبي في مطوبس وقراها. وإذا كان لديك مكان أو خدمة تقدمها لأهل المركز، فأرسل لنا وسنتصل بك.</p>
     </section>
 
     <section className="landing" aria-labelledby="offer-title">
-      <div className="section-heading"><h2 id="offer-title">الشريك بياخد إيه</h2></div>
+      <div className="section-heading"><h2 id="offer-title">ما يحصل عليه الشريك</h2></div>
       <div className="cards">
         {offers.map((item) => <article className="category" key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}
       </div>
@@ -45,21 +45,21 @@ export default async function PartnerPage() {
 
     <InboundForm
       kind="partner"
-      submitLabel="ابعت طلب الشراكة"
+      submitLabel="أرسل طلب الشراكة"
       successTitle="وصلنا طلب الشراكة"
       successLines={[
-        'هنراجع الطلب ونكلمك على رقم الموبايل اللي كتبته.',
-        'لو المكان عيادة أو معمل، تقدر تسجله بنفسك من صفحة تسجيل العيادات وتستنى التفعيل بعد المراجعة.',
-        'مش لازم تكون مكان طبي: الشريك التسويقي وأي نوع تاني بنقرأه بنفس الطريقة.',
+        'سنراجع الطلب ونتصل بك على رقم الموبايل الذي كتبته.',
+        'إذا كان المكان عيادة أو معملًا، يمكنك تسجيله بنفسك من صفحة تسجيل العيادات وانتظار التفعيل بعد المراجعة.',
+        'لا يلزم أن يكون المكان طبيًا: الشريك التسويقي وأي نوع آخر نقرأه بالطريقة نفسها.',
       ]}
     />
 
     <section className="landing" aria-labelledby="types-title">
-      <div className="section-heading"><h2 id="types-title">الأنواع اللي بنشتغل معاها</h2></div>
+      <div className="section-heading"><h2 id="types-title">الأنواع التي نعمل معها</h2></div>
       <div className="chips" aria-label="أنواع الشركاء">
         {PARTNER_TYPES.map((type) => <span className="chip" key={type.value}>{type.label}</span>)}
       </div>
-      <p className="hint">ولو نوعك مش في القائمة، اختار «غير ذلك» واكتب نوعك في الملاحظات. مش بنرفض حد عشان نوعه مش موجود في الاختيارات.</p>
+      <p className="hint">وإذا لم يكن نوعك في القائمة، فاختر «غير ذلك» واكتب نوعك في الملاحظات. لا نرفض أحدًا لأن نوعه غير موجود في الاختيارات.</p>
       <p><a className="cta cta-brand" href="/register-clinic">عيادة أو معمل؟ سجّله بنفسك</a></p>
     </section>
 
