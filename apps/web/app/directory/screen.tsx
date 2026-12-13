@@ -140,6 +140,9 @@ export default async function directoryScreen(params: SearchParams, page: number
       all.items.length, (page - 1) * DIRECTORY_PAGE_SIZE)) }} />
     {header}
     <section className="results-head">
+      {/* The visible headline, and only that. The page's title and meta description — the words Google reads, which
+          carry «دكاترة وعيادات مطوبس وقراها» — are set in _lib/seo.ts (directoryMetadata and directoryPageMetadata) and
+          are not read from this line, so rewording the headline a visitor sees cannot change what is indexed. */}
       <h1>دكاترة وعيادات مطوبس وقراها</h1>
       <p data-dir-summary>{!all.items.length
         ? 'مفيش أماكن منشورة لحد الآن'
