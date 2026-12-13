@@ -35,6 +35,12 @@ The `release` field is `<APP_VERSION or "motobas-api">@<first seven characters o
 that matters. On 13 December 2026 the merged service answered `motobas-api@6a8f00e`, which is the merged service
 running `6a8f00e`, not the old API. Browser error reports carry the other prefix, `motobas-web@<commit>`.
 
+**The fix, and why it waits.** Set `APP_VERSION=motobas-web` in the Blueprint and the string reads
+`motobas-web@<commit>`, which is what the site's own error reports already say. It is deliberately not done yet: a
+Blueprint change costs two builds, the commit's deploy and the sync's redeploy, and the free plan's build allowance is
+the binding constraint. Batch it into the first Blueprint change made after the allowance resets, rather than spending
+a build pair on a label. Until then, read the commit after the `@` and ignore the prefix.
+
 ## The old API service, `motobas-api`
 
 Suspended by the owner during the cutover and left in the workspace on purpose. It serves no traffic:
