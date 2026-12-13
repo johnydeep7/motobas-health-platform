@@ -14,7 +14,7 @@ const listings = (items: unknown[]) => mockFetch((url) => (url.includes('/direct
 
 afterEach(() => { vi.unstubAllEnvs(); });
 
-describe('«مفتوح دلوقتي» in the directory', () => {
+describe('«مفتوح الآن» in the directory', () => {
   it('marks each place from its stored hours, and never guesses', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     listings([
@@ -29,8 +29,8 @@ describe('«مفتوح دلوقتي» in the directory', () => {
     expect(container.querySelectorAll('[data-open-now="OPEN"]')).toHaveLength(1);
     expect(container.querySelectorAll('[data-open-now="CLOSED"]')).toHaveLength(1);
     expect(container.querySelectorAll('[data-open-now="UNKNOWN"]')).toHaveLength(1);
-    expect(screen.getByText('مقفول دلوقتي')).toBeInTheDocument();
-    expect(screen.getByText('المواعيد مش معروفة النهاردة')).toBeInTheDocument();
+    expect(screen.getByText('مغلق الآن')).toBeInTheDocument();
+    expect(screen.getByText('المواعيد غير معروفة اليوم')).toBeInTheDocument();
     // A place with no published hours shows no status at all rather than a made-up one.
     expect(container.querySelectorAll('[data-dir-card]')).toHaveLength(4);
     expect(container.querySelectorAll('[data-open-now]')).toHaveLength(3);
@@ -48,7 +48,7 @@ describe('«مفتوح دلوقتي» in the directory', () => {
     // The link asked for open places only, so the closed one is not drawn at all.
     await waitFor(() => expect(cards().map((c) => c.dataset.dirId)).toEqual(['a']));
 
-    fireEvent.click(screen.getByRole('button', { name: /مفتوح دلوقتي/ }));
+    fireEvent.click(screen.getByRole('button', { name: /مفتوح الآن/ }));
     await waitFor(() => expect(cards().map((c) => c.dataset.dirId).sort()).toEqual(['a', 'b']));
   });
 });

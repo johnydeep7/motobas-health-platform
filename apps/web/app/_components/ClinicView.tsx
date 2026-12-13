@@ -68,17 +68,17 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         <span className="result-type">{CATEGORY_AR[s.medicalService.category] ?? 'خدمة'}</span>
         <h2>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</h2>
         {s.medicalService.description && <p>{s.medicalService.description}</p>}
-        <p><strong>السعر:</strong> {s.price !== null ? `${s.price} جنيه (اتأكدنا منه مع العيادة)` : 'مش مؤكد عندنا. اسأل العيادة قبل ما تروح.'}</p>
-        <p><strong>طريقة الحجز:</strong> {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · الكشف حوالي ${s.durationMinutes} دقيقة` : ''}</p>
-        {state === 'BOOKABLE' && s.nextSlotAt ? <p><strong>أقرب ميعاد:</strong> {slotFmt.format(new Date(s.nextSlotAt))}</p> : <p className="note">{cta.note}</p>}
+        <p><strong>السعر:</strong> {s.price !== null ? `${s.price} جنيه (مؤكَّد مع العيادة)` : 'غير مؤكَّد لدينا. اسأل العيادة قبل الذهاب.'}</p>
+        <p><strong>طريقة الحجز:</strong> {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · مدة الكشف نحو ${s.durationMinutes} دقيقة` : ''}</p>
+        {state === 'BOOKABLE' && s.nextSlotAt ? <p><strong>أقرب موعد:</strong> {slotFmt.format(new Date(s.nextSlotAt))}</p> : <p className="note">{cta.note}</p>}
         <div className="result-meta">
-          <span>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع كاش أو أونلاين' : 'الحجز مجاني، والدفع كاش في العيادة'}</span>
+          <span>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : 'الحجز مجاني، والدفع نقدًا في العيادة'}</span>
           <div className="result-links">
             {cta.href ? <a href={cta.href}>{cta.label}</a> : c.phone ? <a href={`tel:${c.phone}`}>{cta.label}</a> : null}
             <a href={`/provider?id=${s.id}`}>تفاصيل الخدمة</a>
           </div>
         </div>
-      </article>; }) : <div className="empty-state"><h2>مفيش خدمات متاحة للحجز دلوقتي</h2><p>المكان موجود في ميعادك، لكن لسه ما ضافش خدمات أو الإدارة ما فعّلتهمش.</p></div>}
+      </article>; }) : <div className="empty-state"><h2>لا توجد خدمات متاحة للحجز الآن</h2><p>المكان موجود في ميعاد، لكنه لم يُضف خدمات بعد أو لم تُفعّلها الإدارة.</p></div>}
     </div>
   </section>;
 
@@ -93,10 +93,10 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         <h1 style={{ margin: '2px 0 4px' }}>{c.organization.name}</h1>
         <p style={{ margin: 0, color: 'var(--muted)' }}>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
         {todayHours.length
-          ? <p style={{ margin: '6px 0 0', fontWeight: 700, color: 'var(--brand)' }}>النهاردة: {todayHours.map(blockLabel).join('، ')}</p>
+          ? <p style={{ margin: '6px 0 0', fontWeight: 700, color: 'var(--brand)' }}>اليوم: {todayHours.map(blockLabel).join('، ')}</p>
           : shown.source === 'none'
-            ? <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>مواعيد العمل النهاردة مش مسجلة. كلم المكان قبل ما تروح.</p>
-            : <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>النهاردة مش من ضمن أيام العمل المسجلة. كلم المكان قبل ما تروح.</p>}
+            ? <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>مواعيد العمل اليوم غير مسجّلة. اتصل بالمكان قبل الذهاب.</p>
+            : <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>اليوم ليس من أيام العمل المسجّلة. اتصل بالمكان قبل الذهاب.</p>}
       </div>
       <div className="chips" style={{ margin: 0 }}>
         {c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && <a className="chip on" href="#services">احجز</a>}
@@ -125,9 +125,9 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         <h2>عن المكان</h2>
         {c.organization.description
           ? <p style={{ whiteSpace: 'pre-line' }}>{c.organization.description}</p>
-          : <p className="note">المكان لسه ما كتبش تعريف بنفسه. البيانات اللي فوق مسجلة من الإدارة.</p>}
+          : <p className="note">لم يكتب المكان تعريفًا بنفسه بعد. والبيانات أعلاه مسجّلة من الإدارة.</p>}
         <p><strong>العنوان:</strong> {joinAddress([c.addressLine, c.village.nameAr, `مركز ${c.village.district.nameAr}`, c.village.district.governorate.nameAr])}</p>
-        {c.directions && <p><strong>إزاي توصل:</strong> {c.directions}</p>}
+        {c.directions && <p><strong>كيف تصل:</strong> {c.directions}</p>}
         {c.phone && <p dir="ltr" style={{ textAlign: 'right' }}><strong>التليفون:</strong> {c.phone}</p>}
       </section>
 
@@ -139,14 +139,14 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
               const blocks = hoursForDay(shown.rows, idx);
               return <tr key={day} className={idx === today ? 'today' : undefined}>
                 <th scope="row">{day}</th>
-                <td>{blocks.length ? blocks.map(blockLabel).join('، ') : 'مش مسجل'}</td>
+                <td>{blocks.length ? blocks.map(blockLabel).join('، ') : 'غير مسجّل'}</td>
               </tr>;
             })}
           </tbody></table>
           <p className="note">{shown.source === 'published'
-            ? 'المواعيد دي هي المواعيد المنشورة للحجز، وبتتحدّث لوحدها لما المكان يغيّر جدول العمل.'
-            : 'المواعيد دي سجلها المكان. لو حصل تغيير في يوم عطلة أو عيد، كلمهم قبل ما تروح.'}</p>
-        </> : <p className="note">المكان لسه ما سجلش مواعيد العمل. كلمه تعرف الميعاد.</p>}
+            ? 'هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.'
+            : 'هذه المواعيد سجّلها المكان. وإذا تغيّر الموعد في يوم عطلة أو عيد، فاتصل به قبل الذهاب.'}</p>
+        </> : <p className="note">لم يسجّل المكان مواعيد عمله بعد. اتصل به لمعرفة الموعد.</p>}
       </section>
     </div>
 
@@ -156,10 +156,10 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       <h2>مكان {typeLabel === 'عيادة' || typeLabel === 'عيادة فردية' ? 'العيادة' : 'المكان'}</h2>
       {c.latitude !== null && c.longitude !== null ? <>
         <iframe className="clinic-map" title={`خريطة ${c.organization.name}`} src={osmEmbedUrl(c.latitude, c.longitude)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
-        <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(c.latitude, c.longitude)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرايط</a></p>
+        <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(c.latitude, c.longitude)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرائط</a></p>
       </> : <>
-        <p className="note">المكان لسه ما حددش موقعه على الخريطة بدقة.</p>
-        <p><a className="chip" href={addressMapLink(c.organization.name, c.addressLine, c.village.nameAr)} target="_blank" rel="noopener noreferrer">دوّر على العنوان في الخرايط</a></p>
+        <p className="note">لم يحدد المكان موقعه على الخريطة بدقة بعد.</p>
+        <p><a className="chip" href={addressMapLink(c.organization.name, c.addressLine, c.village.nameAr)} target="_blank" rel="noopener noreferrer">ابحث عن العنوان في الخرائط</a></p>
       </>}
     </section>
 
@@ -169,7 +169,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         {c.doctors.map((d) => <article className="result-card" key={d.id}>
           <h2 style={{ marginTop: 0 }}>د. {d.fullName}</h2>
           {d.specialties.length > 0 && <p className="result-type">{d.specialties.join('، ')}</p>}
-          {d.professionalBio ? <p>{d.professionalBio}</p> : <p className="note">الطبيب لسه ما كتبش نبذة عنه.</p>}
+          {d.professionalBio ? <p>{d.professionalBio}</p> : <p className="note">لم يكتب الطبيب نبذة عنه بعد.</p>}
         </article>)}
       </div>
     </section>}

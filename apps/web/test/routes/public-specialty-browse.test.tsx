@@ -171,6 +171,6 @@ describe('the speciality layer on the directory', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({ group: 'dental' }) }));
 
     expect(container.querySelector('[data-specialty-empty]')).not.toBeNull();
-    expect(container.textContent).not.toContain('الأماكن لسه بتتجهز');
+    expect(container.textContent).not.toContain('الأماكن قيد التجهيز');
   });
 });

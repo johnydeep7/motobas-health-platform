@@ -31,7 +31,7 @@ describe('search finds the directory places, not only bookable services', () => 
     expect(screen.getByRole('link', { name: 'اتصال' })).toHaveAttribute('href', 'tel:+201004419520');
     expect(screen.getByRole('link', { name: 'واتساب' })).toHaveAttribute('href', 'https://wa.me/201004419520');
     expect(screen.getByRole('link', { name: 'الخريطة' })).toHaveAttribute('href', expect.stringContaining('google.com/maps'));
-    expect(screen.getByText('مفتوح دلوقتي')).toBeInTheDocument();
+    expect(screen.getByText('مفتوح الآن')).toBeInTheDocument();
     // The words are counted once, and the place request carried the same words.
     await waitFor(() => expect(calls.some((c) => c.url.includes('/directory/listings?q='))).toBe(true));
     const search = calls.find((c) => c.url.includes('/analytics/track') && JSON.parse(String(c.init?.body)).type === 'SEARCH');
@@ -49,7 +49,7 @@ describe('search finds the directory places, not only bookable services', () => 
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     api([]);
     render(await SearchPage({ searchParams: Promise.resolve({ q: 'مستشفى' }) }));
-    expect(screen.getByText('مفيش نتايج للبحث ده')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'شوف دليل الأماكن' })).toHaveAttribute('href', '/directory');
+    expect(screen.getByText('لا توجد نتائج لهذا البحث')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'اعرض دليل الأماكن' })).toHaveAttribute('href', '/directory');
   });
 });

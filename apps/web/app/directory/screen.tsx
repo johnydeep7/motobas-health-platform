@@ -87,9 +87,9 @@ export default async function directoryScreen(params: SearchParams, page: number
       {header}
       <section className="manage-panel">
         <p className="eyebrow">ميعادك</p>
-        <h1>الصفحة دي لسه مش منشورة</h1>
-        <p className="intro">بنجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقراها من مصادر عامة. لما الصفحة تتفتح، الأماكن اللي اتأكدت بتظهر عادي، والباقي بيظهر وعليه علامة إنه لسه بيتأكد. لحد دلوقتي الصفحة مش متاحة للجمهور.</p>
-        <p className="note">لو بتدور على خدمة متاحة للحجز دلوقتي، استخدم البحث.</p>
+        <h1>هذه الصفحة غير منشورة بعد</h1>
+        <p className="intro">نُجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقُراها من مصادر عامة. عند نشر الصفحة تظهر الأماكن الموثَّقة، ويظهر غيرها موسومًا بأنه قيد التوثيق. والصفحة غير متاحة للجمهور حتى الآن.</p>
+        <p className="note">للبحث عن خدمة متاحة للحجز الآن، استخدم البحث.</p>
         <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
       </section>
     </main>;
@@ -147,10 +147,10 @@ export default async function directoryScreen(params: SearchParams, page: number
       {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
           above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
       <p data-dir-summary>{!all.items.length
-        ? 'مفيش أماكن منشورة لحد الآن'
-        : <>{`${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكان في مطوبس وقراها${all.unverified ? (all.verified ? ` · منهم ${all.verified} اتأكدوا و${all.unverified} لسه بيتأكدوا` : ` · منهم ${all.unverified} لسه بيتأكدوا`) : ''}`}
+        ? 'لا توجد أماكن منشورة حتى الآن'
+        : <>{`${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكانًا في مطوبس وقُراها${all.unverified ? (all.verified ? ` · منها ${all.verified} موثَّقًا و${all.unverified} قيد التوثيق` : ` · منها ${all.unverified} قيد التوثيق`) : ''}`}
           {specialties.length > 0 && <> · <a className="index-all" href="/directory" data-specialty-link="all">كل التخصصات</a></>}</>}</p>
-      {all.unverified > 0 && <p className="note">الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر.</p>}
+      {all.unverified > 0 && <p className="note">جُمعت هذه الأماكن من صفحات ومصادر عامة. الأماكن الموسومة «قيد التوثيق» بياناتها من المصدر كما هي ولم يتحقق منها أحد بالهاتف، فيُستحسن الاتصال والتأكد قبل الذهاب. وكل تصحيح تراجعه الإدارة قبل النشر.</p>}
       {specialties.length > 0 && <SpecialtyIndex items={specialties} active={groupKey} activeNameAr={activeNameAr} />}
       {searchAd && <AdBanner ad={searchAd} space="search" />}
     </section>
@@ -168,12 +168,12 @@ export default async function directoryScreen(params: SearchParams, page: number
       hideKind={specialties.length > 0}
       group={groupKey} /> : <section className="results-list">
       {groupKey ? <div className="empty-state" data-specialty-empty>
-        <h2>مفيش أماكن في التخصص ده</h2>
-        <p>مفيش مكان منشور في التخصص ده دلوقتي. جرّب تخصص تاني من اللي فوق.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">شوف كل التخصصات</a>
+        <h2>لا توجد أماكن في هذا التخصص</h2>
+        <p>لا يوجد مكان منشور في هذا التخصص الآن. جرّب تخصصًا آخر من القائمة أعلاه.</p>
+        <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">اعرض كل التخصصات</a>
       </div> : <div className="empty-state">
-        <h2>الأماكن لسه بتتجهز</h2>
-        <p>الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.</p>
+        <h2>الأماكن قيد التجهيز</h2>
+        <p>تُجمع الأماكن وتُراجع واحدة واحدة، والخدمات المتاحة للحجز متوفرة في البحث.</p>
         <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
       </div>}
     </section>}

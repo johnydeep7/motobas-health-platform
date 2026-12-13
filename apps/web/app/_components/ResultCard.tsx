@@ -33,7 +33,7 @@ export default function ResultCard({ place: l, kindLabel, search }: { place: Res
     <div>
       <span className="result-type">{kindLabel}</span>
       {open && <span className={`open-now ${open.tone}`} data-open-now={l.openNow}>{open.text}</span>}
-      {l.verification !== 'VERIFIED' && <span className="badge-unverified">لسه بيتأكد</span>}
+      {l.verification !== 'VERIFIED' && <span className="badge-unverified">قيد التوثيق</span>}
       <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
       <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
       {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
@@ -45,7 +45,7 @@ export default function ResultCard({ place: l, kindLabel, search }: { place: Res
       </div>}
     </div>
     <div className="result-meta">
-      <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'مفيش تليفون منشور'}</span>
+      <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'لا يوجد رقم هاتف منشور'}</span>
       <span className="result-links">
         {l.phone && <TrackLink href={phoneTel(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
         {l.phone && phoneIsMobile(l.phone) && <TrackLink href={phoneWa(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
