@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DirectoryPage from '../../app/directory/page';
 import { mockFetch, urls } from '../helpers/fetch';
 
@@ -84,6 +84,22 @@ describe('the speciality layer on the directory', () => {
     // than offering the same choice again under a second name.
     expect(container.querySelectorAll('.dir-filters [data-filter-picker="dir-kind"]')).toHaveLength(0);
     expect(container.querySelector('[data-specialty-link="children"]')?.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('keeps the speciality in the address when a filter changes, so a copied address lands on the same speciality', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    window.history.replaceState(null, '', '/directory');
+    api({ items: places, switches: { SPECIALTY_BROWSE: true } });
+    render(await DirectoryPage({ searchParams: Promise.resolve({ group: 'children' }) }));
+
+    // The address still names the speciality once the page has settled.
+    await waitFor(() => expect(window.location.search).toBe('?group=children'));
+
+    // A filter rewrites the address, and the speciality the visitor arrived on stays in it: the page is «أطفال»
+    // narrowed, not the whole directory with a search in it.
+    fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'عيادة' } });
+    await waitFor(() => expect(window.location.search).toContain('q='));
+    expect(window.location.search).toContain('group=children');
   });
 
   it('ignores a group in the address while the switch is off, so the old page is the page', async () => {
