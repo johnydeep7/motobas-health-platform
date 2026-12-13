@@ -3,6 +3,24 @@
 Motobas (دليل مطوبس الطبي) is an Arabic-first health directory and clinic-booking platform for Mutubas,
 Kafr El Sheikh. Read this before changing anything.
 
+## Definition of done
+
+The owner's rule for how a change on this project is finished. It applies to everyone who works here, human or agent,
+and it is part of the work, not a report written afterwards.
+
+- **Review the area, not the diff.** After any addition or change, read the whole area it touched and check that it
+  still hangs together, not only the lines that moved.
+- **Walk it as every kind of user.** Go through it as a patient, as clinic staff, as a facility owner and as the
+  platform admin, and say what changed for each. "Nothing" is a valid answer, and worth saying.
+- **Finish the settings.** Wherever the product exposes the thing you changed, complete it there too, and check the
+  parts are wired to each other instead of assuming they are.
+- **Say what it costs.** Hosting, instance hours, build minutes, quotas, any tool or service it touches, any new
+  dependency or paid tier. If it costs nothing, say that plainly.
+- **Close with your own view.** A ranked list of the improvements you would make next, including anything you think is
+  better than what was asked for.
+- **Say what is unproven.** What you could not verify, and what is left open, in the report itself rather than as a
+  footnote.
+
 ## Layout
 
 | Path | What it is |
