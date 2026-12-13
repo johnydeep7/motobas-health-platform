@@ -9,6 +9,19 @@ services:
     runtime: node
     plan: free
     region: frankfurt
+    # Documentation does not change what runs, so a commit that only touches these files does not earn a build.
+    # Paths are globs relative to the repository root; *.md is the top level only. Declared here on purpose: Render
+    # clears a service's build filters when this field is absent, so a filter set in the dashboard would not survive
+    # a sync.
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - architecture/**
+        - planning/**
+        - product/**
+        - ux/**
+        - prototype/**
+        - "*.md"
     # The API and the site are built in one pass. API_INTERNAL_URL is set for the web build: the browser's
     # /api/v1 rewrite is resolved against it, and in the merged service the API is on loopback.
     buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api && API_INTERNAL_URL=http://127.0.0.1:4000 npm run build:web
