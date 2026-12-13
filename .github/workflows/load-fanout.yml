@@ -29,7 +29,7 @@ permissions:
 
 env:
   K6_VERSION: '0.54.0'
-  BASE: 'https://motobas-api.onrender.com/api/v1'
+  BASE: 'https://motobas-web.onrender.com/api/v1'
 
 jobs:
   shard:
