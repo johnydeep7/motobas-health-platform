@@ -1,42 +1,194 @@
 # Deployment
 
-The platform runs on **Render**, from `render.yaml` in the repository root. That file is the deployment: two web
-services on the free plan in Frankfurt, both auto-deploying from `main`.
+What runs in production, how a change reaches it, how to take it back, and the one dependency that can break the next
+deploy if it is removed without care. This describes the service as it stands after the cutover on 13 December 2026.
+`docs/SINGLE-SERVICE.md` has the reasoning and the measurements behind that change.
 
-| Service | What it is | Build | Start |
-| --- | --- | --- | --- |
-| `motobas-api` | the NestJS API | `npm ci --include=dev && npm run db:generate && npm run build:api` | `node scripts/migrate-deploy.mjs && node apps/api/dist/main.js` |
-| `motobas-web` | the Next.js site | `npm ci --include=dev && npm run build:web` | `npm run start --workspace @motobas/web` |
+## What runs now
 
-The API's health check is `/api/v1/health`; Render will not send traffic to an instance that fails it.
+One Render web service, **`motobas-web`**, on the free plan in Frankfurt, deploying from `main`. It runs the site and
+the API in one container:
+
+```
+:$PORT   next start   the site, and the only port Render exposes
+:4000    the API       loopback only (API_HOST=127.0.0.1)
+```
+
+`scripts/start-merged.sh` starts the API, waits for `/api/v1/health`, then replaces itself with `next start` on
+`$PORT`. The site reaches the API over loopback: through its `/api/v1` rewrite for browser traffic, and through
+`API_INTERNAL_URL` for server-side rendering. One origin means the session cookie stays first-party, and the site's
+middleware still signs the visitor's address with `INTERNAL_PROXY_SECRET` for the API to verify before it counts a rate
+limit.
+
+| | |
+| --- | --- |
+| Service | `motobas-web`, id `srv-dc68a915efls73ari1u0`, Free, Frankfurt |
+| URL | https://motobas-web.onrender.com |
+| Source | `johnydeep7/motobas-health-platform`, branch `main`, auto-deploy on commit: **on** |
+| Build | `npm ci --include=dev && npm run db:generate && npm run build:api && API_INTERNAL_URL=http://127.0.0.1:4000 npm run build:web` |
+| Start | `node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh` |
+| Health check | `/healthz`, answered by the site, and only when the API behind it reaches the database |
+| API health | `/api/v1/health`, which also reports the release that is serving |
+
+The `release` field is `<APP_VERSION or "motobas-api">@<first seven characters of the commit>`. The prefix still says
+`motobas-api` because that is the fallback name in `apps/api/src/common/sentry.ts`; the commit after the `@` is the one
+that matters. On 13 December 2026 the merged service answered `motobas-api@6a8f00e`, which is the merged service
+running `6a8f00e`, not the old API. Browser error reports carry the other prefix, `motobas-web@<commit>`.
+
+## The old API service, `motobas-api`
+
+Suspended by the owner during the cutover and left in the workspace on purpose. It serves no traffic:
+`https://motobas-api.onrender.com/api/v1/health` answers 503. Its auto-deploy is **off** and its last deploy is
+`d8a7433`.
+
+It is still load-bearing in two ways:
+
+1. Nine of `motobas-web`'s runtime settings are resolved from it through `fromService` in `render.yaml`.
+2. It is the rollback target.
+
+Deleting it is not a tidy-up. It is the change that breaks the next deploy. The section "The nine settings that come
+from the old API service" says what to do first.
+
+## How a change reaches production
+
+```
+branch ──▶ pull request ──▶ CI (sonar.yml: four integration shards + web suite + scan;
+                                     api-contract; CodeQL; Lighthouse; ZAP baseline; web journeys)
+                                    │
+                                    ▼
+                              merge to main
+                                    ▼
+                  Render auto-deploy of motobas-web
+                    build: npm ci --include=dev && npm run db:generate && npm run build:api
+                           && API_INTERNAL_URL=http://127.0.0.1:4000 npm run build:web
+                    start: node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh
+                                    ▼
+                  /healthz answers 200  ──▶  the instance joins the rotation
+```
+
+A deploy that fails its build, its migration or its health check leaves the previous instance serving. Watch it happen
+in Render → `motobas-web` → Deploys or Events; the deploy list shows the commit, the trigger (`Auto-Deploy` or
+`Manual Deploy`) and the duration.
 
 ## Why the start command runs the migration
 
-A deploy that adds a column would otherwise start against the old schema. The migration runs before the server accepts
-traffic: if it fails, the deploy fails and the previous instance keeps serving. It goes through
-`scripts/migrate-deploy.mjs` rather than calling Prisma directly, because the connection string arrives with paste
-artefacts (a leading newline, or quotes) that `pg` tolerates and Prisma rejects.
+A deploy that adds a column would otherwise start against the old schema, which is how 0.43.1 reached production
+without its migration. The migration runs before either server accepts traffic: if it fails, the deploy fails and the
+previous instance keeps serving.
 
-Render's pre-deploy command is a paid feature. On a free service, adding it makes the whole Blueprint sync fail, which
+It goes through `scripts/migrate-deploy.mjs` rather than calling Prisma directly, because the connection string can
+arrive from a dashboard paste with a leading newline or surrounding quotes: `pg` tolerates that and Prisma rejects it
+with `P1013`. The script trims the value, refuses anything that is not a postgres URL, and switches to the direct
+(non-pooler) host for the migration itself, because Prisma's advisory lock cannot be held on a pooled connection.
+
+Render's pre-deploy command is a paid feature; on a free service the field makes the whole Blueprint sync fail, which
 is why the migration lives in the start command instead.
 
-## Secrets
+## Secrets and settings
 
-Everything marked `sync: false` in `render.yaml` is set in the Render dashboard and never enters the repository:
+Nothing secret is in the repository. Three groups, and it matters which is which:
 
-- API: `DATABASE_URL` (Neon), `WEB_ORIGIN`, `INTERNAL_PROXY_SECRET`, `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`,
-  `WEB_PUSH_SUBJECT`, `SECURITY_EVENT_SALT`
-- Web: `INTERNAL_PROXY_SECRET` (the same value as the API's), `NEXT_PUBLIC_SITE_URL`
+| Group | Keys | Where the value lives |
+| --- | --- | --- |
+| Fixed in the Blueprint | `NODE_ENV`, `TRUST_PROXY`, `DIRECTORY_SHOW_UNVERIFIED`, `OTP_REQUIRED`, `MESSAGING_PROVIDER`, `PUBLIC_DIRECTORY_ENABLED`, `DISABLE_AUTOMATION_JOBS`, `DISABLE_PATIENT_REMINDERS` | `render.yaml`, in the repository |
+| Set in the dashboard (`sync: false`) | `NEXT_PUBLIC_SITE_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Render → `motobas-web` → Environment |
+| Resolved from `motobas-api` (`fromService`) | the nine listed in the next section | Render → `motobas-api` → Environment |
 
-`SECURITY_EVENT_SALT` is not optional in production. Without it the API falls back to a constant salt, and the hashed
-IPs in the security event log can be brute-forced over the IPv4 space. Generate it once with `openssl rand -hex 32`.
+Two keys are set on `motobas-web` in the dashboard and are not declared in `render.yaml`: `API_INTERNAL_URL` (the
+loopback address, also passed inline by the build command and by `start-merged.sh`) and `NEXT_PUBLIC_API_BASE_URL`
+(unused in the code; it appears only in `apps/web/.env.example`). Render treats a dashboard key the Blueprint does not
+declare as drift, so a sync can remove them. Neither is required for the current start path; if you want them kept,
+declare them in `render.yaml` instead of leaving them to the dashboard.
 
-`OTP_SECRET` is generated by Render (`generateValue: true`). `OTP_REQUIRED` is deliberately `"false"` until a real code
-channel exists; see the comment in `render.yaml`.
+`OTP_SECRET` is generated by Render (`generateValue: true`) and today only signs phone-verification codes that are
+switched off (`OTP_REQUIRED=false`, owner decision 2026-11-30, because production has `MESSAGING_PROVIDER=console` and
+no real code channel exists yet). `SECURITY_EVENT_SALT` is not optional in production: without it the API falls back
+to a constant salt and the hashed visitor addresses in `security_events` can be brute-forced over the IPv4 space.
+
+## The nine settings that come from the old API service
+
+`render.yaml` declares only `motobas-web`, and nine of its keys are `fromService` references to `motobas-api`:
+
+| Key | What it is |
+| --- | --- |
+| `DATABASE_URL` | The Neon PostgreSQL URL (pooled). The migration strips `-pooler` for its own connection. |
+| `WEB_ORIGIN` | The site's public origin. Drives the CSRF origin check, the absolute links the API builds, and the CORS allowlist for non-browser callers. |
+| `OTP_SECRET` | Signs phone-verification codes. Unused while `OTP_REQUIRED=false`, needed the moment it is turned back on. |
+| `INTERNAL_PROXY_SECRET` | The site signs the visitor's address with it; the API verifies that signature before counting a rate limit. |
+| `WEB_PUSH_PUBLIC_KEY` | VAPID public key for the browser reminder button. Without it the site simply does not offer reminders. |
+| `WEB_PUSH_PRIVATE_KEY` | The matching private key, which the API signs push messages with. |
+| `WEB_PUSH_SUBJECT` | The VAPID contact (`mailto:` address) sent to the push service. |
+| `SECURITY_EVENT_SALT` | Salt for the hashed addresses in `security_events`. |
+| `STAFF_INITIAL_PASSWORD` | The initial password the admin panel gives a clinic or staff account it creates, when the admin does not type one. |
+
+**Why they still resolve today.** A Blueprint `fromService` reference is read from the service in the same workspace,
+and a suspended service still exists: its settings are still stored and still readable. So the values were resolved
+when the merged service was created, and a deploy that does not need a Blueprint sync keeps using them. The site is
+healthy on them right now.
+
+**What breaks if `motobas-api` is deleted first.** The next Blueprint sync cannot resolve those nine keys. Assume the
+worst rather than the best: the sync fails, no Blueprint-driven change to `motobas-web` can be applied until the
+references are replaced, a deploy that needs that sync cannot start, and the rollback target is gone in the same
+moment. Nothing recovers the values from the repository, because they were never in it. Deleting the service is the
+one action in this document that can turn a working site into an outage with no undo.
+
+**How to remove the dependency, in order.** The rule is that a value must exist somewhere before its reference is
+removed. An environment group gives that for free, because the group holds the values independently of both services.
+
+1. Pick a quiet moment. Nothing here needs downtime, but the site will restart when the change lands.
+2. Render → Environment Groups → **New Environment Group**, name it `motobas-web-settings`. Add all nine keys with
+   values copied from `motobas-api` → Environment (the eye icon shows a value, the copy button takes it). Copy them
+   exactly; do not regenerate anything. A new `OTP_SECRET` invalidates outstanding codes, a new
+   `INTERNAL_PROXY_SECRET` breaks in-flight requests, and a wrong `DATABASE_URL` takes the site down.
+3. Link the group to `motobas-web` (Environment → Linked Environment Groups). The service now has the same values
+   twice, which is harmless: an explicit variable wins over a group variable.
+4. In one pull request, replace the nine `fromService` entries in `render.yaml` with a single
+   `- fromGroup: motobas-web-settings`, and merge it. The sync that follows keeps the group and drops the references.
+5. Verify on the merged service, in this order: `/healthz` answers 200; `/api/v1/health` answers `ok` with
+   `database: reachable`; a public directory read returns places; a staff login works (that exercises
+   `INTERNAL_PROXY_SECRET` and `WEB_ORIGIN`); the reminder button appears on a booking page (that exercises the VAPID
+   keys); Render → `motobas-web` → Events shows the new instance healthy.
+6. Only now may `motobas-api` be deleted. Before deleting, confirm nothing else references it: `grep -rn motobas-api`
+   over the repository, and Render → the workspace's services list.
+
+If step 4's sync fails, the service keeps its current configuration: remove the `fromGroup` line, sync again, and the
+references come back. Nothing is lost as long as `motobas-api` still exists.
+
+## Rolling back
+
+Two different things, and they are not interchangeable:
+
+**Roll back the service** (fastest, for a bad deploy). Render → `motobas-web` → Deploys → the deploy before the
+problem → Rollback. Render redeploys that build. Rolling back past the cutover commit `ce2b3b96` restores the
+two-service build, which is only correct together with a resumed `motobas-api`, so use the full path below when the
+problem is the merged layout itself.
+
+**Roll back to two services** (for a problem the merge introduced):
+
+1. Stop the merged job runners first, so two processes never send at once: on `motobas-web`, set
+   `DISABLE_AUTOMATION_JOBS=true` and `DISABLE_PATIENT_REMINDERS=true` and let the service restart.
+2. Resume `motobas-api` (Render → the service → Resume service). It has neither flag set, so its runners start with it.
+   Verify `https://motobas-api.onrender.com/api/v1/health` answers `ok` with the database reachable.
+3. Roll `motobas-web` back to the deploy immediately before the cutover commit `ce2b3b96` ("Single Render service
+   without the old API forwarder (#84)"). That build is the
+   two-service site, whose `/api/v1` rewrite must point at the public API. Check it: open
+   `https://motobas-web.onrender.com/api/v1/health`; if it answers 502 or 404, the build carries the loopback address.
+   In that case set `API_INTERNAL_URL` on `motobas-web` to `https://motobas-api.onrender.com` and redeploy the same
+   commit, because the rewrite target is baked in at build time (`apps/web/next.config.ts`).
+4. Verify the site: home, `/directory`, an API directory read, a staff login, and a booking.
+5. Restore the previous monitoring: the UptimeRobot monitor for `motobas-api.onrender.com` is paused today, so resume
+   it, and keep the `motobas-web` monitor on `/healthz`.
+6. A 1.0.8-or-later app build points at `motobas-web` and keeps working through the restored rewrite. A 1.0.6-or-earlier
+   build points at `motobas-api` and works again only because that host is serving the API again.
+
+If the intent is to stay on two services, revert the merge commit on `main` and let the Blueprint sync, rather than
+treating a service rollback as a Blueprint rollback: `render.yaml` would otherwise describe the merged service while
+the workspace runs two.
 
 ## First administrator
 
-There is no signup for the platform owner. Create the first account once, from a Render shell on the API service:
+There is no signup for the platform owner. Create the first account once, from a Render shell on `motobas-web`
+(Render → `motobas-web` → Shell):
 
 ```
 PLATFORM_ADMIN_EMAIL=you@example.com PLATFORM_ADMIN_PASSWORD='a long passphrase' PLATFORM_ADMIN_NAME='Your name' \
@@ -45,48 +197,107 @@ PLATFORM_ADMIN_EMAIL=you@example.com PLATFORM_ADMIN_PASSWORD='a long passphrase'
 
 Then sign in at `/admin`, verify organizations and doctors, and staff use `/staff` or the mobile app.
 
-## The free plan, and what it costs you
+## The free plan: instance hours, the monitor, and the awake window
 
-Both services sleep after inactivity, and the first request after that waits for a cold start (50 seconds or more). That
-is why the web app has no per-call timeout of its own in some places and why the mobile client has a 95-second
-cold-start allowance. If the site is going in front of patients, upgrade the API to a paid instance first.
+The workspace gets **750 free instance hours per calendar month**, and a running free web service spends one hour per
+hour. A spun-down service spends none. If the allowance runs out, Render suspends every free web service in the
+workspace until the first of the next month; the hours do not roll over.
 
-There is no Redis on the free plan. Rate limits are rows in the Postgres database (`apps/api/src/common/rate-limit.ts`),
-which is also why the integration suite is order-sensitive about them.
+The merge halved the burn: the same awake hour used to be billed twice, once for the site and once for the API. One
+service awake around the clock costs about 744 hours in a 31-day month, which fits in 750 only on paper, because a
+deploy, a restart or a month with more awake hours than expected eats the margin.
+
+What keeps the service awake today is the uptime monitor, not a schedule:
+
+- UptimeRobot monitor `motobas-web.onrender.com/` is **active**, checking every 5 minutes, which means the service
+  never spins down.
+- UptimeRobot monitor `motobas-api.onrender.com` is **paused** (it was paused when the API was suspended).
+- The GitHub workflow `Warm window` (`.github/workflows/warm-window.yml`), which paused the monitors from 20:00 to
+  09:00 Cairo to force the service to sleep overnight, is **disabled** (`disabled_manually`).
+
+Where the month stands, on 13 December 2026: **378.28 of 750 hours used**, which leaves 371.72 hours for the 18 days
+left in December. At 24 hours a day that period needs 432, so the allowance runs out around 29 December and the site
+stays suspended until 1 January unless the awake hours come down. Check the figure at Render → Billing → Free Instance
+Hours; it is workspace-wide.
+
+The levers, in order of least harm:
+
+1. Re-enable `Warm window`, or pause the `motobas-web` monitor by hand overnight, so the service sleeps outside the
+   hours anyone uses it. That is what the workflow exists for; its two monitor IDs are in the file.
+2. Accept the cold start and leave the monitor paused entirely, so the service only wakes when someone visits.
+3. Upgrade the instance to a paid plan, which ends the hours question and the cold start together.
+
+A cold start on the free plan is the API's boot plus the site's: the API alone measured 36.6 s on 13 December, so the
+merged figure is about 40 s by arithmetic. The merged cold start has not been timed. The mobile client allows 95
+seconds.
+
+There is no Redis on the free plan. Rate limits are rows in the Postgres database
+(`apps/api/src/common/rate-limit.ts`), which is also why the integration suite is order-sensitive about them.
 
 ## Backups, logs, monitoring
 
-- Database backups: `docs/BACKUPS.md`. Copy them off the server and test a restore monthly.
-- Logs: the Render dashboard, per service. Application errors also land in the `SecurityEvent` and audit tables.
-- Uptime: an external HTTP monitor on `https://motobas-api.onrender.com/api/v1/health` is enough to notice a dead
-  service; the free tier of most monitors allows five-minute checks.
+- Database backups: `docs/BACKUPS.md`. They are encrypted, kept in private storage on Neon, and a restore is proven by
+  `.github/workflows/restore-verify.yml`, which runs by hand only.
+- Logs: Render → `motobas-web` → Logs. Application errors also land in the `security_events` and audit tables, and, if
+  `SENTRY_DSN` is set, in Sentry tagged with the release.
+- Uptime: poll `GET /healthz`; it answers only when the site and the API behind it can reach the database.
+  `GET /api/v1/health` stays available for a probe that wants the API alone.
+- The security watch (`.github/workflows/security-watch.yml`) runs hourly and reads `security_events` straight from the
+  database, so it still works while the free service is asleep. A crossed threshold fails the run, and the failure is
+  the notification.
+
+## The scheduled jobs, and who owns them
+
+The API process runs four loops. They belong to `motobas-web` now, because the old API is suspended and cannot run
+anything:
+
+| Job | Cadence | Code | Off switch |
+| --- | --- | --- | --- |
+| Outbox dispatcher | 30 s | `apps/api/src/messaging/outbox.dispatcher.ts` | `DISABLE_OUTBOX_DISPATCHER` |
+| Booking expiry | 5 min | `apps/api/src/booking/booking-expiry.job.ts` | `DISABLE_BOOKING_EXPIRY_JOB` |
+| Daily digest | 10 min, first pass about 20 s after boot | `apps/api/src/automation/automation.jobs.ts` | `DISABLE_AUTOMATION_JOBS` |
+| Patient browser reminders | 10 min, first pass about 45 s after boot | `apps/api/src/patient-push/patient-reminder.jobs.ts` | `DISABLE_PATIENT_REMINDERS` |
+
+Both `DISABLE_AUTOMATION_JOBS` and `DISABLE_PATIENT_REMINDERS` are `"false"` in `render.yaml`, so the merged service
+owns them. They were `"true"` during the overlap with the old API, and they were turned back on only after it was
+suspended, because the reverse order leaves a window where both processes send. If you ever run two services again,
+turn these on first. `docs/AUTOMATIONS.md` has the behaviour of each job.
+
+A sleeping free service does not run them: the digest is idempotent per Cairo day and catches up on the next wake, and
+a reminder whose appointment is less than 30 minutes away when the service wakes is skipped rather than sent late.
 
 ## Mobile app against production
 
-Build with `EXPO_PUBLIC_API_BASE_URL=https://motobas-api.onrender.com/api/v1` (see `apps/mobile/README.md`). For push
-notifications, create an EAS project, put its id in `apps/mobile/app.json` under `expo.extra.eas.projectId`, and set
-`PUSH_PROVIDER=expo` on the API.
+Build with `EXPO_PUBLIC_API_BASE_URL=https://motobas-web.onrender.com/api/v1`. Both release profiles in
+`apps/mobile/eas.json` already carry that value.
+
+App builds 1.0.6 and earlier have `https://motobas-api.onrender.com/api/v1` compiled in. That host is suspended, so
+those builds cannot load data, book or sign in. Build 1.0.8 (Android version code 10) is the first one pointed at the
+merged host.
+
+For push notifications, create an EAS project, put its id in `apps/mobile/app.json` under `expo.extra.eas.projectId`,
+and set `PUSH_PROVIDER=expo`.
 
 ## Messaging
 
 `MESSAGING_PROVIDER=webhook` posts `{to,text,channel,kind}` to `MESSAGING_WEBHOOK_URL` with
 `Authorization: Bearer MESSAGING_WEBHOOK_SECRET`. Write a small adapter that calls your WhatsApp Cloud API (a Meta
-business account and approved templates are needed for OTP) or an Egyptian SMS gateway. No account is connected in this
-project today, which is why phone verification is off.
+business account and approved templates are needed for OTP) or an Egyptian SMS gateway. No account is connected in
+this project today, which is why phone verification is off. `docs/AUTOMATIONS.md` and `docs/TELEGRAM.md` cover the
+rest.
 
 ## The public directory
 
-`/directory` is off unless `PUBLIC_DIRECTORY_ENABLED=true` on the web service; the page, the nav link and the empty
-states follow that value per request. Places gathered from public sources appear marked «لسه بيتأكد» unless
-`DIRECTORY_SHOW_UNVERIFIED=false` is set on the API. `NEXT_PUBLIC_SITE_URL` is a build-time value for the absolute URLs
-in `sitemap.xml`; changing it means rebuilding the web service.
+`/directory` is off unless `PUBLIC_DIRECTORY_ENABLED=true`; the page, the nav link and the empty states follow that
+value per request. Places gathered from public sources appear marked «لسه بيتأكد» unless `DIRECTORY_SHOW_UNVERIFIED=false`.
+`NEXT_PUBLIC_SITE_URL` is a build-time value for the absolute URLs in `sitemap.xml`, so changing it means rebuilding
+the service, not restarting it.
 
 ## History: the Docker deployment
 
 `infra/archive/` holds an earlier deployment: two Dockerfiles, a compose file and a Caddy configuration for a VPS with
-automatic TLS. It was never built or run, and nothing uses it. If you have been following an older copy of this document
-that told you to `docker compose -f infra/docker-compose.prod.yml up`, that is not the deployment. See
-`infra/archive/README.md`.
+automatic TLS. It was never built or run, and nothing uses it. If an older copy of this document told you to run
+`docker compose -f infra/docker-compose.prod.yml up`, that was never the deployment. See `infra/archive/README.md`.
 
 `infra/docker-compose.yml` is a different thing and still current: the local PostgreSQL that `README.md` and
 `docs/OPERATIONS.md` use for development and for the test suite.
