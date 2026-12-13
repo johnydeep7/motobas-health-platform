@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import BookPage, { preferredStartFor } from '../../app/book/page';
+import BookPage, { bookableDays, preferredStartFor } from '../../app/book/page';
 import { nav, resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
 
@@ -95,6 +95,16 @@ describe('book page, after submit', () => {
     expect(body.mode).toBe('REQUEST');
     expect(body.slotId).toBeUndefined();
     expect(new Date(body.preferredStartAt).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('offers today for a request while a time later today still makes sense, and starts at tomorrow once it does not', () => {
+    const afternoon = new Date('2026-12-13T17:00:00+02:00');
+    expect(bookableDays('REQUEST', afternoon)[0]).toBe('2026-12-13');
+    const lateEvening = new Date('2026-12-13T21:30:00+02:00');
+    expect(bookableDays('REQUEST', lateEvening)[0]).toBe('2026-12-14');
+    // A direct booking reads the clinic's own published slots, which are always ahead, so today stays on offer.
+    expect(bookableDays('DIRECT', lateEvening)[0]).toBe('2026-12-13');
+    expect(bookableDays('REQUEST', lateEvening)).toHaveLength(10);
   });
 
   it('sends a time that is still ahead when the patient asks for today after the placeholder hour', () => {

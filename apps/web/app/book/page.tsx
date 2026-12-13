@@ -16,7 +16,7 @@ import TurnstileGate from '../_components/TurnstileGate';
 import { addressMapLink } from '../_lib/clinic';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
-import { cairoDayKey, relativeDayLabel } from '../_lib/cairo';
+import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
@@ -24,7 +24,19 @@ type Result = { publicReference: string; manageToken: string; status: string; pa
 /** The booking notice, served by the API so the words on the page and the words stored on the booking are one string. */
 type ConsentNotice = { version: string; title: string; intro: string; points: string[]; agreeLabel: string; privacyPath: string; privacyLabel: string };
 const cairoDay = (ms: number) => cairoDayKey(new Date(ms));
-const makeDays = () => Array.from({ length: 10 }, (_, i) => cairoDay(Date.now() + i * 86400_000)); // computed in the browser, never at build time
+/**
+ * The days a patient may pick. Computed in the browser, never at build time.
+ *
+ * A request is for a day, and the clinic confirms the hour later, but the day still has to be one the API will accept
+ * as a time ahead of now. Late in the Cairo evening there is no usable hour left today, so «today» is not offered at
+ * all rather than offered and then refused: the list starts tomorrow. Direct booking keeps today, because its times
+ * come from the clinic's published slots, which are all in the future by construction.
+ */
+const LAST_REQUEST_HOUR = 18;
+export function bookableDays(mode: 'DIRECT' | 'REQUEST', now: Date = new Date()): string[] {
+  const start = mode === 'REQUEST' && cairoHour(now) >= LAST_REQUEST_HOUR ? 1 : 0;
+  return Array.from({ length: 10 }, (_, i) => cairoDay(now.getTime() + (i + start) * 86400_000));
+}
 const dayLabel = (d: string, i: number) => relativeDayLabel(d, i);
 const timeFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 
@@ -38,7 +50,8 @@ const timeFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hou
 export function preferredStartFor(day: string): string {
   const asked = new Date(`${day}T10:00:00+02:00`);
   if (asked.getTime() > Date.now()) return asked.toISOString();
-  const soon = new Date(Date.now() + 2 * 3_600_000);
+  // Today, and 10:00 has gone: the next half hour plus an hour, still on the patient's own day.
+  const soon = new Date(Date.now() + 3_600_000);
   soon.setMinutes(soon.getMinutes() <= 30 ? 30 : 60, 0, 0);
   return soon.toISOString();
 }
@@ -116,7 +129,7 @@ function BookForm() {
         if (!started.current) { started.current = true; track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId }); }
       } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
   }, [serviceId]);
-  useEffect(() => { const d = makeDays(); setDays(d); setDate(d[0]); }, []);
+  useEffect(() => { const d = bookableDays(mode); setDays(d); setDate((current) => (d.includes(current) ? current : d[0])); }, [mode]);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
   useEffect(() => {
     if (mode !== 'DIRECT' || !serviceId || !date) return;
