@@ -1,5 +1,5 @@
-# The first screen a patient sees, on a cold install: the brand, the Arabic search box, the three tabs and a
-# specialty chip. Read-only. It asserts and screenshots; it never books and never signs in.
+# The first screen a patient sees, on a cold install: the brand, the home heading, the three tabs, a specialty chip and
+# the search box one swipe down. Read-only. It asserts and screenshots; it never books and never signs in.
 appId: com.motobas.health
 name: 01-home
 tags:
@@ -7,13 +7,24 @@ tags:
   - smoke
 ---
 - launchApp
-# A free-tier API can be asleep, and the app says "بنجهّز السيرفر..." until it answers.
+# The brand line in the app header (apps/mobile/src/brand.ts). The brand rename (1d2bbb7, 2026-12-11) replaced the old
+# title «دليل مطوبس الطبي» with «ميعاد» and this line, and every app flow kept waiting two minutes for the old title,
+# which is why the whole app job failed from that commit on. Wait for what the header actually says today.
 - extendedWaitUntil:
-    visible: "دليل مطوبس الطبي"
+    visible: "وقتك عند الدكتور مهم"
     timeout: 120000
-- assertVisible: "ابحث عن طبيب أو خدمة أو معمل"
+- assertVisible: "محتاج إيه النهاردة؟"
+- assertVisible: "اختار التخصص، أو اكتب اللي حاسس بيه بكلامك."
 - assertVisible: "بحث"
 - assertVisible: "حجوزاتي"
 - assertVisible: "الفريق"
 - assertVisible: "أسنان"
+# The search box is below the specialty grid now, so it needs one swipe on a short screen. It is asserted by the testID
+# the field carries (apps/mobile/src/screens/SearchScreen.tsx) rather than by a label, because the field hides its
+# label on a short screen.
+- swipe:
+    direction: UP
+    duration: 400
+- assertVisible:
+    id: "home-search-input"
 - takeScreenshot: 01-home

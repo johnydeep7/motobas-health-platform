@@ -9,9 +9,11 @@
 #   - assertVisible: "ابحث في الدليل"
 #   - tapOn: "عيادة"
 #
-# Four things were added afterwards so it replays without the agent's hands, and nothing else changed:
+# Five things were added afterwards so it replays without the agent's hands, and nothing else changed:
 #   - the appId/name header, which a standalone flow needs;
-#   - a wait for the brand instead of an immediate assertion, because the free API can be asleep on a cold start;
+#   - a wait for the brand line «وقتك عند الدكتور مهم» instead of an immediate assertion, because the free API can be
+#     asleep on a cold start and because the recorded title «دليل مطوبس الطبي» left the app header in the brand rename
+#     (1d2bbb7);
 #   - the swipes that bring the directory card (the home list's footer) into view: the recorder captures taps and
 #     assertions, not the scroll the agent did first;
 #   - id: home-directory-open in place of the recorded text tap. maestro-runner could not resolve that card by its
@@ -25,12 +27,12 @@ tags:
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "دليل مطوبس الطبي"
+    visible: "وقتك عند الدكتور مهم"
     timeout: 120000
 # The list is empty until the free API answers. Without this wait the swipes below land on an empty screen and do
 # nothing, so the directory card is never reached: run 48463691094 failed the tap for exactly that reason.
 - extendedWaitUntil:
-    visible: "احجز موعد|بيانات المكان"
+    visible: "اطلب حجز|احجز ميعاد|بيانات المكان"
     timeout: 150000
 # The directory card is the footer of the home list. Ask for the card's id first. The swipes below are the fallback:
 # the list clamps at its end and the card then sits fully in view above the tab bar. Four swipes were enough when this

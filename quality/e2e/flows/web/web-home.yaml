@@ -5,7 +5,10 @@ tags:
   - smoke
 ---
 - launchApp
+# The home page was rewritten (f2d3eeb, #83) and now leads with the heading «دليل مطوبس الطبي» and the search box
+# labelled «ابحث في الدليل». The flow used to assert «دليل الأماكن» and «ابحث عن طبيب أو عيادة», neither of which the
+# page shows any more.
 - assertVisible:
-    text: ".*دليل الأماكن.*"
+    text: ".*دليل مطوبس الطبي.*"
 - assertVisible:
-    text: ".*ابحث عن طبيب أو عيادة.*"
+    text: ".*ابحث في الدليل.*"

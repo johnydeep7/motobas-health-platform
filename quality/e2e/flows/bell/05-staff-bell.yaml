@@ -16,7 +16,7 @@ tags:
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "دليل مطوبس الطبي"
+    visible: "وقتك عند الدكتور مهم"
     timeout: 120000
 # The staff tab is the sign-in screen until a session exists.
 - tapOn: "الفريق"
