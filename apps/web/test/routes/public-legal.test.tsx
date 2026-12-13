@@ -29,6 +29,7 @@ describe('the privacy policy', () => {
     expect(screen.queryByText(/ولا نخزّنه في قاعدة بياناتنا/)).toBeNull();
     expect(screen.getByText(/عدّاد الطلبات/)).toBeInTheDocument();
     expect(screen.getByText(/هل دي عيادتك/)).toBeInTheDocument();
+    expect(screen.getByText(/وصف نماذج التواصل والشراكة/)).toBeInTheDocument();
   });
 
   it('no longer calls itself a draft and links to the terms', async () => {
