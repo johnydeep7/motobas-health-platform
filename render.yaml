@@ -79,8 +79,10 @@ services:
         sync: false
       - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
         sync: false
-      # Stage the merged service with both job runners disabled; only enable them here after the old API is stopped.
+      # The old API is suspended and cannot run a job, so the merged service owns the runners now. Both were "true"
+      # during the overlap; they are turned off (the variables' own sense) only after the old service was suspended,
+      # because the reverse order is a window where two processes both send.
       - key: DISABLE_AUTOMATION_JOBS
-        value: "true"
+        value: "false"
       - key: DISABLE_PATIENT_REMINDERS
-        value: "true"
+        value: "false"
