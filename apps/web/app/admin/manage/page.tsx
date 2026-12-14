@@ -44,7 +44,13 @@ export default function ManagePage() {
   // The panel's own element. Choosing a section brings what it opened into view: on a phone the row of sections is
   // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const selectTab = (k: typeof tab) => { setTab(k); setMsg(''); panelRef.current?.scrollIntoView?.({ block: 'start' }); };
+  const selectTab = (k: typeof tab) => {
+    setTab(k); setMsg('');
+    // Vertical only, on purpose: scrollIntoView also drags the sideways-scrolling section rows sideways, which leaves
+    // the whole page scrolled off its own left edge on a phone.
+    const panel = panelRef.current;
+    if (panel) window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 8, behavior: 'auto' });
+  };
   useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
   // One look at the security log when the panel opens, so a running alert is visible without hunting for the tab.
   useEffect(() => {
