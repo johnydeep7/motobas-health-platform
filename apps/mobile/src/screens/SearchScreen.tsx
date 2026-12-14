@@ -69,9 +69,9 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace, i
   // real counts of what this screen is holding, not a claim about the directory.
   const n = (v: number) => v.toLocaleString('ar-EG');
   // «مكان» for 11 and above, «أماكن» for 3 to 10, the same rule the first screen's tiles follow.
-  const places = (v: number) => `${n(v)} ${v >= 3 && v <= 10 ? 'أماكن' : 'مكان'}`;
+  const placeCount = (v: number) => `${n(v)} ${v >= 3 && v <= 10 ? 'أماكن' : 'مكان'}`;
   const countLine = phase === 'idle'
-    ? [items.length ? `${n(items.length)} خدمة متاحة للحجز` : null, placeMatches.length ? `${places(placeMatches.length)} من الدليل` : null].filter(Boolean).join(' · ')
+    ? [items.length ? `${n(items.length)} خدمة متاحة للحجز` : null, placeMatches.length ? `${placeCount(placeMatches.length)} من الدليل` : null].filter(Boolean).join(' · ')
     : '';
   // The last card keeps the safe-area inset below it, so its buttons are never jammed against the tab bar or the
   // system gesture area. (The tab bar is a sibling of this list, not an overlay, so its own height is not added here:
