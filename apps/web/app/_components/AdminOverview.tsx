@@ -22,19 +22,19 @@ type Audit = { entries: Array<{ id: string; action: string; actorType: string; e
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' });
 
 /** Dependency-free SVG charts: no chart library, no third party, nothing extra to download on mobile. */
-function Bars({ data, label, color = '#0f766e' }: { data: Array<{ k: string; v: number }>; label: string; color?: string }) {
+function Bars({ data, label }: { data: Array<{ k: string; v: number }>; label: string }) {
   const max = Math.max(1, ...data.map((d) => d.v)); const w = 300, h = 110, bw = w / Math.max(1, data.length);
-  return <figure style={{ margin: '12px 0' }}><svg viewBox={`0 0 ${w} ${h + 18}`} role="img" aria-label={label} style={{ width: '100%', maxWidth: 560 }}>
-    {data.map((d, i) => <g key={d.k}><rect x={i * bw + 1} y={h - (d.v / max) * h} width={Math.max(1, bw - 2)} height={(d.v / max) * h} fill={color} rx="2"><title>{`${d.k}: ${d.v}`}</title></rect>
-      {i % Math.ceil(data.length / 6) === 0 && <text x={i * bw} y={h + 13} fontSize="9" fill="#475569">{d.k.slice(-5)}</text>}</g>)}
-    <line x1="0" y1={h} x2={w} y2={h} stroke="#cbd5e1" /></svg><figcaption style={{ fontSize: 13 }}>{label} (أعلى قيمة {max})</figcaption></figure>;
+  return <figure className="bars bars-spaced"><svg viewBox={`0 0 ${w} ${h + 18}`} role="img" aria-label={label} className="bars-svg bars-svg-wide">
+    {data.map((d, i) => <g key={d.k}><rect className="bar bar-brand" x={i * bw + 1} y={h - (d.v / max) * h} width={Math.max(1, bw - 2)} height={(d.v / max) * h} rx="2"><title>{`${d.k}: ${d.v}`}</title></rect>
+      {i % Math.ceil(data.length / 6) === 0 && <text className="bar-label" x={i * bw} y={h + 13}>{d.k.slice(-5)}</text>}</g>)}
+    <line className="bar-axis" x1="0" y1={h} x2={w} y2={h} /></svg><figcaption>{label} (أعلى قيمة {max})</figcaption></figure>;
 }
-const COLORS: Record<string, string> = { COMPLETED: '#15803d', CONFIRMED: '#0f766e', CHECKED_IN: '#0369a1', PENDING: '#b45309', CANCELLED: '#64748b', NO_SHOW: '#b91c1c', EXPIRED: '#94a3b8', REJECTED: '#7f1d1d', VERIFIED: '#15803d', UNVERIFIED: '#94a3b8' };
+const COLORS: Record<string, string> = { COMPLETED: 'var(--c-success)', CONFIRMED: 'var(--c-brand-700)', CHECKED_IN: 'var(--c-brand-600)', PENDING: 'var(--c-warn)', CANCELLED: 'var(--c-muted)', NO_SHOW: 'var(--c-danger)', EXPIRED: 'var(--c-line-strong)', REJECTED: 'var(--c-danger)', VERIFIED: 'var(--c-success)', UNVERIFIED: 'var(--c-line-strong)' };
 function HBars({ rows, label }: { rows: Array<{ k: string; name: string; v: number }>; label: string }) {
   const max = Math.max(1, ...rows.map((r) => r.v));
-  return <figure style={{ margin: '12px 0' }} aria-label={label}><figcaption style={{ fontSize: 13, fontWeight: 700 }}>{label}</figcaption>
-    {rows.length ? rows.map((r) => <div key={r.k} style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 0', fontSize: 13 }}>
-      <span style={{ width: 96, flexShrink: 0 }}>{r.name}</span><div style={{ flex: 1, background: '#e2e8f0', borderRadius: 4, height: 14 }}><div style={{ width: `${(r.v / max) * 100}%`, background: COLORS[r.k] ?? '#0f766e', height: 14, borderRadius: 4 }} /></div><span style={{ width: 32 }}>{r.v}</span></div>) : <p>لا يوجد</p>}
+  return <figure className="bars bars-spaced" aria-label={label}><figcaption className="hb-title">{label}</figcaption>
+    {rows.length ? rows.map((r) => <div key={r.k} className="hb-row">
+      <span className="hb-name">{r.name}</span><div className="hb-track"><div className="hb-fill" style={{ width: `${(r.v / max) * 100}%`, background: COLORS[r.k] ?? 'var(--c-brand-700)' }} /></div><span className="hb-value">{r.v}</span></div>) : <p>لا يوجد</p>}
   </figure>;
 }
 
@@ -47,16 +47,16 @@ export default function AdminOverview({ call }: { call: (path: string) => Promis
   })(); return () => { alive = false; }; }, [call, days]);
   if (err) return <p className="manage-message">مقدرناش نحمّل الأرقام.</p>;
   if (!ov) return <p>جاري التحميل...</p>;
-  const stat = (label: string, v: string | number) => <div className="result-card" key={label} style={{ padding: 12, margin: 0 }}><strong style={{ fontSize: 20 }}>{v}</strong><br /><span style={{ fontSize: 13 }}>{label}</span></div>;
+  const stat = (label: string, v: string | number) => <div className="result-card report-card ov-flush" key={label}><strong className="ov-big">{v}</strong><br /><span className="report-note">{label}</span></div>;
   return <section aria-label="ملخص المنصة">
     <label htmlFor="ov-days">الفترة</label>
     <select id="ov-days" value={days} onChange={(e) => setDays(Number(e.target.value))}><option value={7}>آخر 7 أيام</option><option value={30}>آخر 30 يوم</option><option value={90}>آخر 90 يوم</option></select>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: '12px 0' }}>
+    <div className="ov-grid">
       {stat('مواعيد النهاردة', ov.bookings.today)}{stat(`مواعيد آخر ${ov.days} يوم`, ov.bookings.total)}{ov.bookings.upcoming === undefined ? null : stat('مواعيد جاية', ov.bookings.upcoming)}
       {stat('نسبة عدم الحضور', ov.rates.noShowPct === null ? 'لا بيانات' : `${ov.rates.noShowPct}%`)}{stat('نسبة الإلغاء', ov.rates.cancelPct === null ? 'لا بيانات' : `${ov.rates.cancelPct}%`)}
       {stat('عيادات جديدة', ov.newClinics)}{stat('حسابات جديدة', ov.newAccounts)}{stat('فروع مفعلة', ov.activeBranches)}{stat('أماكن في ميعادك', ov.directoryListings)}
     </div>
-    {ov.window && <p style={{ fontSize: 13 }}>الأرقام بتعد المواعيد حسب يوم الميعاد (بتوقيت القاهرة) من {ov.window.from} لحد {ov.window.to}، والمواعيد الجاية بعد كده بتتعد لوحدها.</p>}
+    {ov.window && <p className="report-note">الأرقام بتعد المواعيد حسب يوم الميعاد (بتوقيت القاهرة) من {ov.window.from} لحد {ov.window.to}، والمواعيد الجاية بعد كده بتتعد لوحدها.</p>}
     <Bars data={ov.daily.map((d) => ({ k: d.date, v: d.bookings }))} label={`الحجوزات كل يوم (آخر ${ov.days} يوم)`} />
     <HBars label="الحجوزات حسب الحالة" rows={Object.entries(ov.bookings.byStatus).map(([k, v]) => ({ k, name: BOOKING_STATUS_AR[k] ?? k, v }))} />
     <HBars label="أكتر الخدمات حجزًا" rows={ov.topServices.map((t) => ({ k: t.name, name: t.name, v: t.bookings }))} />

@@ -166,29 +166,29 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
     {saved && <p className="hint">الفرع: <strong>{saved}</strong></p>}
 
     <label className="field-label" htmlFor="intro">{`تعريف ${placeWord} (اختياري)`}</label>
-    <textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={1200} rows={4} style={{ width: '100%', padding: 12, borderRadius: 10, border: '1px solid var(--line)', font: 'inherit' }} placeholder="مثلا: عيادة باطنة وأطفال، فريق من 3 أطباء، ومعمل تحاليل داخل العيادة." />
+    <textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={1200} rows={4} className="cp-area" placeholder="مثلا: عيادة باطنة وأطفال، فريق من 3 أطباء، ومعمل تحاليل داخل العيادة." />
 
     <label className="field-label" htmlFor="address">عنوان المكان</label>
-    <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} placeholder="مثلا: شارع الجمهورية، أمام مسجد النور" style={{ width: '100%' }} />
+    <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} placeholder="مثلا: شارع الجمهورية، أمام مسجد النور" className="cp-full" />
     <p className="hint">العنوان والتليفون دول اللي جوجل بيعرضهم في نتيجة البحث، فاكتبهم زي ما المرضى يعرفوهم.</p>
 
     <label className="field-label" htmlFor="phone">تليفون المكان</label>
-    <input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="01000000000" style={{ width: '100%' }} />
+    <input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" dir="ltr" placeholder="01000000000" className="cp-full" />
 
     <label className="field-label" htmlFor="logo">لينك شعار المكان (https)</label>
-    <input id="logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." inputMode="url" style={{ width: '100%' }} />
+    <input id="logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." inputMode="url" className="cp-full" />
 
     <p className="hint">صور المكان ومنتجاته وعروضه بقت في شاشة <strong>صفحة المكان</strong>، عشان كل حاجة تبقى في مكان واحد.</p>
 
     <label className="field-label" htmlFor="directions">إزاي توصل (اختياري)</label>
-    <input id="directions" value={directions} onChange={(e) => setDirections(e.target.value)} maxLength={500} placeholder="مثلا: فوق صيدلية النور، الدور الأول" style={{ width: '100%' }} />
+    <input id="directions" value={directions} onChange={(e) => setDirections(e.target.value)} maxLength={500} placeholder="مثلا: فوق صيدلية النور، الدور الأول" className="cp-full" />
 
     <h3>مواعيد العمل</h3>
     <p className="hint">سجل ميعاد واحد أو اتنين في اليوم. اليوم اللي تسيبه فاضي هيظهر "مش مسجل" للمرضى.</p>
-    <div style={{ display: 'grid', gap: 8 }}>
-      {DAYS.map((day, d) => <div key={day} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <strong style={{ minWidth: 62 }}>{day}</strong>
-        {dayHours[d].map((s, i) => <span key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+    <div className="cp-stack">
+      {DAYS.map((day, d) => <div key={day} className="cp-row cp-row-center">
+        <strong className="cp-min62">{day}</strong>
+        {dayHours[d].map((s, i) => <span key={i} className="cp-row cp-row-tight">
           <input aria-label={`${day} من ${i + 1}`} type="time" value={s.from} onChange={(e) => setSlot(d, i, 'from', e.target.value)} />
           <input aria-label={`${day} إلى ${i + 1}`} type="time" value={s.to} onChange={(e) => setSlot(d, i, 'to', e.target.value)} />
         </span>)}
@@ -198,27 +198,27 @@ export default function ClinicProfilePanel({ call, organizationId, branchId, pla
 
     <h3>موقع المكان على الخريطة</h3>
     <p className="hint">افتح المكان على جوجل مابس، اضغط "مشاركة" وانسخ اللينك، والصقه هنا. هنقرأ الإحداثيات منه.</p>
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-      <input aria-label="لينك المكان" value={mapLink} onChange={(e) => setMapLink(e.target.value)} placeholder="https://maps.app.goo.gl/..." style={{ flex: 1, minWidth: 220, direction: 'ltr', textAlign: 'left' }} />
+    <div className="cp-row">
+      <input aria-label="لينك المكان" value={mapLink} onChange={(e) => setMapLink(e.target.value)} placeholder="https://maps.app.goo.gl/..." className="cp-ltr-field" />
       <button type="button" onClick={useMapLink}>اقرأ الموقع</button>
     </div>
-    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-      <label>خط العرض <input aria-label="خط العرض" value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" size={12} style={{ direction: 'ltr' }} /></label>
-      <label>خط الطول <input aria-label="خط الطول" value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" size={12} style={{ direction: 'ltr' }} /></label>
+    <div className="cp-row cp-row-top">
+      <label>خط العرض <input aria-label="خط العرض" value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" size={12} className="cp-ltr" /></label>
+      <label>خط الطول <input aria-label="خط الطول" value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" size={12} className="cp-ltr" /></label>
       <button type="button" onClick={() => { setLat(''); setLng(''); setMapLink(''); setMsg('اتمسح الموقع. اضغط حفظ عشان يتشال من صفحة العيادة.'); }}>مسح الموقع</button>
     </div>
-    {mapHref && <p className="hint" dir="ltr" style={{ textAlign: 'right' }}>{lat}, {lng} · <a href={mapHref} target="_blank" rel="noopener noreferrer">شوف المكان على الخريطة</a></p>}
+    {mapHref && <p className="hint cp-right" dir="ltr">{lat}, {lng} · <a href={mapHref} target="_blank" rel="noopener noreferrer">شوف المكان على الخريطة</a></p>}
 
     {msg && <p>{msg}</p>}
     {submission?.review && <div className="review-box" data-submission-state={submission.pending ? 'PENDING' : submission.lastDecision?.status ?? 'NONE'}>
-      <p className="hint" style={{ margin: 0 }}>التعديلات هنا بتروح للإدارة الأول. صفحة {placeWord} بتفضل زي ما هي لحد ما توافق.</p>
+      <p className="hint cp-flush">التعديلات هنا بتروح للإدارة الأول. صفحة {placeWord} بتفضل زي ما هي لحد ما توافق.</p>
       {submission.pending
-        ? <p role="status" style={{ margin: '6px 0 0' }}>فيه طلب مستني المراجعة{new Date(submission.pending.createdAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }) ? `، اتبعت في ${new Date(submission.pending.createdAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })}` : ''}. لو عدّلت تاني وضغطت إرسال، الطلب بيتحدّث.</p>
+        ? <p role="status" className="cp-note">فيه طلب مستني المراجعة{new Date(submission.pending.createdAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }) ? `، اتبعت في ${new Date(submission.pending.createdAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })}` : ''}. لو عدّلت تاني وضغطت إرسال، الطلب بيتحدّث.</p>
         : submission.lastDecision
-          ? <p role="status" style={{ margin: '6px 0 0' }}>{submission.lastDecision.status === 'APPROVED' ? 'آخر طلب اتوافق عليه واتنشر' : 'آخر طلب اترفض'}{submission.lastDecision.reason ? `: ${submission.lastDecision.reason}` : ''}{submission.lastDecision.changed ? ' (الإدارة عدّلت شوية حاجات قبل النشر)' : ''}.</p>
-          : <p className="hint" style={{ margin: '6px 0 0' }}>لسه مفيش طلبات مراجعة.</p>}
+          ? <p role="status" className="cp-note">{submission.lastDecision.status === 'APPROVED' ? 'آخر طلب اتوافق عليه واتنشر' : 'آخر طلب اترفض'}{submission.lastDecision.reason ? `: ${submission.lastDecision.reason}` : ''}{submission.lastDecision.changed ? ' (الإدارة عدّلت شوية حاجات قبل النشر)' : ''}.</p>
+          : <p className="hint cp-note">لسه مفيش طلبات مراجعة.</p>}
       <label className="field-label" htmlFor="submission-note">كلمة للإدارة (اختياري)</label>
-      <input id="submission-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} placeholder="مثلا: المواعيد اتغيرت من أول الشهر" style={{ width: '100%' }} />
+      <input id="submission-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} placeholder="مثلا: المواعيد اتغيرت من أول الشهر" className="cp-full" />
     </div>}
     <button type="button" onClick={() => void save()} disabled={busy}>{busy ? (submission?.review ? 'جاري الإرسال...' : 'جاري الحفظ...') : submission?.review ? `ابعت التعديل للمراجعة` : `حفظ بيانات ${placeWord}`}</button>
     <p className="hint">الصفحة اللي المرضى بيشوفوها: <a href={clinicPath(branchId)} target="_blank" rel="noopener noreferrer">افتح صفحة {placeWord}</a> (بتظهر للجمهور بعد ما الإدارة توثّق العيادة وتفعّل الفرع).</p>

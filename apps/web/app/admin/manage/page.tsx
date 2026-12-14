@@ -87,17 +87,17 @@ export default function ManagePage() {
   }
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
   if (!authed) return <main className="shell manage-page"><SiteHeader nav="none" cta={false} /><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
-  const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
-    { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
-    { title: 'الصفحة الرئيسية', tabs: [['home', '🏠', 'إعدادات الرئيسية'], ['blocks', '⭐', 'الأفضل وآراء العملاء']] },
-    { title: 'الأماكن', tabs: [['listings', '📒', 'الأماكن'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['review', '📝', 'طلبات تعديل المنشآت'], ['places', '📍', 'القرى والمراكز']] },
-    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
-    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['growth', '🧩', 'المفاتيح والمساحات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي وكلمة المرور']] },
+  const GROUPS: { title: string; tabs: [typeof tab, string][] }[] = [
+    { title: 'الصفحة الرئيسية', tabs: [['home', 'الرئيسية'], ['blocks', 'الأفضل وآراء العملاء']] },
+    { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
+    { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
+    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['payments', 'المدفوعات']] },
+    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'بيانات التواصل'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
   ];
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} label="لوحة التحكم الكاملة" nav="none" cta={false} />
     <section className="results-head page-head">
-      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, icon, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setMsg(''); }}><span aria-hidden="true">{icon}</span><span>{l}</span></button>)}</div></div>)}</nav>
+      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setMsg(''); }}>{l}</button>)}</div></div>)}</nav>
       {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
         فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
         <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>افتح</button>
