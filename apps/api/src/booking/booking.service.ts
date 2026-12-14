@@ -50,6 +50,19 @@ function inRange(from?: Date, to?: Date): Prisma.BookingWhereInput {
 
 /** What an erased booking is left with: the appointment stays for the clinic, the person does not. */
 export const ERASED_NAME = 'محذوف';
+
+/**
+ * A price a patient reads is a promise, so it is only shown once the clinic has confirmed it. This is the directory's
+ * rule, applied to the booking responses too: a number the clinic typed but never verified is not a price yet.
+ */
+export function priceForPatient(svc: { price: Prisma.Decimal | number | string | null; priceVerifiedAt: Date | null }): number | null {
+  return svc.price !== null && svc.priceVerifiedAt ? Number(svc.price) : null;
+}
+
+/** True when the clinic set a price and nobody confirmed it, so the client can say so instead of printing nothing. */
+export function priceIsUnverified(svc: { price: Prisma.Decimal | number | string | null; priceVerifiedAt: Date | null }): boolean {
+  return svc.price !== null && !svc.priceVerifiedAt;
+}
 /**
  * A phone placeholder that fits the 20-character column, is unique per booking so the (phone, idempotency key)
  * constraint stays satisfied, and can never be dialled or messaged: it starts with X and carries no digits.
@@ -324,11 +337,11 @@ export class BookingService {
 
   async lookupPublic(reference: string, token: string) {
     const booking = await this.findPublicManaged(reference, token);
-    const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { id: true, price: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, phone: true, addressLine: true } }, doctor: { select: { fullName: true } } } });
+    const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { id: true, price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, phone: true, addressLine: true } }, doctor: { select: { fullName: true } } } });
     const payment = await this.payments.summaryFor(booking.id);
     const history = await this.publicHistory(booking.id);
     const queue = await this.queueAhead(booking);
-    return { queue, paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: svc.price === null ? null : Number(svc.price), currency: svc.currency }, history, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
+    return { queue, paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: priceForPatient(svc), priceUnverified: priceIsUnverified(svc), currency: svc.currency }, history, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
   }
 
   /**
@@ -452,7 +465,7 @@ export class BookingService {
         id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, source: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true,
         operationalNote: true, cancellationReason: true, createdAt: true, paymentMethod: true,
         payments: LATEST_PAYMENT_SELECT,
-        branchService: { select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } }, price: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } } },
+        branchService: { select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } }, price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } } },
       },
     });
     const ACTIVE = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
@@ -471,7 +484,7 @@ export class BookingService {
       date, timeZone: 'Africa/Cairo', truncated: rows.length === 1000, hours,
       totals: { bookings: rows.length, activeBookings: ACTIVE.reduce((n, k) => n + (byStatus[k] ?? 0), 0), distinctPatients: patients.size, byStatus },
       byBranch: [...byBranch.values()],
-      bookings: rows.map(({ payments, branchService, ...b }) => ({ ...b, branch: { id: branchService.branch.id, name: branchService.branch.name }, clinic: branchService.branch.organization, service: branchService.medicalService.nameAr, doctor: branchService.doctor?.fullName ?? null, price: branchService.price, currency: branchService.currency, payment: payments[0] ?? null })),
+      bookings: rows.map(({ payments, branchService, ...b }) => ({ ...b, branch: { id: branchService.branch.id, name: branchService.branch.name }, clinic: branchService.branch.organization, service: branchService.medicalService.nameAr, doctor: branchService.doctor?.fullName ?? null, price: branchService.price, priceVerified: !!branchService.priceVerifiedAt, currency: branchService.currency, payment: payments[0] ?? null })),
     };
   }
 
@@ -567,7 +580,7 @@ export class BookingService {
         id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, source: true,
         preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true, operationalNote: true, cancellationReason: true, createdAt: true, paymentMethod: true,
         payments: LATEST_PAYMENT_SELECT,
-        branchService: { select: { price: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } },
+        branchService: { select: { price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } },
           branch: { select: { id: true, name: true, phone: true, organization: { select: { id: true, name: true } } } } } },
       },
     });
@@ -579,7 +592,7 @@ export class BookingService {
       ...b, payment: payments[0] ?? null,
       branch: { id: branchService.branch.id, name: branchService.branch.name, phone: branchService.branch.phone },
       clinic: branchService.branch.organization, service: branchService.medicalService.nameAr,
-      doctor: branchService.doctor?.fullName ?? null, price: branchService.price, currency: branchService.currency,
+      doctor: branchService.doctor?.fullName ?? null, price: branchService.price, priceVerified: !!branchService.priceVerifiedAt, currency: branchService.currency,
     })) };
   }
 

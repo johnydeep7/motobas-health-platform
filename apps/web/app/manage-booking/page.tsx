@@ -24,7 +24,7 @@ type ManagedBooking = {
   preferredStartAt: string | null;
   cancellationReason: string | null;
   paymentMethod?: string; payment?: { status: string; amountCents: number } | null;
-  service?: { id: string; name: string; doctorName: string | null; clinicName: string; clinicPhone: string | null; address: string; price?: number | null; currency?: string } | null;
+  service?: { id: string; name: string; doctorName: string | null; clinicName: string; clinicPhone: string | null; address: string; price?: number | null; priceUnverified?: boolean; currency?: string } | null;
   history?: Array<{ kind: string; at: string; previousStartAt: string | null; note: string | null }>;
 };
 type Slot = { id: string; startsAt: string };
@@ -165,7 +165,7 @@ export default function ManageBookingPage() {
         <h2>تفاصيل الحجز</h2>
         <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi> <button className="btn btn-ghost" type="button" onClick={() => void copyLink()}>انسخ رابط المتابعة</button></p>
         <p><strong>الحالة:</strong> <span className={`status-pill ${statusTone(booking.status)}`}>{statusLabels[booking.status] ?? booking.status}</span>{moved && booking.status !== 'CANCELLED' ? ' · تغيّر الميعاد' : ''}</p>
-        <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : 'يُحدد في العيادة'}</p>
+        <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : booking.service?.priceUnverified ? 'العيادة حطت سعر لسه مش مؤكد، اتأكد منه معاها' : 'يُحدد في العيادة'}</p>
         <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${(booking.payment.amountCents / 100).toFixed(2)} جنيه)` : 'نقدًا في العيادة'}</p>
         <p><strong>نوع الحجز:</strong> {booking.mode === 'DIRECT' ? 'حجز مباشر' : 'طلب حجز'}</p>
         <p><strong>ميعاد الزيارة:</strong> {date(booking.confirmedStartAt)}
