@@ -572,3 +572,17 @@ html{font-size:17px}
 .hp-num{width:100px}
 .hp-num-sm{width:80px}
 .hp-section input:not([type=checkbox]),.hp-section select{min-height:44px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);padding:8px 10px;font:inherit;font-size:var(--fs-small);background:var(--c-surface);color:var(--c-ink)}
+/* The facility page editor and the platform overview, on the tokens. */
+.cp-row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.cp-row-center{align-items:center}
+.cp-row-tight{gap:6px}
+.cp-row-top{margin-top:var(--sp-2)}
+.cp-stack{display:grid;gap:var(--sp-2)}
+.cp-full{width:100%}
+.cp-note{margin:6px 0 0;font-size:var(--fs-micro);color:var(--c-muted)}
+.cp-ltr{direction:ltr}
+.cp-ltr-field{flex:1;min-width:220px;direction:ltr;text-align:left}
+.cp-right{text-align:right}
+.cp-flush{margin:0}
+.cp-min62{min-width:62px}
+.cp-area{width:100%;padding:12px;border-radius:var(--r-field);border:1.5px solid var(--c-line-strong);font:inherit;background:var(--c-surface);color:var(--c-ink)}
