@@ -44,7 +44,7 @@ export default function ProviderPage() {
     </div>}
     {d && <section className="manage-panel service-page">
       <p className="eyebrow">{d.branch.organization.name} · موثّق من الإدارة</p>
-      <h1>{d.medicalService.nameAr}</h1>
+      <h1 className="page-title">{d.medicalService.nameAr}</h1>
       {d.doctor && <p><strong>د. {d.doctor.fullName}</strong> · {d.doctor.specialties.map((x) => x.specialty.nameAr).join('، ')}</p>}
       {d.doctor?.professionalBio && <p>{d.doctor.professionalBio}</p>}
       {d.medicalService.description && <p>{d.medicalService.description}</p>}

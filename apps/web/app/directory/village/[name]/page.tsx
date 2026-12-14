@@ -67,7 +67,7 @@ export default async function VillagePage({ params }: { params: Params }) {
         <a href="/directory">ميعادك</a> · <span>{nameAr}</span>
       </nav>
       <p className="eyebrow">مطوبس وقراها</p>
-      <h1>دكاترة وعيادات {nameAr}</h1>
+      <h1 className="page-title">دكاترة وعيادات {nameAr}</h1>
       <p data-village-summary>{items.length} مكان في {nameAr}، بعناوينهم وتليفوناتهم ومواعيد العمل.</p>
       <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty />
     </section>

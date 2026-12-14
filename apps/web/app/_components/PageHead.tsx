@@ -27,7 +27,7 @@ export default function PageHead({
 }) {
   return <section className={`results-head page-head${lead ? ' page-head-lead' : ''}`}>
     {kicker && <p className="eyebrow">{kicker}</p>}
-    <h1>{title}</h1>
+    <h1 className="page-title">{title}</h1>
     {sub && <p className="page-head-sub">{sub}</p>}
     {children}
   </section>;
