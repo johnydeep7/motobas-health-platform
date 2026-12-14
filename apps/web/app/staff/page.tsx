@@ -42,6 +42,16 @@ const api = apiClient('');
 /** The role the API names in capitals, in the words the clinic uses. */
 const ROLE_AR: Record<string, string> = { OWNER: 'المالك', MANAGER: 'المدير', DOCTOR: 'دكتور', RECEPTION: 'استقبال', STAFF: 'موظف' };
 
+/**
+ * The scope as a person reads it. On a wide screen the picker carries everything: the clinic, the role and the branch.
+ * On a phone the Latin parenthetical is the same name twice and the role and branch are not what you switch between,
+ * so the picker keeps the Arabic clinic name and the branch gets its own line under it.
+ */
+function scopeLabel(m: { organization: { name: string }; role: string; branchId: string | null; branchName?: string | null }, narrow: boolean): string {
+  if (narrow) return m.organization.name.replace(/\s*\([^)]*\)\s*$/, '');
+  return `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})${m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}`;
+}
+
 function PasswordPanel({ call, onDone }: { call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }>; onDone: (msg: string) => void }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -75,6 +85,14 @@ export default function StaffPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [status, setStatus] = useState('');
   const [msg, setMsg] = useState('');
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width:700px)');
+    const sync = () => setNarrow(mq.matches);
+    sync(); mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
   const [view, setView] = useState<'today' | 'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'password'>('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
@@ -204,6 +222,7 @@ export default function StaffPage() {
     setMsg(action === 'confirm' ? 'اتأكد الحجز.' : 'اتغيّر الميعاد.'); setPicker(null); void load(scope, status);
   }
   const api2 = useCallback(async (path: string) => { const r = await api(path); return { ok: r.ok, data: r.data }; }, []);
+  const currentScope = memberships?.find((m) => `${m.organizationId}|${m.branchId ?? 'ALL'}` === scope);
   const isOwner = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && m.role === 'OWNER' && !m.branchId);
   // A laboratory, a radiology centre and a pharmacy run the same screens as a clinic; the words follow the place.
   const placeWord = facilityWord(memberships?.find((m) => m.organizationId === scope.split('|')[0])?.organization.type);
@@ -234,7 +253,7 @@ export default function StaffPage() {
       <div className="staff-tabs">
         <button type="button" aria-pressed={view === 'today'} onClick={() => { setView('today'); setMsg(''); }}>شاشة اليوم</button>
         <button type="button" aria-pressed={view === 'list'} onClick={() => { setView('list'); setMsg(''); }}>كل الحجوزات</button>
-        <select value={scope} onChange={(e) => pickScope(e.target.value)} title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{m.organization.name} ({ROLE_AR[m.role] ?? m.role}){m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}</option>)}</select>
+        <select value={scope} onChange={(e) => pickScope(e.target.value)} title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{scopeLabel(m, narrow)}</option>)}</select>{narrow && <p className="scope-branch">{currentScope?.branchName || 'كل الفروع'}</p>}
         <select value={status} onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
         <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : 'الخدمات والأسعار'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">بياناتي ومواعيدي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
       {msg && <p className="manage-message">{msg}</p>}
