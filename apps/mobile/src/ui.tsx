@@ -104,6 +104,17 @@ export const Notice = ({ text }: { text: string }) => text ? <View style={s.noti
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
   <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: type.body, fontFamily: active ? font.bold : font.reg }}>{label}</Text></Pressable>;
 
+/**
+ * The site's back affordance: a small link at the leading edge, not a full-width button. The button version took a whole
+ * band at the top of every screen and pushed the screen's own title down.
+ */
+export const BackLink = ({ label = 'رجوع', onPress }: { label?: string; onPress: () => void }) =>
+  <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} hitSlop={8}
+    style={{ alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 4, minHeight: 32 }}>
+    <T size={type.h3} style={{ color: colors.brand }}>‹</T>
+    <T size={type.small} style={{ color: colors.brand }}>{label}</T>
+  </Pressable>;
+
 /** A section heading the way the site draws it: a 21 heading over a muted 15 line, never a heading alone. */
 export const SectionTitle = ({ title, sub }: { title: string; sub?: string }) => <View style={{ gap: 2 }}>
   <T bold size={type.h2}>{title}</T>

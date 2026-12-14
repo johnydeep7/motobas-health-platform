@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { ApiResult } from '../api';
-import { Card, Chip, Notice, T, colors, fmtDateTime, nextDays, statusAr } from '../ui';
+import { Card, Chip, Notice, T, colors, fmtDateTime, nextDays, statusAr, type } from '../ui';
 
 type Day = { totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; truncated: boolean;
   bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; payment: { status: string } | null }> };
@@ -14,8 +14,8 @@ function Bars({ title, data, color = colors.brand, labelEvery = 1 }: { title: st
   return <View accessible accessibilityLabel={`${title}: ${data.map((d) => `${d.k} ${d.v}`).join('، ')}`} style={{ gap: 4 }}>
     <T bold>{title}</T>
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 90, gap: 1, direction: 'ltr' }}>{data.map((d) => <View key={d.k} style={{ flex: 1, height: Math.max(2, (d.v / max) * 90), backgroundColor: color, borderRadius: 2 }} />)}</View>
-    <View style={{ flexDirection: 'row', direction: 'ltr' }}>{data.map((d, i) => <View key={d.k} style={{ flex: 1 }}>{i % labelEvery === 0 ? <T muted size={9}>{d.k}</T> : null}</View>)}</View>
-    <T muted size={12}>أعلى قيمة {max}</T>
+    <View style={{ flexDirection: 'row', direction: 'ltr' }}>{data.map((d, i) => <View key={d.k} style={{ flex: 1 }}>{i % labelEvery === 0 ? <T muted size={type.micro}>{d.k}</T> : null}</View>)}</View>
+    <T muted size={type.micro}>أعلى قيمة {max}</T>
   </View>;
 }
 
@@ -33,9 +33,9 @@ export default function ReportsView({ fetcher, base, extra, onExpired }: { fetch
   }, [date, span, base, extra]);
   useEffect(() => { void run(); }, [run]);
   const past = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - i * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));
-  const kpi = (n: string | number, l: string) => <View style={{ flex: 1, minWidth: 100 }}><T bold size={24}>{n}</T><T muted size={12}>{l}</T></View>;
+  const kpi = (n: string | number, l: string) => <View style={{ flex: 1, minWidth: 100 }}><T bold size={type.h1}>{n}</T><T muted size={type.micro}>{l}</T></View>;
   return <View style={{ gap: 12, padding: 16 }}>
-    <T bold size={20}>تقرير اليوم</T>
+    <T bold size={type.h2}>تقرير اليوم</T>
     <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 }}>{past.map((d) => <Chip key={d} label={d.slice(5)} active={d === date} onPress={() => setDate(d)} />)}</View>
     <Notice text={msg} />
     {day && <>
@@ -50,7 +50,7 @@ export default function ReportsView({ fetcher, base, extra, onExpired }: { fetch
         {b.operationalNote ? <T muted>ملاحظة: {b.operationalNote}</T> : null}{b.cancellationReason ? <T muted>سبب الإلغاء: {b.cancellationReason}</T> : null}
       </Card>)}
     </>}
-    <T bold size={20}>إحصائيات وتوقعات</T>
+    <T bold size={type.h2}>إحصائيات وتوقعات</T>
     <View style={{ flexDirection: 'row-reverse', gap: 8 }}>{[14, 30, 90].map((n) => <Chip key={n} label={`${n} يوم`} active={span === n} onPress={() => setSpan(n)} />)}</View>
     {stats && <>
       <Card><T bold>ملاحظات</T>{stats.insights.map((t) => <T key={t}>• {t}</T>)}</Card>
@@ -60,7 +60,7 @@ export default function ReportsView({ fetcher, base, extra, onExpired }: { fetch
       <Card><Bars title="حسب الساعة (القاهرة)" color="#7c3aed" data={stats.hours.map((h) => ({ k: String(h.hour), v: h.bookings }))} labelEvery={2} /></Card>
       <Card><T bold>الخدمات الأكثر حجزا</T>{stats.services.map((s) => <View key={s.name} style={{ gap: 3 }}><T>{s.name}: {s.bookings} ({s.pct}%)</T><View style={{ backgroundColor: colors.line, borderRadius: 4 }}><View style={{ width: `${s.pct ?? 0}%`, height: 8, backgroundColor: colors.brand, borderRadius: 4 }} /></View></View>)}</Card>
       <Card><T bold>توقع الأيام الجاية</T>
-        <T muted size={12}>{stats.forecast.method}. {stats.forecast.confidence === 'insufficient' ? 'البيانات قليلة، مفيش توقع دلوقتي.' : stats.forecast.confidence === 'low' ? 'ثقة منخفضة.' : 'ثقة متوسطة، تقدير مش ضمان.'}</T>
+        <T muted size={type.micro}>{stats.forecast.method}. {stats.forecast.confidence === 'insufficient' ? 'البيانات قليلة، مفيش توقع دلوقتي.' : stats.forecast.confidence === 'low' ? 'ثقة منخفضة.' : 'ثقة متوسطة، تقدير مش ضمان.'}</T>
         {stats.forecast.items.map((f) => <T key={f.date}>{f.weekday} {f.date.slice(5)}: محجوز {f.alreadyBooked} · متوقع {f.expected === null ? '-' : `${f.expected} (${f.low}-${f.high})`}</T>)}</Card>
     </>}
   </View>;

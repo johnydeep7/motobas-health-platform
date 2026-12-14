@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { staffNotificationRead, staffNotifications, staffNotificationsReadAll, StaffNotification } from '../api';
-import { Btn, colors, Notice, shape, T } from '../ui';
+import {BackLink, Btn, colors, Notice, shape, T, type} from '../ui';
 
 /** How often the open list asks again while the person is looking at it, matching the web panel. */
 const POLL_MS = 30_000;
@@ -89,8 +89,8 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
     refreshControl={<RefreshControl refreshing={busy} onRefresh={() => void load()} tintColor={colors.brand} />}
     ListHeaderComponent={<View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <T bold size={20}>الإشعارات</T>
-        <Btn label="رجوع" kind="ghost" onPress={onBack} />
+        <T bold size={type.h2}>الإشعارات</T>
+        <BackLink onPress={onBack} />
       </View>
       {unread > 0 ? <Btn label={`تحديد الكل كمقروء (${unread})`} kind="ghost" onPress={() => void markAll()} /> : null}
       {failed ? <Notice text="مقدرناش نحمّل الإشعارات. اسحب لأسفل للمحاولة تاني." /> : null}
@@ -102,12 +102,12 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
         {item.read ? null : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />}
         <T bold style={{ flex: 1 }}>{item.title}</T>
-        <T muted size={13}>{sinceLabel(item.createdAt)}</T>
+        <T muted size={type.micro}>{sinceLabel(item.createdAt)}</T>
       </View>
-      <T muted size={15}>{item.body}</T>
+      <T muted size={type.small}>{item.body}</T>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
-        {item.publicReference ? <T size={13} style={{ writingDirection: 'ltr' }} muted>{item.publicReference}</T> : null}
-        {item.bookingId ? <T size={13} muted>افتح الحجز ›</T> : null}
+        {item.publicReference ? <T size={type.micro} style={{ writingDirection: 'ltr' }} muted>{item.publicReference}</T> : null}
+        {item.bookingId ? <T size={type.micro} muted>افتح الحجز ›</T> : null}
       </View>
     </Pressable>}
   />;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, View } from 'react-native';
 import { adminPaymentDestinations, adminSetDestination, AdminDestinations } from '../api';
-import { Btn, Card, Notice, T } from '../ui';
+import { Btn, Card, Notice, T, type } from '../ui';
 
 /** Platform admin only: where each verified clinic's online payments go. Default is the clinic's own account. */
 export default function AdminPaymentsView({ onExpired }: { onExpired: () => void }) {
@@ -14,10 +14,10 @@ export default function AdminPaymentsView({ onExpired }: { onExpired: () => void
     Alert.alert('تحويل لحساب المنصة', `فلوس ${name} هتروح لحسابك وانت اللي تحوّلها للدكتور. متأكد؟`, [{ text: 'لا' }, { text: 'نعم', onPress: () => void run() }]);
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>وجهة الدفع الأونلاين</T><Notice text={msg} />
+    <T bold size={type.h2}>وجهة الدفع الأونلاين</T><Notice text={msg} />
     <T muted>الافتراضي: الفلوس بتروح لحساب كل عيادة. التحويل لحساب المنصة للأدمن بس.{d && !d.platformAccountAvailable ? ' حساب ميعاد مش متضبط.' : ''}</T>
     {d?.organizations.map((o) => <Card key={o.id}>
-      <T bold size={17}>{o.name}</T>
+      <T bold size={type.body}>{o.name}</T>
       <T muted>الوجهة: {o.destination === 'PLATFORM' ? 'حساب المنصة' : 'حساب العيادة'} · {o.hasOwnAccount ? 'حساب العيادة متربط' : 'مفيش حساب متربط للعيادة'}</T>
       {o.destination === 'CLINIC' ? <Btn label="تحويل لحساب المنصة" disabled={!d.platformAccountAvailable} onPress={() => void go(o.id, o.name, 'PLATFORM')} /> : <Btn label="رجوع لحساب العيادة" kind="ghost" onPress={() => void go(o.id, o.name, 'CLINIC')} />}
     </Card>)}
