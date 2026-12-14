@@ -158,3 +158,22 @@ test('a public booking records which client made it, and says unknown when the c
   assert.equal(await send({ 'X-Client-App': 'web' }), 'WEBSITE', 'the site says web');
   assert.equal(await send({}), 'UNKNOWN', 'a client that says nothing is not counted as the site');
 });
+
+test('a price the clinic has not verified is not shown on the booking, and the client is told it exists', async () => {
+  // A service whose clinic typed a price but never confirmed it, which is exactly what the directory hides.
+  const base = await prisma.branchService.findUnique({ where: { id: services.REQUEST.id }, select: { branchId: true, medicalServiceId: true } });
+  const svc = await prisma.branchService.create({ data: { branchId: base.branchId, medicalServiceId: base.medicalServiceId, bookingMode: 'REQUEST', price: 150 } });
+  const r = await post('/bookings', { branchServiceId: svc.id, mode: 'REQUEST', patientName: 'Price Patient', patientPhone: phone(), preferredStartAt: hours(96).toISOString(), ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
+  assert.equal(r.status, 201);
+  const booking = await r.json();
+  const look = async () => (await fetch(API + '/bookings/manage/lookup', { method: 'POST', headers: H, body: JSON.stringify({ publicReference: booking.publicReference, manageToken: booking.manageToken }) })).json();
+
+  const unverified = await look();
+  assert.equal(unverified.service.price, null, 'an unverified price is not a price a patient reads');
+  assert.equal(unverified.service.priceUnverified, true, 'and the client is told the clinic set one, so it can say so');
+
+  await prisma.branchService.update({ where: { id: svc.id }, data: { priceVerifiedAt: new Date() } });
+  const verified = await look();
+  assert.equal(Number(verified.service.price), 150, 'once the clinic verifies it, the price is shown');
+  assert.equal(verified.service.priceUnverified, false);
+});
