@@ -25,7 +25,7 @@ type Listing = {
   /** The speciality the place was sorted under. The API sends these only while the speciality switch is on. */
   specialtyGroupKey?: string; specialtyGroupNameAr?: string;
 };
-type Listings = { items: Listing[]; verified: number; unverified: number; groups?: SpecialtyItem[] };
+type Listings = { items: Listing[]; verified: number; unverified: number; groups?: SpecialtyItem[]; needsSpecialty?: number };
 
 /**
  * How many places one page of the directory draws. The directory holds every place the town has, and drawing all of
@@ -42,9 +42,11 @@ async function getListings(group?: string): Promise<Listings> {
     const qs = group ? `?group=${encodeURIComponent(group)}` : '';
     const response = await fetch(`${apiBase}/directory/listings${qs}`, { cache: 'no-store' });
     if (!response.ok) return { items: [], verified: 0, unverified: 0 };
-    const data = (await response.json()) as { bySpecialty: Record<string, Listing[]>; verified?: number; unverified?: number; groups?: SpecialtyItem[] };
-    const items = Object.values(data.bySpecialty ?? {}).flat();
-    return { items, verified: data.verified ?? 0, unverified: data.unverified ?? 0, groups: data.groups };
+    const data = (await response.json()) as { bySpecialty: Record<string, Listing[]>; unsorted?: Listing[]; verified?: number; unverified?: number; groups?: SpecialtyItem[]; needsSpecialtyCount?: number };
+    // A place whose speciality nobody set has no section, but it is still a real place in the town and it is listed here
+    // like any other. Its speciality is set from the panel; the page never invents one for it.
+    const items = [...Object.values(data.bySpecialty ?? {}).flat(), ...(data.unsorted ?? [])];
+    return { items, verified: data.verified ?? 0, unverified: data.unverified ?? 0, groups: data.groups, needsSpecialty: data.needsSpecialtyCount };
   } catch { return { items: [], verified: 0, unverified: 0 }; }
 }
 

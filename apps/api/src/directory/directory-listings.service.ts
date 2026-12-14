@@ -62,8 +62,12 @@ export class DirectoryListingsService {
       // The group a place belongs to travels with it while the layer is on, so a page can head a section with
       // «أطفال» instead of the six different ways the places wrote it.
       const specialty = browse ? specialtyGroupOf(r.specialtyAr) : null;
+      // A place whose speciality nobody set is marked as such rather than given a section: «تخصص غير محدد» is not a
+      // speciality a patient can choose, and it must never reach a page as one.
+      const needsSpecialty = browse && !specialty;
       return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now), ...(card ?? {}),
-        ...(specialty ? { specialtyGroupKey: specialty.key, specialtyGroupNameAr: specialty.nameAr } : {}) };
+        ...(specialty ? { specialtyGroupKey: specialty.key, specialtyGroupNameAr: specialty.nameAr } : {}),
+        ...(needsSpecialty ? { needsSpecialty: true } : {}) };
     });
     // The speciality layer: one group of places, in the order a patient would want them. The key is the one the index
     // handed out, so a speciality nobody defined yet is reachable too; a key that matches nothing answers nothing.
@@ -89,8 +93,14 @@ export class DirectoryListingsService {
     // With the layer on, a section is a group: the four ways the places wrote «أطفال» share one heading, and the order
     // inside it spans all four. Off, a section is the place's own label, exactly as before.
     const bySpecialty: Record<string, typeof items> = {};
+    // A place whose label only means "nobody said" gets no section of its own. Its own words would otherwise be read as
+    // a speciality by every surface that draws the sections as choices — the app drew «تخصص غير محدد» as a tile a
+    // patient could tap — so those places are handed back separately and the panel is where their speciality is set.
+    const unsorted: typeof items = [];
     for (const r of items) {
-      const section = (browse && specialtyGroupOf(r.specialtyAr)?.nameAr) || r.specialtyAr;
+      const group = browse ? specialtyGroupOf(r.specialtyAr) : null;
+      if (browse && !group) { unsorted.push(r); continue; }
+      const section = group?.nameAr || r.specialtyAr;
       (bySpecialty[section] ??= []).push(r);
     }
     // «تثبيت في أول النتائج»: the owner's pinned places lead their specialty, and every one of them says «إعلان».
@@ -124,7 +134,8 @@ export class DirectoryListingsService {
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;
     // The sections, in the order a family looks for them, and only the ones that hold a place today.
     const groups = browse ? this.groupCounts(items.map((r) => r.specialtyAr)) : null;
-    return { count: items.length, verified, unverified: items.length - verified, bySpecialty, ...(groups ? { groups } : {}) };
+    return { count: items.length, verified, unverified: items.length - verified, bySpecialty,
+      ...(groups ? { groups } : {}), ...(unsorted.length ? { unsorted, needsSpecialtyCount: unsorted.length } : {}) };
   }
 
   /**
