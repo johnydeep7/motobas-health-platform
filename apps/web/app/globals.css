@@ -600,3 +600,9 @@ html{font-size:17px}
 .ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
 .ov-big{font-size:var(--fs-h3);font-weight:var(--fw-bold);margin:0;color:var(--c-brand-900)}
 .ov-flush{padding:var(--sp-3);margin:0}
+/* The facility page: the same head, the same one lead action and the same section rhythm as the place page. */
+.clinic-section-title{font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--c-brand-900);margin:0 0 var(--sp-3)}
+.clinic-section-list{margin-top:var(--sp-2)}
+.clinic-doctor-name{margin-top:0}
+.place-head-status.is-open{color:var(--c-success)}
+.pre-line{white-space:pre-line}
