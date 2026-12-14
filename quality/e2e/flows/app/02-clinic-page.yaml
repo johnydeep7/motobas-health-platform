@@ -18,12 +18,15 @@ tags:
     visible:
       id: "brand-name"
     timeout: 120000
-# The first screen no longer lists services: it answers with one open time and then the specialities, and a service
-# card lives on the search screen. So the flow opens the largest speciality first - «أسنان», 23 places, the first tile
-# (apps/mobile/src/screens/HomeScreen.tsx) - and the screen it lands on is the one that carries the service cards.
+# The first screen no longer lists services: it answers with the specialities first and then one open time, and a
+# service card lives on the search screen. So the flow opens the largest speciality first - «أسنان», 23 places, the first
+# tile (apps/mobile/src/screens/HomeScreen.tsx) - and the screen it lands on is the one that carries the service cards.
+#
+# It waits for the tile rather than for the appointment card: the card sits below the grid, so waiting on it here only
+# timed out with the card off screen (run 49184802493). The tile is on the first screen and comes from the same load.
 - extendedWaitUntil:
     visible:
-      id: "home-hero"
+      id: "home-tile-first"
     timeout: 150000
 - tapOn: "أسنان"
 - extendedWaitUntil:

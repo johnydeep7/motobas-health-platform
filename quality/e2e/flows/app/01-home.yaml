@@ -1,6 +1,6 @@
-# The first screen a patient sees, on a cold install: the wordmark, the slogan as the headline, the promise under it,
-# the greeting and the question, the one open time the API can offer, and the specialities as tiles carrying their real
-# counts. Read-only. It asserts and screenshots; it never books and never signs in.
+# The first screen a patient sees, on a cold install: the wordmark, the slogan as the headline, the promise under it, his
+# sentence, the specialities as tiles carrying their real counts, and then the card with the nearest open time.
+# Read-only. It asserts and screenshots; it never books and never signs in.
 appId: com.motobas.health
 name: 01-home
 tags:
@@ -14,33 +14,34 @@ tags:
     visible:
       id: "brand-name"
     timeout: 120000
-# The slogan is the headline and the promise sits under it (apps/mobile/src/brand.ts), then the greeting and the
-# question that the search box and the tiles answer.
+# The slogan is the headline and the promise sits under it (apps/mobile/src/brand.ts), and his sentence replaced the
+# greeting and the question that used to sit under those two (apps/mobile/src/screens/HomeScreen.tsx).
 - assertVisible: "من البيت للعيادة على ميعاد"
 - assertVisible: "وقتك محفوظ ودورك معروف"
-- assertVisible: "إزيك"
-- assertVisible: "محتاج إيه النهاردة؟"
+- assertVisible: "كن حامدا فقد سمع الله لمن حمده"
 - assertVisible: "بحث"
 - assertVisible: "حجوزاتي"
 - assertVisible: "الفريق"
-# The card at the top of the screen carries the nearest open time the API is actually offering, or says plainly that
-# there is none. It is asserted by its testID so the flow does not depend on which place happens to be nearest today.
+# The specialities come first now, above the appointment card, and every one the API returns is on the grid. «أسنان» is
+# the largest group in the directory, so it is the first tile and it is on the first screen.
 - extendedWaitUntil:
     visible:
-      id: "home-hero"
+      id: "home-tile-first"
     timeout: 150000
-- swipe:
-    direction: UP
-    duration: 400
+- assertVisible: "الأقسام"
+- assertVisible: "أسنان"
 # The search box is asserted by the testID the field carries (apps/mobile/src/screens/HomeScreen.tsx).
 - assertVisible:
     id: "home-search-input"
-# The specialities are square tiles with the real number of places in each. «أسنان» is the largest group in the
-# directory (23 places), so it is the first tile and it is on screen after one swipe.
-- assertVisible: "أسنان"
-- assertVisible: "الأقسام"
+# The card that carries the nearest open time moved below the grid, so it is reached by scrolling rather than asserted on
+# the first screen. Its testID does not depend on which place happens to be nearest today.
+- scrollUntilVisible:
+    element:
+      id: "home-hero"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 01-home
 # A build pointed at a host that is not serving is the failure that wasted an evening on 2026-12-13: the app opened, the
 # header drew, and every card was missing. The screen says so in words, so assert the words are not there. This catches
 # a bad build even when the APK came from the build cache.
 - assertNotVisible: "مقدرناش نحمّل المواعيد."
-- takeScreenshot: 01-home
