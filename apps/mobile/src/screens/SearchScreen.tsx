@@ -2,20 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, FlatList, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
-import { Btn, Card, Chip, ChipRow, colors, Field, Notice, T, Waking } from '../ui';
+import { Btn, Card, Chip, ChipRow, colors, EmptyState, Featured, Field, Notice, T, type, Waking } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
-import { SPECIALTIES, suggestSpecialty } from '../specialty';
+import { suggestSpecialty } from '../specialty';
 
 type Phase = 'idle' | 'loading' | 'waking' | 'error';
 
 /** Same Arabic normalisation the directory uses, so a bare first letter still matches. */
 const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 
-export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }: {
+/** `initialQuery` is what the first screen hands over when a tile or its search box is used, so this screen opens on
+ * those results instead of on an empty box. */
+export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace, initialQuery }: {
   onBook: (s: Service) => void; onClinic: (branchId: string) => void; onDirectory: () => void; onPlace: (id: string) => void;
+  initialQuery?: string;
 }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuery ?? '');
   const [complaint, setComplaint] = useState('');
   const [suggestion, setSuggestion] = useState<{ label: string; matched: string } | null>(null);
   const [items, setItems] = useState<Service[]>([]);
@@ -62,52 +65,63 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace }:
   const [short] = useState(() => Dimensions.get('window').height < 560);
   const busy = phase === 'loading' || phase === 'waking';
   const noResults = phase === 'idle' && !items.length && !placeMatches.length;
+  // The site puts a results head over the list: a 26 title and a line saying what is under it. The numbers are the
+  // real counts of what this screen is holding, not a claim about the directory.
+  const n = (v: number) => v.toLocaleString('ar-EG');
+  // «مكان» for 11 and above, «أماكن» for 3 to 10, the same rule the first screen's tiles follow.
+  const placeCount = (v: number) => `${n(v)} ${v >= 3 && v <= 10 ? 'أماكن' : 'مكان'}`;
+  const countLine = phase === 'idle'
+    ? [items.length ? `${n(items.length)} خدمة متاحة للحجز` : null, placeMatches.length ? `${placeCount(placeMatches.length)} من الدليل` : null].filter(Boolean).join(' · ')
+    : '';
   // The last card keeps the safe-area inset below it, so its buttons are never jammed against the tab bar or the
   // system gesture area. (The tab bar is a sibling of this list, not an overlay, so its own height is not added here:
   // doing that would leave an empty band under every list.)
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 16 + insets.bottom }} refreshing={busy} onRefresh={() => void run(q, villageId)}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      {/* The same path as the web home page: what do you need, then the clinics that have a time. */}
-      <T bold size={short ? 20 : 24}>محتاج إيه النهاردة؟</T>
-      <T muted size={14}>اختار التخصص، أو اكتب اللي حاسس بيه بكلامك.</T>
-      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
-        {SPECIALTIES.slice(0, 10).map((sp) => <Pressable key={sp.label} accessibilityRole="button" accessibilityLabel={sp.label}
-          onPress={() => { setQ(q === sp.label ? '' : sp.label); setSuggestion(null); }}
-          style={{ width: '48%', minHeight: 52, justifyContent: 'center', alignItems: 'center', borderRadius: 12,
-            borderWidth: 1.5, borderColor: q === sp.label ? colors.brand : colors.lineStrong,
-            backgroundColor: q === sp.label ? colors.brandSoft : colors.surface }}>
-          <T bold size={16} style={{ color: q === sp.label ? colors.brandDark : colors.ink }}>{sp.label}</T>
-        </Pressable>)}
-      </View>
-      <Field label="مش عارف تختار؟ اكتب شكوتك" value={complaint} onChangeText={(v) => { setComplaint(v); setSuggestion(null); }}
-        placeholder="مثال: سناني بتوجعني" returnKeyType="search"
-        onSubmitEditing={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} />
-      <Btn label="اقترح لي تخصص" onPress={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} disabled={complaint.trim().length < 2} />
-      {suggestion ? <Notice text={`قصدك ${suggestion.label}؟ لو مش هو، اختار تخصص تاني من فوق.`} /> : null}
+      {/* The speciality tiles live on the first screen (screens/HomeScreen.tsx): a tile there opens this screen with its
+          speciality already in the box. What stays here is the results head, the search itself, and the way through for
+          someone who cannot name a speciality, which sits at the bottom of the list. */}
+      <T bold size={type.h1}>نتايج البحث</T>
+      {countLine ? <T muted size={type.small} style={{ marginTop: -4 }}>{countLine}</T> : null}
       <Field testID="home-search-input" hideLabel={short} label="أو ابحث باسم الدكتور أو المكان" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
       {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}
       <ChipRow>{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'تحاليل', 'أشعة'].map((k) => <Chip key={k} label={k} active={q === k} onPress={() => setQ(q === k ? '' : k)} />)}</ChipRow>
       {phase === 'loading' && !items.length ? <T muted>جاري التحميل...</T> : null}
       {phase === 'waking' ? <Waking /> : null}
       {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void run(q, villageId)} /></> : null}
-      {noResults ? <Notice text={q.trim() ? 'مفيش نتائج مطابقة. جرّب اسم أو تخصص أو قرية تانية.' : 'مفيش خدمات متاحة للحجز دلوقتي. دليل الأماكن تحت فيه عيادات ومعامل تتصل بيها.'} /> : null}
+      {noResults ? <EmptyState
+        title={q.trim() ? 'مفيش نتائج مطابقة' : 'مفيش خدمات متاحة للحجز دلوقتي'}
+        body={q.trim() ? 'جرّب اسم أو تخصص أو قرية تانية.' : 'دليل الأماكن تحت فيه عيادات ومعامل تتصل بيها.'} /> : null}
       {placeMatches.length > 0 ? <View style={{ gap: 8 }}>
-        <T bold size={17}>أماكن من الدليل</T>
+        <T bold size={type.h3}>أماكن من الدليل</T>
         {placeMatches.map((l, i) => <Pressable key={l.id} testID={i === 0 ? 'directory-place-first' : undefined} accessibilityRole="button" accessibilityLabel={l.nameAr} onPress={() => onPlace(l.id)}>
           <Card>
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
-              <T muted size={14} style={{ backgroundColor: colors.soft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>{KIND_AR[l.kind] ?? l.kind}</T>
-              {l.verification !== 'VERIFIED' ? <T size={14} bold style={{ backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}
+              <T size={type.micro} style={{ backgroundColor: colors.brandSoft, color: colors.brand, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>{KIND_AR[l.kind] ?? l.kind}</T>
+              {l.featured ? <Featured /> : null}
+              {l.verification !== 'VERIFIED' ? <T size={type.micro} bold style={{ backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
             </View>
-            <T bold size={17}>{l.nameAr}</T>
+            <T bold size={type.h3}>{l.nameAr}</T>
             <T muted size={14}>{l.specialtyAr} · {l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
             <T size={14} style={{ color: colors.brand }}>كل التفاصيل</T>
           </Card>
         </Pressable>)}
       </View> : null}
     </View>}
-    ListFooterComponent={<View style={{ marginTop: 4 }}><Card testID="home-directory-card">
-      <T bold size={17}>دليل الأماكن الطبية</T>
+    ListFooterComponent={<View style={{ marginTop: 4, gap: 12 }}>
+      {/* The way through for someone who cannot name a speciality: the same words and the same suggestion it always had,
+          moved under the results so the search box stays the first thing on the screen. */}
+      <Card testID="home-complaint-card">
+        <T bold size={type.h3}>مش عارف تختار؟</T>
+        <T muted size={14}>اكتب اللي حاسس بيه بكلامك، وإحنا نقترح التخصص.</T>
+        <Field label="اكتب شكوتك" value={complaint} onChangeText={(v) => { setComplaint(v); setSuggestion(null); }}
+          placeholder="مثال: سناني بتوجعني" returnKeyType="search"
+          onSubmitEditing={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} />
+        <Btn label="اقترح لي تخصص" onPress={() => { const g = suggestSpecialty(complaint); setSuggestion(g); if (g) setQ(g.label); }} disabled={complaint.trim().length < 2} />
+        {suggestion ? <Notice text={`قصدك ${suggestion.label}؟ لو مش هو، اختار تخصص تاني من فوق.`} /> : null}
+      </Card>
+      <Card testID="home-directory-card">
+      <T bold size={type.h3}>دليل الأماكن الطبية</T>
       <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال، وأي مكان متاح للحجز بيظهر مواعيده في صفحته.</T>
       <Btn testID="home-directory-open" label="دليل الأماكن الطبية" onPress={onDirectory} />
     </Card></View>}

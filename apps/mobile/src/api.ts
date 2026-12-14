@@ -52,6 +52,8 @@ export type Service = {
   nextSlotAt?: string | null; onlinePaymentAvailable?: boolean; price?: string | number | null;
   /** What the API says a patient can do with it today: a slot, a request, or a phone call. */
   bookingState?: string;
+  /** A paid or featured placement, when the API marks one: the row then carries «مميز», the same word the site uses. */
+  featured?: boolean;
 };
 export type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 export type Created = { id: string; publicReference: string; status: string; mode: string; manageToken?: string; replayed: boolean; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
@@ -61,7 +63,10 @@ export type Village = { id: string; nameAr: string; districtNameAr: string; serv
 export const searchServices = (q: string, villageId?: string, timeoutMs?: number) =>
   call<{ items: Service[] }>(`/directory/services?q=${encodeURIComponent(q)}${villageId ? `&villageId=${villageId}` : ''}`, { timeoutMs });
 export type ListingHours = { note: string | null; checkedAt: string | null; days: Array<{ weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> }> };
-export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED'; hours?: ListingHours | null };
+export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED';
+  /** A paid or featured placement, as the API decides it. The app labels it «مميز» and never reorders a list itself. */
+  featured?: boolean;
+  hours?: ListingHours | null };
 export type Listings = { count: number; verified: number; unverified: number; bySpecialty: Record<string, Listing[]> };
 /** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */
 export const getListings = (timeoutMs?: number) => call<Listings>('/directory/listings', { timeoutMs });

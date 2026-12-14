@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { bookingNotice, BookingNotice, createBooking, COLD_START_TIMEOUT_MS, Created, getService, isTimeout, listSlots, otpConfig, otpRequest, otpVerify, Service, ServiceDetail, Slot , trackEvent } from '../api';
 import { loadPatient, markBooked, saveBooking, savePatient } from '../storage';
 import { AfterBookingOffers } from '../announcements';
 import { MedicalNotice } from '../legal';
-import { Btn, Card, Chip, dayLabel, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, T, Waking } from '../ui';
+import { Btn, Card, Chip, ChipRow, colors, dayLabel, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, T, type, Waking } from '../ui';
 
 const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
 /** Arabic-Indic digits to ASCII, so ٠١٠... is accepted like 010... */
@@ -118,10 +118,10 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
 
   /** Who the visit is with and where, taken from the service's own record when it has loaded. */
   const context = <Card>
-    <T bold size={18}>{detail?.medicalService.nameAr ?? service.medicalService.nameAr}</T>
-    <T muted>{detail ? `${detail.branch.organization.name} · ${detail.branch.name}` : `${service.branch.organization.name} · ${service.branch.name}`}</T>
-    {detail ? <T muted>{detail.branch.addressLine}، {detail.branch.village.nameAr}</T> : null}
-    {detail?.preparationInstructions ? <T muted size={14}>قبل الزيارة: {detail.preparationInstructions}</T> : null}
+    <T bold size={type.h2}>{detail?.medicalService.nameAr ?? service.medicalService.nameAr}</T>
+    <T muted size={type.small}>{detail ? `${detail.branch.organization.name} · ${detail.branch.name}` : `${service.branch.organization.name} · ${service.branch.name}`}</T>
+    {detail ? <T muted size={type.small}>{detail.branch.addressLine}، {detail.branch.village.nameAr}</T> : null}
+    {detail?.preparationInstructions ? <T muted size={type.small}>قبل الزيارة: {detail.preparationInstructions}</T> : null}
   </Card>;
 
   if (done) return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}><Card>
@@ -138,13 +138,16 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
 
   const ready = name.trim().length >= 2 && phoneOk && (!otpOn || !!vtoken) && (!direct || !!slotId) && !!notice && agreed;
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
-    <Btn label="رجوع" kind="ghost" onPress={onBack} />
+    {/* The site's small back link, not a full-width button: the button took a band of every screen. */}
+    <Pressable accessibilityRole="link" accessibilityLabel="رجوع" onPress={onBack} hitSlop={8} style={{ alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 4, minHeight: 32 }}>
+      <T size={type.h3} style={{ color: colors.brand }}>‹</T>
+      <T size={type.small} style={{ color: colors.brand }}>رجوع</T>
+    </Pressable>
     {context}
-    <T bold>اختار اليوم</T>
-    {/* Every day on screen at once: the day you pick is the most important control here, so none of it hides off-edge. */}
-    <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
-      {days.map((d) => <Chip key={d} label={dayLabel(d)} active={d === date} onPress={() => setDate(d)} />)}
-    </View>
+    <T bold size={type.h2}>اختار اليوم</T>
+    {/* Fourteen days wrapped into six rows of chips took the whole first screen and pushed the form below it. The site
+        keeps the days in one row you swipe, so the day you pick is one gesture away and the form stays on screen. */}
+    <ChipRow>{days.map((d) => <Chip key={d} label={dayLabel(d)} active={d === date} onPress={() => setDate(d)} />)}</ChipRow>
     {direct ? (slotPhase === 'waking'
       ? <Waking />
       : slotErr

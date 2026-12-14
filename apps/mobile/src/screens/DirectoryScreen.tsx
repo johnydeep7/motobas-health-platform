@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { COLD_START_TIMEOUT_MS, getListings, isTimeout, Listing, Listings, trackEvent } from '../api';
-import { Btn, Card, Chip, colors, Field, Loading, Notice, T, Waking } from '../ui';
+import { Btn, Card, Chip, colors, EmptyState, Featured, Field, Loading, Notice, SectionTitle, T, type, Waking } from '../ui';
 import { KIND_AR } from '../place';
 
 const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
@@ -46,9 +46,12 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
   for (const l of shown) { const list = groups.get(l.specialtyAr) ?? []; list.push(l); groups.set(l.specialtyAr, list); }
   const filtered = !!(specialty || kind || village || q.trim());
   const verified = data?.verified ?? 0; const unverified = data?.unverified ?? 0;
+  // Arabic-Indic digits and the same «مكان / أماكن» rule the first screen uses, so a count reads the same everywhere.
+  const n = (v: number) => v.toLocaleString('ar-EG');
+  const placeWord = (v: number) => (v >= 3 && v <= 10 ? 'أماكن' : 'مكان');
   const countLine = !all.length ? 'مفيش أماكن منشورة لحد الآن'
-    : filtered ? `${shown.length} مكان بالفلتر ده من ${all.length} مكان`
-      : `${all.length} مكان في مطوبس وقراها${unverified ? (verified ? ` · منهم ${verified} اتأكدوا و${unverified} لسه بيتأكدوا` : ` · منهم ${unverified} لسه بيتأكدوا`) : ''}`;
+    : filtered ? `${n(shown.length)} ${placeWord(shown.length)} بالفلتر ده من ${n(all.length)} مكان`
+      : `${n(all.length)} مكان في مطوبس وقراها${unverified ? (verified ? ` · منهم ${n(verified)} اتأكدوا و${n(unverified)} لسه بيتأكدوا` : ` · منهم ${n(unverified)} لسه بيتأكدوا`) : ''}`;
 
   const open = (url: string) => void Linking.openURL(url);
   /** One scrollable line of filter chips, starting at the right edge (first chip rightmost), so the places stay near the top of the screen. */
@@ -63,29 +66,40 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
   const Row = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
 
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <Btn label="رجوع" kind="ghost" onPress={onBack} />
-    <T muted size={14}>دليل الخدمات الصحية المحلي</T>
-    <T bold size={24}>دليل الأماكن الطبية</T>
+    {/* The site's back affordance is a small link, not a full-width button: the button took a whole band of the first
+        screen and pushed the directory's own title down. */}
+    <Pressable accessibilityRole="link" accessibilityLabel="رجوع" onPress={onBack} hitSlop={8} style={{ alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 4, minHeight: 32 }}>
+      <T size={type.h3} style={{ color: colors.brand }}>‹</T>
+      <T size={type.small} style={{ color: colors.brand }}>رجوع</T>
+    </Pressable>
+    <T muted size={type.micro}>دليل الخدمات الصحية المحلي</T>
+    <T bold size={type.h1} style={{ marginTop: -6 }}>دليل الأماكن الطبية</T>
     {state === 'loading' ? <Loading /> : null}
     {state === 'waking' ? <Waking /> : null}
     {state === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></> : null}
     {state === 'ok' ? <>
-      <T muted>{countLine}</T>
+      <T muted size={type.small} style={{ marginTop: -4 }}>{countLine}</T>
       <Field label="ابحث في الدليل" value={q} onChangeText={setQ} placeholder="اسم المكان أو الدكتور أو التخصص أو القرية" />
       {specialties.length > 0 ? <Chips allLabel="كل التخصصات" items={specialties.map((x) => [x, x])} active={specialty} onPick={setSpecialty} /> : null}
       {kinds.length > 1 ? <Chips allLabel="كل الأنواع" items={kinds.map((k) => [k, KIND_AR[k] ?? k])} active={kind} onPick={setKind} /> : null}
       {villages.length > 1 ? <Chips allLabel="كل الأماكن" items={villages.map((x) => [x, x])} active={village} onPick={setVillage} /> : null}
       {groups.size ? [...groups.entries()].map(([sp, items]) => <View key={sp} style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}><T bold size={20}>{sp}</T><T muted size={14}>{items.length} مكان</T></View>
+        <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}><T bold size={type.h2}>{sp}</T><T muted size={type.small}>{n(items.length)} {placeWord(items.length)}</T></View>
         {items.map((l, i) => <Card key={l.id}>
           <Row>
-            <T muted size={14} style={{ backgroundColor: colors.soft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>{KIND_AR[l.kind] ?? l.kind}</T>
-            {l.verification !== 'VERIFIED' ? <T size={14} bold style={{ backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}
+            <T size={type.micro} style={{ backgroundColor: colors.brandSoft, color: colors.brand, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>{KIND_AR[l.kind] ?? l.kind}</T>
+            {l.featured ? <Featured /> : null}
+            {l.verification !== 'VERIFIED' ? <T size={type.micro} bold style={{ backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
           </Row>
-          <T bold size={18}>{l.nameAr}</T>
+          <T bold size={type.h3}>{l.nameAr}</T>
           <T muted>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
-          {l.verification !== 'VERIFIED' ? <T muted size={14}>بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</T> : null}
-          <T muted>{l.phone ? `تليفون: ${l.phone}` : 'مفيش تليفون منشور'}</T>
+          {l.verification !== 'VERIFIED' ? <T muted size={type.small}>بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</T> : null}
+          {/* A phone number is a left-to-right run inside a right-to-left line: without isolating it the digits come out
+              reversed («27736901 10 20+»). */}
+          {l.phone ? <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}>
+            <T muted size={type.small}>تليفون:</T>
+            <T size={type.small} style={{ writingDirection: 'ltr', textAlign: 'left' }}>{`\u2066${l.phone}\u2069`}</T>
+          </View> : <T muted size={type.small}>مفيش تليفون منشور</T>}
           <Row>
             {l.phone ? <Btn label="اتصال" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }); open(telHref(l.phone as string)); }} /> : null}
             {l.phone && isMobile(l.phone) ? <Btn label="واتساب" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }); open(waHref(l.phone as string)); }} /> : null}
@@ -93,11 +107,10 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
             <Btn testID={sp === firstGroup && i === 0 ? 'directory-list-first' : undefined} label="كل التفاصيل" onPress={() => onOpen(l.id)} />
           </Row>
         </Card>)}
-      </View>) : <Card>
-        <T bold size={18}>{all.length ? 'مفيش نتائج للفلتر ده' : 'الدليل لسه بيتجهز'}</T>
-        <T muted>{all.length ? 'جرّب تخصص تاني أو تشيل فلتر القرية.' : 'الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.'}</T>
-        <Btn label="ابحث في الخدمات المتاحة" onPress={onBack} />
-      </Card>}
+      </View>) : <EmptyState
+        title={all.length ? 'مفيش نتائج للفلتر ده' : 'الدليل لسه بيتجهز'}
+        body={all.length ? 'جرّب تخصص تاني أو تشيل فلتر القرية.' : 'الأماكن بتتجمع وتتراجع واحدة واحدة. الخدمات المتاحة للحجز موجودة في البحث.'}
+        action={<Btn label="ابحث في الخدمات المتاحة" onPress={onBack} />} />}
       <Notice text="الأماكن دي اتجمعت من صفحات ومصادر عامة. الأماكن اللي مكتوب عليها «لسه بيتأكد» بياناتها من المصدر زي ما هي ولسه حدش أكدها بالتليفون، فالأفضل تتصل وتتأكد قبل ما تروح. أي تصحيح بيتراجع من الإدارة قبل النشر." />
       <T muted size={13}>المعلومات دي للاسترشاد فقط ومش بديل عن استشارة طبيب. المواعيد والأسعار بتتأكد من المكان نفسه.</T>
     </> : null}

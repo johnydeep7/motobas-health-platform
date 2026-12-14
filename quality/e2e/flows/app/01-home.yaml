@@ -1,5 +1,6 @@
-# The first screen a patient sees, on a cold install: the brand, the home heading, the three tabs, a specialty chip and
-# the search box one swipe down. Read-only. It asserts and screenshots; it never books and never signs in.
+# The first screen a patient sees, on a cold install: the wordmark, the slogan as the headline, the promise under it, his
+# sentence, the specialities as tiles carrying their real counts, and then the card with the nearest open time.
+# Read-only. It asserts and screenshots; it never books and never signs in.
 appId: com.motobas.health
 name: 01-home
 tags:
@@ -7,28 +8,40 @@ tags:
   - smoke
 ---
 - launchApp
-# The brand line in the app header (apps/mobile/src/brand.ts). The brand rename (1d2bbb7, 2026-12-11) replaced the old
-# title «دليل مطوبس الطبي» with «ميعاد» and this line, and every app flow kept waiting two minutes for the old title,
-# which is why the whole app job failed from that commit on. Wait for what the header actually says today.
+# The wordmark in the app header (apps/mobile/App.tsx, testID brand-name). The header carries the wordmark alone: the
+# slogan is the headline of this screen, so asserting it here as well would be asserting the same line twice.
 - extendedWaitUntil:
-    visible: "وقتك عند الدكتور مهم"
+    visible:
+      id: "brand-name"
     timeout: 120000
-- assertVisible: "محتاج إيه النهاردة؟"
-- assertVisible: "اختار التخصص، أو اكتب اللي حاسس بيه بكلامك."
+# The slogan is the headline and the promise sits under it (apps/mobile/src/brand.ts), and his sentence replaced the
+# greeting and the question that used to sit under those two (apps/mobile/src/screens/HomeScreen.tsx).
+- assertVisible: "من البيت للعيادة على ميعاد"
+- assertVisible: "وقتك محفوظ ودورك معروف"
+- assertVisible: "كن حامدا فقد سمع الله لمن حمده"
 - assertVisible: "بحث"
 - assertVisible: "حجوزاتي"
 - assertVisible: "الفريق"
+# The specialities come first now, above the appointment card, and every one the API returns is on the grid. «أسنان» is
+# the largest group in the directory, so it is the first tile and it is on the first screen.
+- extendedWaitUntil:
+    visible:
+      id: "home-tile-first"
+    timeout: 150000
+- assertVisible: "الأقسام"
 - assertVisible: "أسنان"
-# The search box is below the specialty grid now, so it needs one swipe on a short screen. It is asserted by the testID
-# the field carries (apps/mobile/src/screens/SearchScreen.tsx) rather than by a label, because the field hides its
-# label on a short screen.
-- swipe:
-    direction: UP
-    duration: 400
+# The search box is asserted by the testID the field carries (apps/mobile/src/screens/HomeScreen.tsx).
 - assertVisible:
     id: "home-search-input"
+# The card that carries the nearest open time moved below the grid, so it is reached by scrolling rather than asserted on
+# the first screen. Its testID does not depend on which place happens to be nearest today.
+- scrollUntilVisible:
+    element:
+      id: "home-hero"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 01-home
 # A build pointed at a host that is not serving is the failure that wasted an evening on 2026-12-13: the app opened, the
 # header drew, and every card was missing. The screen says so in words, so assert the words are not there. This catches
-# a bad build even when the APK came from the build cache; 02-clinic-page then proves the cards really arrived.
-- assertNotVisible: "مقدرناش نحمّل النتائج."
-- takeScreenshot: 01-home
+# a bad build even when the APK came from the build cache.
+- assertNotVisible: "مقدرناش نحمّل المواعيد."
