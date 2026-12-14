@@ -23,7 +23,7 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other, notice
 }) {
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/trust', label: 'التوثيق' }]} />
-    <article className="manage-panel legal">
+    <article className="policy legal">
       <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>
       <p className="legal-updated">آخر تحديث: {updated} · النسخة 1.0</p>
