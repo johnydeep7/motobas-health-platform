@@ -22,9 +22,18 @@ type Section = {
   tiles?: Tile[]; faqs?: Faq[];
   steps?: string[]; titleAr?: string; sublineAr?: string; buttonAr?: string; href?: string;
 };
+/** What he asks for a paid placement. Null is a real value: no price is set, and the panel says so. */
+type Pricing = {
+  featuredSlotPriceEgp: number | null; bannerPriceEgp: number | null; bookingFeeEgp: number | null;
+  bookingFeeCapEgp: number | null; freeBookingUntilClinics: number | null;
+};
 type Settings = {
   greetingAr: string; headlineAr: string; sublineAr: string; searchPlaceholderAr: string; quickChips: Chip[];
-  sections: Section[]; trustLineAr: string; rankingNoteAr: string; updatedAt?: string | null;
+  sections: Section[]; trustLineAr: string; rankingNoteAr: string; updatedAt?: string | null; pricing?: Pricing;
+};
+
+const EMPTY_PRICING: Pricing = {
+  featuredSlotPriceEgp: null, bannerPriceEgp: null, bookingFeeEgp: null, bookingFeeCapEgp: null, freeBookingUntilClinics: null,
 };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
@@ -54,7 +63,7 @@ const KIND_LABELS: Record<string, string> = {
 
 const EMPTY: Settings = {
   greetingAr: '', headlineAr: '', sublineAr: '', searchPlaceholderAr: '', quickChips: [], sections: [],
-  trustLineAr: '', rankingNoteAr: '', updatedAt: null,
+  trustLineAr: '', rankingNoteAr: '', updatedAt: null, pricing: EMPTY_PRICING,
 };
 
 export default function HomepageSettingsPanel({ call }: { call: Call }) {
@@ -96,6 +105,8 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
       searchPlaceholderAr: form.searchPlaceholderAr.trim(),
       trustLineAr: form.trustLineAr.trim(),
       rankingNoteAr: form.rankingNoteAr.trim(),
+      // A price he cleared is sent as null, so the panel shows «غير محدد» again instead of the old figure.
+      ...(form.pricing ?? EMPTY_PRICING),
       quickChips: form.quickChips.map((c) => ({ label: c.label.trim(), href: c.href.trim() })).filter((c) => c.label && c.href),
       sections: form.sections.map((s) => ({
         key: s.key, enabled: s.enabled, limit: Number(s.limit) || 0,
@@ -256,6 +267,29 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
       <label htmlFor="home-ranking">سطر التذييل عن المواضع المدفوعة</label>
       <textarea id="home-ranking" rows={2} value={form.rankingNoteAr} onChange={(e) => set({ rankingNoteAr: e.target.value })} />
       <p className="hint">ده وعد للمريض: المواضع المدفوعة متعلَّمة، والترتيب بعدها مش للبيع.</p>
+
+      <h3 style={{ marginTop: 24 }}>التسعير</h3>
+      <p className="hint">
+        الأرقام هنا بتقول المكان المدفوع يتكلف كام. وهي لوحدها مش بتعرض حد ولا بتفعّل إعلان: المكان بيظهر في موضع
+        مدفوع بس لما تحطه في «المتميزين»، وساعتها بس بيشيل لافتة «مميز». سيب الخانة فاضية لو لسه مش عايز تحدد سعر،
+        ولوحة التحكم هتقول «غير محدد» ومش هتقول رقم من عندها.
+      </p>
+      <label htmlFor="price-featured">المكان المميز في التخصص، شهريًا (جنيه)</label>
+      <input id="price-featured" type="number" min={0} inputMode="numeric" value={form.pricing?.featuredSlotPriceEgp ?? ''}
+        placeholder="غير محدد" onChange={(e) => set({ pricing: { ...(form.pricing ?? EMPTY_PRICING), featuredSlotPriceEgp: e.target.value === '' ? null : Number(e.target.value) } })} />
+      <label htmlFor="price-banner">بانر العروض في الرئيسية، شهريًا (جنيه)</label>
+      <input id="price-banner" type="number" min={0} inputMode="numeric" value={form.pricing?.bannerPriceEgp ?? ''}
+        placeholder="غير محدد" onChange={(e) => set({ pricing: { ...(form.pricing ?? EMPTY_PRICING), bannerPriceEgp: e.target.value === '' ? null : Number(e.target.value) } })} />
+      <label htmlFor="price-fee">الحجز المباشر، لكل حجز مؤكد (جنيه)</label>
+      <input id="price-fee" type="number" min={0} inputMode="numeric" value={form.pricing?.bookingFeeEgp ?? ''}
+        placeholder="غير محدد" onChange={(e) => set({ pricing: { ...(form.pricing ?? EMPTY_PRICING), bookingFeeEgp: e.target.value === '' ? null : Number(e.target.value) } })} />
+      <label htmlFor="price-cap">أقصى مبلغ شهري من رسم الحجز (جنيه)</label>
+      <input id="price-cap" type="number" min={0} inputMode="numeric" value={form.pricing?.bookingFeeCapEgp ?? ''}
+        placeholder="غير محدد" onChange={(e) => set({ pricing: { ...(form.pricing ?? EMPTY_PRICING), bookingFeeCapEgp: e.target.value === '' ? null : Number(e.target.value) } })} />
+      <label htmlFor="price-free">الحجز المباشر مجاني لحد ما عدد العيادات اللي بتحجز أونلاين يوصل</label>
+      <input id="price-free" type="number" min={0} inputMode="numeric" value={form.pricing?.freeBookingUntilClinics ?? ''}
+        placeholder="غير محدد" onChange={(e) => set({ pricing: { ...(form.pricing ?? EMPTY_PRICING), freeBookingUntilClinics: e.target.value === '' ? null : Number(e.target.value) } })} />
+      <p className="hint">ده رقم عيّناه احنا (10 عيادات)، ومش سعر: عايزه يتغيّر من غير نشر.</p>
 
       <button type="button" disabled={saving} onClick={() => void save()}>{saving ? 'بيتحفظ…' : 'احفظ الرئيسية'}</button>
       {form.updatedAt && <p className="hint">آخر تعديل: {new Date(form.updatedAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}</p>}

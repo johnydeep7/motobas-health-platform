@@ -1,4 +1,5 @@
 import AdBanner from './AdBanner';
+import { PAID_LABEL_FEATURED } from '../_lib/paid-labels';
 import HomeQueueWidget from './HomeQueueWidget';
 import type { PublicAd } from '../_lib/ads';
 import { PlaceName } from '../_lib/place-name';
@@ -192,7 +193,7 @@ function OfferCardView({ offer }: { offer: OfferCard }) {
   const money = (value: number) => value.toLocaleString('ar-EG');
   const ends = new Date(`${offer.endsOn}T00:00:00Z`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   return <article className="offer-card">
-    <span className="paid-mark">مميز</span>
+    <span className="paid-mark">{PAID_LABEL_FEATURED}</span>
     <h3><PlaceName name={offer.titleAr} /></h3>
     <p className="place-meta">{offer.placeName}{offer.villageNameAr ? ` · ${offer.villageNameAr}` : ''}</p>
     {offer.details && <p className="offer-details">{offer.details}</p>}

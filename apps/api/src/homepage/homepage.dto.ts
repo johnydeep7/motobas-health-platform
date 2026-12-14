@@ -62,4 +62,15 @@ export class UpdateHomepageDto {
   @IsOptional() @IsArray() @ArrayMaxSize(SECTION_KEYS.length) @ValidateNested({ each: true }) @Type(() => HomepageSectionDto) sections?: HomepageSectionDto[];
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(300) trustLineAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) rankingNoteAr?: string;
+
+  /**
+   * The prices he sets for paid placements, and the clinic count that ends the free period for direct booking.
+   * Sending null clears a price: the panel then shows «غير محدد» and no figure is claimed anywhere. Omitting the
+   * field leaves it as it was, like every other field on this form.
+   */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) featuredSlotPriceEgp?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) bannerPriceEgp?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) bookingFeeEgp?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) bookingFeeCapEgp?: number | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(10_000) freeBookingUntilClinics?: number | null;
 }
