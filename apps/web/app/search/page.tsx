@@ -135,7 +135,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
               <div>
                 <span className="result-type">{KIND_AR[p.kind] ?? p.kind} · {p.specialtyAr}</span>
                 {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
-                <h2><a href={`/directory/place/${p.id}`} style={{ color: 'inherit' }}>{p.nameAr}</a></h2>
+                <h2><a className="card-title-link" href={`/directory/place/${p.id}`}>{p.nameAr}</a></h2>
                 <p>{p.villageNameAr}{p.addressText ? ` · ${p.addressText}` : ''}</p>
                 <p className="note">{p.phone ? <>تليفون: <span dir="ltr">{phoneLocal(p.phone)}</span></> : 'لا يوجد رقم هاتف منشور'}</p>
               </div>

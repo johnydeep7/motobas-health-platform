@@ -493,3 +493,6 @@ html{font-size:17px}
 .service-page{max-width:760px;margin-inline:auto}
 .service-page .booking-summary{margin-top:var(--sp-4)}
 .service-page .place-actions{margin-top:var(--sp-3)}
+/* A card's own title is a link that reads as the title, not as a link inside it. */
+.card-title-link{color:inherit;text-decoration:none}
+.card-title-link:hover{color:var(--c-brand-700);text-decoration:underline;text-underline-offset:3px}

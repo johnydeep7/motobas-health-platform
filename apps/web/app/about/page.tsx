@@ -106,10 +106,10 @@ export default async function AboutPage() {
     <section className="landing app-cta" aria-labelledby="cta-title">
       <h2 id="cta-title">ابدأ من هنا</h2>
       <p>ابحث عن المكان الذي تحتاجه واحجز ميعادك، أو أرسل طلب شراكة إذا كان لديك مكان أو خدمة تقدمها لأهل مطوبس.</p>
-      <p style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <a className="cta" href="/search">ابحث عن مكان</a>
-        <a className="cta cta-brand" href="/partner">كن شريك نجاح</a>
-      </p>
+      <div className="place-actions">
+        <a className="btn btn-brand" href="/search">ابحث عن مكان</a>
+        <a className="btn btn-ghost" href="/partner">كن شريك نجاح</a>
+      </div>
     </section>
 
     <SiteFooter contact={contact} />
