@@ -779,6 +779,8 @@ html{font-size:17px}
 
 /* On a phone the branch under the picker: the picker itself carries only the clinic name. */
 .scope-branch{margin:0 0 var(--sp-2);font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
+.scope-row{display:flex;flex-direction:column;gap:var(--sp-1);margin:0 0 var(--sp-3);flex:1 1 100%;width:100%;max-width:100%}
+.scope-row select{width:100%;min-width:0;max-width:100%;min-height:46px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-ink);font-size:var(--fs-small);font-weight:700;padding-inline:var(--sp-3)}
 
 /* A suggestion row is one control, whichever kind it is: a link to a place, or a button that sets a filter. */
 .dir-suggest-open,.dir-suggest-pick{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
