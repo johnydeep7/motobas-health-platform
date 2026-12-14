@@ -301,7 +301,9 @@ model PatientProfile {
 
 model Governorate {
   id        String     @id @default(uuid()) @db.Uuid
-  nameAr    String     @map("name_ar") @db.VarChar(100)
+  /// One row per governorate. Without this, a hand insert or a reseed can add a second «كفر الشيخ», and every
+  /// district dropdown then lists the same options twice (six times, in the case that prompted this).
+  nameAr    String     @unique @map("name_ar") @db.VarChar(100)
   nameEn    String?    @map("name_en") @db.VarChar(100)
   districts District[]
 
