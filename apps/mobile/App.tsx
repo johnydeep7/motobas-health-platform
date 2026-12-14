@@ -18,7 +18,6 @@ import HomeScreen from './src/screens/HomeScreen';
 import { colors, font, TAB_BAR_HEIGHT } from './src/ui';
 import { BRAND_NAME } from './src/brand';
 import CairoRegular from './assets/fonts/Cairo-Regular.ttf';
-import CairoSemiBold from './assets/fonts/Cairo-SemiBold.ttf';
 import CairoBold from './assets/fonts/Cairo-Bold.ttf';
 import CairoExtraBold from './assets/fonts/Cairo-ExtraBold.ttf';
 
@@ -41,11 +40,10 @@ export default function App() {
 function Root() {
   const insets = useSafeAreaInsets();
   // Cairo, the site's typeface, bundled with the app so the phone reads like the site on a device with no network and
-  // no font of its own. A weight is a family here (see src/ui.tsx), and nothing is drawn until the four files are in
+  // no font of its own. A weight is a family here (see src/ui.tsx), and nothing is drawn until the three files are in
   // memory, so the first screen never flashes in the system font and then changes under the reader's eyes.
   const [fontsReady] = useFonts({
     Cairo_400Regular: CairoRegular,
-    Cairo_600SemiBold: CairoSemiBold,
     Cairo_700Bold: CairoBold,
     Cairo_800ExtraBold: CairoExtraBold,
   });
