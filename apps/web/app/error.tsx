@@ -1,5 +1,7 @@
 'use client';
 
+import SiteHeader from './_components/SiteHeader';
+
 /**
  * What a visitor sees when a page could not be built. This is deliberately not the 404 page: the API runs on a
  * free instance that sleeps, so "we could not reach our own data" is a temporary fault on our side, not a page
@@ -8,7 +10,7 @@
 export default function PageError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <main className="shell">
-      <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/manage-booking">إدارة الحجز</a><a href="/staff">دخول الموظفين</a></nav></header>
+      <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
       <section className="manage-panel">
         <p className="eyebrow">مشكلة مؤقتة</p>
         <h1>تعذّر فتح الصفحة الآن</h1>

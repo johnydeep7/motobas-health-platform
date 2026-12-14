@@ -4,6 +4,7 @@ import { SUPPORT_EMAIL } from '../_lib/support';
 import EraseForm from './EraseForm';
 import SiteFooter from '../_components/SiteFooter';
 import { getSiteContact } from '../_lib/site-contact';
+import SiteHeader from '../_components/SiteHeader';
 
 /**
  * The deletion page Google Play asks for: reachable without the app, naming the product, with a real way to ask for
@@ -23,10 +24,7 @@ const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('طلب ح�
 
 export default async function DeleteAccountPage() {
   return <main className="shell manage-page">
-    <header className="topbar">
-      <a href="/" className="brand">ميعاد</a>
-      <nav className="top-links"><a href="/search">البحث</a><a href="/directory">ميعادك</a><a href="/privacy">سياسة الخصوصية</a></nav>
-    </header>
+    <SiteHeader extra={[{ href: '/privacy', label: 'سياسة الخصوصية' }]} />
     <article className="manage-panel legal">
       <p className="eyebrow">الخصوصية وبياناتك</p>
       <h1>حذف بياناتك</h1>

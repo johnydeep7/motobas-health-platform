@@ -9,6 +9,7 @@ import { getVillagePlaces, listVillagePages } from '../../../_lib/facility-data'
 import { getFeatures } from '../../../_lib/features';
 import { KIND_AR } from '../../../_lib/kinds';
 import { jsonLdScript, villageJsonLd, villageMetadata } from '../../../_lib/seo';
+import SiteHeader from '../../../_components/SiteHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function VillagePage({ params }: { params: Params }) {
   const nameAr = villageName((await params).name);
-  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/directory">ميعادك</a><a href="/manage-booking">إدارة الحجز</a></nav></header>;
+  const header = <SiteHeader label="ميعادك" />;
 
   if (!isEnabled() || !nameAr) notFound();
   const [places, villages, features] = await Promise.all([getVillagePlaces(nameAr), listVillagePages(), getFeatures()]);
@@ -61,7 +62,7 @@ export default async function VillagePage({ params }: { params: Params }) {
   return <main className="shell search-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(villageJsonLd(nameAr, places)) }} />
     {header}
-    <section className="results-head">
+    <section className="results-head page-head">
       <nav className="note" aria-label="مسار الصفحة" data-village-breadcrumb>
         <a href="/directory">ميعادك</a> · <span>{nameAr}</span>
       </nav>

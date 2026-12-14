@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
 import { addressMapLink, blockLabel, cairoWeekday, hoursForDay, mapLink } from '../_lib/clinic';
+import SiteHeader from '../_components/SiteHeader';
 
 type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 type Detail = {
@@ -34,7 +35,7 @@ export default function ProviderPage() {
   }, []);
   const todayHours = d ? hoursForDay(d.branch.hours, today) : [];
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/trust">التوثيق والتقييمات</a></nav></header>
+    <SiteHeader extra={[{ href: '/trust', label: 'التوثيق والتقييمات' }]} />
     {state === 'loading' && <p className="manage-message">لحظة...</p>}
     {state === 'missing' && <p className="manage-message">الخدمة دي مش موجودة أو مش متاحة دلوقتي. <a href="/search">ارجع للبحث</a></p>}
     {d && <section className="manage-panel">
