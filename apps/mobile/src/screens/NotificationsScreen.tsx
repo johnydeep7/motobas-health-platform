@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { staffNotificationRead, staffNotifications, staffNotificationsReadAll, StaffNotification } from '../api';
-import {BackLink, Btn, colors, Notice, shape, T, type} from '../ui';
+import { BackLink, Btn, Notice, T, colors, shape, space, type } from '../ui';
 
 /** How often the open list asks again while the person is looking at it, matching the web panel. */
 const POLL_MS = 30_000;
@@ -85,9 +85,9 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
   return <FlatList
     data={items}
     keyExtractor={(x) => x.id}
-    contentContainerStyle={{ padding: 16, gap: 10 }}
+    contentContainerStyle={{ padding: 16, gap: space.md }}
     refreshControl={<RefreshControl refreshing={busy} onRefresh={() => void load()} tintColor={colors.brand} />}
-    ListHeaderComponent={<View style={{ gap: 10 }}>
+    ListHeaderComponent={<View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <T bold size={type.h2}>الإشعارات</T>
         <BackLink onPress={onBack} />
@@ -100,7 +100,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
     ListFooterComponent={nextBefore ? <View style={{ paddingTop: 4 }}><Btn label={older ? 'لحظة...' : 'الأقدم'} kind="ghost" busy={older} onPress={() => void load(nextBefore)} /></View> : <View style={{ height: 8 }} />}
     renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}${item.read ? '' : '، غير مقروء'}`} onPress={() => void openItem(item)} style={({ pressed }) => [s.item, !item.read && s.unread, item.type === 'MESSAGE_UNDELIVERED' && s.warn, pressed && { opacity: 0.85 }]}>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
-        {item.read ? null : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brand }} />}
+        {item.read ? null : <View style={{ width: 8, height: 8, borderRadius: shape.rBadge, backgroundColor: colors.brand }} />}
         <T bold style={{ flex: 1 }}>{item.title}</T>
         <T muted size={type.micro}>{sinceLabel(item.createdAt)}</T>
       </View>
@@ -114,7 +114,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
 }
 
 const s = StyleSheet.create({
-  item: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: 14, gap: 6 },
+  item: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: space.md, gap: space.sm },
   unread: { borderColor: colors.brand, backgroundColor: colors.soft },
   warn: { borderColor: colors.accent },
 });

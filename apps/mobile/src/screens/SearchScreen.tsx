@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, FlatList, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { allListings, COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
-import { Btn, Card, Chip, ChipRow, colors, EmptyState, Featured, Field, Notice, T, type, Waking } from '../ui';
+import { Btn, Card, Chip, ChipRow, EmptyState, Featured, Field, Notice, T, Waking, colors, space, type } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
 import { suggestSpecialty } from '../specialty';
@@ -77,7 +77,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace, i
   // system gesture area. (The tab bar is a sibling of this list, not an overlay, so its own height is not added here:
   // doing that would leave an empty band under every list.)
   return <FlatList data={items} keyExtractor={(i) => i.id} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 16 + insets.bottom }} refreshing={busy} onRefresh={() => void run(q, villageId)}
-    ListHeaderComponent={<View style={{ gap: 10 }}>
+    ListHeaderComponent={<View style={{ gap: space.md }}>
       {/* The speciality tiles live on the first screen (screens/HomeScreen.tsx): a tile there opens this screen with its
           speciality already in the box. What stays here is the results head, the search itself, and the way through for
           someone who cannot name a speciality, which sits at the bottom of the list. */}
@@ -97,9 +97,9 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace, i
         {placeMatches.map((l, i) => <Pressable key={l.id} testID={i === 0 ? 'directory-place-first' : undefined} accessibilityRole="button" accessibilityLabel={l.nameAr} onPress={() => onPlace(l.id)}>
           <Card>
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
-              <T size={type.micro} style={{ backgroundColor: colors.brandSoft, color: colors.brand, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>{KIND_AR[l.kind] ?? l.kind}</T>
+              <T size={type.micro} style={{ backgroundColor: colors.brandSoft, color: colors.brand, paddingHorizontal: 12, paddingVertical: space.xs, borderRadius: 999, overflow: 'hidden' }}>{KIND_AR[l.kind] ?? l.kind}</T>
               {l.featured ? <Featured /> : null}
-              {l.verification !== 'VERIFIED' ? <T size={type.micro} bold style={{ backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
+              {l.verification !== 'VERIFIED' ? <T size={type.micro} bold style={{ backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: space.xs, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
             </View>
             <T bold size={type.h3}>{l.nameAr}</T>
             <T muted size={14}>{l.specialtyAr} · {l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>

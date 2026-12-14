@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { allListings, COLD_START_TIMEOUT_MS, getListings, isTimeout, Listing, Listings, trackEvent } from '../api';
-import { Btn, Card, Chip, colors, EmptyState, Featured, Field, Loading, Notice, SectionTitle, T, type, Waking } from '../ui';
+import { Btn, Card, Chip, EmptyState, Featured, Field, Loading, Notice, SectionTitle, T, Waking, colors, space, type } from '../ui';
 import { KIND_AR } from '../place';
 
 const norm = (s: string) => s.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
@@ -86,20 +86,20 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
       {specialties.length > 0 ? <Chips allLabel="كل التخصصات" items={specialties.map((x) => [x, x])} active={specialty} onPick={setSpecialty} /> : null}
       {kinds.length > 1 ? <Chips allLabel="كل الأنواع" items={kinds.map((k) => [k, KIND_AR[k] ?? k])} active={kind} onPick={setKind} /> : null}
       {villages.length > 1 ? <Chips allLabel="كل الأماكن" items={villages.map((x) => [x, x])} active={village} onPick={setVillage} /> : null}
-      {groups.size ? [...groups.entries()].map(([sp, items]) => <View key={sp} style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}><T bold size={type.h2}>{sp}</T><T muted size={type.small}>{n(items.length)} {placeWord(items.length)}</T></View>
+      {groups.size ? [...groups.entries()].map(([sp, items]) => <View key={sp} style={{ gap: space.md }}>
+        <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginTop: space.sm }}><T bold size={type.h2}>{sp}</T><T muted size={type.small}>{n(items.length)} {placeWord(items.length)}</T></View>
         {items.map((l, i) => <Card key={l.id}>
           <Row>
-            <T size={type.micro} style={{ backgroundColor: colors.brandSoft, color: colors.brand, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>{KIND_AR[l.kind] ?? l.kind}</T>
+            <T size={type.micro} style={{ backgroundColor: colors.brandSoft, color: colors.brand, paddingHorizontal: 12, paddingVertical: space.xs, borderRadius: 999, overflow: 'hidden' }}>{KIND_AR[l.kind] ?? l.kind}</T>
             {l.featured ? <Featured /> : null}
-            {l.verification !== 'VERIFIED' ? <T size={type.micro} bold style={{ backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
+            {l.verification !== 'VERIFIED' ? <T size={type.micro} bold style={{ backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: space.xs, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
           </Row>
           <T bold size={type.h3}>{l.nameAr}</T>
           <T muted>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
           {l.verification !== 'VERIFIED' ? <T muted size={type.small}>بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</T> : null}
           {/* A phone number is a left-to-right run inside a right-to-left line: without isolating it the digits come out
               reversed («27736901 10 20+»). */}
-          {l.phone ? <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}>
+          {l.phone ? <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: space.sm }}>
             <T muted size={type.small}>تليفون:</T>
             <T size={type.small} style={{ writingDirection: 'ltr', textAlign: 'left' }}>{`\u2066${l.phone}\u2069`}</T>
           </View> : <T muted size={type.small}>مفيش تليفون منشور</T>}
