@@ -1,6 +1,14 @@
 import '@testing-library/jest-dom/vitest';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+
+// jsdom keeps one address for the whole file, so a section opened in one test (#places) would still be in the address
+// when the next test renders the panel. A real page load starts from its own address; each test starts from a clean one.
+beforeEach(() => { if (typeof window !== 'undefined') window.history.replaceState(null, '', '/'); });
+
+// jsdom's window.scrollTo only throws "Not implemented", and the panel scrolls itself to the section it opened, so it
+// is replaced with a stub that records the call.
+if (typeof window !== 'undefined') window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
 
 // React 19 asks the environment to say when it is safe to flush updates.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

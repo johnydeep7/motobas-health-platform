@@ -173,10 +173,10 @@ describe('full admin control panel, signed in', () => {
     expect(await screen.findByText('المنشآت (1)')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'أقسام لوحة التحكم' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /الخدمات$/ }));
+    fireEvent.click(screen.getByRole('link', { name: /الخدمات$/ }));
     expect(await screen.findByText('الخدمات (1)')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /المستخدمين/ }));
+    fireEvent.click(screen.getByRole('link', { name: /المستخدمين/ }));
     expect(await screen.findByText('المستخدمين (1)')).toBeInTheDocument();
     expect(await screen.findByText('منى')).toBeInTheDocument();
   });

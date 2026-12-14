@@ -35,6 +35,10 @@ import { BookingsTab } from './tabs/BookingsTab';
 import { AnalyticsTab } from './tabs/AnalyticsTab';
 import { AccountTab } from './tabs/AccountTab';
 
+/** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
+const TAB_KEYS = ['orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'users',
+  'payments', 'analytics', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
+
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
   const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
@@ -51,6 +55,17 @@ export default function ManagePage() {
     const panel = panelRef.current;
     if (panel) window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 8, behavior: 'auto' });
   };
+  // The address names the section, so every section can be linked, bookmarked and reloaded, and the panel opens on it.
+  useEffect(() => {
+    const fromHash = () => {
+      const key = window.location.hash.replace(/^#/, '');
+      if (key === 'password') { setTab('account'); return; }
+      if (TAB_KEYS.includes(key as typeof tab)) setTab(key as typeof tab);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
   useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
   // One look at the security log when the panel opens, so a running alert is visible without hunting for the tab.
   useEffect(() => {
@@ -108,7 +123,7 @@ export default function ManagePage() {
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} label="لوحة التحكم الكاملة" nav="none" cta={false} />
     <section className="results-head page-head">
-      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => selectTab(k)}>{l}</button>)}</div></div>)}</nav>
+      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <a key={k} href={`#${k}`} className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} data-admin-tab={k} onClick={(e) => { e.preventDefault(); window.history.replaceState(null, '', `#${k}`); selectTab(k); }}>{l}</a>)}</div></div>)}</nav>
       {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
         فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
         <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>افتح</button>
