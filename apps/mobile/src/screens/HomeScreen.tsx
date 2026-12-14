@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, getService, isTimeout, Listings, searchServices, Service, warmup } from '../api';
-import { BRAND_PROMISE, BRAND_SLOGAN } from '../brand';
-import { Btn, Card, colors, dayLabel, fmtTime, font, nextDays, Notice, shape, space, T, type, Waking } from '../ui';
+import { BRAND_PROMISE, BRAND_SLOGAN, BRAND_SLOGAN_LINES } from '../brand';
+import { Btn, Card, colors, dayLabel, fmtTime, font, line, nextDays, Notice, shape, space, T, TAP, type, Waking } from '../ui';
 
 type Phase = 'loading' | 'waking' | 'ok' | 'error';
 
@@ -103,7 +103,8 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
         thing a person reads. The promise answers it one step quieter, then his sentence. The header carries the
         wordmark alone, so nothing is said twice. */}
     <View style={{ gap: 4 }}>
-      <T style={s.slogan}>{BRAND_SLOGAN}</T>
+      {/* Two balanced lines, not whatever the measure leaves: at 30 the slogan broke after «على» and left «ميعاد» alone. */}
+      {BRAND_SLOGAN_LINES.map((l) => <T key={l} style={s.slogan} lines={1}>{l}</T>)}
       <T size={type.body} style={s.promise}>{BRAND_PROMISE}</T>
       <T style={s.welcome}>{WELCOME}</T>
     </View>
@@ -153,7 +154,7 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 
     {phase === 'loading' ? <View style={s.hero}>
       <ActivityIndicator color={colors.white} />
-      <T size={type.micro} style={{ color: '#CFE6E2' }}>بندوّر على أقرب ميعاد...</T>
+      <T size={type.micro} style={{ color: colors.brand100 }}>بندوّر على أقرب ميعاد...</T>
     </View> : null}
 
     {phase === 'ok' && hero && heroAt ? <View style={s.hero} testID="home-hero">
@@ -190,9 +191,8 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 }
 
 const s = StyleSheet.create({
-  // 24 ExtraBold, the site's h1 on a phone, in the brand's dark green. At 24 the line is about 264 points wide, so it
-  // still holds on one line at 390 and at 320, where the screen has 288.
-  slogan: { fontFamily: font.heavy, fontSize: 24, lineHeight: 36, color: colors.brandDark },
+  // The display step, 30/38 ExtraBold, in the brand's dark green, set as two deliberate lines (BRAND_SLOGAN_LINES).
+  slogan: { fontFamily: font.heavy, fontSize: type.display, lineHeight: line[type.display], color: colors.brandDark },
   // One step quieter: brand green at 16 SemiBold, 24 leading, so it reads as the answer to the line above it.
   promise: { fontFamily: font.semi, color: colors.brand, lineHeight: 24 },
   // His sentence, in the room the greeting and the question took: one line, warm, at the weight of a greeting rather
@@ -204,28 +204,28 @@ const s = StyleSheet.create({
   },
   // The one brand-coloured block on the screen: white on brand measures 6.33, and the button inside is the accent with
   // its dark ink (8.38), so the card keeps the contrast the rest of the app is held to.
-  hero: { backgroundColor: colors.brand, borderRadius: shape.rCard, padding: 13, gap: 5, shadowColor: '#0b2a30', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  hero: { backgroundColor: colors.brand, borderRadius: shape.rCard, padding: space.md, gap: space.xs, shadowColor: '#0b2a30', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   // The site's hero eyebrow is a pill, not a bare line: a translucent white capsule on the brand card.
-  heroEyebrowRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, alignSelf: 'flex-end', backgroundColor: '#ffffff22', borderWidth: 1, borderColor: '#ffffff40', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  heroDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
-  heroEyebrow: { color: '#D8EDE9' },
-  heroTime: { color: colors.white, fontFamily: font.heavy, fontSize: 30, lineHeight: 44 },
+  heroEyebrowRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: space.sm, alignSelf: 'flex-end', borderWidth: 1, borderColor: colors.brand100, borderRadius: shape.rPill, paddingHorizontal: space.md, paddingVertical: space.xs },
+  heroDot: { width: 6, height: 6, borderRadius: shape.rPill, backgroundColor: colors.accent },
+  heroEyebrow: { color: colors.brand100 },
+  heroTime: { color: colors.white, fontFamily: font.heavy, fontSize: type.h1, lineHeight: line[type.h1] },
   heroTitle: { color: colors.white, lineHeight: 24 },
-  heroSub: { color: '#CFE6E2', lineHeight: 20 },
+  heroSub: { color: colors.brand100, lineHeight: line[type.body] },
   secRow: { flexDirection: 'row-reverse', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 2 },
   tiles: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: space.sm },
   // Three to a row as a share of the width rather than a fixed number, so the row is right on a 320 screen and on a 390
   // one without measuring anything at runtime, and square through aspectRatio so the number inside has room.
   // The count sits directly under its label and the pair is centred in the square, so the tile reads as one block
   // instead of a label at the top and a number stranded at the bottom.
-  tile: { width: '31%', aspectRatio: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 8, justifyContent: 'center', gap: 2 },
+  tile: { width: '31%', aspectRatio: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: space.sm, justifyContent: 'center', gap: space.xs },
   tileGhost: { backgroundColor: colors.wash },
   tileLabel: { lineHeight: 16 },
   // The count at the size he picked: big enough that the number is what the tile is about.
-  tileNum: { fontFamily: font.heavy, fontSize: 30, lineHeight: 36, color: colors.brand },
+  tileNum: { fontFamily: font.heavy, fontSize: type.h1, lineHeight: line[type.h1], color: colors.brand },
   tileCap: { color: colors.muted },
   linkRow: {
     flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 12, minHeight: 48,
+    borderWidth: 1, borderColor: colors.line, borderRadius: shape.rField, paddingVertical: space.md, paddingHorizontal: space.md, minHeight: TAP,
   },
 });

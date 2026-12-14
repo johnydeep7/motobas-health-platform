@@ -49,7 +49,7 @@
   --font-ui:var(--font-cairo),Tahoma,Arial,sans-serif;
   /* Six steps, each with a fixed size and a fixed line height. No clamp on a phone: the phone ceiling is 26/32.
      The display step is desktop only, and the phone falls back to h1. */
-  --fs-display:26px; --lh-display:32px;
+  --fs-display:30px; --lh-display:38px;
   --fs-h1:26px; --lh-h1:32px;
   --fs-h2:21px; --lh-h2:28px;
   --fs-h3:19px; --lh-h3:26px;
@@ -79,5 +79,6 @@
   --ease:cubic-bezier(.2,.7,.3,1);
 }
 
-/* The display step is desktop only. Below 900px the page head is the h1 step, so nothing on a phone scales with width. */
+/* The display step is the page's own headline, used once per page and never for anything else: 30/38 on a phone,
+   36/44 from 900px up. It is a fixed number at each size, so nothing scales with the viewport width. */
 @media(min-width:900px){:root{--fs-display:36px;--lh-display:44px}}

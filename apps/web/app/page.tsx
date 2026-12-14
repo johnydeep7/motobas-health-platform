@@ -5,9 +5,9 @@ import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { getSiteContact } from './_lib/site-contact';
 import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
-import { getHomeBlocks, getHomepage, sectionOf } from './_lib/homepage';
+import { getHomepage, sectionOf } from './_lib/homepage';
 import {
-  HomeBanner, HomeBest, HomeFaq, HomeOffers, HomeOpenNow, HomePartner, HomeSlots, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
+  HomeBanner, HomeBest, HomeFaq, HomeFeatured, HomeOffers, HomeOpenNow, HomePartner, HomeSlots, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
 } from './_components/HomeSections';
 
 /**
@@ -25,7 +25,7 @@ const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 export function generateMetadata(): Metadata { return homeMetadata(); }
 
 export default async function HomePage() {
-  const [contact, page, features, blocks] = await Promise.all([getSiteContact(), getHomepage(), getFeatures(), getHomeBlocks()]);
+  const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
   // The banner is only asked for when the owner's switch is on, so with it off this page makes no extra request.
   const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
   const { settings, stats, specialities, openNow, slots, offers, faqs } = page;
@@ -42,6 +42,8 @@ export default async function HomePage() {
     const section = sectionOf(page, key);
     if (!section.enabled) return null;
     switch (key) {
+      case 'blocks': return <HomeBest blocks={page.blocks} />;
+      case 'featured': return <HomeFeatured featured={page.featured} />;
       case 'stats': return <HomeStats stats={stats} trustLine={settings.trustLineAr} />;
       case 'slots': return <HomeSlots slots={slots} />;
       // A limit of zero means every section: the owner's list is the taxonomy, and the grid shows all of it unless he
@@ -89,9 +91,6 @@ export default async function HomePage() {
           {chips.map((chip) => <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>{chip.label}</a>)}
         </div>}
       </section>
-
-      {/* «الأفضل» and what customers said, above the categories: the owner's words, not a template's. */}
-      <HomeBest blocks={blocks} />
 
       {settings.sections.map((section) => <div key={section.key}>{draw(section.key)}</div>)}
 

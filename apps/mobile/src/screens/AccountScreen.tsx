@@ -48,7 +48,7 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
   if (busy && !impact) return <Loading text="بنشوف حالة الحساب..." />;
 
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={type.h2}>الحساب</T>
+    <T bold size={type.display}>الحساب</T>
     <Card>
       <T bold>{name}</T>
       {impact?.memberships.length

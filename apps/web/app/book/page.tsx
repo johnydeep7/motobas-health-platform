@@ -329,7 +329,7 @@ function BookForm() {
 export default function BookPage() {
   return <main className="shell manage-page">
     <SiteHeader />
-    <section className="manage-panel"><h1>احجز ميعادك</h1>
+    <section className="manage-panel"><h1 className="page-title">احجز ميعادك</h1>
       <Suspense fallback={<p>جارٍ التحميل...</p>}><BookForm /></Suspense></section>
   </main>;
 }

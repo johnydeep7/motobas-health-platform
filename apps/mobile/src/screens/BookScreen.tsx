@@ -4,7 +4,7 @@ import { bookingNotice, BookingNotice, createBooking, COLD_START_TIMEOUT_MS, Cre
 import { loadPatient, markBooked, saveBooking, savePatient } from '../storage';
 import { AfterBookingOffers } from '../announcements';
 import { MedicalNotice } from '../legal';
-import { Btn, Card, Chip, ChipRow, colors, dayLabel, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, T, type, Waking } from '../ui';
+import { Btn, Card, Chip, ChipRow, Field, Loading, Notice, T, Waking, colors, dayLabel, fmtDateTime, fmtTime, nextDays, space, type } from '../ui';
 
 const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
 /** Arabic-Indic digits to ASCII, so ٠١٠... is accepted like 010... */
@@ -118,7 +118,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
 
   /** Who the visit is with and where, taken from the service's own record when it has loaded. */
   const context = <Card>
-    <T bold size={type.h2}>{detail?.medicalService.nameAr ?? service.medicalService.nameAr}</T>
+    <T bold size={type.display}>{detail?.medicalService.nameAr ?? service.medicalService.nameAr}</T>
     <T muted size={type.small}>{detail ? `${detail.branch.organization.name} · ${detail.branch.name}` : `${service.branch.organization.name} · ${service.branch.name}`}</T>
     {detail ? <T muted size={type.small}>{detail.branch.addressLine}، {detail.branch.village.nameAr}</T> : null}
     {detail?.preparationInstructions ? <T muted size={type.small}>قبل الزيارة: {detail.preparationInstructions}</T> : null}
@@ -137,7 +137,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
   </Card></ScrollView>;
 
   const ready = name.trim().length >= 2 && phoneOk && (!otpOn || !!vtoken) && (!direct || !!slotId) && !!notice && agreed;
-  return <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+  return <ScrollView contentContainerStyle={{ padding: 16, gap: space.md }} keyboardShouldPersistTaps="handled">
     {/* The site's small back link, not a full-width button: the button took a band of every screen. */}
     <Pressable accessibilityRole="link" accessibilityLabel="رجوع" onPress={onBack} hitSlop={8} style={{ alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 4, minHeight: 32 }}>
       <T size={type.h3} style={{ color: colors.brand }}>‹</T>

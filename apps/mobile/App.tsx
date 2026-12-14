@@ -109,8 +109,8 @@ function Root() {
 function ConfigError() {
   const insets = useSafeAreaInsets();
   return <View style={[styles.root, { padding: 24, paddingTop: insets.top + 24, gap: 12, justifyContent: 'center' }]}>
-    <Text style={{ fontFamily: font.bold, fontSize: 22, color: colors.ink, textAlign: 'right', writingDirection: 'rtl' }}>النسخة دي مش مضبوطة</Text>
-    <Text style={{ fontFamily: font.reg, fontSize: 17, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' }}>عنوان السيرفر مش موجود في إعدادات البناء، فالتطبيق مش هيعرف يجيب البيانات. النسخة دي محتاجة بناء جديد من الإعدادات الصح.</Text>
+    <Text style={{ fontFamily: font.bold, fontSize: 21, lineHeight: 28, color: colors.ink, textAlign: 'right', writingDirection: 'rtl' }}>النسخة دي مش مضبوطة</Text>
+    <Text style={{ fontFamily: font.reg, fontSize: 17, lineHeight: 26, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' }}>عنوان السيرفر مش موجود في إعدادات البناء، فالتطبيق مش هيعرف يجيب البيانات. النسخة دي محتاجة بناء جديد من الإعدادات الصح.</Text>
   </View>;
 }
 
@@ -118,10 +118,10 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.wash },
   header: { paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.white },
   brandRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
-  mark: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
-  markGrid: { width: 20, height: 20, borderRadius: 4, borderWidth: 1.6, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  markPlusH: { position: 'absolute', width: 10, height: 2.4, backgroundColor: colors.accent, borderRadius: 2 },
-  markPlusV: { position: 'absolute', width: 2.4, height: 10, backgroundColor: colors.accent, borderRadius: 2 },
+  mark: { width: 34, height: 34, borderRadius: 8, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
+  markGrid: { width: 20, height: 20, borderRadius: 8, borderWidth: 1.6, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  markPlusH: { position: 'absolute', width: 10, height: 2.4, backgroundColor: colors.accent, borderRadius: 999 },
+  markPlusV: { position: 'absolute', width: 2.4, height: 10, backgroundColor: colors.accent, borderRadius: 999 },
   brandWords: { gap: 1 },
   brand: { fontFamily: font.heavy, fontSize: 19, lineHeight: 26, color: colors.brandDark, textAlign: 'right', writingDirection: 'rtl' },
   tabs: { flexDirection: 'row-reverse', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },

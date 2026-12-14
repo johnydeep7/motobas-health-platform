@@ -9,7 +9,7 @@ Six steps. Each is a fixed size with a fixed line height. No clamp anywhere: a p
 
 | Step | Token | Size / line height | Weight | Used for |
 | --- | --- | --- | --- | --- |
-| display | `--fs-display` / `--lh-display` | 36 / 44 at 900px and up, 26 / 32 below | 800 | A page head, desktop only. On a phone the page head uses h1. |
+| display | `--fs-display` / `--lh-display` | 30 / 38 on a phone, 36 / 44 at 900px and up | 800 | The page's own headline. Once per page, never for anything else. Class: `.page-title`. |
 | h1 | `--fs-h1` / `--lh-h1` | 26 / 32 | 800 | The page title on a phone, and any single-screen title. |
 | h2 | `--fs-h2` / `--lh-h2` | 21 / 28 | 700 | Section heads inside a page. |
 | h3 | `--fs-h3` / `--lh-h3` | 19 / 26 | 700 | Card titles, list item names. |
@@ -18,7 +18,7 @@ Six steps. Each is a fixed size with a fixed line height. No clamp anywhere: a p
 | micro | `--fs-micro` / `--lh-micro` | 13 / 20 | 400, 700 for labels | Field labels, help and error text, counts, timestamps. |
 
 Weights: `--fw-semi` 700, `--fw-bold` 800. Nothing else.
-Nothing on any page may sit outside these six steps. If a size is not in the table, it is a bug.
+Nothing on any page may sit outside these steps. If a size is not in the table, it is a bug.
 
 ## Spacing
 

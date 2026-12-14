@@ -148,7 +148,7 @@ export default async function directoryScreen(params: SearchParams, page: number
       {/* The page's own name, which is also the title Google reads (set in _lib/seo.ts). It used to be the home page's
           subline, so the directory opened with the home slogan instead of saying what the page is. */}
       <p className="eyebrow">الدليل</p>
-      <h1>دكاترة وعيادات مطوبس وقُراها</h1>
+      <h1 className="page-title">دكاترة وعيادات مطوبس وقُراها</h1>
       {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
           above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
       <p data-dir-summary>{!all.items.length

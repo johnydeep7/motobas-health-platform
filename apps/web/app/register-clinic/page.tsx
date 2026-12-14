@@ -32,7 +32,7 @@ export default function RegisterClinicPage() {
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
     <section className="results-head page-head">
-      <h1>سجّل عيادتك أو معملك</h1>
+      <h1 className="page-title">سجّل عيادتك أو معملك</h1>
       <p className="page-head-sub">حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق.</p>
       {done ? <div className="empty-state" role="status">
         <h2>وصلنا طلبك</h2>

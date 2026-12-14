@@ -9,7 +9,7 @@ import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
-import { Btn, Card, Chip, colors, EmptyState, Field, fmtDateTime, fmtTime, font, Loading, nextDays, Notice, statusAr, T, type } from '../ui';
+import { Btn, Card, Chip, EmptyState, Field, Loading, Notice, T, colors, fmtDateTime, fmtTime, font, nextDays, shape, space, statusAr, type } from '../ui';
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
@@ -125,7 +125,7 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     await saveStaff(s); setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); onDone(s);
   }
   return <View style={{ padding: 16, gap: 12 }}>
-    <T bold size={type.h2}>دخول الموظفين</T>
+    <T bold size={type.display}>دخول الموظفين</T>
     <Field label="البريد أو الموبايل" value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
     <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} textContentType="password" returnKeyType="go" onSubmitEditing={() => { if (id && pw && !busy) void go(); }} />
     <Chip label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} active={show} onPress={() => setShow(!show)} />
@@ -243,8 +243,8 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
 
   return <FlatList ref={listRef} data={shown} keyExtractor={(r) => r.id} refreshing={busy} onRefresh={() => void load()} contentContainerStyle={{ padding: 16, gap: 12 }}
     onScrollToIndexFailed={({ index, averageItemLength }) => listRef.current?.scrollToOffset({ offset: Math.max(0, index * averageItemLength - 60), animated: false })}
-    ListHeaderComponent={<View style={{ gap: 10 }}>
-      <T bold size={type.h2}>الحجوزات</T>
+    ListHeaderComponent={<View style={{ gap: space.md }}>
+      <T bold size={type.display}>الحجوزات</T>
       {session.memberships.length > 1 && <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{session.memberships.map((x) => <Chip key={`${x.organizationId}${x.branchId}${x.role}`} label={`${x.organization.name} (${x.role})`} active={x === m} onPress={() => { setM(x); setFocused(null); }} />)}</View>}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{[['PENDING', 'محتاج رد'], ['CONFIRMED', 'مؤكد'], ['', 'الكل']].map(([v, l]) => <Chip key={v} label={l} active={!today && status === v} onPress={() => { setToday(false); setStatus(v); setFocused(null); }} />)}<Chip label="النهارده" active={today} onPress={() => { setStatus('CONFIRMED'); setToday(true); setFocused(null); }} /></View>
       {newCount > 0 ? <Card><T bold>في {newCount} حجز جديد وصل.</T><Btn label="عرض الطلبات الجديدة" onPress={() => { setNewCount(0); setToday(false); setStatus('PENDING'); void load(); }} /></Card> : null}
@@ -293,8 +293,8 @@ function Bell({ count, onPress }: { count: number; onPress: () => void }) {
 const bell = StyleSheet.create({
   wrap: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   dome: { width: 16, height: 15, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderWidth: 2, borderBottomWidth: 0, borderColor: colors.ink },
-  brim: { width: 22, height: 2, borderRadius: 1, backgroundColor: colors.ink, marginTop: 1 },
-  clapper: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink, marginTop: 2 },
+  brim: { width: 22, height: 2, borderRadius: shape.rPill, backgroundColor: colors.ink, marginTop: space.xs },
+  clapper: { width: 6, height: 6, borderRadius: shape.rPill, backgroundColor: colors.ink, marginTop: space.xs },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 999, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   // A weight is a family name here: fontWeight alone would leave this count in the system font.
   badgeText: { color: colors.white, fontSize: type.micro, fontFamily: font.bold },

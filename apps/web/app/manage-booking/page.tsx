@@ -145,7 +145,7 @@ export default function ManageBookingPage() {
   return <main className="shell manage-page">
     <SiteHeader label="إدارة الحجز" />
     <section className="manage-panel">
-      <h1>متابعة الحجز</h1>
+      <h1 className="page-title">متابعة الحجز</h1>
       {fromSaved && <div className="manage-message" role="status">فتحنا الحجز الذي أجريته من هذا الجهاز. لا حاجة لكتابة الرمز مرة أخرى.
         <span className="inline-actions">
           <button type="button" className="btn btn-ghost" onClick={() => setShowForm((v) => !v)}>{showForm ? 'إخفاء' : 'حجز آخر'}</button>

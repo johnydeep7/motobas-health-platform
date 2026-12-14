@@ -79,6 +79,10 @@ export type HomepagePayload = {
   settings: HomepageSettings;
   stats: HomepageStats;
   specialities: Array<{ key: string; nameAr: string; count: number; kind?: string; href: string }>;
+  /** «المتميزين»: the places he marked, in his order, with «مميز» on the paid ones. */
+  featured: FeaturedCard[];
+  /** The managed blocks above everything: «الأفضل» and what customers said. */
+  blocks: HomeBlocks;
   openNow: { mode: 'OPEN' | 'LATER' | 'NONE'; publishedHours: number; items: OpenNowCard[] };
   slots: HomepageSlots;
   offers: OfferCard[];
@@ -99,13 +103,15 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
       { label: 'معامل التحاليل', href: '/search?q=معامل التحاليل' },
     ],
     sections: [
+      { key: 'blocks', enabled: true, limit: 0 },
+      { key: 'featured', enabled: true, limit: 6 },
+      { key: 'specialties', enabled: true, limit: 0 },
       { key: 'widget', enabled: true, limit: 1 },
       { key: 'slots', enabled: true, limit: 3, horizonHours: 72 },
       { key: 'openNow', enabled: true, limit: 4, minCards: 1, laterHours: 6 },
       { key: 'banner', enabled: true, limit: 1 },
       { key: 'offers', enabled: true, limit: 3 },
       { key: 'stats', enabled: true, limit: 4, minBookings: 5 },
-      { key: 'specialties', enabled: true, limit: 12 },
       { key: 'steps', enabled: true, limit: 3 },
       { key: 'partner', enabled: true, limit: 1 },
       { key: 'faq', enabled: true, limit: 6 },
@@ -115,6 +121,8 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
   },
   stats: { places: 0, villages: 0, phones: 0, publishedHours: 0, bookableClinics: 0, bookingsThisMonth: null, minBookings: 5, tiles: [] },
   specialities: [],
+  featured: [],
+  blocks: { highlights: [], testimonials: [] },
   openNow: { mode: 'NONE', publishedHours: 0, items: [] },
   slots: { mode: 'NONE', horizonHours: 72, today: false, items: [] },
   offers: [],
@@ -156,6 +164,10 @@ export async function getHomepage(): Promise<HomepagePayload> {
       },
       stats: { ...FALLBACK_HOMEPAGE.stats, ...(data.stats ?? {}) },
       specialities: Array.isArray(data.specialities) ? data.specialities : [],
+      featured: Array.isArray(data.featured) ? data.featured : [],
+      blocks: data.blocks && Array.isArray(data.blocks.highlights) && Array.isArray(data.blocks.testimonials)
+        ? data.blocks
+        : { highlights: [], testimonials: [] },
       openNow: data.openNow && Array.isArray(data.openNow.items) ? data.openNow : FALLBACK_HOMEPAGE.openNow,
       slots: data.slots && Array.isArray(data.slots.items) ? data.slots : FALLBACK_HOMEPAGE.slots,
       offers: Array.isArray(data.offers) ? data.offers : [],
@@ -174,6 +186,8 @@ export function sectionOf(page: HomepagePayload, key: string): HomepageSection {
 }
 
 /** «الأفضل» and what customers said, from the same rows the app reads. Empty lists draw nothing at all. */
+export type FeaturedCard = { id: string; nameAr: string; kind: string; specialtyAr: string; villageNameAr: string; href: string; labelAr: string | null };
+
 export type HomeBlocks = {
   highlights: Array<{ id: string; titleAr: string; bodyAr: string | null; imageUrl: string | null; linkUrl: string | null; paidLabelAr: string | null }>;
   testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }>;

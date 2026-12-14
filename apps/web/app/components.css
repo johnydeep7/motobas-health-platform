@@ -92,6 +92,12 @@
 /* Numbers line up: counts, prices and times never shift a digit. */
 .tnum{font-variant-numeric:tabular-nums}
 
+/* The page's own headline. One per page: the display step, 30/38 on a phone and 36/44 from 900 up.
+   Nothing else on a page may take it, so a page keeps one voice. */
+.page-head h1,.page-title,.place-head h1,.manage-panel h1,.results-head h1{
+  font-size:var(--fs-display);line-height:var(--lh-display);font-weight:var(--fw-bold);
+  letter-spacing:-.2px;
+}
 /* A user row's controls read in the order they are used: the reason, then the action it explains, then the rest.
    They were spread across the card by space-between, which made the reason input look unrelated to its button. */
 .user-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}

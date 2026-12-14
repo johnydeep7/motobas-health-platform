@@ -91,7 +91,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         : null}
       <div className="place-head-main">
         <p className="eyebrow">{typeLabel} · موثّق من الإدارة</p>
-        <h1>{c.organization.name}</h1>
+        <h1 className="page-title" style={{ margin: '2px 0 4px' }}>{c.organization.name}</h1>
         <p className="place-head-address">{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
         {todayHours.length
           ? <p className="place-head-status is-open">اليوم: {todayHours.map(blockLabel).join('، ')}</p>
