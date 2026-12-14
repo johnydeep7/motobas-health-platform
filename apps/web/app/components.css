@@ -1,0 +1,93 @@
+/* ---------------------------------------------------------------------------
+   The component states. Every control the product uses is drawn here once,
+   with every state it can be in, so no page has to invent its own button,
+   card, chip row or field.
+
+   This file loads after globals.css and theme.css, so it refines them. It does
+   not touch a class the home page draws (.hero, .cards, .category, .search,
+   .topbar, .slot-card, .place-card, .offer-card, .stat-tile, .specialty-tile,
+   .home-*, .faq): the deployed home page must look exactly as it does today.
+   --------------------------------------------------------------------------- */
+
+/* One button. Three sizes, four kinds, six states.
+   sm 36 / md 48 (the tap minimum) / lg 56. */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
+  min-height:var(--tap-min);padding:10px 20px;
+  border:1.5px solid transparent;border-radius:var(--r-btn);
+  font:inherit;font-size:var(--fs-body);font-weight:700;line-height:1.2;
+  text-decoration:none;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .06s;
+}
+.btn-sm{min-height:36px;padding:6px 14px;font-size:var(--fs-micro)}
+.btn-lg{min-height:56px;padding:14px 26px;font-size:var(--fs-body)}
+.btn-block{width:100%}
+
+/* Kinds. accent is the one primary action on a screen; brand is a secondary
+   action that still carries weight; ghost is an outline; danger is destructive. */
+.btn-accent{background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-accent)}
+.btn-accent:hover{background:#E89A2A;border-color:#E89A2A}
+.btn-brand{background:var(--c-brand-700);color:#fff;border-color:var(--c-brand-700)}
+.btn-brand:hover{background:var(--c-brand-600);border-color:var(--c-brand-600)}
+.btn-ghost{background:var(--c-surface);color:var(--c-brand-900);border-color:var(--c-line-strong)}
+.btn-ghost:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.btn-danger{background:var(--c-danger);color:#fff;border-color:var(--c-danger)}
+.btn-danger:hover{background:#8E2A2A;border-color:#8E2A2A}
+
+/* States, drawn once, in this order: hover, pressed, focus, disabled, loading. */
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset);box-shadow:0 0 0 3px var(--ring-halo)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed;transform:none}
+.btn[aria-busy="true"]{cursor:progress;position:relative;color:transparent}
+.btn[aria-busy="true"]::after{
+  content:"";position:absolute;width:16px;height:16px;border-radius:50%;
+  border:2px solid currentColor;border-top-color:transparent;
+  color:var(--c-ink);animation:ds-spin .8s linear infinite;
+}
+.btn-brand[aria-busy="true"]::after,.btn-danger[aria-busy="true"]::after{color:#fff}
+.btn-accent[aria-busy="true"]::after{color:var(--c-accent-ink)}
+@keyframes ds-spin{to{transform:rotate(360deg)}}
+
+/* One card. */
+.card{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4)}
+
+/* One chip row. A chip is a filter or a choice, never a button that submits. */
+.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-1) 0}
+.chip{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:8px 16px;
+  border:1.5px solid var(--c-line-strong);border-radius:var(--r-pill);
+  background:var(--c-surface);color:var(--c-ink);
+  font:inherit;font-size:var(--fs-small);font-weight:600;text-decoration:none;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.chip:hover{border-color:var(--c-brand-700)}
+.chip:focus-visible{outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset);box-shadow:0 0 0 3px var(--ring-halo)}
+.chip.on,.chip[aria-checked="true"],.chip[aria-pressed="true"]{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;font-weight:700}
+.chip:disabled{opacity:.55;cursor:not-allowed}
+
+/* One field: label, control, help, error. The error sits under the control and
+   never replaces the help text, so a person can read both. */
+.field{display:grid;gap:var(--sp-1);min-width:0}
+.field-label{font-size:var(--fs-micro);font-weight:700;color:var(--c-ink)}
+.field-help{font-size:var(--fs-micro);color:var(--c-muted);line-height:var(--lh-micro)}
+.field-error{font-size:var(--fs-micro);font-weight:700;color:var(--c-danger);line-height:var(--lh-micro)}
+.field input,.field select,.field textarea{
+  width:100%;min-height:var(--tap-min);padding:10px 12px;
+  border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);
+  background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-body);
+}
+.field textarea{min-height:120px;padding:12px}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{
+  outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset);
+  box-shadow:0 0 0 3px var(--ring-halo);border-color:var(--c-brand-700);
+}
+.field input:disabled,.field select:disabled,.field textarea:disabled{background:var(--c-surface-2);color:var(--c-muted);cursor:not-allowed}
+.field.is-error input,.field.is-error select,.field.is-error textarea{border-color:var(--c-danger)}
+.field.is-error input:focus-visible,.field.is-error select:focus-visible,.field.is-error textarea:focus-visible{
+  outline-color:var(--c-danger);box-shadow:0 0 0 3px #A8323240;
+}
+.field.is-error .field-help{color:var(--c-danger)}
+
+/* Numbers line up: counts, prices and times never shift a digit. */
+.tnum{font-variant-numeric:tabular-nums}
