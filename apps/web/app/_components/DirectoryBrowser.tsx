@@ -4,7 +4,19 @@ import { useEffect, useMemo, useState } from 'react';
 import FacilityCard from './FacilityCard';
 import ResultCard from './ResultCard';
 import DirectoryFilterBar from './DirectoryFilterBar';
-import { isFiltering, matching, optionsFor, withHay, type FilterValue } from '../_lib/directory-filter';
+import { cairoDayKey, relativeDayLabel } from '../_lib/cairo';
+import { dayOptions, isFiltering, matching, optionsFor, suggestionsFor, withHay, type FilterValue } from '../_lib/directory-filter';
+
+/** One open time, with the few words the card's sheet says before a patient confirms. */
+export type BrowserSlot = {
+  id: string;
+  startsAt: string;
+  serviceId: string;
+  /** Only when the clinic verified its price: an unverified price is not a promise. */
+  price?: number | null;
+  currency?: string | null;
+  serviceNameAr?: string | null;
+};
 
 /** A place as this page hands it to the browser: the card's own fields and the section it is filed under. */
 export type BrowserPlace = {
@@ -27,8 +39,19 @@ export type BrowserPlace = {
   bookingServiceId?: string | null;
   bookingMode?: string | null;
   isFeatured?: boolean;
-  nextSlots?: { startsAt: string; serviceId?: string }[] | null;
+  nextSlots?: BrowserSlot[] | null;
+  /** The nearest open time of any kind, so the sheet opens on «أقرب موعد» as well as on a slot button. */
+  nearestSlot?: BrowserSlot | null;
+  /** The days this place has a real open time on, as Cairo day keys: what the day filter counts. */
+  slotDays?: string[];
+  latitude?: number | null;
+  longitude?: number | null;
 };
+
+/** How far a day key sits from today in Cairo: 0 today, 1 tomorrow. */
+export function dayOffset(day: string, now: Date = new Date()): number {
+  return Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${cairoDayKey(now)}T12:00:00Z`)) / 86_400_000);
+}
 
 /**
  * The directory's list: a page's worth of places on the first paint, and the filters over the whole directory.
@@ -38,14 +61,14 @@ export type BrowserPlace = {
  * every place the directory holds, not only the ones on this page: a search that matches four places shows all four
  * wherever they sit, and never asks the visitor to load another page to see them.
  */
-export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group }: {
+export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group, showDayFilter, bookSheet }: {
   places: BrowserPlace[];
   /** The speciality this page was opened for, as the address names it; kept in the address when a filter changes. */
   group?: string;
   /** The order the sections are drawn in — the order the API put the specialities in. */
   sectionOrder: string[];
   kindLabels: Record<string, string>;
-  initial: { kind?: string; specialty?: string; village?: string; q?: string; openNow?: boolean };
+  initial: { kind?: string; specialty?: string; village?: string; q?: string; openNow?: boolean; day?: string };
   /** The page being shown, counting from 1. */
   page: number;
   /** One href per page, page 1 first, so every page of the directory is a link a crawler can follow. */
@@ -58,10 +81,14 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   hideSpecialty?: boolean;
   /** The same index already picks the place type, so its chips would be the same choice a second time. */
   hideKind?: boolean;
+  /** The owner's switch for the day filter: off, the panel is exactly the one it was. */
+  showDayFilter?: boolean;
+  /** The owner's switch for booking from the card: off, a time is a link to the booking page as before. */
+  bookSheet?: boolean;
 }) {
   const [value, setValue] = useState<FilterValue>({
     kind: initial.kind ?? '', specialty: initial.specialty ?? '', village: initial.village ?? '',
-    openOnly: initial.openNow === true, q: initial.q ?? '',
+    openOnly: initial.openNow === true, q: initial.q ?? '', day: initial.day ?? '',
   });
   const hay = useMemo(() => withHay(places), [places]);
   const filtering = isFiltering(value);
@@ -73,6 +100,10 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   const kinds = useMemo(() => optionsFor(hay, 'kind', value, (k) => kindLabels[k] ?? k), [hay, value, kindLabels]);
   const specialties = useMemo(() => optionsFor(hay, 'specialty', value), [hay, value]);
   const villages = useMemo(() => optionsFor(hay, 'village', value), [hay, value]);
+  // Only the days that really hold an open time, and only while the owner's switch is on.
+  const days = useMemo(() => (showDayFilter ? dayOptions(hay, value) : []), [showDayFilter, hay, value]);
+  const dayLabel = (day: string) => relativeDayLabel(day, dayOffset(day));
+  const suggest = useMemo(() => (q: string) => suggestionsFor(hay, q), [hay]);
 
   const sections = useMemo(() => {
     const groups = new Map<string, typeof shown>();
@@ -98,6 +129,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     if (value.specialty) u.set('specialty', value.specialty);
     if (value.village) u.set('village', value.village);
     if (value.openOnly) u.set('open', '1');
+    if (value.day) u.set('day', value.day);
     if (value.q) u.set('q', value.q);
     const s = u.toString();
     try { window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory'); } catch { /* ignore */ }
@@ -109,15 +141,15 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     <DirectoryFilterBar
       value={value}
       onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
-      onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '' })}
-      kinds={kinds} specialties={specialties} villages={villages}
+      onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '', day: '' })}
+      kinds={kinds} specialties={specialties} villages={villages} days={days} dayLabel={dayLabel} suggestions={suggest}
       openCount={openCount} hideSpecialty={hideSpecialty} hideKind={hideKind}
       shown={shown.length} total={places.length} />
     <section className="results-list" aria-live="polite">
       {sections.map(([section, list]) => <section key={section} data-dir-group>
         <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>
         <div className="directory-grid">{list.map((p) => facilityCards
-          ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} />
+          ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} bookSheet={bookSheet} day={value.day} />
           : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} />)}</div>
       </section>)}
       <div className="empty-state" data-dir-empty hidden={!(filtering && shown.length === 0)}>

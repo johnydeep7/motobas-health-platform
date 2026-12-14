@@ -14,6 +14,9 @@ export type FeatureSwitches = {
   ADS_HOME_BANNER: boolean;
   FEATURED_PLACEMENT: boolean;
   SPECIALTY_BROWSE: boolean;
+  DIRECTORY_FILTER_DAY: boolean;
+  DIRECTORY_BOOK_SHEET: boolean;
+  DIRECTORY_MAP: boolean;
 };
 
 export const FEATURES_OFF: FeatureSwitches = {
@@ -23,6 +26,9 @@ export const FEATURES_OFF: FeatureSwitches = {
   ADS_HOME_BANNER: false,
   FEATURED_PLACEMENT: false,
   SPECIALTY_BROWSE: false,
+  DIRECTORY_FILTER_DAY: false,
+  DIRECTORY_BOOK_SHEET: false,
+  DIRECTORY_MAP: false,
 };
 
 export const FEATURE_KEYS = Object.keys(FEATURES_OFF) as (keyof FeatureSwitches)[];

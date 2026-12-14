@@ -14,7 +14,7 @@ import { isReadablePlaceName } from '../common/place-name';
  * The places side of the directory: pharmacies, labs and clinics as places, browsed by speciality, area, village
  * or kind, plus the card extras (photo, open now, next free time) those lists draw.
  */
-import { KIND_SEARCH_LABEL, NO_CARD, type PlaceCardExtras } from './directory.constants';
+import { cairoDayKey, KIND_SEARCH_LABEL, NO_CARD, type CardSlot, type PlaceCardExtras } from './directory.constants';
 
 @Injectable()
 export class DirectoryListingsService {
@@ -334,38 +334,64 @@ export class DirectoryListingsService {
         branch: { isActive: true, organizationId: { in: organizationIds }, organization: { verificationStatus: VerificationStatus.VERIFIED } },
         OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }],
       },
-      select: { id: true, bookingMode: true, branch: { select: { organizationId: true } } },
+      select: {
+        id: true, bookingMode: true, price: true, currency: true, priceVerifiedAt: true,
+        medicalService: { select: { nameAr: true } }, branch: { select: { organizationId: true } },
+      },
     });
     const serviceById = new Map(services.map((s) => [s.id, s]));
+    // Two weeks ahead is the window the directory's day filter offers, so the days it counts are exactly the days it
+    // can show a time for. Anything past that horizon is not asked for and not counted.
+    const horizon = new Date(now.getTime() + 14 * 86_400_000);
     const slots = services.length
       ? await this.prisma.availabilitySlot.findMany({
-        where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now } },
-        orderBy: { startsAt: 'asc' }, take: 400,
-        select: { branchServiceId: true, startsAt: true, capacity: true, bookedCount: true },
+        where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now, lt: horizon } },
+        orderBy: { startsAt: 'asc' }, take: 3000,
+        select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true },
       })
       : [];
-    // The first time per place, and up to three times for the buttons on the card. Same rows, one pass.
-    const next = new Map<string, { at: Date; serviceId: string; mode: string }>();
-    const nextThree = new Map<string, { startsAt: Date; serviceId: string }[]>();
+    // A price reaches a patient only after the clinic's own price was verified. An unverified price is not a promise,
+    // so the card is handed null and says nothing about money rather than a number nobody confirmed.
+    const cardSlot = (slot: { id: string; branchServiceId: string; startsAt: Date }, service: (typeof services)[number]): CardSlot => ({
+      id: slot.id, startsAt: slot.startsAt, serviceId: slot.branchServiceId,
+      serviceNameAr: service.medicalService.nameAr,
+      price: service.priceVerifiedAt ? Number(service.price) : null,
+      currency: service.currency,
+    });
+    // The nearest time of any kind per place, up to three times a patient can book straight away, and every day the
+    // place has a time on. Same rows, one pass: the card, the sheet and the day filter all read from here.
+    const nearest = new Map<string, CardSlot & { mode: string }>();
+    const nextThree = new Map<string, CardSlot[]>();
+    const days = new Map<string, Set<string>>();
     for (const slot of slots) {
       if (slot.bookedCount >= slot.capacity) continue;
       const service = serviceById.get(slot.branchServiceId);
       if (!service) continue;
-      if (!next.has(service.branch.organizationId)) next.set(service.branch.organizationId, { at: slot.startsAt, serviceId: slot.branchServiceId, mode: service.bookingMode });
-      const list = nextThree.get(service.branch.organizationId) ?? [];
-      if (list.length < 3) { list.push({ startsAt: slot.startsAt, serviceId: slot.branchServiceId }); nextThree.set(service.branch.organizationId, list); }
+      const organizationId = service.branch.organizationId;
+      const card = cardSlot(slot, service);
+      if (!nearest.has(organizationId)) nearest.set(organizationId, { ...card, mode: service.bookingMode });
+      // Only a service that books on the spot gets a button: a request service has a day, not a time to promise.
+      if (service.bookingMode === 'DIRECT') {
+        const list = nextThree.get(organizationId) ?? [];
+        if (list.length < 3) { list.push(card); nextThree.set(organizationId, list); }
+      }
+      const openDays = days.get(organizationId) ?? new Set<string>();
+      openDays.add(cairoDayKey(slot.startsAt));
+      days.set(organizationId, openDays);
     }
     for (const organizationId of organizationIds) {
       const picture = withPhoto ? photo.get(organizationId) : undefined;
-      const slot = next.get(organizationId);
+      const near = nearest.get(organizationId) ?? null;
       out.set(organizationId, {
         photoUrl: picture ? this.facility.photoPath(picture.branchId, picture.photoId) : null,
         // Without the small copy the card uses the full photo, which still renders; it is simply heavier.
         photoThumbUrl: picture ? this.facility.photoPath(picture.branchId, picture.photoId, picture.hasThumb ? 'thumb' : 'full') : null,
-        nextSlotAt: slot ? slot.at.toISOString() : null,
-        bookingServiceId: slot ? slot.serviceId : null,
-        bookingMode: slot ? slot.mode : null,
-        nextSlots: (nextThree.get(organizationId) ?? []).filter((s) => serviceById.get(s.serviceId)?.bookingMode === 'DIRECT'),
+        nextSlotAt: near ? near.startsAt.toISOString() : null,
+        bookingServiceId: near ? near.serviceId : null,
+        bookingMode: near ? near.mode : null,
+        nextSlots: nextThree.get(organizationId) ?? [],
+        nearestSlot: near,
+        openDays: [...(days.get(organizationId) ?? [])].sort(),
       });
     }
     return out;

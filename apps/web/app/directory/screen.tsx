@@ -15,14 +15,19 @@ import type { SeoPlace } from '../_lib/seo';
 import { KIND_AR } from '../_lib/kinds';
 import SiteHeader from '../_components/SiteHeader';
 
-type SearchParams = { specialty?: string; village?: string; kind?: string; q?: string; open?: string; group?: string };
+type SearchParams = { specialty?: string; village?: string; kind?: string; q?: string; open?: string; group?: string; day?: string };
 type Listing = {
   id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null;
+  latitude?: number | null; longitude?: number | null;
   verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
   /** The card's own fields. The API sends them only while the owner's switches are on. */
   photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
   bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean;
-  nextSlots?: { startsAt: string; serviceId?: string }[] | null;
+  nextSlots?: { id: string; startsAt: string; serviceId: string; serviceNameAr?: string | null; price?: number | null; currency?: string | null }[] | null;
+  /** The nearest open time of any kind, with its service and the clinic's verified price when it has one. */
+  nearestSlot?: { id: string; startsAt: string; serviceId: string; serviceNameAr?: string; price?: number | null; currency?: string | null } | null;
+  /** The days this place has a real open time on, as Cairo day keys. */
+  openDays?: string[] | null;
   /** The speciality the place was sorted under. The API sends these only while the speciality switch is on. */
   specialtyGroupKey?: string; specialtyGroupNameAr?: string;
 };
@@ -115,6 +120,9 @@ export default async function directoryScreen(params: SearchParams, page: number
     village: pick(params.village, [...new Set(all.items.map((l) => l.villageNameAr))]),
     q: (params.q ?? '').slice(0, 60),
     openNow: params.open === '1',
+    // A day in the address is kept only when the directory really holds that day, so a stale link shows the list
+    // rather than an empty page claiming nothing is available.
+    day: (params.day ?? '').match(/^\d{4}-\d{2}-\d{2}$/) ? (params.day as string) : '',
   };
   // Everything the list and its filters need about one place, and nothing else: the page hands the browser the places
   // themselves rather than a copy of their markup, which is what a filter over the whole directory needs.
@@ -126,6 +134,10 @@ export default async function directoryScreen(params: SearchParams, page: number
     photoUrl: l.photoUrl ?? null, photoThumbUrl: l.photoThumbUrl ?? null, nextSlotAt: l.nextSlotAt ?? null,
     bookingServiceId: l.bookingServiceId ?? null, bookingMode: l.bookingMode ?? null,
     isFeatured: l.isFeatured ?? false, nextSlots: l.nextSlots ?? null,
+    // The nearest time and the days the place has times on: what the card's sheet opens on and what the day filter
+    // counts. Both come from the API's own slot lookup, so a day the filter offers is a day a patient can book.
+    nearestSlot: l.nearestSlot ?? null, slotDays: l.openDays ?? [],
+    latitude: l.latitude ?? null, longitude: l.longitude ?? null,
   }));
   // The sections in the order the API put them (the order a family looks for them), and anything the index does not
   // name, like a place whose speciality is still «غير محدد», after them rather than dropped.
@@ -171,6 +183,8 @@ export default async function directoryScreen(params: SearchParams, page: number
       facilityCards={cards}
       hideSpecialty={specialties.length > 0}
       hideKind={specialties.length > 0}
+      showDayFilter={features.DIRECTORY_FILTER_DAY}
+      bookSheet={features.DIRECTORY_BOOK_SHEET}
       group={groupKey} /> : <section className="results-list">
       {groupKey ? <div className="empty-state" data-specialty-empty>
         {/* A section the owner keeps but nothing is listed in yet. It says so plainly, names the section, and hands the
