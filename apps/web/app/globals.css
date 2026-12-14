@@ -586,3 +586,17 @@ html{font-size:17px}
 .cp-flush{margin:0}
 .cp-min62{min-width:62px}
 .cp-area{width:100%;padding:12px;border-radius:var(--r-field);border:1.5px solid var(--c-line-strong);font:inherit;background:var(--c-surface);color:var(--c-ink)}
+/* The platform overview: the reports panel's charts, one row per status, on the tokens. */
+.bars-spaced{margin:var(--sp-3) 0}
+.bars-svg-wide{max-width:560px}
+.hb-title{font-size:var(--fs-small);font-weight:700;color:var(--c-brand-900)}
+.hb-row{display:flex;align-items:center;gap:var(--sp-2);margin:4px 0;font-size:var(--fs-small);color:var(--c-ink)}
+.hb-name{width:96px;flex-shrink:0}
+.hb-track{flex:1;background:var(--c-surface-2);border-radius:4px;height:14px;overflow:hidden}
+.hb-fill{height:14px;border-radius:4px}
+.hb-value{width:32px;text-align:end;font-variant-numeric:tabular-nums}
+.ov-block{margin:var(--sp-3) 0}
+.ov-table{width:100%;max-width:560px}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.ov-big{font-size:var(--fs-h3);font-weight:var(--fw-bold);margin:0;color:var(--c-brand-900)}
+.ov-flush{padding:var(--sp-3);margin:0}
