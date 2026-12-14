@@ -5,6 +5,7 @@ import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiBase } from '../../_lib/api-base';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
+import SiteHeader from '../../_components/SiteHeader';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
 type Member = { id: string; userId: string; displayName: string; email: string | null; phone: string | null; role: string; status: string; branchId: string | null; branchName: string | null; createdAt: string };
@@ -98,11 +99,11 @@ export default function TeamPage() {
   const stopped = members.filter((m) => m.status !== 'ACTIVE');
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/staff">لوحة الاستقبال</a></nav></header>
+    <SiteHeader extra={[{ href: '/staff', label: 'لوحة الاستقبال' }]} nav="none" cta={false} />
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="فريق العمل متاح لصاحب المنشأة أو المدير."
       footer={<>{msg && <p className="manage-message">{msg}</p>}</>} />
-    : <section className="results-head">
+    : <section className="results-head page-head">
       <h1>فريق العمل{orgName ? ` - ${orgName}` : ''}</h1>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {memberships && memberships.length > 1 && <select value={orgId} onChange={(e) => { setOrgId(e.target.value); void loadMembers(e.target.value); }}>{memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organization.name}</option>)}</select>}

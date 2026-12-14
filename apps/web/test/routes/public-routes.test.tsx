@@ -93,7 +93,8 @@ describe('directory page', () => {
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
-    expect(screen.getByRole('heading', { name: 'وقتك محفوظ ودورك معروف' })).toBeInTheDocument();
+    // The directory's heading is the page's own name, not the home page's subline.
+    expect(screen.getByRole('heading', { name: 'دكاترة وعيادات مطوبس وقُراها' })).toBeInTheDocument();
     expect(screen.getByText('1 مكانًا في مطوبس وقُراها')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.queryByText('قيد التوثيق')).not.toBeInTheDocument();

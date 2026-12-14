@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { SUPPORT_EMAIL } from '../_lib/support';
+import SiteHeader from './SiteHeader';
 
 /** One section of a policy page: a heading, then paragraphs and/or a list. */
 export type LegalBlock = { heading: string; paragraphs?: ReactNode[]; bullets?: ReactNode[] };
@@ -21,10 +22,7 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other, notice
   notice?: ReactNode;
 }) {
   return <main className="shell manage-page">
-    <header className="topbar">
-      <a href="/" className="brand">ميعاد</a>
-      <nav className="top-links"><a href="/search">البحث</a><a href="/directory">ميعادك</a><a href="/trust">التوثيق</a></nav>
-    </header>
+    <SiteHeader extra={[{ href: '/trust', label: 'التوثيق' }]} />
     <article className="manage-panel legal">
       <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>
