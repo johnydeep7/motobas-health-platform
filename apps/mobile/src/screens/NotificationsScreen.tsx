@@ -12,7 +12,7 @@ const POLL_MS = 30_000;
  */
 export function sinceLabel(iso: string, now: number = Date.now()): string {
   const diff = Math.max(0, now - new Date(iso).getTime());
-  const unit = (n: number, one: string, two: string, few: string) => (n === 1 ? `منذ ${one}` : n === 2 ? `منذ ${two}` : `منذ ${n} ${n >= 3 && n <= 10 ? few : one}`);
+  const unit = (n: number, one: string, two: string, few: string) => (n === 1 ? `منذ ${one}` : n === 2 ? `منذ ${two}` : `منذ ${arNum(n)} ${n >= 3 && n <= 10 ? few : one}`);
   const minutes = Math.floor(diff / 60_000);
   if (minutes < 1) return 'الآن';
   if (minutes < 60) return unit(minutes, 'دقيقة', 'دقيقتين', 'دقايق');
