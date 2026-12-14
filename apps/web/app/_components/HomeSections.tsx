@@ -140,9 +140,12 @@ export function HomeSpecialties({ specialities }: { specialities: HomepagePayloa
       {specialities.map((speciality) => <a className="specialty-tile" key={speciality.key} href={speciality.href}
         data-specialty-tile={speciality.key}>
         <span className="specialty-name">{speciality.nameAr}</span>
-        {/* A section with nothing in it yet carries no number at all: «٠» reads as a closed door, and the section is
-            still a section a patient may be looking for. */}
-        {speciality.count > 0 && <small className="specialty-count">{speciality.count.toLocaleString('ar-EG')} <span className="specialty-unit">{placeWord(speciality.count)}</span></small>}
+        {/* A section with nothing in it yet says so in the same small type the count uses: «مفيش دلوقتي». A patient who
+            needs an eye doctor learns the truth in one glance, and the tile never disappears without teaching him
+            anything. It never prints «٠», which reads as a closed door. */}
+        {speciality.count > 0
+          ? <small className="specialty-count">{speciality.count.toLocaleString('ar-EG')} <span className="specialty-unit">{placeWord(speciality.count)}</span></small>
+          : <small className="specialty-count is-empty">مفيش دلوقتي</small>}
       </a>)}
     </div>
   </section>;

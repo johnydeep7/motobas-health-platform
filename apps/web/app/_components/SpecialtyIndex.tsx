@@ -36,7 +36,7 @@ export default function SpecialtyIndex({ items, active, activeNameAr }: {
             <a href={`/directory?group=${encodeURIComponent(item.key)}`}
               aria-current={active === item.key ? 'page' : undefined}
               data-specialty-link={item.key}>
-              <span className="t">{item.nameAr}</span>{item.count > 0 && <span className="n">{item.count.toLocaleString('ar-EG')}</span>}
+              <span className="t">{item.nameAr}</span><span className="n">{item.count > 0 ? item.count.toLocaleString('ar-EG') : 'مفيش دلوقتي'}</span>
             </a>
           </li>)}
         </ul>
