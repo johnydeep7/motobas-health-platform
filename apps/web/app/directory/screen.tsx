@@ -91,7 +91,7 @@ export default async function directoryScreen(params: SearchParams, page: number
         <h1>هذه الصفحة غير منشورة بعد</h1>
         <p className="intro">نُجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقُراها من مصادر عامة. عند نشر الصفحة تظهر الأماكن الموثَّقة، ويظهر غيرها موسومًا بأنه قيد التوثيق. والصفحة غير متاحة للجمهور حتى الآن.</p>
         <p className="note">للبحث عن خدمة متاحة للحجز الآن، استخدم البحث.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
+        <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
       </section>
     </main>;
   }
@@ -171,11 +171,11 @@ export default async function directoryScreen(params: SearchParams, page: number
       {groupKey ? <div className="empty-state" data-specialty-empty>
         <h2>لا توجد أماكن في هذا التخصص</h2>
         <p>لا يوجد مكان منشور في هذا التخصص الآن. جرّب تخصصًا آخر من القائمة أعلاه.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">اعرض كل التخصصات</a>
+        <a className="btn btn-brand" href="/directory">اعرض كل التخصصات</a>
       </div> : <div className="empty-state">
         <h2>الأماكن قيد التجهيز</h2>
         <p>تُجمع الأماكن وتُراجع واحدة واحدة، والخدمات المتاحة للحجز متوفرة في البحث.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
+        <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
       </div>}
     </section>}
     <SiteFooter contact={await getSiteContact()} />
