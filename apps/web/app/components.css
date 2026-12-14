@@ -111,3 +111,8 @@
    stretching across the whole card. */
 .report-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--sp-2)}
 .report-tile{min-width:0;margin:0}
+
+/* The place head's main block carries a 320px flex basis so it wraps nicely beside the actions on a wide screen.
+   On a phone the head stacks into a column, and that basis becomes 320px of height: an empty gap between the address
+   and the buttons. The basis is a width there, so on a phone it goes back to its content. */
+@media(max-width:700px){.place-head-main{flex:0 0 auto}}
