@@ -15,10 +15,12 @@ export const HOMEPAGE_ID = 'home';
  * appointments, then what is open now, then the numbers. A section key is also the word the panel uses for it, so
  * adding one here is what makes it editable.
  */
-export const SECTION_KEYS = ['widget', 'slots', 'openNow', 'banner', 'offers', 'stats', 'specialties', 'steps', 'partner', 'faq'] as const;
+export const SECTION_KEYS = ['blocks', 'featured', 'specialties', 'slots', 'widget', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq'] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export const SECTION_LABELS: Record<SectionKey, string> = {
+  blocks: 'الأفضل وآراء العملاء',
+  featured: 'المتميزين',
   widget: 'عندك حجز؟',
   slots: 'مواعيد متاحة النهاردة',
   openNow: 'مفتوح الآن',
@@ -123,7 +125,9 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
     buttonAr: 'اعرض الدور',
     href: '/manage-booking',
   },
-  // The sections come before the appointments card: a visitor picks what they need, then sees the nearest free time.
+  // The order he settled: the managed blocks, then المتميزين, then the sections, then the nearest appointment card.
+  { key: 'blocks', enabled: true, limit: 0 },
+  { key: 'featured', enabled: true, limit: 6 },
   { key: 'specialties', enabled: true, limit: 0 },
   { key: 'slots', enabled: true, limit: 3, horizonHours: 72 },
   {
