@@ -242,6 +242,12 @@ export class AdminManageController {
   @Patch('districts/:id') updateDistrict(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DistrictUpdateDto) {
     return this.manage.updateDistrict(req.platformAdmin!.id, id, body);
   }
+  /** Removing a governorate is how a duplicate that was inserted by hand gets cleaned up. Refused while it still holds
+   *  districts, so nothing can be orphaned by one click. */
+  @Delete('governorates/:id') deleteGovernorate(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+    return this.manage.deleteGovernorate(req.platformAdmin!.id, id, body);
+  }
+
   @Delete('districts/:id') deleteDistrict(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
     return this.manage.deleteDistrict(req.platformAdmin!.id, id, body);
   }
