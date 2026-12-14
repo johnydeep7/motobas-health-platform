@@ -33,7 +33,7 @@ export default function ReportsView({ fetcher, base, extra, onExpired }: { fetch
   }, [date, span, base, extra]);
   useEffect(() => { void run(); }, [run]);
   const past = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - i * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }));
-  const kpi = (n: string | number, l: string) => <View style={{ flex: 1, minWidth: 100 }}><T bold size={type.h1}>{n}</T><T muted size={type.micro}>{l}</T></View>;
+  const kpi = (n: string | number, l: string) => <View style={{ flex: 1, minWidth: 100 }}><T bold size={type.h1} tnum>{n}</T><T muted size={type.micro}>{l}</T></View>;
   return <View style={{ gap: 12, padding: 16 }}>
     <T bold size={type.h2}>تقرير اليوم</T>
     <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: space.sm }}>{past.map((d) => <Chip key={d} label={d.slice(5)} active={d === date} onPress={() => setDate(d)} />)}</View>

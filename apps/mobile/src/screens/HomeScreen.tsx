@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, getService, isTimeout, Listings, searchServices, Service, warmup } from '../api';
 import { BRAND_PROMISE, BRAND_SLOGAN, BRAND_SLOGAN_LINES } from '../brand';
-import { Btn, Card, colors, dayLabel, fmtTime, font, line, nextDays, Notice, shape, space, T, TAP, type, Waking } from '../ui';
+import { Btn, Card, Notice, T, TAP, Waking, colors, dayLabel, fmtTime, font, line, nextDays, shape, space, tnum, type } from '../ui';
 
 type Phase = 'loading' | 'waking' | 'ok' | 'error';
 
@@ -209,7 +209,7 @@ const s = StyleSheet.create({
   heroEyebrowRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: space.sm, alignSelf: 'flex-end', borderWidth: 1, borderColor: colors.brand100, borderRadius: shape.rPill, paddingHorizontal: space.md, paddingVertical: space.xs },
   heroDot: { width: 6, height: 6, borderRadius: shape.rPill, backgroundColor: colors.accent },
   heroEyebrow: { color: colors.brand100 },
-  heroTime: { color: colors.white, fontFamily: font.heavy, fontSize: type.h1, lineHeight: line[type.h1] },
+  heroTime: { color: colors.white, fontFamily: font.heavy, fontSize: type.h1, lineHeight: line[type.h1], ...tnum },
   heroTitle: { color: colors.white, lineHeight: 24 },
   heroSub: { color: colors.brand100, lineHeight: line[type.body] },
   secRow: { flexDirection: 'row-reverse', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 2 },
@@ -222,7 +222,7 @@ const s = StyleSheet.create({
   tileGhost: { backgroundColor: colors.wash },
   tileLabel: { lineHeight: 16 },
   // The count at the size he picked: big enough that the number is what the tile is about.
-  tileNum: { fontFamily: font.heavy, fontSize: type.h1, lineHeight: line[type.h1], color: colors.brand },
+  tileNum: { fontFamily: font.heavy, fontSize: type.h1, lineHeight: line[type.h1], color: colors.brand, ...tnum },
   tileCap: { color: colors.muted },
   linkRow: {
     flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface,
