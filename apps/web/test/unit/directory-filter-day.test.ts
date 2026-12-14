@@ -49,10 +49,17 @@ describe('the search box suggestions', () => {
     expect(village?.patch).toEqual({ village: 'السعادة', q: '' });
   });
 
-  it('offers a place by name and fills the search box with that name', () => {
+  it('offers a place by its own name as a link to that place, not as a search word', () => {
     const place = suggestionsFor(places, 'الشفاء').find((s) => s.hint === 'مكان');
     expect(place?.label).toBe('صيدلية الشفاء');
-    expect(place?.patch).toEqual({ q: 'صيدلية الشفاء' });
+    // A clinic's name in a list is a door: tapping it opens the clinic rather than rewriting the search box.
+    expect(place?.href).toBe('/directory/place/c');
+  });
+
+  it('does not offer a place whose name the visitor did not type', () => {
+    // «أسنان» is a speciality; the dental clinic is a result, not a suggestion with the same word in its name.
+    const labels = suggestionsFor(places, 'أسنان').map((s) => s.label);
+    expect(labels).not.toContain('عيادة النور');
   });
 
   it('matches across the Arabic letter forms a visitor actually types', () => {
