@@ -8,10 +8,10 @@ export default function NotFound() {
         <p className="eyebrow">404</p>
         <h1>هذه الصفحة غير موجودة</h1>
         <p className="intro">قد يكون الرابط قديمًا أو مكتوبًا بشكل خاطئ. يمكنك العودة إلى الصفحة الرئيسية أو البحث عن الخدمة التي تحتاجها.</p>
-        <p style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
-          <a className="cta cta-brand" style={{ color: '#fff' }} href="/">الرئيسية</a>
-          <a className="cta" href="/search">ابحث عن خدمة</a>
-        </p>
+        <div className="place-actions">
+          <a className="btn btn-brand" href="/">الرئيسية</a>
+          <a className="btn btn-ghost" href="/search">ابحث عن خدمة</a>
+        </div>
       </section>
     </main>
   );

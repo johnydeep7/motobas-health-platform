@@ -8,7 +8,7 @@ export default function ClinicNotFound() {
       <p className="eyebrow">بيانات المكان</p>
       <h1>الصفحة دي مش متاحة</h1>
       <p className="intro">المكان ده مش موجود أو مش منشور دلوقتي. جرّب تدور عليه من البحث.</p>
-      <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
+      <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
     </section>
   </main>;
 }

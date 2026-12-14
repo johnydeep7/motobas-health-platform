@@ -61,7 +61,7 @@ export default async function ContactPage() {
     ...contact.extraLines.map((line) => ({ title: line.label, href: lineHref(line.value), link: line.value, ltr: !lineHref(line.value) || lineHref(line.value)!.startsWith('mailto:') })),
   ];
 
-  return <main className="shell manage-page">
+  return <main className="shell manage-page form-page">
     <SiteHeader extra={[{ href: '/about', label: 'عن مطوبس' }, { href: '/partner', label: 'كن شريك نجاح' }]} />
 
     <section className="results-head page-head">

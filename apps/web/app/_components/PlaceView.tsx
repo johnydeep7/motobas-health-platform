@@ -40,36 +40,35 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
 
   return <main className="shell search-page">
     <SiteHeader label="تفاصيل المكان" />
-    <section className="clinic-head">
-      <div style={{ flex: 1, minWidth: 220 }}>
+    <section className="clinic-head place-head">
+      <div className="place-head-main">
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
-        <h1 style={{ margin: '2px 0 4px' }}>{l.nameAr}</h1>
-        <p style={{ margin: 0, color: 'var(--muted)' }}>{joinAddress([l.villageNameAr, l.addressText])}</p>
-        {openNow && <p style={{ margin: '6px 0 0', fontWeight: 700, color: openNow.tone === 'open' ? 'var(--brand)' : 'var(--muted)' }}><span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span></p>}
-        {unverified && <p style={{ margin: '8px 0 0' }}><span className="badge-unverified">قيد التوثيق</span></p>}
+        <h1>{l.nameAr}</h1>
+        <p className="place-head-address">{joinAddress([l.villageNameAr, l.addressText])}</p>
+        <p className="place-head-status">{openNow && <span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span>}{unverified && <span className="badge-unverified">قيد التوثيق</span>}</p>
       </div>
-      <div className="chips" style={{ margin: 0 }}>
-        {l.phone && <a className="chip on" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>}
-        {l.phone && isMobile(l.phone) && <a className="chip" href={waHref(l.phone)} target="_blank" rel="noopener noreferrer" onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}>واتساب</a>}
-        {/* Directions and sharing sit with the phone, where a visitor already has their thumb: one tap to the map,
-            one tap to hand the place to someone on WhatsApp. */}
-        <a className="chip" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات</a>
-        <a className="chip" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك على واتساب</a>
+      {/* Calling is what a visitor came to do here, so it is the one accent action; the rest stay quiet beside it.
+          Directions and sharing sit with the phone, where a visitor already has their thumb. */}
+      <div className="place-actions">
+        {l.phone && <a className="btn btn-accent" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>}
+        {l.phone && isMobile(l.phone) && <a className="btn btn-ghost" href={waHref(l.phone)} target="_blank" rel="noopener noreferrer" onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}>واتساب</a>}
+        <a className="btn btn-ghost" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات</a>
+        <a className="btn btn-ghost" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك على واتساب</a>
       </div>
     </section>
 
     {/* A linked place has a page of its own on each branch; one chip for one branch, one per branch when there are more. */}
-    {booking?.linked && (booking.branches?.length ?? 0) > 0 && <section className="result-card" style={{ marginTop: 16 }} aria-label="صفحة المكان">
+    {booking?.linked && (booking.branches?.length ?? 0) > 0 && <section className="result-card stack-card" aria-label="صفحة المكان">
       <h2>صفحة المكان</h2>
       <p className="note">هذه الصفحة يديرها المكان بنفسه: خدماته أو منتجاته بأسعارها، والصور، والمواعيد المتاحة.</p>
-      <div className="chips" style={{ margin: 0 }}>
+      <div className="place-actions">
         {(booking.branches ?? []).length === 1
-          ? <a className="chip on" href={`/clinic/${booking.branches![0].id}`}>افتح صفحة المكان</a>
-          : (booking.branches ?? []).map((b) => <a key={b.id} className="chip on" href={`/clinic/${b.id}`}>{b.name}</a>)}
+          ? <a className="btn btn-brand" href={`/clinic/${booking.branches![0].id}`}>افتح صفحة المكان</a>
+          : (booking.branches ?? []).map((b) => <a key={b.id} className="btn btn-brand" href={`/clinic/${b.id}`}>{b.name}</a>)}
       </div>
     </section>}
 
-    <div className="clinic-grid" style={{ marginTop: 16 }}>
+    <div className="clinic-grid stack">
       <section className="result-card">
         <h2>البيانات</h2>
         <p><strong>النوع:</strong> {KIND_AR[l.kind] ?? l.kind}</p>
@@ -82,7 +81,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
 
       <section className="result-card">
         <h2>ما الخطوات عند الحاجة إلى خدمة أو موعد؟</h2>
-        <ol style={{ paddingInlineStart: 20, lineHeight: 1.9 }}>
+        <ol className="steps-list">
           <li>{l.phone ? <>اتصل على <a href={telHref(l.phone)} dir="ltr">{shownPhone(l.phone)}</a> واسأل عن المواعيد والسعر.</> : 'لا يوجد رقم منشور لهذا المكان. اسأل في المنطقة أو ابحث عن العنوان في الخريطة.'}</li>
           <li>{booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)))
             ? 'الحجز الإلكتروني متاح أدناه في «الخدمات المتاحة للحجز»: اختر الموعد وأكمل بياناتك.'
@@ -96,7 +95,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       </section>
     </div>
 
-    <section className="result-card" style={{ marginTop: 16 }}>
+    <section className="result-card stack-card">
       <h2>مواعيد العمل</h2>
       {l.hours ? <>
         <table className="clinic-hours"><tbody>
@@ -114,7 +113,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       </> : <p className="note">مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.</p>}
     </section>
 
-    {booking?.linked && booking.services.length > 0 && <section className="result-card" style={{ marginTop: 16 }}>
+    {booking?.linked && booking.services.length > 0 && <section className="result-card stack-card">
       <h2>الخدمات المتاحة للحجز</h2>
       <p className="note">يتم الحجز مع {booking.organization?.name} نفسها، وإذا كان الموعد متاحًا يتأكد فورًا.</p>
       {booking.services.map((sv) => {
@@ -122,32 +121,32 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         // never gets a booking link, because the API would refuse it.
         const state = bookingState(sv);
         const cta = bookingCta(state, sv.id);
-        return <div key={sv.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
+        return <div key={sv.id} className="service-row">
           <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{sv.price !== null ? ` · ${sv.price} ${sv.currency}` : ''}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</p>
           {state === 'BOOKABLE'
             ? <div className="chips">{(sv.slots ?? []).slice(0, 3).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}
               {(sv.slots ?? []).length > 3 && <a className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>كل المواعيد</a>}</div>
             : <p className="note">{cta.note}</p>}
           {cta.href
-            ? <p><a className="chip" href={cta.href}>{cta.label}</a></p>
-            : state !== 'BOOKABLE' && l.phone ? <p><a className="chip" href={telHref(l.phone)}>{cta.label}</a></p> : null}
+            ? <p className="service-row-action"><a className="btn btn-accent" href={cta.href}>{cta.label}</a></p>
+            : state !== 'BOOKABLE' && l.phone ? <p className="service-row-action"><a className="btn btn-ghost" href={telHref(l.phone)}>{cta.label}</a></p> : null}
         </div>;
       })}
     </section>}
 
-    <section className="result-card" style={{ marginTop: 16 }}>
+    <section className="result-card stack-card">
       <h2>المكان على الخريطة</h2>
       {hasPoint ? <>
         <iframe className="clinic-map" title={`خريطة ${l.nameAr}`} src={osmEmbedUrl(lat as number, lng as number)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
         <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرائط</a></p>
       </> : <>
         <p className="note">لم يُسجَّل الموقع الدقيق بعد. هذا بحث بالاسم والقرية في الخرائط.</p>
-        <p><a className="chip" href={addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">ابحث عن المكان في الخرائط</a></p>
+        <p><a className="btn btn-ghost" href={addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">ابحث عن المكان في الخرائط</a></p>
       </>}
     </section>
 
     {/* A place that already belongs to a clinic has its own page, so there is nothing to claim. */}
-    {!booking?.linked && <section className="result-card" id="claim" style={{ marginTop: 16 }}>
+    {!booking?.linked && <section className="result-card stack-card" id="claim">
       <h2>هل هذا المكان ملكك؟</h2>
       <ClaimOwnerForm listingId={l.id} listingName={l.nameAr} />
     </section>}

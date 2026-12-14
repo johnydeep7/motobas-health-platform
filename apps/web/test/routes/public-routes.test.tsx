@@ -66,7 +66,8 @@ describe('search page', () => {
 
     render(await SearchPage({ searchParams: Promise.resolve({ q: 'باطنة' }) }));
 
-    expect(screen.getByText('البحث عن «باطنة»')).toBeInTheDocument();
+    // The line under the heading names the search and counts what it found.
+    expect(screen.getByText(/البحث عن «باطنة»/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'كشف باطنة' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'مطوبس' })).toBeInTheDocument();
   });

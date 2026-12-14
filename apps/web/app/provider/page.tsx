@@ -36,9 +36,13 @@ export default function ProviderPage() {
   const todayHours = d ? hoursForDay(d.branch.hours, today) : [];
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/trust', label: 'التوثيق والتقييمات' }]} />
-    {state === 'loading' && <p className="manage-message">لحظة...</p>}
-    {state === 'missing' && <p className="manage-message">الخدمة دي مش موجودة أو مش متاحة دلوقتي. <a href="/search">ارجع للبحث</a></p>}
-    {d && <section className="manage-panel">
+    {state === 'loading' && <p className="loading-note">لحظة، بنجيب بيانات الخدمة...</p>}
+    {state === 'missing' && <div className="empty-state" role="status">
+      <h2>الخدمة دي مش موجودة أو مش متاحة دلوقتي</h2>
+      <p>قد يكون الرابط قديمًا أو أُزيلت الخدمة.</p>
+      <p><a className="btn btn-brand" href="/search">ارجع للبحث</a></p>
+    </div>}
+    {d && <section className="manage-panel service-page">
       <p className="eyebrow">{d.branch.organization.name} · موثّق من الإدارة</p>
       <h1>{d.medicalService.nameAr}</h1>
       {d.doctor && <p><strong>د. {d.doctor.fullName}</strong> · {d.doctor.specialties.map((x) => x.specialty.nameAr).join('، ')}</p>}
@@ -53,11 +57,12 @@ export default function ProviderPage() {
         {d.homeCollectionAvailable && <p><strong>سحب العينات في البيت:</strong> متاح</p>}
         {d.bookingMode === 'DIRECT' && <p><strong>أقرب ميعاد:</strong> {d.nextSlotAt ? fmt.format(new Date(d.nextSlotAt)) : 'مفيش مواعيد فاضية دلوقتي'}</p>}
       </div>
-      <p className="chips">
-        {d.bookingMode !== 'CONTACT_ONLY' && <a className="chip on" href={`/book?service=${d.id}&mode=${d.bookingMode}`}>احجز</a>}
-        {d.branch.phone && <a className="chip" href={`tel:${d.branch.phone}`}>اتصل بالعيادة</a>}
-        <a className="chip" href={`https://wa.me/?text=${encodeURIComponent(`${d.medicalService.nameAr} - ${d.branch.name}، ${d.branch.village.nameAr}\n${href}`)}`} target="_blank" rel="noopener noreferrer">ابعت على واتساب</a>
-      </p>
+      {/* Booking is the one action on this page; the phone and WhatsApp sit beside it. */}
+      <div className="place-actions">
+        {d.bookingMode !== 'CONTACT_ONLY' && <a className="btn btn-accent" href={`/book?service=${d.id}&mode=${d.bookingMode}`}>احجز</a>}
+        {d.branch.phone && <a className="btn btn-ghost" href={`tel:${d.branch.phone}`}>اتصل بالعيادة</a>}
+        <a className="btn btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(`${d.medicalService.nameAr} - ${d.branch.name}، ${d.branch.village.nameAr}\n${href}`)}`} target="_blank" rel="noopener noreferrer">ابعت على واتساب</a>
+      </div>
       <div className="booking-summary">
         <h2>العيادة</h2>
         <p><strong>مواعيد العمل النهاردة:</strong> {todayHours.length ? todayHours.map(blockLabel).join('، ') : 'مش مسجلة. كلم العيادة قبل ما تروح.'}</p>
@@ -65,13 +70,12 @@ export default function ProviderPage() {
         {d.branch.photoUrls.length > 0 && <div className="clinic-gallery">
           {d.branch.photoUrls.slice(0, 3).map((url) => <img key={url} src={url} alt={`صورة من ${d.branch.organization.name}`} loading="lazy" />)}
         </div>}
-        <p>
+        <div className="place-actions">
           {d.branch.latitude !== null && d.branch.longitude !== null
-            ? <a href={mapLink(d.branch.latitude, d.branch.longitude)} target="_blank" rel="noopener noreferrer">العيادة على الخريطة</a>
-            : <a href={addressMapLink(d.branch.organization.name, d.branch.addressLine, d.branch.village.nameAr)} target="_blank" rel="noopener noreferrer">دوّر على العنوان في الخرايط</a>}
-          {' · '}
-          <a href={`/clinic/${d.branch.id}`}>كل بيانات العيادة ومواعيدها</a>
-        </p>
+            ? <a className="btn btn-ghost" href={mapLink(d.branch.latitude, d.branch.longitude)} target="_blank" rel="noopener noreferrer">العيادة على الخريطة</a>
+            : <a className="btn btn-ghost" href={addressMapLink(d.branch.organization.name, d.branch.addressLine, d.branch.village.nameAr)} target="_blank" rel="noopener noreferrer">دوّر على العنوان في الخرايط</a>}
+          <a className="btn btn-ghost" href={`/clinic/${d.branch.id}`}>كل بيانات العيادة ومواعيدها</a>
+        </div>
       </div>
     </section>}
   </main>;

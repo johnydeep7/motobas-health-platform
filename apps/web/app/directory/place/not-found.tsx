@@ -8,7 +8,7 @@ export default function PlaceNotFound() {
       <p className="eyebrow">تفاصيل المكان</p>
       <h1>الصفحة دي مش متاحة</h1>
       <p className="intro">المكان ده مش موجود في ميعادك أو اتشال.</p>
-      <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">ارجع لميعادك</a>
+      <a className="btn btn-brand" href="/directory">ارجع لميعادك</a>
     </section>
   </main>;
 }

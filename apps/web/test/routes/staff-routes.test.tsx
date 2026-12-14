@@ -47,7 +47,9 @@ describe('booking page', () => {
     nav.searchParams = new URLSearchParams('');
     mockFetch(() => ({ body: {} }));
     render(<BookPage />);
-    expect(screen.getByText('اختر الخدمة من صفحة البحث أولًا.')).toBeInTheDocument();
+    // The dead end is a card with one way forward, not a bare sentence.
+    expect(screen.getByRole('heading', { name: 'اختر الخدمة أولًا' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ابحث عن خدمة' })).toBeInTheDocument();
   });
 
   it('says the service is gone instead of showing an empty booking form', async () => {
@@ -55,7 +57,8 @@ describe('booking page', () => {
     nav.searchParams = new URLSearchParams('service=missing');
     mockFetch((url) => (url.includes('/bookings/otp/config') ? { body: { required: false } } : { status: 404 }));
     render(<BookPage />);
-    expect(await screen.findByText('هذه الخدمة غير موجودة أو غير متاحة للحجز الآن.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'هذه الخدمة غير موجودة أو غير متاحة للحجز الآن' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ابحث عن خدمة أخرى' })).toBeInTheDocument();
   });
 });
 

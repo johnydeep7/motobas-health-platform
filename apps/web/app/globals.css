@@ -398,3 +398,101 @@ html{font-size:17px}
 .result-card p,.category p{font-size:var(--fs-small);line-height:var(--lh-body);color:var(--c-muted)}
 .manage-panel h1{font-size:var(--fs-h1);line-height:var(--lh-tight);color:var(--c-brand-900)}
 @media(max-width:700px){.result-card,.category{padding:var(--sp-3) var(--sp-4)}}
+
+/* The directory's filters, on the tokens. They were written before tokens.css existed and carried their own teal and
+   their own grey; the same controls now read as the rest of the site without changing what they do. Appended rather
+   than edited so the rule set stays additive. */
+.dir-filters,.specialty-index,.dir-pager{border-color:var(--c-line);background:var(--c-surface)}
+.dir-filter-label,.filter-select-label{color:var(--c-muted);font-size:var(--fs-micro)}
+.dir-filter-tab,.filter-switch,.filter-select,.dir-filter-reset,.dir-pager .dir-filter-tab{border-color:var(--c-line-strong);color:var(--c-ink);background:var(--c-surface);font-size:var(--fs-small);font-weight:700}
+.dir-filter-tab:hover,.filter-switch:hover,.dir-filter-reset:hover,.dir-pager .dir-filter-tab:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.dir-filter-tab[aria-pressed="true"],.filter-switch[aria-pressed="true"],.dir-pager .dir-filter-tab[aria-current="page"]{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
+.dir-filter-tab .n,.filter-switch .n{background:var(--c-brand-50);color:var(--c-brand-700)}
+.dir-filter-tab[aria-pressed="true"] .n,.filter-switch[aria-pressed="true"] .n{background:rgba(255,255,255,.22);color:#fff}
+.dir-filter-count{color:var(--c-brand-900);font-size:var(--fs-small)}
+.dir-filter-row{scrollbar-color:var(--c-line-strong) transparent}
+.dir-filter-row::-webkit-scrollbar-thumb{background:var(--c-line-strong)}
+.dir-filter-row::-webkit-scrollbar-track{background:var(--c-surface-2)}
+.dir-filter-foot{border-top-color:var(--c-line)}
+.dir-pager-more{width:auto}
+@media(max-width:700px){.dir-pager-more{width:100%}}
+
+/* The place page's head and its sections. The page used to place every block with an inline margin and draw its own
+   flex row in a style attribute; it now uses the same spacing rhythm as the rest of the site. */
+.clinic-head.place-head{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:flex-start;justify-content:space-between}
+.place-head-main{flex:1 1 320px;min-width:0}
+.place-head h1{margin:2px 0 var(--sp-1);font-size:var(--fs-h1);line-height:var(--lh-tight);color:var(--c-brand-900)}
+.place-head-address{margin:0;color:var(--c-muted);font-size:var(--fs-small)}
+.place-head-status{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:var(--sp-2) 0 0;font-weight:700}
+.place-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0}
+.stack{display:grid;gap:var(--sp-4);margin-top:var(--sp-4)}
+.stack-card{margin-top:var(--sp-4)}
+.service-row{border-top:1px solid var(--c-line);padding-top:var(--sp-3);margin-top:var(--sp-3)}
+.service-row:first-of-type{border-top:0;padding-top:0;margin-top:var(--sp-2)}
+.service-row .chips{margin-top:var(--sp-2)}
+.service-row-action{margin:var(--sp-2) 0 0}
+@media(max-width:700px){.place-head{flex-direction:column}.place-actions .btn{flex:1 1 100%}}
+.steps-list{padding-inline-start:20px;line-height:1.9;margin:var(--sp-2) 0 0;color:var(--c-ink)}
+.steps-list li{margin:var(--sp-1) 0}
+
+/* Booking and the receipt: the token a patient must keep is one block of monospace-safe text, the receipt's actions
+   are buttons, and the two dead ends in the flow are cards with one way forward. */
+.token-value{overflow-wrap:anywhere;unicode-bidi:isolate;font-weight:700;display:inline-block}
+.flush{margin-top:0}
+.receipt-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0 0}
+.receipt-line{margin:var(--sp-2) 0 0}
+.empty-state h2{margin:0 0 var(--sp-2);font-size:var(--fs-h3);color:var(--c-brand-900)}
+.empty-state p{margin:var(--sp-2) 0 0;color:var(--c-muted);font-size:var(--fs-small)}
+.empty-state p:has(>.btn){margin-top:var(--sp-4)}
+@media(max-width:700px){.receipt-actions .btn{flex:1 1 100%}}
+
+/* The status of a booking, in the same three tones the site uses for open, waiting and closed, and the small row of
+   actions that sit beside a line of text. */
+.status-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:var(--fs-micro);font-weight:700;border:1px solid transparent;white-space:nowrap}
+.status-pill.is-confirmed{background:var(--c-success-soft);color:var(--c-success);border-color:#B9E3C9}
+.status-pill.is-pending{background:var(--c-warn-soft);color:var(--c-warn);border-color:#EBD3A6}
+.status-pill.is-cancelled{background:var(--c-danger-soft);color:var(--c-danger);border-color:#E4BDBD}
+.inline-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2)}
+.inline-actions .btn,.inline-actions .danger-button{margin-top:0}
+.page-note{margin:var(--sp-4) 0 0;text-align:center}
+/* The about page's numbers: the home page's tiles, at the page's own rhythm. */
+.about-stats{margin:0 0 var(--sp-6)}
+.about-stats .stat-tile{padding:var(--sp-3)}
+.about-stats .stat-tile strong{font-size:var(--fs-h3)}
+
+/* A policy is a reading page: one card at a measure a person can read, not a form panel's width. */
+.policy{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-5);margin:0 0 var(--sp-6);max-width:74ch}
+.policy h2{margin:var(--sp-5) 0 var(--sp-2);font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--c-brand-900)}
+.policy h2:first-child{margin-top:0}
+.policy p,.policy li{font-size:var(--fs-body);line-height:var(--lh-body);color:var(--c-ink)}
+.policy ul{padding-inline-start:22px}
+@media(max-width:700px){.policy{padding:var(--sp-4)}}
+
+/* A page that is one form: the heading, the form and the sections under it share one column instead of the heading
+   running the full width above a narrow centred panel. */
+.form-page>.results-head,.form-page>.manage-panel,.form-page>.landing{max-width:760px;margin-inline:auto}
+.form-page>.results-head{padding-bottom:var(--sp-4)}
+
+/* A form with more than a few fields is grouped: one card per thing the person is being asked for. */
+.form-stack{display:grid;gap:var(--sp-4);max-width:560px}
+.form-group{border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-4);margin:0;background:var(--c-surface-2)}
+.form-group legend{font-size:var(--fs-small);font-weight:700;color:var(--c-brand-900);padding:0 var(--sp-2)}
+.form-group label{margin-top:var(--sp-2)}
+.form-group label:first-of-type{margin-top:0}
+
+/* The result card's actions: one lead action, the rest quiet, and they sit together instead of spreading across a wide
+   card. On a phone every one of them takes the full width, because a 48px target split in two is not a target. */
+.result-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
+.result-actions .btn{flex:0 0 auto}
+.result-meta{flex-wrap:wrap;gap:var(--sp-2)}
+@media(max-width:700px){.result-actions .btn{flex:1 1 100%}}
+/* A row of filter chips says what it filters. */
+.chip-row-label{margin:var(--sp-3) 0 0;font-size:var(--fs-micro);font-weight:700;color:var(--c-muted)}
+
+/* One service's page: a wider panel than a form, because it carries facts and actions side by side. */
+.service-page{max-width:760px;margin-inline:auto}
+.service-page .booking-summary{margin-top:var(--sp-4)}
+.service-page .place-actions{margin-top:var(--sp-3)}
+/* A card's own title is a link that reads as the title, not as a link inside it. */
+.card-title-link{color:inherit;text-decoration:none}
+.card-title-link:hover{color:var(--c-brand-700);text-decoration:underline;text-underline-offset:3px}
