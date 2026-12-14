@@ -9,7 +9,7 @@ import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
-import { Btn, Card, Chip, colors, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, statusAr, T, type } from '../ui';
+import { Btn, Card, Chip, colors, EmptyState, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, statusAr, T, type } from '../ui';
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
@@ -258,7 +258,9 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
         <Btn label="إغلاق" kind="ghost" onPress={() => setPicker(null)} />
       </Card>}
     </View>}
-    ListEmptyComponent={busy ? undefined : <Notice text={today ? 'مفيش مواعيد مؤكدة النهارده.' : status === 'PENDING' ? 'مفيش طلبات محتاجة رد. تمام!' : 'مفيش حجوزات.'} />}
+    ListEmptyComponent={busy ? undefined : <EmptyState
+      title={today ? 'مفيش مواعيد مؤكدة النهارده.' : status === 'PENDING' ? 'مفيش طلبات محتاجة رد. تمام!' : 'مفيش حجوزات.'}
+      body={today ? 'المواعيد المؤكدة للنهارده هتظهر هنا أول ما تيجي.' : status === 'PENDING' ? 'أي طلب جديد من المرضى هيظهر هنا، ومحتاج رد من الاستقبال.' : 'الحجوزات اللي بتوصل للعيادة هتظهر هنا.'} />}
     ListFooterComponent={<View style={{ marginTop: 8 }}><Btn label={`خروج (${session.name})`} kind="ghost" onPress={onLogout} /></View>}
     renderItem={({ item: b }) => <Card highlight={focused?.bookingId === b.id}>
       <T bold>{b.patientNameSnapshot} · {statusAr[b.status] ?? b.status}</T>
