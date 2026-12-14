@@ -24,3 +24,14 @@ export type AdminBooking = { id: string; publicReference: string; patientNameSna
 export type FunnelRow = { channel: string; searches: number; placeViews: number; bookingStarted: number; bookingConfirmed: number };
 export type Analytics = { days: number; totals: { pageViews: Record<string, number>; providerViews: Record<string, number>; contactTaps: Record<string, number>; bookings: { bySourceStatus: { source: string; status: string; count: number }[] } }; perOrganization: { organizationId: string; name: string; views: number; contactTaps: Record<string, number> }[]; perListing: { directoryListingId: string; name: string; events: number }[]; bookingsPerOrganization: { organizationId: string; name: string; bookings: number; confirmed: number }[]; funnel?: { searches: number; placeViews: number; bookingStarted: number; bookingConfirmed: number }; channels?: FunnelRow[]; topSearches?: { words: string; count: number }[] };
 export type EField = { key: string; label: string; value: string | number | null | undefined; type?: 'text' | 'number' | 'select'; options?: [string, string][] };
+
+/** One «الأفضل» line above the categories, as the panel edits it. */
+export type HomeBlockHighlight = {
+  id: string; titleAr: string; bodyAr: string | null; imageUrl: string | null; linkUrl: string | null;
+  paidLabelAr: string | null; sortOrder: number; isActive: boolean;
+};
+/** One customer's own words beside «الأفضل». */
+export type HomeBlockTestimonial = {
+  id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null;
+  sortOrder: number; isActive: boolean;
+};

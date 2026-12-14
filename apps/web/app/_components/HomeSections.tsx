@@ -259,3 +259,39 @@ export function HomeBanner({ ad }: { ad: PublicAd | null }) {
   if (!ad) return null;
   return <section className="landing ad-landing"><AdBanner ad={ad} space="home" /></section>;
 }
+
+/**
+ * «الأفضل» and what customers said, above the categories.
+ *
+ * The entries are the owner's own words — «أفضل منتج»، «أفضل خدمة»، «أفضل عيادة»، anything he types — and the platform
+ * does not decide what a "best" is. A paid entry says so on its face; a comment is only here because he confirmed it.
+ */
+export function HomeBest({ blocks }: { blocks: { highlights: Array<{ id: string; titleAr: string; bodyAr: string | null; imageUrl: string | null; linkUrl: string | null; paidLabelAr: string | null }>; testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }> } }) {
+  const { highlights, testimonials } = blocks;
+  if (!highlights.length && !testimonials.length) return null;
+  return <section className="landing" id="home-best" aria-labelledby="home-best-title">
+    <div className="section-heading"><h2 id="home-best-title">الأفضل عندنا</h2></div>
+    {highlights.length > 0 && <div className="best-grid">
+      {highlights.map((item) => {
+        const inner = <>
+          {item.imageUrl && <img className="best-photo" src={item.imageUrl} alt="" loading="lazy" />}
+          <strong className="best-title" dir="auto">{item.titleAr}</strong>
+          {item.bodyAr && <span className="best-body" dir="auto">{item.bodyAr}</span>}
+          {item.paidLabelAr && <span className="paid-mark">{item.paidLabelAr}</span>}
+        </>;
+        return item.linkUrl
+          ? <a className="best-card" key={item.id} href={item.linkUrl} data-best-item={item.id}>{inner}</a>
+          : <article className="best-card" key={item.id} data-best-item={item.id}>{inner}</article>;
+      })}
+    </div>}
+    {testimonials.length > 0 && <div className="testimonial-strip">
+      {testimonials.map((said) => <figure className="testimonial" key={said.id} data-testimonial={said.id}>
+        <blockquote dir="auto">{said.quoteAr}</blockquote>
+        <figcaption><strong dir="auto">{said.nameAr}</strong>
+          {said.sourceAr && <span dir="auto"> · {said.sourceAr}</span>}
+          {said.rating ? <span className="testimonial-rating" aria-label={`${said.rating} من ٥`}>{'★'.repeat(said.rating)}</span> : null}
+        </figcaption>
+      </figure>)}
+    </div>}
+  </section>;
+}

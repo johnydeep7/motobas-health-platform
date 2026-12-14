@@ -1272,6 +1272,45 @@ model HomepageSettings {
 
 /// A phone that asked for the owner's alerts. Registered from the admin build of the app with the administrator
 /// session, and it only ever receives "a message arrived", never the message itself.
+/// «الأفضل»: one line the owner writes himself above the categories — «أفضل منتج»، «أفضل خدمة»، «أفضل عيادة»، or any
+/// words he likes — with a short description, an image or a link, its place in the list and whether it shows. Free-form
+/// on purpose: the block is his to fill, and nothing here decides what a "best" is.
+model HomeHighlight {
+  id          String   @id @default(uuid()) @db.Uuid
+  titleAr     String   @map("title_ar") @db.VarChar(120)
+  bodyAr      String?  @map("body_ar") @db.VarChar(400)
+  imageUrl    String?  @map("image_url") @db.VarChar(500)
+  linkUrl     String?  @map("link_url") @db.VarChar(500)
+  /// The line a paid entry carries: «مميز» or «إعلان». Null means it is not a paid placement and carries nothing.
+  paidLabelAr String?  @map("paid_label_ar") @db.VarChar(20)
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder, isActive])
+  @@map("home_highlights")
+}
+
+/// A customer's own words about a place, shown beside «الأفضل». Written by the owner from the panel: the platform does
+/// not publish a comment nobody confirmed.
+model HomeTestimonial {
+  id        String   @id @default(uuid()) @db.Uuid
+  nameAr    String   @map("name_ar") @db.VarChar(80)
+  quoteAr   String   @map("quote_ar") @db.VarChar(600)
+  /// Where the words came from, if he wants to say: a place, a visit, a date.
+  sourceAr  String?  @map("source_ar") @db.VarChar(120)
+  /// 1 to 5, or null when he would rather not put a number on it.
+  rating    Int?
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder, isActive])
+  @@map("home_testimonials")
+}
+
 model PlatformAdminDeviceToken {
   id         String        @id @default(uuid()) @db.Uuid
   adminId    String        @map("admin_id") @db.Uuid

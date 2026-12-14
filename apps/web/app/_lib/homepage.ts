@@ -172,3 +172,18 @@ export function sectionOf(page: HomepagePayload, key: string): HomepageSection {
     ?? FALLBACK_HOMEPAGE.settings.sections.find((s) => s.key === key)
     ?? { key, enabled: false, limit: 0 };
 }
+
+/** «الأفضل» and what customers said, from the same rows the app reads. Empty lists draw nothing at all. */
+export type HomeBlocks = {
+  highlights: Array<{ id: string; titleAr: string; bodyAr: string | null; imageUrl: string | null; linkUrl: string | null; paidLabelAr: string | null }>;
+  testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }>;
+};
+
+export async function getHomeBlocks(): Promise<HomeBlocks> {
+  try {
+    const response = await fetch(`${apiBase}/public/home/blocks`, { cache: 'no-store' });
+    if (!response.ok) return { highlights: [], testimonials: [] };
+    const data = (await response.json()) as Partial<HomeBlocks>;
+    return { highlights: data.highlights ?? [], testimonials: data.testimonials ?? [] };
+  } catch { return { highlights: [], testimonials: [] }; }
+}
