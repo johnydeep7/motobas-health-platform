@@ -76,7 +76,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
       <T size={type.small} style={{ color: colors.brand }}>رجوع</T>
     </Pressable>
     <T muted size={type.micro}>دليل الخدمات الصحية المحلي</T>
-    <T bold size={type.h1} style={{ marginTop: -6 }}>دليل الأماكن الطبية</T>
+    <T bold size={type.display} style={{ marginTop: -6 }}>دليل الأماكن الطبية</T>
     {state === 'loading' ? <Loading /> : null}
     {state === 'waking' ? <Waking /> : null}
     {state === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></> : null}

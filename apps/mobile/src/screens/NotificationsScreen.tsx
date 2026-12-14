@@ -89,7 +89,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
     refreshControl={<RefreshControl refreshing={busy} onRefresh={() => void load()} tintColor={colors.brand} />}
     ListHeaderComponent={<View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <T bold size={type.h2}>الإشعارات</T>
+        <T bold size={type.display}>الإشعارات</T>
         <BackLink onPress={onBack} />
       </View>
       {unread > 0 ? <Btn label={`تحديد الكل كمقروء (${unread})`} kind="ghost" onPress={() => void markAll()} /> : null}

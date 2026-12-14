@@ -118,7 +118,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
 
   /** Who the visit is with and where, taken from the service's own record when it has loaded. */
   const context = <Card>
-    <T bold size={type.h2}>{detail?.medicalService.nameAr ?? service.medicalService.nameAr}</T>
+    <T bold size={type.display}>{detail?.medicalService.nameAr ?? service.medicalService.nameAr}</T>
     <T muted size={type.small}>{detail ? `${detail.branch.organization.name} · ${detail.branch.name}` : `${service.branch.organization.name} · ${service.branch.name}`}</T>
     {detail ? <T muted size={type.small}>{detail.branch.addressLine}، {detail.branch.village.nameAr}</T> : null}
     {detail?.preparationInstructions ? <T muted size={type.small}>قبل الزيارة: {detail.preparationInstructions}</T> : null}

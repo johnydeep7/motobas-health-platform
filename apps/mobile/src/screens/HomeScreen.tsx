@@ -192,7 +192,7 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 const s = StyleSheet.create({
   // 24 ExtraBold, the site's h1 on a phone, in the brand's dark green. At 24 the line is about 264 points wide, so it
   // still holds on one line at 390 and at 320, where the screen has 288.
-  slogan: { fontFamily: font.heavy, fontSize: type.h1, lineHeight: line[type.h1], color: colors.brandDark },
+  slogan: { fontFamily: font.heavy, fontSize: type.display, lineHeight: line[type.display], color: colors.brandDark },
   // One step quieter: brand green at 16 SemiBold, 24 leading, so it reads as the answer to the line above it.
   promise: { fontFamily: font.semi, color: colors.brand, lineHeight: 24 },
   // His sentence, in the room the greeting and the question took: one line, warm, at the weight of a greeting rather

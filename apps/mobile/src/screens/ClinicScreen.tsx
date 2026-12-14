@@ -117,7 +117,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
         {c.organization.logoUrl ? <Image source={{ uri: c.organization.logoUrl }} accessibilityLabel={`شعار ${c.organization.name}`} style={{ width: 60, height: 60, borderRadius: 16, backgroundColor: colors.wash }} /> : null}
         <View style={{ flex: 1 }}>
           <T muted size={type.small}>{typeLabel} · موثّق من الإدارة</T>
-          <T bold size={type.h2}>{c.organization.name}</T>
+          <T bold size={type.display}>{c.organization.name}</T>
           <T muted>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</T>
         </View>
       </View>

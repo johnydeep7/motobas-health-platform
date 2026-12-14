@@ -81,7 +81,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace, i
       {/* The speciality tiles live on the first screen (screens/HomeScreen.tsx): a tile there opens this screen with its
           speciality already in the box. What stays here is the results head, the search itself, and the way through for
           someone who cannot name a speciality, which sits at the bottom of the list. */}
-      <T bold size={type.h1}>نتايج البحث</T>
+      <T bold size={type.display}>نتايج البحث</T>
       {countLine ? <T muted size={type.small} style={{ marginTop: -4 }}>{countLine}</T> : null}
       <Field testID="home-search-input" hideLabel={short} label="أو ابحث باسم الدكتور أو المكان" value={q} onChangeText={setQ} placeholder="مثال: باطنة" returnKeyType="search" onSubmitEditing={() => void run(q, villageId)} />
       {villages.length > 0 ? <ChipRow><Chip label="كل مطوبس وضواحيها" active={!villageId} onPress={() => setVillageId('')} />{villages.map((v) => <Chip key={v.id} label={v.nameAr} active={villageId === v.id} onPress={() => setVillageId(villageId === v.id ? '' : v.id)} />)}</ChipRow> : null}

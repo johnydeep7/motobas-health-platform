@@ -87,7 +87,7 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
         <T muted size={type.small}>{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</T>
         {l.featured ? <Featured /> : null}
       </View>
-      <T bold size={type.h1}>{l.nameAr}</T>
+      <T bold size={type.display}>{l.nameAr}</T>
       <T muted size={type.small}>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
       {unverified ? <T size={type.micro} bold style={{ alignSelf: 'flex-end', backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: space.xs, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>

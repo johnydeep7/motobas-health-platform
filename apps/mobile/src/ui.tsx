@@ -22,12 +22,12 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xl3: 48, x
  * The site's own scale (apps/web/app/tokens.css): body 17, small 15, micro 13, headings 19 to 26. The app used to run
  * one step smaller everywhere, which is most of why it read lighter and tighter than the site on the same phone.
  */
-export const type = { h1: 26, h2: 21, h3: 19, body: 17, small: 15, micro: 13 };
+export const type = { display: 30, h1: 26, h2: 21, h3: 19, body: 17, small: 15, micro: 13 };
 /**
  * One fixed line height per step, from apps/web/app/tokens.css: 26/32, 21/28, 19/26, 17/26, 15/22, 13/20. The site
  * stopped clamping these on a phone, so the app reads the same rhythm instead of computing a ratio per size.
  */
-export const line = { 26: 32, 21: 28, 19: 26, 17: 26, 15: 22, 13: 20 } as Record<number, number>;
+export const line = { 30: 38, 26: 32, 21: 28, 19: 26, 17: 26, 15: 22, 13: 20 } as Record<number, number>;
 /** Numbers line up: counts, prices and times never shift a digit (the site's .tnum). */
 export const tnum = { fontVariant: ['tabular-nums'] as const };
 /**

@@ -125,7 +125,7 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     await saveStaff(s); setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); onDone(s);
   }
   return <View style={{ padding: 16, gap: 12 }}>
-    <T bold size={type.h2}>دخول الموظفين</T>
+    <T bold size={type.display}>دخول الموظفين</T>
     <Field label="البريد أو الموبايل" value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
     <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} textContentType="password" returnKeyType="go" onSubmitEditing={() => { if (id && pw && !busy) void go(); }} />
     <Chip label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} active={show} onPress={() => setShow(!show)} />
@@ -244,7 +244,7 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
   return <FlatList ref={listRef} data={shown} keyExtractor={(r) => r.id} refreshing={busy} onRefresh={() => void load()} contentContainerStyle={{ padding: 16, gap: 12 }}
     onScrollToIndexFailed={({ index, averageItemLength }) => listRef.current?.scrollToOffset({ offset: Math.max(0, index * averageItemLength - 60), animated: false })}
     ListHeaderComponent={<View style={{ gap: space.md }}>
-      <T bold size={type.h2}>الحجوزات</T>
+      <T bold size={type.display}>الحجوزات</T>
       {session.memberships.length > 1 && <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{session.memberships.map((x) => <Chip key={`${x.organizationId}${x.branchId}${x.role}`} label={`${x.organization.name} (${x.role})`} active={x === m} onPress={() => { setM(x); setFocused(null); }} />)}</View>}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{[['PENDING', 'محتاج رد'], ['CONFIRMED', 'مؤكد'], ['', 'الكل']].map(([v, l]) => <Chip key={v} label={l} active={!today && status === v} onPress={() => { setToday(false); setStatus(v); setFocused(null); }} />)}<Chip label="النهارده" active={today} onPress={() => { setStatus('CONFIRMED'); setToday(true); setFocused(null); }} /></View>
       {newCount > 0 ? <Card><T bold>في {newCount} حجز جديد وصل.</T><Btn label="عرض الطلبات الجديدة" onPress={() => { setNewCount(0); setToday(false); setStatus('PENDING'); void load(); }} /></Card> : null}
