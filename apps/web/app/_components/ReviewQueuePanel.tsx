@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { PlaceName } from '../_lib/place-name';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
@@ -140,7 +141,7 @@ function ReviewRow({ row, call, busy, onDecide, setMsg }: {
 
   return <article className="result-card" data-review-row>
     <h2 style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-      {row.organization.name}
+      <PlaceName name={row.organization.name} />
       <span className="result-type">{TYPES[row.organization.type] ?? row.organization.type} · {row.branch.name}</span>
       <span className={`switch-state ${row.status === 'PENDING' ? 'off' : 'on'}`}>{STATUS_AR[row.status] ?? row.status}</span>
       {corrected && <span className="ad-mark">فيه تعديل من الإدارة</span>}

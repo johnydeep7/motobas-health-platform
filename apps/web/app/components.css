@@ -120,3 +120,9 @@
 /* The install banner is pinned to the bottom of the viewport. While it is on screen the page keeps a matching strip of
    space, so the banner can never sit on top of a live control at the bottom of a card. */
 body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+/* The install offer reads as a promo strip, not a panel: one compact line, so it costs the page as little height as
+   possible while it is fixed over the bottom of the screen. */
+.install-prompt{padding:8px 12px;gap:6px;font-size:var(--fs-micro);line-height:1.5}
+.install-prompt .announcement-text{font-size:var(--fs-micro)}
+.install-actions .btn,.install-actions button{min-height:36px}
