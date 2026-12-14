@@ -125,7 +125,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
         <p>جرّب تخصص تاني أو تشيل فلتر القرية.</p>
       </div>
       {!filtering && pageHrefs.length > 1 && <nav className="dir-pager" aria-label="صفحات الأماكن" data-dir-pager>
-        {page < pageHrefs.length && <a className="cta cta-brand dir-pager-more" href={pageHrefs[page]} rel="next">
+        {page < pageHrefs.length && <a className="btn btn-brand dir-pager-more" href={pageHrefs[page]} rel="next">
           شوف باقي الأماكن<span className="n">{remaining}</span>
         </a>}
         <div className="dir-filter-row" role="group" aria-label="صفحات الأماكن">

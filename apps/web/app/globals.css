@@ -398,3 +398,21 @@ html{font-size:17px}
 .result-card p,.category p{font-size:var(--fs-small);line-height:var(--lh-body);color:var(--c-muted)}
 .manage-panel h1{font-size:var(--fs-h1);line-height:var(--lh-tight);color:var(--c-brand-900)}
 @media(max-width:700px){.result-card,.category{padding:var(--sp-3) var(--sp-4)}}
+
+/* The directory's filters, on the tokens. They were written before tokens.css existed and carried their own teal and
+   their own grey; the same controls now read as the rest of the site without changing what they do. Appended rather
+   than edited so the rule set stays additive. */
+.dir-filters,.specialty-index,.dir-pager{border-color:var(--c-line);background:var(--c-surface)}
+.dir-filter-label,.filter-select-label{color:var(--c-muted);font-size:var(--fs-micro)}
+.dir-filter-tab,.filter-switch,.filter-select,.dir-filter-reset,.dir-pager .dir-filter-tab{border-color:var(--c-line-strong);color:var(--c-ink);background:var(--c-surface);font-size:var(--fs-small);font-weight:700}
+.dir-filter-tab:hover,.filter-switch:hover,.dir-filter-reset:hover,.dir-pager .dir-filter-tab:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.dir-filter-tab[aria-pressed="true"],.filter-switch[aria-pressed="true"],.dir-pager .dir-filter-tab[aria-current="page"]{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
+.dir-filter-tab .n,.filter-switch .n{background:var(--c-brand-50);color:var(--c-brand-700)}
+.dir-filter-tab[aria-pressed="true"] .n,.filter-switch[aria-pressed="true"] .n{background:rgba(255,255,255,.22);color:#fff}
+.dir-filter-count{color:var(--c-brand-900);font-size:var(--fs-small)}
+.dir-filter-row{scrollbar-color:var(--c-line-strong) transparent}
+.dir-filter-row::-webkit-scrollbar-thumb{background:var(--c-line-strong)}
+.dir-filter-row::-webkit-scrollbar-track{background:var(--c-surface-2)}
+.dir-filter-foot{border-top-color:var(--c-line)}
+.dir-pager-more{width:auto}
+@media(max-width:700px){.dir-pager-more{width:100%}}

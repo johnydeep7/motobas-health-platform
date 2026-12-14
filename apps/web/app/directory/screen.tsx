@@ -93,7 +93,7 @@ export default async function directoryScreen(params: SearchParams, page: number
         <h1>هذه الصفحة غير منشورة بعد</h1>
         <p className="intro">نُجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقُراها من مصادر عامة. عند نشر الصفحة تظهر الأماكن الموثَّقة، ويظهر غيرها موسومًا بأنه قيد التوثيق. والصفحة غير متاحة للجمهور حتى الآن.</p>
         <p className="note">للبحث عن خدمة متاحة للحجز الآن، استخدم البحث.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
+        <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
       </section>
     </main>;
   }
@@ -177,14 +177,14 @@ export default async function directoryScreen(params: SearchParams, page: number
             visitor the nearest section that does have places instead of a dead end. */}
         <h2>لسه مفيش حاجة منشورة في «{activeNameAr || 'هذا التخصص'}»</h2>
         <p>القسم موجود، لكن مفيش مكان منشور فيه لحد الآن. أقرب قسم فيه أماكن:</p>
-        {nearest && <p><a className="cta cta-brand" style={{ color: '#fff' }} href={`/directory?group=${encodeURIComponent(nearest.key)}`}>
+        {nearest && <p><a className="btn btn-brand" href={`/directory?group=${encodeURIComponent(nearest.key)}`}>
           {nearest.nameAr}{nearest.count > 0 ? ` · ${nearest.count.toLocaleString('ar-EG')} مكانًا` : ''}
         </a></p>}
         <p><a href="/directory">اعرض كل التخصصات</a> · <a href="/search">ابحث في الخدمات المتاحة</a></p>
       </div> : <div className="empty-state">
         <h2>الأماكن قيد التجهيز</h2>
         <p>تُجمع الأماكن وتُراجع واحدة واحدة، والخدمات المتاحة للحجز متوفرة في البحث.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث في الخدمات المتاحة</a>
+        <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
       </div>}
     </section>}
     <SiteFooter contact={await getSiteContact()} />
