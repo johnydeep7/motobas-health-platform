@@ -6,6 +6,7 @@ import { CHANNEL_AR } from '../labels';
 import { errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Analytics } from '../types';
+import { PlaceName } from '../../../_lib/place-name';
 
 export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [data, setData] = useState<Analytics | null>(null); const [days, setDays] = useState('30');

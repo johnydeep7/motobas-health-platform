@@ -7,6 +7,7 @@ import { api } from '../shared';
 import type { Json, Gov, Branch, Org, MedSvc, Doctor, Member } from '../types';
 import PasswordAction from '../../../_components/PasswordAction';
 import { BOOKING_MODE_AR } from '../../../_lib/labels';
+import { PlaceName } from '../../../_lib/place-name';
 
 export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]); const [places, setPlaces] = useState<Gov[]>([]); const [medSvcs, setMedSvcs] = useState<MedSvc[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
