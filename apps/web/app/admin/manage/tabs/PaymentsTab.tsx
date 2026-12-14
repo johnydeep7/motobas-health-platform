@@ -13,7 +13,7 @@ export function PaymentsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const total = items.filter((p) => p.status === 'PAID').reduce((a, p) => a + p.amountCents, 0) / 100;
   return <>
     <h2>المدفوعات والفواتير ({items.length})</h2>
-    <p className="report-line">إجمالي المدفوع في الفترة: <span className="tnum">{total}</span> جنيه.</p>
+    <p className="report-line">إجمالي المدفوع في الفترة: {total} جنيه.</p>
     <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
       <select aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">كل الحالات</option><option value="PENDING">معلق</option><option value="PAID">مدفوع</option><option value="FAILED">فشل</option><option value="EXPIRED">منتهي</option><option value="REFUND_DUE">مستحق رد</option><option value="REFUNDED">اترد</option></select>
       <select aria-label="الفترة" value={days} onChange={(e) => setDays(e.target.value)}><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="90">آخر 90 يوم</option></select>
