@@ -14,6 +14,12 @@ type Stats = { from: string; to: string; totals: { bookings: number; activeBooki
   forecast: { method: string; confidence: 'insufficient' | 'low' | 'medium'; items: Array<{ date: string; weekday: string; alreadyBooked: number; expected: number | null; low: number; high: number }> }; insights: string[] };
 export type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
+
+/** A count that is zero reads as a word: Arabic-Indic zero is a dot, and a dot in a big tile says nothing. */
+function Big({ value }: { value: number }) {
+  return value === 0 ? <span className="report-none">مفيش</span> : <>{arabicDigits(value)}</>;
+}
+
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
 
 /** Egyptian weeks start on Saturday. */
@@ -83,9 +89,9 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
     {err && <p className="manage-message">{err}</p>}
     {day && <>
       <div className="report-cards">
-        <div className="report-card report-tile"><p className="report-big">{arabicDigits(day.totals.distinctPatients)}</p><p>مريض (بدون إلغاءات)</p></div>
-        <div className="report-card report-tile"><p className="report-big">{arabicDigits(day.totals.activeBookings)}</p><p>حجز فعّال</p></div>
-        <div className="report-card report-tile"><p className="report-big">{arabicDigits(day.totals.bookings)}</p><p>كل الحجوزات</p></div>
+        <div className="report-card report-tile"><p className="report-big"><Big value={day.totals.distinctPatients} /></p><p>مريض (بدون إلغاءات)</p></div>
+        <div className="report-card report-tile"><p className="report-big"><Big value={day.totals.activeBookings} /></p><p>حجز فعّال</p></div>
+        <div className="report-card report-tile"><p className="report-big"><Big value={day.totals.bookings} /></p><p>كل الحجوزات</p></div>
       </div>
       <p>{Object.entries(day.totals.byStatus).map(([k, v]) => `${BOOKING_STATUS_AR[k] ?? k}: ${arabicDigits(v)}`).join(' · ') || 'مفيش حجوزات في اليوم ده.'}</p>
       {day.hours.some((h) => h.bookings > 0)
@@ -126,8 +132,8 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
     {stats && stats.totals.bookings > 0 && <>
       <div className="report-card"><strong>ملاحظات</strong><ul>{stats.insights.map((t) => <li key={t}>{t}</li>)}</ul></div>
       <div className="report-cards">
-        <div className="report-card report-tile"><p className="report-big">{arabicDigits(stats.totals.activeBookings)}</p><p>حجز في الفترة</p></div>
-        <div className="report-card report-tile"><p className="report-big">{arabicDigits(stats.totals.distinctPatients)}</p><p>مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)</p></div>
+        <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.activeBookings} /></p><p>حجز في الفترة</p></div>
+        <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.distinctPatients} /></p><p>مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)</p></div>
         <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p></div>
         <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p></div>
         {stats.trendPct !== null && <div className="report-card report-tile"><p className="report-big">{stats.trendPct > 0 ? '+' : ''}{arabicDigits(stats.trendPct)}٪</p><p>الاتجاه عن الفترة اللي قبلها</p></div>}
