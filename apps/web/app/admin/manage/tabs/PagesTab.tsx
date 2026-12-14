@@ -5,6 +5,7 @@ import { ORG_TYPES, ORG_STATUS } from '../labels';
 import { api } from '../shared';
 import type { Org } from '../types';
 import FacilityPagePanel from '../../../_components/FacilityPagePanel';
+import { PlaceName } from '../../../_lib/place-name';
 
 export function PagesTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]);

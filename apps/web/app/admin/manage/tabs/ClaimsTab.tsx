@@ -5,6 +5,7 @@ import { ORG_STATUS, KINDS, CLAIM_STATUS } from '../labels';
 import { ReasonBtn, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Claim } from '../types';
+import { PlaceName } from '../../../_lib/place-name';
 
 export function ClaimsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Claim[]>([]);

@@ -6,6 +6,7 @@ import { KINDS, LISTING_STATUS, LISTING_STATUS_FILTERS } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, HoursBtn, parseMapLink, withLocation, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Listing } from '../types';
+import { PlaceName } from '../../../_lib/place-name';
 
 export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
