@@ -1,4 +1,5 @@
 import { ReactNode, useState } from 'react';
+import { formatPrice } from './facility';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 
 /**
@@ -135,6 +136,8 @@ export const Waking = () => <Card>
 export const Notice = ({ text }: { text: string }) => text ? <View style={s.notice} accessibilityRole="alert" accessibilityLiveRegion="polite"><T>{text}</T></View> : null;
 /** Latin digits inside an Arabic line break bidi order, so counts read in Arabic-Indic digits like the rest of the app. */
 export const arNum = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+/** A price in the same digits as the rest of the app: formatPrice owns the wording, this owns the numerals. */
+export const priceAr = (price: number | string | null | undefined, currency?: string | null) => arNum(formatPrice(price, currency));
 
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
   <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={[{ color: active ? colors.white : colors.ink, fontSize: type.small, lineHeight: line[type.small], fontFamily: active ? font.semi : font.reg }, tnum]}>{label}</Text></Pressable>;
