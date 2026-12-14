@@ -101,6 +101,9 @@ export const Waking = () => <Card>
   <ActivityIndicator color={colors.brand} />
 </Card>;
 export const Notice = ({ text }: { text: string }) => text ? <View style={s.notice} accessibilityRole="alert" accessibilityLiveRegion="polite"><T>{text}</T></View> : null;
+/** Latin digits inside an Arabic line break bidi order, so counts read in Arabic-Indic digits like the rest of the app. */
+export const arNum = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
   <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: type.body, fontFamily: active ? font.bold : font.reg }}>{label}</Text></Pressable>;
 
