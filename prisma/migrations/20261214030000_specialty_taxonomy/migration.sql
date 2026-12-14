@@ -5,7 +5,7 @@
 -- A row that already exists is left exactly as it is (by key or by name), so running this again never overwrites an
 -- edit the owner made in the panel.
 
-ALTER TABLE "specialties" ADD COLUMN "key" VARCHAR(80),
+ALTER TABLE "specialties" ADD COLUMN "key" VARCHAR(80) DEFAULT ('s-' || substr(md5(random()::text), 1, 8)),
 ADD COLUMN "aliases" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
 ADD COLUMN "kind" VARCHAR(20) NOT NULL DEFAULT 'SPECIALITY',
 ADD COLUMN "sort_order" INTEGER NOT NULL DEFAULT 0,

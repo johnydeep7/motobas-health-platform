@@ -522,8 +522,9 @@ model DoctorProfile {
 /// with nothing in it yet is still a section a patient can pick and read a plain answer about.
 model Specialty {
   id        String            @id @default(uuid()) @db.Uuid
-  /// The stable name a link uses. It never changes when the Arabic name is edited.
-  key       String            @unique @db.VarChar(80)
+  /// The stable name a link uses. It never changes when the Arabic name is edited. A row created without one (an old
+  /// script, a test fixture) still gets a key of its own rather than failing.
+  key       String            @unique @default(dbgenerated("'s-' || substr(md5(random()::text), 1, 8)")) @db.VarChar(80)
   nameAr    String            @map("name_ar") @db.VarChar(120)
   nameEn    String?           @map("name_en") @db.VarChar(120)
   /// The words the places actually use for this section, so a place's own label still finds it.

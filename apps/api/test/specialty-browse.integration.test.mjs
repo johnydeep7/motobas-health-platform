@@ -122,8 +122,9 @@ test('on, one group gathers the labels that mean the same speciality, and counts
   assert.equal(index.items.some((i) => i.nameAr === `تخصص ${tag}`), false, 'a label nobody defined is not a speciality');
   const unsorted = await listings();
   assert.ok((unsorted.needsSpecialtyCount ?? 0) >= 1, 'the place whose speciality nobody set is flagged, not sectioned');
-  // And the order is the owner's: the first section is the first one in his list.
-  assert.equal(index.items[0].key, 'dental');
+  // And the order is the owner's: the sections keep the order he gave them, whatever else the shared database holds.
+  const order = index.items.map((i) => i.key);
+  assert.ok(order.indexOf('dental') >= 0 && order.indexOf('children') > order.indexOf('dental'), 'the list keeps his order');
 });
 
 test('the group parameter narrows the directory to that speciality, whatever words the places used', async () => {
