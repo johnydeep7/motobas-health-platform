@@ -41,6 +41,15 @@ export class AdminManageService {
     if (confirmName.trim() !== actual.trim()) throw new BadRequestException('Confirmation name does not match');
   }
 
+  /** The typed name may be any of the identifiers the panel shows for this row: the point is to slow a mis-click, not
+   *  to quiz the admin on which of email, phone or display name the server happens to prefer. */
+  private assertConfirmAny(confirmName: string, accepted: Array<string | null | undefined>) {
+    const typed = confirmName.trim();
+    if (!typed || !accepted.some((value) => (value ?? '').trim() === typed)) {
+      throw new BadRequestException('Confirmation name does not match');
+    }
+  }
+
   // ---------- Organizations ----------
   listOrganizations() {
     return this.prisma.organization.findMany({ orderBy: { createdAt: 'desc' }, take: 300, select: {
@@ -822,7 +831,7 @@ export class AdminManageService {
     } });
     if (!user) throw new NotFoundException('User not found');
     const identity = user.email ?? user.phone ?? user.displayName;
-    this.assertConfirm(dto.confirmName, identity);
+    this.assertConfirmAny(dto.confirmName, [user.email, user.phone, user.displayName]);
     if (user.memberships.length) throw new ConflictException('Cannot delete: user still has clinic memberships. Revoke them first.');
     if (user.patientProfile) throw new ConflictException('Cannot delete: user has a patient profile with booking history. Suspend instead.');
     if (user.doctorProfile) throw new ConflictException('Cannot delete: user has a doctor profile. Delete the doctor profile first.');

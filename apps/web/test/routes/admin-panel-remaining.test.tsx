@@ -139,6 +139,21 @@ describe('admin panel: places', () => {
 });
 
 describe('admin panel: users', () => {
+  it('deletes a user when the name typed is the one the row shows, even though the row also has an email', async () => {
+    // The row shows «منى حسن» and also her email. Typing the name she is shown must work: the confirmation exists to
+    // slow a mis-click, not to make the admin guess which identifier the server prefers.
+    const api = panel((url, init) => (init?.method === 'DELETE' && url.endsWith('/manage/users/u1') ? { body: { deleted: true } } : undefined));
+    await openTab('المستخدمين');
+    await screen.findByText('المستخدمين (1)');
+
+    fireEvent.click(screen.getAllByText('حذف')[0]);
+    fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'منى حسن' } });
+    fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'حساب مكرر' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/users/u1') && c.init?.method === 'DELETE')).toBe(true));
+  });
+
   it('suspends a user with a reason and shows the membership', async () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/manage/users/u1/status') ? { body: {} } : undefined));
     await openTab('المستخدمين');
