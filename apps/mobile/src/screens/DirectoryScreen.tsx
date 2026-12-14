@@ -81,7 +81,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
     {state === 'waking' ? <Waking /> : null}
     {state === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></> : null}
     {state === 'ok' ? <>
-      <T muted size={type.small} style={{ marginTop: -4 }}>{countLine}</T>
+      <T muted size={type.small} tnum style={{ marginTop: -4 }}>{countLine}</T>
       <Field label="ابحث في الدليل" value={q} onChangeText={setQ} placeholder="اسم المكان أو الدكتور أو التخصص أو القرية" />
       {specialties.length > 0 ? <Chips allLabel="كل التخصصات" items={specialties.map((x) => [x, x])} active={specialty} onPick={setSpecialty} /> : null}
       {kinds.length > 1 ? <Chips allLabel="كل الأنواع" items={kinds.map((k) => [k, KIND_AR[k] ?? k])} active={kind} onPick={setKind} /> : null}

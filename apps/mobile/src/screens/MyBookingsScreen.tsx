@@ -56,7 +56,7 @@ export default function MyBookingsScreen() {
       <T bold>{item.ref}</T>
       {item.info ? <>
         <T>{statusAr[item.info.status] ?? item.info.status}</T>
-        <T muted>{item.info.confirmedStartAt ? `الميعاد: ${fmtDateTime(item.info.confirmedStartAt)}` : item.info.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(item.info.preferredStartAt)}` : ''}</T>
+        <T muted tnum>{item.info.confirmedStartAt ? `الميعاد: ${fmtDateTime(item.info.confirmedStartAt)}` : item.info.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(item.info.preferredStartAt)}` : ''}</T>
         {['PENDING', 'CONFIRMED'].includes(item.info.status) && <Btn label="إلغاء الحجز" kind="danger" onPress={() => cancel(item)} />}
       </> : <>
         <T muted>الرمز انتهت صلاحيته أو الحجز مش موجود. لو محتاج رمز جديد كلم العيادة.</T>

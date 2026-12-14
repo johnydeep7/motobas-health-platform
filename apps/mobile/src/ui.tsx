@@ -55,12 +55,12 @@ export const rtl = { writingDirection: 'rtl' as const, textAlign: 'right' as con
 /** The bottom tab bar's own height, so a scrolling screen can leave room for it instead of guessing. */
 export const TAB_BAR_HEIGHT = 56;
 
-export const T = ({ children, style, bold, muted, size, lines }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number; lines?: number }) => {
+export const T = ({ children, style, bold, muted, size, lines, tnum: tabular }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number; lines?: number; tnum?: boolean }) => {
   const fs = size ?? type.body;
   // A step has its own line height; anything off the six steps (a 12px mark, a 16px icon label) falls back to the
   // site's leading rule for its weight, so nothing is ever set at a ratio the site does not use.
   const lh = line[fs] ?? Math.round(fs * (bold ? leading.heading : leading.body));
-  return <Text numberOfLines={lines} style={[rtl, { color: muted ? colors.muted : colors.ink, fontFamily: bold ? font.bold : font.reg, fontSize: fs, lineHeight: lh }, style]}>{children}</Text>;
+  return <Text numberOfLines={lines} style={[rtl, { color: muted ? colors.muted : colors.ink, fontFamily: bold ? font.bold : font.reg, fontSize: fs, lineHeight: lh }, tabular && tnum, style]}>{children}</Text>;
 };
 /**
  * The site's «مميز» mark (apps/web/app/globals.css .paid-mark): the same word, colours and shape, so a paid or featured
@@ -137,7 +137,7 @@ export const Notice = ({ text }: { text: string }) => text ? <View style={s.noti
 export const arNum = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: type.small, lineHeight: line[type.small], fontFamily: active ? font.semi : font.reg }}>{label}</Text></Pressable>;
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={[{ color: active ? colors.white : colors.ink, fontSize: type.small, lineHeight: line[type.small], fontFamily: active ? font.semi : font.reg }, tnum]}>{label}</Text></Pressable>;
 
 /**
  * The site's back affordance: a small link at the leading edge, not a full-width button. The button version took a whole
