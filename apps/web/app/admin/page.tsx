@@ -11,6 +11,7 @@ import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
 import AutomationPanel from '../_components/AutomationPanel';
 import { apiBase } from '../_lib/api-base';
 import { apiClient, getCsrfToken, setCsrfToken } from '../_lib/api-client';
+import SiteHeader from '../_components/SiteHeader';
 
 type Org = { id: string; name: string; type: string; verificationStatus: string; branches: Array<{ id: string; name: string; addressLine: string; village: { nameAr: string } }> };
 type Doctor = { id: string; fullName: string; verification: string; credentialRef: string | null; specialties: Array<{ specialty: { nameAr: string } }> };
@@ -90,10 +91,10 @@ export default function AdminPage() {
   async function logout() { await api('/logout', 'DELETE'); setCsrfToken(''); setAuthed(false); setDash(null); setOrgs([]); setDoctors([]); setBranches([]); }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/admin/manage">لوحة التحكم الكاملة</a><span>لوحة الإدارة</span></nav></header>
+    <SiteHeader label="لوحة الإدارة" extra={[{ href: '/admin/manage', label: 'لوحة التحكم الكاملة' }]} nav="none" cta={false} />
     {!authed ? <LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking}
       footer={msg ? <p className="manage-message">{msg}</p> : undefined} />
-    : <section className="results-head">
+    : <section className="results-head page-head">
       <h1>مراجعة التوثيق</h1>
       {dash && <LaunchChecklist organizationsVerified={dash.organizationsVerified} organizationsPending={dash.organizationsPending} doctorsPending={dash.doctorsPending} activeBranches={branches.filter((b) => b.isActive).length} activeServices={branches.reduce((n, b) => n + b.services.filter((sv) => sv.isActive).length, 0)} />}
       {dash && <p>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified} · أطباء ينتظرون: {dash.doctorsPending}</p>}

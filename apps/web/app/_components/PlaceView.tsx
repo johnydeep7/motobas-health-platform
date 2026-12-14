@@ -8,6 +8,7 @@ import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, ma
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
+import SiteHeader from './SiteHeader';
 
 type HoursWindow = PlaceHourWindow;
 
@@ -38,7 +39,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
   return <main className="shell search-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">ميعادك</a><span>تفاصيل المكان</span></nav></header>
+    <SiteHeader label="تفاصيل المكان" />
     <section className="clinic-head">
       <div style={{ flex: 1, minWidth: 220 }}>
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>

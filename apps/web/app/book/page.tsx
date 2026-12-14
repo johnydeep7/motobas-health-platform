@@ -17,6 +17,7 @@ import { addressMapLink } from '../_lib/clinic';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
 import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
+import SiteHeader from '../_components/SiteHeader';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
@@ -323,7 +324,7 @@ function BookForm() {
 
 export default function BookPage() {
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/manage-booking">إدارة الحجز</a></nav></header>
+    <SiteHeader />
     <section className="manage-panel"><h1>احجز ميعادك</h1>
       <Suspense fallback={<p>جارٍ التحميل...</p>}><BookForm /></Suspense></section>
   </main>;

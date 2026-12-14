@@ -13,6 +13,7 @@ import { getAd } from '../_lib/ads';
 import { directoryJsonLd, directoryMetadata, directoryPageMetadata as laterDirectoryPageMetadata, jsonLdScript } from '../_lib/seo';
 import type { SeoPlace } from '../_lib/seo';
 import { KIND_AR } from '../_lib/kinds';
+import SiteHeader from '../_components/SiteHeader';
 
 type SearchParams = { specialty?: string; village?: string; kind?: string; q?: string; open?: string; group?: string };
 type Listing = {
@@ -80,7 +81,7 @@ export function directoryPageHrefs(totalPlaces: number, groupKey = ''): string[]
 }
 
 export default async function directoryScreen(params: SearchParams, page: number) {
-  const header = <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">بحث الخدمات</a><a href="/manage-booking">إدارة الحجز</a><span>ميعادك</span></nav></header>;
+  const header = <SiteHeader label="ميعادك" />;
 
   if (!isEnabled()) {
     return <main className="shell search-page">
@@ -139,11 +140,11 @@ export default async function directoryScreen(params: SearchParams, page: number
       (all.items as unknown as SeoPlace[]).slice((page - 1) * DIRECTORY_PAGE_SIZE, page * DIRECTORY_PAGE_SIZE),
       all.items.length, (page - 1) * DIRECTORY_PAGE_SIZE)) }} />
     {header}
-    <section className="results-head">
-      {/* The visible headline, and only that. The page's title and meta description — the words Google reads, which
-          carry «دكاترة وعيادات مطوبس وقراها» — are set in _lib/seo.ts (directoryMetadata and directoryPageMetadata) and
-          are not read from this line, so rewording the headline a visitor sees cannot change what is indexed. */}
-      <h1>وقتك محفوظ ودورك معروف</h1>
+    <section className="results-head page-head">
+      {/* The page's own name, which is also the title Google reads (set in _lib/seo.ts). It used to be the home page's
+          subline, so the directory opened with the home slogan instead of saying what the page is. */}
+      <p className="eyebrow">الدليل</p>
+      <h1>دكاترة وعيادات مطوبس وقُراها</h1>
       {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
           above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
       <p data-dir-summary>{!all.items.length

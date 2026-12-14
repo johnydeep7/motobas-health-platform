@@ -1,5 +1,7 @@
 'use client';
 
+import SiteHeader from '../_components/SiteHeader';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
@@ -217,12 +219,12 @@ export default function StaffPage() {
   async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); setPwPrompt(false); pwPromptRef.current = false; }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><span>لوحة الاستقبال</span></nav>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</header>
+    <SiteHeader label="لوحة الاستقبال" nav="none" cta={false}>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</SiteHeader>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="للعيادات والمعامل: ادخل بالحساب اللي المدير عملهولك."
       footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المكان يعيد ضبطها لك.</p><p className="security-note">عيادة أو معمل جديد؟ <a href="/register-clinic">سجّل مكانك</a>.</p>
       {msg && <p className="manage-message">{msg}</p>}</>} />
-    : <section className="results-head">
+    : <section className="results-head page-head">
       <h1>{view === 'today' ? 'شاشة اليوم' : 'الحجوزات'}</h1>
       <div className="staff-tabs">
         <button type="button" aria-pressed={view === 'today'} onClick={() => { setView('today'); setMsg(''); }}>شاشة اليوم</button>

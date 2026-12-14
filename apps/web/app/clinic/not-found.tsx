@@ -1,7 +1,9 @@
+import SiteHeader from '../_components/SiteHeader';
+
 /** A place that is not published, or a link that lost its id: a real 404 so Google drops the page instead of indexing an empty one. */
 export default function ClinicNotFound() {
   return <main className="shell search-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">ميعادك</a></nav></header>
+    <SiteHeader />
     <section className="manage-panel">
       <p className="eyebrow">بيانات المكان</p>
       <h1>الصفحة دي مش متاحة</h1>

@@ -4,6 +4,7 @@ import SiteFooter from '../_components/SiteFooter';
 import { PARTNER_TYPES } from '../_lib/inbound';
 import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
+import SiteHeader from '../_components/SiteHeader';
 
 const TITLE = 'كن شريك نجاح';
 const DESCRIPTION = 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: أرسل طلب شراكة مع ميعاد، وسنتصل بك على رقمك.';
@@ -25,12 +26,9 @@ const offers = [
 export default async function PartnerPage() {
   const contact = await getSiteContact();
   return <main className="shell manage-page">
-    <header className="topbar">
-      <a href="/" className="brand">ميعاد</a>
-      <nav className="top-links"><a href="/about">عن مطوبس</a><a href="/contact">تواصل ودعم</a><a href="/">الرئيسية</a></nav>
-    </header>
+    <SiteHeader extra={[{ href: '/about', label: 'عن مطوبس' }]} />
 
-    <section className="results-head">
+    <section className="results-head page-head">
       <p className="eyebrow">شراكة</p>
       <h1>كن شريك نجاح</h1>
       <p>تصل المنصة المريض بأقرب مكان طبي في مطوبس وقراها. وإذا كان لديك مكان أو خدمة تقدمها لأهل المركز، فأرسل لنا وسنتصل بك.</p>

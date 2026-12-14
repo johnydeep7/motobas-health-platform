@@ -3,6 +3,7 @@ import InboundForm from '../_components/InboundForm';
 import SiteFooter from '../_components/SiteFooter';
 import { absoluteUrl } from '../_lib/site';
 import { getSiteContact, lineHref, telHref, whatsappHref } from '../_lib/site-contact';
+import SiteHeader from '../_components/SiteHeader';
 
 const TITLE = 'تواصل ودعم';
 const DESCRIPTION = 'أرسل رسالة إلى إدارة ميعاد: مشكلة في حجز، أو حساب عيادة، أو معلومة غير صحيحة عن مكان، أو دفع. نرد على الرقم الذي تكتبه.';
@@ -61,12 +62,9 @@ export default async function ContactPage() {
   ];
 
   return <main className="shell manage-page">
-    <header className="topbar">
-      <a href="/" className="brand">ميعاد</a>
-      <nav className="top-links"><a href="/about">عن مطوبس</a><a href="/partner">كن شريك نجاح</a><a href="/">الرئيسية</a></nav>
-    </header>
+    <SiteHeader extra={[{ href: '/about', label: 'عن مطوبس' }, { href: '/partner', label: 'كن شريك نجاح' }]} />
 
-    <section className="results-head">
+    <section className="results-head page-head">
       <p className="eyebrow">تواصل ودعم</p>
       <h1>أرسل لنا رسالة</h1>
       <p>اكتب ما حدث بالتفصيل، وإذا كان لديك رقم حجز فاكتبه في الرسالة. يصل الرد إلى رقم الموبايل الذي ستكتبه، وإذا رغبت في متابعة رسالتك فأرسل رقم المتابعة.</p>

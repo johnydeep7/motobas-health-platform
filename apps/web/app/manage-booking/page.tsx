@@ -10,6 +10,7 @@ import { track } from '../_lib/track';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink } from '../_lib/clinic';
+import SiteHeader from '../_components/SiteHeader';
 
 const api = apiClient();
 
@@ -138,7 +139,7 @@ export default function ManageBookingPage() {
   }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><span>إدارة الحجز</span></header>
+    <SiteHeader label="إدارة الحجز" />
     <section className="manage-panel">
       <h1>متابعة الحجز</h1>
       {fromSaved && <p className="manage-message" role="status">فتحنا الحجز الذي أجريته من هذا الجهاز. لا حاجة لكتابة الرمز مرة أخرى.
