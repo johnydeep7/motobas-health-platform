@@ -123,7 +123,7 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
     {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></> : null}
 
     <View style={s.secRow}>
-      <T bold size={type.h3}>الأقسام</T>
+      <T bold size={type.h2}>الأقسام</T>
       {total ? <T muted size={type.micro}>{`${ar(total)} مكان`}</T> : null}
     </View>
     <View style={s.tiles}>
@@ -190,9 +190,9 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 }
 
 const s = StyleSheet.create({
-  // 22 ExtraBold in the brand's dark green: 242 points wide at 390 and 288 at 320, so it is one line on both, and
-  // heavy enough to be the headline without the size a page title would take.
-  slogan: { fontFamily: font.heavy, fontSize: 22, lineHeight: 34, color: colors.brandDark },
+  // 24 ExtraBold, the site's h1 on a phone, in the brand's dark green. At 24 the line is about 264 points wide, so it
+  // still holds on one line at 390 and at 320, where the screen has 288.
+  slogan: { fontFamily: font.heavy, fontSize: 24, lineHeight: 36, color: colors.brandDark },
   // One step quieter: brand green at 16 SemiBold, 24 leading, so it reads as the answer to the line above it.
   promise: { fontFamily: font.semi, color: colors.brand, lineHeight: 24 },
   // His sentence, in the room the greeting and the question took: one line, warm, at the weight of a greeting rather
@@ -205,7 +205,8 @@ const s = StyleSheet.create({
   // The one brand-coloured block on the screen: white on brand measures 6.33, and the button inside is the accent with
   // its dark ink (8.38), so the card keeps the contrast the rest of the app is held to.
   hero: { backgroundColor: colors.brand, borderRadius: shape.rCard, padding: 13, gap: 5, shadowColor: '#0b2a30', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  heroEyebrowRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6 },
+  // The site's hero eyebrow is a pill, not a bare line: a translucent white capsule on the brand card.
+  heroEyebrowRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, alignSelf: 'flex-end', backgroundColor: '#ffffff22', borderWidth: 1, borderColor: '#ffffff40', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   heroDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
   heroEyebrow: { color: '#D8EDE9' },
   heroTime: { color: colors.white, fontFamily: font.heavy, fontSize: 30, lineHeight: 44 },
