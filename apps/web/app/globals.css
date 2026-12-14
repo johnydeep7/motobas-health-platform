@@ -455,3 +455,20 @@ html{font-size:17px}
 .inline-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2)}
 .inline-actions .btn,.inline-actions .danger-button{margin-top:0}
 .page-note{margin:var(--sp-4) 0 0;text-align:center}
+/* The about page's numbers: the home page's tiles, at the page's own rhythm. */
+.about-stats{margin:0 0 var(--sp-6)}
+.about-stats .stat-tile{padding:var(--sp-3)}
+.about-stats .stat-tile strong{font-size:var(--fs-h3)}
+
+/* A policy is a reading page: one card at a measure a person can read, not a form panel's width. */
+.policy{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-5);margin:0 0 var(--sp-6);max-width:74ch}
+.policy h2{margin:var(--sp-5) 0 var(--sp-2);font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--c-brand-900)}
+.policy h2:first-child{margin-top:0}
+.policy p,.policy li{font-size:var(--fs-body);line-height:var(--lh-body);color:var(--c-ink)}
+.policy ul{padding-inline-start:22px}
+@media(max-width:700px){.policy{padding:var(--sp-4)}}
+
+/* A page that is one form: the heading, the form and the sections under it share one column instead of the heading
+   running the full width above a narrow centred panel. */
+.form-page>.results-head,.form-page>.manage-panel,.form-page>.landing{max-width:760px;margin-inline:auto}
+.form-page>.results-head{padding-bottom:var(--sp-4)}

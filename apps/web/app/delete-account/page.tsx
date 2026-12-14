@@ -25,7 +25,7 @@ const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('طلب ح�
 export default async function DeleteAccountPage() {
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/privacy', label: 'سياسة الخصوصية' }]} />
-    <article className="manage-panel legal">
+    <article className="policy legal">
       <p className="eyebrow">الخصوصية وبياناتك</p>
       <h1>حذف بياناتك</h1>
       <p className="legal-updated">آخر تحديث: 10 ديسمبر 2026</p>
