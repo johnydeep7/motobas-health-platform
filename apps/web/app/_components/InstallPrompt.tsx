@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Announcement, dismissedAnnouncementIds, fetchLiveAnnouncements, hasBookedOnThisDevice, isPhone, rememberAnnouncementDismissed } from '../_lib/announcements';
 import { track } from '../_lib/track';
 import { setInstallOfferVisible } from '../_lib/prompts';
@@ -35,6 +36,10 @@ const isIos = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 export default function InstallPrompt() {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
+  // A strip pinned over the content is friction in the middle of a task: it belongs on the two pages where someone is
+  // browsing (home and a place page), not on the booking flow or the page that follows it.
+  const pathname = usePathname();
+  const onPromoPage = pathname === '/' || pathname.startsWith('/directory/place/');
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [shown, setShown] = useState(false);
   const [hint, setHint] = useState(false);
@@ -67,10 +72,10 @@ export default function InstallPrompt() {
   // screen. Without it the banner sits on top of a live control at the bottom of a card, which is how it covered
   // «شارك على واتساب» on the place page.
   useEffect(() => {
-    const on = shown && !dismissed;
+    const on = shown && !dismissed && onPromoPage;
     document.body.classList.toggle('has-install-prompt', on);
     return () => document.body.classList.remove('has-install-prompt');
-  }, [shown, dismissed]);
+  }, [shown, dismissed, onPromoPage]);
 
   // Tell the announcement bar whether this offer is on screen, so a phone never shows two install prompts at once.
   useEffect(() => { setInstallOfferVisible(shown && !dismissed); }, [shown, dismissed]);
@@ -83,7 +88,7 @@ export default function InstallPrompt() {
     return () => window.removeEventListener(BOOKED_EVENT, onBooked);
   }, [check]);
 
-  if (!shown || dismissed) return null;
+  if (!shown || dismissed || !onPromoPage) return null;
 
   const key = announcement?.id ?? DEFAULT_KEY;
   const close = () => {
