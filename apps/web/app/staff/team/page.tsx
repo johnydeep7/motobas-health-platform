@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiBase } from '../../_lib/api-base';
+import { arabicDigits } from '../../_lib/digits';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import SiteHeader from '../../_components/SiteHeader';
 
@@ -128,7 +129,7 @@ export default function TeamPage() {
         <button type="button" className="btn btn-brand btn-sm" disabled={busy || !form.email.trim()} onClick={() => void addMember()}>إضافة للفريق</button>
       </div>
 
-      <h2>الأعضاء الحاليين ({active.length})</h2>
+      <h2>الأعضاء الحاليين ({arabicDigits(active.length)})</h2>
       {active.length === 0 && <p className="security-note">مفيش أعضاء تانيين لسه.</p>}
       {active.map((m) => <div key={m.id} className="card member-card">
         <div className="member-top"><strong>{m.displayName}</strong><span className="member-tag">{ROLE_AR[m.role] ?? m.role}</span><span className="member-tag">{STATUS_AR[m.status] ?? m.status}</span></div>
@@ -137,7 +138,7 @@ export default function TeamPage() {
       </div>)}
 
       {stopped.length > 0 && <>
-        <h2>موقوفين ({stopped.length})</h2>
+        <h2>موقوفين ({arabicDigits(stopped.length)})</h2>
         {stopped.map((m) => <div key={m.id} className="card member-card">
           <div className="member-top"><strong>{m.displayName}</strong><span className="member-tag">{ROLE_AR[m.role] ?? m.role}</span><span className="member-tag">{STATUS_AR[m.status] ?? m.status}</span></div>
           <p className="note">{m.email ?? m.phone ?? ''}</p>

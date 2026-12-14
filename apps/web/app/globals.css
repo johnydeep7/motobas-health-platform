@@ -744,3 +744,16 @@ html{font-size:17px}
 .sheet-note{margin:0;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
 .sheet-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)}
 @media (min-width:721px){.sheet-backdrop{align-items:center}}
+
+/* A zero count in a big tile is a word, not a dot. */
+.report-none{font-size:var(--fs-small);font-weight:700;color:var(--c-muted)}
+/* Fields and buttons on one baseline in a row of controls. */
+.inline-actions{align-items:center}
+.inline-actions .btn-sm{min-height:var(--tap-min);padding-block:10px}
+/* The panel strip scrolls sideways on a phone instead of stacking five rows before any content. */
+@media(max-width:700px){
+  .staff-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:var(--sp-2);-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(to left,#000 92%,transparent);mask-image:linear-gradient(to left,#000 92%,transparent)}
+  .staff-tabs::-webkit-scrollbar{display:none}
+  .staff-tabs>*{flex:0 0 auto}
+  .staff-tabs select{flex:1 1 100%;max-width:100%;font-size:var(--fs-small)}
+}
