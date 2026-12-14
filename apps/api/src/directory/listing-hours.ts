@@ -5,7 +5,13 @@ import { BadRequestException } from '@nestjs/common';
  * A weekday with no row is a day nobody published hours for, so the pages can say "مش معروف" instead of "مقفول".
  */
 export type HoursRow = { weekday: number; isClosed: boolean; opensAt: string | null; closesAt: string | null; endsNextDay: boolean };
-export type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay: boolean }> };
+/**
+ * The three answers a day can give, said out loud so no caller has to infer one from an empty list.
+ * UNKNOWN is a day nobody published hours for: it is not open, and it is not closed either.
+ */
+export type DayState = 'OPEN' | 'CLOSED' | 'UNKNOWN';
+export type DayWindow = { opensAt: string; closesAt: string; endsNextDay: boolean };
+export type DayHours = { weekday: number; closed: boolean; state: DayState; windows: DayWindow[] };
 /** checkedAt is the day someone last read these hours at their published source, so the page can say how fresh they are. */
 export type PublicHours = { note: string | null; checkedAt: string | null; days: DayHours[] } | null;
 
@@ -25,15 +31,33 @@ export function normalizeClock(value: unknown): string | null {
 export function toPublicHours(rows: HoursRow[], note: string | null | undefined, checkedAt?: Date | null): PublicHours {
   const noteText = (note ?? '').trim();
   if (!rows.length && !noteText) return null;
-  const days: DayHours[] = Array.from({ length: 7 }, (_, weekday) => ({ weekday, closed: false, windows: [] }));
+  const days: DayHours[] = Array.from({ length: 7 }, (_, weekday) => ({ weekday, closed: false, state: 'UNKNOWN' as DayState, windows: [] }));
   for (const row of rows) {
     if (!Number.isInteger(row.weekday) || row.weekday < 0 || row.weekday > 6) continue;
     const day = days[row.weekday];
     if (row.isClosed) { day.closed = true; continue; }
     if (row.opensAt && row.closesAt) day.windows.push({ opensAt: row.opensAt, closesAt: row.closesAt, endsNextDay: row.endsNextDay });
   }
-  for (const day of days) day.windows.sort((a, b) => a.opensAt.localeCompare(b.opensAt));
+  for (const day of days) {
+    day.windows.sort((a, b) => a.opensAt.localeCompare(b.opensAt));
+    // A day is only open when it carries a window. «Not closed, no times» is a day nobody published, never an all-day opening.
+    day.state = day.closed ? 'CLOSED' : day.windows.length ? 'OPEN' : 'UNKNOWN';
+  }
   return { note: noteText || null, checkedAt: checkedAt ? checkedAt.toISOString().slice(0, 10) : null, days };
+}
+
+/**
+ * The one rule every caller must use before turning a day into times: a day yields bookable windows only when it is
+ * explicitly open and holds at least one window. An unknown day yields none, so no slot generator can read
+ * «closed:false, no windows» as «open all day» and offer a midnight appointment. Callers say «مش معروف» instead.
+ */
+export function dayState(day: DayHours): DayState {
+  return day.state ?? (day.closed ? 'CLOSED' : day.windows.length ? 'OPEN' : 'UNKNOWN');
+}
+
+export function bookableWindows(day: DayHours | null | undefined): DayWindow[] {
+  if (!day || dayState(day) !== 'OPEN') return [];
+  return day.windows.filter((w) => Boolean(w.opensAt) && Boolean(w.closesAt));
 }
 
 export type HoursInput = {

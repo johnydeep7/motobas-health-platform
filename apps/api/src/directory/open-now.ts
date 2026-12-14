@@ -1,4 +1,4 @@
-import type { DayHours } from './listing-hours';
+import { bookableWindows, dayState, type DayHours } from './listing-hours';
 
 /**
  * «مفتوح دلوقتي» worked out from the hours a place already published, in Cairo's own clock.
@@ -70,9 +70,10 @@ export function openStateNow(days: DayHours[] | null | undefined, now: Date = ne
   const { weekday, minutes } = cairoClock(now);
   const yesterday = days.find((d) => d.weekday === (weekday + 6) % 7);
   // A window that started yesterday and ends after midnight is still open this morning.
-  if (yesterday?.windows.some((w) => w.endsNextDay && minutes < toMinutes(w.closesAt))) return 'OPEN';
+  if (bookableWindows(yesterday).some((w) => w.endsNextDay && minutes < toMinutes(w.closesAt))) return 'OPEN';
   const today = days.find((d) => d.weekday === weekday);
-  if (!today || (!today.closed && today.windows.length === 0)) return 'UNKNOWN';
-  if (today.closed) return 'CLOSED';
-  return today.windows.some((w) => minutes >= toMinutes(w.opensAt) && minutes < toMinutes(w.closesAt)) ? 'OPEN' : 'CLOSED';
+  // «Not closed, no windows» is a day nobody published: unknown, never open around the clock.
+  if (!today || dayState(today) === 'UNKNOWN') return 'UNKNOWN';
+  if (dayState(today) === 'CLOSED') return 'CLOSED';
+  return bookableWindows(today).some((w) => minutes >= toMinutes(w.opensAt) && minutes < toMinutes(w.closesAt)) ? 'OPEN' : 'CLOSED';
 }

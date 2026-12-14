@@ -191,7 +191,9 @@ test('opening hours: an admin saves the week, the public listing carries it, imp
   assert.equal(saved.hours.days.length, 7);
   assert.deepEqual(saved.hours.days[0].windows, [{ opensAt: '09:00', closesAt: '14:00', endsNextDay: false }, { opensAt: '17:00', closesAt: '22:00', endsNextDay: false }]);
   assert.equal(saved.hours.days[5].closed, true);
-  assert.deepEqual(saved.hours.days[1], { weekday: 1, closed: false, windows: [] }, 'a day nobody published stays unknown, not closed');
+  assert.deepEqual(saved.hours.days[1], { weekday: 1, closed: false, state: 'UNKNOWN', windows: [] }, 'a day nobody published stays unknown, not closed');
+  assert.equal(saved.hours.days[0].state, 'OPEN', 'a day with windows is open');
+  assert.equal(saved.hours.days[5].state, 'CLOSED', 'a closed day says closed');
   assert.equal(saved.hours.note, 'الفترة المسائية بالتليفون');
 
   // A closed day carrying times, a closing time before its opening time, and a bad clock are all refused.
