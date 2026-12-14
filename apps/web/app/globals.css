@@ -529,3 +529,21 @@ html{font-size:17px}
 .service-bar-row{margin:var(--sp-2) 0;font-size:var(--fs-small)}
 .service-bar-track{background:var(--c-surface-2);border-radius:6px;overflow:hidden;margin-top:4px}
 .service-bar-fill{background:var(--c-brand-700);height:8px;border-radius:6px}
+/* The security panel: the same states the site already has (ok, alert, quiet note), on the tokens. */
+.verify-line{margin:var(--sp-2) 0;padding:10px 12px;border-radius:var(--r-field);font-weight:700}
+.verify-line.is-ok{background:var(--c-success-soft);color:var(--c-success);border:1px solid #B9E3C9}
+.verify-line.is-bad{background:var(--c-danger-soft);color:var(--c-danger);border:1px solid #E4BDBD}
+.code-box{background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-3);margin:var(--sp-3) 0}
+.code-box-title{margin:0 0 var(--sp-2);font-weight:700;color:var(--c-brand-900)}
+.code-box-hint{margin:0 0 var(--sp-2);font-size:var(--fs-small);color:var(--c-muted)}
+.code-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-small);margin:0;padding-inline-start:20px;color:var(--c-ink)}
+.alert-box{border:1px solid #E4BDBD;background:var(--c-danger-soft);border-radius:var(--r-card);padding:var(--sp-3);margin:var(--sp-3) 0}
+.alert-title{margin:0 0 var(--sp-2);font-weight:700;color:var(--c-danger)}
+.alert-line{margin:var(--sp-1) 0;font-size:var(--fs-small);color:var(--c-ink)}
+.report-line{margin:var(--sp-2) 0;font-size:var(--fs-small);color:var(--c-ink)}
+.cell-start{text-align:start}
+.cell-center{text-align:center}
+.cell-center.over{font-weight:800;color:var(--c-danger)}
+.qr{background:var(--c-surface);padding:8px;border-radius:8px;border:1px solid var(--c-line)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-body);letter-spacing:1px}
+.field-block{padding:10px;width:200px;display:block;margin-top:var(--sp-2);border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);font:inherit;background:var(--c-surface);color:var(--c-ink)}
