@@ -66,7 +66,7 @@ export default async function ContactPage() {
 
     <section className="results-head page-head">
       <p className="eyebrow">تواصل ودعم</p>
-      <h1>أرسل لنا رسالة</h1>
+      <h1 className="page-title">أرسل لنا رسالة</h1>
       <p>اكتب ما حدث بالتفصيل، وإذا كان لديك رقم حجز فاكتبه في الرسالة. يصل الرد إلى رقم الموبايل الذي ستكتبه، وإذا رغبت في متابعة رسالتك فأرسل رقم المتابعة.</p>
     </section>
 

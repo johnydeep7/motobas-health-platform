@@ -91,3 +91,10 @@
 
 /* Numbers line up: counts, prices and times never shift a digit. */
 .tnum{font-variant-numeric:tabular-nums}
+
+/* The page's own headline. One per page: the display step, 30/38 on a phone and 36/44 from 900 up.
+   Nothing else on a page may take it, so a page keeps one voice. */
+.page-head h1,.page-title{
+  font-size:var(--fs-display);line-height:var(--lh-display);font-weight:var(--fw-bold);
+  letter-spacing:-.2px;
+}

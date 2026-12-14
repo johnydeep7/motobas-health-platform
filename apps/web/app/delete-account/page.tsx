@@ -27,7 +27,7 @@ export default async function DeleteAccountPage() {
     <SiteHeader extra={[{ href: '/privacy', label: 'سياسة الخصوصية' }]} />
     <article className="policy legal">
       <p className="eyebrow">الخصوصية وبياناتك</p>
-      <h1>حذف بياناتك</h1>
+      <h1 className="page-title">حذف بياناتك</h1>
       <p className="legal-updated">آخر تحديث: 10 ديسمبر 2026</p>
       <p className="intro">
         الصفحة دي هي طريق حذف البيانات لتطبيق وموقع «ميعاد». تقدر تمسح بياناتك بنفسك في دقيقة من التطبيق أو من هنا،

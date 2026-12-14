@@ -30,7 +30,7 @@ export default async function PartnerPage() {
 
     <section className="results-head page-head">
       <p className="eyebrow">شراكة</p>
-      <h1>كن شريك نجاح</h1>
+      <h1 className="page-title">كن شريك نجاح</h1>
       <p>تصل المنصة المريض بأقرب مكان طبي في مطوبس وقراها. وإذا كان لديك مكان أو خدمة تقدمها لأهل المركز، فأرسل لنا وسنتصل بك.</p>
     </section>
 

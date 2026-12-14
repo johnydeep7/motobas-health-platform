@@ -91,7 +91,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         : null}
       <div style={{ flex: 1, minWidth: 220 }}>
         <p className="eyebrow">{typeLabel} · موثّق من الإدارة</p>
-        <h1 style={{ margin: '2px 0 4px' }}>{c.organization.name}</h1>
+        <h1 className="page-title" style={{ margin: '2px 0 4px' }}>{c.organization.name}</h1>
         <p style={{ margin: 0, color: 'var(--muted)' }}>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
         {todayHours.length
           ? <p style={{ margin: '6px 0 0', fontWeight: 700, color: 'var(--brand)' }}>اليوم: {todayHours.map(blockLabel).join('، ')}</p>

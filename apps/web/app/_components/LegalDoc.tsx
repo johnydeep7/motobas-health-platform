@@ -25,7 +25,7 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other, notice
     <SiteHeader extra={[{ href: '/trust', label: 'التوثيق' }]} />
     <article className="policy legal">
       <p className="eyebrow">{eyebrow}</p>
-      <h1>{title}</h1>
+      <h1 className="page-title">{title}</h1>
       <p className="legal-updated">آخر تحديث: {updated} · النسخة 1.0</p>
       {notice && <p className="note">{notice}</p>}
       <p className="intro">{intro}</p>
