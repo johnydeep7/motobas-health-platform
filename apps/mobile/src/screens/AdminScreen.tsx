@@ -3,7 +3,7 @@ import { Alert, FlatList, Platform, ScrollView, View } from 'react-native';
 import { adminActivation, adminBranches, AdminBranch, adminDashboard, adminLogin, adminLogout, adminQueues, adminReport, adminReview, AdminDashboard, AdminDoctor, AdminOrg, setAdminToken } from '../api';
 import ReportsView from './ReportsView';
 import AdminPaymentsView from './AdminPaymentsView';
-import { Btn, Card, Chip, Field, Notice, T, type } from '../ui';
+import { Btn, Card, Chip, EmptyState, Field, Notice, T, type } from '../ui';
 import { registerAdminPush } from '../push';
 
 type Item = { kind: 'organizations' | 'doctors'; id: string; title: string; lines: string[] };
@@ -61,13 +61,13 @@ export default function AdminScreen() {
     <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" />
     <Notice text={msg} /><Btn label="دخول" onPress={() => void login()} busy={busy} disabled={!email || !pw} />
   </View>;
-  if (mode === 'payments') return <View style={{ flex: 1 }}><View style={{ flexDirection: 'row-reverse', gap: 8, padding: 16, paddingBottom: 0 }}><Chip label="مراجعة التوثيق" active={false} onPress={() => setMode('review')} /><Chip label="الدفع" active onPress={() => setMode('payments')} /></View><AdminPaymentsView onExpired={() => { setAuthed(false); setAdminToken(''); setMsg('انتهت الجلسة. سجل دخول تاني.'); }} /></View>;
-  if (mode === 'reports') return <ScrollView><View style={{ flexDirection: 'row-reverse', gap: 8, padding: 16, paddingBottom: 0 }}><Chip label="مراجعة التوثيق" active={false} onPress={() => setMode('review')} /><Chip label="الفروع والخدمات" active={false} onPress={() => setMode('branches')} /><Chip label="التقارير" active onPress={() => {}} /></View><ReportsView fetcher={adminReport} base="/reports" onExpired={() => { setAuthed(false); setAdminToken(''); }} /></ScrollView>;
+  if (mode === 'payments') return <View style={{ flex: 1 }}><View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, padding: 16, paddingBottom: 0 }}><Chip label="مراجعة التوثيق" active={false} onPress={() => setMode('review')} /><Chip label="الدفع" active onPress={() => setMode('payments')} /></View><AdminPaymentsView onExpired={() => { setAuthed(false); setAdminToken(''); setMsg('انتهت الجلسة. سجل دخول تاني.'); }} /></View>;
+  if (mode === 'reports') return <ScrollView><View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, padding: 16, paddingBottom: 0 }}><Chip label="مراجعة التوثيق" active={false} onPress={() => setMode('review')} /><Chip label="الفروع والخدمات" active={false} onPress={() => setMode('branches')} /><Chip label="التقارير" active onPress={() => {}} /></View><ReportsView fetcher={adminReport} base="/reports" onExpired={() => { setAuthed(false); setAdminToken(''); }} /></ScrollView>;
   if (mode === 'branches') return <FlatList data={branches} keyExtractor={(b) => b.id} contentContainerStyle={{ padding: 16, gap: 12 }}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Chip label={`مراجعة التوثيق (${items.length})`} active={false} onPress={() => setMode('review')} /><Chip label={`الفروع والخدمات (${branches.filter((b) => !b.isActive || b.services.some((x) => !x.isActive)).length} محتاج تفعيل)`} active onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></View>
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}><Chip label={`مراجعة التوثيق (${items.length})`} active={false} onPress={() => setMode('review')} /><Chip label={`الفروع والخدمات (${branches.filter((b) => !b.isActive || b.services.some((x) => !x.isActive)).length} محتاج تفعيل)`} active onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></View>
       <T bold size={type.h2}>تفعيل الفروع والخدمات</T><Notice text={msg} />
-      {!branches.length && <T muted>مفيش فروع.</T>}
+      {!branches.length && <EmptyState title="مفيش فروع" body="الفروع تظهر هنا أول ما تتحمل." />}
     </View>}
     renderItem={({ item: b }) => <Card>
       <T bold size={type.body}>{b.name} · {b.organization.name}</T>
@@ -82,11 +82,11 @@ export default function AdminScreen() {
     </Card>} />;
   return <FlatList data={items} keyExtractor={(i) => i.kind + i.id} contentContainerStyle={{ padding: 16, gap: 12 }}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Chip label={`مراجعة التوثيق (${items.length})`} active onPress={() => setMode('review')} /><Chip label="الدفع" active={false} onPress={() => setMode('payments')} /><Chip label={`الفروع والخدمات (${branches.filter((b) => !b.isActive || b.services.some((x) => !x.isActive)).length} محتاج تفعيل)`} active={false} onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></View>
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}><Chip label={`مراجعة التوثيق (${items.length})`} active onPress={() => setMode('review')} /><Chip label="الدفع" active={false} onPress={() => setMode('payments')} /><Chip label={`الفروع والخدمات (${branches.filter((b) => !b.isActive || b.services.some((x) => !x.isActive)).length} محتاج تفعيل)`} active={false} onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></View>
       <T bold size={type.h2}>مراجعة التوثيق</T>
       {dash && <Card><T>منشآت تنتظر: {dash.organizationsPending} · موثقة: {dash.organizationsVerified}</T><T>أطباء ينتظرون: {dash.doctorsPending}</T></Card>}
       <Notice text={msg} />
-      {!items.length && <T muted>مفيش حاجة في قائمة المراجعة.</T>}
+      {!items.length && <EmptyState title="مفيش حاجة في قائمة المراجعة" body="المنشآت والأطباء اللي محتاجين توثيق يظهروا هنا." />}
     </View>}
     ListFooterComponent={<View style={{ marginTop: 8 }}><Btn label="خروج" kind="ghost" onPress={async () => { await adminLogout(); setAdminToken(''); setAuthed(false); setItems([]); }} /></View>}
     renderItem={({ item }) => <Card>
