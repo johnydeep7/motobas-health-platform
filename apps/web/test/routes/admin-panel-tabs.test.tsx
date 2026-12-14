@@ -34,7 +34,7 @@ const booking = {
 const ANALYTICS = { days: 30, totals: { pageViews: { WEBSITE: 120, APP: 40 }, providerViews: {}, contactTaps: { CALL: 9, WHATSAPP: 4, DIRECTIONS: 2 }, bookings: { bySourceStatus: [{ source: 'WEBSITE', status: 'CONFIRMED', count: 3 }] } }, perOrganization: [{ organizationId: 'o1', name: 'عيادة النور', views: 12, contactTaps: { CALL: 2 } }], perListing: [{ directoryListingId: 'l1', name: 'عيادة الرحمة', events: 5 }], bookingsPerOrganization: [{ organizationId: 'o1', name: 'عيادة النور', bookings: 5, confirmed: 4 }] };
 
 const panel = (overrides?: (url: string, init?: RequestInit) => Reply | undefined) =>
-  adminPanelFetch({ organizations: [org], doctors: [doctor], specialties: [{ id: 'sp1', nameAr: 'باطنة', nameEn: 'Internal', _count: { doctors: 1 } }], listings: { items: [listing] }, payments: { payments: [payment] }, bookings: { count: 1, bookings: [booking] }, analytics: ANALYTICS, users: [] }, overrides);
+  adminPanelFetch({ organizations: [org], doctors: [doctor], specialties: [{ id: 'sp1', key: 'internal', nameAr: 'باطنة', nameEn: 'Internal', aliases: ['باطنة'], kind: 'SPECIALITY', sortOrder: 10, isActive: true, _count: { doctors: 1 } }], listings: { items: [listing] }, payments: { payments: [payment] }, bookings: { count: 1, bookings: [booking] }, analytics: ANALYTICS, users: [] }, overrides);
 
 describe('admin panel tabs', () => {
   it('adds a doctor and shows the account it created', async () => {
@@ -74,11 +74,14 @@ describe('admin panel tabs', () => {
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('button', { name: 'التخصصات' }));
 
-    expect(await screen.findByText('إضافة تخصص')).toBeInTheDocument();
-    expect(await screen.findByText(/باطنة/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('اسم التخصص'), { target: { value: 'أطفال' } });
+    expect(await screen.findByText('إضافة قسم')).toBeInTheDocument();
+    // The row carries the section's own aliases, which is how a place already in the directory finds it.
+    expect(await screen.findByText('أسماء بديلة: باطنة')).toBeInTheDocument();
+    // The section he adds carries the words the places already use, so it starts collecting them straight away.
+    fireEvent.change(screen.getByLabelText('اسم القسم'), { target: { value: 'أطفال' } });
+    fireEvent.change(screen.getByLabelText('أسماء بديلة'), { target: { value: 'أطفال وحديثي الولادة، طب الأطفال' } });
     fireEvent.click(screen.getByText('إضافة'));
-    expect(await screen.findByText('اتضاف التخصص.')).toBeInTheDocument();
+    expect(await screen.findByText('اتضاف القسم.')).toBeInTheDocument();
   });
 
   it('says the directory failed to load instead of showing zero places', async () => {
