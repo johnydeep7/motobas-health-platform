@@ -9,7 +9,7 @@ import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
-import { Btn, Card, Chip, colors, EmptyState, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, statusAr, T, type } from '../ui';
+import { Btn, Card, Chip, colors, EmptyState, Field, fmtDateTime, fmtTime, font, Loading, nextDays, Notice, statusAr, T, type } from '../ui';
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
@@ -296,5 +296,6 @@ const bell = StyleSheet.create({
   brim: { width: 22, height: 2, borderRadius: 1, backgroundColor: colors.ink, marginTop: 1 },
   clapper: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink, marginTop: 2 },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 999, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  badgeText: { color: colors.white, fontSize: type.micro, fontWeight: '700' },
+  // A weight is a family name here: fontWeight alone would leave this count in the system font.
+  badgeText: { color: colors.white, fontSize: type.micro, fontFamily: font.bold },
 });
