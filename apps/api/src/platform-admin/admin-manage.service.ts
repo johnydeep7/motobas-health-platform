@@ -707,6 +707,19 @@ export class AdminManageService {
     });
   }
 
+  async deleteGovernorate(adminId: string, id: string, dto: DeleteDto) {
+    const governorate = await this.prisma.governorate.findUnique({ where: { id }, select: { id: true, nameAr: true } });
+    if (!governorate) throw new NotFoundException('Governorate not found');
+    this.assertConfirm(dto.confirmName, governorate.nameAr);
+    const districts = await this.prisma.district.count({ where: { governorateId: id } });
+    if (districts > 0) throw new ConflictException(`Cannot delete: ${districts} districts belong to this governorate. Delete them first.`);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.governorate.delete({ where: { id } });
+      await this.audit(tx, adminId, 'GOVERNORATE_DELETED', 'Governorate', id, dto.reason, { nameAr: governorate.nameAr });
+      return { deleted: true };
+    });
+  }
+
   async deleteDistrict(adminId: string, id: string, dto: DeleteDto) {
     const district = await this.prisma.district.findUnique({ where: { id }, select: { id: true, nameAr: true } });
     if (!district) throw new NotFoundException('District not found');
