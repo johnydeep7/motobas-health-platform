@@ -128,6 +128,66 @@ describe('book page, after submit', () => {
     expect(dayLabel(direct[1], lateEvening)).toBe('بكرة');
   });
 
+  it('names the time the patient pressed on the form and on the confirmation', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-13T09:00:00+02:00') });
+    try {
+      resetNav();
+      // 10:20 in Cairo, the hour the patient pressed on the home page.
+      const at = '2026-12-13T08:20:00.000Z';
+      nav.searchParams = new URLSearchParams(`service=s1&mode=REQUEST&at=${encodeURIComponent(at)}&date=2026-12-13`);
+      const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'PENDING', publicReference: 'MTB-5555555555', manageToken: 'tok-time' } }
+        : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
+      render(<BookPage />);
+
+      await screen.findByText('كشف باطنة');
+      const time = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(at));
+      // The form says which time it is asking the clinic for, instead of silently holding one.
+      expect(await screen.findByText(/الوقت المطلوب:/)).toHaveTextContent(time);
+
+      fillPatient();
+      await agreeToNotice();
+      fireEvent.click(screen.getByRole('button', { name: 'أرسل طلب الحجز' }));
+
+      expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
+      const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+      expect((JSON.parse(String(sent?.init?.body)) as { preferredStartAt: string }).preferredStartAt).toBe(at);
+      // And the confirmation names it, rather than leaving the patient with a day and no hour.
+      expect(screen.getByText(/اليوم المطلوب/).parentElement).toHaveTextContent(time);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('drops the pressed time when the patient asks for another day', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-13T09:00:00+02:00') });
+    try {
+      resetNav();
+      // A time on the 13th, while the chip the patient picks names the 15th: sending the 13th's hour would book the
+      // wrong day.
+      nav.searchParams = new URLSearchParams(`service=s1&mode=REQUEST&at=${encodeURIComponent('2026-12-13T08:20:00.000Z')}&date=2026-12-13`);
+      const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'PENDING', publicReference: 'MTB-4444444444', manageToken: 'tok-day2' } }
+        : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
+      render(<BookPage />);
+
+      await screen.findByText('كشف باطنة');
+      fireEvent.click(within(screen.getByLabelText('اختر اليوم')).getAllByRole('radio')[2]);
+      await waitFor(() => expect(screen.queryByText(/الوقت المطلوب:/)).toBeNull());
+
+      fillPatient();
+      await agreeToNotice();
+      fireEvent.click(screen.getByRole('button', { name: 'أرسل طلب الحجز' }));
+
+      expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
+      const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+      const body = JSON.parse(String(sent?.init?.body)) as { preferredStartAt: string };
+      expect(new Date(body.preferredStartAt).toISOString()).toBe(new Date('2026-12-15T10:00:00+02:00').toISOString());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('asks for the day the chip named, and the confirmation shows that same day', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-13T21:30:00+02:00') });
     try {

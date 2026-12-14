@@ -91,7 +91,9 @@ footer a[dir="ltr"]{unicode-bidi:isolate;overflow-wrap:anywhere}
 body{overflow-x:clip}
 .topbar,.hero{margin-inline:calc(50% - 50vw)}.hero{padding-inline:calc(50vw - 50% + 24px)}.topbar{display:flex;padding-inline:calc(50vw - 50%)}
 @media(max-width:700px){.hero{padding-inline:calc(50vw - 50% + 18px)}}
-.manage-panel a,.manage-message a,.faq a{color:var(--brand);font-weight:600}
+/* Text links inside a panel, never buttons: a .btn carries its own kind (accent, brand, ghost) and this rule used to
+   paint the brand teal over it, which made a teal button on a teal background read as an empty box. */
+.manage-panel a:not(.btn),.manage-message a:not(.btn),.faq a:not(.btn){color:var(--brand);font-weight:600}
 
 /* clinic page (0.34): intro, photo gallery, opening hours and the map */
 .clinic-head{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:var(--shadow);margin-top:24px}

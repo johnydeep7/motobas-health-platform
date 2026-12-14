@@ -5,6 +5,7 @@ import { arabicDigits } from '../_lib/digits';
 import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { relativeDayLabel } from '../_lib/cairo';
+import DateField from './DateField';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -12,7 +13,8 @@ import { relativeDayLabel } from '../_lib/cairo';
  * One day at a time, the next patient on top, and one tap for each thing the desk actually does: the patient arrived,
  * the patient did not come, call them, or send the WhatsApp reminder from the clinic's own phone. Nothing new is stored
  * here: the day comes from the same endpoint the reports use, and every action is the same booking action the list
- * already had.
+ * already had. A request waiting for a time is confirmed here too, because that is the day's own work: sending the
+ * desk to another screen for it is how a pending request sits unconfirmed.
  */
 type DayBooking = {
   id: string;
@@ -23,6 +25,7 @@ type DayBooking = {
   mode: string;
   preferredStartAt: string | null;
   confirmedStartAt: string | null;
+  branchServiceId: string;
   service: string;
   doctor: string | null;
 };
@@ -31,6 +34,7 @@ type DayReport = {
   totals?: { bookings?: number; activeBookings?: number; distinctPatients?: number; byStatus?: Record<string, number> };
   bookings?: DayBooking[];
 };
+type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
@@ -38,11 +42,13 @@ const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', ho
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
 const dayLabel = (key: string, offset: number) => relativeDayLabel(key, offset);
 
-export default function TodayPanel({ call, organizationId, branchId, clinicName, onChanged }: {
+export default function TodayPanel({ call, organizationId, branchId, clinicName, canConfirm = false, onChanged }: {
   call: Call;
   organizationId: string;
   branchId: string;
   clinicName: string;
+  /** Confirming a request is a desk action: owner, manager and reception hold it, a doctor does not. */
+  canConfirm?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -58,6 +64,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
 
   const selected = days.find((d) => d.offset === offset) ?? days[1];
 
@@ -82,6 +89,32 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     onChanged?.();
   };
 
+  /** The day a request asked for, so the times offered are the times the patient asked about. */
+  const askedDay = (b: DayBooking) => (b.preferredStartAt ? dayKey(new Date(b.preferredStartAt)) : selected.key);
+
+  const openPicker = async (b: DayBooking, date: string) => {
+    setMsg('');
+    if (!date) { setPicker({ booking: b, date: '', slots: [], loading: false }); return; }
+    setPicker({ booking: b, date, slots: [], loading: true });
+    const r = await call(`/organizations/${organizationId}/branches/${branchId}/services/${b.branchServiceId}/schedule/slots?from=${date}&to=${date}`);
+    const items = r.ok
+      ? (r.data as unknown as Slot[]).filter((s) => s.status === 'OPEN' && s.bookedCount < s.capacity && new Date(s.startsAt) > new Date())
+      : [];
+    setPicker({ booking: b, date, slots: items, loading: false });
+    if (!r.ok) setMsg('مقدرناش نحمّل مواعيد الخدمة.');
+  };
+
+  const confirmBooking = async (b: DayBooking, slotId: string) => {
+    setBusyId(b.id); setMsg('');
+    const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/confirm`, 'POST', { slotId });
+    setBusyId('');
+    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده مبقاش متاح. اختار ميعاد تاني.' : 'مينفعش تأكد الحجز ده.'); return; }
+    setPicker(null);
+    setMsg(`اتأكد حجز ${b.patientNameSnapshot}.`);
+    await load(selected.key);
+    onChanged?.();
+  };
+
   const reminder = (b: DayBooking) => {
     const when = b.confirmedStartAt ? timeOnly.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? timeOnly.format(new Date(b.preferredStartAt)) : '';
     return `تذكير بميعادك في ${clinicName}. رقم الحجز: ${b.publicReference}.${when ? ` الميعاد: ${when}.` : ''}`;
@@ -93,12 +126,30 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
   const next = offset === 0 ? day.find((b) => b.status === 'CONFIRMED' && b.confirmedStartAt && new Date(b.confirmedStartAt).getTime() >= now - 30 * 60_000) : undefined;
   // The next patient is the card on top, so the list below carries everybody else: no booking appears twice.
   const rows = next ? day.filter((b) => b.id !== next.id) : day;
+  // The day's own actions, drawn once and used by the next-patient card and by every row.
+  const actions = (b: DayBooking, primary: boolean) => <div className="result-meta">
+    {canConfirm && b.status === 'PENDING' && <button type="button" disabled={busyId === b.id} onClick={() => void openPicker(b, askedDay(b))}>تأكيد</button>}
+    {(primary || b.status === 'CONFIRMED') && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'check-in')}>وصل</button>}
+    {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>لم يحضر</button>}
+    <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>اتصل</a>
+    {phoneIsMobile(b.patientPhoneSnapshot) && (primary || ['PENDING', 'CONFIRMED'].includes(b.status)) && <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">تذكير</a>}
+  </div>;
 
   return <div className="today-screen">
     <div className="chips" role="group" aria-label="الأيام">
-      {days.map((d) => <button key={d.key} type="button" className={`chip${d.offset === offset ? ' on' : ''}`} aria-pressed={d.offset === offset} onClick={() => { setOffset(d.offset); setMsg(''); }}>{dayLabel(d.key, d.offset)}</button>)}
+      {days.map((d) => <button key={d.key} type="button" className={`chip${d.offset === offset ? ' on' : ''}`} aria-pressed={d.offset === offset} onClick={() => { setOffset(d.offset); setMsg(''); setPicker(null); }}>{dayLabel(d.key, d.offset)}</button>)}
     </div>
     {msg && <p className="manage-message" role="status">{msg}</p>}
+    {picker && <div className="manage-message today-picker">
+      <strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong>
+      <DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
+      {picker.loading
+        ? <p>جاري تحميل المواعيد...</p>
+        : picker.slots.length
+          ? <div className="chips today-picker-slots">{picker.slots.map((s) => <button key={s.id} type="button" className="chip" disabled={busyId === picker.booking.id} onClick={() => void confirmBooking(picker.booking, s.id)}>{timeOnly.format(new Date(s.startsAt))}</button>)}</div>
+          : <p>مفيش مواعيد فاضية في اليوم ده.</p>}
+      <button type="button" className="field-inline" onClick={() => setPicker(null)}>إغلاق</button>
+    </div>}
     {loading ? <p className="manage-message">جاري تحميل حجوزات اليوم...</p> : <>
       <p className="today-totals" role="status">
         {(report?.totals?.activeBookings ?? 0) === 0 ? 'مفيش حجوزات النهارده' : `${arabicDigits(report?.totals?.activeBookings ?? 0)} حجز في اليوم ده`}
@@ -108,30 +159,29 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
         {byStatus.NO_SHOW ? ` · ماجوش ${arabicDigits(byStatus.NO_SHOW)}` : ''}
       </p>
       {next && <article className="result-card result-card-focus" data-booking={next.id}>
-        <h2>الجاي: {next.patientNameSnapshot} <span className="result-type">{next.confirmedStartAt ? timeOnly.format(new Date(next.confirmedStartAt)) : ''}</span></h2>
+        <div className="today-head">
+          <h2>الجاي: {next.patientNameSnapshot}</h2>
+          {next.confirmedStartAt && <span className="result-type">{timeOnly.format(new Date(next.confirmedStartAt))}</span>}
+        </div>
         <p>{next.service}{next.doctor ? ` · د. ${next.doctor}` : ''}</p>
         <p className="ltr-inline" dir="ltr">{next.patientPhoneSnapshot} · {next.publicReference}</p>
-        <div className="result-meta">
-          <button type="button" disabled={busyId === next.id} onClick={() => void act(next, 'check-in')}>وصل</button>
-          <button type="button" disabled={busyId === next.id} onClick={() => void act(next, 'no-show')}>لم يحضر</button>
-          <a className="chip" href={phoneTel(next.patientPhoneSnapshot)}>اتصل</a>
-          {phoneIsMobile(next.patientPhoneSnapshot) && <a className="chip" href={whatsappTo(next.patientPhoneSnapshot, reminder(next))} target="_blank" rel="noopener noreferrer">تذكير</a>}
-        </div>
+        {actions(next, true)}
       </article>}
       {rows.length ? <div className="results-list">{rows.map((b) => {
         const start = b.confirmedStartAt ?? b.preferredStartAt;
         return <article className="result-card" key={b.id} data-booking={b.id}>
-          <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2>
+          <div className="today-head">
+            <h2>{b.patientNameSnapshot}</h2>
+            <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
+          </div>
           <p>{start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
           <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
-          <div className="result-meta">
-            {b.status === 'CONFIRMED' && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'check-in')}>وصل</button>}
-            {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>لم يحضر</button>}
-            <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>اتصل</a>
-            {phoneIsMobile(b.patientPhoneSnapshot) && ['PENDING', 'CONFIRMED'].includes(b.status) && <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">تذكير</a>}
-          </div>
+          {actions(b, false)}
         </article>;
-      })}</div> : <div className="empty-state">
+      })}</div> : null}
+      {/* The empty state belongs to the whole day, not to the list under the next patient: with one confirmed booking
+          on the day, the list is empty and the day is not, and saying otherwise told the desk it had nothing. */}
+      {day.length === 0 && <div className="empty-state">
         <h2>مفيش حجوزات في اليوم ده</h2>
         <p>الحجوزات الجديدة بتظهر هنا أول ما المريض يحجز، ومعاها إشعار في الجرس. تقدر كمان تسجل حجز تليفون من «حجز تليفون».</p>
       </div>}

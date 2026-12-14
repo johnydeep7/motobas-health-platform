@@ -7,7 +7,7 @@ const yesterday = () => new Date(Date.now() - 26 * 3_600_000).toISOString();
 
 const booking = (over: Record<string, unknown> = {}) => ({
   id: 'bk1', publicReference: 'MTB-1234567890', patientNameSnapshot: 'محمد علي', patientPhoneSnapshot: '01004419520',
-  status: 'CONFIRMED', mode: 'DIRECT', preferredStartAt: null, confirmedStartAt: inTwoHours(), service: 'كشف باطنة', doctor: null, ...over,
+  status: 'CONFIRMED', mode: 'DIRECT', preferredStartAt: null, confirmedStartAt: inTwoHours(), branchServiceId: 'sv1', service: 'كشف باطنة', doctor: null, ...over,
 });
 
 /** A `call` stand-in that answers the day endpoint and records every request. */
@@ -83,6 +83,44 @@ describe('the reception day screen', () => {
     const { call } = makeCall([]);
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
     expect(await screen.findByRole('heading', { name: 'مفيش حجوزات في اليوم ده' })).toBeInTheDocument();
+  });
+
+  it('does not call the day empty when the one booking on it is the next patient', async () => {
+    // The next patient is lifted out of the list, so the list underneath is empty on a day that has a booking. The
+    // day is not empty, and telling the desk it was sent it looking for a booking that was on the screen.
+    const { call } = makeCall([booking()]);
+    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
+
+    expect(await screen.findByText(/الجاي: محمد علي/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'مفيش حجوزات في اليوم ده' })).not.toBeInTheDocument();
+  });
+
+  it('confirms a request from the day screen without leaving it', async () => {
+    const slot = { id: 'sl1', startsAt: inTwoHours(), capacity: 1, bookedCount: 0, status: 'OPEN' };
+    const { call, calls } = makeCall([booking({ status: 'PENDING', confirmedStartAt: null, preferredStartAt: inTwoHours() })], (path, method) => {
+      if (path.includes('/schedule/slots')) return { ok: true, status: 200, data: [slot] as unknown as Record<string, unknown> };
+      if (method === 'POST' && path.endsWith('/confirm')) return { ok: true, status: 201, data: {} };
+      return undefined;
+    });
+    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" canConfirm />);
+
+    // A request waiting for a time has the one action the desk needs, on the screen it is already looking at.
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد' }));
+    const pick = await screen.findByRole('button', { name: new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(slot.startsAt)) });
+    expect(calls.some((c) => c.path.includes('/services/sv1/schedule/slots'))).toBe(true);
+
+    fireEvent.click(pick);
+
+    expect(await screen.findByText('اتأكد حجز محمد علي.')).toBeInTheDocument();
+    expect(calls.some((c) => c.path.endsWith('/bk1/confirm') && c.method === 'POST')).toBe(true);
+  });
+
+  it('leaves the confirm action out for a role that cannot confirm', async () => {
+    const { call } = makeCall([booking({ status: 'PENDING', confirmedStartAt: null, preferredStartAt: inTwoHours() })]);
+    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
+
+    expect(await screen.findByText('محمد علي')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'تأكيد' })).not.toBeInTheDocument();
   });
 
   it('loads the day the desk picks from the strip', async () => {
