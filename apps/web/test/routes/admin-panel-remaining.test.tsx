@@ -30,7 +30,7 @@ const editField = (label: string, current: string) => (screen.getAllByLabelText(
 async function openTab(name: string) {
   render(<ManagePage />);
   await screen.findByText('المنشآت (1)');
-  fireEvent.click(screen.getByRole('button', { name }));
+  fireEvent.click(screen.getByRole('link', { name }));
 }
 
 describe('admin panel: directory listings', () => {

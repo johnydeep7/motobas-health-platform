@@ -36,12 +36,25 @@ const ANALYTICS = { days: 30, totals: { pageViews: { WEBSITE: 120, APP: 40 }, pr
 const panel = (overrides?: (url: string, init?: RequestInit) => Reply | undefined) =>
   adminPanelFetch({ organizations: [org], doctors: [doctor], specialties: [{ id: 'sp1', key: 'internal', nameAr: 'باطنة', nameEn: 'Internal', aliases: ['باطنة'], kind: 'SPECIALITY', sortOrder: 10, isActive: true, _count: { doctors: 1 } }], listings: { items: [listing] }, payments: { payments: [payment] }, bookings: { count: 1, bookings: [booking] }, analytics: ANALYTICS, users: [] }, overrides);
 
+describe('the panel sections are addresses', () => {
+  it('opens the section named in the address, and every section is a link with its own address', async () => {
+    panel();
+    window.history.replaceState(null, '', '/admin/manage#places');
+    render(<ManagePage />);
+    // Nobody pressed anything: the address alone opens «القرى والمراكز».
+    expect(await screen.findByText('إضافة قرية')).toBeInTheDocument();
+    // And the sections are links, so each one can be bookmarked, shared or reloaded.
+    expect(screen.getByRole('link', { name: /الأماكن/ }).getAttribute('href')).toBe('#listings');
+    expect(screen.getByRole('link', { name: /القرى والمراكز/ }).getAttribute('href')).toBe('#places');
+  });
+});
+
 describe('admin panel tabs', () => {
   it('adds a doctor and shows the account it created', async () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/doctors') ? { body: { account: { email: 'sara@example.com', temporaryPassword: 'Temp-12345678' } } } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الأطباء' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الأطباء' }));
 
     expect(await screen.findByText('الأطباء (1)')).toBeInTheDocument();
     expect(screen.getByText(/باطنة · الفروع: عيادة النور - الفرع الرئيسي/)).toBeInTheDocument();
@@ -57,7 +70,7 @@ describe('admin panel tabs', () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/doctors/d1/review') ? { body: {} } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الأطباء' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الأطباء' }));
     await screen.findByText('الأطباء (1)');
 
     fireEvent.click(screen.getByRole('button', { name: 'توثيق' }));
@@ -72,7 +85,7 @@ describe('admin panel tabs', () => {
     panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/specialties') ? { body: {} } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'التخصصات' }));
+    fireEvent.click(screen.getByRole('link', { name: 'التخصصات' }));
 
     expect(await screen.findByText('إضافة قسم')).toBeInTheDocument();
     // The row carries the section's own aliases, which is how a place already in the directory finds it.
@@ -88,7 +101,7 @@ describe('admin panel tabs', () => {
     panel((url) => (url.includes('/manage/directory-listings') ? { status: 500, body: {} } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الأماكن' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الأماكن' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر تحميل الأماكن (500). جرّب تاني.');
     expect(screen.getByRole('button', { name: 'جرّب تاني' })).toBeInTheDocument();
@@ -98,7 +111,7 @@ describe('admin panel tabs', () => {
     panel();
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الأماكن' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الأماكن' }));
 
     expect(await screen.findByText('الأماكن (1)')).toBeInTheDocument();
     expect(screen.getByText(/عيادة الرحمة/)).toBeInTheDocument();
@@ -113,7 +126,7 @@ describe('admin panel tabs', () => {
     });
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'القرى والمراكز' }));
+    fireEvent.click(screen.getByRole('link', { name: 'القرى والمراكز' }));
 
     expect(await screen.findByText('إضافة مركز')).toBeInTheDocument();
     expect(await screen.findByText(/مطوبس \(2 فرع\)/)).toBeInTheDocument();
@@ -131,7 +144,7 @@ describe('admin panel tabs', () => {
     panel();
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'المدفوعات' }));
+    fireEvent.click(screen.getByRole('link', { name: 'المدفوعات' }));
 
     expect(await screen.findByText('المدفوعات والفواتير (1)')).toBeInTheDocument();
     expect(screen.getByText(/عيادة النور - الفرع الرئيسي/)).toBeInTheDocument();
@@ -141,7 +154,7 @@ describe('admin panel tabs', () => {
     panel();
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الزيارات' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الزيارات' }));
 
     expect(await screen.findByText(/الزيارات والحجوزات/)).toBeInTheDocument();
     expect(screen.getByText('زيارات الموقع')).toBeInTheDocument();
@@ -154,7 +167,7 @@ describe('admin panel tabs', () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/change-password') ? { body: {} } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'حسابي وكلمة المرور' }));
+    fireEvent.click(screen.getByRole('link', { name: 'حسابي وكلمة المرور' }));
 
     expect(await screen.findByText('تغيير كلمة مرور الإدارة')).toBeInTheDocument();
     expect(await screen.findByDisplayValue('أحمد سعيد')).toBeInTheDocument();
@@ -172,7 +185,7 @@ describe('admin panel tabs', () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/bookings/bk1/cancel') ? { body: { id: 'bk1', status: 'CANCELLED' } } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الحجوزات' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
 
     expect(await screen.findByText('الحجوزات (1)')).toBeInTheDocument();
     expect(screen.getByText(/سارة محمود/)).toBeInTheDocument();
@@ -198,7 +211,7 @@ describe('admin panel tabs', () => {
       : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الحجوزات' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
     await screen.findByText('الحجوزات (1)');
 
     fireEvent.click(await screen.findByRole('button', { name: 'موافقة المريض' }));
@@ -212,7 +225,7 @@ describe('admin panel tabs', () => {
     const api = panel((url, init) => (init?.method === 'DELETE' && url.endsWith('/platform-admin/manage/bookings/bk1') ? { body: { id: 'bk1', deleted: true } } : undefined));
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
-    fireEvent.click(screen.getByRole('button', { name: 'الحجوزات' }));
+    fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
     await screen.findByText('الحجوزات (1)');
 
     fireEvent.click(screen.getAllByRole('button', { name: 'حذف' })[0]);
