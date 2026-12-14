@@ -99,7 +99,7 @@ test('with no settings row the page still renders the approved wording', async (
   assert.equal(body.settings.headlineAr, 'من البيت للعيادة على ميعاد');
   assert.equal(body.settings.sublineAr, 'وقتك محفوظ ودورك معروف');
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، معمل تحاليل، صيدلية');
-  assert.deepEqual(body.settings.sections.map((s) => s.key), ['widget', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq']);
+  assert.deepEqual(body.settings.sections.map((s) => s.key), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq']);
 });
 
 test('every figure is counted from the data, and the town is not counted as a village', async () => {
@@ -167,7 +167,7 @@ test('what he saves is what the page shows, and the order he sends is the order 
   // the page because a save did not mention it.
   const keys = body.settings.sections.map((s) => s.key);
   assert.deepEqual(keys.slice(0, 3), ['offers', 'stats', 'openNow']);
-  assert.deepEqual(keys.slice(3), ['widget', 'specialties', 'slots', 'banner', 'steps', 'partner', 'faq']);
+  assert.deepEqual(keys.slice(3), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'banner', 'steps', 'partner', 'faq']);
   assert.equal(body.settings.sections[1].enabled, false);
   assert.equal(body.settings.sections[1].minBookings, 7);
   assert.deepEqual(body.settings.sections[2].kinds, ['CLINIC']);
@@ -195,7 +195,7 @@ test('a section missing from the save comes back with its approved default inste
   assert.equal(keys[0], 'stats', 'the order he sent leads');
   // The rest keep the approved order behind it, so a section added to the code later appears without a migration and a
   // half-filled save can never leave the page with one lonely block.
-  assert.deepEqual(keys.slice(1), ['widget', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'steps', 'partner', 'faq']);
+  assert.deepEqual(keys.slice(1), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'steps', 'partner', 'faq']);
   assert.ok(body.settings.sections.every((section) => section.enabled === true));
 });
 
