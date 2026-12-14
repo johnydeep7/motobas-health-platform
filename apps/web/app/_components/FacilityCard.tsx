@@ -1,4 +1,9 @@
+'use client';
+
+import { useState } from 'react';
 import TrackLink from './TrackLink';
+import BookingSheet, { type BookingSheetSlot } from './BookingSheet';
+import { cairoDayKey } from '../_lib/cairo';
 import { apiBase } from '../_lib/api-base';
 import { KIND_AR, openNowLabel } from '../_lib/kinds';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
@@ -29,7 +34,9 @@ export type FacilityCardPlace = {
   bookingMode?: string | null;
   isFeatured?: boolean;
   /** Up to three real open times, sent only while the owner's card switch is on. */
-  nextSlots?: { startsAt: string; serviceId?: string }[] | null;
+  nextSlots?: { id?: string; startsAt: string; serviceId?: string; serviceNameAr?: string | null; price?: number | null; currency?: string | null }[] | null;
+  /** The nearest open time of any kind, so the sheet opens on «أقرب موعد» too. */
+  nearestSlot?: { id: string; startsAt: string; serviceId: string; serviceNameAr?: string | null; price?: number | null; currency?: string | null } | null;
 };
 
 /** «اليوم ٤:٣٠ م» for today, «غدًا ٩:٠٠ ص» for tomorrow, otherwise the weekday and the time, in Cairo's clock. */
@@ -56,7 +63,15 @@ function primaryAction(place: FacilityCardPlace): { label: string; href: string;
   return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false };
 }
 
-export default function FacilityCard({ place, showPhoto }: { place: FacilityCardPlace; showPhoto: boolean }) {
+export default function FacilityCard({ place, showPhoto, bookSheet, day }: {
+  place: FacilityCardPlace;
+  showPhoto: boolean;
+  /** The owner's switch: on, a time opens the sheet that shows the place and the price before the booking starts. */
+  bookSheet?: boolean;
+  /** The day the visitor filtered to, so the card offers that day's times rather than its first three. */
+  day?: string;
+}) {
+  const [sheet, setSheet] = useState<{ slot: BookingSheetSlot; mode: 'DIRECT' | 'REQUEST' } | null>(null);
   const href = `/directory/place/${place.id}`;
   const open = openNowLabel(place.openNow);
   const kind = KIND_AR[place.kind] ?? place.kind;
@@ -64,6 +79,14 @@ export default function FacilityCard({ place, showPhoto }: { place: FacilityCard
   const action = primaryAction(place);
   const unverified = place.verification !== undefined && place.verification !== 'VERIFIED';
   // The same hooks the in-browser filters already use on the plain cards, so filtering and its counts keep working.
+  // The day filter picks the times the card offers: a visitor who asked for Saturday sees Saturday's times, not the
+  // first three the place happens to have.
+  const visibleSlots = (place.nextSlots ?? [])
+    .filter((slot) => !day || cairoDayKey(new Date(slot.startsAt)) === day)
+    .slice(0, 3);
+  // The nearest time is a button only when there is no slot button under it to open the same sheet: one card offering
+  // the same time twice reads as two different times.
+  const nearestClickable = Boolean(bookSheet && place.nearestSlot && visibleSlots.length === 0);
   const haystack = `${place.nameAr} ${place.specialtyAr} ${place.villageNameAr} ${place.addressText ?? ''} ${place.phone ?? ''} ${kind}`;
   return <article className="facility-card" data-facility-card data-dir-card data-dir-id={place.id}
     data-kind={place.kind} data-specialty={place.specialtyAr} data-village={place.villageNameAr} data-search={haystack}>
@@ -82,13 +105,27 @@ export default function FacilityCard({ place, showPhoto }: { place: FacilityCard
       </div>
       <h2><a href={href}><PlaceName name={place.nameAr} /></a></h2>
       <p className="facility-card-meta">{place.villageNameAr}{place.addressText ? ` · ${place.addressText}` : ''}</p>
-      {place.nextSlotAt && <p className="facility-card-slot">أقرب موعد: {slotLabel(place.nextSlotAt)}</p>}
-      {/* Three real times, straight into the booking page: the patient books from the card, not from a second page. */}
-      {(place.nextSlots?.length ?? 0) > 0 && <div className="card-slots">
-        {place.nextSlots!.slice(0, 3).map((slot) => <a key={slot.startsAt} className="card-slot" href={`/book?service=${slot.serviceId ?? place.bookingServiceId ?? place.id}&mode=DIRECT`}>
-          {slotLabel(slot.startsAt)}
-        </a>)}
+      {place.nextSlotAt && <p className="facility-card-slot">أقرب موعد: {nearestClickable && place.nearestSlot
+        ? <button type="button" className="card-slot-link" data-card-nearest
+          onClick={() => setSheet({ slot: place.nearestSlot as BookingSheetSlot, mode: place.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST' })}>
+          {slotLabel(place.nextSlotAt)}
+        </button>
+        : slotLabel(place.nextSlotAt)}</p>}
+      {/* Three real times, straight into the booking: the patient books from the card, not from a second page. With the
+          owner's sheet switch on, a time opens the sheet first, so nothing is booked before the patient has read it. */}
+      {visibleSlots.length > 0 && <div className="card-slots">
+        {visibleSlots.map((slot) => (bookSheet && slot.id
+          ? <button key={slot.startsAt} type="button" className="card-slot" data-card-slot
+            onClick={() => setSheet({ slot: { id: slot.id as string, startsAt: slot.startsAt, serviceId: slot.serviceId ?? place.bookingServiceId ?? place.id, serviceNameAr: slot.serviceNameAr, price: slot.price, currency: slot.currency }, mode: 'DIRECT' })}>
+            {slotLabel(slot.startsAt)}
+          </button>
+          : <a key={slot.startsAt} className="card-slot" href={`/book?service=${slot.serviceId ?? place.bookingServiceId ?? place.id}&mode=DIRECT`}>
+            {slotLabel(slot.startsAt)}
+          </a>))}
       </div>}
+      {sheet && <BookingSheet placeNameAr={place.nameAr} villageNameAr={place.villageNameAr} slot={sheet.slot}
+        whenLabel={slotLabel(sheet.slot.startsAt)} mode={sheet.mode} day={day || cairoDayKey(new Date(sheet.slot.startsAt))}
+        onClose={() => setSheet(null)} />}
       {place.phone && <p className="facility-card-phone">تليفون: <span dir="ltr">{phoneLocal(place.phone)}</span></p>}
       <div className="facility-card-actions">
         {action.tracked
