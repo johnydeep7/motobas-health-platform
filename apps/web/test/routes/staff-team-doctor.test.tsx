@@ -23,8 +23,8 @@ describe('team page, signed in as the owner', () => {
     expect(await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' })).toBeInTheDocument();
     expect(await screen.findByText(/هالة سمير/)).toBeInTheDocument();
     expect(screen.getByText(/كريم فؤاد/)).toBeInTheDocument();
-    expect(screen.getByText(/الأعضاء الحاليين \(1\)/)).toBeInTheDocument();
-    expect(screen.getByText(/موقوفين \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText(/الأعضاء الحاليين \(١\)/)).toBeInTheDocument();
+    expect(screen.getByText(/موقوفين \(١\)/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'إيقاف الوصول' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'رجوع الوصول' })).toBeInTheDocument();
   });
