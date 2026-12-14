@@ -1,6 +1,7 @@
 import AdBanner from './AdBanner';
 import HomeQueueWidget from './HomeQueueWidget';
 import type { PublicAd } from '../_lib/ads';
+import { PlaceName } from '../_lib/place-name';
 import type { HomepagePayload, HomepageSection, OfferCard, OpenNowCard, SlotCard, StatTile } from '../_lib/homepage';
 import { KIND_AR } from '../_lib/kinds';
 import { phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
@@ -75,9 +76,11 @@ function SlotCardView({ card, now }: { card: SlotCard; now: Date }) {
   const kind = kindLabel(card.kind);
   const meta = [card.villageNameAr, kind].filter(Boolean).join(' · ');
   return <article className="slot-card">
-    {/* A place name can mix Arabic and Latin, and the bidi algorithm mirrors the brackets around the wrong run when the
-        block's direction is inherited. The name decides its own direction, so «(Dorgham dental clinic)» stays intact. */}
-    <h3 dir="auto">{card.nameAr}</h3>
+    {/* A place name can mix Arabic and Latin. It is drawn in the page's own direction, which is what makes an Arabic-first
+        product read Arabic-first: the Latin run sits inside the line and its brackets stay where they belong. Letting the
+        name pick its own direction instead put a Latin-first name's Arabic tail at the far right, which reads backwards
+        on an Arabic page. */}
+    <h3><PlaceName name={card.nameAr} /></h3>
     {meta && <p className="place-meta">{meta}</p>}
     <p className="slot-service">
       <span>{card.serviceName}{duration ? ` · ${duration}` : ''}</span>
@@ -150,7 +153,7 @@ function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LA
   // A pharmacy's kind and its speciality are the same word, and printing it twice reads like a fault on the card.
   const meta = [card.specialtyAr, card.villageNameAr, kind && kind !== card.specialtyAr ? kind : ''].filter(Boolean).join(' · ');
   return <article className="place-card">
-    <h3 dir="auto">{card.nameAr}</h3>
+    <h3><PlaceName name={card.nameAr} /></h3>
     <p className="place-meta">{meta}</p>
     <p className="clock-chip">{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</p>
     <div className="card-actions">
@@ -187,7 +190,7 @@ function OfferCardView({ offer }: { offer: OfferCard }) {
   const ends = new Date(`${offer.endsOn}T00:00:00Z`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   return <article className="offer-card">
     <span className="paid-mark">مميز</span>
-    <h3 dir="auto">{offer.titleAr}</h3>
+    <h3><PlaceName name={offer.titleAr} /></h3>
     <p className="place-meta">{offer.placeName}{offer.villageNameAr ? ` · ${offer.villageNameAr}` : ''}</p>
     {offer.details && <p className="offer-details">{offer.details}</p>}
     {offer.priceAfter !== null && offer.priceBefore !== null && <p className="offer-price">
@@ -275,8 +278,8 @@ export function HomeBest({ blocks }: { blocks: { highlights: Array<{ id: string;
       {highlights.map((item) => {
         const inner = <>
           {item.imageUrl && <img className="best-photo" src={item.imageUrl} alt="" loading="lazy" />}
-          <strong className="best-title" dir="auto">{item.titleAr}</strong>
-          {item.bodyAr && <span className="best-body" dir="auto">{item.bodyAr}</span>}
+          <strong className="best-title">{item.titleAr}</strong>
+          {item.bodyAr && <span className="best-body">{item.bodyAr}</span>}
           {item.paidLabelAr && <span className="paid-mark">{item.paidLabelAr}</span>}
         </>;
         return item.linkUrl
@@ -286,9 +289,9 @@ export function HomeBest({ blocks }: { blocks: { highlights: Array<{ id: string;
     </div>}
     {testimonials.length > 0 && <div className="testimonial-strip">
       {testimonials.map((said) => <figure className="testimonial" key={said.id} data-testimonial={said.id}>
-        <blockquote dir="auto">{said.quoteAr}</blockquote>
-        <figcaption><strong dir="auto">{said.nameAr}</strong>
-          {said.sourceAr && <span dir="auto"> · {said.sourceAr}</span>}
+        <blockquote>{said.quoteAr}</blockquote>
+        <figcaption><strong>{said.nameAr}</strong>
+          {said.sourceAr && <span> · {said.sourceAr}</span>}
           {said.rating ? <span className="testimonial-rating" aria-label={`${said.rating} من ٥`}>{'★'.repeat(said.rating)}</span> : null}
         </figcaption>
       </figure>)}
@@ -312,8 +315,8 @@ export function HomeFeatured({ featured }: { featured: HomepagePayload['featured
     <div className="featured-strip">
       {featured.map((place) => <a className="featured-card" key={place.id} href={place.href} data-featured={place.id}>
         {place.labelAr && <span className="paid-mark">{place.labelAr}</span>}
-        <strong className="featured-name" dir="auto">{place.nameAr}</strong>
-        <span className="featured-meta" dir="auto">{[place.specialtyAr, place.villageNameAr].filter(Boolean).join(' · ')}</span>
+        <strong className="featured-name"><PlaceName name={place.nameAr} /></strong>
+        <span className="featured-meta">{[place.specialtyAr, place.villageNameAr].filter(Boolean).join(' · ')}</span>
       </a>)}
     </div>
   </section>;

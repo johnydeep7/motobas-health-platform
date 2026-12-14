@@ -147,13 +147,15 @@ describe('the quick words above the sections', () => {
 });
 
 describe('a place name that mixes Arabic and Latin', () => {
-  it('is drawn as its own direction, so the brackets around the Latin part stay where they belong', async () => {
+  it('is drawn in the page direction, so the name reads Arabic-first and its brackets stay put', async () => {
     const mixed = { ...card, nameAr: 'عيادة د. درغام (Dorgham Dental Clinic)' };
     home({ ...base, slots: { mode: 'OPEN', horizonHours: 72, today: true, items: [mixed] } });
     render(await HomePage());
 
-    // The name is not rewritten: it is the owner's data. The block lets the name decide its own direction instead.
+    // The owner's data is untouched: the name is drawn as written, in the page's own direction. A name that chose its own
+    // direction put a Latin-first name's Arabic tail at the far right, which reads backwards on an Arabic page.
     const heading = screen.getByRole('heading', { level: 3, name: 'عيادة د. درغام (Dorgham Dental Clinic)' });
-    expect(heading).toHaveAttribute('dir', 'auto');
+    expect(heading).not.toHaveAttribute('dir');
+    expect(heading.textContent).toBe('عيادة د. درغام (Dorgham Dental Clinic)');
   });
 });
