@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import './tokens.css';
 import './globals.css';
 import './theme.css';
+import './components.css';
 import Announcements from './_components/Announcements';
 import InstallPrompt from './_components/InstallPrompt';
 import PublicAnalytics from './_components/PublicAnalytics';

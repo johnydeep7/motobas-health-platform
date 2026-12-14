@@ -47,13 +47,15 @@
 
   /* type: one family (Cairo, free, self-hosted by next/font), a slightly larger heading scale */
   --font-ui:var(--font-cairo),Tahoma,Arial,sans-serif;
-  --fs-display:clamp(30px,4.6vw,44px);
-  --fs-h1:clamp(26px,3.8vw,36px);
-  --fs-h2:clamp(21px,2.9vw,27px);
-  --fs-h3:19px;
-  --fs-body:17px;
-  --fs-small:15px;
-  --fs-micro:13px;
+  /* Six steps, each with a fixed size and a fixed line height. No clamp on a phone: the phone ceiling is 26/32.
+     The display step is desktop only, and the phone falls back to h1. */
+  --fs-display:26px; --lh-display:32px;
+  --fs-h1:26px; --lh-h1:32px;
+  --fs-h2:21px; --lh-h2:28px;
+  --fs-h3:19px; --lh-h3:26px;
+  --fs-body:17px; --lh-body-17:26px;
+  --fs-small:15px; --lh-small:22px;
+  --fs-micro:13px; --lh-micro:20px;
   --lh-tight:1.3;
   --lh-body:1.75;
   --fw-bold:800;
@@ -63,12 +65,19 @@
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:64px;
 
   /* shape */
-  --r-card:16px; --r-field:12px; --r-btn:12px; --r-pill:999px;
+  --r-badge:8px; --r-card:16px; --r-field:12px; --r-btn:12px; --r-pill:999px;
   --shadow-sm:0 1px 2px #0B2A3010,0 4px 12px #0B2A300F;
   --shadow-md:0 1px 2px #0B2A3012,0 8px 24px #0B2A3014;
   --shadow-lg:0 2px 4px #0B2A3014,0 18px 44px #0B2A301C;
+  /* The three shadows in the system: a card uses card, float is for sticky bars and overlays only. */
+  --shadow-card:var(--shadow-md);
+  --shadow-float:var(--shadow-lg);
+  --ring-color:#0F6B66; --ring-width:2px; --ring-offset:2px; --ring-halo:#0F6B6640;
   --focus-ring:0 0 0 3px #FFFFFF,0 0 0 6px #0F6B66;
   --tap-min:48px;
   --maxw:1120px;
   --ease:cubic-bezier(.2,.7,.3,1);
 }
+
+/* The display step is desktop only. Below 900px the page head is the h1 step, so nothing on a phone scales with width. */
+@media(min-width:900px){:root{--fs-display:36px;--lh-display:44px}}
