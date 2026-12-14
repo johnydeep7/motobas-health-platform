@@ -554,3 +554,21 @@ html{font-size:17px}
 .admin-tabs button.admin-tab{border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:700;min-height:46px;padding:8px 14px}
 .admin-tabs button.admin-tab:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
 .admin-tabs button.admin-tab.active{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
+/* The home page editor: rows and fields, on the tokens. Every control stays where it was. */
+.hp-section{padding:var(--sp-3);margin:var(--sp-2) 0}
+.hp-row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.hp-row-center{align-items:center}
+.hp-row-tight{margin:6px 0}
+.hp-chips{display:flex;flex-wrap:wrap;gap:10px}
+.hp-group{margin-top:var(--sp-2)}
+.hp-block{margin:var(--sp-2) 0}
+.hp-name{flex:1 1 140px;font-weight:700;color:var(--c-brand-900)}
+.hp-check{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}
+.hp-check-tight{gap:5px}
+.hp-check-fixed{flex:0 0 150px}
+.hp-flex-120{flex:1 1 120px}
+.hp-flex-200{flex:1 1 200px}
+.hp-flex-wide{flex:2 1 200px}
+.hp-num{width:100px}
+.hp-num-sm{width:80px}
+.hp-section input:not([type=checkbox]),.hp-section select{min-height:44px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);padding:8px 10px;font:inherit;font-size:var(--fs-small);background:var(--c-surface);color:var(--c-ink)}
