@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { staffNotificationRead, staffNotifications, staffNotificationsReadAll, StaffNotification } from '../api';
-import { BackLink, Btn, Notice, T, colors, shape, space, type } from '../ui';
+import { BackLink, Btn, Notice, T, arNum, colors, shape, space, type } from '../ui';
 
 /** How often the open list asks again while the person is looking at it, matching the web panel. */
 const POLL_MS = 30_000;
@@ -92,7 +92,7 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
         <T bold size={type.display}>الإشعارات</T>
         <BackLink onPress={onBack} />
       </View>
-      {unread > 0 ? <Btn label={`تحديد الكل كمقروء (${unread})`} kind="ghost" onPress={() => void markAll()} /> : null}
+      {unread > 0 ? <Btn label={`تحديد الكل كمقروء (${arNum(unread)})`} kind="ghost" onPress={() => void markAll()} /> : null}
       {failed ? <Notice text="مقدرناش نحمّل الإشعارات. اسحب لأسفل للمحاولة تاني." /> : null}
       <Notice text={msg} />
     </View>}
