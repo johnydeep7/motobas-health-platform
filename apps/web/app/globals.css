@@ -382,7 +382,10 @@ html{font-size:17px}
 }
 
 /* The page head: one rhythm for the kicker, the page's name and the line under it. */
-.page-head{padding:var(--sp-5) 0 var(--sp-4);max-width:74ch}
+/* The measure belongs to the words, not to the block: a page head also holds the search box, the chip rows and the
+   speciality index, and those need the full width. Constraining the section narrowed every one of them. */
+.page-head{padding:var(--sp-5) 0 var(--sp-4);max-width:none}
+.page-head .eyebrow,.page-head h1,.page-head-sub{max-width:74ch}
 .page-head .eyebrow{margin:0;color:var(--c-brand-700);font-size:var(--fs-micro);font-weight:700;letter-spacing:.2px}
 .page-head h1{margin:var(--sp-1) 0 0;font-size:var(--fs-h1);line-height:var(--lh-tight);letter-spacing:-.2px;color:var(--c-brand-900);font-weight:var(--fw-bold)}
 .page-head-lead h1{font-size:var(--fs-display);letter-spacing:-.6px}
