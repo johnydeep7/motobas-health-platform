@@ -472,3 +472,10 @@ html{font-size:17px}
    running the full width above a narrow centred panel. */
 .form-page>.results-head,.form-page>.manage-panel,.form-page>.landing{max-width:760px;margin-inline:auto}
 .form-page>.results-head{padding-bottom:var(--sp-4)}
+
+/* A form with more than a few fields is grouped: one card per thing the person is being asked for. */
+.form-stack{display:grid;gap:var(--sp-4);max-width:560px}
+.form-group{border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-4);margin:0;background:var(--c-surface-2)}
+.form-group legend{font-size:var(--fs-small);font-weight:700;color:var(--c-brand-900);padding:0 var(--sp-2)}
+.form-group label{margin-top:var(--sp-2)}
+.form-group label:first-of-type{margin-top:0}

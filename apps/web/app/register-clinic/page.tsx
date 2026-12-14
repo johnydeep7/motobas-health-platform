@@ -33,16 +33,28 @@ export default function RegisterClinicPage() {
     <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
     <section className="results-head page-head">
       <h1>سجّل عيادتك أو معملك</h1>
-      {done ? <div className="manage-message"><h2>وصلنا طلبك</h2><p>ستراجع الإدارة البيانات وتفعّل المكان. ويمكنك الدخول من <a href="/staff">صفحة الموظفين</a> بالبريد أو رقم الموبايل وكلمة المرور، وتجهيز الخدمات والمواعيد. ولا يظهر المكان للناس إلا بعد التوثيق.</p></div>
-      : <form className="manage-form" onSubmit={submit} style={{ display: 'grid', gap: 8, maxWidth: 480 }}>
-        <label>اسمك<input required minLength={2} value={f.ownerName} onChange={(e) => set('ownerName', e.target.value)} /></label>
-        <label>البريد الإلكتروني أو رقم الموبايل (للدخول)<input required dir="ltr" value={f.identifier} onChange={(e) => set('identifier', e.target.value)} /></label>
-        <label>كلمة المرور (12 حرف على الأقل، أرقام وحروف)<input required type="password" autoComplete="new-password" value={f.password} onChange={(e) => set('password', e.target.value)} /></label>
-        <label>اسم العيادة أو المعمل<input required minLength={2} value={f.clinicName} onChange={(e) => set('clinicName', e.target.value)} /></label>
-        <label>النوع<select value={f.type} onChange={(e) => set('type', e.target.value)}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label>البلد<select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}><option value="">اختر</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}</option>)}</select></label>
-        <label>العنوان بالتفصيل<input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></label>
-        <label>هاتف العيادة (اختياري)<input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
+      <p className="page-head-sub">حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق.</p>
+      {done ? <div className="empty-state" role="status">
+        <h2>وصلنا طلبك</h2>
+        <p>ستراجع الإدارة البيانات وتفعّل المكان. ويمكنك الدخول من صفحة الموظفين بالبريد أو رقم الموبايل وكلمة المرور، وتجهيز الخدمات والمواعيد. ولا يظهر المكان للناس إلا بعد التوثيق.</p>
+        <p><a className="btn btn-brand" href="/staff">دخول الموظفين</a></p>
+      </div>
+      : <form className="manage-form form-stack" onSubmit={submit}>
+        {/* Two groups, because there are two things to do: an account to sign in with, and a place to publish. */}
+        <fieldset className="form-group">
+          <legend>بياناتك</legend>
+          <label>اسمك<input required minLength={2} value={f.ownerName} onChange={(e) => set('ownerName', e.target.value)} /></label>
+          <label>البريد الإلكتروني أو رقم الموبايل (للدخول)<input required dir="ltr" value={f.identifier} onChange={(e) => set('identifier', e.target.value)} /></label>
+          <label>كلمة المرور (12 حرف على الأقل، أرقام وحروف)<input required type="password" autoComplete="new-password" value={f.password} onChange={(e) => set('password', e.target.value)} /></label>
+        </fieldset>
+        <fieldset className="form-group">
+          <legend>بيانات المكان</legend>
+          <label>اسم العيادة أو المعمل<input required minLength={2} value={f.clinicName} onChange={(e) => set('clinicName', e.target.value)} /></label>
+          <label>النوع<select value={f.type} onChange={(e) => set('type', e.target.value)}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label>البلد<select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}><option value="">اختر</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}</option>)}</select></label>
+          <label>العنوان بالتفصيل<input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></label>
+          <label>هاتف العيادة (اختياري)<input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
+        </fieldset>
         <button type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال...' : 'إرسال الطلب'}</button>
         {msg && <p className="manage-message">{msg}</p>}
       </form>}
