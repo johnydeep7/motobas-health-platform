@@ -62,16 +62,16 @@ describe('reports panel', () => {
     render(<ReportsPanel load={load} base="/reports" />);
 
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('٢')).toBeInTheDocument();
     expect(screen.getByText('مريض (بدون إلغاءات)')).toBeInTheDocument();
-    expect(screen.getByText(/مؤكد: 2 · قيد المراجعة: 1/)).toBeInTheDocument();
+    expect(screen.getByText(/مؤكد: ٢ · قيد المراجعة: ١/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /حجوزات يوم 2026-12-07 بالساعة/ })).toBeInTheDocument();
     expect(screen.getByText('محمد علي')).toBeInTheDocument();
     expect(screen.getByText('تنزيل كملف Excel (CSV)')).toBeInTheDocument();
     expect(screen.getByText('أكتر يوم زحمة الأحد.')).toBeInTheDocument();
-    expect(screen.getByText('+12%')).toBeInTheDocument();
+    expect(screen.getByText('+١٢٪')).toBeInTheDocument();
     expect(screen.getByText(/متوسط آخر 4 أسابيع/)).toBeInTheDocument();
-    expect(screen.getByText('كشف باطنة: 20 (50%)')).toBeInTheDocument();
+    expect(screen.getByText('كشف باطنة: ٢٠ (٥٠٪)')).toBeInTheDocument();
     expect(call).toBeTypeOf('function');
   });
 
@@ -88,7 +88,7 @@ describe('reports panel', () => {
     const cancelled = { ...day, hours: [], bookings: [], totals: { bookings: 2, activeBookings: 0, distinctPatients: 0, byStatus: { CANCELLED: 2 } } };
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: cancelled } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
-    expect(await screen.findByText(/كل حجوزات اليوم ده \(2\) ملغية/)).toBeInTheDocument();
+    expect(await screen.findByText(/كل حجوزات اليوم ده \(٢\) ملغية/)).toBeInTheDocument();
   });
 
   it('shows the permission error when the day cannot be loaded', async () => {
@@ -138,7 +138,7 @@ describe('reports panel', () => {
     const twoBranches = { ...day, byBranch: [...day.byBranch, { branchId: 'b2', branch: 'فرع الميدان', clinic: 'عيادة النور', bookings: 1 }] };
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: twoBranches } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
-    expect(await screen.findByText(/عيادة النور \/ فرع الميدان: 1/)).toBeInTheDocument();
+    expect(await screen.findByText(/عيادة النور \/ فرع الميدان: ١/)).toBeInTheDocument();
   });
 });
 
