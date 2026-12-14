@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { HomepageAdminController, HomepagePublicController } from './homepage.controller';
+import { HomeBlocksAdminController, HomeBlocksPublicController, HomeBlocksService } from './home-blocks.controller';
 import { HomepageService } from './homepage.service';
 import { DirectoryModule } from '../directory/directory.module';
 
@@ -11,8 +12,8 @@ import { DirectoryModule } from '../directory/directory.module';
  */
 @Module({
   imports: [DirectoryModule],
-  controllers: [HomepagePublicController, HomepageAdminController],
-  providers: [HomepageService, PlatformAdminGuard],
+  controllers: [HomepagePublicController, HomepageAdminController, HomeBlocksPublicController, HomeBlocksAdminController],
+  providers: [HomepageService, HomeBlocksService, PlatformAdminGuard],
   exports: [HomepageService],
 })
 export class HomepageModule {}
