@@ -488,3 +488,8 @@ html{font-size:17px}
 @media(max-width:700px){.result-actions .btn{flex:1 1 100%}}
 /* A row of filter chips says what it filters. */
 .chip-row-label{margin:var(--sp-3) 0 0;font-size:var(--fs-micro);font-weight:700;color:var(--c-muted)}
+
+/* One service's page: a wider panel than a form, because it carries facts and actions side by side. */
+.service-page{max-width:760px;margin-inline:auto}
+.service-page .booking-summary{margin-top:var(--sp-4)}
+.service-page .place-actions{margin-top:var(--sp-3)}
