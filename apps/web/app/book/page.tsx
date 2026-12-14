@@ -195,7 +195,8 @@ function BookForm() {
     const ready = challenge.current;
     const answer = ready.at !== 0 && Date.now() - ready.at < 60_000 ? ready.answer : await answerBookingChallenge(apiBase);
     challenge.current = { answer: {}, at: 0 };
-    const r = await post('/bookings', body, { 'Idempotency-Key': idemKey, ...answer });
+    // This page says it is the site, so the booking is recorded as a web booking rather than guessed at the API.
+    const r = await post('/bookings', body, { 'Idempotency-Key': idemKey, 'X-Client-App': 'web', ...answer });
     // Whatever happened, the next attempt needs a fresh token: the one just sent is spent.
     setTurnstileReset((n) => n + 1);
     refreshChallenge();

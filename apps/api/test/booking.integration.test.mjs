@@ -144,3 +144,17 @@ test('OTP flow: required, wrong code rejected, token single-use, resend gap enfo
     assert.equal((await mkBook(verificationToken)).status, 401, 'token is single use');
   } finally { second.stop(); }
 });
+
+test('a public booking records which client made it, and says unknown when the client does not', async () => {
+  const send = async (extra) => {
+    const slot = await mkSlot();
+    const r = await post('/bookings', { branchServiceId: services.DIRECT.id, mode: 'DIRECT', patientName: 'Client Patient', patientPhone: phone(), slotId: slot.id, ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID(), ...extra });
+    assert.equal(r.status, 201);
+    const { id } = await r.json();
+    const row = await prisma.booking.findUnique({ where: { id }, select: { source: true } });
+    return row.source;
+  };
+  assert.equal(await send({ 'X-Client-App': 'mobile' }), 'APP', 'the app says mobile');
+  assert.equal(await send({ 'X-Client-App': 'web' }), 'WEBSITE', 'the site says web');
+  assert.equal(await send({}), 'UNKNOWN', 'a client that says nothing is not counted as the site');
+});

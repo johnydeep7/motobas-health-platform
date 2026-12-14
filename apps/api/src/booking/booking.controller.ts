@@ -38,10 +38,10 @@ export class BookingController {
   @Post()
   @UseGuards(BookingAbuseGuard)
   @Header('Cache-Control', 'no-store')
-  create(@Body() body: CreateBookingDto, @Req() req: { bookingTier?: BookingTier }, @Headers('idempotency-key') headerKey?: string) {
+  create(@Body() body: CreateBookingDto, @Req() req: { bookingTier?: BookingTier }, @Headers('idempotency-key') headerKey?: string, @Headers('x-client-app') clientApp?: string) {
     // The guard already spent the Turnstile token. It is not part of a booking, so it never reaches the service.
     delete (body as { turnstileToken?: string }).turnstileToken;
-    return this.bookings.create({ ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey), clientTier: req.bookingTier });
+    return this.bookings.create({ ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey), clientTier: req.bookingTier, clientApp });
   }
 
   @Post('manage/lookup')

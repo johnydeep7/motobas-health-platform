@@ -142,7 +142,8 @@ export const otpVerify = (phone: string, code: string) => call<{ verificationTok
 /** The booking notice: the words the patient is asked to agree to, served by the API so the app and the stored record match. */
 export type BookingNotice = { version: string; title: string; intro: string; points: string[]; agreeLabel: string; privacyPath: string; privacyLabel: string };
 export const bookingNotice = () => call<BookingNotice>('/bookings/consent');
-export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey } });
+/** The booking a public client sends says which client it is, so the clinic's reports can tell the app from the site. */
+export const createBooking = (body: Record<string, unknown>, idempotencyKey: string) => call<Created>('/bookings', { body, headers: { 'Idempotency-Key': idempotencyKey, 'X-Client-App': 'mobile' } });
 export const lookupBooking = (publicReference: string, manageToken: string) => call<Managed>('/bookings/manage/lookup', { body: { publicReference, manageToken } });
 export const cancelBooking = (publicReference: string, manageToken: string) => call<{ status: string }>('/bookings/manage/cancel', { body: { publicReference, manageToken } });
 /**

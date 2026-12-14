@@ -132,16 +132,16 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
         key={t.label}
         testID={i === 0 ? 'home-tile-first' : undefined}
         accessibilityRole="button"
-        accessibilityLabel={t.count ? `${t.label}، ${ar(t.count)} ${placeWord(t.count)}` : t.label}
+        accessibilityLabel={t.count ? `${t.label}، ${ar(t.count)} ${placeWord(t.count)}` : `${t.label}، مفيش دلوقتي`}
         onPress={() => onSearch(t.label)}
         style={s.tile}>
         <T bold size={type.micro} lines={2} style={s.tileLabel}>{t.label}</T>
-        {/* A speciality with nothing in it yet keeps its tile and says nothing about the count: an empty place is not
-            a feature, and the grid stays even because the tile is the same square either way. */}
+        {/* A speciality with nothing in it yet keeps its tile and says so in the same small type the count would use:
+            never a zero, never a blank square, and the same words the site uses. */}
         {t.count ? <View>
           <T style={s.tileNum}>{ar(t.count)}</T>
           <T size={11} style={s.tileCap}>{placeWord(t.count)}</T>
-        </View> : null}
+        </View> : <T size={11} style={s.tileCap}>مفيش دلوقتي</T>}
       </Pressable>) : [0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={[s.tile, s.tileGhost]} />)}
     </View>
     <Pressable testID="home-all-sections" accessibilityRole="button" accessibilityLabel="افتح الدليل كامل" onPress={onOpenDirectory} style={s.linkRow}>
