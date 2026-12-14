@@ -56,6 +56,16 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
     return () => document.removeEventListener('mousedown', away);
   }, [open]);
 
+  // Scrolling closes it too. The list floats over the first results, so a visitor who has read the suggestions and moved
+  // on to the places must not have the list still lying over the card they are reaching for: the tap aimed at a card
+  // landed on a suggestion row instead, which opened a different place.
+  useEffect(() => {
+    if (!open) return;
+    const scrolled = () => setOpen(false);
+    window.addEventListener('scroll', scrolled, { passive: true });
+    return () => window.removeEventListener('scroll', scrolled);
+  }, [open]);
+
   const pick = (suggestion: Suggestion) => {
     onChange(suggestion.patch);
     setOpen(false);

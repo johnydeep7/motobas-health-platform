@@ -81,3 +81,20 @@ describe('the card’s booking sheet', () => {
     expect(chips.length).toBe(1);
   });
 });
+
+describe('the suggestion list and the results under it', () => {
+  it('closes when the visitor scrolls on to the places, so the first card is not covered by a row', async () => {
+    const { default: DirectoryFilterBar } = await import('../../app/_components/DirectoryFilterBar');
+    const { render: r } = await import('@testing-library/react');
+    const { fireEvent: f, screen: s } = await import('@testing-library/react');
+    r(<DirectoryFilterBar
+      value={{ kind: '', specialty: '', village: '', openOnly: false, q: 'أسن' }}
+      onChange={() => undefined} onReset={() => undefined}
+      kinds={[]} specialties={[]} villages={[]} openCount={0} shown={1} total={1}
+      suggestions={() => [{ patch: { specialty: 'أسنان', q: '' }, label: 'أسنان', hint: 'تخصص' }]} />);
+    f.focus(s.getByRole('combobox'));
+    expect(s.getByRole('listbox')).toBeTruthy();
+    f.scroll(window);
+    expect(s.queryByRole('listbox')).toBeNull();
+  });
+});
