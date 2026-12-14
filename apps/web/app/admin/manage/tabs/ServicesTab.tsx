@@ -17,7 +17,7 @@ export function ServicesTab({ setMsg }: { setMsg: (m: string) => void }) {
       <input aria-label="الاسم بالإنجليزي" placeholder="الاسم بالإنجليزي (اختياري)" value={f.nameEn} onChange={(e) => setF({ ...f, nameEn: e.target.value })} style={{ padding: 8 }} />
       <select aria-label="الفئة" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <input aria-label="الوصف" placeholder="الوصف (اختياري)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} style={{ padding: 8 }} />
-      <button type="button" onClick={async () => { const r = await api('/manage/medical-services', 'POST', { nameAr: f.nameAr, nameEn: f.nameEn || undefined, category: f.category, description: f.description || undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضافت الخدمة.'); setF({ nameAr: '', nameEn: '', category: 'CONSULTATION', description: '' }); void load(); }}>إضافة</button>
+      <button type="button" className="admin-submit" onClick={async () => { const r = await api('/manage/medical-services', 'POST', { nameAr: f.nameAr, nameEn: f.nameEn || undefined, category: f.category, description: f.description || undefined }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضافت الخدمة.'); setF({ nameAr: '', nameEn: '', category: 'CONSULTATION', description: '' }); void load(); }}>إضافة</button>
     </div>
     <h2>الخدمات ({items.length})</h2>
     <div className="results-list">{items.map((s) => <article className="result-card" key={s.id}>
