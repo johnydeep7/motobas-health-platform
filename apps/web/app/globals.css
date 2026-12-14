@@ -411,3 +411,21 @@ html{font-size:17px}
 .dir-filter-foot{border-top-color:var(--c-line)}
 .dir-pager-more{width:auto}
 @media(max-width:700px){.dir-pager-more{width:100%}}
+
+/* The place page's head and its sections. The page used to place every block with an inline margin and draw its own
+   flex row in a style attribute; it now uses the same spacing rhythm as the rest of the site. */
+.clinic-head.place-head{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:flex-start;justify-content:space-between}
+.place-head-main{flex:1 1 320px;min-width:0}
+.place-head h1{margin:2px 0 var(--sp-1);font-size:var(--fs-h1);line-height:var(--lh-tight);color:var(--c-brand-900)}
+.place-head-address{margin:0;color:var(--c-muted);font-size:var(--fs-small)}
+.place-head-status{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:var(--sp-2) 0 0;font-weight:700}
+.place-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0}
+.stack{display:grid;gap:var(--sp-4);margin-top:var(--sp-4)}
+.stack-card{margin-top:var(--sp-4)}
+.service-row{border-top:1px solid var(--c-line);padding-top:var(--sp-3);margin-top:var(--sp-3)}
+.service-row:first-of-type{border-top:0;padding-top:0;margin-top:var(--sp-2)}
+.service-row .chips{margin-top:var(--sp-2)}
+.service-row-action{margin:var(--sp-2) 0 0}
+@media(max-width:700px){.place-head{flex-direction:column}.place-actions .btn{flex:1 1 100%}}
+.steps-list{padding-inline-start:20px;line-height:1.9;margin:var(--sp-2) 0 0;color:var(--c-ink)}
+.steps-list li{margin:var(--sp-1) 0}
