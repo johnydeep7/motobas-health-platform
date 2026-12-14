@@ -13,5 +13,8 @@ export const BRAND_NAME = 'ميعاد';
  * so it holds on one line at every width the app supports and never breaks across two.
  */
 export const BRAND_SLOGAN = 'من البيت للعيادة على ميعاد';
+/** The same words, broken where the display step needs them broken: «من البيت للعيادة» then «على ميعاد». The slogan is
+ *  fixed text he gave us, so the break is deliberate rather than left to the measure, which at 30 put «ميعاد» alone. */
+export const BRAND_SLOGAN_LINES = ['من البيت للعيادة', 'على ميعاد'];
 /** The promise, under the slogan on the first screen: «وقتك محفوظ ودورك معروف». */
 export const BRAND_PROMISE = 'وقتك محفوظ ودورك معروف';

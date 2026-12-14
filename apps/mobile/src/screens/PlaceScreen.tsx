@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { allListings, getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
-import { Btn, Card, colors, Featured, Notice, T, type } from '../ui';
+import { Btn, Card, Featured, Notice, T, colors, space, type } from '../ui';
 import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
 import { bookingState } from '../facility';
 
@@ -36,9 +36,9 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
   }, [listingId]);
   useEffect(() => { void load(); }, [load]);
 
-  if (state === 'loading') return <View style={{ padding: 16, gap: 10 }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><T muted>جاري التحميل...</T></View>;
-  if (state === 'error') return <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></ScrollView>;
-  if (state === 'missing' || !l) return <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><Notice text="المكان ده مش موجود في الدليل أو اتشال." /><Btn label="ارجع لدليل الأماكن" onPress={onBack} /></ScrollView>;
+  if (state === 'loading') return <View style={{ padding: 16, gap: space.md }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><T muted>جاري التحميل...</T></View>;
+  if (state === 'error') return <ScrollView contentContainerStyle={{ padding: 16, gap: space.md }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></ScrollView>;
+  if (state === 'missing' || !l) return <ScrollView contentContainerStyle={{ padding: 16, gap: space.md }}><Btn label="رجوع" kind="ghost" onPress={onBack} /><Notice text="المكان ده مش موجود في الدليل أو اتشال." /><Btn label="ارجع لدليل الأماكن" onPress={onBack} /></ScrollView>;
 
   const unverified = l.verification !== 'VERIFIED';
   const open = (url: string) => void Linking.openURL(url);
@@ -87,9 +87,9 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
         <T muted size={type.small}>{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</T>
         {l.featured ? <Featured /> : null}
       </View>
-      <T bold size={type.h1}>{l.nameAr}</T>
+      <T bold size={type.display}>{l.nameAr}</T>
       <T muted size={type.small}>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
-      {unverified ? <T size={type.micro} bold style={{ alignSelf: 'flex-end', backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
+      {unverified ? <T size={type.micro} bold style={{ alignSelf: 'flex-end', backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: space.xs, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
         {l.phone ? <Btn label="اتصل" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }); open(telHref(l.phone as string)); }} /> : null}
         {l.phone && isMobile(l.phone) ? <Btn label="واتساب" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }); open(waHref(l.phone as string)); }} /> : null}
@@ -114,7 +114,7 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
           const value = dayHoursText(l.hours, idx);
           const today = idx === cairoWeekday();
           // The site tints today's row and bolds it, so the one line a person needs is the one that stands out.
-          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: 8, paddingBottom: 2, paddingHorizontal: today ? 8 : 0, marginHorizontal: today ? -8 : 0, borderRadius: today ? 8 : 0, backgroundColor: today ? colors.brandSoft : 'transparent' }}>
+          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: 8, paddingBottom: space.xs, paddingHorizontal: today ? 8 : 0, marginHorizontal: today ? -8 : 0, borderRadius: today ? 8 : 0, backgroundColor: today ? colors.brandSoft : 'transparent' }}>
             <T size={type.small} bold={today} style={today ? { color: colors.brandDark } : undefined}>{day}{today ? ' (النهاردة)' : ''}</T>
             <T size={type.small} bold={today} muted={value === 'مش معروف' || value === 'مقفول'} style={today ? { color: colors.brandDark } : undefined}>{value}</T>
           </View>;
@@ -142,7 +142,7 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
       <T muted size={14}>الحجز بيتم مع {booking?.organization?.name} نفسها، ولو الميعاد متاح بيتأكد على طول.</T>
       {booking!.services.map((sv) => {
         const state = bookingState(sv);
-        return <View key={sv.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 }}>
+        return <View key={sv.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.md }}>
         <T bold>{sv.name}{sv.doctor ? ` · د. ${sv.doctor}` : ''}</T>
         <T muted size={14}>{sv.price !== null ? `${sv.price} ${sv.currency}` : 'السعر مش مؤكد، اسأل العيادة'}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</T>
         {sv.slots.length ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>

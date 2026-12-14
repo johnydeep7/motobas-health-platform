@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, View } from 'react-native';
 import { API_BASE, Clinic, getClinic, Service, trackEvent } from '../api';
 import { blockLabel, bookingState, catalogHeading, cairoWeekdayToday, FACILITY_TYPE_AR, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading, WEEKDAYS_AR } from '../facility';
-import {BackLink, Btn, Card, colors, Loading, Notice, T, type} from '../ui';
+import { BackLink, Btn, Card, Loading, Notice, T, colors, shape as radii, space, type } from '../ui';
 import { BOOKING_MODE_AR } from '../labels';
 
 const CATEGORY: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
@@ -39,8 +39,8 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
     return [...(c.facility?.photos ?? []).map((p) => `${API_BASE}${p.url}`), ...c.photoUrls];
   }, [c]);
 
-  if (state === 'loading') return <View style={{ padding: 16, gap: 10 }}><BackLink onPress={onBack} /><Loading /></View>;
-  if (state === 'error' || !c) return <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
+  if (state === 'loading') return <View style={{ padding: 16, gap: space.md }}><BackLink onPress={onBack} /><Loading /></View>;
+  if (state === 'error' || !c) return <ScrollView contentContainerStyle={{ padding: 16, gap: space.md }}>
     <BackLink onPress={onBack} />
     <Notice text="مقدرناش نحمّل بيانات المكان. لو الصفحة مش منشورة، الإدارة لسه ما وثّقتش المكان أو الفرع مش مفعّل." />
     <Btn label="إعادة المحاولة" onPress={() => void load()} />
@@ -64,7 +64,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
   const hasBookable = c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s)));
 
   const services = <View style={{ gap: 12 }}>
-    <View style={{ gap: 2 }}>
+    <View style={{ gap: space.xs }}>
       <T bold size={type.h2}>{servicesHead.title}</T>
       <T muted size={type.small}>{servicesHead.hint}</T>
     </View>
@@ -87,8 +87,8 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
     </Card>; })}
   </View>;
 
-  const catalogBlock = items.length ? <View style={{ gap: 10 }}>
-    <View style={{ gap: 2 }}>
+  const catalogBlock = items.length ? <View style={{ gap: space.md }}>
+    <View style={{ gap: space.xs }}>
       <T bold size={type.h2}>{catalog.title}</T>
       <T muted size={type.small}>{catalog.hint}</T>
     </View>
@@ -101,7 +101,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
             <T size={type.small} bold style={{ color: colors.brand }}>{formatPrice(item.price, item.currency)}</T>
           </View>
           {item.description ? <T muted size={type.small}>{item.description}</T> : null}
-          <T size={type.micro} bold style={{ alignSelf: 'flex-end', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: item.isAvailable ? colors.soft : '#fde8e8', color: item.isAvailable ? colors.brandDark : colors.danger }}>
+          <T size={type.micro} bold style={{ alignSelf: 'flex-end', paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: 999, backgroundColor: item.isAvailable ? colors.soft : colors.dangerSoft, color: item.isAvailable ? colors.brandDark : colors.danger }}>
             {item.isAvailable ? 'متوفر' : 'غير متوفر'}
           </T>
         </View>)}
@@ -117,7 +117,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
         {c.organization.logoUrl ? <Image source={{ uri: c.organization.logoUrl }} accessibilityLabel={`شعار ${c.organization.name}`} style={{ width: 60, height: 60, borderRadius: 16, backgroundColor: colors.wash }} /> : null}
         <View style={{ flex: 1 }}>
           <T muted size={type.small}>{typeLabel} · موثّق من الإدارة</T>
-          <T bold size={type.h2}>{c.organization.name}</T>
+          <T bold size={type.display}>{c.organization.name}</T>
           <T muted>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</T>
         </View>
       </View>
@@ -128,12 +128,12 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
     </Card>
 
     {gallery.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {gallery.map((url) => <Image key={url} source={{ uri: url }} accessibilityLabel={`صورة من ${c.organization.name}`} style={{ width: 220, height: 150, borderRadius: 14, backgroundColor: colors.wash }} />)}
+      {gallery.map((url) => <Image key={url} source={{ uri: url }} accessibilityLabel={`صورة من ${c.organization.name}`} style={{ width: 220, height: 150, borderRadius: radii.rCard, backgroundColor: colors.wash }} />)}
     </ScrollView>}
 
     {offers.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {offers.map((offer) => <View key={offer.id} style={{ width: 260, gap: 6, backgroundColor: '#fff8ea', borderWidth: 1, borderColor: '#f3d79a', borderRadius: 14, padding: 14 }}>
-        <T size={type.micro} bold style={{ alignSelf: 'flex-end', backgroundColor: colors.accent, color: '#3d2a00', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999 }}>عرض</T>
+      {offers.map((offer) => <View key={offer.id} style={{ width: 260, gap: space.sm, backgroundColor: colors.warnSoft, borderWidth: 1, borderColor: '#f0d9a8', borderRadius: radii.rCard, padding: space.md }}>
+        <T size={type.micro} bold style={{ alignSelf: 'flex-end', backgroundColor: colors.accent, color: colors.warn, paddingHorizontal: space.md, paddingVertical: space.xs, borderRadius: 999 }}>عرض</T>
         <T bold size={type.body}>{offer.titleAr}</T>
         {offer.details ? <T size={type.small}>{offer.details}</T> : null}
         {offerValidity(offer) ? <T muted size={type.micro}>{offerValidity(offer)}</T> : null}
@@ -158,7 +158,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
       {shown.rows.length ? <>
         {WEEKDAYS_AR.map((day, idx) => {
           const blocks = shown.rows.filter((h) => h.weekday === idx);
-          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: 6 }}>
+          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: space.sm }}>
             <T size={type.small} bold={idx === today}>{day}{idx === today ? ' (النهاردة)' : ''}</T>
             <T size={type.small} bold={idx === today} muted={!blocks.length}>{blocks.length ? blocks.map(blockLabel).join('، ') : 'مش مسجل'}</T>
           </View>;
@@ -174,7 +174,7 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
 
     {c.doctors.length > 0 && <Card>
       <T bold>الأطباء</T>
-      {c.doctors.map((d) => <View key={d.id} style={{ gap: 2, marginTop: 6 }}>
+      {c.doctors.map((d) => <View key={d.id} style={{ gap: space.xs, marginTop: space.sm }}>
         <T bold>د. {d.fullName}</T>
         {d.specialties.length ? <T muted size={type.small}>{d.specialties.join('، ')}</T> : null}
         {d.professionalBio ? <T size={type.small}>{d.professionalBio}</T> : <T muted size={type.micro}>الطبيب لسه ما كتبش نبذة عنه.</T>}
