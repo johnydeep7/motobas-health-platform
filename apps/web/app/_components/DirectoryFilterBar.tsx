@@ -57,6 +57,8 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
   }, [open]);
 
   const pick = (suggestion: Suggestion) => {
+    // A place is a link and the browser follows it; the two filters are applied here.
+    if (suggestion.href) { window.location.assign(suggestion.href); return; }
     onChange(suggestion.patch);
     setOpen(false);
     setActive(-1);
@@ -96,10 +98,14 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
         {value.q && <button type="button" onClick={() => { onChange({ q: '' }); setOpen(false); }}>مسح</button>}
         {offered.length > 0 && <ul className="dir-suggest" id="dir-suggest" role="listbox" aria-label="اقتراحات البحث" data-dir-suggest>
           {offered.map((s, i) => <li key={`${s.hint}-${s.label}`} id={`dir-suggest-${i}`} role="option" aria-selected={i === active}
-            className={`dir-suggest-item${i === active ? ' is-active' : ''}`}
-            onClick={() => pick(s)}>
-            <span className="dir-suggest-label">{s.label}</span>
-            <span className="dir-suggest-hint">{s.hint}</span>
+            className={`dir-suggest-item${i === active ? ' is-active' : ''}`}>
+            {/* A place's row is a real link, so a tap opens the place whether it comes from a finger, a mouse or a
+                screen reader — and a tap that closes the list can never swallow the one the visitor meant. */}
+            {s.href
+              ? <a className="dir-suggest-open" href={s.href}><span className="dir-suggest-label">{s.label}</span><span className="dir-suggest-hint">{s.hint}</span></a>
+              : <button type="button" className="dir-suggest-pick" onClick={() => pick(s)}>
+                <span className="dir-suggest-label">{s.label}</span><span className="dir-suggest-hint">{s.hint}</span>
+              </button>}
           </li>)}
         </ul>}
       </div>
