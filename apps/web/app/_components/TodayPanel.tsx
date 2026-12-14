@@ -109,7 +109,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
       {next && <article className="result-card result-card-focus" data-booking={next.id}>
         <h2>الجاي: {next.patientNameSnapshot} <span className="result-type">{next.confirmedStartAt ? timeOnly.format(new Date(next.confirmedStartAt)) : ''}</span></h2>
         <p>{next.service}{next.doctor ? ` · د. ${next.doctor}` : ''}</p>
-        <p dir="ltr" style={{ textAlign: 'right' }}>{next.patientPhoneSnapshot} · {next.publicReference}</p>
+        <p className="ltr-inline" dir="ltr">{next.patientPhoneSnapshot} · {next.publicReference}</p>
         <div className="result-meta">
           <button type="button" disabled={busyId === next.id} onClick={() => void act(next, 'check-in')}>وصل</button>
           <button type="button" disabled={busyId === next.id} onClick={() => void act(next, 'no-show')}>لم يحضر</button>
@@ -122,7 +122,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
         return <article className="result-card" key={b.id} data-booking={b.id}>
           <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2>
           <p>{start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
-          <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>
+          <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
           <div className="result-meta">
             {b.status === 'CONFIRMED' && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'check-in')}>وصل</button>}
             {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>لم يحضر</button>}

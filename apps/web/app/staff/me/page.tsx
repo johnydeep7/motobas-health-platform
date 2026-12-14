@@ -118,24 +118,24 @@ export default function DoctorMePage() {
         <section style={card}>
           <p className="eyebrow">د. {me.fullName}</p>
           <p>{me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}</p>
-          <label htmlFor="bio" style={{ fontWeight: 700, display: 'block', marginTop: 8 }}>نبذة عنك (بتظهر للمرضى)</label>
-          <textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={1500} style={{ width: '100%', padding: 10, font: 'inherit' }} />
+          <label className="field-label" htmlFor="bio">نبذة عنك (بتظهر للمرضى)</label>
+          <textarea className="field-area" id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={1500} />
           <button type="button" onClick={() => void saveBio()} disabled={busy}>{busy ? 'جاري الحفظ...' : 'حفظ النبذة'}</button>
-          <label htmlFor="mins" style={{ fontWeight: 700, display: 'block', marginTop: 12 }}>مدة الكشف (بالدقايق)</label>
-          <p className="note" style={{ margin: '2px 0 6px' }}>دي المدة الافتراضية لكل ميعاد. الإدارة تقدر تغيّرها لكل خدمة لو حبت.</p>
-          <input id="mins" type="number" min={5} max={240} value={minutes} onChange={(e) => setMinutes(e.target.value)} style={{ width: 120, padding: 10, font: 'inherit' }} />
+          <label className="field-label" htmlFor="mins">مدة الكشف (بالدقايق)</label>
+          <p className="note field-hint">دي المدة الافتراضية لكل ميعاد. الإدارة تقدر تغيّرها لكل خدمة لو حبت.</p>
+          <input className="field-narrow" id="mins" type="number" min={5} max={240} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
           <button type="button" onClick={() => void saveMinutes()} disabled={busy}>حفظ المدة</button>
         </section>
 
         <section style={card}>
           <h2>خدماتك ومواعيد العمل</h2>
           {me.services.length === 0 && <p>لسه مفيش خدمات مربوطة بيك. إدارة المنشأة بتربط الخدمات بالفروع.</p>}
-          {me.services.map((s) => <div key={s.id} style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8, marginTop: 8 }}>
+          {me.services.map((s) => <div className="service-row" key={s.id}>
             <p><strong>{s.medicalService.nameAr}</strong> · {s.branch.organization.name} / {s.branch.name} · {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · ${s.durationMinutes} دقيقة` : ''}{s.isActive ? '' : ' · موقوفة'}</p>
             {s.schedules.length
-              ? <div>{s.schedules.map((h) => <p key={h.id}>{WD[h.weekday]} {h.startTime}-{h.endTime} <button type="button" disabled={busy} onClick={() => void removeHours(s.id, h.id)} style={{ marginInlineStart: 8 }}>شيل</button></p>)}</div>
+              ? <div>{s.schedules.map((h) => <p key={h.id}>{WD[h.weekday]} {h.startTime}-{h.endTime} <button type="button" className="btn-link" disabled={busy} onClick={() => void removeHours(s.id, h.id)}>شيل</button></p>)}</div>
               : <p>مفيش ساعات عمل مسجلة للخدمة دي.</p>}
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 6 }}>
+            <div className="inline-actions">
               <select aria-label="اليوم" value={hours.weekday} onChange={(e) => setHours({ ...hours, weekday: e.target.value })}>{WD.map((w, i) => <option key={w} value={i}>{w}</option>)}</select>
               <input aria-label="من" type="time" value={hours.start} onChange={(e) => setHours({ ...hours, start: e.target.value })} />
               <input aria-label="إلى" type="time" value={hours.end} onChange={(e) => setHours({ ...hours, end: e.target.value })} />
@@ -149,7 +149,7 @@ export default function DoctorMePage() {
         <section style={card}>
           <h2>المواعيد الفاضية الجاية (14 يوم)</h2>
           {me.upcomingSlots.length
-            ? <p>{me.upcomingSlots.map((s) => <span key={s.id} className="chip" style={{ marginInlineEnd: 6, marginBottom: 6 }}>{slotFmt.format(new Date(s.startsAt))}{s.capacity > 1 ? ` (${s.capacity - s.bookedCount} متاح)` : ''}</span>)}</p>
+            ? <p>{me.upcomingSlots.map((s) => <span key={s.id} className="chip">{slotFmt.format(new Date(s.startsAt))}{s.capacity > 1 ? ` (${s.capacity - s.bookedCount} متاح)` : ''}</span>)}</p>
             : <p>مفيش مواعيد فاضية متاحة للحجز دلوقتي. المواعيد بتتولد من مواعيد العمل المسجلة، فلما تتسجل هتظهر هنا.</p>}
         </section>
       </>}

@@ -105,7 +105,7 @@ export default function TeamPage() {
       footer={<>{msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head page-head">
       <h1>فريق العمل{orgName ? ` - ${orgName}` : ''}</h1>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="inline-actions">
         {memberships && memberships.length > 1 && <select value={orgId} onChange={(e) => { setOrgId(e.target.value); void loadMembers(e.target.value); }}>{memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organization.name}</option>)}</select>}
         <a href="/staff">رجوع للحجوزات</a>
         <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
@@ -114,7 +114,7 @@ export default function TeamPage() {
 
       <h2>إضافة عضو</h2>
       <p className="security-note">لو الشخص عنده حساب على المنصة، اكتب بريده وبس. لو حساب جديد، اكتب اسمه وكلمة مرور مؤقتة وسلّمها له بنفسك، ويقدر يغيّرها بعد كده.</p>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="inline-actions">
         <input type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <input type="text" placeholder="الاسم (لو حساب جديد)" aria-label="الاسم" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
         <select value={form.role} aria-label="الدور" onChange={(e) => setForm({ ...form, role: e.target.value })}>
