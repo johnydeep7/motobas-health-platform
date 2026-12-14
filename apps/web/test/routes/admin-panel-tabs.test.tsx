@@ -144,7 +144,8 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'الزيارات' }));
 
     expect(await screen.findByText(/الزيارات والحجوزات/)).toBeInTheDocument();
-    expect(screen.getByText(/زيارات الموقع:/)).toBeInTheDocument();
+    expect(screen.getByText('زيارات الموقع')).toBeInTheDocument();
+    expect(screen.getByText('مؤكدة أو منفذة (بالمصدر)')).toBeInTheDocument();
     expect(screen.getAllByText('عيادة النور').length).toBeGreaterThan(0);
     expect(screen.getByText('عيادة الرحمة')).toBeInTheDocument();
   });
