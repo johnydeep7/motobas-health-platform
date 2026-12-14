@@ -116,21 +116,21 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
     <div className="report-toolbar">
       <label htmlFor="rep-preset">الفترة</label>
       <select id="rep-preset" value={preset} onChange={(e) => setPreset(e.target.value as Preset)}>
-        <option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوم</option><option value="90">آخر 90 يوم</option>
+        <option value="7">آخر ٧ أيام</option><option value="30">آخر ٣٠ يوم</option><option value="90">آخر ٩٠ يوم</option>
         <option value="week">الأسبوع ده</option><option value="month">الشهر ده</option><option value="custom">فترة مخصصة</option>
       </select>
       {preset === 'custom' && <>
         <label htmlFor="rep-from">من</label><DateField id="rep-from" label="من" value={from} onChange={setFrom} />
         <label htmlFor="rep-to">إلى</label><DateField id="rep-to" label="إلى" value={to} onChange={setTo} />
       </>}
-      <span className="report-note">من {range.from} إلى {range.to}</span>
+      <span className="report-note">من {arabicDate(range.from)} إلى {arabicDate(range.to)}</span>
     </div>
     {stats && stats.totals.bookings === 0 && <div className="report-card">
-      <strong>مفيش حجوزات في الفترة من {stats.from} إلى {stats.to}</strong>
+      <strong>مفيش حجوزات في الفترة من {arabicDate(stats.from)} إلى {arabicDate(stats.to)}</strong>
       <p className="report-note">الفترة دي مفيهاش أي حجز مسجل، فمفيش أرقام تتعرض. جرّب فترة تانية، أو اختار «فترة مخصصة» وحدد الأيام اللي فيها شغل.</p>
     </div>}
     {stats && stats.totals.bookings > 0 && <>
-      <div className="report-card"><strong>ملاحظات</strong><ul>{stats.insights.map((t) => <li key={t}>{t}</li>)}</ul></div>
+      <div className="report-card"><strong>ملاحظات</strong><ul>{stats.insights.map((t) => <li key={t}>{arabicDigits(t)}</li>)}</ul></div>
       <div className="report-cards">
         <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.activeBookings} /></p><p>حجز في الفترة</p></div>
         <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.distinctPatients} /></p><p>مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)</p></div>
@@ -145,7 +145,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
       <div className="report-card"><strong>أوقات الزحمة: يوم الأسبوع × الساعة</strong><PeakGrid peak={stats.peak} /></div>
       <div className="report-card"><strong>الخدمات الأكثر حجزا</strong>{stats.services.map((s) => <div key={s.name} className="service-bar-row"><span>{s.name}: {arabicDigits(s.bookings)} ({s.pct === null ? '-' : `${arabicDigits(s.pct)}٪`})</span><div className="service-bar-track"><div className="service-bar-fill" style={{ width: `${s.pct ?? 0}%` }} /></div></div>)}</div>
       <div className="report-card"><strong>توقع الأيام الجاية</strong>
-        <p className="report-note">{stats.forecast.method}. {stats.forecast.confidence === 'insufficient' ? 'البيانات قليلة، فمفيش توقع دلوقتي.' : stats.forecast.confidence === 'low' ? 'ثقة منخفضة: بيانات قليلة.' : 'ثقة متوسطة. ده تقدير مش ضمان.'}</p>
+        <p className="report-note">{arabicDigits(stats.forecast.method)}. {stats.forecast.confidence === 'insufficient' ? 'البيانات قليلة، فمفيش توقع دلوقتي.' : stats.forecast.confidence === 'low' ? 'ثقة منخفضة: بيانات قليلة.' : 'ثقة متوسطة. ده تقدير مش ضمان.'}</p>
         <table className="report-table"><thead><tr><th>اليوم</th><th>محجوز</th><th>متوقع</th><th>المدى</th></tr></thead><tbody>{stats.forecast.items.map((f) => <tr key={f.date}><td>{f.weekday} {arabicDate(f.date)}</td><td>{arabicDigits(f.alreadyBooked)}</td><td>{f.expected === null ? '-' : arabicDigits(f.expected)}</td><td>{f.expected === null ? '-' : `${arabicDigits(f.low)}-${arabicDigits(f.high)}`}</td></tr>)}</tbody></table></div>
     </>}
   </section>;
