@@ -752,7 +752,7 @@ html{font-size:17px}
 .inline-actions .btn-sm{min-height:var(--tap-min);padding-block:10px}
 /* The panel strip scrolls sideways on a phone instead of stacking five rows before any content. */
 @media(max-width:700px){
-  .staff-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:var(--sp-2);-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(to left,#000 92%,transparent);mask-image:linear-gradient(to left,#000 92%,transparent)}
+  .staff-tabs{flex-wrap:wrap;overflow-x:visible;padding-bottom:var(--sp-2)}
   .staff-tabs::-webkit-scrollbar{display:none}
   .staff-tabs>*{flex:0 0 auto}
   .staff-tabs select{flex:0 0 100%;width:100%;min-width:0;max-width:100%;font-size:var(--fs-small)}
