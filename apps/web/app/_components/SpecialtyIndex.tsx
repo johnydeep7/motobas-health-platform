@@ -1,4 +1,8 @@
+'use client';
+
+import { useState } from 'react';
 import { indexBlocks, type SpecialtyItem } from '../_lib/specialty-index';
+import { arabicDigits } from '../_lib/digits';
 
 export type { SpecialtyItem };
 
@@ -12,9 +16,11 @@ export type { SpecialtyItem };
  * never printed as «٠» — it opens a page that says plainly that nothing is listed there yet and points to the nearest
  * section that has places.
  *
- * Nothing here is folded away: the whole index is on the page at every width, because a visitor who has to open
- * «المزيد» to find «عظام» is a visitor the index failed. The organisation is what keeps it readable instead — a quiet
- * heading per group, one row per speciality, the count set small and muted at the end of the row rather than in a pill.
+ * On a phone the whole index is twenty-seven rows before the filters and before a single result, so at that width it
+ * opens as the busiest few of its first group and a «كل التخصصات» button; one tap shows all of it, and every link is
+ * in the page either way, so a crawler and a screen reader still read the whole taxonomy. On a wide screen the four
+ * columns are short enough that nothing is folded. The organisation is what keeps it readable — a quiet heading per
+ * group, one row per speciality, the count set small and muted at the end of the row rather than in a pill.
  *
  * This is the one place a speciality or a place type is chosen on the directory: the filter panel below it carries the
  * search box, «مفتوح الآن» and the village, and does not repeat this index. The way back to «كل التخصصات» sits in the
@@ -25,9 +31,10 @@ export default function SpecialtyIndex({ items, active, activeNameAr }: {
   active: string;
   activeNameAr: string;
 }) {
+  const [open, setOpen] = useState(false);
   if (!items.length) return null;
   const blocks = indexBlocks(items);
-  return <nav className="specialty-index" aria-label="التخصصات" data-specialty-index>
+  return <nav className={`specialty-index${open ? ' is-open' : ''}`} aria-label="التخصصات" data-specialty-index>
     <div className="index-blocks">
       {blocks.map((block) => <section className="index-block" key={block.title} data-index-block={block.title}>
         <h4 className="index-block-title">{block.title}</h4>
@@ -42,6 +49,11 @@ export default function SpecialtyIndex({ items, active, activeNameAr }: {
         </ul>
       </section>)}
     </div>
+    {/* The phone-sized fold. On a wide screen the same control is hidden by CSS, because there is nothing to unfold. */}
+    <button type="button" className="index-more" aria-expanded={open} data-specialty-more
+      onClick={() => setOpen((v) => !v)}>
+      {open ? 'أقل' : `كل التخصصات (${arabicDigits(items.length)})`}
+    </button>
     {active && activeNameAr && <p className="note index-active" data-specialty-active>أنت تعرض تخصص «{activeNameAr}» فقط. <a href="/directory">اعرض كل التخصصات</a></p>}
   </nav>;
 }

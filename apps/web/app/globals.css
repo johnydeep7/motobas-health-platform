@@ -760,3 +760,19 @@ html{font-size:17px}
 
 /* The header sits over content as it scrolls: it is a bar, so it is opaque, not a pane of glass. */
 .topbar.site-header{background:var(--c-surface)}
+
+/* ── The speciality index on a phone, and the sheet's head ──────────────────────────────────────────────────────
+   A phone shows the busiest few of the first group and a button for the rest; a wide screen shows the whole index,
+   because four columns of it are short enough to read. Every link stays in the page at every width. */
+.index-more{display:none}
+@media(max-width:700px){
+  .index-more{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap-min);margin-top:var(--sp-2);
+    padding:0 var(--sp-4);border:1px solid var(--c-line-strong);border-radius:var(--r-pill);background:var(--c-surface);
+    color:var(--c-brand-700);font:inherit;font-size:var(--fs-small);font-weight:var(--fw-semi);cursor:pointer;width:100%}
+  .specialty-index:not(.is-open) .index-block:not(:first-of-type){display:none}
+  .specialty-index:not(.is-open) .index-block:first-of-type .index-list li:nth-child(n+5){display:none}
+}
+/* The sheet's close control sits in the corner instead of taking a row of its own, so the sheet starts at its content. */
+.sheet{position:relative}
+.sheet-head{padding-inline-end:calc(var(--tap-min) + var(--sp-2))}
+.sheet-close{position:absolute;inset-block-start:var(--sp-4);inset-inline-end:var(--sp-4)}

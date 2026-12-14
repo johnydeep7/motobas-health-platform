@@ -116,15 +116,15 @@ describe('DirectoryFilters', () => {
     // Nothing filtered: the count row is not drawn, because the page above already says how many places there are.
     expect(footDrawn()).toBe(false);
     const options = [...(screen.getByLabelText('النوع') as HTMLSelectElement).options].map((o) => o.textContent);
-    expect(options).toContain('عيادة (2)');
-    expect(options).toContain('معمل تحاليل (1)');
+    expect(options).toContain('عيادة (٢)');
+    expect(options).toContain('معمل تحاليل (١)');
   });
 
   it('hides the cards that do not match the chosen kind and updates the group count', () => {
     renderDirectory();
     pickKind('LAB');
 
-    expect(screen.getByText('يظهر 1 من 3 مكانًا')).toBeInTheDocument();
+    expect(screen.getByText('يظهر ١ من ٣ مكانًا')).toBeInTheDocument();
     expect(document.querySelector('[data-dir-id="b"]')?.hasAttribute('hidden')).toBe(false);
     expect(document.querySelector('[data-dir-id="a"]')?.hasAttribute('hidden')).toBe(true);
   });
@@ -138,7 +138,7 @@ describe('DirectoryFilters', () => {
   it('filters by what the visitor types, ignoring diacritics and letter variants', () => {
     renderDirectory();
     fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'الاطفال' } });
-    expect(screen.getByText('يظهر 1 من 3 مكانًا')).toBeInTheDocument();
+    expect(screen.getByText('يظهر ١ من ٣ مكانًا')).toBeInTheDocument();
   });
 
   it('offers a reset once a filter is on, and clears everything with it', () => {
