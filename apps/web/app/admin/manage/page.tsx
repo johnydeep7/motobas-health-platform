@@ -2,7 +2,7 @@
 
 import SiteHeader from '../../_components/SiteHeader';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiBase } from '../../_lib/api-base';
 import { BOOKING_SOURCE, BOOKING_STATUS, CATEGORIES, CHANNEL_AR, KINDS, ORG_STATUS, ORG_TYPES, ROLES, WEEKDAYS } from './labels';
 import { filterListings, hoursSummary } from '../../_lib/directory-admin';
@@ -41,6 +41,10 @@ export default function ManagePage() {
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
+  // The panel's own element. Choosing a section brings what it opened into view: on a phone the row of sections is
+  // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const selectTab = (k: typeof tab) => { setTab(k); setMsg(''); panelRef.current?.scrollIntoView?.({ block: 'start' }); };
   useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
   // One look at the security log when the panel opens, so a running alert is visible without hunting for the tab.
   useEffect(() => {
@@ -98,7 +102,7 @@ export default function ManagePage() {
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} label="لوحة التحكم الكاملة" nav="none" cta={false} />
     <section className="results-head page-head">
-      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); setMsg(''); }}>{l}</button>)}</div></div>)}</nav>
+      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <button key={k} type="button" className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} onClick={() => selectTab(k)}>{l}</button>)}</div></div>)}</nav>
       {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
         فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
         <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>افتح</button>
@@ -108,6 +112,7 @@ export default function ManagePage() {
         <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>افتح الرسائل</button>
       </p>}
       {msg && <p className="manage-message admin-msg" role="status">{msg}</p>}
+      <div ref={panelRef} id="admin-panel" tabIndex={-1}>
       {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
       {tab === 'pages' && <PagesTab setMsg={setMsg} />}
       {tab === 'services' && <ServicesTab setMsg={setMsg} />}
@@ -130,6 +135,7 @@ export default function ManagePage() {
       {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'account' && <AccountTab setMsg={setMsg} />}
+      </div>
     </section>
   </main>;
 }

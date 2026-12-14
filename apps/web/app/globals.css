@@ -57,9 +57,9 @@ html{font-size:17px}
 .admin-tabs{display:flex;flex-direction:column;gap:14px;margin:6px 0 18px}
 .admin-tab-group h3{margin:0 0 6px;font-size:13px;font-weight:700;color:#5b6b66}
 .admin-tab-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.admin-tabs button.admin-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 10px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
-.admin-tabs button.admin-tab:hover{background:#f0f7f4}
-.admin-tabs button.admin-tab.active{background:#0f6b4f;border-color:#0f6b4f;color:#fff;box-shadow:0 2px 8px rgba(15,107,79,.3)}
+.admin-tabs .admin-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 10px;border:1.5px solid #cfdcd6;border-radius:12px;background:#fff;color:#12372b;font:inherit;font-size:15px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
+.admin-tabs .admin-tab:hover{background:#f0f7f4}
+.admin-tabs .admin-tab.active{background:#0f6b4f;border-color:#0f6b4f;color:#fff;box-shadow:0 2px 8px rgba(15,107,79,.3)}
 .admin-msg{position:sticky;top:8px;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .admin-form{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:12px 0 28px}
 .admin-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
@@ -67,7 +67,13 @@ html{font-size:17px}
 .admin-form label.admin-check{flex-direction:row;align-items:center;font-weight:600}
 .admin-form button.admin-submit{min-height:50px;border:0;border-radius:12px;background:#0f6b4f;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .admin-form button.admin-submit:disabled{opacity:.6;cursor:wait}
-@media(max-width:700px){.admin-tab-row{grid-template-columns:repeat(2,1fr)}}
+/* On a phone the sections are one scrollable line each: 22 buttons in two columns made the row of sections taller than
+   the screen, so pressing one changed a panel nobody could see. The bar also stops sticking, so it scrolls away. */
+@media(max-width:700px){
+  .admin-tabs{position:static;gap:var(--sp-2)}
+  .admin-tab-row{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:var(--sp-2);padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .admin-tabs .admin-tab{flex:0 0 auto;white-space:nowrap;min-width:0}
+}
 
 /* Customer-facing directory filters (same language as the admin tab bar) */
 .dir-filters{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 6px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 18px rgba(23,43,58,.05)}
@@ -619,9 +625,9 @@ html{font-size:17px}
 .admin-tabs{gap:var(--sp-4)}
 .admin-tab-group h3{font-size:var(--fs-micro);font-weight:700;color:var(--c-muted);margin:0 0 var(--sp-2)}
 .admin-tab-row{gap:var(--sp-2)}
-.admin-tabs button.admin-tab{border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:700;min-height:46px;padding:var(--sp-2) 14px}
-.admin-tabs button.admin-tab:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
-.admin-tabs button.admin-tab.active{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
+.admin-tabs .admin-tab{border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:700;min-height:46px;padding:var(--sp-2) 14px}
+.admin-tabs .admin-tab:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.admin-tabs .admin-tab.active{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
 /* The home page editor: rows and fields, on the tokens. Every control stays where it was. */
 .hp-section{padding:var(--sp-3);margin:var(--sp-2) 0}
 .hp-row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
