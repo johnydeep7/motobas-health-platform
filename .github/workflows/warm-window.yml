@@ -1,8 +1,14 @@
-# Keeps the two free Render services awake only during the hours the site is expected to be used.
+# Keeps the free Render service awake only during the hours the site is expected to be used.
 #
-# Why this shape: Render's free plan gives the workspace 750 instance hours a month and suspends every
-# service when they run out. Two services awake around the clock would need ~1488 hours. Awake 09:00-20:00
-# Cairo is ~682 hours, which leaves room for a visitor waking a service outside the window.
+# Why this shape: Render's free plan gives the workspace 750 instance hours a month, a running free web
+# service spends one hour per hour, and when the allowance runs out Render suspends every free web service
+# until the first of the next month. One service awake around the clock needs ~744 hours in a 31-day month,
+# which leaves no margin at all. Awake 09:00-23:00 Cairo is 14 hours a day, ~434 hours in a 31-day month,
+# which leaves ~316 hours for visitors who wake the service outside the window. Mid-December 2026 the
+# workspace was at 448 of 750 with 17 days left, so the same window reaches 1 January with ~63 hours spare.
+#
+# The API service (motobas-api) is suspended and its monitor 804860720 is deliberately not touched here: the
+# merged motobas-web service runs both the site and the API.
 #
 # UptimeRobot's maintenance windows are a paid feature, so the window is done by pausing and resuming the
 # monitors through its API.
@@ -53,26 +59,28 @@ jobs:
             exit 1
           fi
 
-          MONITORS="804860720 804861967"
+          # Only the site's monitor. 804860720 watches motobas-api, which is suspended: resuming it would
+          # ping a stopped service and turn every run red.
+          MONITORS="804861967"
           # UptimeRobot status codes: 0 = paused, 1 = not checked yet, 2 = up, 8 = seems down, 9 = down.
           desired_state() {
             local hour
             hour=$(TZ=Africa/Cairo date +%-H)
-            if [ "$hour" -ge 9 ] && [ "$hour" -lt 20 ]; then
+            if [ "$hour" -ge 9 ] && [ "$hour" -lt 23 ]; then
               echo 1
             else
               echo 0
             fi
           }
 
-          # Seconds until the next 09:00 or 20:00 on the Cairo clock (0 when one is due now).
+          # Seconds until the next 09:00 or 23:00 on the Cairo clock (0 when one is due now).
           seconds_to_boundary() {
             local now candidate best=""
             now=$(date -u +%s)
             for offset in 0 1; do
               local day
               day=$(TZ=Africa/Cairo date -d "+${offset} day" +%Y-%m-%d)
-              for hm in 09:00 20:00; do
+              for hm in 09:00 23:00; do
                 candidate=$(date -d "TZ=\"Africa/Cairo\" ${day} ${hm}" +%s)
                 if [ "$candidate" -gt "$now" ] && { [ -z "$best" ] || [ "$candidate" -lt "$best" ]; }; then
                   best="$candidate"
@@ -156,7 +164,7 @@ jobs:
           # spun down or restarted under it (a 502 gap on 2026-12-10 11:05-11:20 outlived three checks), so
           # every fire during the window also hits both services itself and fails the run when one is not 200.
           if [ "$state" = 1 ]; then
-            for url in https://motobas-api.onrender.com/api/v1/health https://motobas-web.onrender.com/; do
+            for url in https://motobas-web.onrender.com/; do
               code=$(curl -sS -o /dev/null -w "%{http_code} %{time_total}s" --max-time 70 "$url" || echo "no-answer")
               echo "keep-warm ${url} -> ${code}"
               case "$code" in
