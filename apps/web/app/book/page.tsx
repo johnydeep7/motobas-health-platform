@@ -243,14 +243,18 @@ function BookForm() {
       else { await navigator.clipboard.writeText(text); setSaveMsg('تم نسخ بيانات الحجز والرابط. احفظها في مكان خاص.'); }
     } catch (e) { if (!(e instanceof Error && e.name === 'AbortError')) setSaveMsg('لم نتمكن من النسخ أو المشاركة. احفظ الرقم والرمز في مكان خاص.'); }
   }
-  if (!serviceId) return <p className="manage-message">اختر الخدمة من صفحة البحث أولًا.</p>;
+  if (!serviceId) return <div className="empty-state" role="status">
+    <h2>اختر الخدمة أولًا</h2>
+    <p>الحجز يبدأ من خدمة: ابحث عن التخصص أو اسم المكان، ثم اختر الخدمة والميعاد.</p>
+    <p><a className="btn btn-brand" href="/search">ابحث عن خدمة</a></p>
+  </div>;
   if (result) return <div className="booking-summary"><h2>{result.status === 'CONFIRMED' ? 'تم تأكيد الحجز' : 'استلمنا طلب الحجز'}</h2>
     {context}
     <p><strong>{mode === 'DIRECT' ? 'ميعاد الزيارة:' : 'اليوم المطلوب (غير مؤكد بعد):'}</strong> {mode === 'DIRECT' ? visitDate(receiptWhen) : (receiptWhen ? new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' }) : 'غير محدد')}</p>
     <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
-    <p>رمز الإدارة: <strong dir="ltr" style={{ overflowWrap: 'anywhere', unicodeBidi: 'isolate' }}>{result.manageToken}</strong></p>
-    <p className="chips">
-      <a className="chip" href="/manage-booking">حجوزاتي · افتح الحجز دون رمز</a>
+    <p>رمز الإدارة: <strong className="token-value" dir="ltr">{result.manageToken}</strong></p>
+    <div className="receipt-actions">
+      <a className="btn btn-brand" href="/manage-booking">حجوزاتي · افتح الحجز دون رمز</a>
       {mode === 'DIRECT' && receiptWhen && <AddToCalendar
         reference={result.publicReference}
         start={receiptWhen}
@@ -258,37 +262,37 @@ function BookForm() {
         location={detail ? `${detail.branch.name}، ${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : undefined}
         description={`رقم الحجز: ${result.publicReference}`}
       />}
-    </p>
+    </div>
     <PatientReminders reference={result.publicReference} token={result.manageToken} start={mode === 'DIRECT' ? receiptWhen : null} />
     <p className="security-note">الحجز محفوظ على هذا الجهاز، ويمكنك فتحه من «إدارة الحجز» دون كتابة الرمز مرة أخرى.</p>
-    <div className="chips"><button type="button" className="chip" onClick={() => void keepBooking(false)}>انسخ بيانات الحجز</button><button type="button" className="chip" onClick={() => void keepBooking(true)}>مشاركة بيانات الإدارة الخاصة</button></div>
+    <div className="receipt-actions"><button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>انسخ بيانات الحجز</button><button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>مشاركة بيانات الإدارة الخاصة</button></div>
     <p className="security-note">المشاركة الخاصة تتضمن رمز الإدارة، وتتيح لمن يستلمها تغيير الحجز أو إلغاءه. شاركها مع شخص موثوق فقط.</p>
     {saveMsg && <p role="status" className="manage-message">{saveMsg}</p>}
-    <p><a className="chip" href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}>افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)</a></p>
-    <p><a className="chip" href={`https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`} target="_blank" rel="noopener noreferrer">أرسل رقم الحجز على واتساب</a></p>
-    {result.payment && <p><a className="chip on" href={result.payment.checkoutUrl} rel="noopener noreferrer">ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه الآن</a><br /><span className="security-note">يُلغى الحجز إذا لم يتم الدفع خلال {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. وإذا دفعت ثم أردت الإلغاء، ستتواصل معك العيادة لرد المبلغ.</span></p>}
+    <p className="receipt-line"><a className="btn btn-ghost" href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}>افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)</a></p>
+    <p className="receipt-line"><a className="btn btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`} target="_blank" rel="noopener noreferrer">أرسل رقم الحجز على واتساب</a></p>
+    {result.payment && <p className="receipt-line"><a className="btn btn-accent" href={result.payment.checkoutUrl} rel="noopener noreferrer">ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه الآن</a><br /><span className="security-note">يُلغى الحجز إذا لم يتم الدفع خلال {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. وإذا دفعت ثم أردت الإلغاء، ستتواصل معك العيادة لرد المبلغ.</span></p>}
     {!result.payment && <p className="security-note">الدفع نقدًا في العيادة.</p>}
     <p className="security-note">رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.</p>
     <p className="security-note">احفظ الرقم والرمز الآن. يظهر الرمز مرة واحدة، وبه يمكنك إلغاء الحجز أو متابعته من صفحة إدارة الحجز. وإذا فُقد، تواصل مع العيادة.</p></div>;
   const needsCode = otpOn && !vtoken;
-  if (serviceMissing) return <div className="manage-message" role="alert" style={{ marginTop: 0 }}>
-    <strong>هذه الخدمة غير موجودة أو غير متاحة للحجز الآن.</strong>
-    <p style={{ margin: '8px 0 0' }}>قد يكون الرابط قديمًا أو أُزيلت الخدمة. حاول البحث عنها مرة أخرى.</p>
-    <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث عن خدمة أخرى</a></p>
+  if (serviceMissing) return <div className="empty-state" role="alert">
+    <h2>هذه الخدمة غير موجودة أو غير متاحة للحجز الآن</h2>
+    <p>قد يكون الرابط قديمًا أو أُزيلت الخدمة. حاول البحث عنها مرة أخرى.</p>
+    <p><a className="btn btn-brand" href="/search">ابحث عن خدمة أخرى</a></p>
   </div>;
-  if (detail?.bookingMode === 'CONTACT_ONLY') return <div className="manage-message" role="alert" style={{ marginTop: 0 }}>
-    <strong>تُقدَّم هذه الخدمة بالتواصل مع المكان، ولا يوجد حجز إلكتروني لها.</strong>
-    <p style={{ margin: '8px 0 0' }}>{detail.branch.organization.name}{detail.branch.phone ? <> · <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}</p>
-    <p style={{ margin: '12px 0 0' }}><a className="cta cta-brand" style={{ color: '#fff' }} href="/search">ابحث عن خدمة أخرى</a></p>
+  if (detail?.bookingMode === 'CONTACT_ONLY') return <div className="empty-state" role="alert">
+    <h2>تُقدَّم هذه الخدمة بالتواصل مع المكان</h2>
+    <p>لا يوجد حجز إلكتروني لهذه الخدمة. {detail.branch.organization.name}{detail.branch.phone ? <> · <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}</p>
+    <p><a className="btn btn-brand" href="/search">ابحث عن خدمة أخرى</a></p>
   </div>;
   return <form className="manage-form" onSubmit={submit}>
     {context}
-    <p className="manage-message" style={{ marginTop: 0 }}>{mode === 'DIRECT' ? 'حجز مباشر: اختر اليوم والميعاد.' : 'طلب حجز: اختر اليوم المناسب، وسيتصل بك المكان لتأكيد الوقت.'}</p>
+    <p className="manage-message flush">{mode === 'DIRECT' ? 'حجز مباشر: اختر اليوم والميعاد.' : 'طلب حجز: اختر اليوم المناسب، وسيتصل بك المكان لتأكيد الوقت.'}</p>
     <span className="field-label" id="days-l">اختر اليوم</span>
     <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d)}</button>)}</div>
     {mode === 'DIRECT' && <>
       <span className="field-label" id="slots-l">المواعيد المتاحة</span>
-      {slotsLoading ? <p className="manage-message">جارٍ تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر{detail?.branch.phone ? <>, أو تواصل مع المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
+      {slotsLoading ? <p className="loading-note">جارٍ تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر{detail?.branch.phone ? <>, أو تواصل مع المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
     </>}
     <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}</span>
     <div className="chips" role="radiogroup" aria-labelledby="pay-l">

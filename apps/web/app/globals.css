@@ -434,3 +434,14 @@ html{font-size:17px}
 @media(max-width:700px){.place-head{flex-direction:column}.place-actions .btn{flex:1 1 100%}}
 .steps-list{padding-inline-start:20px;line-height:1.9;margin:var(--sp-2) 0 0;color:var(--c-ink)}
 .steps-list li{margin:var(--sp-1) 0}
+
+/* Booking and the receipt: the token a patient must keep is one block of monospace-safe text, the receipt's actions
+   are buttons, and the two dead ends in the flow are cards with one way forward. */
+.token-value{overflow-wrap:anywhere;unicode-bidi:isolate;font-weight:700;display:inline-block}
+.flush{margin-top:0}
+.receipt-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0 0}
+.receipt-line{margin:var(--sp-2) 0 0}
+.empty-state h2{margin:0 0 var(--sp-2);font-size:var(--fs-h3);color:var(--c-brand-900)}
+.empty-state p{margin:var(--sp-2) 0 0;color:var(--c-muted);font-size:var(--fs-small)}
+.empty-state p:has(>.btn){margin-top:var(--sp-4)}
+@media(max-width:700px){.receipt-actions .btn{flex:1 1 100%}}
