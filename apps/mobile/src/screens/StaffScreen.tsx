@@ -9,7 +9,7 @@ import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
-import { Btn, Card, Chip, EmptyState, Field, Loading, Notice, T, colors, fmtDateTime, fmtTime, font, nextDays, shape, space, statusAr, type } from '../ui';
+import { Btn, Card, Chip, EmptyState, Field, Loading, Notice, T, arNum, colors, fmtDateTime, fmtTime, font, nextDays, shape, space, statusAr, type } from '../ui';
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
@@ -286,7 +286,7 @@ function Bell({ count, onPress }: { count: number; onPress: () => void }) {
     <View style={bell.dome} />
     <View style={bell.brim} />
     <View style={bell.clapper} />
-    {count > 0 ? <View style={bell.badge}><Text style={bell.badgeText}>{count > 99 ? '99+' : count}</Text></View> : null}
+    {count > 0 ? <View style={bell.badge}><Text style={bell.badgeText}>{count > 99 ? `${arNum(99)}+` : arNum(count)}</Text></View> : null}
   </Pressable>;
 }
 
