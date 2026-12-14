@@ -479,3 +479,12 @@ html{font-size:17px}
 .form-group legend{font-size:var(--fs-small);font-weight:700;color:var(--c-brand-900);padding:0 var(--sp-2)}
 .form-group label{margin-top:var(--sp-2)}
 .form-group label:first-of-type{margin-top:0}
+
+/* The result card's actions: one lead action, the rest quiet, and they sit together instead of spreading across a wide
+   card. On a phone every one of them takes the full width, because a 48px target split in two is not a target. */
+.result-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
+.result-actions .btn{flex:0 0 auto}
+.result-meta{flex-wrap:wrap;gap:var(--sp-2)}
+@media(max-width:700px){.result-actions .btn{flex:1 1 100%}}
+/* A row of filter chips says what it filters. */
+.chip-row-label{margin:var(--sp-3) 0 0;font-size:var(--fs-micro);font-weight:700;color:var(--c-muted)}
