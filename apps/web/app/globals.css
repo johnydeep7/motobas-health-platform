@@ -517,3 +517,8 @@ html{font-size:17px}
 .btn-link{border:0;background:none;color:var(--c-brand-700);font:inherit;font-size:var(--fs-small);font-weight:700;cursor:pointer;padding:4px 8px;min-height:36px}
 .btn-link:hover{text-decoration:underline;text-underline-offset:3px}
 .btn-link:disabled{opacity:.5;cursor:not-allowed}
+
+/* «للعيادات» was the only filled link in the row, so on every page it read as the current tab. In the shared header the
+   current page is the label at the end of the row, so this link takes the same outline as the rest. Home keeps its own. */
+.topbar.site-header .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-line)}
+.topbar.site-header .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
