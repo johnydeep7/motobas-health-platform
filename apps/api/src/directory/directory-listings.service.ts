@@ -391,7 +391,8 @@ export class DirectoryListingsService {
         bookingMode: near ? near.mode : null,
         nextSlots: nextThree.get(organizationId) ?? [],
         nearestSlot: near,
-        openDays: [...(days.get(organizationId) ?? [])].sort(),
+        // Sorted as words, not as bytes: the day keys are strings, and a plain sort would compare them as code points.
+        openDays: [...(days.get(organizationId) ?? [])].sort((a, b) => a.localeCompare(b)),
       });
     }
     return out;

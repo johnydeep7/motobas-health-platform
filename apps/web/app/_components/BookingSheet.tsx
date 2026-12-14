@@ -50,10 +50,12 @@ export default function BookingSheet({ placeNameAr, villageNameAr, slot, whenLab
   day: string;
   onClose: () => void;
 }) {
-  const sheet = useRef<HTMLDivElement>(null);
-  // Focus moves into the sheet so a keyboard or a screen reader is where the sheet is, and Escape closes it.
+  const confirm = useRef<HTMLAnchorElement>(null);
+  const sheet = useRef<HTMLDialogElement>(null);
+  // Focus moves to the button that moves the booking on, so a keyboard or a screen reader is where the sheet is, and
+  // Escape closes it.
   useEffect(() => {
-    sheet.current?.focus();
+    confirm.current?.focus();
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -65,7 +67,9 @@ export default function BookingSheet({ placeNameAr, villageNameAr, slot, whenLab
     {/* The dimmed area behind the sheet is a real button, so a tap outside it closes the sheet for a mouse, a finger
         and a screen reader alike — a click handler on a plain div is invisible to two of the three. */}
     <button type="button" className="sheet-backdrop-close" aria-label="إغلاق" onClick={onClose} />
-    <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1} ref={sheet}>
+    {/* A native <dialog>, open: the browser already knows it is a dialog, so nothing has to be bolted onto a div to
+        say so, and focus goes to the button that moves the booking on. */}
+    <dialog open className="sheet" aria-labelledby="sheet-title" ref={sheet}>
       <div className="sheet-head">
         <h2 id="sheet-title"><PlaceName name={placeNameAr} /></h2>
         <button type="button" className="sheet-close" onClick={onClose} aria-label="إغلاق">×</button>
@@ -82,9 +86,9 @@ export default function BookingSheet({ placeNameAr, villageNameAr, slot, whenLab
           : 'الخطوة الجاية اسمك وتليفونك، والميعاد بيتحجزلك على طول.'}
       </p>
       <div className="sheet-actions">
-        <a className="btn btn-brand" href={href} data-sheet-confirm>كمّل الحجز</a>
+        <a className="btn btn-brand" href={href} data-sheet-confirm ref={confirm}>كمّل الحجز</a>
         <button type="button" className="btn btn-quiet" onClick={onClose}>رجوع</button>
       </div>
-    </div>
+    </dialog>
   </div>;
 }

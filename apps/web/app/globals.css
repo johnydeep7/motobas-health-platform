@@ -729,7 +729,9 @@ html{font-size:17px}
   cursor:pointer;padding:0}
 .sheet-backdrop-close:focus-visible{outline:0;box-shadow:var(--focus-ring)}
 .sheet{width:100%;max-width:520px;background:var(--c-surface);border-radius:var(--r-card);box-shadow:var(--shadow-float);
-  padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3);outline:0}
+  padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3);outline:0;
+  /* A native <dialog> arrives with a border and a margin of its own; the sheet's frame is the card's. */
+  border:0;margin:0;color:inherit;font:inherit}
 .sheet:focus-visible{box-shadow:var(--focus-ring)}
 .sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-3)}
 .sheet-head h2{margin:0;font-size:var(--fs-h3);line-height:var(--lh-h3);font-weight:var(--fw-bold);color:var(--c-ink)}
