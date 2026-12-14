@@ -1,7 +1,9 @@
+import SiteHeader from './_components/SiteHeader';
+
 export default function NotFound() {
   return (
     <main className="shell">
-      <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/manage-booking">إدارة الحجز</a><a href="/staff">دخول الموظفين</a></nav></header>
+      <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
       <section className="manage-panel">
         <p className="eyebrow">404</p>
         <h1>هذه الصفحة غير موجودة</h1>

@@ -7,6 +7,7 @@ import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapL
 import { FACILITY_TYPE_AR, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading } from '../_lib/facility';
 import type { ClinicPageData } from '../_lib/facility-data';
 import { BOOKING_MODE_AR } from '../_lib/labels';
+import SiteHeader from './SiteHeader';
 
 const CATEGORY_AR: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -83,7 +84,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   </section>;
 
   return <main className="shell search-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a><a href="/directory">ميعادك</a><a href="/trust">التوثيق والتقييمات</a></nav></header>
+    <SiteHeader extra={[{ href: '/trust', label: 'التوثيق والتقييمات' }]} />
     <section className="clinic-head">
       {c.organization.logoUrl
         ? <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />

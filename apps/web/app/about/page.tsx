@@ -3,6 +3,7 @@ import SiteFooter from '../_components/SiteFooter';
 import { absoluteUrl } from '../_lib/site';
 import { getSiteContact } from '../_lib/site-contact';
 import { getSiteStats } from '../_lib/site-stats';
+import SiteHeader from '../_components/SiteHeader';
 
 // The numbers on this page are counted from the live directory, so the page is rebuilt when they could have changed
 // rather than on every visit: an hour is enough, and the free instance is not asked for a count per page view.
@@ -45,10 +46,7 @@ export default async function AboutPage() {
   ].filter((item): item is { value: number; label: string } => item !== null);
 
   return <main className="shell">
-    <header className="topbar">
-      <a href="/" className="brand">ميعاد</a>
-      <nav className="top-links"><a href="/contact">تواصل ودعم</a><a href="/partner">كن شريك نجاح</a><a href="/search">ابحث عن مكان</a></nav>
-    </header>
+    <SiteHeader extra={[{ href: '/partner', label: 'كن شريك نجاح' }]} />
 
     <section className="hero">
       <p className="eyebrow">عن ميعاد</p>

@@ -1,10 +1,11 @@
 import { SUPPORT_EMAIL } from '../_lib/support';
+import SiteHeader from '../_components/SiteHeader';
 
 export const metadata = { title: 'التوثيق والتقييمات | ميعاد' };
 
 export default function TrustPage() {
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/search">البحث</a></nav></header>
+    <SiteHeader />
     <section className="manage-panel">
       <p className="eyebrow">ثقة وشفافية</p>
       <h1>كيف نوثّق مقدمي الخدمة</h1>

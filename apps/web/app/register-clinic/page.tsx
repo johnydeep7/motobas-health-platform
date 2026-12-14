@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { apiBase } from '../_lib/api-base';
+import SiteHeader from '../_components/SiteHeader';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
 const TYPES: Record<string, string> = { CLINIC: 'عيادة', INDIVIDUAL_PRACTICE: 'طبيب في عيادته', LABORATORY: 'معمل تحاليل', RADIOLOGY: 'مركز أشعة' };
@@ -29,8 +30,8 @@ export default function RegisterClinicPage() {
   }
 
   return <main className="shell manage-page">
-    <header className="topbar"><a href="/" className="brand">ميعاد</a><nav className="top-links"><a href="/staff">دخول الموظفين</a></nav></header>
-    <section className="results-head">
+    <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
+    <section className="results-head page-head">
       <h1>سجّل عيادتك أو معملك</h1>
       {done ? <div className="manage-message"><h2>وصلنا طلبك</h2><p>ستراجع الإدارة البيانات وتفعّل المكان. ويمكنك الدخول من <a href="/staff">صفحة الموظفين</a> بالبريد أو رقم الموبايل وكلمة المرور، وتجهيز الخدمات والمواعيد. ولا يظهر المكان للناس إلا بعد التوثيق.</p></div>
       : <form className="manage-form" onSubmit={submit} style={{ display: 'grid', gap: 8, maxWidth: 480 }}>
