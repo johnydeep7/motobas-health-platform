@@ -7,6 +7,8 @@ import { Btn, Card, colors, dayLabel, fmtTime, font, nextDays, Notice, shape, sp
 
 type Phase = 'loading' | 'waking' | 'ok' | 'error';
 
+/** His sentence, word for word, in the space the greeting and the question used to take. */
+const WELCOME = 'كن حامدا فقد سمع الله لمن حمده';
 /** Arabic-Indic digits, the same numerals the site and the rest of the app use. */
 const ar = (n: number) => n.toLocaleString('ar-EG');
 /** «مكان» for 11 and above, «أماكن» for 3 to 10, «مكان» for one and two: the count reads as Arabic, not as a label. */
@@ -15,12 +17,11 @@ const placeWord = (n: number) => (n >= 3 && n <= 10 ? 'أماكن' : 'مكان')
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
 /**
- * The first screen: who we are, what the person needs today, and the one appointment the API can actually offer.
+ * The first screen: who we are, what the person needs today, the specialities as a way into the directory, and the one
+ * appointment the API can actually offer.
  *
- * It answers one question before anything else - «فيه ميعاد فاضي إمتى؟» - with a real open time from the API, and
- * says so plainly when there is none instead of showing an empty card. Under it sit the specialities as square tiles
- * carrying the real number of places in each, so the screen is a door into the directory rather than a wall of cards.
- * Nothing here is invented: every name, time, price and count comes from the API at the moment the screen opens.
+ * Nothing here is invented: every name, time, price and count comes from the API at the moment the screen opens, and
+ * when there is no open time the card says so in words instead of showing an empty box.
  */
 export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
   onSearch: (q: string) => void;
@@ -96,13 +97,12 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 
   return <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + insets.bottom, gap: space.md }}>
     {/* The slogan is the headline here, in the brand's own weight: it is what the app is, in his words, and the first
-        thing a person reads. The promise answers it one step quieter, then the greeting, then the question that the
-        search box and the tiles below answer. The header carries the wordmark alone, so nothing is said twice. */}
+        thing a person reads. The promise answers it one step quieter, then his sentence. The header carries the
+        wordmark alone, so nothing is said twice. */}
     <View style={{ gap: 4 }}>
       <T style={s.slogan}>{BRAND_SLOGAN}</T>
       <T size={type.body} style={s.promise}>{BRAND_PROMISE}</T>
-      <T muted size={type.micro} style={{ marginTop: 6 }}>إزيك</T>
-      <T bold size={type.h3} style={{ lineHeight: 24 }}>محتاج إيه النهاردة؟</T>
+      <T style={s.welcome}>{WELCOME}</T>
     </View>
     <TextInput
       testID="home-search-input"
@@ -118,6 +118,34 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 
     {phase === 'waking' ? <Waking /> : null}
     {phase === 'error' ? <><Notice text={msg} /><Btn label="إعادة المحاولة" onPress={() => void load()} /></> : null}
+
+    <View style={s.secRow}>
+      <T bold size={type.h3}>الأقسام</T>
+      {total ? <T muted size={type.micro}>{`${ar(total)} مكان`}</T> : null}
+    </View>
+    <View style={s.tiles}>
+      {tiles.length ? tiles.map((t, i) => <Pressable
+        key={t.label}
+        testID={i === 0 ? 'home-tile-first' : undefined}
+        accessibilityRole="button"
+        accessibilityLabel={`${t.label}، ${ar(t.count)} ${placeWord(t.count)}`}
+        onPress={() => onSearch(t.label)}
+        style={s.tile}>
+        <T bold size={type.micro} lines={2} style={s.tileLabel}>{t.label}</T>
+        <View>
+          <T style={s.tileNum}>{ar(t.count)}</T>
+          <T size={11} style={s.tileCap}>{placeWord(t.count)}</T>
+        </View>
+      </Pressable>) : [0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={[s.tile, s.tileGhost]} />)}
+    </View>
+    <Pressable testID="home-all-sections" accessibilityRole="button" accessibilityLabel="كل الأقسام" onPress={onOpenDirectory} style={s.linkRow}>
+      <T bold size={type.small} style={{ color: colors.brandDark }}>كل الأقسام</T>
+      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: space.xs + 2 }}>
+        {groups.length ? <T muted size={type.micro}>{`${ar(groups.length)} تخصص`}</T> : null}
+        <T size={16} style={{ color: colors.brand }}>‹</T>
+      </View>
+    </Pressable>
+
     {phase === 'loading' ? <View style={s.hero}>
       <ActivityIndicator color={colors.white} />
       <T size={type.micro} style={{ color: '#CFE6E2' }}>بندوّر على أقرب ميعاد...</T>
@@ -148,33 +176,6 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
       <View style={{ marginTop: space.xs }}><Btn label="افتح دليل الأماكن" onPress={onOpenDirectory} /></View>
     </View> : null}
 
-    <View style={s.secRow}>
-      <T bold size={type.h3}>الأقسام</T>
-      {total ? <T muted size={type.micro}>{`${ar(total)} مكان`}</T> : null}
-    </View>
-    <View style={s.tiles}>
-      {tiles.length ? tiles.map((t, i) => <Pressable
-        key={t.label}
-        testID={i === 0 ? 'home-tile-first' : undefined}
-        accessibilityRole="button"
-        accessibilityLabel={`${t.label}، ${ar(t.count)} ${placeWord(t.count)}`}
-        onPress={() => onSearch(t.label)}
-        style={s.tile}>
-        <T bold size={type.micro} lines={2} style={s.tileLabel}>{t.label}</T>
-        <View>
-          <T style={s.tileNum}>{ar(t.count)}</T>
-          <T size={11} style={s.tileCap}>{placeWord(t.count)}</T>
-        </View>
-      </Pressable>) : [0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={[s.tile, s.tileGhost]} />)}
-    </View>
-    <Pressable testID="home-all-sections" accessibilityRole="button" accessibilityLabel="كل الأقسام" onPress={onOpenDirectory} style={s.linkRow}>
-      <T bold size={type.small} style={{ color: colors.brandDark }}>كل الأقسام</T>
-      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: space.xs + 2 }}>
-        {groups.length ? <T muted size={type.micro}>{`${ar(groups.length)} تخصص`}</T> : null}
-        <T size={16} style={{ color: colors.brand }}>‹</T>
-      </View>
-    </Pressable>
-
     <Card testID="home-directory-card">
       <T bold size={type.h3}>دليل الأماكن الطبية</T>
       <T muted>أطباء وعيادات وصيدليات ومعامل في مطوبس وقراها. للاطلاع والاتصال، وأي مكان متاح للحجز بيظهر مواعيده في صفحته.</T>
@@ -189,6 +190,9 @@ const s = StyleSheet.create({
   slogan: { fontFamily: font.heavy, fontSize: 22, lineHeight: 34, color: colors.brandDark },
   // One step quieter: brand green at 16 SemiBold, 24 leading, so it reads as the answer to the line above it.
   promise: { fontFamily: font.semi, color: colors.brand, lineHeight: 24 },
+  // His sentence, in the room the greeting and the question took: one line, warm, at the weight of a greeting rather
+  // than of a heading.
+  welcome: { fontFamily: font.semi, fontSize: type.h3, lineHeight: 26, color: colors.brandDark, marginTop: 6 },
   search: {
     height: 48, borderRadius: shape.rBtn, borderWidth: 1.5, borderColor: colors.lineStrong, backgroundColor: colors.surface,
     paddingHorizontal: 14, fontFamily: font.reg, fontSize: type.body, color: colors.ink, textAlign: 'right', writingDirection: 'rtl',
