@@ -1,5 +1,5 @@
 /**
- * The brand lockup: the mark, the name, and the one line that says what the product is. The mark carries both
+ * The brand lockup: the mark, the name, and the tagline that belongs to the brand wherever it appears. The mark carries both
  * halves of the product - a calendar for the appointment, a plus for the medicine - and is drawn with currentColor
  * so it works on the teal hero and on a white header without a second file.
  */
@@ -16,8 +16,8 @@ export function BrandMark({ size = 34, tone = 'brand' }: { size?: number; tone?:
 }
 
 export const BRAND_NAME = 'ميعاد';
-/** The short line under the wordmark, everywhere the brand appears as a lockup. One constant, so his wording swap is one edit. */
-export const BRAND_LINE = 'وقتك عند الدكتور مهم';
+/** The official tagline, under the wordmark everywhere the brand appears as a lockup. One constant, so his wording is one edit. */
+export const BRAND_LINE = 'من البيت للعيادة على ميعاد';
 /** The longer sentence on the home page only. */
 export const BRAND_HERO_LINE = 'احجز ميعادك واوصل في دورك';
 

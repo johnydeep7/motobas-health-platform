@@ -14,7 +14,10 @@ export type HomepageSection = {
   minCards?: number;
   minBookings?: number;
   laterHours?: number;
+  horizonHours?: number;
   kinds?: string[];
+  tiles?: Array<{ key: string; enabled: boolean; labelAr?: string }>;
+  faqs?: Array<{ q: string; a: string }>;
   steps?: string[];
   titleAr?: string;
   sublineAr?: string;
@@ -32,12 +35,18 @@ export type HomepageSettings = {
   rankingNoteAr: string;
 };
 
+/** One figure in the strip, counted and worded by the API: the page draws what it is given. */
+export type StatTile = { key: string; labelAr: string; value: number };
+
 export type HomepageStats = {
   places: number;
   villages: number;
   phones: number;
+  publishedHours: number;
+  bookableClinics: number;
   bookingsThisMonth: number | null;
   minBookings: number;
+  tiles: StatTile[];
 };
 
 export type OpenNowCard = {
@@ -51,11 +60,26 @@ export type OfferCard = {
   priceBefore: number | null; priceAfter: number | null; endsOn: string; href: string;
 };
 
+/** One free appointment, with the service it belongs to: booking needs both. */
+export type SlotTime = { slotId: string; serviceId: string; startsAt: string };
+
+/** One clinic with something free to book, and the soonest times it has for that same service. */
+export type SlotCard = {
+  branchId: string; nameAr: string; kind: string; villageNameAr: string;
+  serviceName: string; durationMinutes: number | null; price: number | null; currency: string;
+  bookingMode: 'DIRECT' | 'REQUEST';
+  times: SlotTime[];
+  href: string;
+};
+
+export type HomepageSlots = { mode: 'OPEN' | 'NONE'; horizonHours: number; today: boolean; items: SlotCard[] };
+
 export type HomepagePayload = {
   settings: HomepageSettings;
   stats: HomepageStats;
   specialities: Array<{ key: string; nameAr: string; count: number; href: string }>;
   openNow: { mode: 'OPEN' | 'LATER' | 'NONE'; publishedHours: number; items: OpenNowCard[] };
+  slots: HomepageSlots;
   offers: OfferCard[];
   faqs: Array<{ q: string; a: string }>;
 };
@@ -63,31 +87,34 @@ export type HomepagePayload = {
 /** The approved wording. Used only when the API cannot answer, so the page keeps its own headline through an outage. */
 export const FALLBACK_HOMEPAGE: HomepagePayload = {
   settings: {
-    headlineAr: 'وقتك محفوظ ودورك معروف',
-    sublineAr: 'دليل مطوبس الطبي: مواعيد العمل، وأرقام التواصل، والمواعيد المتاحة للحجز، دون إنشاء حساب.',
+    headlineAr: 'من البيت للعيادة على ميعاد',
+    sublineAr: 'وقتك محفوظ ودورك معروف',
     searchPlaceholderAr: 'أسنان، معمل تحاليل، صيدلية',
     quickChips: [
+      { label: 'مواعيد النهاردة', href: '#today-slots' },
       { label: 'مفتوح الآن', href: '#open-now' },
-      { label: 'أشعة', href: '/search?q=أشعة' },
+      { label: 'أسنان', href: '/search?q=أسنان' },
       { label: 'معامل التحاليل', href: '/search?q=معامل التحاليل' },
     ],
     sections: [
-      { key: 'stats', enabled: true, limit: 3, minBookings: 5 },
-      { key: 'specialties', enabled: true, limit: 12 },
+      { key: 'widget', enabled: true, limit: 1 },
+      { key: 'slots', enabled: true, limit: 3, horizonHours: 72 },
       { key: 'openNow', enabled: true, limit: 4, minCards: 1, laterHours: 6 },
       { key: 'banner', enabled: true, limit: 1 },
       { key: 'offers', enabled: true, limit: 3 },
+      { key: 'stats', enabled: true, limit: 4, minBookings: 5 },
+      { key: 'specialties', enabled: true, limit: 12 },
       { key: 'steps', enabled: true, limit: 3 },
-      { key: 'widget', enabled: true, limit: 1 },
       { key: 'partner', enabled: true, limit: 1 },
-      { key: 'faq', enabled: true, limit: 5 },
+      { key: 'faq', enabled: true, limit: 6 },
     ],
-    trustLineAr: 'الأرقام محسوبة من بيانات الدليل وقت فتح الصفحة.',
+    trustLineAr: 'الأرقام محسوبة من بيانات الدليل وقت فتح الصفحة، والخانة اللي عددها صفر مش بتتعرض.',
     rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز». الترتيب بعد المواضع المعلَّمة يعتمد على اكتمال البيانات ونشاط الحجز، لا على الدفع.',
   },
-  stats: { places: 0, villages: 0, phones: 0, bookingsThisMonth: null, minBookings: 5 },
+  stats: { places: 0, villages: 0, phones: 0, publishedHours: 0, bookableClinics: 0, bookingsThisMonth: null, minBookings: 5, tiles: [] },
   specialities: [],
   openNow: { mode: 'NONE', publishedHours: 0, items: [] },
+  slots: { mode: 'NONE', horizonHours: 72, today: false, items: [] },
   offers: [],
   faqs: [
     { q: 'هل يلزم حساب للحجز؟', a: 'لا. الحجز برقم موبايلك فقط، وتأخذ رقم حجز ورمز متابعة بعد الحجز.' },
@@ -95,6 +122,10 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
     { q: 'كيف ألغي الحجز؟', a: 'من صفحة إدارة الحجز، برقم الحجز ورمز المتابعة. الإلغاء يظهر للمنشأة في الحال ويحرر الموعد لغيره.' },
     { q: 'ما البيانات المحفوظة عني؟', a: 'الاسم ورقم الموبايل ووقت الحجز، ولا شيء غير ذلك. لا تُعرض بياناتك لأي جهة غير المنشأة التي حجزت فيها.' },
     { q: 'هل يشمل الدليل القرى؟', a: 'نعم. الدليل يغطي مطوبس وقراها، وكل مكان مكتوب عليه قريته أو شارعه.' },
+    {
+      q: 'المواعيد دي محدَّثة إمتى؟',
+      a: 'المواعيد المتاحة تُحسب لحظة فتح الصفحة من جدول كل عيادة، فأول ما حد يحجز موعدًا يختفي من هنا. أما مواعيد العمل نفسها فتُحدَّث لما المكان يبعتها، واللي مش منشور بنكتب عليه «مش معروف» بدل ما نخمّنه.',
+    },
   ],
 };
 
@@ -122,6 +153,7 @@ export async function getHomepage(): Promise<HomepagePayload> {
       stats: { ...FALLBACK_HOMEPAGE.stats, ...(data.stats ?? {}) },
       specialities: Array.isArray(data.specialities) ? data.specialities : [],
       openNow: data.openNow && Array.isArray(data.openNow.items) ? data.openNow : FALLBACK_HOMEPAGE.openNow,
+      slots: data.slots && Array.isArray(data.slots.items) ? data.slots : FALLBACK_HOMEPAGE.slots,
       offers: Array.isArray(data.offers) ? data.offers : [],
       faqs: Array.isArray(data.faqs) && data.faqs.length ? data.faqs : FALLBACK_HOMEPAGE.faqs,
     };

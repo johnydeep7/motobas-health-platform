@@ -13,8 +13,8 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
  */
 const payload = (overrides: Record<string, unknown> = {}) => ({
   settings: {
-    headlineAr: 'وقتك محفوظ ودورك معروف',
-    sublineAr: 'دليل مطوبس الطبي: مواعيد العمل، وأرقام التواصل، والمواعيد المتاحة للحجز، دون إنشاء حساب.',
+    headlineAr: 'من البيت للعيادة على ميعاد',
+    sublineAr: 'وقتك محفوظ ودورك معروف',
     searchPlaceholderAr: 'أسنان، معمل تحاليل، صيدلية',
     quickChips: [
       { label: 'مفتوح الآن', href: '#open-now' },
@@ -27,9 +27,17 @@ const payload = (overrides: Record<string, unknown> = {}) => ({
     trustLineAr: 'الأرقام محسوبة من بيانات الدليل وقت فتح الصفحة.',
     rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز».',
   },
-  stats: { places: 119, villages: 26, phones: 60, bookingsThisMonth: null, minBookings: 5 },
+  stats: {
+    places: 119, villages: 26, phones: 60, publishedHours: 25, bookableClinics: 3,
+    bookingsThisMonth: null, minBookings: 5,
+    tiles: [
+      { key: 'places', labelAr: 'مكانًا في الدليل', value: 119 },
+      { key: 'villages', labelAr: 'قرية ومنطقة', value: 26 },
+    ],
+  },
   specialities: [{ key: 'dental', nameAr: 'أسنان', count: 23, href: '/directory?group=dental' }],
   openNow: { mode: 'NONE', publishedHours: 0, items: [] },
+  slots: { mode: 'NONE', horizonHours: 72, today: false, items: [] },
   offers: [],
   faqs: [{ q: 'هل يلزم حساب للحجز؟', a: 'لا.' }],
   ...overrides,
@@ -38,13 +46,15 @@ const payload = (overrides: Record<string, unknown> = {}) => ({
 const home = (body: unknown = payload()) => mockFetch((url) => (url.includes('/public/homepage') ? { body } : undefined));
 
 describe('the home page first screen', () => {
-  it('shows the owner’s headline as the one heading, without the city in it', async () => {
+  it('shows the slogan as the one heading, and the promise as the line under it', async () => {
     home();
     render(await HomePage());
 
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('وقتك محفوظ ودورك معروف');
+    expect(heading).toHaveTextContent('من البيت للعيادة على ميعاد');
     expect(heading).not.toHaveTextContent('مطوبس');
+    // The city is still on the page, twice, outside the heading: the kicker and the line under the field.
+    expect(screen.getByText('دليل مطوبس الطبي')).toBeInTheDocument();
     // The city is still on the page, under the field, where it belongs.
     expect(screen.getByText('مطوبس وقُراها')).toBeInTheDocument();
   });
@@ -71,12 +81,13 @@ describe('the home page first screen', () => {
     mockFetch(() => ({ status: 500, body: {} }));
     render(await HomePage());
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('وقتك محفوظ ودورك معروف');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('من البيت للعيادة على ميعاد');
+    expect(screen.getByText('وقتك محفوظ ودورك معروف')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveAttribute('placeholder', 'أسنان، معمل تحاليل، صيدلية');
   });
 
   it('counts the numbers it shows and never prints a zero as news', async () => {
-    home(payload({ stats: { places: 0, villages: 0, phones: 0, bookingsThisMonth: null, minBookings: 5 } }));
+    home(payload({ stats: { places: 0, villages: 0, phones: 0, publishedHours: 0, bookableClinics: 0, bookingsThisMonth: null, minBookings: 5, tiles: [] } }));
     render(await HomePage());
 
     expect(screen.queryByText('مكانًا في الدليل')).not.toBeInTheDocument();

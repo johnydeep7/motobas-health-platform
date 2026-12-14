@@ -54,27 +54,29 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
     : null;
 
   return <section className="landing" id="know-your-turn" aria-labelledby="turn-title">
-    <div className="turn-card">
-      <h2 id="turn-title">{titleAr}</h2>
-      <p>{sublineAr}</p>
+    <div className="turn-strip">
+      <div className="turn-copy">
+        <h2 id="turn-title">{titleAr}</h2>
+        <p>{sublineAr}</p>
+      </div>
       <form onSubmit={submit} className="turn-form">
-        <label htmlFor="turn-ref">رقم الحجز</label>
-        <input id="turn-ref" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="MTB-XXXXX" autoComplete="off" />
-        <label htmlFor="turn-code">رمز المتابعة</label>
+        <label className="sr-only" htmlFor="turn-ref">رقم الحجز</label>
+        <input id="turn-ref" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="MTB-XXXXXXXXXX" autoComplete="off" />
+        <label className="sr-only" htmlFor="turn-code">رمز المتابعة</label>
         <input id="turn-code" dir="ltr" value={token} onChange={(event) => setToken(event.target.value)} placeholder="رمز المتابعة" autoComplete="off" />
         <button type="submit" disabled={busy}>{busy ? 'بنتحقق…' : buttonAr}</button>
       </form>
-      {message && <p className="turn-message">{message}</p>}
-      {result && (result.queue
-        ? <p className="turn-result">
-          ترتيبك {ordinal(result.queue.position)} في قائمة اليوم{result.service?.clinicName ? ` في ${result.service.clinicName}` : ''}.
-          أمامك {arabicNumber(result.queue.ahead)} {result.queue.ahead === 1 ? 'مريض' : 'مرضى'}.
-          {time && <> موعدك المؤكد {time}.</>}
-        </p>
-        : <p className="turn-message">
-          الحجز لم يُؤكد بعد، فلا يوجد ترتيب محسوب. تابع حالة الحجز من صفحة إدارة الحجز.
-        </p>)}
-      <a className="turn-link" href="/manage-booking">إدارة الحجز كاملة</a>
     </div>
+    {message && <p className="turn-message">{message}</p>}
+    {result && (result.queue
+      ? <p className="turn-result">
+        ترتيبك {ordinal(result.queue.position)} في قائمة اليوم{result.service?.clinicName ? ` في ${result.service.clinicName}` : ''}.
+        أمامك {arabicNumber(result.queue.ahead)} {result.queue.ahead === 1 ? 'مريض' : 'مرضى'}.
+        {time && <> موعدك المؤكد {time}.</>}
+      </p>
+      : <p className="turn-message">
+        الحجز لم يُؤكد بعد، فلا يوجد ترتيب محسوب. تابع حالة الحجز من صفحة إدارة الحجز.
+      </p>)}
+    <a className="turn-link" href="/manage-booking">إدارة الحجز كاملة</a>
   </section>;
 }

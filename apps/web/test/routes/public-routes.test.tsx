@@ -48,8 +48,9 @@ describe('home page', () => {
   it('opens on the owner’s own line with one field that searches', async () => {
     mockFetch(() => ({ body: { bySpecialty: {} } }));
     render(await HomePage());
-    // The heading is the sentence he chose for the directory page, and the one field under it goes to the search page.
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('وقتك محفوظ ودورك معروف');
+    // The heading is his slogan, the line under it is the promise it makes, and the one field goes to the search page.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('من البيت للعيادة على ميعاد');
+    expect(screen.getByText('وقتك محفوظ ودورك معروف')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(screen.getByRole('search')).toHaveAttribute('action', '/search');
   });

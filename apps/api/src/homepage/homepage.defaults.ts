@@ -11,26 +11,47 @@
 export const HOMEPAGE_ID = 'home';
 
 /**
- * The body sections, in the order the proposal puts them. The header and the search hero are not in this list: the
- * headline belongs to the page and the search box is how the page works, so neither is something to switch off.
+ * The body sections, in the order the approved page puts them: the answer to «عندك حجز؟» first, then the real
+ * appointments, then what is open now, then the numbers. A section key is also the word the panel uses for it, so
+ * adding one here is what makes it editable.
  */
-export const SECTION_KEYS = ['stats', 'specialties', 'openNow', 'banner', 'offers', 'steps', 'widget', 'partner', 'faq'] as const;
+export const SECTION_KEYS = ['widget', 'slots', 'openNow', 'banner', 'offers', 'stats', 'specialties', 'steps', 'partner', 'faq'] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export const SECTION_LABELS: Record<SectionKey, string> = {
-  stats: 'الأرقام الحقيقية',
-  specialties: 'التخصصات',
+  widget: 'عندك حجز؟',
+  slots: 'مواعيد متاحة النهاردة',
   openNow: 'مفتوح الآن',
   banner: 'المساحة الإعلانية',
   offers: 'العروض المميزة',
+  stats: 'الأرقام الحقيقية',
+  specialties: 'التخصصات',
   steps: 'الحجز في ثلاث خطوات',
-  widget: 'اعرف دورك',
   partner: 'للعيادات والمعامل',
   faq: 'الأسئلة الشائعة',
 };
 
 /** The kinds of place the directory holds, so the panel offers real choices and «مفتوح الآن» filters on real values. */
 export const PLACE_KINDS = ['CLINIC', 'DOCTOR', 'LAB', 'RADIOLOGY', 'PHARMACY', 'OPTICS', 'HOSPITAL', 'FAMILY_HEALTH_UNIT', 'MEDICAL_SUPPLIES'] as const;
+
+/**
+ * The four figures the strip may show, each one counted from the directory at the moment the page is built. There is
+ * deliberately no «برقم هاتف منشور» tile: a count of the places that lack a phone is a gap dressed as a number.
+ */
+export const STAT_TILE_KEYS = ['places', 'villages', 'hours', 'bookable'] as const;
+export type StatTileKey = (typeof STAT_TILE_KEYS)[number];
+
+export const STAT_TILE_LABELS: Record<StatTileKey, string> = {
+  places: 'مكانًا في الدليل',
+  villages: 'قرية ومنطقة',
+  hours: 'مكانًا بمواعيد عمل منشورة',
+  bookable: 'عيادات بمواعيد حجز أونلاين',
+};
+
+export type StatTile = { key: StatTileKey; enabled: boolean; labelAr?: string };
+
+/** Every tile is on unless the owner switches it off; a tile whose figure is zero is dropped by the page anyway. */
+export const DEFAULT_TILES: StatTile[] = STAT_TILE_KEYS.map((key) => ({ key, enabled: true }));
 
 export type HomepageSection = {
   key: SectionKey;
@@ -45,58 +66,76 @@ export type HomepageSection = {
   laterHours?: number;
   /** «مفتوح الآن»: which kinds of place may enter it. */
   kinds?: string[];
+  /** «مواعيد متاحة النهاردة»: how many hours ahead the next free appointment may be. */
+  horizonHours?: number;
+  /** «الأرقام الحقيقية»: which tiles show, and the words on each one. */
+  tiles?: StatTile[];
+  /** «الأسئلة الشائعة»: the questions and their answers, written in the panel. */
+  faqs?: Array<{ q: string; a: string }>;
   /** «الحجز في ثلاث خطوات»: the three lines, in order. */
   steps?: string[];
-  /** «اعرف دورك» and «للعيادات»: the words on the card. */
+  /** «عندك حجز؟» and «للعيادات»: the words on the card. */
   titleAr?: string;
   sublineAr?: string;
   buttonAr?: string;
   href?: string;
 };
 
-export const DEFAULT_HEADLINE = 'وقتك محفوظ ودورك معروف';
+/**
+ * The heading is the slogan and the line under it is the promise it makes: «من البيت للعيادة على ميعاد» over «وقتك
+ * محفوظ ودورك معروف». The city is not in the heading, and it does not need to be: it is in the kicker above it, the
+ * note under the search box, the page title, the description and the structured data.
+ */
+export const DEFAULT_HEADLINE = 'من البيت للعيادة على ميعاد';
 
-export const DEFAULT_SUBLINE = 'دليل مطوبس الطبي: مواعيد العمل، وأرقام التواصل، والمواعيد المتاحة للحجز، دون إنشاء حساب.';
+/**
+ * The line under the heading. The heading is his sentence about the appointment, and the brand tagline lives in the
+ * header instead, so the two are separate things and this line says what the page itself offers.
+ */
+export const DEFAULT_SUBLINE = 'وقتك محفوظ ودورك معروف';
 
 /** Three examples of what a visitor can type, which is what the box is for. Not a sentence about the site. */
 export const DEFAULT_SEARCH_PLACEHOLDER = 'أسنان، معمل تحاليل، صيدلية';
 
 /** Where the numbers came from, under the strip. The page never shows a figure without saying what it counts. */
-export const DEFAULT_TRUST_LINE = 'الأرقام محسوبة من بيانات الدليل وقت فتح الصفحة.';
+export const DEFAULT_TRUST_LINE = 'الأرقام محسوبة من بيانات الدليل وقت فتح الصفحة، والخانة اللي عددها صفر مش بتتعرض.';
 
 /** The footer's one line of transparency, in the proposal's own words. */
 export const DEFAULT_RANKING_NOTE =
   'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز». الترتيب بعد المواضع المعلَّمة يعتمد على اكتمال البيانات ونشاط الحجز، لا على الدفع.';
 
+/** The quick words under the box: the answer for right now first, then the two commonest searches. */
 export const DEFAULT_CHIPS: Array<{ label: string; href: string }> = [
+  { label: 'مواعيد النهاردة', href: '#today-slots' },
   { label: 'مفتوح الآن', href: '#open-now' },
-  { label: 'أشعة', href: '/search?q=أشعة' },
+  { label: 'أسنان', href: '/search?q=أسنان' },
   { label: 'معامل التحاليل', href: '/search?q=معامل التحاليل' },
 ];
 
 export const DEFAULT_SECTIONS: HomepageSection[] = [
-  { key: 'stats', enabled: true, limit: 3, minBookings: 5 },
-  { key: 'specialties', enabled: true, limit: 12 },
+  {
+    key: 'widget', enabled: true, limit: 1,
+    titleAr: 'عندك حجز؟',
+    sublineAr: 'اكتب رقم الحجز ورمز المتابعة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.',
+    buttonAr: 'اعرض الدور',
+    href: '/manage-booking',
+  },
+  { key: 'slots', enabled: true, limit: 3, horizonHours: 72 },
   {
     key: 'openNow', enabled: true, limit: 4, minCards: 1, laterHours: 6,
     kinds: ['CLINIC', 'LAB', 'PHARMACY', 'OPTICS', 'RADIOLOGY', 'HOSPITAL', 'FAMILY_HEALTH_UNIT'],
   },
   { key: 'banner', enabled: true, limit: 1 },
   { key: 'offers', enabled: true, limit: 3 },
+  { key: 'stats', enabled: true, limit: 4, minBookings: 5, tiles: DEFAULT_TILES.map((tile) => ({ ...tile })) },
+  { key: 'specialties', enabled: true, limit: 12 },
   {
     key: 'steps', enabled: true, limit: 3,
     steps: [
       '«ابحث»: اكتب التخصص أو اسم المنشأة أو نوع التحليل، أو اختر التخصص من القائمة.',
-      '«اختر الموعد»: المواعيد المتاحة تظهر مباشرة، وبعض المنشآت ترسل طلب حجز تؤكده خلال ساعات العمل.',
-      '«احجز دون إنشاء حساب»: تحصل على رقم حجز ورمز متابعة، وتتابع حالة الحجز من صفحة المتابعة.',
+      '«اختر الموعد»: المواعيد المتاحة تظهر في الرئيسية وفي صفحة كل عيادة، وبعض العيادات تراجع الطلب وتؤكده خلال ساعات العمل.',
+      '«احجز دون إنشاء حساب»: تحصل على رقم حجز ورمز متابعة، وتتابع حالة الحجز وترتيبك من صفحة المتابعة.',
     ],
-  },
-  {
-    key: 'widget', enabled: true, limit: 1,
-    titleAr: 'اعرف دورك',
-    sublineAr: 'أدخل رقم الحجز ورمز المتابعة لمعرفة ترتيبك في قائمة اليوم والوقت المتوقع لوصول دورك.',
-    buttonAr: 'اعرض الدور',
-    href: '/manage-booking',
   },
   {
     key: 'partner', enabled: true, limit: 1,
@@ -105,16 +144,23 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
     buttonAr: 'تقديم طلب',
     href: '/register-clinic',
   },
-  { key: 'faq', enabled: true, limit: 5 },
+  { key: 'faq', enabled: true, limit: 6, faqs: [] },
 ];
 
-/** The five questions the proposal keeps, in its own words. */
+/**
+ * The questions the page answers, in the proposal's own words. The last one is the honesty the page owes a visitor:
+ * the times on it are counted at load, while the opening hours are only as fresh as the last time a place sent them.
+ */
 export const DEFAULT_FAQS: Array<{ q: string; a: string }> = [
   { q: 'هل يلزم حساب للحجز؟', a: 'لا. الحجز برقم موبايلك فقط، وتأخذ رقم حجز ورمز متابعة بعد الحجز.' },
   { q: 'هل الحجز مؤكد فورًا؟', a: 'إذا كانت المنشأة تؤكد الحجز مباشرة يتأكد فورًا. وإذا كانت تراجع الطلبات، ترسل لك المنشأة التأكيد وتظهر حالة الحجز في صفحة المتابعة.' },
   { q: 'كيف ألغي الحجز؟', a: 'من صفحة إدارة الحجز، برقم الحجز ورمز المتابعة. الإلغاء يظهر للمنشأة في الحال ويحرر الموعد لغيره.' },
   { q: 'ما البيانات المحفوظة عني؟', a: 'الاسم ورقم الموبايل ووقت الحجز، ولا شيء غير ذلك. لا تُعرض بياناتك لأي جهة غير المنشأة التي حجزت فيها.' },
   { q: 'هل يشمل الدليل القرى؟', a: 'نعم. الدليل يغطي مطوبس وقراها، وكل مكان مكتوب عليه قريته أو شارعه.' },
+  {
+    q: 'المواعيد دي محدَّثة إمتى؟',
+    a: 'المواعيد المتاحة تُحسب لحظة فتح الصفحة من جدول كل عيادة، فأول ما حد يحجز موعدًا يختفي من هنا. أما مواعيد العمل نفسها فتُحدَّث لما المكان يبعتها، واللي مش منشور بنكتب عليه «مش معروف» بدل ما نخمّنه.',
+  },
 ];
 
 /** A chip is a link the owner writes, so only a site path or an https address is accepted. */

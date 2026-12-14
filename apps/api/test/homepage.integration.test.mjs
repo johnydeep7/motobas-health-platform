@@ -17,6 +17,7 @@ const ADMIN_PW = 'Admin-Correct-Horse-17';
 const ctx = {};
 let API = '';
 let listingId = '';
+let branchId = '';
 
 const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
 const page = async () => (await (await fetch(`${API}/public/homepage`)).json());
@@ -57,12 +58,29 @@ before(async () => {
   await prisma.facilityOffer.create({ data: { branchId: branch.id, titleAr: `عرض كامل ${tag}`, endsOn: tomorrow, priceBefore: 300, priceAfter: 200 } });
   await prisma.facilityOffer.create({ data: { branchId: branch.id, titleAr: `عرض ناقص ${tag}`, endsOn: tomorrow, priceBefore: 300, priceAfter: null } });
   await prisma.facilityOffer.create({ data: { branchId: branch.id, titleAr: `عرض منتهي ${tag}`, endsOn: new Date(Date.now() - 7 * 86_400_000), priceBefore: 100, priceAfter: 50 } });
+
+  // One bookable service with a free appointment inside the horizon and one that is already taken, so the section can
+  // be checked against the same table the booking page reads rather than against a fixture.
+  const service = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
+  const offering = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: service.id, bookingMode: 'DIRECT', durationMinutes: 20 } });
+  branchId = branch.id;
+  const free = new Date(Date.now() + 26 * 3_600_000);
+  await prisma.availabilitySlot.create({ data: {
+    branchServiceId: offering.id, slotKey: `${tag}-free`, startsAt: free, endsAt: new Date(free.getTime() + 1_200_000), capacity: 1, bookedCount: 0, status: 'OPEN',
+  } });
+  const taken = new Date(free.getTime() + 1_200_000);
+  await prisma.availabilitySlot.create({ data: {
+    branchServiceId: offering.id, slotKey: `${tag}-taken`, startsAt: taken, endsAt: new Date(taken.getTime() + 1_200_000), capacity: 1, bookedCount: 1, status: 'OPEN',
+  } });
 });
 
 after(async () => {
   await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
   await prisma.facilityOffer.deleteMany({ where: { titleAr: { contains: tag } } });
   await prisma.directoryListing.deleteMany({ where: { key: { startsWith: tag } } });
+  // The service is referenced by the branch service seeded above, so the offering goes first and its slots cascade.
+  await prisma.branchService.deleteMany({ where: { medicalService: { nameAr: `كشف ${tag}` } } });
+  await prisma.medicalService.deleteMany({ where: { nameAr: `كشف ${tag}` } });
   await prisma.$disconnect();
 });
 
@@ -78,9 +96,10 @@ test('the public page needs no session and is cacheable for a minute', async () 
 test('with no settings row the page still renders the approved wording', async () => {
   await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
   const body = await page();
-  assert.equal(body.settings.headlineAr, 'وقتك محفوظ ودورك معروف');
+  assert.equal(body.settings.headlineAr, 'من البيت للعيادة على ميعاد');
+  assert.equal(body.settings.sublineAr, 'وقتك محفوظ ودورك معروف');
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، معمل تحاليل، صيدلية');
-  assert.deepEqual(body.settings.sections.map((s) => s.key), ['stats', 'specialties', 'openNow', 'banner', 'offers', 'steps', 'widget', 'partner', 'faq']);
+  assert.deepEqual(body.settings.sections.map((s) => s.key), ['widget', 'slots', 'openNow', 'banner', 'offers', 'stats', 'specialties', 'steps', 'partner', 'faq']);
 });
 
 test('every figure is counted from the data, and the town is not counted as a village', async () => {
@@ -104,7 +123,7 @@ test('«مفتوح الآن» shows the closing time of a place that published h
   assert.equal(body.openNow.mode, 'OPEN');
   const card = body.openNow.items.find((item) => item.id === listingId);
   assert.ok(card, 'the open place is listed');
-  assert.equal(card.clock, '11:59 م');
+  assert.equal(card.clock, '١١:٥٩ م');
   // The card never carries an appointment time: that claim needs a real slot, not published hours.
   assert.ok(!('nextSlotAt' in card));
 });
@@ -148,7 +167,7 @@ test('what he saves is what the page shows, and the order he sends is the order 
   // the page because a save did not mention it.
   const keys = body.settings.sections.map((s) => s.key);
   assert.deepEqual(keys.slice(0, 3), ['offers', 'stats', 'openNow']);
-  assert.deepEqual(keys.slice(3), ['specialties', 'banner', 'steps', 'widget', 'partner', 'faq']);
+  assert.deepEqual(keys.slice(3), ['widget', 'slots', 'banner', 'specialties', 'steps', 'partner', 'faq']);
   assert.equal(body.settings.sections[1].enabled, false);
   assert.equal(body.settings.sections[1].minBookings, 7);
   assert.deepEqual(body.settings.sections[2].kinds, ['CLINIC']);
@@ -176,7 +195,7 @@ test('a section missing from the save comes back with its approved default inste
   assert.equal(keys[0], 'stats', 'the order he sent leads');
   // The rest keep the approved order behind it, so a section added to the code later appears without a migration and a
   // half-filled save can never leave the page with one lonely block.
-  assert.deepEqual(keys.slice(1), ['specialties', 'openNow', 'banner', 'offers', 'steps', 'widget', 'partner', 'faq']);
+  assert.deepEqual(keys.slice(1), ['widget', 'slots', 'openNow', 'banner', 'offers', 'specialties', 'steps', 'partner', 'faq']);
   assert.ok(body.settings.sections.every((section) => section.enabled === true));
 });
 
@@ -193,4 +212,56 @@ test('a section he switched off stays off, and its own settings survive the roun
   assert.equal(openNow.laterHours, 4);
   assert.deepEqual(openNow.kinds, ['LAB']);
   assert.equal(body.settings.sections.find((s) => s.key === 'stats').minBookings, 9);
+});
+
+test('«مواعيد متاحة النهاردة» offers the clinic its real free appointment, and never a taken one', async () => {
+  await save({ sections: [{ key: 'slots', enabled: true, limit: 3, horizonHours: 72 }] });
+  const body = await page();
+  assert.equal(body.slots.mode, 'OPEN');
+  const card = body.slots.items.find((item) => item.branchId === branchId);
+  assert.ok(card, 'the clinic with a free appointment is listed');
+  assert.equal(card.bookingMode, 'DIRECT');
+  assert.equal(card.serviceName, `كشف ${tag}`);
+  assert.equal(card.times.length, 1, 'the slot that is already taken is not offered');
+  assert.ok(Date.parse(card.times[0].startsAt) > Date.now(), 'the time offered is still ahead');
+  assert.equal(card.href, `/clinic/${branchId}`);
+  // The figure under the strip is the number of clinics a patient can book, counted from the same read of the slots.
+  // Other suites share this database, so the figure is at least this clinic and the tile must agree with it exactly.
+  assert.ok(body.stats.bookableClinics >= 1, 'this clinic can be booked today');
+  assert.equal(body.stats.tiles.find((tile) => tile.key === 'bookable')?.value, body.stats.bookableClinics);
+});
+
+test('the strip carries no phone-count tile, and a tile he switched off is not drawn', async () => {
+  await save({ sections: [{ key: 'stats', enabled: true, limit: 4, tiles: [
+    { key: 'places', enabled: true, labelAr: 'مكان في الدليل' },
+    { key: 'villages', enabled: false },
+    { key: 'hours', enabled: true },
+    { key: 'bookable', enabled: true },
+  ] }] });
+  const body = await page();
+  assert.deepEqual(body.stats.tiles.map((tile) => tile.key), ['places', 'hours', 'bookable']);
+  assert.equal(body.stats.tiles[0].labelAr, 'مكان في الدليل');
+});
+
+test('the questions he writes are the ones the page shows, and clearing them brings the approved set back', async () => {
+  await save({ sections: [{ key: 'faq', enabled: true, limit: 6, faqs: [{ q: 'سؤال جديد؟', a: 'جواب جديد.' }] }] });
+  assert.deepEqual((await page()).faqs, [{ q: 'سؤال جديد؟', a: 'جواب جديد.' }]);
+  await save({ sections: [{ key: 'faq', enabled: true, limit: 6, faqs: [] }] });
+  const back = await page();
+  assert.ok(back.faqs.length >= 6, 'the approved questions return when he clears his own');
+  assert.ok(back.faqs.some((faq) => faq.q.includes('محدَّثة')));
+});
+
+test('with the appointments section off the page carries no time at all', async () => {
+  await save({ sections: [{ key: 'slots', enabled: false, limit: 3 }] });
+  const body = await page();
+  assert.equal(body.slots.mode, 'NONE');
+  assert.deepEqual(body.slots.items, []);
+  await save({ sections: [{ key: 'slots', enabled: true, limit: 3, horizonHours: 72 }] });
+});
+
+test('a horizon that leaves the free appointment out hides the section instead of showing a stale time', async () => {
+  await save({ sections: [{ key: 'slots', enabled: true, limit: 3, horizonHours: 1 }] });
+  assert.equal((await page()).slots.mode, 'NONE');
+  await save({ sections: [{ key: 'slots', enabled: true, limit: 3, horizonHours: 72 }] });
 });
