@@ -80,10 +80,13 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 
   // The specialities as the directory actually holds them, biggest first: the number inside each tile is the count of
   // places in that speciality, so a tile with «٢٣» opens twenty-three real places and not a promise of some.
+  //
+  // Every speciality the API returns is shown, none of them is cut and none is written into the app: the taxonomy is
+  // the API's, so a speciality it adds appears here on its own and one it renames renames here too. A speciality with
+  // no places yet keeps its tile and carries no number, rather than advertising a zero.
   const groups = useMemo(() => Object.entries(listings?.bySpecialty ?? {})
     .map(([label, list]) => ({ label, count: list.length }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ar')), [listings]);
-  const tiles = groups.slice(0, 6);
   const total = listings?.count ?? 0;
 
   const priceNum = detail?.price != null ? Number(detail.price) : null;
@@ -124,22 +127,24 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
       {total ? <T muted size={type.micro}>{`${ar(total)} مكان`}</T> : null}
     </View>
     <View style={s.tiles}>
-      {tiles.length ? tiles.map((t, i) => <Pressable
+      {groups.length ? groups.map((t, i) => <Pressable
         key={t.label}
         testID={i === 0 ? 'home-tile-first' : undefined}
         accessibilityRole="button"
-        accessibilityLabel={`${t.label}، ${ar(t.count)} ${placeWord(t.count)}`}
+        accessibilityLabel={t.count ? `${t.label}، ${ar(t.count)} ${placeWord(t.count)}` : t.label}
         onPress={() => onSearch(t.label)}
         style={s.tile}>
         <T bold size={type.micro} lines={2} style={s.tileLabel}>{t.label}</T>
-        <View>
+        {/* A speciality with nothing in it yet keeps its tile and says nothing about the count: an empty place is not
+            a feature, and the grid stays even because the tile is the same square either way. */}
+        {t.count ? <View>
           <T style={s.tileNum}>{ar(t.count)}</T>
           <T size={11} style={s.tileCap}>{placeWord(t.count)}</T>
-        </View>
+        </View> : null}
       </Pressable>) : [0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={[s.tile, s.tileGhost]} />)}
     </View>
-    <Pressable testID="home-all-sections" accessibilityRole="button" accessibilityLabel="كل الأقسام" onPress={onOpenDirectory} style={s.linkRow}>
-      <T bold size={type.small} style={{ color: colors.brandDark }}>كل الأقسام</T>
+    <Pressable testID="home-all-sections" accessibilityRole="button" accessibilityLabel="افتح الدليل كامل" onPress={onOpenDirectory} style={s.linkRow}>
+      <T bold size={type.small} style={{ color: colors.brandDark }}>افتح الدليل كامل</T>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: space.xs + 2 }}>
         {groups.length ? <T muted size={type.micro}>{`${ar(groups.length)} تخصص`}</T> : null}
         <T size={16} style={{ color: colors.brand }}>‹</T>
@@ -215,7 +220,8 @@ const s = StyleSheet.create({
   tile: { width: '31%', aspectRatio: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 8, justifyContent: 'center', gap: 2 },
   tileGhost: { backgroundColor: colors.wash },
   tileLabel: { lineHeight: 16 },
-  tileNum: { fontFamily: font.heavy, fontSize: 22, lineHeight: 26, color: colors.brand },
+  // The count at the size he picked: big enough that the number is what the tile is about.
+  tileNum: { fontFamily: font.heavy, fontSize: 30, lineHeight: 36, color: colors.brand },
   tileCap: { color: colors.muted },
   linkRow: {
     flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface,
