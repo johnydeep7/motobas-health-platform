@@ -123,6 +123,8 @@ body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0p
 
 /* The install offer reads as a promo strip, not a panel: one compact line, so it costs the page as little height as
    possible while it is fixed over the bottom of the screen. */
-.install-prompt{padding:8px 12px;gap:6px;font-size:var(--fs-micro);line-height:1.5}
+.install-prompt{display:flex;align-items:center;gap:var(--sp-2);padding:8px 12px;font-size:var(--fs-micro);line-height:1.5}
+/* One line, cut with an ellipsis if it has to be: a strip is a strip, not a panel over the page. */
+.install-prompt .announcement-text{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .install-prompt .announcement-text{font-size:var(--fs-micro)}
 .install-actions .btn,.install-actions button{min-height:36px}
