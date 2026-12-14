@@ -30,10 +30,11 @@ export const type = { h1: 26, h2: 21, h3: 19, body: 17, small: 15, micro: 13 };
  */
 export const leading = { body: 1.7, heading: 1.35 };
 /**
- * Cairo, the site's own typeface, bundled as four static weights (apps/mobile/assets/fonts). Android ignores
+ * Cairo, the site's own typeface, bundled as three static weights (apps/mobile/assets/fonts). Android ignores
  * `fontWeight` on a custom family, so here a weight is a family name and every text style picks one through this map
- * instead of asking for a weight the platform would silently drop. The four files are subsets of the same family the
- * web app loads from Google Fonts, so a heading weighs the same on the phone as on the site.
+ * instead of asking for a weight the platform would silently drop. The three files are subsets of the same family the
+ * web app loads from Google Fonts, so a heading weighs the same on the phone as on the site. The site uses two weights,
+ * 700 for secondary text and 800 for headings, so `semi` and `bold` both name the 700 file and nothing ships a 600.
  */
 export const font = { reg: 'Cairo_400Regular', semi: 'Cairo_700Bold', bold: 'Cairo_800ExtraBold', heavy: 'Cairo_800ExtraBold' };
 /** A thumb needs 44 points; 48 is the target used everywhere a control is tapped. */
