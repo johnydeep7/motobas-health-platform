@@ -5,7 +5,7 @@ import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
 
 type Day = { date: string; hours: Array<{ hour: number; bookings: number }>; totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; byBranch: Array<{ branchId: string; branch: string; clinic: string; bookings: number }>; truncated: boolean;
-  bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; payment: { status: string; amountCents: number; currency: string } | null }> };
+  bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; priceVerified?: boolean; payment: { status: string; amountCents: number; currency: string } | null }> };
 type Stats = { from: string; to: string; totals: { bookings: number; activeBookings: number; distinctPatients: number; returningPatients: number; newPatients: number; byStatus: Record<string, number> }; rates: { cancelPct: number | null; noShowPct: number | null; expiredPct: number | null };
   daily: Array<{ date: string; bookings: number }>; weekdays: Array<{ weekday: number; name: string; avgBookings: number }>; hours: Array<{ hour: number; bookings: number }>; services: Array<{ name: string; bookings: number; pct: number | null }>; trendPct: number | null;
   peak: { cells: Array<{ weekday: number; hour: number; n: number }>; max: number; weekdays: string[] };
@@ -99,7 +99,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
         <p>{b.confirmedStartAt ? fmt.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''} · {b.service}{b.doctor ? ` · ${b.doctor}` : ''}</p>
         <p>{b.clinic.name} / {b.branch.name}</p>
         <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
-        <p>{b.paymentMethod === 'ONLINE' ? `دفع أونلاين: ${b.payment ? b.payment.status : 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${b.price}` : ''} · اتحجز {fmt.format(new Date(b.createdAt))}</p>
+        <p>{b.paymentMethod === 'ONLINE' ? `دفع أونلاين: ${b.payment ? b.payment.status : 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${b.price}${b.priceVerified === false ? ' (غير مؤكد)' : ''}` : ''} · اتحجز {fmt.format(new Date(b.createdAt))}</p>
         {b.operationalNote && <p>ملاحظة: {b.operationalNote}</p>}{b.cancellationReason && <p>سبب الإلغاء: {b.cancellationReason}</p>}
       </article>)}</div>
     </>}
