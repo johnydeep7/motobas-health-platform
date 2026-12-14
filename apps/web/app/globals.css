@@ -755,7 +755,7 @@ html{font-size:17px}
   .staff-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:var(--sp-2);-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(to left,#000 92%,transparent);mask-image:linear-gradient(to left,#000 92%,transparent)}
   .staff-tabs::-webkit-scrollbar{display:none}
   .staff-tabs>*{flex:0 0 auto}
-  .staff-tabs select{flex:1 1 100%;width:100%;min-width:0;max-width:100%;font-size:var(--fs-small)}
+  .staff-tabs select{flex:0 0 100%;width:100%;min-width:0;max-width:100%;font-size:var(--fs-small)}
 }
 
 /* The header sits over content as it scrolls: it is a bar, so it is opaque, not a pane of glass. */
