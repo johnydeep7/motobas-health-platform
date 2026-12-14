@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isFiltering, type FilterOption, type FilterValue, type Suggestion } from '../_lib/directory-filter';
+import { arabicDigits } from '../_lib/digits';
 
 /**
  * The directory's filter panel: the search box with what it suggests as the visitor types, «مفتوح الآن», and one picker
@@ -69,8 +70,9 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
     return <div className="filter-select">
       <label className="filter-select-label" htmlFor={id}>{label}</label>
       <select id={id} value={current} onChange={(e) => apply(e.target.value)} data-filter-picker={id}>
-        <option value="">{allLabel} ({sum})</option>
-        {options.map((o) => <option key={o.value} value={o.value}>{labelOf ? labelOf(o.value) : o.label} ({o.count})</option>)}
+        {/* Every number in the panel is Arabic-Indic: the page's own count is, and one page cannot print two systems. */}
+        <option value="">{allLabel} ({arabicDigits(sum)})</option>
+        {options.map((o) => <option key={o.value} value={o.value}>{labelOf ? labelOf(o.value) : o.label} ({arabicDigits(o.count)})</option>)}
       </select>
     </div>;
   };
@@ -103,7 +105,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
       </div>
       {openCount > 0 && <button type="button" className="filter-switch" aria-pressed={value.openOnly}
         data-dir-open-toggle onClick={() => onChange({ openOnly: !value.openOnly })}>
-        مفتوح الآن<span className="n">{openCount}</span>
+        مفتوح الآن<span className="n">{arabicDigits(openCount)}</span>
       </button>}
       {!hideKind && picker('dir-kind', 'النوع', 'كل الأنواع', kinds, value.kind, (kind) => onChange({ kind }))}
       {!hideSpecialty && picker('dir-specialty', 'التخصص', 'كل التخصصات', specialties, value.specialty, (specialty) => onChange({ specialty }))}
@@ -113,7 +115,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
     {/* Nothing is filtered: the count is already said above the list, so this row would only repeat it. It appears the
         moment a filter is on, with the way back — and takes 41px of the first screen back when it is not. */}
     {filtering && <div className="dir-filter-foot">
-      <span className="dir-filter-count" aria-live="polite">{`يظهر ${shown} من ${total} مكانًا`}</span>
+      <span className="dir-filter-count" aria-live="polite">{`يظهر ${arabicDigits(shown)} من ${arabicDigits(total)} مكانًا`}</span>
       <button type="button" className="dir-filter-reset" onClick={onReset}>مسح الفلاتر</button>
     </div>}
   </section>;

@@ -50,7 +50,7 @@ describe('directory page: counts and filters', () => {
 
     fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'الشفا' } });
 
-    expect(screen.getByText('يظهر 1 من 2 مكانًا')).toBeInTheDocument();
+    expect(screen.getByText('يظهر ١ من ٢ مكانًا')).toBeInTheDocument();
     // The page draws the places that match and nothing else: the one that does not match is not on the page at all.
     const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-dir-card]'));
     expect(cards.map((c) => c.dataset.dirId)).toEqual(['l2']);
@@ -58,7 +58,7 @@ describe('directory page: counts and filters', () => {
     expect(api.calls.length).toBe(before);
 
     fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'مفيش حاجة كده' } });
-    expect(screen.getByText('يظهر 0 من 2 مكانًا')).toBeInTheDocument();
+    expect(screen.getByText('يظهر ٠ من ٢ مكانًا')).toBeInTheDocument();
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(false);
   });
 
@@ -70,11 +70,11 @@ describe('directory page: counts and filters', () => {
 
     const kind = screen.getByLabelText('النوع') as HTMLSelectElement;
     // Each option says how many places it leads to, so the count is still visible before the visitor picks.
-    expect([...kind.options].map((o) => o.textContent)).toContain('صيدلية (1)');
+    expect([...kind.options].map((o) => o.textContent)).toContain('صيدلية (١)');
     fireEvent.change(kind, { target: { value: 'PHARMACY' } });
 
     await waitFor(() => expect(window.location.search).toBe('?kind=PHARMACY'));
-    expect(screen.getByText('يظهر 1 من 2 مكانًا')).toBeInTheDocument();
+    expect(screen.getByText('يظهر ١ من ٢ مكانًا')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'مسح الفلاتر' }));
     await waitFor(() => expect(window.location.search).toBe(''));
@@ -88,7 +88,7 @@ describe('directory page: counts and filters', () => {
     mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({ kind: 'CLINIC' }) });
     render(page);
-    expect(screen.getByText('يظهر 1 من 2 مكانًا')).toBeInTheDocument();
+    expect(screen.getByText('يظهر ١ من ٢ مكانًا')).toBeInTheDocument();
   });
 
   it('shows the empty state when the directory has nothing published yet', async () => {
