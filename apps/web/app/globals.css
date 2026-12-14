@@ -778,4 +778,4 @@ html{font-size:17px}
 .sheet-close{position:absolute;inset-block-start:var(--sp-4);inset-inline-end:var(--sp-4)}
 
 /* On a phone the branch under the picker: the picker itself carries only the clinic name. */
-.scope-branch{margin:0 0 var(--sp-2);font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
+.scope-branch{margin:0;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted);flex:0 0 100%}
