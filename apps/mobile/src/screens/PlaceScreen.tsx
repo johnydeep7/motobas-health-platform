@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, ScrollView, Share, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
-import { Btn, Card, colors, Featured, Notice, T } from '../ui';
+import { Btn, Card, colors, Featured, Notice, T, type } from '../ui';
 import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
 import { bookingState } from '../facility';
 
@@ -67,16 +67,29 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
     price: sv.price,
   });
 
+  /**
+   * One fact as the site's table draws it: the label in the muted column and the value beside it, with a hairline between
+   * rows. A phone number is a left-to-right run inside a right-to-left line, so it is isolated or the digits come out
+   * reversed.
+   */
+  const Fact = ({ label, value, ltr }: { label: string; value: string; ltr?: boolean }) => <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, marginTop: 8 }}>
+    <T muted size={type.small}>{label}</T>
+    <T size={type.small} style={[{ flexShrink: 1, textAlign: 'left' }, ltr ? { writingDirection: 'ltr' } : null]}>{ltr ? `\u2066${value}\u2069` : value}</T>
+  </View>;
+
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <Btn label="رجوع" kind="ghost" onPress={onBack} />
+    <Pressable accessibilityRole="link" accessibilityLabel="رجوع" onPress={onBack} hitSlop={8} style={{ alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 4, minHeight: 32 }}>
+      <T size={type.h3} style={{ color: colors.brand }}>‹</T>
+      <T size={type.small} style={{ color: colors.brand }}>رجوع</T>
+    </Pressable>
     <Card>
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        <T muted size={14}>{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</T>
+        <T muted size={type.small}>{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</T>
         {l.featured ? <Featured /> : null}
       </View>
-      <T bold size={22}>{l.nameAr}</T>
-      <T muted>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
-      {unverified ? <T size={14} bold style={{ alignSelf: 'flex-end', backgroundColor: '#fdf0d5', color: '#7a4b00', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>لسه بيتأكد</T> : null}
+      <T bold size={type.h1}>{l.nameAr}</T>
+      <T muted size={type.small}>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</T>
+      {unverified ? <T size={type.micro} bold style={{ alignSelf: 'flex-end', backgroundColor: colors.warnSoft, color: colors.warn, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' }}>لسه بيتأكد</T> : null}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
         {l.phone ? <Btn label="اتصل" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }); open(telHref(l.phone as string)); }} /> : null}
         {l.phone && isMobile(l.phone) ? <Btn label="واتساب" kind="ghost" onPress={() => { void trackEvent({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }); open(waHref(l.phone as string)); }} /> : null}
@@ -85,36 +98,37 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
     </Card>
 
     <Card>
-      <T bold>البيانات</T>
-      <T>النوع: {KIND_AR[l.kind] ?? l.kind}</T>
-      <T>التخصص: {l.specialtyAr}</T>
-      <T>القرية أو البلد: {l.villageNameAr}</T>
-      <T>العنوان: {l.addressText ?? 'مفيش عنوان منشور لحد دلوقتي'}</T>
-      <T>التليفون: {l.phone ?? 'مفيش تليفون منشور'}</T>
-      {unverified ? <T muted size={14}>البيانات دي اتجمعت من مصدر عام ولسه حدش أكدها بالتليفون. اتصل وأكد قبل ما تروح.</T> : null}
+      <T bold size={type.h2}>البيانات</T>
+      <Fact label="النوع" value={KIND_AR[l.kind] ?? l.kind} />
+      <Fact label="التخصص" value={l.specialtyAr} />
+      <Fact label="القرية أو البلد" value={l.villageNameAr} />
+      <Fact label="العنوان" value={l.addressText ?? 'مفيش عنوان منشور لحد دلوقتي'} />
+      <Fact label="التليفون" value={l.phone ?? 'مفيش تليفون منشور'} ltr={!!l.phone} />
+      {unverified ? <T muted size={type.small} style={{ marginTop: 8 }}>البيانات دي اتجمعت من مصدر عام ولسه حدش أكدها بالتليفون. اتصل وأكد قبل ما تروح.</T> : null}
     </Card>
 
     <Card>
-      <T bold>مواعيد العمل</T>
+      <T bold size={type.h2}>مواعيد العمل</T>
       {l.hours ? <>
         {WEEKDAYS_AR.map((day, idx) => {
           const value = dayHoursText(l.hours, idx);
           const today = idx === cairoWeekday();
-          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: 6 }}>
-            <T size={15} bold={today}>{day}{today ? ' (النهاردة)' : ''}</T>
-            <T size={15} bold={today} muted={value === 'مش معروف' || value === 'مقفول'}>{value}</T>
+          // The site tints today's row and bolds it, so the one line a person needs is the one that stands out.
+          return <View key={day} style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', borderTopWidth: idx ? 1 : 0, borderTopColor: colors.line, paddingTop: 8, paddingBottom: 2, paddingHorizontal: today ? 8 : 0, marginHorizontal: today ? -8 : 0, borderRadius: today ? 8 : 0, backgroundColor: today ? colors.brandSoft : 'transparent' }}>
+            <T size={type.small} bold={today} style={today ? { color: colors.brandDark } : undefined}>{day}{today ? ' (النهاردة)' : ''}</T>
+            <T size={type.small} bold={today} muted={value === 'مش معروف' || value === 'مقفول'} style={today ? { color: colors.brandDark } : undefined}>{value}</T>
           </View>;
         })}
-        {l.hours.note ? <T muted size={13}>{l.hours.note}</T> : null}
-        <T muted size={13}>المواعيد دي منشورة في مصدر عام{l.hours.checkedAt ? `، اتقرت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وممكن تتغير في الأعياد أو الطوارئ. كلم المكان قبل ما تروح.</T>
-      </> : <T muted size={14}>مواعيد العمل مش منشورة للمكان ده. اتصل واسأل قبل ما تروح.</T>}
+        {l.hours.note ? <T muted size={type.micro}>{l.hours.note}</T> : null}
+        <T muted size={type.micro}>المواعيد دي منشورة في مصدر عام{l.hours.checkedAt ? `، اتقرت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وممكن تتغير في الأعياد أو الطوارئ. كلم المكان قبل ما تروح.</T>
+      </> : <T muted size={type.small}>مواعيد العمل مش منشورة للمكان ده. اتصل واسأل قبل ما تروح.</T>}
     </Card>
 
     <Card>
-      <T bold>تعمل إيه لو محتاج خدمة أو ميعاد؟</T>
-      <T>{l.phone ? `١. اتصل على ${l.phone} واسأل عن المواعيد والسعر.` : '١. مفيش رقم منشور للمكان ده. اسأل في المنطقة أو دوّر على العنوان في الخريطة.'}</T>
-      <T>{bookable ? '٢. الحجز أونلاين متاح تحت في «الخدمات المتاحة للحجز»: اختار الميعاد وكمّل بياناتك.' : '٢. الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، دوّر في البحث على خدمة متاحة في نفس التخصص.'}</T>
-      <T>٣. قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</T>
+      <T bold size={type.h2}>تعمل إيه لو محتاج خدمة أو ميعاد؟</T>
+      <T size={type.small}>{l.phone ? `١. اتصل على ${'\u2066'}${l.phone}${'\u2069'} واسأل عن المواعيد والسعر.` : '١. مفيش رقم منشور للمكان ده. اسأل في المنطقة أو دوّر على العنوان في الخريطة.'}</T>
+      <T size={type.small}>{bookable ? '٢. الحجز أونلاين متاح تحت في «الخدمات المتاحة للحجز»: اختار الميعاد وكمّل بياناتك.' : '٢. الحجز أونلاين مش متاح للمكان ده لسه. لو عايز حجز بميعاد، دوّر في البحث على خدمة متاحة في نفس التخصص.'}</T>
+      <T size={type.small}>٣. قبل ما تروح تأكد إنه فاتح النهاردة، وخد معاك أي تحاليل أو أشعة قديمة.</T>
     </Card>
 
     {booking?.linked && (booking.branches?.length ?? 0) > 0 ? <Card>
