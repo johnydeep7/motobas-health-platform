@@ -57,6 +57,24 @@ tags:
     start: "50%,75%"
     end: "50%,30%"
     duration: 500
+# The grid now carries every speciality the API returns, so the page is longer than it was when these six swipes were
+# written; four more keep the footer reachable if the taxonomy grows again.
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
 - tapOn:
     id: "home-directory-open"
 - extendedWaitUntil:
