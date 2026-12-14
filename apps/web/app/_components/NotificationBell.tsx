@@ -82,7 +82,7 @@ export default function NotificationBell({ call, organizationId, onOpen }: { cal
   }
 
   return <div className="notif">
-    <button type="button" className="notif-bell" aria-label={unread > 0 ? `الإشعارات، ${unread} غير مقروء` : 'الإشعارات'} aria-expanded={open} onClick={() => { setOpen((v) => !v); if (!open) void load(); }}>
+    <button type="button" className="notif-bell" aria-label={unread > 0 ? `الإشعارات، ${arabicDigits(unread)} غير مقروء` : 'الإشعارات'} aria-expanded={open} onClick={() => { setOpen((v) => !v); if (!open) void load(); }}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6Z" /><path d="M10 19a2 2 0 0 0 4 0" /></svg>
       {unread > 0 && <span className="notif-badge" aria-hidden="true">{unread > 99 ? '٩٩+' : arabicDigits(unread)}</span>}
     </button>
