@@ -529,6 +529,17 @@ html{font-size:17px}
 .staff-tabs button:hover,.staff-tabs a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
 .staff-tabs button[aria-pressed="true"]{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
 .staff-tabs select{min-height:46px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-ink);font-size:var(--fs-small);font-weight:700;padding-inline:var(--sp-3)}
+/* The three the desk switches between all day sit together as one control, so they can share a phone's width instead
+   of scrolling out of it. Everything else in the bar is an action and wraps below. */
+.staff-segmented{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;min-width:0}
+
+/* «شاشة اليوم»: the patient's name and the badge beside it, never over the time underneath. */
+.today-head{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:0 0 var(--sp-1)}
+.today-head h2{margin:0;min-width:0}
+.today-head .result-type{flex:0 0 auto}
+.today-picker{display:grid;gap:var(--sp-2);justify-items:start;margin-bottom:var(--sp-3)}
+.today-picker-slots{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.today-picker-slots .chip{min-width:88px}
 /* Fields a staff screen draws by hand, instead of inventing their padding each time. */
 .field-inline{margin:var(--sp-1);min-height:var(--tap-min);padding:10px 12px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit}
 .field-area{width:100%;min-height:120px;padding:var(--sp-3) 14px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-body)}
@@ -756,12 +767,14 @@ html{font-size:17px}
 /* Fields and buttons on one baseline in a row of controls. */
 .inline-actions{align-items:center}
 .inline-actions .btn-sm{min-height:var(--tap-min);padding-block:10px}
-/* The panel strip scrolls sideways on a phone instead of stacking five rows before any content. */
+/* On a phone the bar wraps instead of scrolling: a control that scrolls sideways hides the item that is selected.
+   The three-way switch takes the whole first row and shares it, so nothing is clipped and nothing is off-screen. */
 @media(max-width:700px){
-  .staff-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:var(--sp-2);-webkit-overflow-scrolling:touch;scrollbar-width:none;-webkit-mask-image:linear-gradient(to left,#000 92%,transparent);mask-image:linear-gradient(to left,#000 92%,transparent)}
-  .staff-tabs::-webkit-scrollbar{display:none}
-  .staff-tabs>*{flex:0 0 auto}
-  .staff-tabs select{flex:0 0 100%;width:100%;min-width:0;max-width:100%;font-size:var(--fs-small)}
+  .staff-tabs{flex-wrap:wrap;overflow:visible;padding-bottom:0;-webkit-mask-image:none;mask-image:none}
+  .staff-tabs>*{flex:0 1 auto}
+  .staff-tabs .staff-segmented{flex:1 1 100%;flex-wrap:nowrap;gap:var(--sp-1)}
+  .staff-tabs .staff-segmented>*{flex:1 1 0;min-width:0;padding-inline:var(--sp-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .staff-tabs .staff-segmented select{flex:1 1 0;width:auto;min-width:0;max-width:none;font-size:var(--fs-small);padding-inline:var(--sp-1)}
 }
 
 /* The header sits over content as it scrolls: it is a bar, so it is opaque, not a pane of glass. */

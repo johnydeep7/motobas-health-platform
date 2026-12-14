@@ -102,6 +102,14 @@ function BookForm() {
   const [busy, setBusy] = useState(false);
   const [detail, setDetail] = useState<ServiceDetail | null>(null);
   const [receiptWhen, setReceiptWhen] = useState('');
+  // The instant the request carries, so the confirmation can name the hour and not only the day.
+  const [receiptAt, setReceiptAt] = useState('');
+  /**
+   * The exact time the patient pressed on the home page, kept only while it still belongs to the day being asked
+   * for. Without this the request could name Tuesday's hour while the chips said Thursday, and the confirmation
+   * had no time to show at all.
+   */
+  const [requestAt, setRequestAt] = useState(() => (wantedAt && Date.parse(wantedAt) > Date.now() ? wantedAt : ''));
   const [saveMsg, setSaveMsg] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [consent, setConsent] = useState<ConsentNotice | null>(null);
@@ -154,6 +162,11 @@ function BookForm() {
     setDate((current) => (d.includes(current) ? current : d.includes(wantedDate) ? wantedDate : d[0]));
   }, [mode, wantedDate]);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
+  // A day other than the one the pressed time belongs to makes that time meaningless: drop it rather than send it.
+  useEffect(() => {
+    if (!requestAt || !date) return;
+    if (cairoDay(Date.parse(requestAt)) !== date) setRequestAt('');
+  }, [date, requestAt]);
   useEffect(() => {
     if (mode !== 'DIRECT' || !serviceId || !date) return;
     let live = true; setSlots([]); setSlotId(''); setSlotsLoading(true);
@@ -189,7 +202,7 @@ function BookForm() {
     const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC', consentAccepted: agreed, consentVersion: consent?.version };
     if (mode === 'DIRECT') body.slotId = slotId;
     // A request carries the exact time the patient pressed when the link named one, and the day's placeholder otherwise.
-    else body.preferredStartAt = wantedAt && Date.parse(wantedAt) > Date.now() ? wantedAt : preferredStartFor(date);
+    else body.preferredStartAt = requestAt && Date.parse(requestAt) > Date.now() ? requestAt : preferredStartFor(date);
     if (turnstileToken) body.turnstileToken = turnstileToken;
     // Fresh answer if the one prepared while typing is stale; an empty answer still books, on the API's tighter limits.
     const ready = challenge.current;
@@ -214,6 +227,7 @@ function BookForm() {
       // The install offer listens for this: it appears on the confirmation screen, without a page reload.
       window.dispatchEvent(new Event(BOOKED_EVENT));
       setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date);
+      setReceiptAt(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : String(body.preferredStartAt ?? ''));
       setResult(created);
       return;
     }
@@ -228,6 +242,7 @@ function BookForm() {
     setMsg(r.status === 409 ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.' : r.status === 429 ? 'بلغت الحد الأقصى من الحجوزات على هذا الرقم. تواصل مع العيادة.' : r.status === 401 ? 'انتهت صلاحية التحقق. اطلب رمزًا جديدًا.' : 'لم نتمكن من إتمام الحجز. راجع البيانات.');
   }
 
+  const chosenSlot = slots.find((s) => s.id === slotId);
   const visitDate = (v: string) => v ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }).format(new Date(v.length === 10 ? `${v}T10:00:00+02:00` : v)) : 'غير محدد';
   const context = detail && <div className="booking-summary" aria-label="الخدمة والعيادة">
     <p><strong>الخدمة:</strong> {detail.medicalService.nameAr}</p>
@@ -252,7 +267,8 @@ function BookForm() {
   </div>;
   if (result) return <div className="booking-summary"><h2>{result.status === 'CONFIRMED' ? 'تم تأكيد الحجز' : 'استلمنا طلب الحجز'}</h2>
     {context}
-    <p><strong>{mode === 'DIRECT' ? 'ميعاد الزيارة:' : 'اليوم المطلوب (غير مؤكد بعد):'}</strong> {mode === 'DIRECT' ? visitDate(receiptWhen) : (receiptWhen ? new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' }) : 'غير محدد')}</p>
+    <p><strong>{mode === 'DIRECT' ? 'ميعاد الزيارة:' : 'اليوم المطلوب (غير مؤكد بعد):'}</strong> {mode === 'DIRECT' ? visitDate(receiptWhen) : (receiptWhen ? `${new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}${receiptAt ? ` · ${timeFmt.format(new Date(receiptAt))}` : ''}` : 'غير محدد')}</p>
+    {mode === 'REQUEST' && receiptAt && <p className="security-note">الميعاد النهائي بتأكده العيادة على رقمك.</p>}
     <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
     <p>رمز الإدارة: <strong className="token-value" dir="ltr">{result.manageToken}</strong></p>
     <div className="receipt-actions">
@@ -292,9 +308,11 @@ function BookForm() {
     <p className="manage-message flush">{mode === 'DIRECT' ? 'حجز مباشر: اختر اليوم والميعاد.' : 'طلب حجز: اختر اليوم المناسب، وسيتصل بك المكان لتأكيد الوقت.'}</p>
     <span className="field-label" id="days-l">اختر اليوم</span>
     <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d)}</button>)}</div>
+    {mode === 'REQUEST' && requestAt && <p className="hint" role="status">الوقت المطلوب: <strong>{timeFmt.format(new Date(requestAt))}</strong> · العيادة بتأكد الميعاد النهائي على رقمك.</p>}
     {mode === 'DIRECT' && <>
       <span className="field-label" id="slots-l">المواعيد المتاحة</span>
       {slotsLoading ? <p className="loading-note">جارٍ تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر{detail?.branch.phone ? <>, أو تواصل مع المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
+      {chosenSlot && <p className="hint" role="status">الميعاد المختار: <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}</p>}
     </>}
     <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}</span>
     <div className="chips" role="radiogroup" aria-labelledby="pay-l">

@@ -463,6 +463,9 @@ export class BookingService {
       orderBy: [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }, { createdAt: 'asc' }], take: 1000,
       select: {
         id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, source: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true,
+        // The service the booking is on, so the day screen can offer that service's open slots when the desk confirms a
+        // request without leaving the screen.
+        branchServiceId: true,
         operationalNote: true, cancellationReason: true, createdAt: true, paymentMethod: true,
         payments: LATEST_PAYMENT_SELECT,
         branchService: { select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } }, price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } } },
