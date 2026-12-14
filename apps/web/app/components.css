@@ -116,3 +116,7 @@
    On a phone the head stacks into a column, and that basis becomes 320px of height: an empty gap between the address
    and the buttons. The basis is a width there, so on a phone it goes back to its content. */
 @media(max-width:700px){.place-head-main{flex:0 0 auto}}
+
+/* The install banner is pinned to the bottom of the viewport. While it is on screen the page keeps a matching strip of
+   space, so the banner can never sit on top of a live control at the bottom of a card. */
+body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}

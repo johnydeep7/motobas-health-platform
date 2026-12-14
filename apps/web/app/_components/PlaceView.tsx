@@ -26,6 +26,13 @@ const readDate = (iso: string) => new Date(`${iso}T12:00:00+02:00`).toLocaleDate
  * One page per directory place: everything we know, how to reach it, and what the visitor can do next.
  * The place and its bookable prices are rendered by the server, so Google reads them without JavaScript.
  */
+/** A place name like «عيادة درغام لطب الأسنان (Dorgham dental clinic)» ends in a Latin parenthetical. In a right-to-left
+    heading the closing parenthesis flips to the far side and lands alone on the next line, so each parenthetical is
+    isolated as its own left-to-right run. */
+function withLatinParens(text: string) {
+  return text.split(/(\([^)]*\))/g).map((part, i) => (/^\([^)]*\)$/.test(part) ? <bdi key={i} dir="ltr">{part}</bdi> : part));
+}
+
 export default function PlaceView({ listing: l, booking, pageUrl }: { listing: SeoPlace; booking: PlaceBooking | null; pageUrl: string }) {
   const [today] = useState(() => cairoWeekday());
   // A place page view is a funnel step of its own: the visitor searched, then opened a place.
@@ -43,7 +50,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
     <section className="clinic-head place-head">
       <div className="place-head-main">
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
-        <h1 className="page-title">{l.nameAr}</h1>
+        <h1 className="page-title">{withLatinParens(l.nameAr)}</h1>
         <p className="place-head-address">{joinAddress([l.villageNameAr, l.addressText])}</p>
         <p className="place-head-status">{openNow && <span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span>}{unverified && <span className="badge-unverified">قيد التوثيق</span>}</p>
       </div>
