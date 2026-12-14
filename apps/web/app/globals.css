@@ -561,3 +561,112 @@ html{font-size:17px}
 .featured-name{font-size:14px;line-height:1.4}
 .featured-meta{font-size:11.5px;color:var(--c-muted)}
 @media(min-width:760px){.featured-strip{grid-template-columns:repeat(3,1fr)}}
+/* ===== The admin panels: the same tokens as everything else, with every control where it was ===== */
+.report{margin:var(--sp-4) 0}
+.report-toolbar{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:var(--sp-2) 0}
+.report-toolbar label{font-weight:700;font-size:var(--fs-small);color:var(--c-ink)}
+.report-toolbar input,.report-toolbar select{min-height:44px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);padding:8px 10px;font:inherit;font-size:var(--fs-small);background:var(--c-surface);color:var(--c-ink)}
+.report-toolbar button{min-height:44px;padding:8px 14px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-brand-900);font:inherit;font-size:var(--fs-small);font-weight:700;cursor:pointer}
+.report-toolbar button:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.report-cards{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.report-card{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-3);margin:var(--sp-2) 0}
+.report-tile{flex:1 1 130px;min-width:110px}
+.report-big{margin:0;font-size:var(--fs-h2);font-weight:var(--fw-bold);color:var(--c-brand-900);line-height:1.2}
+.report-tile p:last-child{margin:2px 0 0;font-size:var(--fs-micro);color:var(--c-muted)}
+.report-note{font-size:var(--fs-micro);color:var(--c-muted);margin:var(--sp-2) 0 0}
+.report-scroll{overflow-x:auto}
+.peak-table{border-collapse:collapse;font-size:11px;min-width:420px}
+.peak-hour{padding:0 2px;font-weight:400;color:var(--c-muted)}
+.peak-day{text-align:start;padding-inline-end:6px;white-space:nowrap;font-weight:600;font-size:var(--fs-micro)}
+.peak-cell{width:16px;height:16px;padding:0;background:var(--c-surface-2);border:1px solid var(--c-surface)}
+.bars{margin:0}
+.bars-svg{width:100%;max-width:520px}
+.bar-brand{fill:var(--c-brand-700)}
+.bar-soft{fill:var(--c-brand-600)}
+.bar-deep{fill:var(--c-brand-900)}
+.bar-highlight{fill:var(--c-accent)}
+.bar-label{font-size:9px;fill:var(--c-muted)}
+.bar-axis{stroke:var(--c-line-strong)}
+.bars figcaption{font-size:var(--fs-small);color:var(--c-muted)}
+.report-table{width:100%;font-size:var(--fs-small);border-collapse:collapse}
+.report-table th,.report-table td{text-align:start;padding:6px 4px;border-bottom:1px solid var(--c-line);color:var(--c-ink)}
+.service-bar-row{margin:var(--sp-2) 0;font-size:var(--fs-small)}
+.service-bar-track{background:var(--c-surface-2);border-radius:6px;overflow:hidden;margin-top:4px}
+.service-bar-fill{background:var(--c-brand-700);height:8px;border-radius:6px}
+/* The security panel: the same states the site already has (ok, alert, quiet note), on the tokens. */
+.verify-line{margin:var(--sp-2) 0;padding:10px 12px;border-radius:var(--r-field);font-weight:700}
+.verify-line.is-ok{background:var(--c-success-soft);color:var(--c-success);border:1px solid #B9E3C9}
+.verify-line.is-bad{background:var(--c-danger-soft);color:var(--c-danger);border:1px solid #E4BDBD}
+.code-box{background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-3);margin:var(--sp-3) 0}
+.code-box-title{margin:0 0 var(--sp-2);font-weight:700;color:var(--c-brand-900)}
+.code-box-hint{margin:0 0 var(--sp-2);font-size:var(--fs-small);color:var(--c-muted)}
+.code-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-small);margin:0;padding-inline-start:20px;color:var(--c-ink)}
+.alert-box{border:1px solid #E4BDBD;background:var(--c-danger-soft);border-radius:var(--r-card);padding:var(--sp-3);margin:var(--sp-3) 0}
+.alert-title{margin:0 0 var(--sp-2);font-weight:700;color:var(--c-danger)}
+.alert-line{margin:var(--sp-1) 0;font-size:var(--fs-small);color:var(--c-ink)}
+.report-line{margin:var(--sp-2) 0;font-size:var(--fs-small);color:var(--c-ink)}
+.cell-start{text-align:start}
+.cell-center{text-align:center}
+.cell-center.over{font-weight:800;color:var(--c-danger)}
+.qr{background:var(--c-surface);padding:8px;border-radius:8px;border:1px solid var(--c-line)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-body);letter-spacing:1px}
+.field-block{padding:10px;width:200px;display:block;margin-top:var(--sp-2);border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);font:inherit;background:var(--c-surface);color:var(--c-ink)}
+/* The admin tab grid: the same tab language as the staff panel. The emoji are gone, the grouping and every label stay. */
+.admin-tabs{gap:var(--sp-4)}
+.admin-tab-group h3{font-size:var(--fs-micro);font-weight:700;color:var(--c-muted);margin:0 0 var(--sp-2)}
+.admin-tab-row{gap:var(--sp-2)}
+.admin-tabs button.admin-tab{border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:700;min-height:46px;padding:8px 14px}
+.admin-tabs button.admin-tab:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.admin-tabs button.admin-tab.active{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
+/* The home page editor: rows and fields, on the tokens. Every control stays where it was. */
+.hp-section{padding:var(--sp-3);margin:var(--sp-2) 0}
+.hp-row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.hp-row-center{align-items:center}
+.hp-row-tight{margin:6px 0}
+.hp-chips{display:flex;flex-wrap:wrap;gap:10px}
+.hp-group{margin-top:var(--sp-2)}
+.hp-block{margin:var(--sp-2) 0}
+.hp-name{flex:1 1 140px;font-weight:700;color:var(--c-brand-900)}
+.hp-check{display:flex;align-items:center;gap:6px;margin:0;font-weight:400}
+.hp-check-tight{gap:5px}
+.hp-check-fixed{flex:0 0 150px}
+.hp-flex-120{flex:1 1 120px}
+.hp-flex-200{flex:1 1 200px}
+.hp-flex-wide{flex:2 1 200px}
+.hp-num{width:100px}
+.hp-num-sm{width:80px}
+.hp-section input:not([type=checkbox]),.hp-section select{min-height:44px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);padding:8px 10px;font:inherit;font-size:var(--fs-small);background:var(--c-surface);color:var(--c-ink)}
+/* The facility page editor and the platform overview, on the tokens. */
+.cp-row{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.cp-row-center{align-items:center}
+.cp-row-tight{gap:6px}
+.cp-row-top{margin-top:var(--sp-2)}
+.cp-stack{display:grid;gap:var(--sp-2)}
+.cp-full{width:100%}
+.cp-note{margin:6px 0 0;font-size:var(--fs-micro);color:var(--c-muted)}
+.cp-ltr{direction:ltr}
+.cp-ltr-field{flex:1;min-width:220px;direction:ltr;text-align:left}
+.cp-right{text-align:right}
+.cp-flush{margin:0}
+.cp-min62{min-width:62px}
+.cp-area{width:100%;padding:12px;border-radius:var(--r-field);border:1.5px solid var(--c-line-strong);font:inherit;background:var(--c-surface);color:var(--c-ink)}
+/* The platform overview: the reports panel's charts, one row per status, on the tokens. */
+.bars-spaced{margin:var(--sp-3) 0}
+.bars-svg-wide{max-width:560px}
+.hb-title{font-size:var(--fs-small);font-weight:700;color:var(--c-brand-900)}
+.hb-row{display:flex;align-items:center;gap:var(--sp-2);margin:4px 0;font-size:var(--fs-small);color:var(--c-ink)}
+.hb-name{width:96px;flex-shrink:0}
+.hb-track{flex:1;background:var(--c-surface-2);border-radius:4px;height:14px;overflow:hidden}
+.hb-fill{height:14px;border-radius:4px}
+.hb-value{width:32px;text-align:end;font-variant-numeric:tabular-nums}
+.ov-block{margin:var(--sp-3) 0}
+.ov-table{width:100%;max-width:560px}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2);margin:var(--sp-3) 0}
+.ov-big{font-size:var(--fs-h3);font-weight:var(--fw-bold);margin:0;color:var(--c-brand-900)}
+.ov-flush{padding:var(--sp-3);margin:0}
+/* The facility page: the same head, the same one lead action and the same section rhythm as the place page. */
+.clinic-section-title{font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--c-brand-900);margin:0 0 var(--sp-3)}
+.clinic-section-list{margin-top:var(--sp-2)}
+.clinic-doctor-name{margin-top:0}
+.place-head-status.is-open{color:var(--c-success)}
+.pre-line{white-space:pre-line}
