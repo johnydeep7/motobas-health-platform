@@ -91,3 +91,12 @@
 
 /* Numbers line up: counts, prices and times never shift a digit. */
 .tnum{font-variant-numeric:tabular-nums}
+
+/* A user row's controls read in the order they are used: the reason, then the action it explains, then the rest.
+   They were spread across the card by space-between, which made the reason input look unrelated to its button. */
+.user-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
+.user-actions input{flex:0 1 180px;min-height:44px;padding:8px 10px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-small)}
+.user-actions .danger-button{margin-top:0}
+
+/* A panel heading must not slide under the sticky header when the page jumps to it. */
+.manage-page h2{scroll-margin-top:96px}
