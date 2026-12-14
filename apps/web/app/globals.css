@@ -776,3 +776,6 @@ html{font-size:17px}
 .sheet{position:relative}
 .sheet-head{padding-inline-end:calc(var(--tap-min) + var(--sp-2))}
 .sheet-close{position:absolute;inset-block-start:var(--sp-4);inset-inline-end:var(--sp-4)}
+
+/* On a phone the branch under the picker: the picker itself carries only the clinic name. */
+.scope-branch{margin:0;flex:0 0 100%;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
