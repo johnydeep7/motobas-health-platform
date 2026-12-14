@@ -43,7 +43,7 @@ export function SpecialtiesTab({ setMsg }: { setMsg: (m: string) => void }) {
         <option value="SPECIALITY">تخصص</option>
         <option value="PLACE_TYPE">نوع مكان</option>
       </select>
-      <button type="button" onClick={async () => {
+      <button type="button" className="admin-submit" onClick={async () => {
         const body = { nameAr: name, kind, aliases: [name, ...aliases.split(/[,،]/)].map((a) => a.trim()).filter(Boolean) };
         const r = await api('/manage/specialties', 'POST', body);
         if (!r.ok) { setMsg(errOf(r.data as Json)); return; }

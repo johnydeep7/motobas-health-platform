@@ -52,7 +52,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <input aria-label="اسم المالك" placeholder="اسم المالك (اختياري)" value={form.ownerName} onChange={(e) => setForm({ ...form, ownerName: e.target.value })} style={{ padding: 8 }} />
         <input aria-label="كلمة مرور مؤقت" placeholder="كلمة مرور مؤقت (اختياري، 12 حرف+؛ لو سيبته فاضي النظام يولد واحد)" value={form.ownerPassword} onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })} style={{ padding: 8 }} />
       </>}
-      <button type="button" onClick={() => void createOrg()}>إنشاء المنشأة</button>
+      <button type="button" className="admin-submit" onClick={() => void createOrg()}>إنشاء المنشأة</button>
     </div>
     <h2>المنشآت ({orgs.length})</h2>
     <div className="results-list">{orgs.map((o) => <article className="result-card" key={o.id}>

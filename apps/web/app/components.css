@@ -128,3 +128,13 @@ body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0p
 .install-prompt .announcement-text{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .install-prompt .announcement-text{font-size:var(--fs-micro)}
 .install-actions .btn,.install-actions button{min-height:36px}
+
+/* The admin tab strip stays whole under the sticky header instead of being half-hidden by it, and the create forms are
+   a grid: one column on a phone, two from 900px, every field the same height, the submit on its own line. */
+.admin-tabs{position:sticky;top:64px;z-index:5;background:var(--c-page);padding-block:var(--sp-2)}
+.admin-form-grid{display:grid;grid-template-columns:1fr;gap:var(--sp-2)}
+@media(min-width:900px){.admin-form-grid{grid-template-columns:1fr 1fr}}
+.admin-form-grid input,.admin-form-grid select{width:100%;min-height:var(--tap-min);padding:10px 12px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-small)}
+.admin-form-grid .admin-submit{grid-column:1/-1;min-height:var(--tap-min);justify-self:start}
+.admin-field{display:grid;gap:var(--sp-1)}
+.admin-field>span{font-size:var(--fs-micro);font-weight:700;color:var(--c-ink)}
