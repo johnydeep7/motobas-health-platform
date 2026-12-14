@@ -497,6 +497,23 @@ html{font-size:17px}
 .card-title-link{color:inherit;text-decoration:none}
 .card-title-link:hover{color:var(--c-brand-700);text-decoration:underline;text-underline-offset:3px}
 
+/* The staff panel's own controls, on the tokens. The tab bar is the admin panel's tab language, because a person who
+   works in both should not have to learn two toolbars. */
+.staff-tabs{gap:var(--sp-2)}
+.staff-tabs button,.staff-tabs a{border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:700;min-height:46px}
+.staff-tabs button:hover,.staff-tabs a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.staff-tabs button[aria-pressed="true"]{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
+.staff-tabs select{min-height:46px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-ink);font-size:var(--fs-small);font-weight:700;padding-inline:var(--sp-3)}
+/* Fields a staff screen draws by hand, instead of inventing their padding each time. */
+.field-inline{margin:var(--sp-1);min-height:var(--tap-min);padding:10px 12px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit}
+.field-area{width:100%;min-height:120px;padding:12px 14px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-body)}
+.field-area:focus{outline:0;border-color:var(--c-brand-700);box-shadow:0 0 0 3px #0F6B6626}
+.field-narrow{width:120px;min-height:var(--tap-min);padding:10px 12px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit}
+.field-hint{margin:2px 0 6px}
+.ltr-inline{text-align:right;font-variant-numeric:tabular-nums}
+.btn-link{border:0;background:none;color:var(--c-brand-700);font:inherit;font-size:var(--fs-small);font-weight:700;cursor:pointer;padding:4px 8px;min-height:36px}
+.btn-link:hover{text-decoration:underline;text-underline-offset:3px}
+.btn-link:disabled{opacity:.5;cursor:not-allowed}
 /* ===== The admin panels: the same tokens as everything else, with every control where it was ===== */
 .report{margin:var(--sp-4) 0}
 .report-toolbar{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin:var(--sp-2) 0}

@@ -55,9 +55,9 @@ function PasswordPanel({ call, onDone }: { call: (path: string, method?: string,
     else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرّب تاني.');
   }
   return <div className="manage-message"><strong>تغيير كلمة المرور</strong><br />
-    <input type="password" aria-label="كلمة المرور الحالية" placeholder="كلمة المرور الحالية" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} style={{ margin: 4 }} /><br />
-    <input type="password" aria-label="كلمة المرور الجديدة" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ margin: 4 }} /><br />
-    <input type="password" aria-label="تأكيد كلمة المرور" placeholder="تأكيد كلمة المرور الجديدة" value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ margin: 4 }} /><br />
+    <input type="password" aria-label="كلمة المرور الحالية" placeholder="كلمة المرور الحالية" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="field-inline" /><br />
+    <input type="password" aria-label="كلمة المرور الجديدة" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="field-inline" /><br />
+    <input type="password" aria-label="تأكيد كلمة المرور" placeholder="تأكيد كلمة المرور الجديدة" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="field-inline" /><br />
     <button type="button" disabled={busy} onClick={() => void submit()}>حفظ</button>
     {msg && <p>{msg}</p>}
   </div>;
@@ -235,8 +235,8 @@ export default function StaffPage() {
       {msg && <p className="manage-message">{msg}</p>}
       {pwPrompt && <p className="manage-message"><strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى الحساب ليك لوحدك.</p>}
       {picker && <div className="manage-message"><strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong><br /><input type="date" aria-label="اليوم" value={picker.date} onChange={(e) => void openPicker(picker.booking, e.target.value)} />
-        {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" style={{ margin: 4 }} onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
-        <button type="button" style={{ margin: 4 }} onClick={() => setPicker(null)}>إغلاق</button></div>}
+        {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" className="field-inline" onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
+        <button type="button" className="field-inline" onClick={() => setPicker(null)}>إغلاق</button></div>}
       {issued && <p className="manage-message">رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).</p>}
       {clinicWide && branchPanel && (orgBranches.length
         ? <div className="manage-message"><label>الفرع اللي بتشتغل عليه: <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>{orgBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
@@ -256,7 +256,7 @@ export default function StaffPage() {
       </> : null}
       {view === 'list' && <div className="results-list">{bookings.length ? bookings.map((b) => <article className={`result-card${focusBooking === b.id ? ' result-card-focus' : ''}`} key={b.id} data-booking={b.id}>
         <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2><p>{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</p>
-        <p dir="ltr" style={{ textAlign: 'right' }}>{b.patientPhoneSnapshot} · {b.publicReference}</p>
+        <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
         <p>{b.confirmedStartAt ? `الميعاد: ${fmt.format(new Date(b.confirmedStartAt))}` : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''}</p>
         {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="result-meta"><a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))} target="_blank" rel="noopener noreferrer">واتساب للمريض</a>{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>خلصت</button><button type="button" onClick={() => void act(b, 'no-show')}>مجاش</button></>}<button type="button" className="danger-button" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}
       </article>) : <div className="empty-state">{clinicWide ? <><h2>اختار فرع</h2><p>عرض كل الفروع بيظهر في التقارير. اختار فرع من القائمة اللي فوق عشان تشوف حجوزاته.</p></> : <><h2>{status ? 'مفيش حجوزات بالحالة دي' : 'مفيش حجوزات لسه'}</h2>
