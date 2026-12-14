@@ -285,7 +285,6 @@ function Bell({ count, onPress }: { count: number; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={count > 0 ? `الإشعارات، ${count} غير مقروء` : 'الإشعارات'} onPress={onPress} style={({ pressed }) => [bell.wrap, pressed && { opacity: 0.7 }]}>
     <View style={bell.dome} />
     <View style={bell.brim} />
-    <View style={bell.clapper} />
     {count > 0 ? <View style={bell.badge}><Text style={bell.badgeText}>{count > 99 ? `${arNum(99)}+` : arNum(count)}</Text></View> : null}
   </Pressable>;
 }
@@ -294,7 +293,6 @@ const bell = StyleSheet.create({
   wrap: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   dome: { width: 16, height: 15, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderWidth: 2, borderBottomWidth: 0, borderColor: colors.ink },
   brim: { width: 22, height: 2, borderRadius: shape.rPill, backgroundColor: colors.ink, marginTop: space.xs },
-  clapper: { width: 6, height: 6, borderRadius: shape.rPill, backgroundColor: colors.ink, marginTop: space.xs },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 999, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   // A weight is a family name here: fontWeight alone would leave this count in the system font.
   badgeText: { color: colors.white, fontSize: type.micro, fontFamily: font.bold },

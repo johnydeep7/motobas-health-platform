@@ -88,7 +88,9 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
     contentContainerStyle={{ padding: 16, gap: space.md }}
     refreshControl={<RefreshControl refreshing={busy} onRefresh={() => void load()} tintColor={colors.brand} />}
     ListHeaderComponent={<View style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      {/* Cairo's descender hangs below the 38px line box at this size, so the row keeps room under it: without that
+          the next rule sits a few pixels under the ink and the word reads as cut. */}
+      <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: space.sm }}>
         <T bold size={type.display}>الإشعارات</T>
         <BackLink onPress={onBack} />
       </View>
