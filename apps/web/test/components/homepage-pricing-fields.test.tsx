@@ -29,7 +29,8 @@ describe('home page settings: the placement prices', () => {
   });
 
   it('shows the prices he did set, and sends null when he clears one', async () => {
-    const call = vi.fn(async (path: string, method?: string) => {
+    const call = vi.fn(async (path: string, method?: string, body?: unknown) => {
+      void body;
       if (method === 'PATCH') return { ok: true, status: 200, data: {} };
       return {
         ok: true, status: 200,
@@ -45,7 +46,8 @@ describe('home page settings: the placement prices', () => {
     fireEvent.click(screen.getByRole('button', { name: /احفظ الرئيسية/ }));
 
     await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/homepage', 'PATCH', expect.anything()));
-    const body = call.mock.calls.find((c) => c[1] === 'PATCH')?.[2] as Record<string, unknown>;
+    const patchCall = call.mock.calls.find((c) => c[1] === 'PATCH');
+    const body = (patchCall?.[2] ?? {}) as Record<string, unknown>;
     expect(body.featuredSlotPriceEgp).toBeNull();
     expect(body.bannerPriceEgp).toBe(600);
     expect(body.bookingFeeEgp).toBe(15);
