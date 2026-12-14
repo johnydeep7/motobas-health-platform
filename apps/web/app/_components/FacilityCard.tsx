@@ -2,6 +2,7 @@ import TrackLink from './TrackLink';
 import { apiBase } from '../_lib/api-base';
 import { KIND_AR, openNowLabel } from '../_lib/kinds';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { PlaceName } from '../_lib/place-name';
 
 /**
  * The place's card in the search results and the directory: a photo, the name, the kind and speciality, the area,
@@ -79,7 +80,7 @@ export default function FacilityCard({ place, showPhoto }: { place: FacilityCard
         {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
         {unverified && <span className="badge-unverified">قيد التوثيق</span>}
       </div>
-      <h2><a href={href}>{place.nameAr}</a></h2>
+      <h2><a href={href}><PlaceName name={place.nameAr} /></a></h2>
       <p className="facility-card-meta">{place.villageNameAr}{place.addressText ? ` · ${place.addressText}` : ''}</p>
       {place.nextSlotAt && <p className="facility-card-slot">أقرب موعد: {slotLabel(place.nextSlotAt)}</p>}
       {/* Three real times, straight into the booking page: the patient books from the card, not from a second page. */}

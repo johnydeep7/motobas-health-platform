@@ -63,6 +63,15 @@ export default function InstallPrompt() {
     if (offer) track({ type: 'ANNOUNCEMENT_VIEW', detail: offer.id });
   }, []);
 
+  // The banner is pinned to the bottom of the viewport, so the page keeps a matching strip of space while it is on
+  // screen. Without it the banner sits on top of a live control at the bottom of a card, which is how it covered
+  // «شارك على واتساب» on the place page.
+  useEffect(() => {
+    const on = shown && !dismissed;
+    document.body.classList.toggle('has-install-prompt', on);
+    return () => document.body.classList.remove('has-install-prompt');
+  }, [shown, dismissed]);
+
   // Tell the announcement bar whether this offer is on screen, so a phone never shows two install prompts at once.
   useEffect(() => { setInstallOfferVisible(shown && !dismissed); }, [shown, dismissed]);
   useEffect(() => () => setInstallOfferVisible(false), []);

@@ -18,6 +18,7 @@ import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
 import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
 import SiteHeader from '../_components/SiteHeader';
+import { PlaceName } from '../_lib/place-name';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
@@ -229,7 +230,7 @@ function BookForm() {
   const visitDate = (v: string) => v ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }).format(new Date(v.length === 10 ? `${v}T10:00:00+02:00` : v)) : 'غير محدد';
   const context = detail && <div className="booking-summary" aria-label="الخدمة والعيادة">
     <p><strong>الخدمة:</strong> {detail.medicalService.nameAr}</p>
-    <p><strong>العيادة:</strong> {detail.branch.organization.name} · {detail.branch.name}</p>
+    <p><strong>العيادة:</strong> <PlaceName name={detail.branch.organization.name} /> · {detail.branch.name}</p>
     <p><strong>العنوان:</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}</p>
     <p><a className="chip" href={addressMapLink(detail.branch.organization.name, detail.branch.addressLine, detail.branch.village.nameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات على الخريطة</a></p>
     {detail.preparationInstructions && <p><strong>قبل الزيارة:</strong> {detail.preparationInstructions}</p>}

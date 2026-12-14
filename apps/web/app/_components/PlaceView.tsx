@@ -9,6 +9,7 @@ import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
 import SiteHeader from './SiteHeader';
+import { PlaceName } from '../_lib/place-name';
 
 type HoursWindow = PlaceHourWindow;
 
@@ -43,7 +44,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
     <section className="clinic-head place-head">
       <div className="place-head-main">
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
-        <h1 className="page-title">{l.nameAr}</h1>
+        <h1 className="page-title"><PlaceName name={l.nameAr} /></h1>
         <p className="place-head-address">{joinAddress([l.villageNameAr, l.addressText])}</p>
         <p className="place-head-status">{openNow && <span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span>}{unverified && <span className="badge-unverified">قيد التوثيق</span>}</p>
       </div>

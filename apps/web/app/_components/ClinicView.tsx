@@ -8,6 +8,7 @@ import { FACILITY_TYPE_AR, bookingCta, bookingState, catalogHeading, cairoWeekda
 import type { ClinicPageData } from '../_lib/facility-data';
 import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
+import { PlaceName } from '../_lib/place-name';
 
 const CATEGORY_AR: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -91,7 +92,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         : null}
       <div className="place-head-main">
         <p className="eyebrow">{typeLabel} · موثّق من الإدارة</p>
-        <h1 className="page-title" style={{ margin: '2px 0 4px' }}>{c.organization.name}</h1>
+        <h1 className="page-title" style={{ margin: '2px 0 4px' }}><PlaceName name={c.organization.name} /></h1>
         <p className="place-head-address">{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
         {todayHours.length
           ? <p className="place-head-status is-open">اليوم: {todayHours.map(blockLabel).join('، ')}</p>

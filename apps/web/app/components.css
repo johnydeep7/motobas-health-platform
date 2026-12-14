@@ -94,7 +94,29 @@
 
 /* The page's own headline. One per page: the display step, 30/38 on a phone and 36/44 from 900 up.
    Nothing else on a page may take it, so a page keeps one voice. */
-.page-head h1,.page-title{
+.page-head h1,.page-title,.place-head h1,.manage-panel h1,.results-head h1{
   font-size:var(--fs-display);line-height:var(--lh-display);font-weight:var(--fw-bold);
   letter-spacing:-.2px;
 }
+/* A user row's controls read in the order they are used: the reason, then the action it explains, then the rest.
+   They were spread across the card by space-between, which made the reason input look unrelated to its button. */
+.user-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
+.user-actions input{flex:0 1 180px;min-height:44px;padding:8px 10px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-small)}
+.user-actions .danger-button{margin-top:0}
+
+/* A panel heading must not slide under the sticky header when the page jumps to it. */
+.manage-page h2{scroll-margin-top:96px}
+
+/* The report tiles are a grid, so a short last row keeps the same width as the tiles above it instead of one tile
+   stretching across the whole card. */
+.report-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--sp-2)}
+.report-tile{min-width:0;margin:0}
+
+/* The place head's main block carries a 320px flex basis so it wraps nicely beside the actions on a wide screen.
+   On a phone the head stacks into a column, and that basis becomes 320px of height: an empty gap between the address
+   and the buttons. The basis is a width there, so on a phone it goes back to its content. */
+@media(max-width:700px){.place-head-main{flex:0 0 auto}}
+
+/* The install banner is pinned to the bottom of the viewport. While it is on screen the page keeps a matching strip of
+   space, so the banner can never sit on top of a live control at the bottom of a card. */
+body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
