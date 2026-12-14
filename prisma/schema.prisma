@@ -1252,22 +1252,32 @@ model SiteContactSettings {
  * was never saved.
  */
 model HomepageSettings {
-  id                  String   @id @default("home") @db.VarChar(20)
+  id                  String  @id @default("home") @db.VarChar(20)
   /// The line above the headline: the greeting the owner chose, the same one the app opens with.
-  greetingAr          String?  @map("greeting_ar") @db.VarChar(160)
-  headlineAr          String?  @map("headline_ar") @db.VarChar(200)
-  sublineAr           String?  @map("subline_ar") @db.VarChar(400)
-  searchPlaceholderAr String?  @map("search_placeholder_ar") @db.VarChar(160)
+  greetingAr          String? @map("greeting_ar") @db.VarChar(160)
+  headlineAr          String? @map("headline_ar") @db.VarChar(200)
+  sublineAr           String? @map("subline_ar") @db.VarChar(400)
+  searchPlaceholderAr String? @map("search_placeholder_ar") @db.VarChar(160)
   /// [{ label, href }]: the three quick words under the search box, in the order he put them.
-  quickChips          Json?    @map("quick_chips")
+  quickChips          Json?   @map("quick_chips")
   /// [{ key, enabled, limit, ... }]: the body sections in the order he arranged them, with the count each one may show.
   sections            Json?
   /// The line under the numbers explaining where they come from.
-  trustLineAr         String?  @map("trust_line_ar") @db.VarChar(300)
+  trustLineAr         String? @map("trust_line_ar") @db.VarChar(300)
   /// The footer sentence: paid positions are labelled, and ranking after them is not for sale.
-  rankingNoteAr       String?  @map("ranking_note_ar") @db.VarChar(400)
-  updatedAt           DateTime @updatedAt @map("updated_at")
-  updatedBy           String?  @map("updated_by") @db.Uuid
+  rankingNoteAr       String? @map("ranking_note_ar") @db.VarChar(400)
+
+  /// What he asks for a paid placement, in EGP. These numbers never create a placement: a place appears in a paid
+  /// position only when he marks it featured, and these fields only decide what that position would cost. Null means
+  /// no price is set, and the panel says so rather than inventing one.
+  featuredSlotPriceEgp    Int?     @map("featured_slot_price_egp")
+  bannerPriceEgp          Int?     @map("banner_price_egp")
+  bookingFeeEgp           Int?     @map("booking_fee_egp")
+  bookingFeeCapEgp        Int?     @map("booking_fee_cap_egp")
+  /// Direct booking stays free until this many clinics take online bookings: a rule, not a price, so he can move it.
+  freeBookingUntilClinics Int?     @map("free_booking_until_clinics")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+  updatedBy               String?  @map("updated_by") @db.Uuid
 
   @@map("homepage_settings")
 }

@@ -303,9 +303,27 @@ export class HomepageService {
   async readForAdmin() {
     const [settings, row] = await Promise.all([
       this.read(),
-      this.prisma.homepageSettings.findUnique({ where: { id: HOMEPAGE_ID }, select: { updatedAt: true } }),
+      this.prisma.homepageSettings.findUnique({
+        where: { id: HOMEPAGE_ID },
+        select: {
+          updatedAt: true, featuredSlotPriceEgp: true, bannerPriceEgp: true, bookingFeeEgp: true,
+          bookingFeeCapEgp: true, freeBookingUntilClinics: true,
+        },
+      }),
     ]);
-    return { ...settings, updatedAt: row?.updatedAt?.toISOString() ?? null };
+    // The prices stay on his side: the public payload never carries them, so no figure reaches a patient until he
+    // decides to sell something, and nothing here turns a placement on.
+    return {
+      ...settings,
+      updatedAt: row?.updatedAt?.toISOString() ?? null,
+      pricing: {
+        featuredSlotPriceEgp: row?.featuredSlotPriceEgp ?? null,
+        bannerPriceEgp: row?.bannerPriceEgp ?? null,
+        bookingFeeEgp: row?.bookingFeeEgp ?? null,
+        bookingFeeCapEgp: row?.bookingFeeCapEgp ?? null,
+        freeBookingUntilClinics: row?.freeBookingUntilClinics ?? null,
+      },
+    };
   }
 
   /**
@@ -319,6 +337,9 @@ export class HomepageService {
     if (dto.greetingAr !== undefined) data.greetingAr = dto.greetingAr.trim();
     for (const field of ['headlineAr', 'sublineAr', 'searchPlaceholderAr', 'trustLineAr', 'rankingNoteAr'] as const) {
       if (dto[field] !== undefined) data[field] = (dto[field] ?? '').trim() || null;
+    }
+    for (const field of ['featuredSlotPriceEgp', 'bannerPriceEgp', 'bookingFeeEgp', 'bookingFeeCapEgp', 'freeBookingUntilClinics'] as const) {
+      if (dto[field] !== undefined) data[field] = dto[field] ?? null;
     }
     if (dto.quickChips !== undefined) {
       const chips = dto.quickChips.map((c) => ({ label: c.label.trim(), href: c.href.trim() })).filter((c) => c.label && c.href);
@@ -352,6 +373,11 @@ export class HomepageService {
           sections: (data.sections as Prisma.InputJsonValue) ?? Prisma.DbNull,
           trustLineAr: (data.trustLineAr as string | null) ?? null,
           rankingNoteAr: (data.rankingNoteAr as string | null) ?? null,
+          featuredSlotPriceEgp: (data.featuredSlotPriceEgp as number | null) ?? null,
+          bannerPriceEgp: (data.bannerPriceEgp as number | null) ?? null,
+          bookingFeeEgp: (data.bookingFeeEgp as number | null) ?? null,
+          bookingFeeCapEgp: (data.bookingFeeCapEgp as number | null) ?? null,
+          freeBookingUntilClinics: (data.freeBookingUntilClinics as number | null) ?? null,
           updatedBy: adminId,
         },
         update: data,

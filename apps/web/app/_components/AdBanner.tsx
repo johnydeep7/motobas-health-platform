@@ -1,4 +1,5 @@
 import { apiBase } from '../_lib/api-base';
+import { PAID_LABEL_AD } from '../_lib/paid-labels';
 import type { PublicAd } from '../_lib/ads';
 
 /**
@@ -14,7 +15,7 @@ export default function AdBanner({ ad, space }: { ad: PublicAd; space: 'search' 
   const srcSet = ad.smallUrl
     ? `${apiBase}${ad.smallUrl} ${ad.smallWidth ?? 640}w, ${apiBase}${ad.imageUrl} ${wide.width}w`
     : undefined;
-  return <aside className={`ad-space ad-space-${space}`} aria-label="إعلان">
+  return <aside className={`ad-space ad-space-${space}`} aria-label={PAID_LABEL_AD}>
     <a className="ad-link" href={ad.linkUrl} rel="nofollow sponsored noopener" target="_blank">
       <img
         src={`${apiBase}${ad.imageUrl}`}
@@ -26,7 +27,7 @@ export default function AdBanner({ ad, space }: { ad: PublicAd; space: 'search' 
         loading="lazy"
         decoding="async"
       />
-      <span className="ad-mark ad-mark-on-image">إعلان</span>
+      <span className="ad-mark ad-mark-on-image">{PAID_LABEL_AD}</span>
     </a>
   </aside>;
 }
