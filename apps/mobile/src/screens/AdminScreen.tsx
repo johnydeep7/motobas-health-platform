@@ -55,6 +55,12 @@ export default function AdminScreen() {
     Alert.alert(active ? 'تفعيل' : 'إيقاف', name, [{ text: 'لا' }, { text: 'نعم', onPress: () => void run() }]);
   }
 
+  // A count of zero is never printed: Arabic-Indic zero is a dot («٠»), which reads as a stray mark rather than a
+  // number. The site and the first screen already drop an empty count instead of writing a zero, so the chip loses its
+  // parenthetical and the dashboard line loses the figure.
+  const pendingBranches = branches.filter((b) => !b.isActive || b.services.some((x) => !x.isActive)).length;
+  const reviewLabel = items.length ? `مراجعة التوثيق (${arNum(items.length)})` : 'مراجعة التوثيق';
+  const branchesLabel = pendingBranches ? `الفروع والخدمات (${arNum(pendingBranches)} محتاج تفعيل)` : 'الفروع والخدمات';
   if (!authed) return <View style={{ padding: 16, gap: 12 }}>
     <T bold size={type.h2}>دخول الإدارة</T>
     <Field label="البريد" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
@@ -65,7 +71,7 @@ export default function AdminScreen() {
   if (mode === 'reports') return <ScrollView><View style={{ paddingHorizontal: 16, paddingTop: 16 }}><ChipRow><Chip label="مراجعة التوثيق" active={false} onPress={() => setMode('review')} /><Chip label="الفروع والخدمات" active={false} onPress={() => setMode('branches')} /><Chip label="التقارير" active onPress={() => {}} /></ChipRow></View><ReportsView fetcher={adminReport} base="/reports" onExpired={() => { setAuthed(false); setAdminToken(''); }} /></ScrollView>;
   if (mode === 'branches') return <FlatList data={branches} keyExtractor={(b) => b.id} contentContainerStyle={{ padding: 16, gap: 12 }}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <ChipRow><Chip label={`مراجعة التوثيق (${arNum(items.length)})`} active={false} onPress={() => setMode('review')} /><Chip label={`الفروع والخدمات (${arNum(branches.filter((b) => !b.isActive || b.services.some((x) => !x.isActive)).length)} محتاج تفعيل)`} active onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></ChipRow>
+      <ChipRow><Chip label={reviewLabel} active={false} onPress={() => setMode('review')} /><Chip label={branchesLabel} active onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></ChipRow>
       <T bold size={type.h2}>تفعيل الفروع والخدمات</T><Notice text={msg} />
       {!branches.length && <EmptyState title="مفيش فروع" body="الفروع تظهر هنا أول ما تتحمل." />}
     </View>}
@@ -82,9 +88,15 @@ export default function AdminScreen() {
     </Card>} />;
   return <FlatList data={items} keyExtractor={(i) => i.kind + i.id} contentContainerStyle={{ padding: 16, gap: 12 }}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <ChipRow><Chip label={`مراجعة التوثيق (${arNum(items.length)})`} active onPress={() => setMode('review')} /><Chip label="الدفع" active={false} onPress={() => setMode('payments')} /><Chip label={`الفروع والخدمات (${arNum(branches.filter((b) => !b.isActive || b.services.some((x) => !x.isActive)).length)} محتاج تفعيل)`} active={false} onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></ChipRow>
+      <ChipRow><Chip label={reviewLabel} active onPress={() => setMode('review')} /><Chip label="الدفع" active={false} onPress={() => setMode('payments')} /><Chip label={branchesLabel} active={false} onPress={() => setMode('branches')} /><Chip label="التقارير" active={false} onPress={() => setMode('reports')} /></ChipRow>
       <T bold size={type.h2}>مراجعة التوثيق</T>
-      {dash && <Card><T>منشآت تنتظر: {arNum(dash.organizationsPending)} · موثقة: {arNum(dash.organizationsVerified)}</T><T>أطباء ينتظرون: {arNum(dash.doctorsPending)}</T></Card>}
+      {dash && <Card>
+        <T>{[
+          dash.organizationsPending ? `منشآت تنتظر: ${arNum(dash.organizationsPending)}` : null,
+          dash.organizationsVerified ? `موثقة: ${arNum(dash.organizationsVerified)}` : null,
+        ].filter(Boolean).join(' · ') || 'مفيش منشآت على المنصة لسه.'}</T>
+        {dash.doctorsPending ? <T>أطباء ينتظرون: {arNum(dash.doctorsPending)}</T> : null}
+      </Card>}
       <Notice text={msg} />
       {!items.length && <EmptyState title="مفيش حاجة في قائمة المراجعة" body="المنشآت والأطباء اللي محتاجين توثيق يظهروا هنا." />}
     </View>}
