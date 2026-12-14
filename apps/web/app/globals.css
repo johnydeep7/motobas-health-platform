@@ -445,3 +445,13 @@ html{font-size:17px}
 .empty-state p{margin:var(--sp-2) 0 0;color:var(--c-muted);font-size:var(--fs-small)}
 .empty-state p:has(>.btn){margin-top:var(--sp-4)}
 @media(max-width:700px){.receipt-actions .btn{flex:1 1 100%}}
+
+/* The status of a booking, in the same three tones the site uses for open, waiting and closed, and the small row of
+   actions that sit beside a line of text. */
+.status-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:var(--fs-micro);font-weight:700;border:1px solid transparent;white-space:nowrap}
+.status-pill.is-confirmed{background:var(--c-success-soft);color:var(--c-success);border-color:#B9E3C9}
+.status-pill.is-pending{background:var(--c-warn-soft);color:var(--c-warn);border-color:#EBD3A6}
+.status-pill.is-cancelled{background:var(--c-danger-soft);color:var(--c-danger);border-color:#E4BDBD}
+.inline-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-2)}
+.inline-actions .btn,.inline-actions .danger-button{margin-top:0}
+.page-note{margin:var(--sp-4) 0 0;text-align:center}

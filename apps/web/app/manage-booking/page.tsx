@@ -30,6 +30,10 @@ type ManagedBooking = {
 type Slot = { id: string; startsAt: string };
 const payLabels: Record<string, string> = { PENDING: 'في انتظار الدفع', PAID: 'مدفوع إلكترونيًا', FAILED: 'فشل الدفع', EXPIRED: 'انتهت مهلة الدفع', REFUND_DUE: 'مستحق رد المبلغ (ستتواصل معك العيادة)', REFUNDED: 'تم رد المبلغ' };
 
+/** The tone of a status: the same three colours the site uses for open, waiting and closed. */
+const statusTone = (status: string) => status === 'CONFIRMED' || status === 'CHECKED_IN' || status === 'COMPLETED'
+  ? 'is-confirmed'
+  : status === 'CANCELLED' || status === 'NO_SHOW' || status === 'REJECTED' || status === 'EXPIRED' ? 'is-cancelled' : 'is-pending';
 const statusLabels: Record<string, string> = {
   PENDING: 'طلبك تحت المراجعة', CONFIRMED: 'الحجز مؤكد', CHECKED_IN: 'تم تسجيل الوصول',
   COMPLETED: 'انتهت الزيارة', CANCELLED: 'أُلغي الحجز', NO_SHOW: 'لم يحضر',
@@ -142,12 +146,12 @@ export default function ManageBookingPage() {
     <SiteHeader label="إدارة الحجز" />
     <section className="manage-panel">
       <h1>متابعة الحجز</h1>
-      {fromSaved && <p className="manage-message" role="status">فتحنا الحجز الذي أجريته من هذا الجهاز. لا حاجة لكتابة الرمز مرة أخرى.
-        <span className="chips" style={{ marginTop: 8 }}>
-          <button type="button" className="chip" onClick={() => setShowForm((v) => !v)}>{showForm ? 'إخفاء' : 'حجز آخر'}</button>
-          <button type="button" className="chip" onClick={forget}>احذف الحجز المحفوظ من الجهاز</button>
+      {fromSaved && <div className="manage-message" role="status">فتحنا الحجز الذي أجريته من هذا الجهاز. لا حاجة لكتابة الرمز مرة أخرى.
+        <span className="inline-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => setShowForm((v) => !v)}>{showForm ? 'إخفاء' : 'حجز آخر'}</button>
+          <button type="button" className="btn btn-ghost" onClick={forget}>احذف الحجز المحفوظ من الجهاز</button>
         </span>
-      </p>}
+      </div>}
       {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك وقت الحجز. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
       {showForm && <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
@@ -159,8 +163,8 @@ export default function ManageBookingPage() {
       {message && <p className="manage-message" role="status">{message}</p>}
       {booking && <section className="booking-summary" aria-live="polite">
         <h2>تفاصيل الحجز</h2>
-        <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi> <button className="chip" type="button" onClick={() => void copyLink()}>انسخ رابط المتابعة</button></p>
-        <p><strong>الحالة:</strong> {statusLabels[booking.status] ?? booking.status}{moved && booking.status !== 'CANCELLED' ? ' · تغيّر الميعاد' : ''}</p>
+        <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi> <button className="btn btn-ghost" type="button" onClick={() => void copyLink()}>انسخ رابط المتابعة</button></p>
+        <p><strong>الحالة:</strong> <span className={`status-pill ${statusTone(booking.status)}`}>{statusLabels[booking.status] ?? booking.status}</span>{moved && booking.status !== 'CANCELLED' ? ' · تغيّر الميعاد' : ''}</p>
         <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : 'يُحدد في العيادة'}</p>
         <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${(booking.payment.amountCents / 100).toFixed(2)} جنيه)` : 'نقدًا في العيادة'}</p>
         <p><strong>نوع الحجز:</strong> {booking.mode === 'DIRECT' ? 'حجز مباشر' : 'طلب حجز'}</p>
@@ -175,7 +179,7 @@ export default function ManageBookingPage() {
           /></>}
         </p>
         {booking.status === 'CONFIRMED' && booking.confirmedStartAt && <>
-          <p className="chips"><a className="chip" href={addressMapLink(booking.service?.clinicName ?? 'العيادة', booking.service?.address ?? '', '')} target="_blank" rel="noopener noreferrer">الاتجاهات على الخريطة</a></p>
+          <p className="inline-actions"><a className="btn btn-ghost" href={addressMapLink(booking.service?.clinicName ?? 'العيادة', booking.service?.address ?? '', '')} target="_blank" rel="noopener noreferrer">الاتجاهات على الخريطة</a></p>
           <PatientReminders reference={booking.publicReference} token={token} start={booking.confirmedStartAt} />
         </>}
         {booking.status === 'PENDING' && <p><strong>الميعاد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
@@ -190,14 +194,14 @@ export default function ManageBookingPage() {
             <time dateTime={h.at}>{date(h.at)}</time>
           </li>)}</ol>
         </div>}
-        {booking.status === 'CONFIRMED' && booking.service && <button className="chip" type="button" disabled={busy || loadingSlots} onClick={openMove}>غيّر الميعاد</button>}
-        {loadingSlots && <p role="status" className="manage-message">جارٍ تحميل المواعيد...</p>}
+        {booking.status === 'CONFIRMED' && booking.service && <button className="btn btn-brand" type="button" disabled={busy || loadingSlots} onClick={openMove}>غيّر الميعاد</button>}
+        {loadingSlots && <p role="status" className="loading-note">جارٍ تحميل المواعيد...</p>}
         {moving && <div className="chips" role="group" aria-label="مواعيد متاحة">{slots.map((s) => <button type="button" className="chip" key={s.id} disabled={busy} onClick={() => moveTo(s.id)}>{date(s.startsAt)}</button>)}</div>}
         {cancellable && !confirmCancel && <button className="danger-button" type="button" disabled={busy} onClick={() => setConfirmCancel(true)}>إلغاء الحجز</button>}
-        {cancellable && confirmCancel && <div role="group" aria-label="تأكيد إلغاء الحجز" className="booking-summary"><p>هل أنت متأكد من إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.</p><div className="chips"><button type="button" className="danger-button" disabled={busy} onClick={cancel}>نعم، ألغِ الحجز</button><button type="button" className="chip" disabled={busy} onClick={() => setConfirmCancel(false)}>لا، احتفظ بالحجز</button></div></div>}
+        {cancellable && confirmCancel && <div role="group" aria-label="تأكيد إلغاء الحجز" className="booking-summary"><p>هل أنت متأكد من إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.</p><div className="inline-actions"><button type="button" className="danger-button" disabled={busy} onClick={cancel}>نعم، ألغِ الحجز</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setConfirmCancel(false)}>لا، احتفظ بالحجز</button></div></div>}
         <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
       </section>}
     </section>
-    <footer>طلب الحجز المعلّق لا يعني تأكيد الميعاد. لا تتأكد الزيارة إلا بظهور حالة «الحجز مؤكد».</footer>
+    <p className="note page-note">طلب الحجز المعلّق لا يعني تأكيد الميعاد. لا تتأكد الزيارة إلا بظهور حالة «الحجز مؤكد».</p>
   </main>;
 }
