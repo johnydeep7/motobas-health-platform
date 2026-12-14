@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, View } from 'react-native';
 import { cancelBooking, lookupBooking, Managed } from '../api';
 import { clearPatient, loadBookings, loadPatient, removeBooking, SavedBooking, SavedPatient } from '../storage';
-import { Btn, Card, fmtDateTime, Notice, statusAr, T } from '../ui';
+import { Btn, Card, EmptyState, fmtDateTime, Notice, statusAr, T } from '../ui';
 import { LegalLinks, MedicalNotice } from '../legal';
 import PrivacyScreen from './PrivacyScreen';
 
@@ -44,7 +44,9 @@ export default function MyBookingsScreen() {
           { text: 'امسح', style: 'destructive', onPress: () => { void clearPatient().then(() => setPatient(null)); } },
         ])} />
       </Card> : null}</>}
-    ListEmptyComponent={busy ? undefined : <Notice text="مفيش حجوزات محفوظة على الموبايل ده." />}
+    ListEmptyComponent={busy ? undefined : <EmptyState
+      title="مفيش حجوزات محفوظة على الموبايل ده."
+      body="لما تحجز ميعاد، بيظهر هنا برقمه وحالته، وتقدر تلغي أو تتابع من غير ما تدخل على حاجة تانية." />}
     ListFooterComponent={<View style={{ gap: 12, paddingTop: 8 }}>
       <MedicalNotice />
       <Btn label="الخصوصية وبياناتي" kind="ghost" onPress={() => setPrivacy(true)} />

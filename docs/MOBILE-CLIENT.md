@@ -13,6 +13,23 @@ Base URL: `/api/v1`. Everything is JSON. Public endpoints need no login.
   `docs/NOTIFICATIONS.md`.
 - Errors worth handling: 409 slot taken, 429 limits (per phone / per IP / OTP), 401 bad or expired token or OTP, 503 messaging provider down.
 
+## The app's first screen
+
+`apps/mobile` opens on a first screen (`src/screens/HomeScreen.tsx`), not on the search list. Top to bottom: the
+wordmark in the header, then the slogan «من البيت للعيادة على ميعاد» as the headline, the promise «وقتك محفوظ ودورك
+معروف» under it, the greeting, and the question. Under those: one search box, one card carrying the nearest open time
+the API is offering (`/directory/services` -> the earliest `nextSlotAt` that is still ahead, with the price and length
+read from `/directory/services/:id` when the place publishes them), and the specialities as square tiles carrying the
+real number of places in each from `/directory/listings`. When no service has an open time the card says so in words and
+points at the directory instead of showing an empty box.
+
+Two lines are brand assets and are never printed twice on one screen (`src/brand.ts`): the header carries the wordmark
+alone, and the slogan is the headline of the first screen. Cairo is bundled as four static weights in
+`assets/fonts/`; Android ignores `fontWeight` on a custom family, so a weight is a family name there (`src/ui.tsx`).
+
+A place the API marks `featured` carries the site's «مميز» label on its row and on its page (`ui.tsx`, `Featured`). The
+app does not reorder any list itself: the order comes from the API.
+
 ## Staff flows
 - Login: `POST /auth/login` with header `X-Client-Type: mobile` -> `accessToken` (30 minutes) and `refreshToken` (30 days, rotating). Send `Authorization: Bearer <accessToken>` on every call. No cookies and no CSRF header are needed for bearer calls.
 - Refresh: `POST /auth/refresh {refreshToken}` -> new `accessToken` + new `refreshToken`. The old refresh token dies on use. Presenting an already-used refresh token revokes the whole login (theft/replay protection), so the app must store the newest refresh token before using the new access token, and never retry a refresh with the old one. Refresh on a 401, once, then retry the request.

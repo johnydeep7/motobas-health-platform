@@ -11,8 +11,11 @@ tags:
   - journey
 ---
 - launchApp
+# The wordmark in the app header (apps/mobile/App.tsx, testID brand-name). The header carries the wordmark alone since
+# the slogan became the headline of the first screen, so this waits for the id instead of for a line that moved.
 - extendedWaitUntil:
-    visible: "وقتك عند الدكتور مهم"
+    visible:
+      id: "brand-name"
     timeout: 120000
 # The home header is taller than the screen, so the first service card is never visible while the flow waits, and a
 # wait for one can only time out (run 49168385109). This flow does not need a service card at all: the directory card is
@@ -38,6 +41,24 @@ tags:
     start: "50%,75%"
     end: "50%,30%"
     duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+- swipe:
+    start: "50%,75%"
+    end: "50%,30%"
+    duration: 500
+# The grid now carries every speciality the API returns, so the page is longer than it was when these six swipes were
+# written; four more keep the footer reachable if the taxonomy grows again.
 - swipe:
     start: "50%,75%"
     end: "50%,30%"
