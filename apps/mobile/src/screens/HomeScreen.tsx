@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLD_START_TIMEOUT_MS, getListings, getService, isTimeout, Listings, searchServices, Service, warmup } from '../api';
-import { BRAND_PROMISE, BRAND_SLOGAN } from '../brand';
+import { BRAND_PROMISE, BRAND_SLOGAN, BRAND_SLOGAN_LINES } from '../brand';
 import { Btn, Card, colors, dayLabel, fmtTime, font, line, nextDays, Notice, shape, space, T, TAP, type, Waking } from '../ui';
 
 type Phase = 'loading' | 'waking' | 'ok' | 'error';
@@ -103,7 +103,8 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
         thing a person reads. The promise answers it one step quieter, then his sentence. The header carries the
         wordmark alone, so nothing is said twice. */}
     <View style={{ gap: 4 }}>
-      <T style={s.slogan}>{BRAND_SLOGAN}</T>
+      {/* Two balanced lines, not whatever the measure leaves: at 30 the slogan broke after «على» and left «ميعاد» alone. */}
+      {BRAND_SLOGAN_LINES.map((l) => <T key={l} style={s.slogan} lines={1}>{l}</T>)}
       <T size={type.body} style={s.promise}>{BRAND_PROMISE}</T>
       <T style={s.welcome}>{WELCOME}</T>
     </View>
@@ -190,8 +191,7 @@ export default function HomeScreen({ onSearch, onOpenDirectory, onBook }: {
 }
 
 const s = StyleSheet.create({
-  // 24 ExtraBold, the site's h1 on a phone, in the brand's dark green. At 24 the line is about 264 points wide, so it
-  // still holds on one line at 390 and at 320, where the screen has 288.
+  // The display step, 30/38 ExtraBold, in the brand's dark green, set as two deliberate lines (BRAND_SLOGAN_LINES).
   slogan: { fontFamily: font.heavy, fontSize: type.display, lineHeight: line[type.display], color: colors.brandDark },
   // One step quieter: brand green at 16 SemiBold, 24 leading, so it reads as the answer to the line above it.
   promise: { fontFamily: font.semi, color: colors.brand, lineHeight: 24 },
