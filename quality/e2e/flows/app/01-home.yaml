@@ -16,7 +16,10 @@ tags:
     timeout: 120000
 # The slogan is the headline and the promise sits under it (apps/mobile/src/brand.ts), and his sentence replaced the
 # greeting and the question that used to sit under those two (apps/mobile/src/screens/HomeScreen.tsx).
-- assertVisible: "من البيت للعيادة على ميعاد"
+# The slogan sets as two deliberate lines at the display step (apps/mobile/src/brand.ts BRAND_SLOGAN_LINES): at 30 the
+# single string broke after «على» and left «ميعاد» alone, so the copy is broken by hand and the flow asserts both lines.
+- assertVisible: "من البيت للعيادة"
+- assertVisible: "على ميعاد"
 - assertVisible: "وقتك محفوظ ودورك معروف"
 - assertVisible: "كن حامدا فقد سمع الله لمن حمده"
 - assertVisible: "بحث"
