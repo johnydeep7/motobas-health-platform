@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView } from 'react-native';
 import { accountDeletionImpact, deleteStaffAccount, DeletionImpact } from '../api';
 import { LegalLinks, SUPPORT_EMAIL } from '../legal';
-import { Btn, Card, Loading, Notice, T } from '../ui';
+import { Btn, Card, Loading, Notice, T, type } from '../ui';
 
 /**
  * The signed-in staff member's own page: who they are, the two published pages, and deleting their own account.
@@ -48,7 +48,7 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
   if (busy && !impact) return <Loading text="بنشوف حالة الحساب..." />;
 
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>الحساب</T>
+    <T bold size={type.h2}>الحساب</T>
     <Card>
       <T bold>{name}</T>
       {impact?.memberships.length
@@ -74,7 +74,7 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
         {impact?.canDelete && <Btn label="حذف حسابي" kind="danger" onPress={confirm} busy={deleting} />}
       </>}
 
-    <T muted size={14}>الصفحات الرسمية:</T>
+    <T muted size={type.small}>الصفحات الرسمية:</T>
     <LegalLinks />
   </ScrollView>;
 }

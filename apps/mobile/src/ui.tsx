@@ -84,7 +84,7 @@ export const Field = (p: TextInputProps & { label: string; hideLabel?: boolean }
 // this sideways scroller. On a short screen the chips sit where a finger naturally lands, so without it the list under
 // them could not be reached at all (app flow 02-directory-and-place).
 export const ChipRow = ({ children }: { children: ReactNode }) =>
-  <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 1 }}>{children}</ScrollView>;
+  <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={s.chipRow} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingHorizontal: 1 }}>{children}</ScrollView>;
 
 /** `tight` is for short screens only: the same card with less padding and tighter spacing, so its main button clears the tab bar. */
 export const Card = ({ children, highlight, tight, testID }: { children: ReactNode; highlight?: boolean; tight?: boolean; testID?: string }) => <View testID={testID} style={[s.card, tight && s.cardTight, highlight && s.cardOn]}>{children}</View>;
@@ -101,8 +101,22 @@ export const Waking = () => <Card>
   <ActivityIndicator color={colors.brand} />
 </Card>;
 export const Notice = ({ text }: { text: string }) => text ? <View style={s.notice} accessibilityRole="alert" accessibilityLiveRegion="polite"><T>{text}</T></View> : null;
+/** Latin digits inside an Arabic line break bidi order, so counts read in Arabic-Indic digits like the rest of the app. */
+export const arNum = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
   <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: type.body, fontFamily: active ? font.bold : font.reg }}>{label}</Text></Pressable>;
+
+/**
+ * The site's back affordance: a small link at the leading edge, not a full-width button. The button version took a whole
+ * band at the top of every screen and pushed the screen's own title down.
+ */
+export const BackLink = ({ label = 'رجوع', onPress }: { label?: string; onPress: () => void }) =>
+  <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} hitSlop={8}
+    style={{ alignSelf: 'flex-end', flexDirection: 'row-reverse', alignItems: 'center', gap: 4, minHeight: 32 }}>
+    <T size={type.h3} style={{ color: colors.brand }}>‹</T>
+    <T size={type.small} style={{ color: colors.brand }}>{label}</T>
+  </Pressable>;
 
 /** A section heading the way the site draws it: a 21 heading over a muted 15 line, never a heading alone. */
 export const SectionTitle = ({ title, sub }: { title: string; sub?: string }) => <View style={{ gap: 2 }}>
@@ -147,5 +161,8 @@ const s = StyleSheet.create({
   cardOn: { borderColor: colors.brand, borderWidth: 2, backgroundColor: colors.soft },
   notice: { backgroundColor: colors.brandSoft, borderRadius: 12, padding: 12 },
   chip: { borderWidth: 1.5, borderColor: colors.lineStrong, borderRadius: shape.rPill, paddingHorizontal: 16, paddingVertical: 8, minHeight: TAP, justifyContent: 'center', backgroundColor: colors.surface },
+  /** The row reads right to left, like every line around it: the first chip sits at the right edge and the rest run
+   *  leftwards, so a long row starts where an Arabic reader starts and the cut edge shows there is more. */
+  chipRow: { direction: 'rtl' },
   empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.lineStrong, borderRadius: shape.rCard, backgroundColor: colors.surface, padding: 24, gap: 8, alignItems: 'center' },
 });

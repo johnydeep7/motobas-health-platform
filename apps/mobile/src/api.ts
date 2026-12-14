@@ -66,8 +66,16 @@ export type ListingHours = { note: string | null; checkedAt: string | null; days
 export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; latitude?: number | null; longitude?: number | null; phone: string | null; verification: 'VERIFIED' | 'UNVERIFIED';
   /** A paid or featured placement, as the API decides it. The app labels it «مميز» and never reorders a list itself. */
   featured?: boolean;
+  /** The API's own flag on a place it could not file under a speciality yet; it arrives in `unsorted`. */
+  needsSpecialty?: boolean;
   hours?: ListingHours | null };
-export type Listings = { count: number; verified: number; unverified: number; bySpecialty: Record<string, Listing[]> };
+export type Listings = { count: number; verified: number; unverified: number; bySpecialty: Record<string, Listing[]>;
+  /** Places the API holds outside the specialities (no speciality set yet), each flagged `needsSpecialty`. */
+  unsorted?: Listing[] };
+/** Every place in one list, sorted and unsorted alike: the total is `count`, and a place the API has not filed under a
+ *  speciality yet is still a real place a person can find and open. */
+export const allListings = (d: Listings | null | undefined): Listing[] =>
+  [...Object.values(d?.bySpecialty ?? {}).flat(), ...(d?.unsorted ?? [])];
 /** Browse-only directory of medical places (not bookable services). Unconfirmed places carry verification UNVERIFIED. */
 export const getListings = (timeoutMs?: number) => call<Listings>('/directory/listings', { timeoutMs });
 export const listVillages = () => call<{ items: Village[] }>('/directory/villages');

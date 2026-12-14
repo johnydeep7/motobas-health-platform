@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, FlatList, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
+import { allListings, COLD_START_TIMEOUT_MS, getListings, isTimeout, listVillages, Listing, searchServices, Service, Village, warmup } from '../api';
 import { Btn, Card, Chip, ChipRow, colors, EmptyState, Featured, Field, Notice, T, type, Waking } from '../ui';
 import { KIND_AR } from '../place';
 import { bookingState } from '../facility';
@@ -46,7 +46,7 @@ export default function SearchScreen({ onBook, onClinic, onDirectory, onPlace, i
 
   useEffect(() => { void listVillages().then((r) => { if (r.ok) setVillages(r.data.items); }); }, []);
   // The directory places load once, so a suggestion can appear from the very first letter typed here.
-  useEffect(() => { void getListings(COLD_START_TIMEOUT_MS).then((r) => { if (r.ok) setPlaces(Object.values(r.data.bySpecialty ?? {}).flat()); }); }, []);
+  useEffect(() => { void getListings(COLD_START_TIMEOUT_MS).then((r) => { if (r.ok) setPlaces(allListings(r.data)); }); }, []);
   // Wake the server while the first screen is being read, so the first search usually finds it awake.
   useEffect(() => { void warmup(); }, []);
   // Search as you type (debounced) so there is no extra tap; light on slow networks.

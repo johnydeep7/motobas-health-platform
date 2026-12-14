@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, View } from 'react-native';
 import { ownerBackToClinic, ownerDeleteAccount, ownerPaymentOverview, ownerSaveAccount, ownerTogglePayment, PaymentOverview } from '../api';
-import { Btn, Card, Field, Notice, T } from '../ui';
+import { Btn, Card, Field, Notice, T, type } from '../ui';
 
 const confirm = (title: string, run: () => void) => { if (Platform.OS === 'web') { run(); return; } Alert.alert(title, undefined, [{ text: 'لا' }, { text: 'نعم', onPress: run }]); };
 
@@ -25,9 +25,9 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
   }
   const run = async (fn: () => Promise<{ ok: boolean; status: number }>, ok: string, bad = 'العملية فشلت.') => { const r = await fn(); setMsg(r.ok ? ok : r.status === 400 ? 'لازم السعر يكون مؤكد وحساب الدفع متربط الأول.' : bad); void load(); };
 
-  if (!o) return <View style={{ padding: 16 }}><T bold size={20}>الدفع الأونلاين</T><Notice text={msg} /></View>;
+  if (!o) return <View style={{ padding: 16 }}><T bold size={type.h2}>الدفع الأونلاين</T><Notice text={msg} /></View>;
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>الدفع الأونلاين</T><Notice text={msg} />
+    <T bold size={type.h2}>الدفع الأونلاين</T><Notice text={msg} />
     {o.providerMode === 'none' && <Notice text="الدفع الأونلاين مقفول على ميعاد. المرضى هيدفعوا كاش في العيادة." />}
     <T>الفلوس بتروح لـ: <T bold>{o.destination === 'PLATFORM' ? 'حساب المنصة (الأدمن بيحول لك)' : 'حساب العيادة نفسها'}</T></T>
     {o.destination === 'PLATFORM' && <Btn label="التحويل لحساب العيادة" kind="ghost" onPress={() => confirm('التحويل لحساب العيادة؟', () => void run(() => ownerBackToClinic(organizationId), 'الفلوس دلوقتي بتروح لحساب العيادة. فعّل الخدمات تاني.'))} />}
@@ -38,16 +38,16 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
       <Field label="HMAC secret" value={f.hmacSecret} onChangeText={(v) => setF({ ...f, hmacSecret: v })} secureTextEntry autoCapitalize="none" autoCorrect={false} />
       <Field label="أرقام Integration IDs (بفاصلة)" value={f.integrationIds} onChangeText={(v) => setF({ ...f, integrationIds: v })} keyboardType="numbers-and-punctuation" autoCapitalize="none" />
       <Btn label="حفظ حساب الدفع" busy={busy} disabled={f.publicKey.trim().length < 8 || f.secretKey.trim().length < 8 || f.hmacSecret.trim().length < 8 || !f.integrationIds.trim()} onPress={() => void save()} />
-      <T muted size={13}>رابط الإشعارات (Webhook) اللي تحطه في Paymob: …/api/v1/payments/webhook/paymob/{organizationId}</T>
+      <T muted size={type.micro}>رابط الإشعارات (Webhook) اللي تحطه في Paymob: …/api/v1/payments/webhook/paymob/{organizationId}</T>
       {o.account && <Btn label="حذف حساب الدفع" kind="danger" onPress={() => confirm('حذف حساب الدفع؟ الدفع الأونلاين هيتوقف على كل الخدمات.', () => void run(() => ownerDeleteAccount(organizationId), 'تم الحذف.'))} />}
     </Card>}
-    <T bold size={17}>الخدمات</T>
+    <T bold size={type.body}>الخدمات</T>
     {o.services.length ? o.services.map((sv) => <Card key={sv.id}>
       <T bold>{sv.name} · {sv.branch}</T>
       <T muted>{sv.price !== null ? `السعر ${sv.price}${sv.priceVerified ? '' : ' (غير مؤكد)'}` : 'مفيش سعر'} · {sv.acceptsOnlinePayment ? 'الدفع الأونلاين شغال' : 'كاش في العيادة بس'}</T>
       <Btn label={sv.acceptsOnlinePayment ? 'إيقاف الدفع الأونلاين' : 'تفعيل الدفع الأونلاين'} kind={sv.acceptsOnlinePayment ? 'ghost' : 'primary'} disabled={!sv.acceptsOnlinePayment && (!sv.priceVerified || !o.canTakeOnline)}
         onPress={() => void run(() => ownerTogglePayment(organizationId, sv.branchId, sv.id, !sv.acceptsOnlinePayment), '', 'العملية فشلت.')} />
-      {!sv.acceptsOnlinePayment && !o.canTakeOnline && <T muted size={13}>اربط حساب الدفع الأول.</T>}
+      {!sv.acceptsOnlinePayment && !o.canTakeOnline && <T muted size={type.micro}>اربط حساب الدفع الأول.</T>}
     </Card>) : <T muted>مفيش خدمات.</T>}
   </ScrollView>;
 }

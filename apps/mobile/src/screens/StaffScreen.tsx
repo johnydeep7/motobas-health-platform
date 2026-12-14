@@ -9,7 +9,7 @@ import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
-import { Btn, Card, Chip, colors, Field, fmtDateTime, fmtTime, Loading, nextDays, Notice, statusAr, T } from '../ui';
+import { Btn, Card, Chip, colors, EmptyState, Field, fmtDateTime, fmtTime, font, Loading, nextDays, Notice, statusAr, T, type } from '../ui';
 
 const cairoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
@@ -125,7 +125,7 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     await saveStaff(s); setTokens({ access: s.token, refresh: s.refreshToken }, (t) => void saveStaff({ ...s, token: t.access, refreshToken: t.refresh })); void registerForPush(); onDone(s);
   }
   return <View style={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>دخول الموظفين</T>
+    <T bold size={type.h2}>دخول الموظفين</T>
     <Field label="البريد أو الموبايل" value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
     <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry={!show} autoCapitalize="none" autoCorrect={false} textContentType="password" returnKeyType="go" onSubmitEditing={() => { if (id && pw && !busy) void go(); }} />
     <Chip label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} active={show} onPress={() => setShow(!show)} />
@@ -146,7 +146,7 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
     else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرّب تاني.');
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>تغيير كلمة المرور</T>
+    <T bold size={type.h2}>تغيير كلمة المرور</T>
     <Field label="كلمة المرور الحالية" value={cur} onChangeText={setCur} secureTextEntry autoCapitalize="none" autoCorrect={false} />
     <Field label="كلمة المرور الجديدة (12 حرف على الأقل)" value={nw} onChangeText={setNw} secureTextEntry autoCapitalize="none" autoCorrect={false} />
     <Field label="تأكيد كلمة المرور الجديدة" value={cf} onChangeText={setCf} secureTextEntry autoCapitalize="none" autoCorrect={false} />
@@ -244,7 +244,7 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
   return <FlatList ref={listRef} data={shown} keyExtractor={(r) => r.id} refreshing={busy} onRefresh={() => void load()} contentContainerStyle={{ padding: 16, gap: 12 }}
     onScrollToIndexFailed={({ index, averageItemLength }) => listRef.current?.scrollToOffset({ offset: Math.max(0, index * averageItemLength - 60), animated: false })}
     ListHeaderComponent={<View style={{ gap: 10 }}>
-      <T bold size={20}>الحجوزات</T>
+      <T bold size={type.h2}>الحجوزات</T>
       {session.memberships.length > 1 && <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{session.memberships.map((x) => <Chip key={`${x.organizationId}${x.branchId}${x.role}`} label={`${x.organization.name} (${x.role})`} active={x === m} onPress={() => { setM(x); setFocused(null); }} />)}</View>}
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{[['PENDING', 'محتاج رد'], ['CONFIRMED', 'مؤكد'], ['', 'الكل']].map(([v, l]) => <Chip key={v} label={l} active={!today && status === v} onPress={() => { setToday(false); setStatus(v); setFocused(null); }} />)}<Chip label="النهارده" active={today} onPress={() => { setStatus('CONFIRMED'); setToday(true); setFocused(null); }} /></View>
       {newCount > 0 ? <Card><T bold>في {newCount} حجز جديد وصل.</T><Btn label="عرض الطلبات الجديدة" onPress={() => { setNewCount(0); setToday(false); setStatus('PENDING'); void load(); }} /></Card> : null}
@@ -258,7 +258,9 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
         <Btn label="إغلاق" kind="ghost" onPress={() => setPicker(null)} />
       </Card>}
     </View>}
-    ListEmptyComponent={busy ? undefined : <Notice text={today ? 'مفيش مواعيد مؤكدة النهارده.' : status === 'PENDING' ? 'مفيش طلبات محتاجة رد. تمام!' : 'مفيش حجوزات.'} />}
+    ListEmptyComponent={busy ? undefined : <EmptyState
+      title={today ? 'مفيش مواعيد مؤكدة النهارده.' : status === 'PENDING' ? 'مفيش طلبات محتاجة رد. تمام!' : 'مفيش حجوزات.'}
+      body={today ? 'المواعيد المؤكدة للنهارده هتظهر هنا أول ما تيجي.' : status === 'PENDING' ? 'أي طلب جديد من المرضى هيظهر هنا، ومحتاج رد من الاستقبال.' : 'الحجوزات اللي بتوصل للعيادة هتظهر هنا.'} />}
     ListFooterComponent={<View style={{ marginTop: 8 }}><Btn label={`خروج (${session.name})`} kind="ghost" onPress={onLogout} /></View>}
     renderItem={({ item: b }) => <Card highlight={focused?.bookingId === b.id}>
       <T bold>{b.patientNameSnapshot} · {statusAr[b.status] ?? b.status}</T>
@@ -294,5 +296,6 @@ const bell = StyleSheet.create({
   brim: { width: 22, height: 2, borderRadius: 1, backgroundColor: colors.ink, marginTop: 1 },
   clapper: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.ink, marginTop: 2 },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 999, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  badgeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  // A weight is a family name here: fontWeight alone would leave this count in the system font.
+  badgeText: { color: colors.white, fontSize: type.micro, fontFamily: font.bold },
 });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { staffCall } from '../api';
-import { Btn, Card, Chip, Field, fmtTime, nextDays, Notice, T } from '../ui';
+import { Btn, Card, Chip, Field, fmtTime, nextDays, Notice, T, type } from '../ui';
 
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; isActive: boolean; durationMinutes: number | null; price?: number | string | null };
 type Rule = { id: string; weekday: number; startTime: string; endTime: string; isActive: boolean };
@@ -37,7 +37,7 @@ export function ScheduleEditor({ organizationId, branchId }: { organizationId: s
     Alert.alert('حذف', 'حذف اليوم ده من مواعيد العمل؟ الحجوزات الموجودة مش هتتأثر.', [{ text: 'لا' }, { text: 'نعم', style: 'destructive', onPress: () => void (async () => { const r = await staffCall(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE'); if (r.ok) { setMsg('اتحذف.'); void loadRules(); } else setMsg('مقدرناش نحذف.'); })() }]);
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>مواعيد العمل</T>
+    <T bold size={type.h2}>مواعيد العمل</T>
     <Notice text={err} />
     {!svcs.length ? <T muted>مفيش خدمات في الفرع ده.</T> : <>
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{svcs.map((s) => <Chip key={s.id} label={s.name} active={s.id === sid} onPress={() => setSid(s.id)} />)}</View>
@@ -75,7 +75,7 @@ export function PhoneBooking({ organizationId, branchId }: { organizationId: str
     else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'مقدرناش الحجز. راجع البيانات.');
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>حجز تليفون / حضور مباشر</T>
+    <T bold size={type.h2}>حجز تليفون / حضور مباشر</T>
     <Notice text={err} />
     {!direct.length ? <T muted>مفيش خدمات بحجز مباشر في الفرع ده.</T> : <>
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{direct.map((s) => <Chip key={s.id} label={s.name} active={s.id === cur?.id} onPress={() => setSid(s.id)} />)}</View>

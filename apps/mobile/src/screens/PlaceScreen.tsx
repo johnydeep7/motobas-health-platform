@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
-import { getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
+import { allListings, getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
 import { Btn, Card, colors, Featured, Notice, T, type } from '../ui';
 import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
 import { bookingState } from '../facility';
@@ -29,7 +29,7 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
       setMsg(isTimeout(r) ? 'الموقع مش بيرد دلوقتي. جرّب تاني بعد شوية.' : r.status === 0 ? 'مفيش اتصال بالإنترنت.' : 'مقدرناش نحمّل بيانات المكان.');
       setState('error'); return;
     }
-    const found = Object.values(r.data.bySpecialty ?? {}).flat().find((x) => x.id === listingId);
+    const found = allListings(r.data).find((x) => x.id === listingId);
     if (!found) { setState('missing'); return; }
     setL(found); setState('ok');
     void getListingBooking(listingId).then((b) => { if (b.ok) setBooking(b.data); }).catch(() => undefined);
