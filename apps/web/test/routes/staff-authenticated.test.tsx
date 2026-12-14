@@ -76,7 +76,7 @@ describe('staff dashboard, signed in', () => {
     render(<StaffPage />);
     const picker = (await screen.findAllByRole('combobox'))[0];
     expect(picker).toHaveValue('o1|b1');
-    expect(screen.getByRole('option', { name: 'عيادة النور (OWNER) - الفرع الرئيسي' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'عيادة النور (المالك) - الفرع الرئيسي' })).toBeInTheDocument();
   });
 
   it('issues a fresh management token and shows it once', async () => {
@@ -284,7 +284,7 @@ describe('staff dashboard, signed in', () => {
     });
     render(<StaffPage />);
     expect(await screen.findByText('تقرير اليوم')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'عيادة النور (OWNER) - كل الفروع' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'عيادة النور (المالك) - كل الفروع' })).toBeInTheDocument();
   });
 
   it('lands an owner created with its facility on a branch, with the clinic screens it needs', async () => {
@@ -301,8 +301,8 @@ describe('staff dashboard, signed in', () => {
     render(<StaffPage />);
     const picker = (await screen.findAllByRole('combobox'))[0];
     await waitFor(() => expect(picker).toHaveValue('o1|b1'));
-    expect(screen.getByRole('option', { name: 'عيادة النور (OWNER) - الفرع الرئيسي' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'عيادة النور (OWNER) - كل الفروع' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'عيادة النور (المالك) - الفرع الرئيسي' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'عيادة النور (المالك) - كل الفروع' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'فريق العمل' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));

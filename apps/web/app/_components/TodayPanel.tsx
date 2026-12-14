@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { arabicDigits } from '../_lib/digits';
 import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { relativeDayLabel } from '../_lib/cairo';
@@ -100,11 +101,11 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     {msg && <p className="manage-message" role="status">{msg}</p>}
     {loading ? <p className="manage-message">جاري تحميل حجوزات اليوم...</p> : <>
       <p className="today-totals" role="status">
-        {report?.totals?.activeBookings ?? 0} حجز في اليوم ده
-        {byStatus.CHECKED_IN ? ` · وصل ${byStatus.CHECKED_IN}` : ''}
-        {byStatus.PENDING ? ` · مستني تأكيد ${byStatus.PENDING}` : ''}
-        {byStatus.COMPLETED ? ` · خلصوا ${byStatus.COMPLETED}` : ''}
-        {byStatus.NO_SHOW ? ` · ماجوش ${byStatus.NO_SHOW}` : ''}
+        {(report?.totals?.activeBookings ?? 0) === 0 ? 'مفيش حجوزات النهارده' : `${arabicDigits(report?.totals?.activeBookings ?? 0)} حجز في اليوم ده`}
+        {byStatus.CHECKED_IN ? ` · وصل ${arabicDigits(byStatus.CHECKED_IN)}` : ''}
+        {byStatus.PENDING ? ` · مستني تأكيد ${arabicDigits(byStatus.PENDING)}` : ''}
+        {byStatus.COMPLETED ? ` · خلصوا ${arabicDigits(byStatus.COMPLETED)}` : ''}
+        {byStatus.NO_SHOW ? ` · ماجوش ${arabicDigits(byStatus.NO_SHOW)}` : ''}
       </p>
       {next && <article className="result-card result-card-focus" data-booking={next.id}>
         <h2>الجاي: {next.patientNameSnapshot} <span className="result-type">{next.confirmedStartAt ? timeOnly.format(new Date(next.confirmedStartAt)) : ''}</span></h2>

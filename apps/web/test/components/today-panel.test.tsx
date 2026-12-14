@@ -36,7 +36,7 @@ describe('the reception day screen', () => {
     const { call } = makeCall([booking()]);
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
 
-    expect(await screen.findByText(/1 حجز في اليوم ده/)).toBeInTheDocument();
+    expect(await screen.findByText(/١ حجز في اليوم ده/)).toBeInTheDocument();
     expect(await screen.findByText(/الجاي: محمد علي/)).toBeInTheDocument();
     expect(screen.getAllByText(/كشف باطنة/).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'وصل' })).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('the reception day screen', () => {
   it('shows yesterday’s finished visits without a next patient', async () => {
     const { call } = makeCall([booking({ id: 'bk9', status: 'COMPLETED', confirmedStartAt: yesterday(), patientNameSnapshot: 'سعاد فتحي' })]);
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-    await screen.findByText(/1 حجز في اليوم ده/);
+    await screen.findByText(/١ حجز في اليوم ده/);
 
     fireEvent.click(screen.getByRole('button', { name: 'إمبارح' }));
 

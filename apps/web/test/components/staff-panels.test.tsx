@@ -70,7 +70,7 @@ describe('reports panel', () => {
     expect(screen.getByText('تنزيل كملف Excel (CSV)')).toBeInTheDocument();
     expect(screen.getByText('أكتر يوم زحمة الأحد.')).toBeInTheDocument();
     expect(screen.getByText('+١٢٪')).toBeInTheDocument();
-    expect(screen.getByText(/متوسط آخر 4 أسابيع/)).toBeInTheDocument();
+    expect(screen.getByText(/متوسط آخر ٤ أسابيع/)).toBeInTheDocument();
     expect(screen.getByText('كشف باطنة: ٢٠ (٥٠٪)')).toBeInTheDocument();
     expect(call).toBeTypeOf('function');
   });

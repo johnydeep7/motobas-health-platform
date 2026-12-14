@@ -757,3 +757,6 @@ html{font-size:17px}
   .staff-tabs>*{flex:0 0 auto}
   .staff-tabs select{flex:1 1 100%;width:100%;min-width:0;max-width:100%;font-size:var(--fs-small)}
 }
+
+/* The header sits over content as it scrolls: it is a bar, so it is opaque, not a pane of glass. */
+.topbar.site-header{background:var(--c-surface)}
