@@ -95,8 +95,7 @@ export default function DirectoryFilterBar({ value, onChange, onReset, kinds, sp
         {offered.length > 0 && <ul className="dir-suggest" id="dir-suggest" role="listbox" aria-label="اقتراحات البحث" data-dir-suggest>
           {offered.map((s, i) => <li key={`${s.hint}-${s.label}`} id={`dir-suggest-${i}`} role="option" aria-selected={i === active}
             className={`dir-suggest-item${i === active ? ' is-active' : ''}`}
-            onMouseDown={(e) => { e.preventDefault(); pick(s); }}
-            onMouseEnter={() => setActive(i)}>
+            onClick={() => pick(s)}>
             <span className="dir-suggest-label">{s.label}</span>
             <span className="dir-suggest-hint">{s.hint}</span>
           </li>)}

@@ -61,9 +61,11 @@ export default function BookingSheet({ placeNameAr, villageNameAr, slot, whenLab
   const price = priceLabel(slot.price, slot.currency);
   const href = bookingHref(slot, mode, day);
 
-  return <div className="sheet-backdrop" data-booking-sheet onClick={onClose}>
-    <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1} ref={sheet}
-      onClick={(event) => event.stopPropagation()}>
+  return <div className="sheet-backdrop" data-booking-sheet>
+    {/* The dimmed area behind the sheet is a real button, so a tap outside it closes the sheet for a mouse, a finger
+        and a screen reader alike — a click handler on a plain div is invisible to two of the three. */}
+    <button type="button" className="sheet-backdrop-close" aria-label="إغلاق" onClick={onClose} />
+    <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabIndex={-1} ref={sheet}>
       <div className="sheet-head">
         <h2 id="sheet-title"><PlaceName name={placeNameAr} /></h2>
         <button type="button" className="sheet-close" onClick={onClose} aria-label="إغلاق">×</button>
