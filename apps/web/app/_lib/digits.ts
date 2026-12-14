@@ -12,3 +12,29 @@ export function normalizeDigits(value: string): string {
 export function normalizePhone(value: string): string {
   return normalizeDigits(value).replace(/[\s()\-]/g, '');
 }
+
+const ASCII_TO_ARABIC_INDIC = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/** What the reader sees: every digit in Arabic-Indic (٠-٩), so a count never comes out Latin in an Arabic sentence. */
+export function arabicDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (d) => ASCII_TO_ARABIC_INDIC[Number(d)]);
+}
+
+const pad2 = (n: string) => n.padStart(2, '0');
+
+/** A Cairo calendar day (yyyy-mm-dd) as dd/mm/yyyy in Arabic-Indic digits. No right-to-left marks, so the slashes stay readable at 14px. */
+export function arabicDate(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  if (!y || !m || !d) return iso;
+  return arabicDigits(`${pad2(d)}/${pad2(m)}/${y}`);
+}
+
+/** A timestamp as dd/mm/yyyy · h:mm ص/م in Arabic-Indic digits, in Cairo time. */
+export function arabicDateTime(iso: string): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true }).formatToParts(at);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  const suffix = get('dayPeriod').toLowerCase().startsWith('p') ? 'م' : 'ص';
+  return `${arabicDigits(`${get('day')}/${get('month')}/${get('year')}`)} · ${arabicDigits(`${get('hour')}:${get('minute')}`)} ${suffix}`;
+}

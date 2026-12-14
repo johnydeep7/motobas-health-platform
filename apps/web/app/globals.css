@@ -686,3 +686,23 @@ html{font-size:17px}
 .member-tag{font-size:var(--fs-micro);font-weight:700;color:var(--c-brand-700);background:var(--c-brand-50);border:1px solid var(--c-line);border-radius:999px;padding:2px 10px;line-height:1.6}
 .member-card .inline-actions{margin-top:0}
 .manage-page .page-head h2{font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--c-brand-900);margin:var(--sp-5) 0 var(--sp-2)}
+
+/* A date the reader sees as dd/mm/yyyy in Arabic-Indic digits, with the browser's picker underneath. */
+.date-field{position:relative;display:inline-flex;align-items:center}
+.date-field-box{display:inline-flex;align-items:center;min-height:var(--tap-min);padding:10px 14px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-body);font-variant-numeric:tabular-nums}
+.date-field input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0}
+.date-field:focus-within .date-field-box{border-color:var(--c-brand-700);box-shadow:0 0 0 3px #0F6B6626}
+
+/* A booking row: the facts on the right, the actions on the left, one card instead of a banner with a void. */
+.booking-card{display:grid;gap:var(--sp-2)}
+.booking-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.booking-head strong{font-size:var(--fs-body);color:var(--c-ink)}
+.booking-lines{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4)}
+.booking-lines .note{margin:0}
+.booking-card .booking-actions{margin-top:0}
+@media(min-width:1000px){
+  .booking-card{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head actions" "lines actions";align-items:center;gap:var(--sp-2) var(--sp-5)}
+  .booking-head{grid-area:head}
+  .booking-lines{grid-area:lines}
+  .booking-card .booking-actions{grid-area:actions;justify-content:flex-end;max-width:540px}
+}
