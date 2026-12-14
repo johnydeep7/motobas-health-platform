@@ -43,8 +43,9 @@ export default function SiteHeader({
   return <header className="topbar site-header">
     <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
     <nav className="top-links" aria-label="روابط الموقع">
-      {links.map((link) => <a key={`${link.href}-${link.label}`} href={link.href}>{link.label}</a>)}
+      {/* The page you are on comes first: on a phone the row scrolls, and a label parked at the end scrolls out of sight. */}
       {label && <span className="top-current">{label}</span>}
+      {links.map((link) => <a key={`${link.href}-${link.label}`} href={link.href}>{link.label}</a>)}
     </nav>
     {cta && <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>}
     {children}
