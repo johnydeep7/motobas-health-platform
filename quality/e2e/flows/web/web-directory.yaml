@@ -21,6 +21,12 @@ tags:
       text: ".*Aman.*"
     direction: DOWN
     timeout: 20000
+# What this taps, and why it has to open the place: typing in the search box opens the suggestion list under it, and
+# while that list is open the first «Aman» in the page is the suggestion row for that clinic, not the card below it.
+# A place in that list is a link to /directory/place/{id} — a clinic's name in a list of results is a door, and a row
+# that only rewrote the search box was a door that did not open. So tapping the first match opens the clinic, and the
+# place page is what carries «افتح صفحة المكان». A speciality or a village in the same list is a button that sets that
+# filter instead, and a place is only offered there when its own name matches what was typed.
 - tapOn:
     text: ".*Aman.*"
     index: 0

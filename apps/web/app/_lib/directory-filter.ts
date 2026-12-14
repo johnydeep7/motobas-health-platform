@@ -83,11 +83,16 @@ export function dayOptions(items: Filterable[], value: FilterValue): FilterOptio
 
 /** One line the search box offers while the visitor types: a place by name, a speciality, or a village. */
 export type Suggestion = {
-  /** What picking it does to the filters. A place name fills the search box; the other two choose that filter. */
+  /** What picking it does to the filters, for the two that are filters. A place is a link instead, see `href`. */
   patch: Partial<FilterValue>;
   label: string;
   /** The small line beside the label: what the visitor is picking, so «أسنان» is not read as a place called أسنان. */
   hint: string;
+  /**
+   * Where a place suggestion goes: the place's own page. A clinic's name in a list of results is a door, and a tap on
+   * it that only rewrites the search box reads as a broken link, so the row is a link and nothing else.
+   */
+  href?: string;
 };
 
 /**
@@ -111,10 +116,12 @@ export function suggestionsFor(items: Filterable[], q: string, limit = 6): Sugge
     if (out.filter((s) => s.hint === 'قرية').length >= 2) break;
     if (norm(village).includes(needle)) add({ patch: { village, q: '' }, label: village, hint: 'قرية' });
   }
+  // A place is offered by its own name, not by everything the search box would match in it: «أسنان» is a speciality,
+  // and listing every dental clinic under it turns the suggestion list into a second copy of the results.
   for (const item of items) {
     if (out.length >= limit) break;
-    const name = item.nameAr ?? item.search.split(' ')[0];
-    if (norm(item.search).includes(needle)) add({ patch: { q: name }, label: name, hint: 'مكان' });
+    const name = item.nameAr;
+    if (name && norm(name).includes(needle)) add({ patch: { q: '' }, label: name, hint: 'مكان', href: `/directory/place/${item.id}` });
   }
   return out.slice(0, limit);
 }
