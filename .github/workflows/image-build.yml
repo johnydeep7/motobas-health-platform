@@ -1,0 +1,39 @@
+# Builds the merged service into a container image and pushes it to GHCR, so Render can deploy it
+# without spending a pipeline minute. GitHub Actions minutes are free on this public repository;
+# Render's 500 monthly build minutes are not.
+name: Image build
+
+on:
+  push:
+    branches: [image-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/johnydeep7/motobas-health-platform:image-build
+            ghcr.io/johnydeep7/motobas-health-platform:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
