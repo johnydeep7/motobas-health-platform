@@ -96,8 +96,13 @@ tags:
 # plain label inside the same ScrollView dismisses the keyboard for good (React Native's default
 # keyboardShouldPersistTaps="never"), so do that and then prove the query survived with a count that starts at 1-9.
 - tapOn: "دليل الأماكن الطبية"
+# The directory count is written in Arabic-Indic digits now (apps/mobile/src/screens/DirectoryScreen.tsx uses
+# toLocaleString('ar-EG'), the same digits the first screen prints), so a Latin-digit pattern never matches the node
+# text: run on main 5a1772d waited 30s for "[1-9][0-9]* مكان بالفلتر ده من 119 مكان" and timed out on a screen that was
+# rendering «٥١ مكان بالفلتر ده من ١١٩ مكان» correctly. The total is read from the API too, so it is matched as a
+# number rather than the literal 119.
 - extendedWaitUntil:
-    visible: "[1-9][0-9]* مكان بالفلتر ده من 119 مكان"
+    visible: "[١-٩][٠-٩]* مكان بالفلتر ده من [١-٩][٠-٩]* مكان"
     timeout: 30000
 - takeScreenshot: 03-directory-arabic-search
 # This is the directory screen's own search, not the home screen's: the filtered count line is the assertion that the

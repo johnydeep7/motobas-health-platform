@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
-import { COLD_START_TIMEOUT_MS, getListings, isTimeout, Listing, Listings, trackEvent } from '../api';
+import { allListings, COLD_START_TIMEOUT_MS, getListings, isTimeout, Listing, Listings, trackEvent } from '../api';
 import { Btn, Card, Chip, colors, EmptyState, Featured, Field, Loading, Notice, SectionTitle, T, type, Waking } from '../ui';
 import { KIND_AR } from '../place';
 
@@ -35,7 +35,7 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const all = useMemo(() => Object.values(data?.bySpecialty ?? {}).flat(), [data]);
+  const all = useMemo(() => allListings(data), [data]);
   const specialties = useMemo(() => [...new Set(all.map((l) => l.specialtyAr))].sort((a, b) => a.localeCompare(b, 'ar')), [all]);
   const villages = useMemo(() => [...new Set(all.map((l) => l.villageNameAr))].sort((a, b) => a.localeCompare(b, 'ar')), [all]);
   const kinds = useMemo(() => [...new Set(all.map((l) => l.kind))], [all]);
@@ -49,9 +49,12 @@ export default function DirectoryScreen({ onBack, onOpen }: { onBack: () => void
   // Arabic-Indic digits and the same «مكان / أماكن» rule the first screen uses, so a count reads the same everywhere.
   const n = (v: number) => v.toLocaleString('ar-EG');
   const placeWord = (v: number) => (v >= 3 && v <= 10 ? 'أماكن' : 'مكان');
+  // The total is the API's own count, not the sum of the sections: a place the API has not filed under a speciality yet
+  // still counts as a place in Mutubas, so summing the groups would print a total smaller than the directory holds.
+  const total = data?.count ?? all.length;
   const countLine = !all.length ? 'مفيش أماكن منشورة لحد الآن'
-    : filtered ? `${n(shown.length)} ${placeWord(shown.length)} بالفلتر ده من ${n(all.length)} مكان`
-      : `${n(all.length)} مكان في مطوبس وقراها${unverified ? (verified ? ` · منهم ${n(verified)} اتأكدوا و${n(unverified)} لسه بيتأكدوا` : ` · منهم ${n(unverified)} لسه بيتأكدوا`) : ''}`;
+    : filtered ? `${n(shown.length)} ${placeWord(shown.length)} بالفلتر ده من ${n(total)} مكان`
+      : `${n(total)} مكان في مطوبس وقراها${unverified ? (verified ? ` · منهم ${n(verified)} اتأكدوا و${n(unverified)} لسه بيتأكدوا` : ` · منهم ${n(unverified)} لسه بيتأكدوا`) : ''}`;
 
   const open = (url: string) => void Linking.openURL(url);
   /** One scrollable line of filter chips, starting at the right edge (first chip rightmost), so the places stay near the top of the screen. */
