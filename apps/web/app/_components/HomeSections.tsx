@@ -295,3 +295,26 @@ export function HomeBest({ blocks }: { blocks: { highlights: Array<{ id: string;
     </div>}
   </section>;
 }
+
+/**
+ * «المتميزين»: the places the owner put at the top, in his order.
+ *
+ * Every card carries «مميز» because a place is only here when he marked it, and the ranking note in the footer says the
+ * same thing in words. A place he never marked never appears, so nothing looks paid that is not.
+ */
+export function HomeFeatured({ featured }: { featured: HomepagePayload['featured'] }) {
+  if (!featured.length) return null;
+  return <section className="landing" id="featured" aria-labelledby="featured-title">
+    <div className="section-heading">
+      <h2 id="featured-title">المتميزين</h2>
+      <a className="more-link" href="/directory">كل الأماكن</a>
+    </div>
+    <div className="featured-strip">
+      {featured.map((place) => <a className="featured-card" key={place.id} href={place.href} data-featured={place.id}>
+        {place.labelAr && <span className="paid-mark">{place.labelAr}</span>}
+        <strong className="featured-name" dir="auto">{place.nameAr}</strong>
+        <span className="featured-meta" dir="auto">{[place.specialtyAr, place.villageNameAr].filter(Boolean).join(' · ')}</span>
+      </a>)}
+    </div>
+  </section>;
+}

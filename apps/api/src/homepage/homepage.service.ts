@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
 import { toPublicHours, type DayHours } from '../directory/listing-hours';
 import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
+import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
   DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS, DEFAULT_SEARCH_PLACEHOLDER,
   DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, SECTION_KEYS, STAT_TILE_KEYS, STAT_TILE_LABELS,
@@ -105,9 +106,18 @@ export type HomepageSlots = {
   items: SlotCard[];
 };
 
+/** One place the owner put in «المتميزين», with the label a paid one carries. */
+export type FeaturedCard = {
+  id: string; nameAr: string; kind: string; specialtyAr: string; villageNameAr: string; href: string;
+  /** «مميز» for a paid placement. Never printed on a place he did not mark. */
+  labelAr: string | null;
+};
+
 export type HomepagePayload = {
   settings: HomepageSettingsView;
   stats: HomepageStats;
+  featured: FeaturedCard[];
+  blocks: HomeBlocks;
   specialities: Array<{ key: string; nameAr: string; count: number; kind: string; href: string }>;
   openNow: { mode: 'OPEN' | 'LATER' | 'NONE'; publishedHours: number; items: OpenNowCard[] };
   slots: HomepageSlots;
@@ -259,6 +269,7 @@ export class HomepageService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly taxonomy: SpecialtyTaxonomyService,
+    private readonly homeBlocks: HomeBlocksService,
   ) {}
 
   /** What the page reads. A missing row, and every field he cleared, come back as the approved default. */
@@ -478,11 +489,33 @@ export class HomepageService {
       href: `/directory?group=${encodeURIComponent(node.key)}`,
     }));
 
+    // «المتميزين»: the places he marked, in the order he gave them. A paid one carries its label; a place he never
+    // marked is not here at all, so nothing looks paid that is not.
+    const featuredLimit = Math.max(0, section('featured').limit);
+    const featuredRows = featuredLimit > 0
+      ? await this.prisma.directoryListing.findMany({
+        where: { isFeatured: true, verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } },
+        orderBy: [{ featuredRank: 'asc' }, { nameAr: 'asc' }],
+        take: featuredLimit,
+        select: { id: true, nameAr: true, kind: true, specialtyAr: true, villageNameAr: true, organizationId: true },
+      })
+      : [];
+    const featured: FeaturedCard[] = featuredRows.map((row) => ({
+      id: row.id,
+      nameAr: row.nameAr,
+      kind: row.kind,
+      specialtyAr: row.specialtyAr,
+      villageNameAr: row.villageNameAr,
+      href: row.organizationId ? `/clinic/${row.organizationId}` : `/place/${row.id}`,
+      labelAr: 'مميز',
+    }));
+
     const slots = this.slotCards(free, slotsSection, horizonHours);
     const offers = await this.offers(section('offers').limit, now);
     const faqs = (section('faq').faqs ?? []).length ? section('faq').faqs! : DEFAULT_FAQS;
 
-    return { settings, stats, specialities, openNow, slots, offers, faqs };
+    const blocks = await this.homeBlocks.public();
+    return { settings, stats, featured, blocks, specialities, openNow, slots, offers, faqs };
   }
 
   /**

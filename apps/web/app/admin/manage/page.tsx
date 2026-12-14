@@ -25,6 +25,7 @@ import { ServicesTab } from './tabs/ServicesTab';
 import { DoctorsTab } from './tabs/DoctorsTab';
 import { SpecialtiesTab } from './tabs/SpecialtiesTab';
 import { HomeBlocksTab } from './tabs/HomeBlocksTab';
+import { FeaturedTab } from './tabs/FeaturedTab';
 import { ListingsTab } from './tabs/ListingsTab';
 import { ClaimsTab } from './tabs/ClaimsTab';
 import { PlacesTab } from './tabs/PlacesTab';
@@ -36,7 +37,7 @@ import { AccountTab } from './tabs/AccountTab';
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -89,7 +90,7 @@ export default function ManagePage() {
   if (!authed) return <main className="shell manage-page"><SiteHeader nav="none" cta={false} /><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string, string][] }[] = [
     { title: 'المنشآت والخدمات', tabs: [['orgs', '🏥', 'المنشآت والفروع'], ['pages', '🖼️', 'صفحات المنشآت'], ['services', '🩺', 'الخدمات'], ['doctors', '👨‍⚕️', 'الأطباء'], ['specialties', '🏷️', 'التخصصات']] },
-    { title: 'الصفحة الرئيسية', tabs: [['home', '🏠', 'إعدادات الرئيسية'], ['blocks', '⭐', 'الأفضل وآراء العملاء']] },
+    { title: 'الصفحة الرئيسية', tabs: [['home', '🏠', 'إعدادات الرئيسية'], ['blocks', '⭐', 'الأفضل وآراء العملاء'], ['featured', '🏅', 'المتميزين']] },
     { title: 'الأماكن', tabs: [['listings', '📒', 'الأماكن'], ['claims', '🙋', 'طلبات استلام الصفحات'], ['review', '📝', 'طلبات تعديل المنشآت'], ['places', '📍', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', '📅', 'الحجوزات'], ['inbox', '📥', 'الرسائل والطلبات'], ['users', '👥', 'المستخدمين'], ['payments', '💳', 'المدفوعات']] },
     { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', '📊', 'الزيارات'], ['growth', '🧩', 'المفاتيح والمساحات'], ['announcements', '📣', 'الإعلانات'], ['contact', '📞', 'بيانات التواصل'], ['security', '🛡️', 'الأمان والتنبيهات'], ['account', '🔐', 'حسابي وكلمة المرور']] },
@@ -113,6 +114,7 @@ export default function ManagePage() {
       {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
       {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
       {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
+      {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
       {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
       {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
       {tab === 'places' && <PlacesTab setMsg={setMsg} />}

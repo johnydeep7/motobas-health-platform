@@ -554,3 +554,10 @@ html{font-size:17px}
   /* The head keeps its air on a phone, but not its full desktop padding: the first content has to be on the first screen. */
   .page-head{padding:var(--sp-4) 0 var(--sp-3)}
 }
+
+/* «المتميزين»: his chosen places, in his order, each carrying «مميز» because he marked it. */
+.featured-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.featured-card{position:relative;display:flex;flex-direction:column;gap:2px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:14px;padding:12px;text-decoration:none;color:var(--c-ink)}
+.featured-name{font-size:14px;line-height:1.4}
+.featured-meta{font-size:11.5px;color:var(--c-muted)}
+@media(min-width:760px){.featured-strip{grid-template-columns:repeat(3,1fr)}}
