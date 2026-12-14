@@ -40,9 +40,9 @@ export class OwnerSeedDto {
   @IsOptional() @IsString() @Length(10, 72) temporaryPassword?: string;
 }
 export class BranchSeedDto {
-  @IsUUID() villageId!: string;
-  @IsString() @Length(2, 160) name!: string;
-  @IsString() @Length(2, 300) addressLine!: string;
+  @IsUUID('4', { message: 'اختار القرية من القائمة' }) villageId!: string;
+  @IsString({ message: 'اكتب اسم الفرع' }) @Length(2, 160, { message: 'اسم الفرع من حرفين لـ 160 حرف' }) name!: string;
+  @IsString({ message: 'اكتب عنوان الفرع' }) @Length(2, 300, { message: 'العنوان من حرفين لـ 300 حرف' }) addressLine!: string;
   @IsOptional() @IsString() @MaxLength(500) directions?: string;
   @IsOptional() @IsString() @Matches(PHONE_INPUT) phone?: string;
   @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;

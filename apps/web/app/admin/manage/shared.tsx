@@ -14,14 +14,20 @@ export const api = apiClient('/platform-admin');
 /** The API's own Arabic message when it sent one, otherwise a plain failure line. */
 export const errOf = (data: Json) => (typeof data.message === 'string' ? data.message : Array.isArray(data.message) ? String(data.message[0]) : '') || 'العملية فشلت.';
 
-export function DeleteBtn({ name, onDelete, small }: { name: string; onDelete: (reason: string) => Promise<string>; small?: boolean }) {
+/**
+ * `name` is what the admin is asked to type. `accepts` widens that to every identifier the row shows (email, phone,
+ * display name): typing the name the row displays must work, whichever of the three the server prefers.
+ */
+export function DeleteBtn({ name, accepts, onDelete, small }: { name: string; accepts?: string[]; onDelete: (reason: string) => Promise<string>; small?: boolean }) {
   const [open, setOpen] = useState(false); const [confirm, setConfirm] = useState(''); const [reason, setReason] = useState(''); const [err, setErr] = useState('');
   if (!open) return <button type="button" className="danger-button" style={small ? { fontSize: 12, padding: '4px 8px' } : undefined} onClick={() => setOpen(true)}>حذف</button>;
   return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 4, border: '1px solid #d33', borderRadius: 8, padding: 8, margin: 4 }}>
     <input aria-label="سبب الحذف" placeholder="سبب الحذف (5 حروف على الأقل)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ padding: 6 }} />
     <input aria-label="تأكيد الاسم" placeholder={`اكتب الاسم للتأكيد: ${name}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ padding: 6 }} />
     {err && <span style={{ color: '#b00', fontSize: 12 }}>{err}</span>}
-    <span><button type="button" className="danger-button" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } if (confirm.trim() !== name.trim()) { setErr('الاسم غير مطابق.'); return; } void onDelete(reason.trim()).then((m) => { if (m) setErr(m); else setOpen(false); }); }}>تأكيد الحذف</button>
+    <span><button type="button" className="danger-button" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } const typed = confirm.trim();
+      const allowed = [name, ...(accepts ?? [])].map((value) => (value ?? '').trim()).filter(Boolean);
+      if (!typed || !allowed.includes(typed)) { setErr('الاسم غير مطابق.'); return; } void onDelete(reason.trim()).then((m) => { if (m) setErr(m); else setOpen(false); }); }}>تأكيد الحذف</button>
     <button type="button" onClick={() => setOpen(false)}>إلغاء</button></span>
   </span>;
 }
