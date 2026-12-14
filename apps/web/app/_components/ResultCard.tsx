@@ -2,6 +2,7 @@ import TrackLink from './TrackLink';
 import { phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import { absoluteUrl } from '../_lib/site';
 import { openNowLabel } from '../_lib/kinds';
+import { PlaceName } from '../_lib/place-name';
 
 /** «١٠:٠٠ ص» in Cairo's clock: a card shows a time a patient can take, not a date they have to work out. */
 const cardTime = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
@@ -34,7 +35,7 @@ export default function ResultCard({ place: l, kindLabel, search }: { place: Res
       <span className="result-type">{kindLabel}</span>
       {open && <span className={`open-now ${open.tone}`} data-open-now={l.openNow}>{open.text}</span>}
       {l.verification !== 'VERIFIED' && <span className="badge-unverified">قيد التوثيق</span>}
-      <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}>{l.nameAr}</a></h2>
+      <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}><PlaceName name={l.nameAr} /></a></h2>
       <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
       {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
       {/* Three real times, straight into the booking page: the patient books from the card, not from a second page. */}
