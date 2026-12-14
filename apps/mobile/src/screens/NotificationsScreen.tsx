@@ -104,7 +104,8 @@ export default function NotificationsScreen({ onBack, onOpen, onUnread }: { onBa
         <T bold style={{ flex: 1 }}>{item.title}</T>
         <T muted size={type.micro}>{sinceLabel(item.createdAt)}</T>
       </View>
-      <T muted size={type.small}>{item.body}</T>
+      {/* The reference is on the action line below, so the body drops it rather than printing it twice. */}
+      <T muted size={type.small}>{item.body.split(' · ').filter((part) => part.trim() !== (item.publicReference ?? '')).join(' · ')}</T>
       <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
         {item.publicReference ? <T size={type.micro} style={{ writingDirection: 'ltr' }} muted>{item.publicReference}</T> : null}
         {item.bookingId ? <T size={type.micro} muted>افتح الحجز ›</T> : null}
