@@ -109,7 +109,7 @@
 
 /* The report tiles are a grid, so a short last row keeps the same width as the tiles above it instead of one tile
    stretching across the whole card. */
-.report-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--sp-2)}
+.report-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2)}
 .report-tile{min-width:0;margin:0}
 
 /* The place head's main block carries a 320px flex basis so it wraps nicely beside the actions on a wide screen.

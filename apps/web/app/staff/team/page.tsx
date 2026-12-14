@@ -106,42 +106,42 @@ export default function TeamPage() {
     : <section className="results-head page-head">
       <h1>فريق العمل{orgName ? ` - ${orgName}` : ''}</h1>
       <div className="inline-actions">
-        {memberships && memberships.length > 1 && <select value={orgId} onChange={(e) => { setOrgId(e.target.value); void loadMembers(e.target.value); }}>{memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organization.name}</option>)}</select>}
-        <a href="/staff">رجوع للحجوزات</a>
-        <button type="button" className="danger-button" onClick={() => void logout()}>خروج</button>
+        {memberships && memberships.length > 1 && <select className="field-inline" value={orgId} onChange={(e) => { setOrgId(e.target.value); void loadMembers(e.target.value); }}>{memberships.map((m) => <option key={m.organizationId} value={m.organizationId}>{m.organization.name}</option>)}</select>}
+        <a href="/staff" className="btn btn-ghost btn-sm">رجوع للحجوزات</a>
+        <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void logout()}>خروج</button>
       </div>
       {msg && <p className="manage-message">{msg}</p>}
 
       <h2>إضافة عضو</h2>
       <p className="security-note">لو الشخص عنده حساب على المنصة، اكتب بريده وبس. لو حساب جديد، اكتب اسمه وكلمة مرور مؤقتة وسلّمها له بنفسك، ويقدر يغيّرها بعد كده.</p>
       <div className="inline-actions">
-        <input type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        <input type="text" placeholder="الاسم (لو حساب جديد)" aria-label="الاسم" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
-        <select value={form.role} aria-label="الدور" onChange={(e) => setForm({ ...form, role: e.target.value })}>
+        <input className="field-inline" type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <input className="field-inline" type="text" placeholder="الاسم (لو حساب جديد)" aria-label="الاسم" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
+        <select className="field-inline" value={form.role} aria-label="الدور" onChange={(e) => setForm({ ...form, role: e.target.value })}>
           <option value="RECEPTION">استقبال</option><option value="DOCTOR">دكتور</option><option value="STAFF">موظف</option>
           {memberships?.some((m) => m.role === 'OWNER') && <option value="MANAGER">مدير</option>}
         </select>
-        <select value={form.branchId} aria-label="الفرع" onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
+        <select className="field-inline" value={form.branchId} aria-label="الفرع" onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
           <option value="">كل الفروع</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
-        <input type="password" placeholder="كلمة مرور مؤقتة (لو حساب جديد)" aria-label="كلمة مرور مؤقتة" value={form.temporaryPassword} onChange={(e) => setForm({ ...form, temporaryPassword: e.target.value })} />
-        <button type="button" disabled={busy || !form.email.trim()} onClick={() => void addMember()}>إضافة للفريق</button>
+        <input className="field-inline" type="password" placeholder="كلمة مرور مؤقتة (لو حساب جديد)" aria-label="كلمة مرور مؤقتة" value={form.temporaryPassword} onChange={(e) => setForm({ ...form, temporaryPassword: e.target.value })} />
+        <button type="button" className="btn btn-brand btn-sm" disabled={busy || !form.email.trim()} onClick={() => void addMember()}>إضافة للفريق</button>
       </div>
 
       <h2>الأعضاء الحاليين ({active.length})</h2>
       {active.length === 0 && <p className="security-note">مفيش أعضاء تانيين لسه.</p>}
-      {active.map((m) => <div key={m.id} className="result-card">
-        <div><strong>{m.displayName}</strong> <span className="result-meta">{ROLE_AR[m.role] ?? m.role} - {m.branchName ?? 'كل الفروع'}</span></div>
-        <div className="result-meta">{m.email ?? m.phone ?? ''} - {STATUS_AR[m.status] ?? m.status}</div>
-        <div className="result-meta">{m.role === 'OWNER' ? 'صاحب المنشأة' : <button type="button" className="danger-button" disabled={busy} onClick={() => void setStatus(m, 'REVOKED')}>إيقاف الوصول</button>}</div>
+      {active.map((m) => <div key={m.id} className="card member-card">
+        <div className="member-top"><strong>{m.displayName}</strong><span className="member-tag">{ROLE_AR[m.role] ?? m.role}</span><span className="member-tag">{STATUS_AR[m.status] ?? m.status}</span></div>
+        <p className="note">{m.email ?? m.phone ?? ''} · {m.branchName ?? 'كل الفروع'}</p>
+        <div className="inline-actions">{m.role === 'OWNER' ? <span className="note">صاحب المنشأة</span> : <button type="button" className="btn btn-ghost btn-sm btn-logout" disabled={busy} onClick={() => void setStatus(m, 'REVOKED')}>إيقاف الوصول</button>}</div>
       </div>)}
 
       {stopped.length > 0 && <>
         <h2>موقوفين ({stopped.length})</h2>
-        {stopped.map((m) => <div key={m.id} className="result-card">
-          <div><strong>{m.displayName}</strong> <span className="result-meta">{ROLE_AR[m.role] ?? m.role} - {STATUS_AR[m.status] ?? m.status}</span></div>
-          <div className="result-meta">{m.email ?? m.phone ?? ''}</div>
-          <div className="result-meta"><button type="button" disabled={busy} onClick={() => void setStatus(m, 'ACTIVE')}>رجوع الوصول</button></div>
+        {stopped.map((m) => <div key={m.id} className="card member-card">
+          <div className="member-top"><strong>{m.displayName}</strong><span className="member-tag">{ROLE_AR[m.role] ?? m.role}</span><span className="member-tag">{STATUS_AR[m.status] ?? m.status}</span></div>
+          <p className="note">{m.email ?? m.phone ?? ''}</p>
+          <div className="inline-actions"><button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void setStatus(m, 'ACTIVE')}>رجوع الوصول</button></div>
         </div>)}
       </>}
     </section>}

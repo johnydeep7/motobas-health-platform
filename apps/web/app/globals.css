@@ -674,3 +674,15 @@ html{font-size:17px}
 .clinic-doctor-name{margin-top:0}
 .place-head-status.is-open{color:var(--c-success)}
 .pre-line{white-space:pre-line}
+
+/* Staff sub-pages: team and my-data, on the same tokens as the panel. */
+.btn-logout{color:var(--c-danger);border-color:#E3B4B4}
+.btn-logout:hover{background:#FDF3F3;border-color:var(--c-danger)}
+.panel-card{margin:var(--sp-3) 0}
+.member-card{display:grid;gap:var(--sp-2)}
+.member-card .note{margin:0}
+.member-top{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.member-top strong{font-size:var(--fs-body);color:var(--c-ink)}
+.member-tag{font-size:var(--fs-micro);font-weight:700;color:var(--c-brand-700);background:var(--c-brand-50);border:1px solid var(--c-line);border-radius:999px;padding:2px 10px;line-height:1.6}
+.member-card .inline-actions{margin-top:0}
+.manage-page .page-head h2{font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--c-brand-900);margin:var(--sp-5) 0 var(--sp-2)}

@@ -106,7 +106,6 @@ export default function DoctorMePage() {
     if (r.ok) await load();
   }
 
-  const card: React.CSSProperties = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, margin: '10px 0' };
 
   return <main className="shell search-page">
     <SiteHeader label="بياناتي ومواعيدي" extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
@@ -115,19 +114,19 @@ export default function DoctorMePage() {
     {!checking && signedIn && <>
       {msg && <p className="manage-message">{msg}</p>}
       {me && <>
-        <section style={card}>
+        <section className="card panel-card">
           <p className="eyebrow">د. {me.fullName}</p>
           <p>{me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}</p>
           <label className="field-label" htmlFor="bio">نبذة عنك (بتظهر للمرضى)</label>
           <textarea className="field-area" id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={1500} />
-          <button type="button" onClick={() => void saveBio()} disabled={busy}>{busy ? 'جاري الحفظ...' : 'حفظ النبذة'}</button>
+          <button type="button" className="btn btn-brand btn-sm" onClick={() => void saveBio()} disabled={busy}>{busy ? 'جاري الحفظ...' : 'حفظ النبذة'}</button>
           <label className="field-label" htmlFor="mins">مدة الكشف (بالدقايق)</label>
           <p className="note field-hint">دي المدة الافتراضية لكل ميعاد. الإدارة تقدر تغيّرها لكل خدمة لو حبت.</p>
           <input className="field-narrow" id="mins" type="number" min={5} max={240} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-          <button type="button" onClick={() => void saveMinutes()} disabled={busy}>حفظ المدة</button>
+          <button type="button" className="btn btn-brand btn-sm" onClick={() => void saveMinutes()} disabled={busy}>حفظ المدة</button>
         </section>
 
-        <section style={card}>
+        <section className="card panel-card">
           <h2>خدماتك ومواعيد العمل</h2>
           {me.services.length === 0 && <p>لسه مفيش خدمات مربوطة بيك. إدارة المنشأة بتربط الخدمات بالفروع.</p>}
           {me.services.map((s) => <div className="service-row" key={s.id}>
@@ -136,17 +135,17 @@ export default function DoctorMePage() {
               ? <div>{s.schedules.map((h) => <p key={h.id}>{WD[h.weekday]} {h.startTime}-{h.endTime} <button type="button" className="btn-link" disabled={busy} onClick={() => void removeHours(s.id, h.id)}>شيل</button></p>)}</div>
               : <p>مفيش ساعات عمل مسجلة للخدمة دي.</p>}
             <div className="inline-actions">
-              <select aria-label="اليوم" value={hours.weekday} onChange={(e) => setHours({ ...hours, weekday: e.target.value })}>{WD.map((w, i) => <option key={w} value={i}>{w}</option>)}</select>
-              <input aria-label="من" type="time" value={hours.start} onChange={(e) => setHours({ ...hours, start: e.target.value })} />
-              <input aria-label="إلى" type="time" value={hours.end} onChange={(e) => setHours({ ...hours, end: e.target.value })} />
-              <button type="button" disabled={busy} onClick={() => void addHours(s.id)}>أضف ساعات عمل</button>
-              <button type="button" disabled={busy} onClick={() => void generate(s.id)}>ولّد المواعيد (14 يوم)</button>
+              <select className="field-inline" aria-label="اليوم" value={hours.weekday} onChange={(e) => setHours({ ...hours, weekday: e.target.value })}>{WD.map((w, i) => <option key={w} value={i}>{w}</option>)}</select>
+              <input className="field-inline" aria-label="من" type="time" value={hours.start} onChange={(e) => setHours({ ...hours, start: e.target.value })} />
+              <input className="field-inline" aria-label="إلى" type="time" value={hours.end} onChange={(e) => setHours({ ...hours, end: e.target.value })} />
+              <button type="button" className="btn btn-brand btn-sm" disabled={busy} onClick={() => void addHours(s.id)}>أضف ساعات عمل</button>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void generate(s.id)}>ولّد المواعيد (14 يوم)</button>
             </div>
           </div>)}
           {lineMsg && <p className="manage-message">{lineMsg}</p>}
         </section>
 
-        <section style={card}>
+        <section className="card panel-card">
           <h2>المواعيد الفاضية الجاية (14 يوم)</h2>
           {me.upcomingSlots.length
             ? <p>{me.upcomingSlots.map((s) => <span key={s.id} className="chip">{slotFmt.format(new Date(s.startsAt))}{s.capacity > 1 ? ` (${s.capacity - s.bookedCount} متاح)` : ''}</span>)}</p>
