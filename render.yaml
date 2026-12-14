@@ -6,39 +6,22 @@
 services:
   - type: web
     name: motobas-web
-    runtime: node
+    # The service pulls a prebuilt image instead of building this repository. Why: Render's free plan meters
+    # builds at 500 pipeline minutes a month, and the workspace spent them on 15 December 2026, which stopped
+    # every deploy. Pulling an image is not a build, so the allowance no longer gates shipping.
+    runtime: image
     plan: free
     region: frankfurt
-    # Documentation does not change what runs, so a commit that only touches these files does not earn a build.
-    # Paths are globs relative to the repository root; *.md is the top level only. Declared here on purpose: Render
-    # clears a service's build filters when this field is absent, so a filter set in the dashboard would not survive
-    # a sync.
-    buildFilter:
-      ignoredPaths:
-        - docs/**
-        - architecture/**
-        - planning/**
-        - product/**
-        - ux/**
-        - prototype/**
-        - "*.md"
-    # The API and the site are built in one pass. API_INTERNAL_URL is set for the web build: the browser's
-    # /api/v1 rewrite is resolved against it, and in the merged service the API is on loopback.
-    buildCommand: npm ci --include=dev && npm run db:generate && npm run build:api && API_INTERNAL_URL=http://127.0.0.1:4000 npm run build:web
-    # The code and the schema ship together: without this a deploy that adds a column starts against the old schema,
-    # which is how 0.43.1 reached production without its migration. A failing migration aborts the deploy and the
-    # previous instance keeps serving, so this cannot take the site down.
-    #
-    # Render's pre-deploy command is paid-only: on a Free service the field makes the whole Blueprint sync fail
-    # ("pre-deploy command is not supported for free tier services"), so it cannot live here while the plan is free.
-    # The start command therefore runs the migration itself, before either server accepts traffic, with the same
-    # guarantee: a failing migration exits non-zero, the deploy fails, and the previous instance keeps serving.
-    #
-    # The migration goes through scripts/migrate-deploy.mjs because the connection string arrives with paste
-    # artefacts (a leading newline or quotes) that pg tolerates and Prisma rejects.
-    startCommand: node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh
-    # Answered by the site, which only answers once the API behind it can reach the database: the instance joins the
-    # rotation when both are up, not when the API alone is.
+    # An immutable tag - the commit the image was built from. A rollback re-pulls exactly this code, and a
+    # deploy from the deploy hook names its own tag, so nothing here ever moves on its own.
+    image:
+      url: ghcr.io/johnydeep7/motobas-health-platform:05d6c2555ef2e233f864a3c4656cb03a0a2ff242
+    # Built by .github/workflows/image-build.yml: npm ci, prisma generate, the API build, then the site build with
+    # API_INTERNAL_URL pointing at the loopback API. The image's CMD is the start command that used to live here -
+    # node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh - so the code and the schema still ship together
+    # and a failing migration still fails the deploy, leaving the previous instance serving.
+    # buildFilter, buildCommand and startCommand are Git-backed fields and are deliberately absent: a Blueprint sync
+    # that still carried them would fight the image source.
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV
