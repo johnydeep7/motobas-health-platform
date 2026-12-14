@@ -20,6 +20,13 @@ export const shape = { rCard: 16, rBtn: 12, rPill: 999 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 /** Type scale, one step up for headings like the web. */
 export const type = { h1: 24, h2: 20, h3: 17, body: 16, small: 14, micro: 13 };
+/**
+ * Cairo, the site's own typeface, bundled as four static weights (apps/mobile/assets/fonts). Android ignores
+ * `fontWeight` on a custom family, so here a weight is a family name and every text style picks one through this map
+ * instead of asking for a weight the platform would silently drop. The four files are subsets of the same family the
+ * web app loads from Google Fonts, so a heading weighs the same on the phone as on the site.
+ */
+export const font = { reg: 'Cairo_400Regular', semi: 'Cairo_600SemiBold', bold: 'Cairo_700Bold', heavy: 'Cairo_800ExtraBold' };
 /** A thumb needs 44 points; 48 is the target used everywhere a control is tapped. */
 export const TAP = 48;
 const lift = { shadowColor: '#0b2a30', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 };
@@ -28,7 +35,13 @@ export const rtl = { writingDirection: 'rtl' as const, textAlign: 'right' as con
 export const TAB_BAR_HEIGHT = 56;
 
 export const T = ({ children, style, bold, muted, size, lines }: { children: ReactNode; style?: object; bold?: boolean; muted?: boolean; size?: number; lines?: number }) =>
-  <Text numberOfLines={lines} style={[rtl, { color: muted ? colors.muted : colors.ink, fontWeight: bold ? '700' : '400', fontSize: size ?? 16 }, style]}>{children}</Text>;
+  <Text numberOfLines={lines} style={[rtl, { color: muted ? colors.muted : colors.ink, fontFamily: bold ? font.bold : font.reg, fontSize: size ?? 16 }, style]}>{children}</Text>;
+/**
+ * The site's «مميز» mark (apps/web/app/globals.css .paid-mark): the same word, colours and shape, so a paid or featured
+ * place says so on the row itself, exactly as it does on the site. The app never reorders a list on its own - the order
+ * comes from the API - and this only says out loud what the API already decided.
+ */
+export const Featured = () => <Text style={s.featured}>مميز</Text>;
 
 export function Btn({ label, onPress, kind = 'primary', disabled, busy, testID }: { label: string; onPress: () => void; kind?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; busy?: boolean; testID?: string }) {
   // Primary is the warm accent, the one colour that means "this is the action"; secondary actions are quiet outlines.
@@ -36,7 +49,7 @@ export function Btn({ label, onPress, kind = 'primary', disabled, busy, testID }
   const fg = kind === 'ghost' ? colors.brandDark : kind === 'primary' ? colors.accentInk : colors.white;
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} onPress={onPress} disabled={disabled || busy}
     style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled || busy ? 0.55 : pressed ? 0.9 : 1, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: colors.lineStrong }]}>
-    {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontWeight: '700', fontSize: type.h3 }}>{label}</Text>}
+    {busy ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontFamily: font.bold, fontSize: type.h3 }}>{label}</Text>}
   </Pressable>;
 }
 
@@ -74,7 +87,7 @@ export const Waking = () => <Card>
 </Card>;
 export const Notice = ({ text }: { text: string }) => text ? <View style={s.notice} accessibilityRole="alert" accessibilityLiveRegion="polite"><T>{text}</T></View> : null;
 export const Chip = ({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) =>
-  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: type.body, fontWeight: active ? '700' : '400' }}>{label}</Text></Pressable>;
+  <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: !!active }} onPress={onPress} style={[s.chip, active && { backgroundColor: colors.brand, borderColor: colors.brand }]}><Text style={{ color: active ? colors.white : colors.ink, fontSize: type.body, fontFamily: active ? font.bold : font.reg }}>{label}</Text></Pressable>;
 
 export const fmtDateTime = (iso: string | null) => iso ? new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }) : '';
 export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
@@ -95,7 +108,9 @@ export const statusAr: Record<string, string> = { PENDING: 'قيد المراج�
 
 const s = StyleSheet.create({
   btn: { minHeight: TAP, borderRadius: shape.rBtn, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 12 },
-  input: { borderWidth: 1.5, borderColor: colors.lineStrong, borderRadius: shape.rBtn, paddingHorizontal: 14, paddingVertical: 12, minHeight: 52, fontSize: 17, backgroundColor: colors.surface, color: colors.ink },
+  input: { borderWidth: 1.5, borderColor: colors.lineStrong, borderRadius: shape.rBtn, paddingHorizontal: 14, paddingVertical: 12, minHeight: 52, fontSize: 17, fontFamily: font.reg, backgroundColor: colors.surface, color: colors.ink },
+  // The site's paid-mark: amber pill, dark amber text, 12 bold. It reads as a label and never as a button.
+  featured: { fontFamily: font.bold, fontSize: 12, lineHeight: 18, color: '#7a4c00', backgroundColor: '#fff3d6', borderWidth: 1, borderColor: '#f0d9a8', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, overflow: 'hidden' },
   card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: shape.rCard, padding: 16, gap: 8, ...lift },
   cardTight: { padding: 11, gap: 4 },
   cardOn: { borderColor: colors.brand, borderWidth: 2, backgroundColor: colors.soft },

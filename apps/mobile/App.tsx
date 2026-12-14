@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,12 +14,18 @@ import PlaceScreen from './src/screens/PlaceScreen';
 import ClinicScreen from './src/screens/ClinicScreen';
 import AdminScreen from './src/screens/AdminScreen';
 import StaffScreen from './src/screens/StaffScreen';
-import { colors, TAB_BAR_HEIGHT, type } from './src/ui';
-import { BRAND_LINE, BRAND_NAME } from './src/brand';
+import HomeScreen from './src/screens/HomeScreen';
+import { colors, font, TAB_BAR_HEIGHT } from './src/ui';
+import { BRAND_NAME } from './src/brand';
+import CairoRegular from './assets/fonts/Cairo-Regular.ttf';
+import CairoSemiBold from './assets/fonts/Cairo-SemiBold.ttf';
+import CairoBold from './assets/fonts/Cairo-Bold.ttf';
+import CairoExtraBold from './assets/fonts/Cairo-ExtraBold.ttf';
 
-type Tab = 'search' | 'mine' | 'staff' | 'admin';
+type Tab = 'home' | 'search' | 'mine' | 'staff' | 'admin';
+// The first tab is the first screen: the greeting, the nearest open time, and the specialities with their real counts.
 // The admin tab is hidden from patients unless the build sets EXPO_PUBLIC_SHOW_ADMIN=true (use it for an internal admin build).
-const ALL_TABS: Array<[Tab, string]> = [['search', 'بحث'], ['mine', 'حجوزاتي'], ['staff', 'الفريق'], ['admin', 'الإدارة']];
+const ALL_TABS: Array<[Tab, string]> = [['home', 'مواعيد'], ['search', 'بحث'], ['mine', 'حجوزاتي'], ['staff', 'الفريق'], ['admin', 'الإدارة']];
 const TABS = ALL_TABS.filter(([k]) => k !== 'admin' || process.env.EXPO_PUBLIC_SHOW_ADMIN === 'true');
 
 export default function App() {
@@ -33,18 +40,34 @@ export default function App() {
  */
 function Root() {
   const insets = useSafeAreaInsets();
+  // Cairo, the site's typeface, bundled with the app so the phone reads like the site on a device with no network and
+  // no font of its own. A weight is a family here (see src/ui.tsx), and nothing is drawn until the four files are in
+  // memory, so the first screen never flashes in the system font and then changes under the reader's eyes.
+  const [fontsReady] = useFonts({
+    Cairo_400Regular: CairoRegular,
+    Cairo_600SemiBold: CairoSemiBold,
+    Cairo_700Bold: CairoBold,
+    Cairo_800ExtraBold: CairoExtraBold,
+  });
   // A release build with no API address is not a working app, so it says that instead of showing an empty directory
   // and looking like a broken product. scripts/check-api-url.mjs stops such a build before it is ever made.
-  if (API_MISCONFIGURED) return <ConfigError />;
   useState(() => { void trackEvent({ type: 'PAGE_VIEW' }); });
-  const [tab, setTab] = useState<Tab>('search');
+  const [tab, setTab] = useState<Tab>('home');
+  /** The query the first screen hands to the search tab, so a tile or the search box lands on its results. */
+  const [query, setQuery] = useState('');
   const [booking, setBooking] = useState<Service | null>(null);
   const [presetSlot, setPresetSlot] = useState<{ id: string; startsAt: string } | undefined>(undefined);
   const [clinicId, setClinicId] = useState<string | null>(null);
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [directory, setDirectory] = useState(false);
-  /** Booking from anywhere: the search list, a clinic page, or a slot already tapped on a place page. */
+  /** Booking from anywhere: the first screen, the search list, a clinic page, or a slot already tapped on a place. */
   const openBooking = (s: Service, slot?: { id: string; startsAt: string }) => { setPresetSlot(slot); setBooking(s); };
+  /** Leaving the first screen for the search tab: the tab bar stays the way back, so no screen grows its own back arrow. */
+  const openSearch = (q: string) => { setQuery(q); setTab('search'); };
+  const closeOverlays = () => { setBooking(null); setClinicId(null); setPlaceId(null); setDirectory(false); };
+
+  if (!fontsReady) return <View style={styles.root} />;
+  if (API_MISCONFIGURED) return <ConfigError />;
   return <View style={styles.root}>
     <StatusBar style="dark" />
     <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
@@ -55,15 +78,16 @@ function Root() {
           <View style={styles.markGrid}><View style={styles.markPlusH} /><View style={styles.markPlusV} /></View>
         </View>
         <View style={styles.brandWords}>
-          <Text style={styles.brand}>{BRAND_NAME}</Text>
-          <Text style={styles.brandLine}>{BRAND_LINE}</Text>
+          {/* The wordmark alone. The slogan is the headline of the first screen, and printing it here as well would put
+              the same line twice on one screen. */}
+          <Text testID="brand-name" style={styles.brand}>{BRAND_NAME}</Text>
         </View>
       </View>
     </View>
     {/* What the owner published for the app, if anything: one small read after the first screen has drawn. */}
     <Announcements />
     <View style={{ flex: 1 }}>
-      {tab === 'search' && (booking
+      {booking
         ? <BookScreen service={booking} presetSlot={presetSlot} onBack={() => setBooking(null)} onDone={() => { setBooking(null); setTab('mine'); }} />
         : clinicId
           ? <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
@@ -71,21 +95,24 @@ function Root() {
             ? <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} onOpenClinic={(b) => setClinicId(b)} />
             : directory
               ? <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
-              : <SearchScreen onBook={(s) => openBooking(s)} onClinic={setClinicId} onDirectory={() => setDirectory(true)} onPlace={setPlaceId} />)}
-      {tab === 'mine' && <MyBookingsScreen key="mine" />}
-      {tab === 'staff' && <StaffScreen />}
-      {tab === 'admin' && <AdminScreen />}
+              : tab === 'home'
+                ? <HomeScreen onSearch={openSearch} onOpenDirectory={() => setDirectory(true)} onBook={(s) => openBooking(s)} />
+                : tab === 'search'
+                  ? <SearchScreen key={query || 'search'} initialQuery={query} onBook={(s) => openBooking(s)} onClinic={setClinicId} onDirectory={() => setDirectory(true)} onPlace={setPlaceId} />
+                  : tab === 'mine' ? <MyBookingsScreen key="mine" />
+                    : tab === 'staff' ? <StaffScreen />
+                      : <AdminScreen />}
     </View>
-    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} testID={`tab-${k}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); setBooking(null); setClinicId(null); setPlaceId(null); setDirectory(false); }}>
-      <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontWeight: '700' }]}>{label}</Text></View></Pressable>)}</View>
+    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} testID={`tab-${k}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); closeOverlays(); }}>
+      <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontFamily: font.bold }]}>{label}</Text></View></Pressable>)}</View>
   </View>;
 }
 
 function ConfigError() {
   const insets = useSafeAreaInsets();
   return <View style={[styles.root, { padding: 24, paddingTop: insets.top + 24, gap: 12, justifyContent: 'center' }]}>
-    <Text style={{ fontSize: 22, fontWeight: '700', color: colors.ink, textAlign: 'right', writingDirection: 'rtl' }}>النسخة دي مش مضبوطة</Text>
-    <Text style={{ fontSize: 17, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' }}>عنوان السيرفر مش موجود في إعدادات البناء، فالتطبيق مش هيعرف يجيب البيانات. النسخة دي محتاجة بناء جديد من الإعدادات الصح.</Text>
+    <Text style={{ fontFamily: font.bold, fontSize: 22, color: colors.ink, textAlign: 'right', writingDirection: 'rtl' }}>النسخة دي مش مضبوطة</Text>
+    <Text style={{ fontFamily: font.reg, fontSize: 17, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' }}>عنوان السيرفر مش موجود في إعدادات البناء، فالتطبيق مش هيعرف يجيب البيانات. النسخة دي محتاجة بناء جديد من الإعدادات الصح.</Text>
   </View>;
 }
 
@@ -98,11 +125,11 @@ const styles = StyleSheet.create({
   markPlusH: { position: 'absolute', width: 10, height: 2.4, backgroundColor: colors.accent, borderRadius: 2 },
   markPlusV: { position: 'absolute', width: 2.4, height: 10, backgroundColor: colors.accent, borderRadius: 2 },
   brandWords: { gap: 1 },
-  brand: { fontSize: 19, fontWeight: '800', color: colors.brandDark, textAlign: 'right', writingDirection: 'rtl' },
-  brandLine: { fontSize: 12.5, fontWeight: '600', color: colors.muted, textAlign: 'right', writingDirection: 'rtl' },
+  brand: { fontFamily: font.heavy, fontSize: 19, lineHeight: 26, color: colors.brandDark, textAlign: 'right', writingDirection: 'rtl' },
   tabs: { flexDirection: 'row-reverse', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, minHeight: TAB_BAR_HEIGHT },
-  tabText: { color: colors.muted, fontSize: type.body },
-  tabPill: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, minHeight: 44, justifyContent: 'center' },
+  tabText: { color: colors.muted, fontSize: 15, fontFamily: font.semi },
+  // Four tabs on a 320-wide screen leave 80 points each: the pill keeps 10 points of padding so «حجوزاتي» still fits.
+  tabPill: { paddingHorizontal: 10, paddingVertical: 10, borderRadius: 999, minHeight: 44, justifyContent: 'center' },
   tabPillOn: { backgroundColor: colors.brandSoft },
 });
