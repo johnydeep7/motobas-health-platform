@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { HomepageAdminController, HomepagePublicController } from './homepage.controller';
 import { HomepageService } from './homepage.service';
+import { DirectoryModule } from '../directory/directory.module';
 
 /**
  * The home page's own copy, layout and numbers: one settings row the owner edits in the panel, and one public answer
@@ -9,6 +10,7 @@ import { HomepageService } from './homepage.service';
  * guard itself, so it needs nothing but the global PrismaService.
  */
 @Module({
+  imports: [DirectoryModule],
   controllers: [HomepagePublicController, HomepageAdminController],
   providers: [HomepageService, PlatformAdminGuard],
   exports: [HomepageService],

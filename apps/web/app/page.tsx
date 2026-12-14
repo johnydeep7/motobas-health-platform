@@ -44,7 +44,9 @@ export default async function HomePage() {
     switch (key) {
       case 'stats': return <HomeStats stats={stats} trustLine={settings.trustLineAr} />;
       case 'slots': return <HomeSlots slots={slots} />;
-      case 'specialties': return <HomeSpecialties specialities={specialities.slice(0, Math.max(1, section.limit))} />;
+      // A limit of zero means every section: the owner's list is the taxonomy, and the grid shows all of it unless he
+      // caps it in the panel.
+      case 'specialties': return <HomeSpecialties specialities={section.limit > 0 ? specialities.slice(0, section.limit) : specialities} />;
       case 'openNow': return <HomeOpenNow openNow={{ ...openNow, items: openNow.items.slice(0, Math.max(0, section.limit)) }} />;
       case 'banner': return <HomeBanner ad={homeAd} />;
       case 'offers': return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} />;
@@ -72,6 +74,8 @@ export default async function HomePage() {
       </header>
 
       <section className="home-hero">
+        {/* The greeting the owner chose for the app, word for word: the site opens the same way the app does. */}
+        {settings.greetingAr && <p className="home-greeting">{settings.greetingAr}</p>}
         <p className="home-kicker">دليل مطوبس الطبي</p>
         <h1>{settings.headlineAr}</h1>
         <p className="intro">{settings.sublineAr}</p>

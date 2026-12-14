@@ -122,6 +122,9 @@ export function HomeSlots({ slots }: { slots: HomepagePayload['slots'] }) {
   </section>;
 }
 
+/** «مكان» for 11 and above, «أماكن» for 3 to 10, «مكان» for one and two: the count reads as Arabic, not as a label. */
+function placeWord(count: number): string { return count === 1 || count === 2 || count >= 11 ? 'مكان' : 'أماكن'; }
+
 export function HomeSpecialties({ specialities }: { specialities: HomepagePayload['specialities'] }) {
   if (!specialities.length) return null;
   return <section className="landing" id="specialties" aria-labelledby="specialties-title">
@@ -131,9 +134,12 @@ export function HomeSpecialties({ specialities }: { specialities: HomepagePayloa
     </div>
     <p className="section-sub">اختر التخصص لعرض المنشآت المتاحة فيه داخل مطوبس وقُراها.</p>
     <div className="specialty-grid">
-      {specialities.map((speciality) => <a className="specialty-tile" key={speciality.key} href={speciality.href}>
-        <span>{speciality.nameAr}</span>
-        <small>{speciality.count.toLocaleString('ar-EG')}</small>
+      {specialities.map((speciality) => <a className="specialty-tile" key={speciality.key} href={speciality.href}
+        data-specialty-tile={speciality.key}>
+        <span className="specialty-name">{speciality.nameAr}</span>
+        {/* A section with nothing in it yet carries no number at all: «٠» reads as a closed door, and the section is
+            still a section a patient may be looking for. */}
+        {speciality.count > 0 && <small className="specialty-count">{speciality.count.toLocaleString('ar-EG')} <span className="specialty-unit">{placeWord(speciality.count)}</span></small>}
       </a>)}
     </div>
   </section>;

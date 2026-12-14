@@ -35,6 +35,11 @@ vi.mock('next/font/google', () => ({
   Cairo: () => ({ variable: '--font-cairo', className: 'font-cairo', style: { fontFamily: 'Cairo' } }),
 }));
 
+// The site self-hosts Cairo (the Google CSS build spreads Arabic-Indic digits apart), so the loader is next/font/local.
+vi.mock('next/font/local', () => ({
+  default: () => ({ variable: '--font-cairo', className: 'font-cairo', style: { fontFamily: 'Cairo' } }),
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

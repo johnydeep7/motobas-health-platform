@@ -13,7 +13,7 @@ import {
   AdminPasswordDto, AdminProfileDto, BookingAcceptanceDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto,
   ListingVisibilityDto, MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
-  OrganizationUpdateDto, ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
+  OrganizationUpdateDto, ReasonDto, SpecialtyDto, SpecialtyReorderDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
 
 /** Full owner control: create, edit, suspend and delete everything on the platform. Every mutation is audited. */
@@ -187,6 +187,11 @@ export class AdminManageController {
   @Patch('specialties/:id') updateSpecialty(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: SpecialtyDto) {
     return this.manage.updateSpecialty(req.platformAdmin!.id, id, body);
   }
+  /** The order he dragged the sections into. One call, so the list is never half-reordered. */
+  @Post('specialties/reorder') reorderSpecialties(@Req() req: PlatformAdminRequest, @Body() body: SpecialtyReorderDto) {
+    return this.manage.reorderSpecialties(req.platformAdmin!.id, body);
+  }
+
   @Delete('specialties/:id') deleteSpecialty(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
     return this.manage.deleteSpecialty(req.platformAdmin!.id, id, body);
   }

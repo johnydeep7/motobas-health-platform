@@ -3,9 +3,9 @@ import { AuditActorType, Prisma, VerificationStatus } from '../generated/prisma/
 import { PrismaService } from '../prisma/prisma.service';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
 import { toPublicHours, type DayHours } from '../directory/listing-hours';
-import { specialtyGroupOf } from '../common/specialty-groups';
+import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
 import {
-  DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_HEADLINE, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS, DEFAULT_SEARCH_PLACEHOLDER,
+  DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS, DEFAULT_SEARCH_PLACEHOLDER,
   DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, SECTION_KEYS, STAT_TILE_KEYS, STAT_TILE_LABELS,
   isSafeHref, type HomepageSection, type SectionKey, type StatTileKey,
 } from './homepage.defaults';
@@ -27,6 +27,7 @@ const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩
 const arabicDigits = (value: string): string => value.replace(/[0-9]/g, (digit) => ARABIC_DIGITS[Number(digit)]);
 
 export type HomepageSettingsView = {
+  greetingAr: string;
   headlineAr: string;
   sublineAr: string;
   searchPlaceholderAr: string;
@@ -107,7 +108,7 @@ export type HomepageSlots = {
 export type HomepagePayload = {
   settings: HomepageSettingsView;
   stats: HomepageStats;
-  specialities: Array<{ key: string; nameAr: string; count: number; href: string }>;
+  specialities: Array<{ key: string; nameAr: string; count: number; kind: string; href: string }>;
   openNow: { mode: 'OPEN' | 'LATER' | 'NONE'; publishedHours: number; items: OpenNowCard[] };
   slots: HomepageSlots;
   offers: OfferCard[];
@@ -255,13 +256,17 @@ type FreeSlot = {
  */
 @Injectable()
 export class HomepageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly taxonomy: SpecialtyTaxonomyService,
+  ) {}
 
   /** What the page reads. A missing row, and every field he cleared, come back as the approved default. */
   async read(): Promise<HomepageSettingsView> {
     const row = await this.prisma.homepageSettings.findUnique({ where: { id: HOMEPAGE_ID } });
     const text = (value: string | null | undefined, fallback: string) => (value ?? '').trim() || fallback;
     return {
+      greetingAr: text(row?.greetingAr, DEFAULT_GREETING),
       headlineAr: text(row?.headlineAr, DEFAULT_HEADLINE),
       sublineAr: text(row?.sublineAr, DEFAULT_SUBLINE),
       searchPlaceholderAr: text(row?.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
@@ -289,6 +294,7 @@ export class HomepageService {
     const before = await this.read();
     const data: Prisma.HomepageSettingsUpdateInput = { updatedBy: adminId };
 
+    if (dto.greetingAr !== undefined) data.greetingAr = dto.greetingAr.trim();
     for (const field of ['headlineAr', 'sublineAr', 'searchPlaceholderAr', 'trustLineAr', 'rankingNoteAr'] as const) {
       if (dto[field] !== undefined) data[field] = (dto[field] ?? '').trim() || null;
     }
@@ -316,6 +322,7 @@ export class HomepageService {
         where: { id: HOMEPAGE_ID },
         create: {
           id: HOMEPAGE_ID,
+          greetingAr: (data.greetingAr as string | null) ?? null,
           headlineAr: (data.headlineAr as string | null) ?? null,
           sublineAr: (data.sublineAr as string | null) ?? null,
           searchPlaceholderAr: (data.searchPlaceholderAr as string | null) ?? null,
@@ -374,9 +381,12 @@ export class HomepageService {
     return out;
   }
 
-  private view(row: { headlineAr: string | null; sublineAr: string | null; searchPlaceholderAr: string | null; quickChips: Prisma.JsonValue; sections: Prisma.JsonValue; trustLineAr: string | null; rankingNoteAr: string | null }): HomepageSettingsView {
+  private view(row: { greetingAr?: string | null; headlineAr: string | null; sublineAr: string | null; searchPlaceholderAr: string | null; quickChips: Prisma.JsonValue; sections: Prisma.JsonValue; trustLineAr: string | null; rankingNoteAr: string | null }): HomepageSettingsView {
     const text = (value: string | null, fallback: string) => (value ?? '').trim() || fallback;
     return {
+      // Unset (a row written before this line existed) reads as the approved greeting; an empty string means he cleared
+      // it, so the page opens with no greeting rather than with a line he deleted.
+      greetingAr: row.greetingAr === null || row.greetingAr === undefined ? DEFAULT_GREETING : row.greetingAr.trim(),
       headlineAr: text(row.headlineAr, DEFAULT_HEADLINE),
       sublineAr: text(row.sublineAr, DEFAULT_SUBLINE),
       searchPlaceholderAr: text(row.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
@@ -450,19 +460,23 @@ export class HomepageService {
       tiles,
     };
 
-    const groups = new Map<string, { key: string; nameAr: string; count: number }>();
+    // Every section the owner keeps, in his order, with how many places each one holds today. The whole list and not
+    // only the busy part: a patient looking for «علاج طبيعي» has to find it even on a day when nobody practises it here
+    // yet, and a section with nothing in it carries no number rather than a zero.
+    const nodes = await this.taxonomy.nodes();
+    const matcher = await this.taxonomy.matcher();
+    const counts = new Map<string, number>();
     for (const listing of listings) {
-      const group = specialtyGroupOf(listing.specialtyAr);
-      const key = group?.key ?? listing.specialtyAr;
-      const nameAr = group?.nameAr ?? listing.specialtyAr;
-      const entry = groups.get(key) ?? { key, nameAr, count: 0 };
-      entry.count += 1;
-      groups.set(key, entry);
+      const group = matcher(listing.specialtyAr);
+      if (group) counts.set(group.key, (counts.get(group.key) ?? 0) + 1);
     }
-    const specialities = [...groups.values()]
-      .sort((a, b) => b.count - a.count || a.nameAr.localeCompare(b.nameAr, 'ar'))
-      .slice(0, Math.max(1, section('specialties').limit))
-      .map((g) => ({ ...g, href: `/directory?group=${encodeURIComponent(g.key)}` }));
+    const specialities = nodes.map((node) => ({
+      key: node.key,
+      nameAr: node.nameAr,
+      count: counts.get(node.key) ?? 0,
+      kind: node.kind,
+      href: `/directory?group=${encodeURIComponent(node.key)}`,
+    }));
 
     const slots = this.slotCards(free, slotsSection, horizonHours);
     const offers = await this.offers(section('offers').limit, now);

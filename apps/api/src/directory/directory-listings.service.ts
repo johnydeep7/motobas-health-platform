@@ -6,7 +6,8 @@ import { Prisma, ServiceCategory, VerificationStatus } from '../generated/prisma
 import { toPublicHours } from './listing-hours';
 import { cairoDate, cairoDayStart, openStateNow } from './open-now';
 import { matchRank } from '../common/arabic-search';
-import { SPECIALTY_GROUPS, specialtyGroupOf } from '../common/specialty-groups';
+import { buildSpecialtyMatcher } from '../common/specialty-groups';
+import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 import { isReadablePlaceName } from '../common/place-name';
 
 /**
@@ -21,6 +22,7 @@ export class DirectoryListingsService {
     private readonly prisma: PrismaService,
     private readonly facility: FacilityPageService,
     private readonly features: FeaturesService,
+    private readonly taxonomy: SpecialtyTaxonomyService,
   ) {}
 
   async listPublicListings(f: { specialty?: string; village?: string; kind?: string; q?: string; group?: string }) {
@@ -49,6 +51,8 @@ export class DirectoryListingsService {
     // The speciality layer orders places by what a patient can actually do with them, which needs the same slot lookup
     // the cards use. With both switches off nothing extra is queried and the answer is the one it always was.
     const browse = features.SPECIALTY_BROWSE;
+    // The sections the owner keeps in the panel, and the matcher that turns a place's own label into one of them.
+    const matcher = browse ? await this.taxonomy.matcher() : null;
     const extras = cards || browse
       ? await this.placeCardExtras(
         [...new Set(sorted.map((r) => r.organizationId).filter((id): id is string => Boolean(id)))],
@@ -61,7 +65,7 @@ export class DirectoryListingsService {
       const card = cards ? (extras.get(r.organizationId ?? '') ?? NO_CARD) : null;
       // The group a place belongs to travels with it while the layer is on, so a page can head a section with
       // «أطفال» instead of the six different ways the places wrote it.
-      const specialty = browse ? specialtyGroupOf(r.specialtyAr) : null;
+      const specialty = matcher ? matcher(r.specialtyAr) : null;
       // A place whose speciality nobody set is marked as such rather than given a section: «تخصص غير محدد» is not a
       // speciality a patient can choose, and it must never reach a page as one.
       const needsSpecialty = browse && !specialty;
@@ -98,7 +102,7 @@ export class DirectoryListingsService {
     // patient could tap — so those places are handed back separately and the panel is where their speciality is set.
     const unsorted: typeof items = [];
     for (const r of items) {
-      const group = browse ? specialtyGroupOf(r.specialtyAr) : null;
+      const group = matcher ? matcher(r.specialtyAr) : null;
       if (browse && !group) { unsorted.push(r); continue; }
       const section = group?.nameAr || r.specialtyAr;
       (bySpecialty[section] ??= []).push(r);
@@ -133,7 +137,7 @@ export class DirectoryListingsService {
     }
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;
     // The sections, in the order a family looks for them, and only the ones that hold a place today.
-    const groups = browse ? this.groupCounts(items.map((r) => r.specialtyAr)) : null;
+    const groups = matcher ? this.groupCounts(items.map((r) => r.specialtyAr), matcher) : null;
     return { count: items.length, verified, unverified: items.length - verified, bySpecialty,
       ...(groups ? { groups } : {}), ...(unsorted.length ? { unsorted, needsSpecialtyCount: unsorted.length } : {}) };
   }
@@ -144,19 +148,17 @@ export class DirectoryListingsService {
    * only means "nobody said" is counted in nothing.
    */
 
-  private groupCounts(specialties: string[]) {
+  private groupCounts(specialties: string[], matcher: (label: string) => { key: string; nameAr: string } | null) {
     const counts = new Map<string, { key: string; nameAr: string; count: number }>();
     for (const label of specialties) {
-      const group = specialtyGroupOf(label);
+      const group = matcher(label);
       if (!group) continue;
       const cur = counts.get(group.key) ?? { key: group.key, nameAr: group.nameAr, count: 0 };
       cur.count += 1;
       counts.set(group.key, cur);
     }
-    const order = new Map(SPECIALTY_GROUPS.map((g, i) => [g.key, i]));
-    return [...counts.values()].sort((a, b) =>
-      (order.get(a.key) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.key) ?? Number.MAX_SAFE_INTEGER)
-      || a.nameAr.localeCompare(b.nameAr, 'ar'));
+    // A label nobody defined becomes its own group and comes last: the owner's sections keep the order he gave them.
+    return [...counts.values()].sort((a, b) => a.nameAr.localeCompare(b.nameAr, 'ar'));
   }
 
   /**
@@ -190,15 +192,27 @@ export class DirectoryListingsService {
    * page keeps the plain filter it has always had.
    */
 
+  /**
+   * Every section a patient can choose, in the owner's order, with how many places each one holds today.
+   *
+   * The list is the taxonomy, not a count of what happens to exist: a section with nothing in it yet is still here, with
+   * a count of zero, so a patient finds it and reads a plain answer instead of finding nothing at all. A place whose
+   * label only means "nobody said" is counted in nothing and never becomes a section of its own.
+   */
   async listSpecialties() {
     const features = await this.features.map();
-    if (!features.SPECIALTY_BROWSE) return { enabled: false, items: [] as Array<{ key: string; nameAr: string; count: number }> };
+    if (!features.SPECIALTY_BROWSE) return { enabled: false, items: [] as Array<{ key: string; nameAr: string; count: number; kind: string }> };
     const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
-    const rows = await this.prisma.directoryListing.findMany({
-      where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
-      select: { specialtyAr: true },
-    });
-    return { enabled: true, items: this.groupCounts(rows.map((row) => row.specialtyAr)) };
+    const [nodes, rows] = await Promise.all([
+      this.taxonomy.nodes(),
+      this.prisma.directoryListing.findMany({
+        where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
+        select: { specialtyAr: true },
+      }),
+    ]);
+    const counts = new Map(this.groupCounts(rows.map((row) => row.specialtyAr), buildSpecialtyMatcher(nodes)).map((g) => [g.key, g.count]));
+    const items = nodes.map((node) => ({ key: node.key, nameAr: node.nameAr, count: counts.get(node.key) ?? 0, kind: node.kind }));
+    return { enabled: true, count: items.length, items };
   }
 
   /**

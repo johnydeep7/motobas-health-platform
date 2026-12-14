@@ -108,9 +108,11 @@ export function buildSpecialtyMatcher(groups: SpecialtyGroup[]): (specialtyAr: s
     if (known) return known;
     const carried = byName.find((x) => folded.includes(x.folded));
     if (carried) return carried.group;
-    return { key: `other-${folded.replace(/[^\p{L}\p{N}]+/gu, '-')}`, nameAr: raw, aliases: [raw] };
+    // A label the list does not know is not a section: it means this place's speciality was never set to one of the
+    // town's sections, and the honest answer is that it needs one rather than a section named after its own words.
+    return null;
   };
 }
 
-/** The group a place's own label belongs to, against the seed list. An unknown label becomes its own group. */
+/** The section a place's own label belongs to, against the seed list. An unknown label belongs to none. */
 export const specialtyGroupOf = buildSpecialtyMatcher(SPECIALTY_GROUPS);

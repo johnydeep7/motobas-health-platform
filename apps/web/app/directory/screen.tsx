@@ -132,6 +132,8 @@ export default async function directoryScreen(params: SearchParams, page: number
     ? [...(all.groups ?? []).map((g) => g.nameAr), ...[...new Set(places.map((p) => p.sectionAr))]]
     : [...new Set(places.map((p) => p.sectionAr))];
   const activeNameAr = groupKey ? (specialties.find((s) => s.key === groupKey)?.nameAr ?? '') : '';
+  // The nearest section that actually holds a place, in the owner's own order, for a section that has none yet.
+  const nearest = specialties.find((item) => item.key !== groupKey && item.count > 0);
   const pageHrefs = directoryPageHrefs(all.items.length, groupKey);
 
   return <main className="shell search-page">
@@ -170,9 +172,14 @@ export default async function directoryScreen(params: SearchParams, page: number
       hideKind={specialties.length > 0}
       group={groupKey} /> : <section className="results-list">
       {groupKey ? <div className="empty-state" data-specialty-empty>
-        <h2>لا توجد أماكن في هذا التخصص</h2>
-        <p>لا يوجد مكان منشور في هذا التخصص الآن. جرّب تخصصًا آخر من القائمة أعلاه.</p>
-        <a className="cta cta-brand" style={{ color: '#fff' }} href="/directory">اعرض كل التخصصات</a>
+        {/* A section the owner keeps but nothing is listed in yet. It says so plainly, names the section, and hands the
+            visitor the nearest section that does have places instead of a dead end. */}
+        <h2>لسه مفيش حاجة منشورة في «{activeNameAr || 'هذا التخصص'}»</h2>
+        <p>القسم موجود، لكن مفيش مكان منشور فيه لحد الآن. أقرب قسم فيه أماكن:</p>
+        {nearest && <p><a className="cta cta-brand" style={{ color: '#fff' }} href={`/directory?group=${encodeURIComponent(nearest.key)}`}>
+          {nearest.nameAr}{nearest.count > 0 ? ` · ${nearest.count.toLocaleString('ar-EG')} مكانًا` : ''}
+        </a></p>}
+        <p><a href="/directory">اعرض كل التخصصات</a> · <a href="/search">ابحث في الخدمات المتاحة</a></p>
       </div> : <div className="empty-state">
         <h2>الأماكن قيد التجهيز</h2>
         <p>تُجمع الأماكن وتُراجع واحدة واحدة، والخدمات المتاحة للحجز متوفرة في البحث.</p>

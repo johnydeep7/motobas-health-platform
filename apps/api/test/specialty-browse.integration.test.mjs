@@ -113,13 +113,17 @@ test('on, one group gathers the labels that mean the same speciality, and counts
   // The shared test database holds other places too, so the count is at least this test's four spellings of one speciality.
   assert.ok((byKey.get('children')?.count ?? 0) >= 4, 'the four spellings are one speciality');
   assert.equal(index.items.some((i) => i.nameAr === 'تخصص غير محدد'), false, 'a label that means "nobody said" is no speciality');
-  const other = index.items.find((i) => i.nameAr === `تخصص ${tag}`);
-  assert.ok(other, 'the label nobody defined becomes its own group, in the place\'s own words');
-  assert.equal(other.count, 1);
-  // Only groups that hold a place today: the index never sends a patient to an empty page.
-  assert.equal(index.items.every((i) => i.count > 0), true);
-  // And it leads with the ones a family looks for: «أطفال» is the first speciality the index offers.
-  assert.equal(index.items[0].key, 'children');
+  // The index is the whole taxonomy, not only the part with a place in it: «علاج طبيعي» is a section a patient can pick
+  // on a day when nobody practises it here yet, and it carries a count of zero rather than disappearing.
+  assert.equal(byKey.get('physio')?.nameAr, 'علاج طبيعي');
+  assert.equal(typeof byKey.get('physio')?.count, 'number');
+  assert.ok(index.items.some((i) => i.count === 0), 'a section with nothing in it is still a section');
+  // A label nobody defined is not a choice: it never becomes a section of its own, it is handed back as needing one.
+  assert.equal(index.items.some((i) => i.nameAr === `تخصص ${tag}`), false, 'a label nobody defined is not a speciality');
+  const unsorted = await listings();
+  assert.ok((unsorted.needsSpecialtyCount ?? 0) >= 1, 'the place whose speciality nobody set is flagged, not sectioned');
+  // And the order is the owner's: the first section is the first one in his list.
+  assert.equal(index.items[0].key, 'dental');
 });
 
 test('the group parameter narrows the directory to that speciality, whatever words the places used', async () => {
@@ -129,10 +133,10 @@ test('the group parameter narrows the directory to that speciality, whatever wor
   for (const p of Object.values(kids.bySpecialty).flat()) assert.equal(p.specialtyGroupKey, 'children', 'every place in the answer is in that speciality');
   // The answer carries its own sections, so a page can head them with the group's name.
   assert.deepEqual(kids.groups.map((g) => g.key), ['children']);
-  // A group nobody defined is reachable by its own key.
-  const other = await listings(`?group=other-تخصص-${tag}`);
-  assert.equal(other.count, 1);
-  assert.equal(Object.values(other.bySpecialty).flat()[0].nameAr, `ي ياء ${tag}`, 'the label nobody defined is its own group');
+  // A place whose speciality nobody set has no section and no key of its own: it is listed, flagged, and set from the panel.
+  const other = await listings(`?group=${encodeURIComponent(`other-تخصص-${tag}`)}`);
+  assert.equal(Object.values(other.bySpecialty).flat().some((p) => p.specialtyAr.startsWith('تخصص') && p.nameAr.endsWith(tag)), false,
+    'a place whose speciality nobody set is never a section a patient can ask for');
   // A key that matches nothing is an empty answer, not the whole directory.
   const none = await listings('?group=nobody-defined-this');
   assert.equal(none.count, 0);

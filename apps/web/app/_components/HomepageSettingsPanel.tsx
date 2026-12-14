@@ -23,7 +23,7 @@ type Section = {
   steps?: string[]; titleAr?: string; sublineAr?: string; buttonAr?: string; href?: string;
 };
 type Settings = {
-  headlineAr: string; sublineAr: string; searchPlaceholderAr: string; quickChips: Chip[];
+  greetingAr: string; headlineAr: string; sublineAr: string; searchPlaceholderAr: string; quickChips: Chip[];
   sections: Section[]; trustLineAr: string; rankingNoteAr: string; updatedAt?: string | null;
 };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -53,7 +53,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 const EMPTY: Settings = {
-  headlineAr: '', sublineAr: '', searchPlaceholderAr: '', quickChips: [], sections: [],
+  greetingAr: '', headlineAr: '', sublineAr: '', searchPlaceholderAr: '', quickChips: [], sections: [],
   trustLineAr: '', rankingNoteAr: '', updatedAt: null,
 };
 
@@ -90,6 +90,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
   async function save() {
     setMsg(''); setErr(''); setSaving(true);
     const r = await call('/manage/homepage', 'PATCH', {
+      greetingAr: form.greetingAr.trim(),
       headlineAr: form.headlineAr.trim(),
       sublineAr: form.sublineAr.trim(),
       searchPlaceholderAr: form.searchPlaceholderAr.trim(),
@@ -135,6 +136,8 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
     {msg && <p className="ok">{msg}</p>}
     {busy ? <p>بنحمّل…</p> : <div className="manage-form">
       <label htmlFor="home-headline">العنوان الرئيسي</label>
+      <label htmlFor="home-greeting">سطر الترحيب فوق العنوان</label>
+      <input id="home-greeting" value={form.greetingAr} onChange={(e) => set({ greetingAr: e.target.value })} />
       <input id="home-headline" value={form.headlineAr} onChange={(e) => set({ headlineAr: e.target.value })} />
       <p className="hint">سيبه فاضي ليرجع للعنوان المعتمد. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات المنظمة.</p>
 

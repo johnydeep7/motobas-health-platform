@@ -17,13 +17,13 @@ export type SpecialtyItem = { key: string; nameAr: string; count: number };
 export type IndexBlock = { title: string; items: SpecialtyItem[] };
 
 /** The kinds of place: somewhere to go, not a speciality, so they are filed apart from the specialities. */
-const PLACE_TYPES = ['labs', 'radiology', 'pharmacy', 'hospital', 'optics', 'supplies'];
+const PLACE_TYPES = ['labs', 'radiology', 'pharmacy', 'hospital', 'optics', 'supplies', 'homecare'];
 
 /** The specialities, in the three groups a family in Mutubas actually looks for. */
 const SPECIALITY_GROUPS: { title: string; keys: string[] }[] = [
-  { title: 'أسنان وعظام', keys: ['dental', 'ortho', 'rheuma', 'surgery', 'physio'] },
-  { title: 'باطنة وأطفال', keys: ['family', 'children', 'internal', 'cardio', 'neuro', 'derma', 'obgyn'] },
-  { title: 'أنف وأذن وتخاطب', keys: ['ent', 'speech'] },
+  { title: 'أسنان وعظام وجراحة', keys: ['dental', 'ortho', 'rheuma', 'surgery', 'vascular', 'neurosurgery', 'plastic', 'sports'] },
+  { title: 'باطنة وأطفال', keys: ['family', 'children', 'internal', 'internal-gastro', 'cardio', 'neuro', 'psych', 'derma', 'obgyn', 'urology', 'chest', 'endocrine', 'nephro', 'blood', 'oncology', 'geriatrics'] },
+  { title: 'أنف وأذن وتخاطب وتأهيل', keys: ['ent', 'eyes', 'speech', 'audiology', 'physio', 'nutrition'] },
 ];
 
 /** The block a speciality the groups do not name lands in, so a new speciality is never invisible. */
