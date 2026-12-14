@@ -1,6 +1,7 @@
 import AdBanner from './AdBanner';
 import HomeQueueWidget from './HomeQueueWidget';
 import type { PublicAd } from '../_lib/ads';
+import { PlaceName } from '../_lib/place-name';
 import type { HomepagePayload, HomepageSection, OfferCard, OpenNowCard, SlotCard, StatTile } from '../_lib/homepage';
 import { KIND_AR } from '../_lib/kinds';
 import { phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
@@ -79,7 +80,7 @@ function SlotCardView({ card, now }: { card: SlotCard; now: Date }) {
         product read Arabic-first: the Latin run sits inside the line and its brackets stay where they belong. Letting the
         name pick its own direction instead put a Latin-first name's Arabic tail at the far right, which reads backwards
         on an Arabic page. */}
-    <h3>{card.nameAr}</h3>
+    <h3><PlaceName name={card.nameAr} /></h3>
     {meta && <p className="place-meta">{meta}</p>}
     <p className="slot-service">
       <span>{card.serviceName}{duration ? ` · ${duration}` : ''}</span>
@@ -152,7 +153,7 @@ function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LA
   // A pharmacy's kind and its speciality are the same word, and printing it twice reads like a fault on the card.
   const meta = [card.specialtyAr, card.villageNameAr, kind && kind !== card.specialtyAr ? kind : ''].filter(Boolean).join(' · ');
   return <article className="place-card">
-    <h3>{card.nameAr}</h3>
+    <h3><PlaceName name={card.nameAr} /></h3>
     <p className="place-meta">{meta}</p>
     <p className="clock-chip">{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</p>
     <div className="card-actions">
@@ -189,7 +190,7 @@ function OfferCardView({ offer }: { offer: OfferCard }) {
   const ends = new Date(`${offer.endsOn}T00:00:00Z`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   return <article className="offer-card">
     <span className="paid-mark">مميز</span>
-    <h3>{offer.titleAr}</h3>
+    <h3><PlaceName name={offer.titleAr} /></h3>
     <p className="place-meta">{offer.placeName}{offer.villageNameAr ? ` · ${offer.villageNameAr}` : ''}</p>
     {offer.details && <p className="offer-details">{offer.details}</p>}
     {offer.priceAfter !== null && offer.priceBefore !== null && <p className="offer-price">
@@ -314,7 +315,7 @@ export function HomeFeatured({ featured }: { featured: HomepagePayload['featured
     <div className="featured-strip">
       {featured.map((place) => <a className="featured-card" key={place.id} href={place.href} data-featured={place.id}>
         {place.labelAr && <span className="paid-mark">{place.labelAr}</span>}
-        <strong className="featured-name">{place.nameAr}</strong>
+        <strong className="featured-name"><PlaceName name={place.nameAr} /></strong>
         <span className="featured-meta">{[place.specialtyAr, place.villageNameAr].filter(Boolean).join(' · ')}</span>
       </a>)}
     </div>
