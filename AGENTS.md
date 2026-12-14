@@ -21,6 +21,24 @@ and it is part of the work, not a report written afterwards.
 - **Say what is unproven.** What you could not verify, and what is left open, in the report itself rather than as a
   footnote.
 
+## Admin control from the first day
+
+The owner's rule, stated at 2:08 AM on 14 December: every new feature ships with full control in the admin panel on the
+day it ships, and nobody touches code afterwards to change it. It sits beside the definition of done because it is part
+of finishing the work, not a follow-up.
+
+- **Add, edit, delete, reorder, switch on and off.** If the product shows it, the panel creates it, changes it, moves it,
+  hides it and removes it. A list the owner cannot reorder is a list he will ask someone to reorder in code.
+- **No second way in.** The panel is the way, not a debug screen beside a hard-coded default. A value only a deploy can
+  change is not finished.
+- **Anything with a schedule has a switch.** A start date, an end date and a pause, all editable after it goes live.
+- **Paid or promoted stays labelled.** A placed block carries its «مميز» or «إعلان» mark, and the panel is where that
+  label is turned on.
+- **Same data on every surface.** The web home and the app read the same records, so a change in the panel reaches both
+  without an app build.
+- **Prove it as the admin.** Before calling the work done, create the thing from the panel, edit it, reorder it, hide it
+  and delete it, and say in the report that you did.
+
 ## Layout
 
 | Path | What it is |
