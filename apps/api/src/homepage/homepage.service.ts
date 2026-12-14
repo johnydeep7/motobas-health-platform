@@ -12,7 +12,7 @@ export function publicSlotPrice(price: unknown, priceVerifiedAt: Date | null | u
   return Number.isFinite(value) ? value : null;
 }
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
-import { toPublicHours, type DayHours } from '../directory/listing-hours';
+import { bookableWindows, toPublicHours, type DayHours } from '../directory/listing-hours';
 import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
 import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
@@ -154,10 +154,11 @@ function clockAr(hhmm: string): string {
 function openWindow(days: DayHours[], now: Date): { closesAt: string } | null {
   const { weekday, minutes } = cairoClock(now);
   const yesterday = days.find((d) => d.weekday === (weekday + 6) % 7);
-  const overnight = yesterday?.windows.find((w) => w.endsNextDay && minutes < toMinutes(w.closesAt));
+  const overnight = bookableWindows(yesterday).find((w) => w.endsNextDay && minutes < toMinutes(w.closesAt));
   if (overnight) return { closesAt: overnight.closesAt };
   const today = days.find((d) => d.weekday === weekday);
-  const current = today?.windows.find((w) => minutes >= toMinutes(w.opensAt) && minutes < toMinutes(w.closesAt));
+  // Only a day that is open with a real window can close later; a day nobody published has no closing time.
+  const current = bookableWindows(today).find((w) => minutes >= toMinutes(w.opensAt) && minutes < toMinutes(w.closesAt));
   return current ? { closesAt: current.closesAt } : null;
 }
 
@@ -167,7 +168,7 @@ function opensLater(days: DayHours[], now: Date, withinHours: number): string | 
   const today = days.find((d) => d.weekday === weekday);
   if (!today || today.closed) return null;
   const horizon = minutes + withinHours * 60;
-  const next = today.windows
+  const next = bookableWindows(today)
     .map((w) => toMinutes(w.opensAt))
     .filter((m) => m > minutes && m <= horizon)
     .sort((a, b) => a - b)[0];

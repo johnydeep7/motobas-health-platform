@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../dist/directory/open-now.js';
-import { toPublicHours } from '../dist/directory/listing-hours.js';
+import { bookableWindows, dayState, toPublicHours } from '../dist/directory/listing-hours.js';
 
 /** One stored row per day, in the shape the API reads from the database. */
 const hours = (rows) => toPublicHours(rows, null, null);
@@ -57,4 +57,27 @@ test('the day is Cairo\'s day, not the UTC date of Cairo midnight', () => {
   assert.equal(cairoDate(new Date('2026-12-11T09:00:00Z')), '2026-12-11');
   // Just before Cairo midnight it is still the same Cairo day.
   assert.equal(cairoDate(new Date('2026-12-11T21:59:00Z')), '2026-12-11');
+});
+
+test('a day nobody published is UNKNOWN and yields no bookable window', () => {
+  const days = hours([
+    { weekday: 5, isClosed: false, opensAt: '09:00', closesAt: '14:00', endsNextDay: false },
+    { weekday: 6, isClosed: true, opensAt: null, closesAt: null, endsNextDay: false },
+  ]).days;
+  assert.equal(days[5].state, 'OPEN');
+  assert.equal(days[6].state, 'CLOSED');
+  assert.equal(days[0].state, 'UNKNOWN', 'Sunday was never published');
+  assert.deepEqual(bookableWindows(days[5]), [{ opensAt: '09:00', closesAt: '14:00', endsNextDay: false }]);
+  assert.deepEqual(bookableWindows(days[0]), [], 'an open day with no windows offers nothing, never the whole day');
+  assert.deepEqual(bookableWindows(days[6]), []);
+  assert.deepEqual(bookableWindows(undefined), []);
+});
+
+test('a day that says it is open but carries no window still offers nothing', () => {
+  // The shape a stale or hand-built payload can carry: closed false, no window, no state.
+  const bare = { weekday: 5, closed: false, windows: [] };
+  assert.equal(dayState(bare), 'UNKNOWN');
+  assert.deepEqual(bookableWindows(bare), [], 'no midnight, no all-day: nothing bookable');
+  // And one that claims OPEN without a window is held to the same rule.
+  assert.deepEqual(bookableWindows({ weekday: 5, closed: false, state: 'OPEN', windows: [] }), []);
 });
