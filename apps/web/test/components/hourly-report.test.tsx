@@ -33,11 +33,11 @@ describe('the hourly report', () => {
     const { container } = render(<HourlyReport load={load} base="/bookings/organizations/o1/reports" />);
     await waitFor(() => expect(container.querySelector('[data-hourly-report]')).not.toBeNull());
     expect(container.querySelectorAll('[data-hourly-row]')).toHaveLength(24);
-    expect(container.querySelector('[data-hourly-row="9"]')?.textContent).toContain('3');
-    expect(container.querySelector('[data-hourly-row="3"]')?.textContent).toContain('0');
-    expect(container.querySelector('[data-hourly-row="9"]')?.textContent).toContain('2');
-    expect(container.querySelector('[data-hourly-totals]')?.textContent).toContain('5');
-    expect(container.textContent).toContain('09:00');
+    expect(container.querySelector('[data-hourly-row="9"]')?.textContent).toContain('٣');
+    expect(container.querySelector('[data-hourly-row="3"]')?.textContent).toContain('٠');
+    expect(container.querySelector('[data-hourly-row="9"]')?.textContent).toContain('٢');
+    expect(container.querySelector('[data-hourly-totals]')?.textContent).toContain('٥');
+    expect(container.textContent).toContain('٠٩:٠٠');
   });
 
   it('passes the facility the owner picked, so the platform report can be narrowed', async () => {

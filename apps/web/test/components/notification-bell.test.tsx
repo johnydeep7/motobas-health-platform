@@ -17,9 +17,9 @@ describe('the staff notification bell', () => {
       : { ok: true, data: {} });
     render(<NotificationBell call={call} organizationId="o1" onOpen={() => undefined} />);
 
-    const bell = await screen.findByRole('button', { name: 'الإشعارات، 1 غير مقروء' });
+    const bell = await screen.findByRole('button', { name: 'الإشعارات، ١ غير مقروء' });
     expect(bell).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.getByText('١')).toBeInTheDocument();
 
     fireEvent.click(bell);
     expect(await screen.findByRole('dialog', { name: 'الإشعارات' })).toBeInTheDocument();

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
+import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
+import DateField from './DateField';
 
 type Day = { date: string; hours: Array<{ hour: number; bookings: number }>; totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; byBranch: Array<{ branchId: string; branch: string; clinic: string; bookings: number }>; truncated: boolean;
   bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; priceVerified?: boolean; payment: { status: string; amountCents: number; currency: string } | null }> };
@@ -27,9 +29,9 @@ function PeakGrid({ peak }: { peak: Stats['peak'] }) {
       <tbody>{peak.weekdays.map((name, w) => <tr key={name}>
         <th className="peak-day">{name}</th>
         {hours.map((h) => { const n = peak.cells.find((c) => c.weekday === w && c.hour === h)?.n ?? 0;
-          return <td key={h} className="peak-cell" title={`${name} ${String(h).padStart(2, '0')}:00 — ${n} حجز`} style={n ? { background: `rgba(15,107,102,${0.15 + 0.85 * (n / max)})` } : undefined} />; })}</tr>)}</tbody>
+          return <td key={h} className="peak-cell" title={`${name} ${arabicDigits(String(h).padStart(2, '0'))}:00 — ${arabicDigits(n)} حجز`} style={n ? { background: `rgba(15,107,102,${0.15 + 0.85 * (n / max)})` } : undefined} />; })}</tr>)}</tbody>
     </table>
-    <p className="report-note">كل مربع ساعة، وكل صف يوم، والأغمق أكتر زحمة. أعلى قيمة {peak.max} حجز في ساعة واحدة. المربعات الفاضية معناها مفيش حجوزات في الساعة دي.</p>
+    <p className="report-note">كل مربع ساعة، وكل صف يوم، والأغمق أكتر زحمة. أعلى قيمة {arabicDigits(peak.max)} حجز في ساعة واحدة. المربعات الفاضية معناها مفيش حجوزات في الساعة دي.</p>
   </div>;
 }
 
@@ -75,23 +77,23 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
   return <section aria-label="التقارير" className="report">
     <h2>تقرير اليوم</h2>
     <div className="report-toolbar">
-      <label htmlFor="rep-date">اليوم</label><input id="rep-date" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      <label htmlFor="rep-date">اليوم</label><DateField id="rep-date" label="اليوم" value={date} onChange={setDate} />
       <button type="button" onClick={() => setDate(cairoDayKey())}>النهارده</button>
     </div>
     {err && <p className="manage-message">{err}</p>}
     {day && <>
       <div className="report-cards">
-        <div className="report-card report-tile"><p className="report-big">{day.totals.distinctPatients}</p><p>مريض (بدون إلغاءات)</p></div>
-        <div className="report-card report-tile"><p className="report-big">{day.totals.activeBookings}</p><p>حجز فعّال</p></div>
-        <div className="report-card report-tile"><p className="report-big">{day.totals.bookings}</p><p>كل الحجوزات</p></div>
+        <div className="report-card report-tile"><p className="report-big">{arabicDigits(day.totals.distinctPatients)}</p><p>مريض (بدون إلغاءات)</p></div>
+        <div className="report-card report-tile"><p className="report-big">{arabicDigits(day.totals.activeBookings)}</p><p>حجز فعّال</p></div>
+        <div className="report-card report-tile"><p className="report-big">{arabicDigits(day.totals.bookings)}</p><p>كل الحجوزات</p></div>
       </div>
-      <p>{Object.entries(day.totals.byStatus).map(([k, v]) => `${BOOKING_STATUS_AR[k] ?? k}: ${v}`).join(' · ') || 'مفيش حجوزات في اليوم ده.'}</p>
+      <p>{Object.entries(day.totals.byStatus).map(([k, v]) => `${BOOKING_STATUS_AR[k] ?? k}: ${arabicDigits(v)}`).join(' · ') || 'مفيش حجوزات في اليوم ده.'}</p>
       {day.hours.some((h) => h.bookings > 0)
         ? <div className="report-card"><Bars label={`حجوزات يوم ${day.date} بالساعة (توقيت القاهرة)`} data={day.hours.filter((h) => h.bookings > 0 || (h.hour >= 7 && h.hour <= 23)).map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))} /></div>
         : <p className="manage-message">{day.totals.bookings > 0
-          ? `كل حجوزات اليوم ده (${day.totals.bookings}) ملغية، فمفيش ساعات بتتعرض. الأرقام فوق بتوضّح الحجوزات اللي كانت متسجلة.`
+          ? `كل حجوزات اليوم ده (${arabicDigits(day.totals.bookings)}) ملغية، فمفيش ساعات بتتعرض. الأرقام فوق بتوضّح الحجوزات اللي كانت متسجلة.`
           : 'اليوم ده مفيهوش أي حجز مسجل، فمفيش ساعات تتعرض.'}</p>}
-      {day.byBranch.length > 1 && <p>{day.byBranch.map((b) => `${b.clinic} / ${b.branch}: ${b.bookings}`).join(' · ')}</p>}
+      {day.byBranch.length > 1 && <p>{day.byBranch.map((b) => `${b.clinic} / ${b.branch}: ${arabicDigits(b.bookings)}`).join(' · ')}</p>}
       {day.bookings.length > 0 && <button type="button" onClick={() => exportCsv(day)}>تنزيل كملف Excel (CSV)</button>}
       {day.truncated && <p className="manage-message">النتائج كتير، ظاهر أول 1000 حجز بس.</p>}
       <div className="results-list">{day.bookings.map((b) => <article className="result-card" key={b.id}>
@@ -99,7 +101,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
         <p>{b.confirmedStartAt ? fmt.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''} · {b.service}{b.doctor ? ` · ${b.doctor}` : ''}</p>
         <p>{b.clinic.name} / {b.branch.name}</p>
         <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
-        <p>{b.paymentMethod === 'ONLINE' ? `دفع أونلاين: ${b.payment ? b.payment.status : 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${b.price}${b.priceVerified === false ? ' (غير مؤكد)' : ''}` : ''} · اتحجز {fmt.format(new Date(b.createdAt))}</p>
+        <p>{b.paymentMethod === 'ONLINE' ? `دفع أونلاين: ${b.payment ? b.payment.status : 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${arabicDigits(b.price)}${b.priceVerified === false ? ' (غير مؤكد)' : ''}` : ''} · اتحجز {fmt.format(new Date(b.createdAt))}</p>
         {b.operationalNote && <p>ملاحظة: {b.operationalNote}</p>}{b.cancellationReason && <p>سبب الإلغاء: {b.cancellationReason}</p>}
       </article>)}</div>
     </>}
@@ -112,8 +114,8 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
         <option value="week">الأسبوع ده</option><option value="month">الشهر ده</option><option value="custom">فترة مخصصة</option>
       </select>
       {preset === 'custom' && <>
-        <label htmlFor="rep-from">من</label><input id="rep-from" type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} />
-        <label htmlFor="rep-to">إلى</label><input id="rep-to" type="date" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} />
+        <label htmlFor="rep-from">من</label><DateField id="rep-from" label="من" value={from} onChange={setFrom} />
+        <label htmlFor="rep-to">إلى</label><DateField id="rep-to" label="إلى" value={to} onChange={setTo} />
       </>}
       <span className="report-note">من {range.from} إلى {range.to}</span>
     </div>
@@ -124,21 +126,21 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
     {stats && stats.totals.bookings > 0 && <>
       <div className="report-card"><strong>ملاحظات</strong><ul>{stats.insights.map((t) => <li key={t}>{t}</li>)}</ul></div>
       <div className="report-cards">
-        <div className="report-card report-tile"><p className="report-big">{stats.totals.activeBookings}</p><p>حجز في الفترة</p></div>
-        <div className="report-card report-tile"><p className="report-big">{stats.totals.distinctPatients}</p><p>مريض ({stats.totals.newPatients} جديد، {stats.totals.returningPatients} راجع)</p></div>
-        <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct ?? '-'}{stats.rates.noShowPct !== null && '%'}</p><p>عدم حضور</p></div>
-        <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct ?? '-'}{stats.rates.cancelPct !== null && '%'}</p><p>إلغاء</p></div>
-        {stats.trendPct !== null && <div className="report-card report-tile"><p className="report-big">{stats.trendPct > 0 ? '+' : ''}{stats.trendPct}%</p><p>الاتجاه عن الفترة اللي قبلها</p></div>}
+        <div className="report-card report-tile"><p className="report-big">{arabicDigits(stats.totals.activeBookings)}</p><p>حجز في الفترة</p></div>
+        <div className="report-card report-tile"><p className="report-big">{arabicDigits(stats.totals.distinctPatients)}</p><p>مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)</p></div>
+        <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p></div>
+        <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p></div>
+        {stats.trendPct !== null && <div className="report-card report-tile"><p className="report-big">{stats.trendPct > 0 ? '+' : ''}{arabicDigits(stats.trendPct)}٪</p><p>الاتجاه عن الفترة اللي قبلها</p></div>}
       </div>
       <div className="report-card"><Bars label="الحجوزات كل يوم" highlight={date} data={stats.daily.map((d) => ({ k: d.date, v: d.bookings }))} /></div>
       <div className="report-card"><Bars label="متوسط الحجوزات حسب يوم الأسبوع" tone="soft" data={stats.weekdays.map((d) => ({ k: d.name, v: d.avgBookings }))} />
-        <p className="report-note">{stats.weekdays.map((d) => `${d.name} ${d.avgBookings}`).join(' · ')}</p></div>
+        <p className="report-note">{stats.weekdays.map((d) => `${d.name} ${arabicDigits(d.avgBookings)}`).join(' · ')}</p></div>
       <div className="report-card"><Bars label="الحجوزات حسب الساعة (توقيت القاهرة)" tone="deep" data={stats.hours.map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))} /></div>
       <div className="report-card"><strong>أوقات الزحمة: يوم الأسبوع × الساعة</strong><PeakGrid peak={stats.peak} /></div>
-      <div className="report-card"><strong>الخدمات الأكثر حجزا</strong>{stats.services.map((s) => <div key={s.name} className="service-bar-row"><span>{s.name}: {s.bookings} ({s.pct}%)</span><div className="service-bar-track"><div className="service-bar-fill" style={{ width: `${s.pct ?? 0}%` }} /></div></div>)}</div>
+      <div className="report-card"><strong>الخدمات الأكثر حجزا</strong>{stats.services.map((s) => <div key={s.name} className="service-bar-row"><span>{s.name}: {arabicDigits(s.bookings)} ({s.pct === null ? '-' : `${arabicDigits(s.pct)}٪`})</span><div className="service-bar-track"><div className="service-bar-fill" style={{ width: `${s.pct ?? 0}%` }} /></div></div>)}</div>
       <div className="report-card"><strong>توقع الأيام الجاية</strong>
         <p className="report-note">{stats.forecast.method}. {stats.forecast.confidence === 'insufficient' ? 'البيانات قليلة، فمفيش توقع دلوقتي.' : stats.forecast.confidence === 'low' ? 'ثقة منخفضة: بيانات قليلة.' : 'ثقة متوسطة. ده تقدير مش ضمان.'}</p>
-        <table className="report-table"><thead><tr><th>اليوم</th><th>محجوز</th><th>متوقع</th><th>المدى</th></tr></thead><tbody>{stats.forecast.items.map((f) => <tr key={f.date}><td>{f.weekday} {f.date.slice(5)}</td><td>{f.alreadyBooked}</td><td>{f.expected ?? '-'}</td><td>{f.expected === null ? '-' : `${f.low}-${f.high}`}</td></tr>)}</tbody></table></div>
+        <table className="report-table"><thead><tr><th>اليوم</th><th>محجوز</th><th>متوقع</th><th>المدى</th></tr></thead><tbody>{stats.forecast.items.map((f) => <tr key={f.date}><td>{f.weekday} {arabicDate(f.date)}</td><td>{arabicDigits(f.alreadyBooked)}</td><td>{f.expected === null ? '-' : arabicDigits(f.expected)}</td><td>{f.expected === null ? '-' : `${arabicDigits(f.low)}-${arabicDigits(f.high)}`}</td></tr>)}</tbody></table></div>
     </>}
   </section>;
 }
