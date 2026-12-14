@@ -3,7 +3,7 @@ import { Alert, ScrollView } from 'react-native';
 import { eraseBooking } from '../api';
 import { clearBookings, clearPatient, loadBookings, SavedBooking } from '../storage';
 import { LegalLinks } from '../legal';
-import { Btn, Card, Notice, T } from '../ui';
+import { Btn, Card, Notice, T, type } from '../ui';
 
 /**
  * The patient's own page for their data, and the only place in the app where anything is deleted.
@@ -51,7 +51,7 @@ export default function PrivacyScreen({ onBack, onChanged }: { onBack: () => voi
   }
 
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={20}>الخصوصية وبياناتك</T>
+    <T bold size={type.h2}>الخصوصية وبياناتك</T>
     <Card>
       <T>بنحتفظ باسمك ورقم موبايلك عشان الحجز يوصل للعيادة وتعرف تتابعه. مفيش حساب للمريض ومفيش تاريخ مرضي ولا رقم قومي.</T>
       <T muted>تقدر تمسح بياناتك من هنا في أي وقت، من غير ما تكلم حد.</T>
@@ -76,7 +76,7 @@ export default function PrivacyScreen({ onBack, onChanged }: { onBack: () => voi
     {!done && saved.length > 0 && <Btn label="امسح بياناتي" kind="danger" onPress={confirm} busy={busy} />}
     {done && <Btn label="رجوع لحجوزاتي" kind="ghost" onPress={onBack} />}
 
-    <T muted size={14}>الصفحات الرسمية اللي فيها كل التفاصيل:</T>
+    <T muted size={type.small}>الصفحات الرسمية اللي فيها كل التفاصيل:</T>
     <LegalLinks />
   </ScrollView>;
 }

@@ -10,7 +10,7 @@ export const SUPPORT_EMAIL = 'johanydeep779@gmail.com';
 /** One tappable line that opens a published page in the phone's browser. */
 export function LegalLink({ label, url }: { label: string; url: string }) {
   return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={() => void Linking.openURL(url)} style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}>
-    <T size={16} style={{ color: colors.brand, fontWeight: '700' }}>{label}</T>
+    <T size={16} bold style={{ color: colors.brand }}>{label}</T>
     <T size={16} muted>‹</T>
   </Pressable>;
 }
