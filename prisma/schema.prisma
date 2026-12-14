@@ -95,9 +95,11 @@ enum PaymentStatus {
 
 enum BookingSource {
   WEBSITE
+  APP
   PHONE
   WALK_IN
   ADMIN
+  UNKNOWN
 }
 
 enum SlotStatus {

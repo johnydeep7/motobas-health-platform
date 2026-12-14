@@ -1,7 +1,7 @@
 import { buildAnalytics } from './booking-analytics';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { AuditActorType, BookingMode, BookingStatus, Prisma } from '../generated/prisma/client';
+import { AuditActorType, BookingMode, BookingSource, BookingStatus, Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, PublicBookingMode, PublicPaymentMethod } from './create-booking.dto';
@@ -89,7 +89,12 @@ export class BookingService {
   private readonly logger = new Logger(BookingService.name);
   constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher, private readonly bookingPush: AdminBookingPushService) {}
 
-  async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string }, staff = false, staffActorUserId?: string) {
+  async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string; clientApp?: string }, staff = false, staffActorUserId?: string) {
+    // Which client took the booking. The app says so itself, the site says so itself, and a client that says nothing is
+    // recorded as unknown rather than guessed as the site: an app booking counted as a web booking makes the funnel lie
+    // about where the visits come from. A staff phone booking is PHONE whatever the client sent.
+    const declaredSource = input.clientApp === 'mobile' ? 'APP' : input.clientApp === 'web' ? 'WEBSITE' : 'UNKNOWN';
+    const source: BookingSource = staff ? 'PHONE' : declaredSource;
     const phone = normalizePhone(input.patientPhone);
     const existing = await this.prisma.booking.findUnique({
       where: { patientPhoneSnapshot_idempotencyKey: { patientPhoneSnapshot: phone, idempotencyKey: input.idempotencyKey } },
@@ -156,7 +161,7 @@ export class BookingService {
             publicReference, patientProfileId, patientNameSnapshot: input.patientName.trim(), patientPhoneSnapshot: phone,
             branchId: service.branchId, branchServiceId: service.id, slotId: slot?.id,
             status: input.mode === PublicBookingMode.DIRECT ? BookingStatus.CONFIRMED : BookingStatus.PENDING,
-            mode: input.mode as unknown as BookingMode, source: staff ? 'PHONE' : 'WEBSITE', paymentMethod: wantsOnline ? 'ONLINE' : 'CASH_AT_CLINIC',
+            mode: input.mode as unknown as BookingMode, source, paymentMethod: wantsOnline ? 'ONLINE' : 'CASH_AT_CLINIC',
             preferredStartAt: input.preferredStartAt ? new Date(input.preferredStartAt) : undefined,
             confirmedStartAt: slot?.startsAt, confirmedEndAt: slot?.endsAt,
             operationalNote: input.operationalNote?.trim(), idempotencyKey: input.idempotencyKey,
@@ -164,11 +169,11 @@ export class BookingService {
             expiresAt: input.mode === PublicBookingMode.REQUEST ? computePendingExpiry(now, preferredAt) : undefined,
           }, select: { id: true, publicReference: true, status: true, mode: true },
         });
-        await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: booking.status, metadata: { source: staff ? 'STAFF_PHONE' : 'PUBLIC_WEB', bookingMode: booking.mode, ...(staff ? {} : { consentVersion: BOOKING_CONSENT_VERSION }) } } });
+        await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: booking.status, metadata: { source: staff ? 'STAFF_PHONE' : `PUBLIC_${declaredSource}`, bookingMode: booking.mode, ...(staff ? {} : { consentVersion: BOOKING_CONSENT_VERSION }) } } });
         // The agreement goes in with the booking, in the same transaction: a booking that exists always carries the
         // notice the patient agreed to, and a booking that fails leaves no half-written consent behind.
         await tx.bookingConsent.create({ data: { bookingId: booking.id, version: BOOKING_CONSENT_VERSION, textAr: BOOKING_CONSENT_TEXT, textSha256: BOOKING_CONSENT_SHA256, channel: staff ? 'PHONE' : 'WEBSITE', attestedByUserId: staff ? staffActorUserId ?? null : null } });
-        await tx.auditLog.create({ data: { action: 'BOOKING_CREATED', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { source: 'PUBLIC_WEB', clientTier: staff ? 'STAFF' : input.clientTier ?? 'UNKNOWN' } } });
+        await tx.auditLog.create({ data: { action: 'BOOKING_CREATED', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { source: staff ? 'STAFF_PHONE' : `PUBLIC_${declaredSource}`, clientApp: input.clientApp ?? null, clientTier: staff ? 'STAFF' : input.clientTier ?? 'UNKNOWN' } } });
         await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
         return booking;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });

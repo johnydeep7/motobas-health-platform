@@ -17,7 +17,7 @@ export function AnalyticsTab({ setMsg }: { setMsg: (m: string) => void }) {
   for (const b of t.bookings.bySourceStatus) bookingsBySource.set(b.source, (bookingsBySource.get(b.source) ?? 0) + b.count);
   const confirmedBySource = new Map<string, number>();
   for (const b of t.bookings.bySourceStatus) if (['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(b.status)) confirmedBySource.set(b.source, (confirmedBySource.get(b.source) ?? 0) + b.count);
-  const SRC: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة' };
+  const SRC: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة', UNKNOWN: 'عميل ما قالش' };
   /** A step-to-step rate; a step nobody reached is shown as a dash rather than as 0%, which reads like a failure. */
   const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—');
   /** One search can open many places, so this step is a ratio. Shown as a percentage it would pass 100%, which is not a rate. */
