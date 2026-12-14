@@ -547,3 +547,10 @@ html{font-size:17px}
 .qr{background:var(--c-surface);padding:8px;border-radius:8px;border:1px solid var(--c-line)}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-body);letter-spacing:1px}
 .field-block{padding:10px;width:200px;display:block;margin-top:var(--sp-2);border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);font:inherit;background:var(--c-surface);color:var(--c-ink)}
+/* The admin tab grid: the same tab language as the staff panel. The emoji are gone, the grouping and every label stay. */
+.admin-tabs{gap:var(--sp-4)}
+.admin-tab-group h3{font-size:var(--fs-micro);font-weight:700;color:var(--c-muted);margin:0 0 var(--sp-2)}
+.admin-tab-row{gap:var(--sp-2)}
+.admin-tabs button.admin-tab{border:1.5px solid var(--c-line-strong);border-radius:var(--r-btn);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:700;min-height:46px;padding:8px 14px}
+.admin-tabs button.admin-tab:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.admin-tabs button.admin-tab.active{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;box-shadow:var(--shadow-sm)}
