@@ -30,6 +30,14 @@ export default async function HomePage() {
   const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
   const { settings, stats, specialities, openNow, slots, offers, faqs } = page;
 
+  /**
+   * The quick words as they will be drawn. «مواعيد النهاردة» points at the appointments section, and on a day when no
+   * clinic has a free appointment that section is not on the page, so the chip would scroll nowhere. It falls back to
+   * the search page instead, which always lists the places that take bookings.
+   */
+  const slotsDrawn = slots.mode === 'OPEN' && slots.items.length > 0 && sectionOf(page, 'slots').enabled;
+  const chips = settings.quickChips.map((chip) => (chip.href === '#today-slots' && !slotsDrawn ? { ...chip, href: '/search' } : chip));
+
   const draw = (key: string) => {
     const section = sectionOf(page, key);
     if (!section.enabled) return null;
@@ -73,8 +81,8 @@ export default async function HomePage() {
           <button type="submit">ابحث</button>
         </form>
         <p className="note">مطوبس وقُراها</p>
-        {settings.quickChips.length > 0 && <div className="chips">
-          {settings.quickChips.map((chip) => <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>{chip.label}</a>)}
+        {chips.length > 0 && <div className="chips">
+          {chips.map((chip) => <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>{chip.label}</a>)}
         </div>}
       </section>
 

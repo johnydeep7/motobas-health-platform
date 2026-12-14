@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Cairo } from 'next/font/google';
+import localFont from 'next/font/local';
 import './tokens.css';
 import './globals.css';
 import './theme.css';
@@ -12,7 +12,24 @@ import { SITE_NAME } from './_lib/seo';
 import { BRAND_LINE } from './_components/BrandLockup';
 import { siteUrl } from './_lib/site';
 
-const cairo = Cairo({ subsets: ['arabic', 'latin'], weight: ['400', '600', '700', '800'], display: 'swap', variable: '--font-cairo' });
+/**
+ * Cairo, self-hosted as four static weights instead of the Google CSS build.
+ *
+ * The CSS build Google serves gives every Arabic-Indic digit the same advance, so «١٠:٠٠» renders as «١ ٠ : ٠ ٠» with
+ * the colon floating between wide gaps. These four files are instanced from Cairo's variable font and subset to Arabic
+ * and Latin, the same four the app ships, so a time on the site and a time in the app are drawn the same way.
+ */
+const cairo = localFont({
+  src: [
+    { path: './fonts/Cairo-Regular.ttf', weight: '400', style: 'normal' },
+    { path: './fonts/Cairo-SemiBold.ttf', weight: '600', style: 'normal' },
+    { path: './fonts/Cairo-Bold.ttf', weight: '700', style: 'normal' },
+    { path: './fonts/Cairo-ExtraBold.ttf', weight: '800', style: 'normal' },
+  ],
+  display: 'swap',
+  variable: '--font-cairo',
+  fallback: ['Tahoma', 'Arial', 'sans-serif'],
+});
 
 // Every canonical link, share card and sitemap entry is resolved against metadataBase, so the site keeps
 // pointing at its own address when it moves to a domain of its own: set NEXT_PUBLIC_SITE_URL.

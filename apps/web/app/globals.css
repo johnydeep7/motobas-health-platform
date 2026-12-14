@@ -302,7 +302,7 @@ html{font-size:17px}
 /* «مواعيد متاحة النهاردة»: a real appointment on the card, from the clinic's own published slots. */
 .slot-list{display:grid;gap:10px}
 .slot-card{background:var(--c-surface);border:1px solid var(--c-line);border-radius:14px;padding:14px}
-.slot-card h3{margin:0;font-size:16px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slot-card h3{margin:0;font-size:16px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext}
 .slot-service{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;font-size:13.5px;color:var(--c-ink)}
 .slot-mode{font-size:11.5px;font-weight:700;color:var(--c-warn);background:var(--c-warn-soft);border-radius:8px;padding:3px 8px}
 .slot-mode.is-direct{color:var(--c-success);background:var(--c-success-soft)}
@@ -312,7 +312,7 @@ html{font-size:17px}
 .slot-all{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--c-brand-700);text-decoration:none}
 .place-list,.offer-list{display:grid;gap:10px}
 .place-card,.offer-card{position:relative;background:var(--c-surface);border:1px solid var(--c-line);border-radius:14px;padding:14px}
-.place-card h3,.offer-card h3{margin:0;font-size:16px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.place-card h3,.offer-card h3{margin:0;font-size:16px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext}
 .place-meta{margin:4px 0 0;font-size:12.5px;color:var(--c-muted)}
 .clock-chip{display:inline-block;margin:10px 0 0;font-size:12.5px;font-weight:700;color:var(--c-brand-700);background:var(--c-brand-50);border-radius:8px;padding:4px 10px}
 .card-actions{display:flex;gap:8px;margin-top:12px}
