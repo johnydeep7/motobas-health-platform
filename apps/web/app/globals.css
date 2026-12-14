@@ -306,6 +306,7 @@ html{font-size:17px}
 .specialty-name{font-weight:700;font-size:var(--fs-micro);line-height:var(--lh-micro);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .specialty-name{font-weight:700;font-size:var(--fs-micro);line-height:1.35}
 .specialty-count{color:var(--c-brand-700);font-weight:800;font-size:var(--fs-h2);line-height:1.15}
+.specialty-count.is-empty{font-size:var(--fs-micro);font-weight:400;color:var(--c-muted)}
 .specialty-unit{font-size:var(--fs-micro);font-weight:600;color:var(--c-muted)}
 /* «مواعيد متاحة النهاردة»: a real appointment on the card, from the clinic's own published slots. */
 .slot-list{display:grid;gap:10px}

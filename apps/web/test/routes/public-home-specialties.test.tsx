@@ -59,9 +59,9 @@ describe('the sections on the home page', () => {
 
     const empty = container.querySelector('[data-specialty-tile="physio"]') as HTMLElement;
     expect(empty).toHaveAttribute('href', '/directory?group=physio');
-    // Neither «٠» nor a stray place word: the tile is just its name.
+    // Never «٠», which reads as a closed door, and never a blank: it says «مفيش دلوقتي» in the count's own small type.
     expect(empty.textContent).not.toContain('٠');
-    expect(empty.textContent).not.toContain('مكان');
+    expect(empty.textContent).toContain('مفيش دلوقتي');
   });
 
   it('opens with the greeting the owner chose for the app, word for word', async () => {
