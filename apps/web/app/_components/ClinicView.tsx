@@ -38,7 +38,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   const shareText = `${c.organization.name} - ${c.name}، ${c.village.nameAr}\n${pageUrl}`;
   const typeLabel = FACILITY_TYPE_AR[c.organization.type] ?? 'منشأة صحية';
 
-  const catalog = items.length > 0 ? <section id="catalog" className="result-card" style={{ marginTop: 16 }} key="catalog">
+  const catalog = items.length > 0 ? <section id="catalog" className="result-card stack-card" key="catalog">
     <h2>{catalogHeading(shape).title}</h2>
     <p className="note">{catalogHeading(shape).hint}</p>
     {groupItems(items).map((group) => <div key={group.category ?? 'other'} className="catalog-group">
@@ -56,10 +56,10 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
     </div>)}
   </section> : null;
 
-  const services = <section id="services" style={{ marginTop: 16 }} key="services">
-    <h2 style={{ fontSize: 24 }}>{servicesHeading(shape).title}</h2>
+  const services = <section id="services" className="stack-card" key="services">
+    <h2 className="clinic-section-title">{servicesHeading(shape).title}</h2>
     <p className="note">{servicesHeading(shape).hint}</p>
-    <div className="results-list" style={{ marginTop: 10 }}>
+    <div className="results-list clinic-section-list">
       {c.services.length ? c.services.map((s) => {
         // What the patient can do here, not what the facility meant to set up: a direct service with no published
         // slot is a phone call, never a booking form that cannot be sent.
@@ -89,22 +89,23 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       {c.organization.logoUrl
         ? <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />
         : null}
-      <div style={{ flex: 1, minWidth: 220 }}>
+      <div className="place-head-main">
         <p className="eyebrow">{typeLabel} · موثّق من الإدارة</p>
         <h1 className="page-title" style={{ margin: '2px 0 4px' }}>{c.organization.name}</h1>
-        <p style={{ margin: 0, color: 'var(--muted)' }}>{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
+        <p className="place-head-address">{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
         {todayHours.length
-          ? <p style={{ margin: '6px 0 0', fontWeight: 700, color: 'var(--brand)' }}>اليوم: {todayHours.map(blockLabel).join('، ')}</p>
+          ? <p className="place-head-status is-open">اليوم: {todayHours.map(blockLabel).join('، ')}</p>
           : shown.source === 'none'
-            ? <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>مواعيد العمل اليوم غير مسجّلة. اتصل بالمكان قبل الذهاب.</p>
-            : <p style={{ margin: '6px 0 0', color: 'var(--muted)' }}>اليوم ليس من أيام العمل المسجّلة. اتصل بالمكان قبل الذهاب.</p>}
+            ? <p className="place-head-status">مواعيد العمل اليوم غير مسجّلة. اتصل بالمكان قبل الذهاب.</p>
+            : <p className="place-head-status">اليوم ليس من أيام العمل المسجّلة. اتصل بالمكان قبل الذهاب.</p>}
       </div>
-      <div className="chips" style={{ margin: 0 }}>
-        {c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && <a className="chip on" href="#services">احجز</a>}
-        {items.length > 0 && <a className="chip" href="#catalog">{shape === 'PRODUCTS' ? 'المنتجات' : 'الأقسام'}</a>}
-        {c.phone && <a className="chip" href={`tel:${c.phone}`}>اتصل</a>}
+      {/* The facility's page keeps the same one-lead-action shape as the place page: booking first, the rest quiet. */}
+      <div className="place-actions">
+        {c.services.some((s) => ['BOOKABLE', 'REQUEST'].includes(bookingState(s))) && <a className="btn btn-accent" href="#services">احجز</a>}
+        {items.length > 0 && <a className="btn btn-ghost" href="#catalog">{shape === 'PRODUCTS' ? 'المنتجات' : 'الأقسام'}</a>}
+        {c.phone && <a className="btn btn-ghost" href={`tel:${c.phone}`}>اتصل</a>}
         {/* A share sheet with no recipient is "share", not "message this clinic": the call and WhatsApp chips do that. */}
-        <a className="chip" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك</a>
+        <a className="btn btn-ghost" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك</a>
       </div>
     </section>
 
@@ -121,15 +122,15 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       </article>)}
     </section>}
 
-    <div className="clinic-grid" style={{ marginTop: 16 }}>
+    <div className="clinic-grid stack">
       <section className="result-card">
         <h2>عن المكان</h2>
         {c.organization.description
-          ? <p style={{ whiteSpace: 'pre-line' }}>{c.organization.description}</p>
+          ? <p className="pre-line">{c.organization.description}</p>
           : <p className="note">لم يكتب المكان تعريفًا بنفسه بعد. والبيانات أعلاه مسجّلة من الإدارة.</p>}
         <p><strong>العنوان:</strong> {joinAddress([c.addressLine, c.village.nameAr, `مركز ${c.village.district.nameAr}`, c.village.district.governorate.nameAr])}</p>
         {c.directions && <p><strong>كيف تصل:</strong> {c.directions}</p>}
-        {c.phone && <p dir="ltr" style={{ textAlign: 'right' }}><strong>التليفون:</strong> {c.phone}</p>}
+        {c.phone && <p className="ltr-inline" dir="ltr"><strong>التليفون:</strong> {c.phone}</p>}
       </section>
 
       <section className="result-card">
@@ -153,7 +154,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
 
     {shape === 'PRODUCTS' || shape === 'DEPARTMENTS' ? <>{catalog}{services}</> : <>{services}{catalog}</>}
 
-    <section className="result-card" style={{ marginTop: 16 }}>
+    <section className="result-card stack-card">
       <h2>مكان {typeLabel === 'عيادة' || typeLabel === 'عيادة فردية' ? 'العيادة' : 'المكان'}</h2>
       {c.latitude !== null && c.longitude !== null ? <>
         <iframe className="clinic-map" title={`خريطة ${c.organization.name}`} src={osmEmbedUrl(c.latitude, c.longitude)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
@@ -164,11 +165,11 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       </>}
     </section>
 
-    {c.doctors.length > 0 && <section style={{ marginTop: 16 }}>
-      <h2 style={{ fontSize: 24 }}>الأطباء</h2>
+    {c.doctors.length > 0 && <section className="stack-card">
+      <h2 className="clinic-section-title">الأطباء</h2>
       <div className="results-list">
         {c.doctors.map((d) => <article className="result-card" key={d.id}>
-          <h2 style={{ marginTop: 0 }}>د. {d.fullName}</h2>
+          <h2 className="clinic-doctor-name">د. {d.fullName}</h2>
           {d.specialties.length > 0 && <p className="result-type">{d.specialties.join('، ')}</p>}
           {d.professionalBio ? <p>{d.professionalBio}</p> : <p className="note">لم يكتب الطبيب نبذة عنه بعد.</p>}
         </article>)}

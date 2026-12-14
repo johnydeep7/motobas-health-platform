@@ -149,57 +149,57 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
       <p className="hint">أمثلة على اللي الزائر يكتبه، مش جملة تعريفية.</p>
 
       <label>الكلمات السريعة تحت البحث</label>
-      {form.quickChips.map((chip, i) => <div key={i} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <input aria-label={`كلمة ${i + 1}`} value={chip.label} onChange={(e) => set({ quickChips: form.quickChips.map((c, idx) => idx === i ? { ...c, label: e.target.value } : c) })} placeholder="الكلمة" style={{ flex: '1 1 120px' }} />
-        <input aria-label={`رابط الكلمة ${i + 1}`} dir="ltr" value={chip.href} onChange={(e) => set({ quickChips: form.quickChips.map((c, idx) => idx === i ? { ...c, href: e.target.value } : c) })} placeholder="/search?q=…" style={{ flex: '2 1 200px' }} />
+      {form.quickChips.map((chip, i) => <div key={i} className="hp-row">
+        <input aria-label={`كلمة ${i + 1}`} value={chip.label} onChange={(e) => set({ quickChips: form.quickChips.map((c, idx) => idx === i ? { ...c, label: e.target.value } : c) })} placeholder="الكلمة" className="hp-flex-120" />
+        <input aria-label={`رابط الكلمة ${i + 1}`} dir="ltr" value={chip.href} onChange={(e) => set({ quickChips: form.quickChips.map((c, idx) => idx === i ? { ...c, href: e.target.value } : c) })} placeholder="/search?q=…" className="hp-flex-wide" />
         <button type="button" onClick={() => set({ quickChips: form.quickChips.filter((_, idx) => idx !== i) })}>امسح</button>
       </div>)}
       {form.quickChips.length < 4 && <button type="button" onClick={() => set({ quickChips: [...form.quickChips, { label: '', href: '' }] })}>+ كلمة</button>}
 
       <label>ترتيب الأقسام</label>
       <p className="hint">الترتيب من فوق لتحت هو ترتيب الصفحة. اقفل أي قسم يختفي، وعدد البطاقات بيتحكم في طوله.</p>
-      {form.sections.map((section, i) => <div key={section.key} className="manage-panel" style={{ margin: '8px 0', padding: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <strong style={{ flex: '1 1 140px' }}>{LABELS[section.key] ?? section.key}</strong>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 400 }}>
+      {form.sections.map((section, i) => <div key={section.key} className="manage-panel hp-section">
+        <div className="hp-row hp-row-center">
+          <strong className="hp-name">{LABELS[section.key] ?? section.key}</strong>
+          <label className="hp-check">
             <input type="checkbox" checked={section.enabled} onChange={(e) => setSection(i, { enabled: e.target.checked })} /> ظاهر
           </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 400 }}>
+          <label className="hp-check">
             عدد البطاقات
-            <input type="number" min={0} max={50} value={section.limit} onChange={(e) => setSection(i, { limit: Number(e.target.value) })} style={{ width: 80 }} />
+            <input type="number" min={0} max={50} value={section.limit} onChange={(e) => setSection(i, { limit: Number(e.target.value) })} className="hp-num-sm" />
           </label>
           <button type="button" onClick={() => move(i, -1)} aria-label="اطلع">↑</button>
           <button type="button" onClick={() => move(i, 1)} aria-label="انزل">↓</button>
         </div>
 
-        {section.key === 'stats' && <div style={{ marginTop: 8 }}>
+        {section.key === 'stats' && <div className="hp-group">
           <label>أقل عدد حجوزات قبل ظهور رقم الحجوزات</label>
-          <input type="number" min={0} max={1000} value={section.minBookings ?? 5} onChange={(e) => setSection(i, { minBookings: Number(e.target.value) })} style={{ width: 100 }} />
+          <input type="number" min={0} max={1000} value={section.minBookings ?? 5} onChange={(e) => setSection(i, { minBookings: Number(e.target.value) })} className="hp-num" />
           <p className="hint">أقل من الرقم ده الرقم مش بيظهر خالص، مش بيظهر صفر.</p>
           <label>الخانات</label>
           <p className="hint">الرقم نفسه بيتحسب من الدليل وقت فتح الصفحة، ومش بيتحفظ. الخانة اللي رقمها صفر مش بتظهر.</p>
-          {(section.tiles ?? []).map((tile, ti) => <div key={tile.key} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 400, flex: '0 0 150px' }}>
+          {(section.tiles ?? []).map((tile, ti) => <div key={tile.key} className="hp-row hp-row-center hp-row-tight">
+            <label className="hp-check hp-check-fixed">
               <input type="checkbox" checked={tile.enabled !== false} onChange={(e) => setSection(i, {
                 tiles: (section.tiles ?? []).map((t, idx) => idx === ti ? { ...t, enabled: e.target.checked } : t),
               })} /> {TILE_LABELS[tile.key] ?? tile.key}
             </label>
             <input aria-label={`نص الخانة ${ti + 1}`} value={tile.labelAr ?? ''} placeholder={TILE_LABELS[tile.key] ?? ''} onChange={(e) => setSection(i, {
               tiles: (section.tiles ?? []).map((t, idx) => idx === ti ? { ...t, labelAr: e.target.value } : t),
-            })} style={{ flex: '1 1 200px' }} />
+            })} className="hp-flex-200" />
           </div>)}
         </div>}
 
-        {section.key === 'slots' && <div style={{ marginTop: 8 }}>
+        {section.key === 'slots' && <div className="hp-group">
           <label>كام ساعة قدام يدوّر على مواعيد</label>
-          <input type="number" min={1} max={336} value={section.horizonHours ?? 72} onChange={(e) => setSection(i, { horizonHours: Number(e.target.value) })} style={{ width: 100 }} />
+          <input type="number" min={1} max={336} value={section.horizonHours ?? 72} onChange={(e) => setSection(i, { horizonHours: Number(e.target.value) })} className="hp-num" />
           <p className="hint">المواعيد بتيجي من جدول كل عيادة لحظة فتح الصفحة. لو مفيش موعد في المدة دي القسم مش بيظهر.</p>
         </div>}
 
-        {section.key === 'faq' && <div style={{ marginTop: 8 }}>
+        {section.key === 'faq' && <div className="hp-group">
           <label>الأسئلة والأجوبة</label>
           <p className="hint">امسح السؤال وجوابه لو مش عايزه. لو مسحتهم كلهم بترجع الأسئلة المعتمدة.</p>
-          {(section.faqs ?? []).map((faq, fi) => <div key={fi} style={{ margin: '8px 0' }}>
+          {(section.faqs ?? []).map((faq, fi) => <div key={fi} className="hp-block">
             <input aria-label={`سؤال ${fi + 1}`} value={faq.q} placeholder="السؤال" onChange={(e) => setSection(i, {
               faqs: (section.faqs ?? []).map((f, idx) => idx === fi ? { ...f, q: e.target.value } : f),
             })} />
@@ -211,14 +211,14 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           {(section.faqs ?? []).length < 12 && <button type="button" onClick={() => setSection(i, { faqs: [...(section.faqs ?? []), { q: '', a: '' }] })}>+ سؤال</button>}
         </div>}
 
-        {section.key === 'openNow' && <div style={{ marginTop: 8 }}>
+        {section.key === 'openNow' && <div className="hp-group">
           <label>أقل عدد بطاقات قبل ما القسم يختفي</label>
-          <input type="number" min={0} max={20} value={section.minCards ?? 1} onChange={(e) => setSection(i, { minCards: Number(e.target.value) })} style={{ width: 100 }} />
+          <input type="number" min={0} max={20} value={section.minCards ?? 1} onChange={(e) => setSection(i, { minCards: Number(e.target.value) })} className="hp-num" />
           <label>كام ساعة قدام يدوّر على أماكن تفتح لاحقًا</label>
-          <input type="number" min={0} max={24} value={section.laterHours ?? 6} onChange={(e) => setSection(i, { laterHours: Number(e.target.value) })} style={{ width: 100 }} />
+          <input type="number" min={0} max={24} value={section.laterHours ?? 6} onChange={(e) => setSection(i, { laterHours: Number(e.target.value) })} className="hp-num" />
           <label>أنواع الأماكن اللي تدخل القسم</label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            {Object.entries(KIND_LABELS).map(([kind, label]) => <label key={kind} style={{ display: 'flex', alignItems: 'center', gap: 5, margin: 0, fontWeight: 400 }}>
+          <div className="hp-chips">
+            {Object.entries(KIND_LABELS).map(([kind, label]) => <label key={kind} className="hp-check hp-check-tight">
               <input type="checkbox" checked={(section.kinds ?? []).includes(kind)} onChange={(e) => setSection(i, {
                 kinds: e.target.checked ? [...(section.kinds ?? []), kind] : (section.kinds ?? []).filter((k) => k !== kind),
               })} /> {label}
@@ -227,7 +227,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           <p className="hint">القسم بيعتمد على مواعيد العمل المنشورة بس، ومش بيعرض أي وقت حجز.</p>
         </div>}
 
-        {section.key === 'steps' && <div style={{ marginTop: 8 }}>
+        {section.key === 'steps' && <div className="hp-group">
           {[0, 1, 2].map((index) => <div key={index}>
             <label>الخطوة {index + 1}</label>
             <textarea rows={2} value={(section.steps ?? [])[index] ?? ''} onChange={(e) => {
@@ -238,7 +238,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           </div>)}
         </div>}
 
-        {(section.key === 'widget' || section.key === 'partner') && <div style={{ marginTop: 8 }}>
+        {(section.key === 'widget' || section.key === 'partner') && <div className="hp-group">
           <label>العنوان</label>
           <input value={section.titleAr ?? ''} onChange={(e) => setSection(i, { titleAr: e.target.value })} />
           <label>السطر</label>
