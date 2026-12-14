@@ -6,6 +6,7 @@ import { GrowthModule } from '../growth/growth.module';
 import { DirectoryServicesService } from './directory-services.service';
 import { DirectoryListingsService } from './directory-listings.service';
 import { DirectoryClaimsService } from './directory-claims.service';
+import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 
-@Module({ imports: [PaymentsModule, FacilityModule, GrowthModule], controllers: [DirectoryController], providers: [DirectoryServicesService, DirectoryListingsService, DirectoryClaimsService], exports: [DirectoryClaimsService] })
+@Module({ imports: [PaymentsModule, FacilityModule, GrowthModule], controllers: [DirectoryController], providers: [DirectoryServicesService, DirectoryListingsService, DirectoryClaimsService, SpecialtyTaxonomyService], exports: [DirectoryClaimsService, SpecialtyTaxonomyService] })
 export class DirectoryModule {}

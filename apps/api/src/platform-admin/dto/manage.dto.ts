@@ -147,9 +147,26 @@ export class DoctorUpdateDto {
   @IsOptional() @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) specialtyIds?: string[];
 }
 export class DoctorLinkDto { @IsUUID() branchId!: string; }
+/**
+ * One section of the town's medical ground, as the owner writes it in the panel.
+ *
+ * `key` is the stable name a link uses; it is chosen once and never changes when the Arabic name is edited, so a link a
+ * patient shared keeps working. `aliases` are the words the places already use for this section, which is what lets a
+ * place's own label find it without anyone re-typing its speciality.
+ */
 export class SpecialtyDto {
   @IsString() @Length(2, 120) nameAr!: string;
   @IsOptional() @IsString() @MaxLength(120) nameEn?: string;
+  @IsOptional() @IsString() @MaxLength(80) @Matches(/^[a-z0-9-]+$/) key?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(30) @IsString({ each: true }) @MaxLength(60, { each: true }) aliases?: string[];
+  @IsOptional() @IsIn(['SPECIALITY', 'PLACE_TYPE']) kind?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(100000) sortOrder?: number;
+  @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
+/** The whole list in the order the owner dragged it into. Ids he left out keep their place at the end. */
+export class SpecialtyReorderDto {
+  @IsArray() @ArrayMaxSize(500) @IsUUID('4', { each: true }) ids!: string[];
 }
 
 export class SourceDto {

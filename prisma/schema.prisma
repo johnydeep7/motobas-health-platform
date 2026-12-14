@@ -517,13 +517,29 @@ model DoctorProfile {
   @@map("doctor_profiles")
 }
 
+/// A section of the town's medical ground: a speciality a doctor practises, or a kind of place a patient goes to.
+/// The list is the whole taxonomy, seeded by a migration and edited from the admin panel after that, so a section
+/// with nothing in it yet is still a section a patient can pick and read a plain answer about.
 model Specialty {
-  id      String            @id @default(uuid()) @db.Uuid
-  nameAr  String            @map("name_ar") @db.VarChar(120)
-  nameEn  String?           @map("name_en") @db.VarChar(120)
-  doctors DoctorSpecialty[]
+  id        String            @id @default(uuid()) @db.Uuid
+  /// The stable name a link uses. It never changes when the Arabic name is edited. A row created without one (an old
+  /// script, a test fixture) still gets a key of its own rather than failing.
+  key       String            @unique @default(dbgenerated("'s-' || substr(md5(random()::text), 1, 8)")) @db.VarChar(80)
+  nameAr    String            @map("name_ar") @db.VarChar(120)
+  nameEn    String?           @map("name_en") @db.VarChar(120)
+  /// The words the places actually use for this section, so a place's own label still finds it.
+  aliases   String[]          @default([])
+  /// SPECIALITY or PLACE_TYPE: the index heads them apart, and both are choices a patient makes.
+  kind      String            @default("SPECIALITY") @db.VarChar(20)
+  /// Where the section sits in a list a patient reads, low first.
+  sortOrder Int               @default(0) @map("sort_order")
+  isActive  Boolean           @default(true) @map("is_active")
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+  doctors   DoctorSpecialty[]
 
   @@unique([nameAr])
+  @@index([sortOrder, nameAr])
   @@map("specialties")
 }
 
@@ -1235,6 +1251,8 @@ model SiteContactSettings {
  */
 model HomepageSettings {
   id                  String   @id @default("home") @db.VarChar(20)
+  /// The line above the headline: the greeting the owner chose, the same one the app opens with.
+  greetingAr          String?  @map("greeting_ar") @db.VarChar(160)
   headlineAr          String?  @map("headline_ar") @db.VarChar(200)
   sublineAr           String?  @map("subline_ar") @db.VarChar(400)
   searchPlaceholderAr String?  @map("search_placeholder_ar") @db.VarChar(160)

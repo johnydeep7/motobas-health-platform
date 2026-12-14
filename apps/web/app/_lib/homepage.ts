@@ -26,6 +26,7 @@ export type HomepageSection = {
 };
 
 export type HomepageSettings = {
+  greetingAr: string;
   headlineAr: string;
   sublineAr: string;
   searchPlaceholderAr: string;
@@ -77,7 +78,7 @@ export type HomepageSlots = { mode: 'OPEN' | 'NONE'; horizonHours: number; today
 export type HomepagePayload = {
   settings: HomepageSettings;
   stats: HomepageStats;
-  specialities: Array<{ key: string; nameAr: string; count: number; href: string }>;
+  specialities: Array<{ key: string; nameAr: string; count: number; kind?: string; href: string }>;
   openNow: { mode: 'OPEN' | 'LATER' | 'NONE'; publishedHours: number; items: OpenNowCard[] };
   slots: HomepageSlots;
   offers: OfferCard[];
@@ -87,6 +88,7 @@ export type HomepagePayload = {
 /** The approved wording. Used only when the API cannot answer, so the page keeps its own headline through an outage. */
 export const FALLBACK_HOMEPAGE: HomepagePayload = {
   settings: {
+    greetingAr: 'كن حامدا فقد سمع الله لمن حمده',
     headlineAr: 'من البيت للعيادة على ميعاد',
     sublineAr: 'وقتك محفوظ ودورك معروف',
     searchPlaceholderAr: 'أسنان، معمل تحاليل، صيدلية',
@@ -142,6 +144,8 @@ export async function getHomepage(): Promise<HomepagePayload> {
     const sections = Array.isArray(settings.sections) && settings.sections.length ? settings.sections : FALLBACK_HOMEPAGE.settings.sections;
     return {
       settings: {
+        // A greeting he cleared stays cleared; only a setting that was never saved falls back to the approved line.
+        greetingAr: typeof settings.greetingAr === 'string' ? settings.greetingAr : FALLBACK_HOMEPAGE.settings.greetingAr,
         headlineAr: str(settings.headlineAr, FALLBACK_HOMEPAGE.settings.headlineAr),
         sublineAr: str(settings.sublineAr, FALLBACK_HOMEPAGE.settings.sublineAr),
         searchPlaceholderAr: str(settings.searchPlaceholderAr, FALLBACK_HOMEPAGE.settings.searchPlaceholderAr),

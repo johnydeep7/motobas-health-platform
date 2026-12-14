@@ -3,10 +3,14 @@ import { indexBlocks, type SpecialtyItem } from '../_lib/specialty-index';
 export type { SpecialtyItem };
 
 /**
- * The speciality index: every speciality the directory actually holds a place in today, with how many places it holds,
- * under three human groups plus the kinds of place. It is plain links, so the page needs no script to work, and it only
- * appears while the owner's speciality switch is on. A speciality with no place today is not offered, so a patient never
- * lands on an empty page.
+ * The speciality index: every section the town has, under three human groups plus the kinds of place, with how many
+ * places each one holds today. It is plain links, so the page needs no script to work, and it only appears while the
+ * owner's speciality switch is on.
+ *
+ * The list is the whole taxonomy, not only the busy part: a patient looking for «علاج طبيعي» finds it on a day when
+ * nobody practises it here yet, and the row simply carries no number. A section with nothing in it is never hidden and
+ * never printed as «٠» — it opens a page that says plainly that nothing is listed there yet and points to the nearest
+ * section that has places.
  *
  * Nothing here is folded away: the whole index is on the page at every width, because a visitor who has to open
  * «المزيد» to find «عظام» is a visitor the index failed. The organisation is what keeps it readable instead — a quiet
@@ -32,7 +36,7 @@ export default function SpecialtyIndex({ items, active, activeNameAr }: {
             <a href={`/directory?group=${encodeURIComponent(item.key)}`}
               aria-current={active === item.key ? 'page' : undefined}
               data-specialty-link={item.key}>
-              <span className="t">{item.nameAr}</span><span className="n">{item.count}</span>
+              <span className="t">{item.nameAr}</span>{item.count > 0 && <span className="n">{item.count.toLocaleString('ar-EG')}</span>}
             </a>
           </li>)}
         </ul>

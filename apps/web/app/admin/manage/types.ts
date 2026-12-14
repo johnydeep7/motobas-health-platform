@@ -9,7 +9,11 @@ export type Branch = { id: string; name: string; addressLine: string; isActive: 
 export type Org = { id: string; name: string; type: string; verificationStatus: string; paymentDestination: string; paymentAccount: { id: string } | null; branches: Branch[]; _count: { memberships: number }; isFeatured?: boolean };
 export type MedSvc = { id: string; nameAr: string; nameEn: string | null; category: string; description: string | null; isActive: boolean; _count: { offerings: number } };
 export type Doctor = { id: string; fullName: string; professionalBio: string | null; credentialRef: string | null; verification: string; specialties: { specialty: { id: string; nameAr: string } }[]; organizationLinks: { isActive: boolean; branch: { id: string; name: string; organization: { id: string; name: string } } }[]; _count: { services: number } };
-export type Specialty = { id: string; nameAr: string; nameEn: string | null; _count: { doctors: number } };
+/** A section of the town's medical ground, as the panel edits it: order, visibility, aliases and what kind it is. */
+export type Specialty = {
+  id: string; key: string; nameAr: string; nameEn: string | null; aliases: string[];
+  kind: string; sortOrder: number; isActive: boolean; _count: { doctors: number };
+};
 export type DayHours = { weekday: number; closed: boolean; windows: Array<{ opensAt: string; closesAt: string; endsNextDay?: boolean }> };
 export type Listing = { id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; notes: string | null; verificationStatus: string; organizationId: string | null; isFeatured?: boolean; organization: { id: string; name: string } | null; hours: { note: string | null; checkedAt: string | null; days: DayHours[] } | null; sources: Array<{ url?: string | null; label?: string | null }> | null };
 export type Claim = { id: string; status: string; contactName: string; contactPhone: string | null; contactEmail: string | null; submittedPlacePhone: string | null; specialtyAr: string | null; message: string | null; createdAt: string; decidedAt: string | null; listing: { id: string; nameAr: string; kind: string; villageNameAr: string; phone: string | null; organizationId: string | null }; organization: { id: string; name: string; verificationStatus: string } | null; user: { id: string; displayName: string; email: string | null; phone: string | null } | null };

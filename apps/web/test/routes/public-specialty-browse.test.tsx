@@ -65,7 +65,8 @@ describe('the speciality layer on the directory', () => {
     const links = [...container.querySelectorAll('[data-specialty-link]')];
     expect(links.map((a) => a.getAttribute('data-specialty-link'))).toEqual(['all', 'dental', 'children']);
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/directory', '/directory?group=dental', '/directory?group=children']);
-    expect(container.querySelector('[data-specialty-link="children"]')?.textContent).toContain('2');
+    // The count is drawn in Arabic-Indic digits, like every other number on the site.
+    expect(container.querySelector('[data-specialty-link="children"]')?.textContent).toContain('٢');
   });
 
   it('asks the API for one speciality when the address names it, and says which one is showing', async () => {
@@ -159,7 +160,7 @@ describe('the speciality layer on the directory', () => {
 
     // A pharmacy and a lab are somewhere to go, not a speciality: they are filed apart, not mixed in with «أسنان».
     const blocks = [...container.querySelectorAll('[data-index-block]')];
-    expect(blocks.map((b) => b.getAttribute('data-index-block'))).toEqual(['أسنان وعظام', 'باطنة وأطفال', 'أنف وأذن وتخاطب', 'أنواع الأماكن']);
+    expect(blocks.map((b) => b.getAttribute('data-index-block'))).toEqual(['أسنان وعظام وجراحة', 'باطنة وأطفال', 'أنف وأذن وتخاطب وتأهيل', 'أنواع الأماكن']);
     expect([...blocks[3].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual(['labs', 'pharmacy']);
     // Inside a group the busiest comes first, so the thumb reaches the thing most people came for.
     expect([...blocks[1].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual(['family', 'children']);

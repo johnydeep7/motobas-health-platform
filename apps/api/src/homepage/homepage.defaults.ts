@@ -86,6 +86,9 @@ export type HomepageSection = {
  * محفوظ ودورك معروف». The city is not in the heading, and it does not need to be: it is in the kicker above it, the
  * note under the search box, the page title, the description and the structured data.
  */
+/** The line above the headline: the greeting the owner chose for the app, mirrored here word for word. */
+export const DEFAULT_GREETING = 'كن حامدا فقد سمع الله لمن حمده';
+
 export const DEFAULT_HEADLINE = 'من البيت للعيادة على ميعاد';
 
 /**
@@ -120,6 +123,8 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
     buttonAr: 'اعرض الدور',
     href: '/manage-booking',
   },
+  // The sections come before the appointments card: a visitor picks what they need, then sees the nearest free time.
+  { key: 'specialties', enabled: true, limit: 0 },
   { key: 'slots', enabled: true, limit: 3, horizonHours: 72 },
   {
     key: 'openNow', enabled: true, limit: 4, minCards: 1, laterHours: 6,
@@ -128,7 +133,6 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
   { key: 'banner', enabled: true, limit: 1 },
   { key: 'offers', enabled: true, limit: 3 },
   { key: 'stats', enabled: true, limit: 4, minBookings: 5, tiles: DEFAULT_TILES.map((tile) => ({ ...tile })) },
-  { key: 'specialties', enabled: true, limit: 12 },
   {
     key: 'steps', enabled: true, limit: 3,
     steps: [

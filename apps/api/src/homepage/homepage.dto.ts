@@ -54,6 +54,7 @@ export class HomepageSectionDto {
  * of the request is left as it was. That way the panel can save the headline without wiping the sections.
  */
 export class UpdateHomepageDto {
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) greetingAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(200) headlineAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) sublineAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) searchPlaceholderAr?: string;

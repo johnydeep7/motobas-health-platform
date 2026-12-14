@@ -112,3 +112,48 @@ describe('the appointments section', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'مواعيد متاحة النهاردة' })).not.toBeInTheDocument();
   });
 });
+
+describe('the quick words above the sections', () => {
+  const withChips = { ...base.settings, quickChips: [{ label: 'مواعيد النهاردة', href: '#today-slots' }, { label: 'مفتوح الآن', href: '#open-now' }] };
+
+  it('points «مواعيد النهاردة» at the section when the section is on the page', async () => {
+    home({ ...base, settings: withChips, slots: { mode: 'OPEN', horizonHours: 72, today: true, items: [card] } });
+    render(await HomePage());
+
+    expect(screen.getByRole('link', { name: 'مواعيد النهاردة' })).toHaveAttribute('href', '#today-slots');
+  });
+
+  it('sends the same word to search on a day with nothing free, instead of scrolling nowhere', async () => {
+    home({ ...base, settings: withChips });
+    render(await HomePage());
+
+    // The section is not drawn on this day, so an anchor would land nowhere and the chip would read as broken.
+    expect(screen.queryByRole('heading', { level: 2, name: 'مواعيد متاحة النهاردة' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'مواعيد النهاردة' })).toHaveAttribute('href', '/search');
+    // Every other quick word keeps the destination the owner set.
+    expect(screen.getByRole('link', { name: 'مفتوح الآن' })).toHaveAttribute('href', '#open-now');
+  });
+
+  it('sends it to search when the owner switched the section off', async () => {
+    home({
+      ...base,
+      settings: { ...withChips, sections: [{ key: 'slots', enabled: false, limit: 3 }] },
+      slots: { mode: 'OPEN', horizonHours: 72, today: true, items: [card] },
+    });
+    render(await HomePage());
+
+    expect(screen.getByRole('link', { name: 'مواعيد النهاردة' })).toHaveAttribute('href', '/search');
+  });
+});
+
+describe('a place name that mixes Arabic and Latin', () => {
+  it('is drawn as its own direction, so the brackets around the Latin part stay where they belong', async () => {
+    const mixed = { ...card, nameAr: 'عيادة د. درغام (Dorgham Dental Clinic)' };
+    home({ ...base, slots: { mode: 'OPEN', horizonHours: 72, today: true, items: [mixed] } });
+    render(await HomePage());
+
+    // The name is not rewritten: it is the owner's data. The block lets the name decide its own direction instead.
+    const heading = screen.getByRole('heading', { level: 3, name: 'عيادة د. درغام (Dorgham Dental Clinic)' });
+    expect(heading).toHaveAttribute('dir', 'auto');
+  });
+});

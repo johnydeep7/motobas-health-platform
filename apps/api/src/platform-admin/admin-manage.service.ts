@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,7 +11,7 @@ import type {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto, MedicalServiceDto,
   MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto, OrganizationUpdateDto,
-  ReasonDto, SpecialtyDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
+  ReasonDto, SpecialtyDto, SpecialtyReorderDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -442,25 +442,75 @@ export class AdminManageService {
   }
 
   // ---------- Specialties ----------
+  /**
+   * The whole list of sections, in the order the owner arranged it, with how many doctors carry each one. The panel
+   * shows every row — hidden ones too — because hiding a section is a decision he must be able to see and undo.
+   */
   listSpecialties() {
-    return this.prisma.specialty.findMany({ orderBy: { nameAr: 'asc' }, take: 500, select: { id: true, nameAr: true, nameEn: true, _count: { select: { doctors: true } } } });
+    return this.prisma.specialty.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
+      take: 500,
+      select: { id: true, key: true, nameAr: true, nameEn: true, aliases: true, kind: true, sortOrder: true, isActive: true, _count: { select: { doctors: true } } },
+    });
   }
 
   async createSpecialty(adminId: string, dto: SpecialtyDto) {
+    const nameAr = dto.nameAr.trim();
+    const key = dto.key?.trim() || `s-${randomUUID().slice(0, 8)}`;
+    // A new section lands at the end of the list, so adding one never moves the sections a patient already knows.
+    const last = await this.prisma.specialty.aggregate({ _max: { sortOrder: true } });
     return this.prisma.$transaction(async (tx) => {
-      const specialty = await tx.specialty.create({ data: { nameAr: dto.nameAr.trim(), nameEn: dto.nameEn } });
-      await this.audit(tx, adminId, 'SPECIALTY_CREATED', 'Specialty', specialty.id, undefined, { nameAr: specialty.nameAr });
+      const specialty = await tx.specialty.create({
+        data: {
+          nameAr,
+          key,
+          nameEn: dto.nameEn ?? null,
+          aliases: (dto.aliases ?? [nameAr]).map((alias) => alias.trim()).filter(Boolean),
+          kind: dto.kind ?? 'SPECIALITY',
+          sortOrder: dto.sortOrder ?? (last._max.sortOrder ?? 0) + 10,
+          isActive: dto.isActive ?? true,
+        },
+      });
+      await this.audit(tx, adminId, 'SPECIALTY_CREATED', 'Specialty', specialty.id, undefined, { nameAr: specialty.nameAr, key: specialty.key });
       return specialty;
     });
   }
 
+  /**
+   * An edit keeps the key: it is the address a link uses, and renaming «علاج طبيعي وتغذية» to «علاج طبيعي» must not
+   * break a link a patient saved. Everything else is his to change, including hiding the section from every surface.
+   */
   async updateSpecialty(adminId: string, id: string, dto: SpecialtyDto) {
     const current = await this.prisma.specialty.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('Specialty not found');
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.specialty.update({ where: { id }, data: { nameAr: dto.nameAr.trim(), nameEn: dto.nameEn ?? null } });
-      await this.audit(tx, adminId, 'SPECIALTY_UPDATED', 'Specialty', id, undefined, { nameAr: updated.nameAr });
+      const updated = await tx.specialty.update({
+        where: { id },
+        data: {
+          nameAr: dto.nameAr.trim(),
+          nameEn: dto.nameEn ?? null,
+          ...(dto.aliases ? { aliases: dto.aliases.map((alias) => alias.trim()).filter(Boolean) } : {}),
+          ...(dto.kind ? { kind: dto.kind } : {}),
+          ...(dto.sortOrder === undefined ? {} : { sortOrder: dto.sortOrder }),
+          ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
+        },
+      });
+      await this.audit(tx, adminId, 'SPECIALTY_UPDATED', 'Specialty', id, undefined, { nameAr: updated.nameAr, isActive: updated.isActive });
       return updated;
+    });
+  }
+
+  /** The order he dragged the sections into, written in one step so no half-reordered list is ever visible. */
+  async reorderSpecialties(adminId: string, dto: SpecialtyReorderDto) {
+    const ids = [...new Set(dto.ids)];
+    const found = await this.prisma.specialty.count({ where: { id: { in: ids } } });
+    if (found !== ids.length) throw new NotFoundException('One of these sections no longer exists');
+    return this.prisma.$transaction(async (tx) => {
+      for (const [index, id] of ids.entries()) {
+        await tx.specialty.update({ where: { id }, data: { sortOrder: (index + 1) * 10 } });
+      }
+      await this.audit(tx, adminId, 'SPECIALTY_REORDERED', 'Specialty', ids[0], undefined, { count: ids.length });
+      return { reordered: ids.length };
     });
   }
 
