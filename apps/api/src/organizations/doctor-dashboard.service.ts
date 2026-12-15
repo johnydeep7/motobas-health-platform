@@ -128,12 +128,12 @@ export class DoctorDashboardService {
     const income = doctorIncome(doctor.incomeBasis, doctor.incomeSharePercent, completed.map((r) => (r.branchService.price ? Number(r.branchService.price) : 0)));
 
     const reviews = await this.prisma.visitReview.findMany({
-      where: { doctorId: doctor.id },
+      where: { doctorId: doctor.id, hiddenAt: null },
       orderBy: { createdAt: 'desc' },
       take: 20,
       select: { id: true, rating: true, comment: true, patientLabel: true, createdAt: true, replyText: true, repliedAt: true },
     });
-    const ratingAgg = await this.prisma.visitReview.aggregate({ where: { doctorId: doctor.id }, _avg: { rating: true }, _count: { _all: true } });
+    const ratingAgg = await this.prisma.visitReview.aggregate({ where: { doctorId: doctor.id, hiddenAt: null }, _avg: { rating: true }, _count: { _all: true } });
 
     return {
       date,
@@ -225,7 +225,8 @@ export class DoctorDashboardService {
    * and the same summary for each doctor, so he can see who patients are pleased with without opening a hundred rows.
    */
   async reviewsForOrganization(organizationId: string, doctorId?: string) {
-    const where = { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) };
+    // A review the platform admin took down is not part of anything the clinic reads.
+    const where = { booking: { branchService: { branch: { organizationId } } }, hiddenAt: null, ...(doctorId ? { doctorId } : {}) };
     const rows = await this.prisma.visitReview.findMany({
       where,
       orderBy: { createdAt: 'desc' },

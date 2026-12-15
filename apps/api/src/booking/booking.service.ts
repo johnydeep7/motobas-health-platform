@@ -394,7 +394,9 @@ export class BookingService {
     const history = await this.publicHistory(booking.id);
     const queue = await this.queueAhead(booking);
     const doctor = booking.doctorId ? await this.prisma.doctorProfile.findUnique({ where: { id: booking.doctorId }, select: { fullName: true } }) : null;
-    const review = await this.prisma.visitReview.findUnique({ where: { bookingId: booking.id }, select: { rating: true, comment: true, replyText: true, repliedAt: true, createdAt: true } });
+    const found = await this.prisma.visitReview.findUnique({ where: { bookingId: booking.id }, select: { rating: true, comment: true, replyText: true, repliedAt: true, createdAt: true, hiddenAt: true } });
+    // A hidden review is not shown to the patient either; the row stays for the audit log.
+    const review = found && !found.hiddenAt ? { rating: found.rating, comment: found.comment, replyText: found.replyText, repliedAt: found.repliedAt, createdAt: found.createdAt } : null;
     const visitOver = booking.status === 'COMPLETED'
       || (!!booking.confirmedStartAt && booking.confirmedStartAt.getTime() + 15 * 60_000 < Date.now() && ['CONFIRMED', 'CHECKED_IN'].includes(booking.status));
     return { queue, paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: doctor?.fullName ?? svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: priceForPatient(svc), priceUnverified: priceIsUnverified(svc), currency: svc.currency }, history, review, canReview: visitOver && !review, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };

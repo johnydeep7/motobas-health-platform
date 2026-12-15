@@ -176,6 +176,36 @@ test('a patient rates the visit, the doctor answers, and nobody else can', async
   assert.equal(otherDoctor.status, 403);
 });
 
+test('the platform admin can take a review down, and it leaves every list and average', async () => {
+  const review = await prisma.visitReview.findFirst({ where: { doctorId: ctx.doctorA.id }, select: { id: true } });
+  assert.ok(review, 'a review exists from the test above');
+  const admin = await prisma.platformAdmin.create({ data: { email: `adm-${randomUUID().slice(0, 6)}@t.test`, displayName: 'A', passwordHash: await argon2.hash(PW), status: 'ACTIVE' } });
+  const token = (await (await fetch(API + '/platform-admin/login', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: admin.email, password: PW }),
+  })).json()).accessToken;
+  const manage = (path, method, body) => fetch(API + path, {
+    method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  const hidden = await manage(`/platform-admin/manage/reviews/${review.id}/hide`, 'POST', { reason: 'كلام خارج الموضوع' });
+  assert.equal(hidden.status, 201, await hidden.text());
+
+  const clinic = await (await call(ctx.ownerSession, 'GET', `/organizations/${ctx.org.id}/reviews`)).json();
+  assert.ok(!clinic.items.some((r) => r.id === review.id), 'the clinic no longer sees it');
+  const doctorSummary = await (await call(ctx.aSession, 'GET', '/me/doctor/summary')).json();
+  assert.ok(!doctorSummary.reviews.items.some((r) => r.id === review.id), 'the doctor no longer sees it');
+  const audit = await prisma.auditLog.findFirst({ where: { action: 'VISIT_REVIEW_HIDDEN', entityId: review.id } });
+  assert.ok(audit, 'the decision is in the audit log with its reason');
+  assert.equal(audit.reason, 'كلام خارج الموضوع');
+
+  const back = await manage(`/platform-admin/manage/reviews/${review.id}/unhide`, 'POST', {});
+  assert.equal(back.status, 201);
+  const after = await (await call(ctx.ownerSession, 'GET', `/organizations/${ctx.org.id}/reviews`)).json();
+  assert.ok(after.items.some((r) => r.id === review.id), 'putting it back restores it');
+});
+
 test('the clinic reads what patients said, per doctor, and only its own', async () => {
   const owner = await call(ctx.ownerSession, 'GET', `/organizations/${ctx.org.id}/reviews`);
   assert.equal(owner.status, 200);

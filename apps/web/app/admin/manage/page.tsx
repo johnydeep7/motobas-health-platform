@@ -34,15 +34,16 @@ import { PaymentsTab } from './tabs/PaymentsTab';
 import { BookingsTab } from './tabs/BookingsTab';
 import { AnalyticsTab } from './tabs/AnalyticsTab';
 import { AuditTab } from './tabs/AuditTab';
+import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
-const TAB_KEYS = ['orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'users',
+const TAB_KEYS = ['orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
   'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -150,7 +151,7 @@ export default function ManagePage() {
     { title: 'الصفحة الرئيسية', tabs: [['home', 'الرئيسية'], ['blocks', 'الأفضل وآراء العملاء'], ['featured', 'المتميزين']] },
     { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
-    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['payments', 'المدفوعات']] },
+    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['reviews', 'تقييمات المرضى'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['payments', 'المدفوعات']] },
     { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['audit', 'سجل الإدارة'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'بيانات التواصل'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
   ];
   return <main className="shell manage-page">
@@ -181,6 +182,7 @@ export default function ManagePage() {
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+      {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
       {tab === 'audit' && <AuditTab />}
       {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
