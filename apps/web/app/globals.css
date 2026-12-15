@@ -842,6 +842,10 @@ html{font-size:17px}
   font-size:var(--fs-micro);line-height:var(--lh-micro);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .dir-pin-picked .dir-pin-label{background:var(--c-brand-700)}
 .dir-pin-name{font-weight:700}
+/* A pin whose label would have collided keeps its dot: still a button, still named in its tooltip and for a reader. */
+.dir-pin-dot{display:none}
+.dir-pin-dot-only .dir-pin-label{display:none}
+.dir-pin-dot-only .dir-pin-dot{display:block;width:12px;height:12px;border-radius:50%;background:var(--c-ink);box-shadow:0 0 0 2px var(--c-surface),0 1px 3px rgba(0,0,0,.4)}
 .dir-map-empty{border:1px dashed var(--c-line);border-radius:var(--r-card);padding:var(--sp-3)}
 /* The doctor's own page: his picture beside his name, and the income line standing on its own. */
 .doctor-head{display:flex;gap:var(--sp-3);align-items:center}
@@ -862,6 +866,8 @@ html{font-size:17px}
 /* The date and the amount keep one line each, and the actions column is wide enough to hold its
    buttons in a row instead of stacking them into a tall red column. */
 .bookings-table td:nth-child(4),.bookings-table td:nth-child(6){white-space:nowrap}
+/* The phone and the booking reference are one token each: breaking them mid-string makes the row unreadable. */
+.bookings-table .cell-sub[dir="ltr"]{white-space:nowrap}
 .bookings-table td:nth-child(7){min-width:230px}
 .bookings-table .row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
 .bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding:4px 10px;border-radius:8px;margin-top:0}
@@ -881,6 +887,13 @@ html{font-size:17px}
 .online-switch[data-on="on"] .online-switch-track{background:#1a7f5a}
 .online-switch-knob{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:left .15s}
 .online-switch[data-on="on"] .online-switch-knob{left:14px}
+/*
+ * A figure a doctor reads at arm's length on a phone. Arabic-Indic zero is a dot and one is a bar, so at the size the
+ * tile carried an empty count looked like an empty tile: the figure is set large enough that both read as numbers, and
+ * tabular figures keep a row of tiles aligned whatever the digits are.
+ */
+.stat-tile .stat-figure{font-size:clamp(1.75rem,6vw,2.25rem);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+@media(max-width:700px){.stat-tile .stat-figure{font-size:clamp(1.9rem,8vw,2.4rem)}}
 
 /* «إحداثيات تقريبية»: said next to the place's own details and inside the map popup, before any directions. */
 .place-approx{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-field);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-small);color:var(--c-ink);margin:var(--sp-2) 0 0}
@@ -888,3 +901,4 @@ html{font-size:17px}
 .dir-popup strong{font-weight:800}
 .dir-popup-note{margin:0;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
 .dir-popup-pick{align-self:flex-start;border:0;border-radius:var(--r-field);background:var(--c-brand-700);color:#fff;font:inherit;font-size:var(--fs-micro);font-weight:700;padding:var(--sp-1) var(--sp-2);cursor:pointer}
+

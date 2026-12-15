@@ -7,7 +7,7 @@ function Harness({ onRun, onError }: { onRun: (id: string) => Promise<boolean>; 
   const { pending, ask, undo } = useDeferredDelete({ onRun, onError, seconds: 7 });
   return <>
     <button type="button" onClick={() => ask('p1', 'الصورة')}>حذف</button>
-    <span data-testid="state">{pending?.id === 'p1' ? 'waiting' : 'idle'}</span>
+    <span data-testid="state">{pending?.item === 'p1' ? 'waiting' : 'idle'}</span>
     <UndoToast pending={pending} onUndo={undo} />
   </>;
 }

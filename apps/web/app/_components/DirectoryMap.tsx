@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { groupPins } from '../_lib/map-pins';
+import { fitBox, groupPins } from '../_lib/map-pins';
 import { arabicDigits } from '../_lib/digits';
 import type { MapPlace } from '../_lib/map-pins';
 
@@ -70,7 +70,7 @@ export default function DirectoryMap({ places, picked, onPick }: {
         // The full name is in the tooltip and the accessible name; on the map the label is capped so a long bilingual
         // place name cannot sprawl across the map or clip at its edge.
         el.title = pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`;
-        el.innerHTML = '<span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
+        el.innerHTML = '<span class="dir-pin-dot" aria-hidden="true"></span><span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
         if (name) name.textContent = pin.label;
         el.addEventListener('click', (e) => {
@@ -95,13 +95,34 @@ export default function DirectoryMap({ places, picked, onPick }: {
           .setLngLat([pin.longitude, pin.latitude])
           .addTo(m));
       }
-      if (!pins.length) return;
-      const bounds = new maplibregl.LngLatBounds();
-      for (const pin of pins) bounds.extend([pin.longitude, pin.latitude]);
-      m.fitBounds(bounds, { padding: 72, maxZoom: 13, duration: 0 });
+      const box = fitBox(pins);
+      if (box) m.fitBounds(box, { padding: 72, maxZoom: 13, duration: 0 });
+      window.requestAnimationFrame(declutter);
     };
+
+    /**
+     * Declutter in screen space. Pins are drawn in his priority order, so the first label placed is the one that matters
+     * most; any later label that would land on one already placed becomes a dot. The dot is still a button with the
+     * village's name in its tooltip and its accessible name, and pressing it still filters the list - nothing is lost,
+     * only the text that would have collided. Runs again on every zoom and pan, so the names come back as they separate.
+     */
+    const declutter = () => {
+      const taken: Array<{ l: number; t: number; r: number; b: number }> = [];
+      for (const marker of markers.current) {
+        const el = marker.getElement();
+        el.classList.remove('dir-pin-dot-only');
+        const label = el.querySelector('.dir-pin-label');
+        if (!label) continue;
+        const rect = label.getBoundingClientRect();
+        const collides = taken.some((a) => rect.left < a.r && a.l < rect.right && rect.top < a.b && a.t < rect.bottom);
+        if (collides) el.classList.add('dir-pin-dot-only');
+        else taken.push({ l: rect.left, t: rect.top, r: rect.right, b: rect.bottom });
+      }
+    };
+    m.on('moveend', declutter);
     if (m.loaded()) draw();
     else m.once('load', draw);
+    return () => { m.off('moveend', declutter); };
   }, [places, picked]);
 
   return <div className="dir-map" ref={holder} data-dir-map />;

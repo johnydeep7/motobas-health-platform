@@ -106,7 +106,8 @@ describe('admin panel tabs', () => {
 
     expect(await screen.findByText('الأماكن (2)')).toBeInTheDocument();
     // The public directory publishes VERIFIED and UNVERIFIED only, so the one in review is not on the site.
-    expect(screen.getByText(/الإجمالي 2 · ظاهر على الموقع 1 · مخفي 0 · قيد المراجعة 1/)).toBeInTheDocument();
+    // Two places, one online: the one in review is off the site, so it is counted with the hidden ones.
+    expect(screen.getByText(/الإجمالي 2 · ظاهر أونلاين 1 · مخفي 1 · قيد المراجعة 1/)).toBeInTheDocument();
   });
 
   it('says the directory failed to load instead of showing zero places', async () => {
