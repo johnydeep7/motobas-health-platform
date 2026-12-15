@@ -3,12 +3,8 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-
-/**
- * The places the map can draw: the ones that carry a real coordinate. A place without one is not dropped from the
- * directory, it simply has no pin - the list below the map still holds it.
- */
-export type MapPlace = { id: string; nameAr: string; kind: string; villageNameAr: string; latitude: number; longitude: number };
+import { groupPins } from '../_lib/map-pins';
+import type { MapPlace } from '../_lib/map-pins';
 
 /**
  * «الخريطة»: MapLibre GL over OpenFreeMap tiles. No key, no account, no billing, and nothing to configure per deploy.
@@ -62,22 +58,23 @@ export default function DirectoryMap({ places, picked, onPick }: {
     const draw = () => {
       markers.current.forEach((x) => x.remove());
       markers.current = [];
-      for (const p of places) {
+      const pins = groupPins(places);
+      for (const pin of pins) {
         const el = document.createElement('button');
         el.type = 'button';
-        el.className = `dir-pin${picked && p.villageNameAr === picked ? ' dir-pin-picked' : ''}`;
-        el.setAttribute('aria-label', `${p.nameAr} - ${p.villageNameAr}`);
-        el.innerHTML = `<span class="dir-pin-label"><span class="dir-pin-name"></span></span>`;
+        el.className = `dir-pin${picked && pin.villageNameAr === picked ? ' dir-pin-picked' : ''}`;
+        el.setAttribute('aria-label', pin.count === 1 ? `${pin.label} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`);
+        el.innerHTML = '<span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
-        if (name) name.textContent = p.villageNameAr || p.nameAr;
-        el.addEventListener('click', (e) => { e.preventDefault(); if (p.villageNameAr) pickRef.current?.(p.villageNameAr); });
+        if (name) name.textContent = pin.label;
+        el.addEventListener('click', (e) => { e.preventDefault(); pickRef.current?.(pin.villageNameAr); });
         markers.current.push(new maplibregl.Marker({ element: el, anchor: 'center' })
-          .setLngLat([p.longitude, p.latitude])
+          .setLngLat([pin.longitude, pin.latitude])
           .addTo(m));
       }
-      if (!places.length) return;
+      if (!pins.length) return;
       const bounds = new maplibregl.LngLatBounds();
-      for (const p of places) bounds.extend([p.longitude, p.latitude]);
+      for (const pin of pins) bounds.extend([pin.longitude, pin.latitude]);
       m.fitBounds(bounds, { padding: 48, maxZoom: 13, duration: 0 });
     };
     if (m.loaded()) draw();
