@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import ClinicProfilePanel from '../../app/_components/ClinicProfilePanel';
 import ServicesPanel from '../../app/_components/ServicesPanel';
 import SchedulePanel from '../../app/_components/SchedulePanel';
@@ -38,6 +38,29 @@ describe('clinic panels', () => {
 
     expect(await screen.findByText('اكتب اسم الخدمة.')).toBeInTheDocument();
     expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits before removing a working day, and the day stays listed until the toast closes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const call = vi.fn(async (path: string, method?: string) => {
+      if (path.includes('/schedule/rules') && method === 'DELETE') return { ok: true, status: 200, data: {} };
+      if (path.includes('/schedule/rules')) return { ok: true, status: 200, data: [{ id: 'r1', weekday: 0, startTime: '09:00', endTime: '17:00', isActive: true }] };
+      if (path.endsWith('/services')) return { ok: true, status: 200, data: [{ id: 's1', name: 'كشف', doctor: null, bookingMode: 'DIRECT', durationMinutes: 30 }] };
+      return { ok: true, status: 200, data: {} };
+    });
+    render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
+
+    const removeBtn = await screen.findByRole('button', { name: 'حذف' });
+    fireEvent.click(removeBtn);
+
+    // Nothing has been sent yet, the day is still on the page, and the toast offers the way back.
+    expect(call.mock.calls.some(([, method]) => method === 'DELETE')).toBe(false);
+    expect(screen.getByRole('status')).toHaveTextContent('الأحد من 09:00 هيتشال بعد لحظات.');
+    fireEvent.click(screen.getByRole('button', { name: 'تراجع' }));
+    await act(async () => { vi.advanceTimersByTime(20000); });
+    expect(call.mock.calls.some(([, method]) => method === 'DELETE')).toBe(false);
+    expect(screen.getByText(/الأحد: من 09:00/)).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('asks the manager to pick a branch when the schedule cannot load', async () => {
