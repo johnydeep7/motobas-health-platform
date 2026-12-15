@@ -50,7 +50,6 @@ export default function DirectoryMap({ places, picked, onPick }: {
     // The map is decoration for a reader who is here for the list: keep it out of the tab order and out of the way of
     // a screen reader, which reads the same places from the list below.
     m.getCanvas().setAttribute('aria-hidden', 'true');
-    popup.current = new maplibregl.Popup({ closeButton: true, offset: 14, maxWidth: '260px' });
     map.current = m;
     return () => { markers.current.forEach((x) => x.remove()); markers.current = []; popup.current?.remove(); popup.current = null; m.remove(); map.current = null; };
   }, []);
@@ -73,6 +72,7 @@ export default function DirectoryMap({ places, picked, onPick }: {
         el.innerHTML = '<span class="dir-pin-dot" aria-hidden="true"></span><span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
         if (name) name.textContent = pin.label;
+        el.dataset.tap = 'popup';
         el.addEventListener('click', (e) => {
           e.preventDefault();
           // What a patient is told before anything else: whether this point is the place or only roughly where it is.
@@ -81,8 +81,10 @@ export default function DirectoryMap({ places, picked, onPick }: {
             : pin.approximateCount === pin.count
               ? `<p class="dir-popup-note">إحداثيات تقريبية: ${pin.approximateBasisAr ?? 'موقع تقريبي'}. الدبوس بيوريك المكان على التقريب، مش باب المكان.</p>`
               : `<p class="dir-popup-note">${arabicDigits(pin.approximateCount)} من ${arabicDigits(pin.count)} أماكن هنا إحداثياتها تقريبية (${pin.approximateBasisAr ?? 'موقع تقريبي'}).</p>`;
-          const box = popup.current;
-          if (!box) return;
+          // Built on the tap itself: a popup held in a ref from an earlier render can be gone (or belong to a map
+          // that was torn down) by the time a pin is pressed, and then the tap would do nothing at all.
+          const box = popup.current ?? new maplibregl.Popup({ closeButton: true, offset: 14, maxWidth: '260px' });
+          popup.current = box;
           box.setLngLat([pin.longitude, pin.latitude])
             .setHTML(`<div class="dir-popup"><strong>${pin.label}</strong>${note}<button type="button" class="dir-popup-pick">شوف أماكن القرية</button></div>`)
             .addTo(m);
