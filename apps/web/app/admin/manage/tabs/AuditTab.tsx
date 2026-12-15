@@ -28,8 +28,6 @@ const dayFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day:
 const when = (iso: string) => fmt.format(new Date(iso));
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
-/** A phone number on a screen ends up in a screenshot. The owner still sees which booking it was. */
-const maskPhone = (value: string) => `•••••${value.replace(/\D/g, '').slice(-3)}`;
 
 /** A value worth printing. A zero or an empty field is not a change, and printing it makes the row look broken. */
 function worthShowing(value: unknown): boolean {
@@ -48,7 +46,8 @@ const metaRows = (metadata: unknown): Array<[string, unknown]> =>
 /** One value out of a row's metadata, whatever shape it arrived in. */
 function MetaValue({ value, field }: { value: unknown; field?: string }) {
   if (typeof value === 'boolean') return <span>{value ? 'أيوه' : 'لأ'}</span>;
-  if (typeof value === 'string' && field === 'patientPhone') return <span dir="ltr">{maskPhone(value)}</span>;
+  // The number stays whole here. The list is what gets screenshotted and forwarded; a row is opened to act on it.
+  if (typeof value === 'string' && field === 'patientPhone') return <span dir="ltr">{value}</span>;
   if (typeof value === 'string' && field === 'status' && BOOKING_STATUS[value]) return <span>{BOOKING_STATUS[value]}</span>;
   if (typeof value === 'string' && ISO_TIME.test(value)) return <span>{fmt.format(new Date(value))}</span>;
   if (typeof value === 'string') return <span>{ISO_DAY.test(value) ? dayFmt.format(new Date(`${value}T12:00:00+02:00`)) : value}</span>;
