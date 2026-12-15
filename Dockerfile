@@ -38,3 +38,5 @@ RUN DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build" \
 # The same start command the Render service used: migrations first (a failing migration exits non-zero and the
 # deploy fails, leaving the previous instance serving), then the API on loopback and the site on $PORT.
 CMD ["sh", "-c", "node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh"]
+
+# stale-run guard proof: comment-only change, 2026-12-15T01:31:55Z
