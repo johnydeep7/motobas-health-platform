@@ -171,3 +171,5 @@ No WhatsApp/SMS provider is configured. Lifecycle events are written to the tran
 The patient management API is available, but a patient-facing manage-booking page/link handoff is not included in this release. The frontend must consume the one-time token from the original booking response and present a protected page that submits the reference/token in POST bodies (never query strings). Until that frontend work is complete, describe this as API-level self-service support, not a complete patient-facing link feature.
 
 Stale-run guard proof note, 2026-12-15T01:32:15Z.
+
+Guard note: ancestry proof run, 2026-12-15T01:41:22Z.
