@@ -35,6 +35,10 @@ test('a step of the size that killed the box writes one line with the split', as
   assert.match(lines[0], /threads=11/);
 });
 
+test('a drop writes nothing: memory coming back is not an event', async () => {
+  assert.deepEqual(await run([347, 287, 279]), []);
+});
+
 test('above the alert threshold every sample is written, even without a jump', async () => {
   const lines = await run([470, 471, 472]);
   assert.ok(lines.length >= 3, 'every sample above the threshold is written');
