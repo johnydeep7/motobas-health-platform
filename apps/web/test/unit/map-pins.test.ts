@@ -17,9 +17,10 @@ describe('groupPins', () => {
     expect(pins[0].count).toBe(2);
   });
 
-  it('names the place, not a count of one, when a village holds a single place', () => {
+  it('reads the same way on every pin, and keeps the lone place name for the tooltip', () => {
     const pins = groupPins([place('a', 'عيادة النور', 'مطوبس', 31.4, 30.8)]);
-    expect(pins[0].label).toBe('عيادة النور');
+    expect(pins[0].label).toBe('مطوبس · ١');
+    expect(pins[0].placeName).toBe('عيادة النور');
     expect(pins[0].count).toBe(1);
   });
 

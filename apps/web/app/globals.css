@@ -837,7 +837,7 @@ html{font-size:17px}
 @media(min-width:900px){.dir-map{height:460px}}
 /* The pin is a label, not a picture: the village name on it, so the map reads without a tap. */
 .dir-pin{background:none;border:0;padding:0;cursor:pointer}
-.dir-pin-label{display:inline-flex;align-items:center;gap:var(--sp-1);transform:translate(-50%,-50%);
+.dir-pin-label{display:inline-flex;align-items:center;gap:var(--sp-1);max-width:38vw;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-50%);
   padding:var(--sp-1) var(--sp-2);border-radius:var(--r-pill);background:var(--c-ink);color:var(--c-surface);
   font-size:var(--fs-micro);line-height:var(--lh-micro);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .dir-pin-picked .dir-pin-label{background:var(--c-brand-700)}

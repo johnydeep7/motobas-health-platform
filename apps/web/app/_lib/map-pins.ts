@@ -15,8 +15,10 @@ export type MapPlace = { id: string; nameAr: string; kind: string; villageNameAr
 export type MapPin = {
   /** The village the pin filters the list to; also what tells two pins apart. */
   villageNameAr: string;
-  /** What the pin says: the place's own name for a lone place, the village and its count otherwise. */
+  /** What the pin says: always the village and its count, the same shape on every pin, so no label can be long. */
   label: string;
+  /** The place's own name where the village holds exactly one, kept for the tooltip and the accessible name. */
+  placeName?: string;
   latitude: number;
   longitude: number;
   /** How many places the pin stands for. */
@@ -42,7 +44,8 @@ export function groupPins(places: MapPlace[]): MapPin[] {
     const longitude = list.reduce((sum, p) => sum + p.longitude, 0) / list.length;
     pins.push({
       villageNameAr: village,
-      label: list.length === 1 ? list[0].nameAr : `${village} · ${arabicDigits(list.length)}`,
+      label: `${village} · ${arabicDigits(list.length)}`,
+      placeName: list.length === 1 ? list[0].nameAr : undefined,
       latitude,
       longitude,
       count: list.length,
