@@ -106,6 +106,20 @@ describe('a directory place page is complete before JavaScript runs', () => {
     expect(ld.url).toBe(`${SITE}/directory/place/l1`);
   });
 
+  it('titles a place whose speciality nobody has set by its own name and village, not by the label', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    // The API says "not set" by handing back «تخصص غير محدد»; that is a note to the panel, not a speciality, and it
+    // must not appear in the title Google prints next to a real clinic's name.
+    const unset = { ...listing, specialtyAr: 'تخصص غير محدد', needsSpecialty: true };
+    mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: {}, unsorted: [unset], verified: 1, unverified: 0 } }));
+    const meta = await placeMetadata({ searchParams: Promise.resolve({ id: 'l1' }) });
+    const title = String(meta.title);
+    expect(title).not.toContain('غير محدد');
+    expect(title).toContain('صيدلية الشفا');
+    expect(title).toContain('مطوبس');
+    expect(String(meta.description)).not.toContain('غير محدد');
+  });
+
   it('canonicalises to the place page itself', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
     mockFetch(listingFetch);
