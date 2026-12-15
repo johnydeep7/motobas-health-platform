@@ -152,3 +152,12 @@ input.field-invalid.field-invalid[aria-invalid="true"]:focus,
 input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
   border-color:var(--c-danger);background:var(--c-danger-soft);
   box-shadow:0 0 0 3px rgba(168,50,50,.16);outline:0}
+
+/* One red destructive style, in two weights, both from the danger token: the trigger is an
+   outline, the commit inside the dialog is filled. Save and cancel never wear it. */
+.btn-danger,.btn-danger-quiet,.danger-button{font:inherit;font-weight:700;border-radius:var(--r-btn);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding-inline:16px}
+.btn-danger{background:var(--c-danger);border:1.5px solid var(--c-danger);color:#fff}
+.btn-danger:hover{filter:brightness(.94)}
+.btn-danger-quiet,.danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger)}
+.btn-danger-quiet:hover,.danger-button:hover{background:var(--c-danger-soft)}
+.btn-danger:disabled,.btn-danger-quiet:disabled,.danger-button:disabled{opacity:.6;cursor:not-allowed}
