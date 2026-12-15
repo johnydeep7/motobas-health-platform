@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import PhotoUploader from './PhotoUploader';
+import { UndoToast, useDeferredDelete } from './UndoToast';
 import type { UploadedPhoto } from './PhotoUploader';
 import { parseCoords } from './ClinicProfilePanel';
 import { clinicPath } from '../_lib/safe-links';
@@ -83,14 +84,18 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     if (r.ok) { setEdit(null); await load(); }
   }
 
-  async function removeItem(item: Item) {
-    if (!window.confirm(`تحذف «${item.nameAr}» من صفحة المكان؟`)) return;
-    setBusy(true);
-    const r = await call(`${paths}/items/${item.id}`, 'DELETE');
-    setBusy(false);
-    setMsg(r.ok ? 'اتحذف.' : 'مقدرناش نحذف.');
-    if (r.ok) await load();
-  }
+  // Removing an item or an offer from the page is reversible (it can be added again), so both ask with a toast
+  // instead of a browser dialog: the row stays, marked as waiting, and the request goes when the toast closes.
+  const { pending, ask, undo } = useDeferredDelete<{ kind: 'item' | 'offer'; id: string }>({
+    onRun: async ({ kind, id }) => {
+      setBusy(true);
+      const r = await call(`${paths}/${kind === 'item' ? 'items' : 'offers'}/${id}`, 'DELETE');
+      setBusy(false);
+      if (r.ok) { setMsg(kind === 'item' ? 'اتحذف.' : 'اتحذف العرض.'); await load(); }
+      return r.ok;
+    },
+    onError: (message) => setMsg(message),
+  });
 
   async function addOffer() {
     setMsg('');
@@ -115,14 +120,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     if (r.ok) await load();
   }
 
-  async function removeOffer(offer: Offer) {
-    if (!window.confirm(`تحذف عرض «${offer.titleAr}»؟`)) return;
-    setBusy(true);
-    const r = await call(`${paths}/offers/${offer.id}`, 'DELETE');
-    setBusy(false);
-    setMsg(r.ok ? 'اتحذف العرض.' : 'مقدرناش نحذف.');
-    if (r.ok) await load();
-  }
+
 
   /**
    * The fields Google reads, saved from this screen: the intro, the address, the phone and the point on the
@@ -209,7 +207,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
 
     <h3>المنتجات والأقسام ({page.items.length})</h3>
     <p className="hint">صيدلية تكتب منتجاتها وأسعارها، مجمع طبي يكتب أقسامه، عيادة تكتب خدمات إضافية. علّم كل حاجة «متوفر» أو «غير متوفر» — المرضى بيشوفوا الحالة على طول.</p>
-    {page.items.length ? <div className="facility-admin-list">{page.items.map((item) => <div key={item.id} className="facility-admin-row">
+    {page.items.length ? <div className="facility-admin-list">{page.items.map((item) => <div key={item.id} className={`facility-admin-row${pending?.item.kind === 'item' && pending.item.id === item.id ? ' is-pending' : ''}`}>
       {edit?.id === item.id
         ? <div className="facility-edit">
             <label>الاسم <input aria-label={`اسم ${item.nameAr}`} value={edit.nameAr} onChange={(e) => setEdit({ ...edit, nameAr: e.target.value })} /></label>
@@ -241,7 +239,7 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
               <button type="button" disabled={busy} onClick={() => setEdit({ id: item.id, nameAr: item.nameAr, categoryAr: item.categoryAr ?? '', price: item.price === null ? '' : String(item.price), description: item.description ?? '' })}>تعديل</button>
               <button type="button" disabled={busy} onClick={() => void patchItem(item, { isAvailable: !item.isAvailable }, item.isAvailable ? 'اتعلّم إنه غير متوفر.' : 'اتعلّم إنه متوفر.')}>{item.isAvailable ? 'غير متوفر' : 'متوفر'}</button>
               <button type="button" disabled={busy} onClick={() => void patchItem(item, { isVisible: !item.isVisible }, item.isVisible ? 'اتخفي من الصفحة.' : 'ظهر على الصفحة.')}>{item.isVisible ? 'إخفاء' : 'إظهار'}</button>
-              <button type="button" className="danger-button" disabled={busy} onClick={() => void removeItem(item)}>حذف</button>
+              <button type="button" className="danger-button" disabled={busy} onClick={() => ask({ kind: 'item', id: item.id }, `«${item.nameAr}»`)}>حذف</button>
             </div>
           </>}
     </div>)}</div> : <p className="hint">لسه مفيش منتجات أو أقسام. ضيف أول واحدة تحت.</p>}
@@ -258,13 +256,13 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
 
     <h3>العروض ({page.offers.length})</h3>
     <p className="hint">عرض بيظهر في أعلى صفحة المكان. لو حطيت تاريخ بداية ونهاية، العرض بيتشال لوحده بعد النهاية.</p>
-    {page.offers.length ? <div className="facility-admin-list">{page.offers.map((offer) => <div key={offer.id} className="facility-admin-row">
+    {page.offers.length ? <div className="facility-admin-list">{page.offers.map((offer) => <div key={offer.id} className={`facility-admin-row${pending?.item.kind === 'offer' && pending.item.id === offer.id ? ' is-pending' : ''}`}>
       <div className="facility-row-main"><strong>{offer.titleAr}</strong><span className={`facility-badge${offer.isVisible ? '' : ' off'}`}>{offer.isVisible ? 'ظاهر' : 'مخفي'}</span></div>
       {offer.details && <p className="hint">{offer.details}</p>}
       <p className="hint">{offerValidity(offer) || 'من غير تاريخ نهاية'}</p>
       <div className="facility-row-actions">
         <button type="button" disabled={busy} onClick={() => void toggleOffer(offer)}>{offer.isVisible ? 'إخفاء' : 'إظهار'}</button>
-        <button type="button" className="danger-button" disabled={busy} onClick={() => void removeOffer(offer)}>حذف</button>
+        <button type="button" className="danger-button" disabled={busy} onClick={() => ask({ kind: 'offer', id: offer.id }, `عرض «${offer.titleAr}»`)}>حذف</button>
       </div>
     </div>)}</div> : <p className="hint">مفيش عروض دلوقتي.</p>}
 
@@ -278,5 +276,6 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     </div>
 
     {msg && <p role="status">{msg}</p>}
+    <UndoToast pending={pending} onUndo={undo} />
   </div>;
 }

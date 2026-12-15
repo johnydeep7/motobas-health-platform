@@ -71,7 +71,7 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
 
   // Deleting a photo is reversible by uploading it again, so it asks with a toast instead of a browser dialog:
   // the photo stays on the page, marked as waiting, and the request only goes when the toast closes.
-  const { pending, ask, undo } = useDeferredDelete({
+  const { pending, ask, undo } = useDeferredDelete<string>({
     onRun: async (id) => {
       setBusy(true); setMsg('');
       const r = await call(`${base}/${id}`, 'DELETE');
@@ -86,10 +86,10 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
   return <div>
     <label className="field-label" htmlFor="photo-input">صور المكان (لحد 8 صور)</label>
     {photos.length > 0
-      ? <div className="photo-strip">{photos.map((p) => <figure key={p.id} className={pending?.id === p.id ? 'is-pending' : undefined}>
+      ? <div className="photo-strip">{photos.map((p) => <figure key={p.id} className={pending?.item === p.id ? 'is-pending' : undefined}>
           <img src={`${apiBase}${p.thumbUrl ?? p.url}`} alt="صورة من المكان" loading="lazy" />
           {p.isCover && <figcaption className="photo-cover-badge">الصورة الرئيسية</figcaption>}
-          {pending?.id === p.id && <figcaption className="photo-pending-badge">هتتشال بعد لحظات</figcaption>}
+          {pending?.item === p.id && <figcaption className="photo-pending-badge">هتتشال بعد لحظات</figcaption>}
           <span className="photo-strip-actions">
             {!p.isCover && <button type="button" onClick={() => void makeCover(p)} disabled={busy}>خليها الرئيسية</button>}
             <button type="button" onClick={() => ask(p.id, 'الصورة')} disabled={busy} aria-label="حذف الصورة">حذف</button>
