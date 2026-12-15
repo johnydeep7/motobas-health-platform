@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupPins } from '../../app/_lib/map-pins';
+import { fitBox, groupPins } from '../../app/_lib/map-pins';
 import type { MapPlace } from '../../app/_lib/map-pins';
 
 const place = (id: string, nameAr: string, villageNameAr: string, latitude: number, longitude: number): MapPlace => ({ id, nameAr, kind: 'CLINIC', villageNameAr, latitude, longitude });
@@ -55,5 +55,38 @@ describe('groupPins', () => {
       place('e', 'عيادة السلام', 'مطوبس', 31.8, 31.2),
     ]);
     expect(pins.map((p) => p.villageNameAr)).toEqual(['مطوبس', 'منية المرشد', 'برمبال', 'السعادة', 'إبيانة']);
+  });
+});
+
+describe('fitBox', () => {
+  it('does not let one far-away village zoom the map out over the whole Delta', () => {
+    const pins = groupPins([
+      place('a', 'أ', 'مطوبس', 31.30, 30.60),
+      place('b', 'ب', 'منية المرشد', 31.35, 30.62),
+      place('c', 'ج', 'برمبال', 31.32, 30.65),
+      place('d', 'د', 'السعادة', 31.34, 30.63),
+      place('e', 'ه', 'إبيانة', 31.31, 30.61),
+      place('f', 'و', 'برج مغيزل', 31.60, 30.98),
+      place('g', 'ز', 'الروس', 31.33, 30.64),
+      place('h', 'ح', 'وقف قبلي', 31.36, 30.66),
+      place('i', 'ط', 'القن', 31.29, 30.59),
+      place('j', 'ي', 'مجاهد', 31.37, 30.67),
+    ]);
+    const box = fitBox(pins);
+    expect(box).not.toBeNull();
+    const [[west, south], [east, north]] = box!;
+    expect(east).toBeLessThan(30.7);
+    expect(north).toBeLessThan(31.4);
+    expect(west).toBeGreaterThan(30.5);
+    expect(south).toBeGreaterThan(31.2);
+  });
+
+  it('takes every pin when there are only a few', () => {
+    const box = fitBox(groupPins([place('a', 'أ', 'مطوبس', 31.3, 30.6), place('b', 'ب', 'الروس', 31.6, 30.9)]));
+    expect(box).toEqual([[30.6, 31.3], [30.9, 31.6]]);
+  });
+
+  it('says nothing for an empty map', () => {
+    expect(fitBox([])).toBeNull();
   });
 });
