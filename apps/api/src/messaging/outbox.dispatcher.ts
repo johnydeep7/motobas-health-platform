@@ -1,23 +1,14 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { MessagingProvider } from './messaging.provider';
+import { MessagingProvider, RecipientNotReachableError } from './messaging.provider';
 import { PushProvider } from './push.provider';
 import { MAX_ATTEMPTS, NO_CHANNEL } from './outbox-state';
 import { JobHeartbeatService } from '../common/job-heartbeat';
-import { TelegramNotLinkedError } from './telegram.service';
+import { PATIENT_TEMPLATES } from './templates';
 import { StaffInboxService } from '../inbox/staff-inbox.service';
 import { isDeliverablePhone } from '../booking/phone';
 import { sqlTable } from '../common/db-schema';
-
-const TEXT: Record<string, string> = {
-  BOOKING_CREATED: 'استلمنا حجزك في مطوبس. رقم الحجز: {ref}.',
-  BOOKING_CONFIRMED: 'حجزك {ref} اتأكد. {when}',
-  BOOKING_RESCHEDULED: 'تم تغيير ميعاد حجزك {ref}. الميعاد الجديد: {when}',
-  BOOKING_CANCELLED: 'حجزك {ref} اتلغى.',
-  BOOKING_REMINDER: 'تذكير بميعادك في مطوبس. رقم الحجز: {ref}. {when}',
-  BOOKING_EXPIRED: 'طلب الحجز {ref} خلص وقته لأن محدش رد عليه. تقدر تبعت طلب جديد.',
-};
 
 @Injectable()
 export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
@@ -132,20 +123,24 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
         continue;
       }
       try {
-        if (item.aggregateType === 'BOOKING' && TEXT[item.eventType]) {
+        if (item.aggregateType === 'BOOKING' && PATIENT_TEMPLATES[item.eventType]) {
           const b = await this.prisma.booking.findUnique({ where: { id: item.aggregateId }, select: { publicReference: true, patientPhoneSnapshot: true, confirmedStartAt: true } });
           // A booking whose patient erased their details carries a placeholder instead of a number. Nothing is sent,
           // and the row is still marked processed below so it does not retry for ever.
           if (b && isDeliverablePhone(b.patientPhoneSnapshot)) {
             const when = b.confirmedStartAt ? `الميعاد: ${b.confirmedStartAt.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}.` : '';
-            await this.provider.send({ to: b.patientPhoneSnapshot, channel: 'WHATSAPP', kind: 'NOTIFICATION', text: TEXT[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim() });
+            await this.provider.send({ to: b.patientPhoneSnapshot, channel: 'WHATSAPP', kind: 'NOTIFICATION', text: PATIENT_TEMPLATES[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim() });
           }
         }
         await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: null } });
         sent += 1;
       } catch (e) {
-        await this.inbox.recordUndelivered(item, e instanceof TelegramNotLinkedError ? 'patient not linked to Telegram' : String((e as Error).message)).catch((err) => this.logger.warn(`staff inbox: ${(err as Error).message}`));
-        if (e instanceof TelegramNotLinkedError) { await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: 'patient not linked to Telegram' } }); continue; }
+        // "This patient cannot be reached on the configured channel" is the provider's own answer, whatever the
+        // channel is. It is not retried: the patient has to link the channel first, and the clinic is told to call.
+        const unreachable = e instanceof RecipientNotReachableError ? e : null;
+        const reason = unreachable ? `patient not reachable on ${unreachable.provider}` : String((e as Error).message);
+        await this.inbox.recordUndelivered(item, reason).catch((err) => this.logger.warn(`staff inbox: ${(err as Error).message}`));
+        if (unreachable) { await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: reason } }); continue; }
         const attempts = item.attemptCount + 1;
         await this.prisma.notificationOutbox.update({ where: { id }, data: { attemptCount: attempts, lastError: String((e as Error).message).slice(0, 500), availableAt: new Date(Date.now() + Math.min(2 ** attempts, 60) * 60_000) } });
       }

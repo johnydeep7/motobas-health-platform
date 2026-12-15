@@ -9,6 +9,7 @@ import { publicBookingState } from './booking-state';
 import { toPublicHours } from './listing-hours';
 import { openStateNow } from './open-now';
 import { hoursToShow } from '@motobas/contracts';
+import { serviceIsBookable } from '../common/bookable-service';
 import { sqlTable } from '../common/db-schema';
 import { priceForPatient } from '../common/patient-price';
 
@@ -215,36 +216,41 @@ export class DirectoryServicesService {
 
   async getPublicService(serviceId: string) {
     const row = await this.prisma.branchService.findFirst({
-      where: {
-        id: serviceId, isActive: true,
-        branch: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
-        OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }],
-        medicalService: { isActive: true },
-      },
+      where: { id: serviceId },
       select: {
-        id: true, branchId: true, bookingMode: true, durationMinutes: true, homeCollectionAvailable: true, acceptsOnlinePayment: true, preparationInstructions: true, price: true, currency: true, priceVerifiedAt: true,
-        medicalService: { select: { nameAr: true, category: true, description: true } },
+        id: true, branchId: true, isActive: true, bookingMode: true, durationMinutes: true, homeCollectionAvailable: true, acceptsOnlinePayment: true, preparationInstructions: true, price: true, currency: true, priceVerifiedAt: true,
+        medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
         branch: { select: { id: true, name: true, addressLine: true, phone: true, directions: true, organizationId: true,
-          latitude: true, longitude: true, photoUrls: true,
+          latitude: true, longitude: true, photoUrls: true, isActive: true,
           hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, opensAt: true, closesAt: true } },
           village: { select: { nameAr: true, district: { select: { nameAr: true } } } },
-          organization: { select: { name: true, type: true, verifiedAt: true, description: true, logoUrl: true } } } },
-        doctor: { select: { fullName: true, professionalBio: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+          organization: { select: { name: true, type: true, verifiedAt: true, description: true, logoUrl: true, verificationStatus: true } } } },
+        doctor: { select: { fullName: true, professionalBio: true, verification: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
       },
     });
-    if (!row) throw new NotFoundException('Service not found');
+    // The same rule the booking endpoint applies: a service the platform switched off is not a page and not a booking.
+    if (!row || !serviceIsBookable(row)) throw new NotFoundException('Service not found');
     const next = await this.nextSlotMap([row.id]);
-    const { price, priceVerifiedAt, ...rest } = row;
+    const { price, priceVerifiedAt, isActive: _isActive, medicalService, branch: branchRow, doctor, ...rest } = row;
     const orgRow = await this.prisma.branch.findUniqueOrThrow({ where: { id: row.branchId }, select: { organizationId: true } });
     const onlinePaymentAvailable = this.payments.canPayOnline({ acceptsOnlinePayment: row.acceptsOnlinePayment, price, priceVerifiedAt }, (await this.payments.organizationsWithOnline([orgRow.organizationId])).has(orgRow.organizationId));
-    // Show a price only when the clinic's price has been verified; otherwise patients are told to ask.
+    // The rule's own fields decided whether this page exists, so they are not part of what it says: the offering's
+    // switch, the service's switch, the branch's switch and the doctor's verification are dropped here.
+    const { isActive: _branchActive, organization, ...branchRest } = branchRow;
     const branch = {
-      ...rest.branch,
-      latitude: rest.branch.latitude === null ? null : Number(rest.branch.latitude),
-      longitude: rest.branch.longitude === null ? null : Number(rest.branch.longitude),
+      ...branchRest,
+      organization: { name: organization.name, type: organization.type, verifiedAt: organization.verifiedAt, description: organization.description, logoUrl: organization.logoUrl },
+      latitude: branchRest.latitude === null ? null : Number(branchRest.latitude),
+      longitude: branchRest.longitude === null ? null : Number(branchRest.longitude),
     };
     const nextSlotAt = next.get(row.id) ?? null;
-    return { ...rest, branch, onlinePaymentAvailable, price: priceForPatient({ price, priceVerifiedAt }), priceVerifiedAt, nextSlotAt, bookingState: publicBookingState(row.bookingMode, nextSlotAt) };
+    return {
+      ...rest,
+      medicalService: { nameAr: medicalService.nameAr, category: medicalService.category, description: medicalService.description },
+      doctor: doctor ? { fullName: doctor.fullName, professionalBio: doctor.professionalBio, specialties: doctor.specialties } : doctor,
+      branch, onlinePaymentAvailable, price: priceForPatient({ price, priceVerifiedAt }), priceVerifiedAt, nextSlotAt,
+      bookingState: publicBookingState(row.bookingMode, nextSlotAt),
+    };
   }
 
   /**
@@ -262,12 +268,15 @@ export class DirectoryServicesService {
         organization: { select: { id: true, name: true, type: true, description: true, logoUrl: true, verifiedAt: true } },
         hours: { orderBy: [{ weekday: 'asc' }, { opensAt: 'asc' }], select: { weekday: true, opensAt: true, closesAt: true } },
         services: {
-          where: { isActive: true, medicalService: { isActive: true }, OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }] },
+          // Whether a patient may book an offering is decided below by serviceIsBookable, the same function the booking
+          // endpoint calls, so the clinic's page and the booking cannot disagree about which offerings exist. One
+          // clinic's list is small enough to read and filter here instead of writing the rule a second time in SQL.
           orderBy: { medicalService: { nameAr: 'asc' } },
           select: {
-            id: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true, acceptsOnlinePayment: true,
-            medicalService: { select: { nameAr: true, category: true, description: true } },
-            doctor: { select: { id: true, fullName: true, professionalBio: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+            id: true, isActive: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true, acceptsOnlinePayment: true,
+            medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
+            branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } },
+            doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
           },
         },
         doctorLinks: {
@@ -277,15 +286,19 @@ export class DirectoryServicesService {
       },
     });
     if (!branch) throw new NotFoundException('Clinic not found');
-    const nextSlots = await this.nextSlotMap(branch.services.map((sv) => sv.id));
+    const bookable = branch.services.filter((sv) => serviceIsBookable(sv));
+    const nextSlots = await this.nextSlotMap(bookable.map((sv) => sv.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([branch.organization.id]);
     // The facility's own content: catalogue, running offers, uploaded photos and the hours its published
     // schedule adds up to. Shaped by the place's type, so a pharmacy page leads with products.
     const facilityPage = await this.facility.publicPage(branch.id, branch.organization.type);
-    const services = branch.services.map(({ acceptsOnlinePayment, priceVerifiedAt, ...sv }) => {
+    const services = bookable.map(({ acceptsOnlinePayment, priceVerifiedAt, isActive: _isActive, medicalService, branch: _serviceBranch, doctor, ...sv }) => {
       const nextSlotAt = nextSlots.get(sv.id) ?? null;
       return {
         ...sv,
+        // The rule's own fields decided that this offering is here at all, so they are not part of what the page says.
+        medicalService: { nameAr: medicalService.nameAr, category: medicalService.category, description: medicalService.description },
+        doctor: doctor ? { id: doctor.id, fullName: doctor.fullName, professionalBio: doctor.professionalBio, specialties: doctor.specialties } : doctor,
         price: priceForPatient({ price: sv.price, priceVerifiedAt }),
         priceVerifiedAt,
         onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
@@ -298,7 +311,7 @@ export class DirectoryServicesService {
       if (d && !doctors.has(d.id)) doctors.set(d.id, { id: d.id, fullName: d.fullName, professionalBio: d.professionalBio, specialties: d.specialties.map((x) => x.specialty.nameAr) });
     };
     branch.doctorLinks.forEach((l) => addDoctor(l.doctor));
-    branch.services.forEach((sv) => addDoctor(sv.doctor));
+    bookable.forEach((sv) => addDoctor(sv.doctor));
     return {
       id: branch.id, name: branch.name, addressLine: branch.addressLine, phone: branch.phone, directions: branch.directions,
       latitude: branch.latitude === null ? null : Number(branch.latitude),
@@ -320,14 +333,16 @@ export class DirectoryServicesService {
     const startUtc = localDateTimeToUtc(dateText, '00:00');
     const endUtc = localDateTimeToUtc(nextDate.toISOString().slice(0, 10), '00:00');
     const service = await this.prisma.branchService.findFirst({
-      where: {
-        id: serviceId, isActive: true,
-        branch: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
-        OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }],
+      where: { id: serviceId },
+      select: {
+        id: true, bookingMode: true, isActive: true,
+        medicalService: { select: { isActive: true } },
+        doctor: { select: { verification: true } },
+        branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } },
       },
-      select: { id: true, bookingMode: true },
     });
-    if (!service || service.bookingMode === 'CONTACT_ONLY') return { serviceId, date: dateText, items: [] };
+    // The same rule the booking endpoint applies, so the times a page offers are times it would actually take.
+    if (!service || !serviceIsBookable(service) || service.bookingMode === 'CONTACT_ONLY') return { serviceId, date: dateText, items: [] };
     const slots = await this.prisma.availabilitySlot.findMany({
       where: {
         branchServiceId: serviceId, status: 'OPEN', startsAt: { gte: startUtc, lt: endUtc, gt: new Date() },

@@ -53,6 +53,7 @@ export const ERASED_NAME = 'محذوف';
 
 /** The price a patient reads is a promise: one rule, in common/patient-price, shared with every other page. */
 import { priceForPatient, priceIsUnverified } from '../common/patient-price';
+import { serviceIsBookable } from '../common/bookable-service';
 
 export { priceForPatient, priceIsUnverified };
 /**
@@ -137,9 +138,9 @@ export class BookingService {
         if (active >= MAX_ACTIVE_BOOKINGS_PER_PHONE || recent >= MAX_BOOKINGS_PER_PHONE_PER_HOUR) throw new HttpException('Too many bookings for this phone number; contact the clinic directly', HttpStatus.TOO_MANY_REQUESTS);
         const service = await tx.branchService.findUnique({
           where: { id: input.branchServiceId },
-          select: { id: true, branchId: true, isActive: true, bookingMode: true, acceptsOnlinePayment: true, price: true, priceVerifiedAt: true, doctor: { select: { verification: true } }, branch: { select: { isActive: true, organizationId: true, organization: { select: { verificationStatus: true } } } } },
+          select: { id: true, branchId: true, isActive: true, bookingMode: true, acceptsOnlinePayment: true, price: true, priceVerifiedAt: true, medicalService: { select: { isActive: true } }, doctor: { select: { verification: true } }, branch: { select: { isActive: true, organizationId: true, organization: { select: { verificationStatus: true } } } } },
         });
-        if (!service || !service.isActive || !service.branch.isActive || service.branch.organization.verificationStatus !== 'VERIFIED' || (service.doctor && service.doctor.verification !== 'VERIFIED')) throw new NotFoundException('Service is not available for public booking');
+        if (!service || !serviceIsBookable(service)) throw new NotFoundException('Service is not available for public booking');
         if (service.bookingMode === 'CONTACT_ONLY') throw new BadRequestException('This service does not accept online bookings');
         if (service.bookingMode !== (input.mode as unknown as BookingMode)) throw new BadRequestException(`This service accepts ${service.bookingMode} bookings only`);
 

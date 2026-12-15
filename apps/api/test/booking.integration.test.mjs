@@ -14,7 +14,7 @@ import { consentFor } from './helpers/consent.mjs';
 let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-let svc; let dispatcher; let sent = []; let services = {};
+let svc; let dispatcher; let sent = []; let services = {}; let branch;
 const H = { 'content-type': 'application/json' };
 const post = (p, body, extra = {}) => fetch(API + p, { method: 'POST', headers: { ...H, ...extra }, body: JSON.stringify(body) });
 const phone = () => '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
@@ -27,7 +27,7 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: 'Test Clinic', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'Main', addressLine: 'x' } });
+  branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'Main', addressLine: 'x' } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });
   for (const mode of ['DIRECT', 'REQUEST']) services[mode] = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: mode } });
   const { BookingService } = await import(path.join(root, 'dist/booking/booking.service.js'));
@@ -107,6 +107,25 @@ test('request booking gets expiry; stale pending expires, fresh stays', async ()
 test('wrong mode for service is rejected', async () => {
   const r = await post('/bookings', { branchServiceId: services.REQUEST.id, mode: 'DIRECT', patientName: 'X Y', patientPhone: phone(), slotId: randomUUID(), ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
   assert.ok([400, 409].includes(r.status));
+});
+
+test('a deactivated medical service is refused at booking create, and its slot is left alone', async () => {
+  // The admin panel answers "deactivate it instead" when a service in use cannot be deleted, so the switch has to
+  // mean something at the booking endpoint too: the public pages already hid the service, and a stale page, the app
+  // or a direct POST still used to get a booking through.
+  const ms = await prisma.medicalService.create({ data: { nameAr: 'خدمة موقوفة', category: 'CONSULTATION', isActive: false } });
+  const offering = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
+  const slot = await prisma.availabilitySlot.create({ data: { branchServiceId: offering.id, slotKey: randomUUID(), startsAt: hours(48), endsAt: hours(48.5), capacity: 1 } });
+  const attempt = async () => post('/bookings', { branchServiceId: offering.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId: slot.id, ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
+
+  const refused = await attempt();
+  assert.equal(refused.status, 404, 'a service the platform switched off is not bookable');
+  assert.equal(await prisma.booking.count({ where: { branchServiceId: offering.id } }), 0, 'no booking was written');
+  assert.equal((await prisma.availabilitySlot.findUnique({ where: { id: slot.id } })).bookedCount, 0, 'the slot was not held');
+
+  // Switching the service back on is the whole fix: the same offering and the same slot book immediately.
+  await prisma.medicalService.update({ where: { id: ms.id }, data: { isActive: true } });
+  assert.equal((await attempt()).status, 201);
 });
 
 test('outbox dispatcher sends booking confirmation once and marks processed', async () => {
