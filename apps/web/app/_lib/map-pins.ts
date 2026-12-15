@@ -88,5 +88,5 @@ export function pinPanelNote(pin: MapPin): string {
   if (pin.approximateCount === 0) return '';
   const basis = pin.approximateBasisAr ?? 'موقع تقريبي';
   if (pin.approximateCount === pin.count) return `إحداثيات تقريبية: ${basis}. الدبوس بيوريك المكان على التقريب، مش باب المكان.`;
-  return `${pin.approximateCount} من ${pin.count} أماكن هنا إحداثياتها تقريبية (${basis}).`;
+  return `${arabicDigits(pin.approximateCount)} من ${arabicDigits(pin.count)} أماكن هنا إحداثياتها تقريبية (${basis}).`;
 }

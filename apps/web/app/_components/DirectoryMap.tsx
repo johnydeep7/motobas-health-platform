@@ -135,25 +135,17 @@ export default function DirectoryMap({ places, picked, onPick }: {
     return () => document.removeEventListener('keydown', onKey);
   }, [active, close]);
 
-  // The panel never runs off the frame at a phone's width: the same edge rule the labels follow, sideways and up. A pin
-  // near the top gets its panel below it, so the panel is never cut by the map's own edge.
-  const width = holder.current?.clientWidth ?? 320;
-  const half = Math.min(130, Math.max(0, width / 2 - 8));
-  const left = active ? Math.min(Math.max(active.x, half + 8), Math.max(half + 8, width - half - 8)) : 0;
-  const below = active ? active.y < 150 : false;
-  const top = active ? (below ? active.y + 14 : Math.max(active.y - 10, 8)) : 0;
 
   return (
     <div className="dir-map-wrap">
       <div className="dir-map" ref={holder} data-dir-map />
       {active && (
         <div
-          className={`dir-pin-panel${below ? ' dir-pin-panel-below' : ''}`}
+          className="dir-pin-panel"
           role="dialog"
           aria-label={`${active.pin.label} - ${active.pin.count} أماكن`}
           tabIndex={-1}
           ref={panel}
-          style={{ left, top }}
           data-pin-panel
         >
           <strong>{active.pin.label}</strong>

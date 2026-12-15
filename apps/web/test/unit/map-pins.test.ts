@@ -108,6 +108,6 @@ describe('what the pin panel says about the point', () => {
 
   it('counts the rough ones when the pin holds both', () => {
     expect(pinPanelNote(pin({ approximateCount: 2, approximateBasisAr: 'منتصف الشارع' }) as never))
-      .toBe('2 من 3 أماكن هنا إحداثياتها تقريبية (منتصف الشارع).');
+      .toBe('٢ من ٣ أماكن هنا إحداثياتها تقريبية (منتصف الشارع).');
   });
 });
