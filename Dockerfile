@@ -10,6 +10,7 @@
 # API the start script brings up.
 # Deploy order: the workflow deploys this image only when its commit is still the tip of main, so an older
 # build that finishes late cannot roll the site back.
+# One build per push, queued behind the last one: see the concurrency group in .github/workflows/image-build.yml.
 FROM node:22-bookworm-slim
 
 # The commit this image was built from, baked in so the running deployment can name it: /api/v1/health reports
