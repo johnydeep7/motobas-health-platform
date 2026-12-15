@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # to record the deployed image in render.yaml after a successful deploy
   packages: write
 
 # One deploy at a time, in the order the runs started. Without this, two runs that finish close together deploy
@@ -77,3 +77,25 @@ jobs:
           fi
           echo "main is at ${TIP}, which is this commit: deploying ${GITHUB_SHA}"
           curl -fsS -X POST "${HOOK}&imgURL=ghcr.io/johnydeep7/motobas-health-platform:${GITHUB_SHA}"
+
+          # Record what is running in render.yaml, so the file never names an older image than the live one. A commit
+          # that touches only render.yaml is in this workflow's paths-ignore, so this cannot start another build.
+          # Best effort: the deploy above has already happened, and a rejected push must not fail the run.
+          if grep -q "url: ghcr.io/johnydeep7/motobas-health-platform:${GITHUB_SHA}" render.yaml; then
+            echo "render.yaml already pins ${GITHUB_SHA}"
+            exit 0
+          fi
+          sed -i -E "s#(url: ghcr.io/johnydeep7/motobas-health-platform:)[0-9a-f]{40}#\\1${GITHUB_SHA}#" render.yaml
+          if git diff --quiet -- render.yaml; then
+            echo "render.yaml did not change"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add render.yaml
+          git commit -m "build(render): pin the deployed image to ${GITHUB_SHA}"
+          if git push origin HEAD:main; then
+            echo "render.yaml now pins ${GITHUB_SHA}"
+          else
+            echo "::warning::could not push the pin commit; render.yaml still names an older image. Auto Sync is off, so it will not deploy, but the file is out of step."
+          fi
