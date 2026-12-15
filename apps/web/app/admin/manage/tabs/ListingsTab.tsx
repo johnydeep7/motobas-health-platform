@@ -7,6 +7,7 @@ import { DeleteBtn, ReasonBtn, EditBtn, HoursBtn, parseMapLink, withLocation, er
 import { api } from '../shared';
 import type { Json, Listing } from '../types';
 import { PlaceName } from '../../../_lib/place-name';
+import { isListingPublished } from '../listing-visibility';
 
 export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Listing[]>([]);
@@ -34,7 +35,11 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   }, []);
   useEffect(() => { void load(); }, [load]);
   const shown = useMemo(() => filterListings(items, { q, status }), [items, q, status]);
+  // Counted by the same rule the site uses: only VERIFIED and UNVERIFIED are published. A place in
+  // review is not on the site, so it belongs with the hidden ones rather than with the visible.
+  const visible = items.filter((l) => isListingPublished(l.verificationStatus)).length;
   const hidden = items.filter((l) => l.verificationStatus === 'SUSPENDED' || l.verificationStatus === 'REJECTED').length;
+  const inReview = items.filter((l) => l.verificationStatus === 'PENDING').length;
   const unconfirmed = items.filter((l) => l.verificationStatus === 'UNVERIFIED').length;
   // Only places nobody has confirmed yet: a hidden place stays hidden until the owner shows it on purpose.
   const pending = shown.filter((l) => l.verificationStatus === 'UNVERIFIED');
@@ -89,13 +94,20 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <button type="button" onClick={async () => { const loc = f.mapUrl.trim() ? parseMapLink(f.mapUrl) : null; if (f.mapUrl.trim() && !loc) { setMsg('مش قادر أقرا الموقع من اللينك. الصق لينك طويل من جوجل ماب أو اكتب الإحداثيات كده: 31.30,30.60.'); return; } const r = await api('/manage/directory-listings', 'POST', { ...(loc ?? {}), kind: f.kind, nameAr: f.nameAr, specialtyAr: f.specialtyAr, villageNameAr: f.villageNameAr, addressText: f.addressText || undefined, phone: f.phone || undefined, notes: f.notes || undefined, sources: [{ url: f.sourceUrl || undefined, label: f.sourceLabel || undefined }] }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المكان (غير موثق لحد المراجعة).'); setF({ kind: 'CLINIC', nameAr: '', specialtyAr: '', villageNameAr: '', addressText: '', phone: '', notes: '', sourceUrl: '', sourceLabel: '', mapUrl: '' }); void load(); }}>إضافة</button>
     </div>
     <h2>{loading || err ? 'الأماكن' : `الأماكن (${items.length})`}</h2>
-    {loading && <p className="manage-message" role="status">جاري تحميل الأماكن...</p>}
+    {/* Skeleton rows: the section used to show one line of text and then jump to a full list. */}
+    {loading && <div className="results-list" aria-busy="true" role="status" aria-label="جاري تحميل الأماكن">
+      {[0, 1, 2, 3].map((i) => <article className="result-card" key={i}>
+        <span className="skeleton-line" style={{ width: '42%', height: 16 }} />
+        <span className="skeleton-line" style={{ marginTop: 10 }} />
+        <span className="skeleton-line" style={{ marginTop: 6, width: '68%' }} />
+      </article>)}
+    </div>}
     {!loading && err && <div className="manage-panel" role="alert">
       <p style={{ color: '#b00', margin: 0 }}>{err}</p>
       <button type="button" onClick={() => void load()}>جرّب تاني</button>
     </div>}
     {!loading && !err && <>
-      <p>الإجمالي {items.length} · ظاهر على الموقع {items.length - hidden} · مخفي {hidden}{unconfirmed ? ` · غير متأكد ${unconfirmed}` : ''}</p>
+      <p>الإجمالي {items.length} · ظاهر على الموقع {visible} · مخفي {hidden}{inReview ? ` · قيد المراجعة ${inReview}` : ''}{unconfirmed ? ` · غير متأكد ${unconfirmed}` : ''}</p>
       <p className="note">جمب اسم كل مكان زرّين: «إخفاء من الموقع» بيشيله من الأماكن ومن صفحته على طول (وممكن ترجّعه بـ«إظهار على الموقع»)، و«تعديل» بيفتح بياناته كلها.</p>
       <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         <input aria-label="بحث في الأماكن" placeholder="دوّر بالاسم أو التخصص أو القرية أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, flex: 1, minWidth: 220 }} />
@@ -113,7 +125,7 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
           {l.nameAr}
           <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {LISTING_STATUS[l.verificationStatus] ?? l.verificationStatus}</span>
           <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} disabled={!!toggling[l.id]} onClick={() => void toggleVisibility(l)}>
-            {toggling[l.id] ? '...' : l.verificationStatus === 'VERIFIED' || l.verificationStatus === 'UNVERIFIED' ? 'إخفاء من الموقع' : 'إظهار على الموقع'}
+            {toggling[l.id] ? '...' : isListingPublished(l.verificationStatus) ? 'إخفاء من الموقع' : 'إظهار على الموقع'}
           </button>
           <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} onClick={async () => { const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { isFeatured: !l.isFeatured, reason: l.isFeatured ? 'شيل التثبيت من أول النتائج' : 'تثبيت المكان في أول النتائج' }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg(l.isFeatured ? 'اتشال التثبيت.' : 'اتثبت في أول نتائج تخصصه. علامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح.'); void load(); }}>
             {l.isFeatured ? 'شيل التثبيت' : 'ثبّته في الأول'}

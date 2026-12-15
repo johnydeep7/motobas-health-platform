@@ -31,7 +31,7 @@ type Listing = {
   /** The speciality the place was sorted under. The API sends these only while the speciality switch is on. */
   specialtyGroupKey?: string; specialtyGroupNameAr?: string;
 };
-type Listings = { items: Listing[]; verified: number; unverified: number; groups?: SpecialtyItem[]; needsSpecialty?: number };
+type Listings = { items: Listing[]; count: number; verified: number; unverified: number; groups?: SpecialtyItem[]; needsSpecialty?: number };
 
 /**
  * How many places one page of the directory draws. The directory holds every place the town has, and drawing all of
@@ -47,13 +47,13 @@ async function getListings(group?: string): Promise<Listings> {
   try {
     const qs = group ? `?group=${encodeURIComponent(group)}` : '';
     const response = await fetch(`${apiBase}/directory/listings${qs}`, { cache: 'no-store' });
-    if (!response.ok) return { items: [], verified: 0, unverified: 0 };
-    const data = (await response.json()) as { bySpecialty: Record<string, Listing[]>; unsorted?: Listing[]; verified?: number; unverified?: number; groups?: SpecialtyItem[]; needsSpecialtyCount?: number };
+    if (!response.ok) return { items: [], count: 0, verified: 0, unverified: 0 };
+    const data = (await response.json()) as { count?: number; bySpecialty: Record<string, Listing[]>; unsorted?: Listing[]; verified?: number; unverified?: number; groups?: SpecialtyItem[]; needsSpecialtyCount?: number };
     // A place whose speciality nobody set has no section, but it is still a real place in the town and it is listed here
     // like any other. Its speciality is set from the panel; the page never invents one for it.
     const items = [...Object.values(data.bySpecialty ?? {}).flat(), ...(data.unsorted ?? [])];
-    return { items, verified: data.verified ?? 0, unverified: data.unverified ?? 0, groups: data.groups, needsSpecialty: data.needsSpecialtyCount };
-  } catch { return { items: [], verified: 0, unverified: 0 }; }
+    return { items, count: data.count ?? items.length, verified: data.verified ?? 0, unverified: data.unverified ?? 0, groups: data.groups, needsSpecialty: data.needsSpecialtyCount };
+  } catch { return { items: [], count: 0, verified: 0, unverified: 0 }; }
 }
 
 /** The speciality index, only while the owner's switch is on: off, the page never asks for it. */
@@ -144,6 +144,11 @@ export default async function directoryScreen(params: SearchParams, page: number
   const sectionOrder = browse
     ? [...(all.groups ?? []).map((g) => g.nameAr), ...[...new Set(places.map((p) => p.sectionAr))]]
     : [...new Set(places.map((p) => p.sectionAr))];
+  // The count, the confirmed count and the rest are read off the very places this page draws, not from separate
+  // numbers in the response: a visitor must never read «62 مكان · منها 0 موثَّق» beside a list of confirmed places.
+  const totalPlaces = places.length;
+  const verifiedPlaces = places.filter((p) => p.verification === 'VERIFIED').length;
+  const unverifiedPlaces = totalPlaces - verifiedPlaces;
   const activeNameAr = groupKey ? (specialties.find((s) => s.key === groupKey)?.nameAr ?? '') : '';
   // The nearest section that actually holds a place, in the owner's own order, for a section that has none yet.
   const nearest = specialties.find((item) => item.key !== groupKey && item.count > 0);
@@ -165,9 +170,9 @@ export default async function directoryScreen(params: SearchParams, page: number
           above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
       <p data-dir-summary>{!all.items.length
         ? 'لا توجد أماكن منشورة حتى الآن'
-        : <>{`${activeNameAr ? `${activeNameAr} · ` : ''}${all.items.length} مكانًا في مطوبس وقُراها${all.unverified ? (all.verified ? ` · منها ${all.verified} موثَّقًا و${all.unverified} قيد التوثيق` : ` · منها ${all.unverified} قيد التوثيق`) : ''}`}
+        : <>{`${activeNameAr ? `${activeNameAr} · ` : ''}${totalPlaces} مكانًا في مطوبس وقُراها${unverifiedPlaces ? (verifiedPlaces ? ` · منها ${verifiedPlaces} موثَّقًا و${unverifiedPlaces} قيد التوثيق` : ` · منها ${unverifiedPlaces} قيد التوثيق`) : ''}`}
           {specialties.length > 0 && <> · <a className="index-all" href="/directory" data-specialty-link="all">كل التخصصات</a></>}</>}</p>
-      {all.unverified > 0 && <p className="note">جُمعت هذه الأماكن من صفحات ومصادر عامة. الأماكن الموسومة «قيد التوثيق» بياناتها من المصدر كما هي ولم يتحقق منها أحد بالهاتف، فيُستحسن الاتصال والتأكد قبل الذهاب. وكل تصحيح تراجعه الإدارة قبل النشر.</p>}
+      {unverifiedPlaces > 0 && <p className="note">جُمعت هذه الأماكن من صفحات ومصادر عامة. الأماكن الموسومة «قيد التوثيق» بياناتها من المصدر كما هي ولم يتحقق منها أحد بالهاتف، فيُستحسن الاتصال والتأكد قبل الذهاب. وكل تصحيح تراجعه الإدارة قبل النشر.</p>}
       {specialties.length > 0 && <SpecialtyIndex items={specialties} active={groupKey} activeNameAr={activeNameAr} />}
       {searchAd && <AdBanner ad={searchAd} space="search" />}
     </section>

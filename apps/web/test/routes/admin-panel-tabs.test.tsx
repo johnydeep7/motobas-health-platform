@@ -97,6 +97,18 @@ describe('admin panel tabs', () => {
     expect(await screen.findByText('اتضاف القسم.')).toBeInTheDocument();
   });
 
+  it('counts only the places the site really shows, so a place in review is not called visible', async () => {
+    const inReview = { ...listing, id: 'l2', nameAr: 'معمل النور', verificationStatus: 'PENDING' };
+    panel((url) => (url.includes('/manage/directory-listings') ? { body: { items: [listing, inReview] } } : undefined));
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    fireEvent.click(screen.getByRole('link', { name: /الأماكن/ }));
+
+    expect(await screen.findByText('الأماكن (2)')).toBeInTheDocument();
+    // The public directory publishes VERIFIED and UNVERIFIED only, so the one in review is not on the site.
+    expect(screen.getByText(/الإجمالي 2 · ظاهر على الموقع 1 · مخفي 0 · قيد المراجعة 1/)).toBeInTheDocument();
+  });
+
   it('says the directory failed to load instead of showing zero places', async () => {
     panel((url) => (url.includes('/manage/directory-listings') ? { status: 500, body: {} } : undefined));
     render(<ManagePage />);
