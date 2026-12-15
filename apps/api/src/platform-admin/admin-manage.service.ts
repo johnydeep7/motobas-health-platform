@@ -8,6 +8,7 @@ import { settleDirectoryClaim } from './directory-claim-outcome';
 import { publishSignupListing } from './directory-listing-from-signup';
 import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
+import { invalidatePublicCache } from '../common/public-cache';
 import type {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto, MedicalServiceDto,
@@ -570,8 +571,19 @@ export class AdminManageService {
   }
 
   // ---------- Directory listings ----------
+  /**
+   * A directory write, with the public reads behind it forgotten. Wrapped in one place so a write added later cannot
+   * quietly skip it: the next request for the directory, a village page or the sitemap sees the change, rather than a
+   * copy that stands until the cache's own 30 seconds run out.
+   */
+  private async directoryWrite<T>(work: Promise<T>): Promise<T> {
+    const value = await work;
+    invalidatePublicCache();
+    return value;
+  }
+
   async createDirectoryListing(adminId: string, dto: ListingCreateDto) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       const listing = await tx.directoryListing.create({ data: {
         key: `manual-${randomBytes(6).toString('hex')}`,
         kind: dto.kind.toUpperCase(), nameAr: dto.nameAr.trim(), specialtyAr: dto.specialtyAr.trim(), villageNameAr: dto.villageNameAr.trim(),
@@ -580,7 +592,7 @@ export class AdminManageService {
       } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_CREATED', 'DirectoryListing', listing.id, undefined, { nameAr: listing.nameAr, kind: listing.kind });
       return listing;
-    });
+    }));
   }
 
   /** Listings with the organisation they are linked to, so the admin can see and correct a wrong match. */
@@ -602,22 +614,22 @@ export class AdminManageService {
     ]);
     if (!listing) throw new NotFoundException('Listing not found');
     if (!org) throw new NotFoundException('Organization not found');
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListing.update({ where: { id }, data: { organizationId } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_LINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, organization: org.name, previousOrganizationId: listing.organizationId });
       return { id, organizationId, organization: org.name };
-    });
+    }));
   }
 
   async unlinkDirectoryListing(adminId: string, id: string, reason: string) {
     const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true } });
     if (!listing) throw new NotFoundException('Listing not found');
     if (!listing.organizationId) return { id, organizationId: null };
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListing.update({ where: { id }, data: { organizationId: null } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_UNLINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, previousOrganizationId: listing.organizationId });
       return { id, organizationId: null };
-    });
+    }));
   }
 
   async updateDirectoryListing(adminId: string, id: string, dto: ListingUpdateDto) {
@@ -629,11 +641,11 @@ export class AdminManageService {
     if (typeof data.kind === 'string') data.kind = data.kind.toUpperCase();
     if (sources) data.sources = sources;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       const updated = await tx.directoryListing.update({ where: { id }, data });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_UPDATED', 'DirectoryListing', id, reason, { changes: Object.keys(data) });
       return updated;
-    });
+    }));
   }
 
   /**
@@ -645,7 +657,7 @@ export class AdminManageService {
     if (!current) throw new NotFoundException('Listing not found');
     // VERIFIED is the state the public directory reads as a live place; SUSPENDED is the one it leaves out.
     const status = active ? VerificationStatus.VERIFIED : VerificationStatus.SUSPENDED;
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       const updated = await tx.directoryListing.update({ where: { id }, data: {
         verificationStatus: status,
         ...(active ? { verifiedAt: new Date(), verifiedBy: adminId } : {}),
@@ -654,7 +666,7 @@ export class AdminManageService {
         reason?.trim() || (active ? 'إظهار المكان على الموقع من لوحة التحكم' : 'إخفاء المكان من الموقع من لوحة التحكم'),
         { listing: current.nameAr, previousStatus: current.verificationStatus, newStatus: status });
       return updated;
-    });
+    }));
   }
 
   /**
@@ -667,24 +679,24 @@ export class AdminManageService {
     const { note, rows } = normalizeHoursInput(dto);
     // The admin has just read or entered these hours, so the page can show how fresh they are.
     const checkedAt = rows.length ? new Date() : null;
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListingHours.deleteMany({ where: { listingId: id } });
       if (rows.length) await tx.directoryListingHours.createMany({ data: rows.map((row) => ({ ...row, listingId: id })) });
       await tx.directoryListing.update({ where: { id }, data: { hoursNote: note, hoursCheckedAt: checkedAt } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_HOURS_UPDATED', 'DirectoryListing', id, dto.reason, { listing: listing.nameAr, storedRows: rows.length, note });
       return { id, hours: toPublicHours(rows, note, checkedAt) };
-    });
+    }));
   }
 
   async deleteDirectoryListing(adminId: string, id: string, dto: DeleteDto) {
     const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true } });
     if (!listing) throw new NotFoundException('Listing not found');
     this.assertConfirm(dto.confirmName, listing.nameAr);
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListing.delete({ where: { id } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_DELETED', 'DirectoryListing', id, dto.reason, { nameAr: listing.nameAr });
       return { deleted: true };
-    });
+    }));
   }
 
   // ---------- Places (governorates / districts / villages) ----------

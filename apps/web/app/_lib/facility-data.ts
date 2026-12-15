@@ -81,12 +81,23 @@ async function readOptionalJson<T>(path: string): Promise<T | null> {
 export const getClinic = cache((id: string): Promise<ClinicPageData | null> =>
   readJson<ClinicPageData>(`/directory/clinics/${encodeURIComponent(id)}`));
 
+/** The shape the directory answers in: places grouped by speciality, and the ones nobody has given one yet apart. */
+type Listings = { bySpecialty?: Record<string, SeoPlace[]>; unsorted?: SeoPlace[] };
+
+/**
+ * Every place the directory publishes, whichever section it lands in. A place whose speciality nobody has set is
+ * handed back under `unsorted` rather than under a heading, and the directory page draws those too. So every read
+ * that stands in for the page has to read both: reading only `bySpecialty` is what once left a place visible in the
+ * directory, missing from the sitemap, and a 404 on its own page.
+ */
+function listedPlaces(data: Listings | null): SeoPlace[] {
+  if (!data) return [];
+  return [...Object.values(data.bySpecialty ?? {}).flat(), ...(data.unsorted ?? [])];
+}
+
 /** One directory place, or null when it is not in the public directory. */
-export const getPlace = cache(async (id: string): Promise<SeoPlace | null> => {
-  const data = await readJson<{ bySpecialty?: Record<string, SeoPlace[]> }>('/directory/listings');
-  if (!data) return null;
-  return Object.values(data.bySpecialty ?? {}).flat().find((p) => p.id === id) ?? null;
-});
+export const getPlace = cache(async (id: string): Promise<SeoPlace | null> =>
+  listedPlaces(await readJson<Listings>('/directory/listings')).find((p) => p.id === id) ?? null);
 
 /** What a visitor can book at that place. Optional: if it fails the place page still renders, without the booking strip. */
 export const getPlaceBooking = cache((id: string): Promise<PlaceBooking | null> =>
@@ -99,15 +110,12 @@ export const listVillagePages = cache(async (): Promise<Array<{ nameAr: string; 
 });
 
 /** One village's places, asked of the directory itself so the page and its count can never disagree. */
-export const getVillagePlaces = cache(async (nameAr: string): Promise<SeoPlace[]> => {
-  const data = await readJson<{ bySpecialty?: Record<string, SeoPlace[]> }>(`/directory/listings?village=${encodeURIComponent(nameAr)}`);
-  return data ? Object.values(data.bySpecialty ?? {}).flat() : [];
-});
+export const getVillagePlaces = cache(async (nameAr: string): Promise<SeoPlace[]> =>
+  listedPlaces(await readJson<Listings>(`/directory/listings?village=${encodeURIComponent(nameAr)}`)));
 
-export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> => {
-  const data = await readJson<{ bySpecialty?: Record<string, SeoPlace[]> }>('/directory/listings');
-  return data ? Object.values(data.bySpecialty ?? {}).flat() : [];
-});
+/** Every place the public directory holds, for the sitemap: the ones it advertises are exactly the ones a visitor sees. */
+export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> =>
+  listedPlaces(await readJson<Listings>('/directory/listings')));
 
 /** Every facility with a public page, for the sitemap. */
 export const listFacilityPages = cache(async (): Promise<Array<{ id: string; updatedAt?: string | null }>> => {
