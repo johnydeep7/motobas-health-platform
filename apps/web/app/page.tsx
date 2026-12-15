@@ -69,7 +69,7 @@ export default async function HomePage() {
           <a href="/directory">التخصصات</a>
           {directoryOn && <a href="/directory">الدليل</a>}
           <a href="#know-your-turn">اعرف دورك</a>
-          <a href="/register-clinic">للعيادات</a>
+          <a href="/register-clinic">سجّل مكانك</a>
           <a href="/contact">تواصل</a>
         </nav>
         <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>

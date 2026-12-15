@@ -198,15 +198,15 @@ describe('staff dashboard, signed in', () => {
     await screen.findByText('محمد علي');
 
     fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));
-    expect(await screen.findByText('الخدمات والأسعار')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'الخدمات والأسعار' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'رجوع' }));
     fireEvent.click(screen.getByRole('button', { name: 'مواعيد العمل' }));
-    expect(await screen.findByText('مواعيد العمل')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'مواعيد العمل' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'رجوع' }));
     fireEvent.click(screen.getByRole('button', { name: 'بيانات العيادة' }));
-    expect(await screen.findByText('بيانات العيادة')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'بيانات العيادة' })).toBeInTheDocument();
   });
 
   it('gives a clinic-wide owner the online payment panel', async () => {
@@ -219,7 +219,8 @@ describe('staff dashboard, signed in', () => {
       return { body: {} };
     });
     render(<StaffPage />);
-    await screen.findByRole('heading', { name: 'الحجوزات' });
+    // A clinic-wide owner with no branch lands on the clinic-wide reports, which is the screen the title now names.
+    await screen.findByRole('heading', { name: 'التقارير والإحصائيات' });
 
     fireEvent.click(await screen.findByRole('button', { name: 'الدفع الأونلاين' }));
     expect(await screen.findByText('الدفع الأونلاين مقفول على ميعاد. المرضى هيدفعوا كاش في العيادة.')).toBeInTheDocument();
@@ -266,14 +267,25 @@ describe('staff dashboard, signed in', () => {
     expect(urls(api.calls).some((u) => u.endsWith('/auth/logout'))).toBe(true);
   });
 
-  it('tells an account with no branch to ask the manager for one', async () => {
-    mockFetch((url) => {
+  it('tells an account with no branch that it is not linked, and shows no empty list or retry', async () => {
+    const api = mockFetch((url) => {
       if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'RECEPTION', organization: { name: 'عيادة النور' } }] } } };
       if (url.endsWith('/organizations/o1')) return { body: { branches: [] } };
       return { body: {} };
     });
     render(<StaffPage />);
-    expect(await screen.findByText('الحساب مش مربوط بفرع. اطلب من المدير يضيفك على فرع.')).toBeInTheDocument();
+
+    expect(await screen.findByRole('heading', { name: 'الحساب مش مربوط بأي مكان' })).toBeInTheDocument();
+    expect(screen.getByText(/الربط بيتعمل من إدارة ميعاد/)).toBeInTheDocument();
+    // The two lies the old panel told: an empty bookings list that reads as «no patients yet», and a report that
+    // asked the owner to try again.
+    expect(screen.queryByText('مفيش حجوزات لسه')).not.toBeInTheDocument();
+    expect(screen.queryByText(/جرّب تاني/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'كل الحجوزات' })).not.toBeInTheDocument();
+    // Nothing was asked of the bookings or the reports for an account that has no branch.
+    expect(urls(api.calls).some((u) => u.includes('/bookings/'))).toBe(false);
+    // It can still get out of the session.
+    expect(screen.getByRole('button', { name: 'خروج' })).toBeInTheDocument();
   });
 
   it('opens the clinic-wide reports for an owner who picked all branches', async () => {
@@ -308,12 +320,30 @@ describe('staff dashboard, signed in', () => {
     expect(screen.getByRole('link', { name: 'فريق العمل' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'الخدمات والأسعار' }));
-    expect(await screen.findByRole('heading', { name: 'الخدمات والأسعار' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'الخدمات والأسعار' })).toBeInTheDocument();
     expect(urls(api.calls).some((u) => u.endsWith('/organizations/o1/branches/b1/services'))).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'رجوع' }));
     fireEvent.click(screen.getByRole('button', { name: 'مواعيد العمل' }));
-    expect(await screen.findByRole('heading', { name: 'مواعيد العمل' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'مواعيد العمل' })).toBeInTheDocument();
+  });
+
+  it('lands a pharmacy owner on its own page, where its products live, not on an empty day of bookings', async () => {
+    const api = mockFetch((url) => {
+      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'p1', branchId: null, role: 'OWNER', organization: { name: 'صيدلية النور', type: 'PHARMACY' } }] } } };
+      if (url.endsWith('/organizations/p1')) return { body: { branches: [{ id: 'pb1', name: 'الفرع الرئيسي' }] } };
+      if (url.includes('/bookings/organizations/p1/branches/pb1')) return { body: { bookings: [] } };
+      if (url.endsWith('/organizations/p1/branches/pb1/page')) return { body: { items: [], offers: [], photos: [] } };
+      if (url.endsWith('/organizations/p1/branches/pb1/services')) return { body: [] };
+      return undefined;
+    });
+    render(<StaffPage />);
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'صفحة المكان' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'شاشة اليوم' })).not.toBeInTheDocument();
+    // The tab for appointment-based services says so, because a pharmacy's products are not that.
+    expect(screen.getByRole('button', { name: 'خدمات بمواعيد' })).toBeInTheDocument();
+    expect(urls(api.calls).some((u) => u.endsWith('/organizations/p1/branches/pb1/page'))).toBe(true);
   });
 
   it('lets a clinic-wide owner pick which branch a branch-level screen works on', async () => {
@@ -337,7 +367,7 @@ describe('staff dashboard, signed in', () => {
 
     fireEvent.change(branchPicker, { target: { value: 'b2' } });
     await waitFor(() => expect(urls(api.calls).some((u) => u.endsWith('/organizations/o1/branches/b2/services'))).toBe(true));
-    expect(screen.getByRole('heading', { name: 'الخدمات والأسعار' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'الخدمات والأسعار' })).toBeInTheDocument();
   });
 
   it('shows the empty state with the setup steps for a new branch', async () => {
