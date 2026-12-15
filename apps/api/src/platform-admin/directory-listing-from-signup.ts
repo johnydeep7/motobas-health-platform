@@ -158,6 +158,9 @@ export async function publishSignupListing(
 
   const created = await tx.directoryListing.create({
     data: {
+      // The listing belongs to the facility from its first row: without this the place page cannot offer its owner
+      // the page, the card cannot read its photos or next slot, and a second approval would list the place again.
+      organizationId,
       key: `signup-${kind.toLowerCase()}-${organizationId.slice(0, 8)}`,
       kind, nameAr: org.name.trim().slice(0, 200), specialtyAr, villageNameAr,
       addressText: branch?.addressLine?.trim().slice(0, 300) || null,
