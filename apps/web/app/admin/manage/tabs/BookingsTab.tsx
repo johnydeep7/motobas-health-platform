@@ -6,6 +6,7 @@ import { DeleteBtn, ReasonBtn, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Org, AdminBooking } from '../types';
 import { formatPrice } from '../../../_lib/facility';
+import DatePicker from '../../../_components/DatePicker';
 
 export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const EMPTY = { search: '', status: '', organizationId: '', from: '', to: '' };
@@ -37,8 +38,8 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <select aria-label="عيادة الحجز" value={filters.organizationId} onChange={(e) => set('organizationId', e.target.value)}>
         <option value="">كل العيادات</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
-      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>من <input aria-label="من تاريخ" type="date" value={filters.from} onChange={(e) => set('from', e.target.value)} /></label>
-      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>إلى <input aria-label="إلى تاريخ" type="date" value={filters.to} onChange={(e) => set('to', e.target.value)} /></label>
+      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>من <DatePicker ariaLabel="من تاريخ" value={filters.from} onChange={(v) => set('from', v)} /></label>
+      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>إلى <DatePicker ariaLabel="إلى تاريخ" value={filters.to} onChange={(v) => set('to', v)} /></label>
       {filtered && <button type="button" onClick={() => { setSearch(''); setFilters(EMPTY); }}>مسح الفلاتر</button>}
     </div>
     <div className="results-list">{!loaded ? <p className="manage-message">جاري التحميل...</p> : items.length ? items.map((b) => {

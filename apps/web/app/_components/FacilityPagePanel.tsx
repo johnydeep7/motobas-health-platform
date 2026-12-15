@@ -6,6 +6,7 @@ import type { UploadedPhoto } from './PhotoUploader';
 import { parseCoords } from './ClinicProfilePanel';
 import { clinicPath } from '../_lib/safe-links';
 import { formatPrice, offerValidity } from '../_lib/facility';
+import DatePicker from './DatePicker';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Item = {
@@ -271,8 +272,8 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
     <div className="facility-add">
       <input aria-label="عنوان العرض" placeholder="مثلا: خصم 10% على التحاليل" value={offerForm.titleAr} onChange={(e) => setOfferForm({ ...offerForm, titleAr: e.target.value })} />
       <input aria-label="تفاصيل العرض" placeholder="تفاصيل (اختياري)" value={offerForm.details} onChange={(e) => setOfferForm({ ...offerForm, details: e.target.value })} />
-      <label>من <input aria-label="بداية العرض" type="date" value={offerForm.startsOn} onChange={(e) => setOfferForm({ ...offerForm, startsOn: e.target.value })} /></label>
-      <label>لحد <input aria-label="نهاية العرض" type="date" value={offerForm.endsOn} onChange={(e) => setOfferForm({ ...offerForm, endsOn: e.target.value })} /></label>
+      <label>من <DatePicker ariaLabel="بداية العرض" value={offerForm.startsOn} onChange={(v) => setOfferForm({ ...offerForm, startsOn: v })} /></label>
+      <label>لحد <DatePicker ariaLabel="نهاية العرض" value={offerForm.endsOn} onChange={(v) => setOfferForm({ ...offerForm, endsOn: v })} /></label>
       <button type="button" disabled={busy} onClick={() => void addOffer()}>إضافة العرض</button>
     </div>
 

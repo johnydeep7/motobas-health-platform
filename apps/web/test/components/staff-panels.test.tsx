@@ -6,6 +6,7 @@ import ServicesPanel from '../../app/_components/ServicesPanel';
 import PaymentsPanel from '../../app/_components/PaymentsPanel';
 import PhoneBookingPanel from '../../app/_components/PhoneBookingPanel';
 import ClinicProfilePanel from '../../app/_components/ClinicProfilePanel';
+import { pickDate } from '../helpers/date-picker';
 
 type Reply = { ok?: boolean; status?: number; data?: unknown };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -107,7 +108,7 @@ describe('reports panel', () => {
     expect(screen.getByLabelText('من')).toBeInTheDocument();
     expect(screen.getByLabelText('إلى')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('من'), { target: { value: '2026-11-01' } });
+    pickDate('من', '2026-11-01');
     await waitFor(() => expect(seen.some((p) => p.includes('from=2026-11-01'))).toBe(true));
 
     fireEvent.change(screen.getByLabelText('الفترة'), { target: { value: '7' } });

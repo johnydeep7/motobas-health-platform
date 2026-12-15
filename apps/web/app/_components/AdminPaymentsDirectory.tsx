@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ConfirmDialog from './ConfirmDialog';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Dest = { platformAccountAvailable: boolean; organizations: Array<{ id: string; name: string; destination: 'CLINIC' | 'PLATFORM'; hasOwnAccount: boolean }> };
@@ -19,10 +20,14 @@ export default function AdminPaymentsDirectory({ call }: { call: Call }) {
   useEffect(() => { void loadPay(); }, [loadPay]);
   useEffect(() => { if (tab === 'dir') void loadDir(); }, [tab, loadDir]);
 
-  async function switchTo(id: string, to: 'CLINIC' | 'PLATFORM', name: string) {
-    if (to === 'PLATFORM' && !window.confirm(`تحويل فلوس ${name} لحساب المنصة؟ لازم تحوّلها للدكتور بنفسك.`)) return;
+  const [pending, setPending] = useState<{ id: string; name: string } | null>(null);
+  async function applyDestination(id: string, to: 'CLINIC' | 'PLATFORM') {
     const r = await call(`/organizations/${id}/payment-destination`, 'PUT', { destination: to });
     setMsg(r.ok ? 'تم التحويل. العيادة لازم تفعّل الدفع على الخدمات تاني.' : r.status === 400 ? 'حساب ميعاد مش متضبط.' : 'العملية فشلت.'); void loadPay();
+  }
+  function switchTo(id: string, to: 'CLINIC' | 'PLATFORM', name: string) {
+    if (to === 'PLATFORM') { setPending({ id, name }); return; }
+    void applyDestination(id, to);
   }
   async function decide(l: Listing, decision: 'VERIFIED' | 'REJECTED') {
     const reason = (reasons[l.id] ?? '').trim();
@@ -58,5 +63,14 @@ export default function AdminPaymentsDirectory({ call }: { call: Call }) {
         <div className="result-meta">{l.verificationStatus !== 'VERIFIED' && <button type="button" onClick={() => void decide(l, 'VERIFIED')}>توثيق (يظهر للجمهور)</button>} {l.verificationStatus !== 'REJECTED' && <button type="button" className="danger-button" onClick={() => void decide(l, 'REJECTED')}>رفض</button>}</div>
       </article>)}
     </div>}
+    <ConfirmDialog
+      open={pending !== null}
+      title="تحويل فلوس العيادة لحساب المنصة؟"
+      description={pending ? `فلوس ${pending.name} هتتحول لحساب ميعاد بدل حساب العيادة. لازم تحوّلها للدكتور بنفسك بعد كده.` : ''}
+      confirmLabel="أيوة، حوّلها"
+      danger
+      onConfirm={() => { const target = pending; setPending(null); if (target) void applyDestination(target.id, 'PLATFORM'); }}
+      onCancel={() => setPending(null)}
+    />
   </section>;
 }
