@@ -48,20 +48,21 @@ export default function ManagePage() {
   // The panel's own element. Choosing a section brings what it opened into view: on a phone the row of sections is
   // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const selectTab = (k: typeof tab) => {
-    setTab(k); setMsg('');
-    // After the panel is drawn, put it at the top - and put the page back at its left edge. Clicking a section focuses
-    // it, and the browser scrolls the focused link into view on both axes: on a phone that left the page scrolled 45px
-    // sideways, so the panel opened clipped on one side.
-    window.requestAnimationFrame(() => {
-      const panel = panelRef.current;
-      if (!panel) return;
-      const top = panel.getBoundingClientRect().top + window.scrollY - 8;
-      window.scrollTo({ top, left: 0, behavior: 'auto' });
-      document.documentElement.scrollLeft = 0;
-      document.body.scrollLeft = 0;
-    });
-  };
+  const selectTab = (k: typeof tab) => { setTab(k); setMsg(''); };
+  // After the panel for the chosen section has been committed, put it at the top and put the page back at its left
+  // edge. It runs on the committed DOM rather than inside the click, because the click also focuses the link and the
+  // browser scrolls that focus into view on both axes - which on a phone left the page 45px sideways, panel clipped.
+  const firstPanelRun = useRef(true);
+  useEffect(() => {
+    if (firstPanelRun.current) { firstPanelRun.current = false; return; }
+    const panel = panelRef.current;
+    if (!panel) return;
+    const top = panel.getBoundingClientRect().top + window.scrollY - 8;
+    window.scrollTo({ top, left: 0, behavior: 'auto' });
+    document.documentElement.scrollLeft = 0;
+    document.body.scrollLeft = 0;
+  }, [tab]);
+
   // The address names the section, so every section can be linked, bookmarked and reloaded, and the panel opens on it.
   useEffect(() => {
     const fromHash = () => {
