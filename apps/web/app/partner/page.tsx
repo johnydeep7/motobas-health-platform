@@ -58,7 +58,7 @@ export default async function PartnerPage() {
         {PARTNER_TYPES.map((type) => <span className="chip" key={type.value}>{type.label}</span>)}
       </div>
       <p className="hint">وإذا لم يكن نوعك في القائمة، فاختر «غير ذلك» واكتب نوعك في الملاحظات. لا نرفض أحدًا لأن نوعه غير موجود في الاختيارات.</p>
-      <p><a className="cta cta-brand" href="/register-clinic">عيادة أو معمل؟ سجّله بنفسك</a></p>
+      <p><a className="cta cta-brand" href="/register-clinic">عيادة أو معمل أو صيدلية؟ سجّله بنفسك</a></p>
     </section>
 
     <SiteFooter contact={contact} />

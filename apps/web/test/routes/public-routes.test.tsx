@@ -154,8 +154,10 @@ describe('clinic sign-up page', () => {
   it('offers the villages a clinic can register in', async () => {
     mockFetch(() => ({ body: { items: [{ id: 'v1', nameAr: 'مطوبس', districtNameAr: 'مطوبس' }] } }));
     render(<RegisterClinicPage />);
-    expect(screen.getByRole('heading', { name: 'سجّل عيادتك أو معملك' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'سجّل عيادتك أو معملك أو صيدليتك' })).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'مطوبس' })).toBeInTheDocument();
+    // A pharmacy joins the same way a clinic does, so the form has to offer it.
+    expect(screen.getByRole('option', { name: 'صيدلية' })).toBeInTheDocument();
   });
 });
 

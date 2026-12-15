@@ -6,7 +6,19 @@ import { apiBase } from '../_lib/api-base';
 import SiteHeader from '../_components/SiteHeader';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
-const TYPES: Record<string, string> = { CLINIC: 'عيادة', INDIVIDUAL_PRACTICE: 'طبيب في عيادته', LABORATORY: 'معمل تحاليل', RADIOLOGY: 'مركز أشعة' };
+/**
+ * Every kind of place that keeps its own page. A pharmacy joins exactly like a clinic: the same account, the same
+ * review, the same approval. What differs is what the account is for afterwards - products and prices instead of
+ * services and appointment slots - so the words around the form follow the type.
+ */
+const TYPES: Record<string, string> = { CLINIC: 'عيادة', INDIVIDUAL_PRACTICE: 'طبيب في عيادته', LABORATORY: 'معمل تحاليل', RADIOLOGY: 'مركز أشعة', PHARMACY: 'صيدلية' };
+/** What the owner will fill in after approval, in the words that fit the place. */
+const WORK_AFTER_APPROVAL: Record<string, string> = {
+  PHARMACY: 'منتجاتك وأسعارك ومواعيد العمل',
+  LABORATORY: 'التحاليل وأسعارها ومواعيد العمل',
+  RADIOLOGY: 'الأشعة وأسعارها ومواعيد العمل',
+};
+const workAfterApproval = (type: string) => WORK_AFTER_APPROVAL[type] ?? 'الخدمات والمواعيد';
 
 export default function RegisterClinicPage() {
   const [villages, setVillages] = useState<Village[]>([]);
@@ -32,11 +44,11 @@ export default function RegisterClinicPage() {
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
     <section className="results-head page-head">
-      <h1 className="page-title">سجّل عيادتك أو معملك</h1>
+      <h1 className="page-title">سجّل عيادتك أو معملك أو صيدليتك</h1>
       <p className="page-head-sub">حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق.</p>
       {done ? <div className="empty-state" role="status">
         <h2>وصلنا طلبك</h2>
-        <p>ستراجع الإدارة البيانات وتفعّل المكان. ويمكنك الدخول من صفحة الموظفين بالبريد أو رقم الموبايل وكلمة المرور، وتجهيز الخدمات والمواعيد. ولا يظهر المكان للناس إلا بعد التوثيق.</p>
+        <p>ستراجع الإدارة البيانات وتفعّل المكان. ويمكنك الدخول من صفحة الموظفين بالبريد أو رقم الموبايل وكلمة المرور، وتجهيز {workAfterApproval(f.type)}. ولا يظهر المكان للناس إلا بعد التوثيق.</p>
         <p><a className="btn btn-brand" href="/staff">دخول الموظفين</a></p>
       </div>
       : <form className="manage-form form-stack" onSubmit={submit}>
@@ -49,11 +61,12 @@ export default function RegisterClinicPage() {
         </fieldset>
         <fieldset className="form-group">
           <legend>بيانات المكان</legend>
-          <label>اسم العيادة أو المعمل<input required minLength={2} value={f.clinicName} onChange={(e) => set('clinicName', e.target.value)} /></label>
+          <label>اسم المكان<input required minLength={2} value={f.clinicName} onChange={(e) => set('clinicName', e.target.value)} /></label>
           <label>النوع<select value={f.type} onChange={(e) => set('type', e.target.value)}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {f.type === 'PHARMACY' && <p className="note" data-type-hint>الصيدلية مش بمواعيد حجز: بعد التفعيل هتضيف منتجاتك وأسعارك ومواعيد العمل، وهتظهر للناس بصفحة كاملة على الموقع.</p>}
           <label>البلد<select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}><option value="">اختر</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}</option>)}</select></label>
           <label>العنوان بالتفصيل<input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></label>
-          <label>هاتف العيادة (اختياري)<input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
+          <label>هاتف المكان (اختياري)<input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
         </fieldset>
         <button type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال...' : 'إرسال الطلب'}</button>
         {msg && <p className="manage-message">{msg}</p>}
