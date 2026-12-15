@@ -19,7 +19,7 @@ const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'conte
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
-  const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: 'SEO Clinic', type: 'CLINIC', verificationStatus: 'VERIFIED' } });

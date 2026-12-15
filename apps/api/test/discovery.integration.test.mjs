@@ -18,7 +18,7 @@ before(async () => {
   const tag = randomUUID().slice(0, 6);
   // Readable place names all the way up: /directory/areas hides a machine-generated district or
   // governorate label too, so a fixture named after its random tag would come back with null labels.
-  const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   // Readable Arabic names: the public filters hide machine-generated names, so a fixture named after
   // its random tag would be invisible to the very lists under test.

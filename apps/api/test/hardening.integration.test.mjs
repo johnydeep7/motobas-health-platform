@@ -26,7 +26,7 @@ const me = (t) => fetch(API + '/auth/me', { headers: { authorization: `Bearer ${
 
 before(async () => {
   ({ api: API } = await startApi({ stdio: 'inherit', env: { TRUST_PROXY: 'true' } }));
-  const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `ك-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });

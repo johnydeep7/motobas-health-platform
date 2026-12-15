@@ -21,7 +21,7 @@ const A = (t, extra = {}) => ({ headers: { authorization: `Bearer ${t}`, ...J },
 before(async () => {
   ({ api: API } = await startApi({ stdio: 'inherit' }));
   const tag = randomUUID().slice(0, 6);
-  const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `ك-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'قرية الاختبار' } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف باطنة', category: 'CONSULTATION' } });

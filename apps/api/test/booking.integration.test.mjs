@@ -23,7 +23,7 @@ const hours = (h) => new Date(Date.now() + h * 3600_000);
 before(async () => {
   // This file drives the outbox itself (dispatcher.dispatchBatch below), so the API must not drain it.
   ({ api: API } = await startApi({ env: { DISABLE_OUTBOX_DISPATCHER: undefined } }));
-  const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: 'Test Clinic', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
