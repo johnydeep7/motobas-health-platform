@@ -50,10 +50,17 @@ export default function ManagePage() {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const selectTab = (k: typeof tab) => {
     setTab(k); setMsg('');
-    // Vertical only, on purpose: scrollIntoView also drags the sideways-scrolling section rows sideways, which leaves
-    // the whole page scrolled off its own left edge on a phone.
-    const panel = panelRef.current;
-    if (panel) window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 8, behavior: 'auto' });
+    // After the panel is drawn, put it at the top - and put the page back at its left edge. Clicking a section focuses
+    // it, and the browser scrolls the focused link into view on both axes: on a phone that left the page scrolled 45px
+    // sideways, so the panel opened clipped on one side.
+    window.requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const top = panel.getBoundingClientRect().top + window.scrollY - 8;
+      window.scrollTo({ top, left: 0, behavior: 'auto' });
+      document.documentElement.scrollLeft = 0;
+      document.body.scrollLeft = 0;
+    });
   };
   // The address names the section, so every section can be linked, bookmarked and reloaded, and the panel opens on it.
   useEffect(() => {
