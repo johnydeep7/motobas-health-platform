@@ -10,3 +10,6 @@ coverage/
 *.tsbuildinfo
 api-contract-report/
 apps/api/src/generated/
+
+# Generated at build time by apps/web/scripts/copy-maplibre-worker.mjs
+apps/web/public/maplibre-gl-worker.mjs

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "start": "next start",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
