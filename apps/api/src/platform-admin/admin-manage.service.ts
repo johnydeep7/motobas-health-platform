@@ -158,11 +158,15 @@ export class AdminManageService {
         verifiedAt: dto.status === 'VERIFIED' ? new Date() : null,
         lastReviewedAt: new Date(),
       } });
-      if (dto.status === 'SUSPENDED' || dto.status === 'REJECTED') {
-        const branches = await tx.branch.findMany({ where: { organizationId: id }, select: { id: true } });
-        await tx.branch.updateMany({ where: { organizationId: id }, data: { isActive: false } });
-        await tx.branchService.updateMany({ where: { branchId: { in: branches.map((b) => b.id) } }, data: { isActive: false } });
-      }
+      // The facility's verification is the one switch that decides whether it takes bookings at all: the public page,
+      // the slots, the nearest-appointment strip and the booking endpoint all ask serviceIsBookable, which reads it.
+      // A suspension therefore stops bookings by itself, and an approval opens them again.
+      //
+      // This used to force every branch and every service off instead, and nothing ever turned them back on: approving
+      // a suspended facility left it dead (its page 404 and every booking refused) until someone reopened each switch
+      // by hand. It also overrode the owner's own switches, so a branch he had closed for the winter came back with the
+      // facility. The owner's switches are his; this one is the platform's.
+      const bookingsOpen = dto.status === 'VERIFIED';
       // A place that asked for its page is linked (and a missing phone filled) by this same approval, never earlier.
       const claim = dto.status === 'VERIFIED' || dto.status === 'REJECTED'
         ? await settleDirectoryClaim(tx, id, dto.status, { type: 'ADMIN', id: adminId, reason: dto.reason })
@@ -176,8 +180,13 @@ export class AdminManageService {
       const hidden = dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
         ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
         : 0;
-      await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, { previousStatus: current.verificationStatus });
-      return { ...updated, claim, listing, listingsHidden: hidden };
+      await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, {
+        previousStatus: current.verificationStatus,
+        // What this decision did to the place as a patient sees it: whether it takes bookings, and how many directory
+        // listings came or went with it.
+        bookingsOpen, listingsHidden: hidden,
+      });
+      return { ...updated, claim, listing, listingsHidden: hidden, bookingsOpen };
     });
   }
 
