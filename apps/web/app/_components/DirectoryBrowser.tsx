@@ -54,6 +54,9 @@ export type BrowserPlace = {
   slotDays?: string[];
   latitude?: number | null;
   longitude?: number | null;
+  /** How good the coordinate is, and what an approximate point stands for, both read from the record by the API. */
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown';
+  coordinateBasisAr?: string | null;
 };
 
 /** How far a day key sits from today in Cairo: 0 today, 1 tomorrow. */

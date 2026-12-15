@@ -48,6 +48,10 @@ export type SeoPlace = {
   phone: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** How good that coordinate is, from the record: a village-centre pin is not the clinic's door. */
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown';
+  /** What an approximate point is, in Arabic: مركز القرية، منتصف الشارع، علامة مميزة قريبة. */
+  coordinateBasisAr?: string | null;
   verification: 'VERIFIED' | 'UNVERIFIED';
   hours?: PlaceHours | null;
   /** «مفتوح دلوقتي» from the stored hours: OPEN, CLOSED, UNKNOWN when today's hours were never published. */

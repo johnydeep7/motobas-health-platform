@@ -881,3 +881,10 @@ html{font-size:17px}
 .online-switch[data-on="on"] .online-switch-track{background:#1a7f5a}
 .online-switch-knob{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:left .15s}
 .online-switch[data-on="on"] .online-switch-knob{left:14px}
+
+/* «إحداثيات تقريبية»: said next to the place's own details and inside the map popup, before any directions. */
+.place-approx{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-field);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-small);color:var(--c-ink);margin:var(--sp-2) 0 0}
+.dir-popup{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-small);color:var(--c-ink)}
+.dir-popup strong{font-weight:800}
+.dir-popup-note{margin:0;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
+.dir-popup-pick{align-self:flex-start;border:0;border-radius:var(--r-field);background:var(--c-brand-700);color:#fff;font:inherit;font-size:var(--fs-micro);font-weight:700;padding:var(--sp-1) var(--sp-2);cursor:pointer}
