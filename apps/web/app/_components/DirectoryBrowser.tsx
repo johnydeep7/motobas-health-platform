@@ -167,15 +167,12 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
         خريطة{mapPlaces.length > 0 && <span className="n">{mapPlaces.length}</span>}
       </button>
     </div>}
-    {showMap && view === 'map' && (mapPlaces.length > 0
-      ? <section className="dir-map-panel" data-dir-map-panel>
-        <DirectoryMap places={mapPlaces} picked={value.village} onPick={(village) => setValue((v) => ({ ...v, village }))} />
-        <p className="note">الدبوس على المكان اللي إحداثياته متسجلة، واسم القرية مكتوب عليه. دوس على الدبوس تشوف أماكن القرية دي لوحدها في القائمة تحت.</p>
-      </section>
-      : <section className="dir-map-panel dir-map-empty" data-dir-map-empty>
-        <h2>الخريطة لسه فاضية</h2>
-        <p>مفيش مكان اتسجلت إحداثياته لسه، فمفيش دبوس يتحط. الأماكن كلها زي ما هي في القائمة تحت، ولما تتسجل إحداثيات مكان هيظهر دبوسه هنا.</p>
-      </section>)}
+    {showMap && view === 'map' && <section className="dir-map-panel" data-dir-map-panel>
+      <DirectoryMap places={mapPlaces} picked={value.village} onPick={(village) => setValue((v) => ({ ...v, village }))} />
+      {mapPlaces.length > 0
+        ? <p className="note">الدبوس على المكان اللي إحداثياته متسجلة، واسم القرية مكتوب عليه. دوس على الدبوس تشوف أماكن القرية دي لوحدها في القائمة تحت.</p>
+        : <p className="note" data-dir-map-empty>مفيش مكان اتسجلت إحداثياته لسه، فمفيش دبوس على الخريطة. الأماكن كلها زي ما هي في القائمة تحت، ولما تتسجل إحداثيات مكان هيظهر دبوسه هنا.</p>}
+    </section>}
     <section className="results-list" aria-live="polite">
       {sections.map(([section, list]) => <section key={section} data-dir-group>
         <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>

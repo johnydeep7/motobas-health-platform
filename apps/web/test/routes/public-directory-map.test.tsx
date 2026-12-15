@@ -50,8 +50,9 @@ describe('the directory map', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
     fireEvent.click(container.querySelector('[data-dir-view-map]') as HTMLElement);
-    expect(container.querySelector('[data-dir-map]')).toBeNull();
-    expect(screen.getByText('الخريطة لسه فاضية')).toBeInTheDocument();
+    // The map is still the map - it draws the country, not a blank box - and the note says why it has no pins.
+    expect(await waitFor(() => container.querySelector('[data-dir-map]'))).not.toBeNull();
+    expect(container.querySelector('[data-dir-map-empty]')?.textContent).toContain('مفيش مكان اتسجلت إحداثياته لسه');
   });
 
   it('obeys the filters, because the map draws the same places as the list', async () => {
