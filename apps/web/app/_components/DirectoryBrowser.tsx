@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { MapPlace } from './DirectoryMap';
+import { groupPins } from '../_lib/map-pins';
+import type { MapPlace } from '../_lib/map-pins';
 import FacilityCard from './FacilityCard';
 import ResultCard from './ResultCard';
+import { arabicDigits } from '../_lib/digits';
 import DirectoryFilterBar from './DirectoryFilterBar';
 
 // The map library loads only when a visitor asks for the map, so the list stays as light as it was.
@@ -164,7 +166,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     {showMap && <div className="dir-view" role="group" aria-label="شكل العرض">
       <button type="button" className="dir-filter-tab" aria-pressed={view === 'list'} onClick={() => setView('list')} data-dir-view-list>قائمة</button>
       <button type="button" className="dir-filter-tab" aria-pressed={view === 'map'} onClick={() => setView('map')} data-dir-view-map>
-        خريطة{mapPlaces.length > 0 && <span className="n">{mapPlaces.length}</span>}
+        خريطة{mapPlaces.length > 0 && <span className="n">{arabicDigits(groupPins(mapPlaces).length)}</span>}
       </button>
     </div>}
     {showMap && view === 'map' && <section className="dir-map-panel" data-dir-map-panel>
