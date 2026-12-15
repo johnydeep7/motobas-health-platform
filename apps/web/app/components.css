@@ -170,3 +170,14 @@ input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
 .undo-toast button:hover{background:rgba(255,255,255,.14)}
 /* The same waiting state for a page item, an offer and a working day: still there, marked, not gone. */
 .facility-admin-row.is-pending,.manage-message li.is-pending{opacity:.6}
+
+/* A card's action row. Every button used to be the same filled teal block, stacked full width on a
+   phone, so the delete sat one thumb away from «المواعيد» and looked exactly like it. Ordinary
+   actions are quiet now, the destructive one is the only red thing, and none of them is the biggest
+   thing on the card. A link that books a place keeps its filled weight: it is the card's one call. */
+.result-meta{gap:8px;align-items:center}
+.result-meta button{background:transparent;color:var(--c-brand-700);border:1px solid var(--c-line-strong);min-height:40px;font-size:var(--fs-small);padding:6px 12px;width:auto;margin-top:0}
+.result-meta button:hover{background:var(--c-surface-2)}
+.result-meta .danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger);min-height:40px;font-size:var(--fs-small);padding:6px 12px}
+.result-meta .danger-button:hover{background:var(--c-danger-soft)}
+@media(max-width:700px){.result-meta{flex-direction:row;flex-wrap:wrap;align-items:center}.result-meta>span{flex:1 1 100%}}
