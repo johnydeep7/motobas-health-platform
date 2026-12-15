@@ -78,3 +78,15 @@ export function fitBox(pins: MapPin[], trimRatio = 0.1): [[number, number], [num
   const low = trim; const high = pins.length - 1 - trim;
   return [[lngs[low], lats[low]], [lngs[high], lats[high]]];
 }
+
+/**
+ * What a pin's panel says about its point, in the words a patient reads first: nothing when every place behind the pin
+ * sits on its own point, the village's shared basis when they all share one, and how many of them are rough when the
+ * pin holds both. Kept here rather than in the component so the wording is testable without a map.
+ */
+export function pinPanelNote(pin: MapPin): string {
+  if (pin.approximateCount === 0) return '';
+  const basis = pin.approximateBasisAr ?? 'موقع تقريبي';
+  if (pin.approximateCount === pin.count) return `إحداثيات تقريبية: ${basis}. الدبوس بيوريك المكان على التقريب، مش باب المكان.`;
+  return `${pin.approximateCount} من ${pin.count} أماكن هنا إحداثياتها تقريبية (${basis}).`;
+}
