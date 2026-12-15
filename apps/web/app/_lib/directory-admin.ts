@@ -25,17 +25,21 @@ export function hoursSummary(hours: Hours): string {
   return parts.length ? parts.join(' · ') : 'المواعيد مش منشورة';
 }
 
-export type ListingFilter = { q: string; status: string };
+/** `status` is the owner's review, `visible` is the online switch. Two different questions about a place. */
+export type ListingFilter = { q: string; status: string; visible?: string };
 
 type Searchable = {
   nameAr: string; specialtyAr: string; villageNameAr: string;
-  addressText: string | null; phone: string | null; kind: string; verificationStatus: string;
+  addressText: string | null; phone: string | null; kind: string; verificationStatus: string; isPublished?: boolean;
 };
 
-/** The status filter, then a plain-text search over the fields the row shows. */
+/** The online switch, then the review status, then a plain-text search over the fields the row shows. */
 export function filterListings<T extends Searchable>(items: T[], filter: ListingFilter): T[] {
   const needle = filter.q.trim().toLowerCase();
   return items.filter((item) => {
+    // A row with no `isPublished` came from an answer older than the switch, and it is visible.
+    if (filter.visible === 'ON' && item.isPublished === false) return false;
+    if (filter.visible === 'OFF' && item.isPublished !== false) return false;
     if (filter.status !== 'ALL' && item.verificationStatus !== filter.status) return false;
     if (!needle) return true;
     const haystack = [item.nameAr, item.specialtyAr, item.villageNameAr, item.addressText ?? '', item.phone ?? '', item.kind].join(' ').toLowerCase();

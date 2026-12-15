@@ -871,3 +871,13 @@ html{font-size:17px}
 @keyframes skeleton-sweep{0%{background-position:100% 0}100%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.skeleton-line{animation:none}}
 .date-range-box{min-width:180px}
+
+/* The owner's online switch beside a place in the admin panel. On is green and says «ظاهر أونلاين», off is grey and
+   says «مخفي», so a glance down the list tells which places are closed without opening any of them. */
+.online-switch{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px 4px 6px;border-radius:999px;border:1px solid var(--c-line);background:#f2f5f6;color:#5a6a76;cursor:pointer;line-height:1.6}
+.online-switch[data-on="on"]{background:#e7f5ee;border-color:#1a7f5a;color:#14603f}
+.online-switch:disabled{opacity:.6;cursor:progress}
+.online-switch-track{position:relative;flex:none;width:26px;height:14px;border-radius:999px;background:#c3ccd3;transition:background .15s}
+.online-switch[data-on="on"] .online-switch-track{background:#1a7f5a}
+.online-switch-knob{position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:left .15s}
+.online-switch[data-on="on"] .online-switch-knob{left:14px}

@@ -11,8 +11,12 @@ export const BOOKING_STATUS: Record<string, string> = { PENDING: 'قيد الم�
 export const BOOKING_SOURCE: Record<string, string> = { WEBSITE: 'الموقع', APP: 'التطبيق', PHONE: 'تليفون', WALK_IN: 'حضور شخصي', ADMIN: 'إدارة', UNKNOWN: 'عميل ما قالش' };
 export const WEEKDAYS: string[] = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
-export const LISTING_STATUS: Record<string, string> = { VERIFIED: 'ظاهر على الموقع', UNVERIFIED: 'ظاهر (بياناته لسه مش متأكدة)', REJECTED: 'مخفي من الموقع', SUSPENDED: 'مخفي من الموقع' };
+/** What the owner's review of a place says. Whether it is online is the switch beside it, a separate answer. */
+export const LISTING_STATUS: Record<string, string> = { VERIFIED: 'متأكد منه', UNVERIFIED: 'لسه مش متأكد', REJECTED: 'مرفوض', SUSPENDED: 'موقوف' };
 
-export const LISTING_STATUS_FILTERS: [string, string][] = [['ALL', 'الكل'], ['VERIFIED', 'ظاهر'], ['UNVERIFIED', 'غير متأكد'], ['SUSPENDED', 'مخفي'], ['REJECTED', 'مرفوض']];
+export const LISTING_STATUS_FILTERS: [string, string][] = [['ALL', 'الكل'], ['VERIFIED', 'متأكد منه'], ['UNVERIFIED', 'غير متأكد'], ['REJECTED', 'مرفوض'], ['SUSPENDED', 'موقوف']];
+
+/** The online switch as a filter, so a long list can be read one side at a time. */
+export const LISTING_VISIBILITY_FILTERS: [string, string][] = [['ALL', 'الظاهر والمخفي'], ['ON', 'ظاهر أونلاين'], ['OFF', 'مخفي']];
 
 export const CLAIM_STATUS: Record<string, string> = { PENDING: 'تحت المراجعة', APPROVED: 'مقبولة', REJECTED: 'مرفوضة' };

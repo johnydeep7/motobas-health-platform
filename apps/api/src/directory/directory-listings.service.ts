@@ -9,6 +9,7 @@ import { matchRank } from '../common/arabic-search';
 import { buildSpecialtyMatcher } from '../common/specialty-groups';
 import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 import { isReadablePlaceName } from '../common/place-name';
+import { publicListingWhere } from './listing-visibility';
 
 /**
  * The places side of the directory: pharmacies, labs and clinics as places, browsed by speciality, area, village
@@ -26,12 +27,9 @@ export class DirectoryListingsService {
   ) {}
 
   async listPublicListings(f: { specialty?: string; village?: string; kind?: string; q?: string; group?: string }) {
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const rows = await this.prisma.directoryListing.findMany({
       where: {
-        verificationStatus: includeUnverified
-          ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] }
-          : VerificationStatus.VERIFIED,
+        ...publicListingWhere(),
         ...(f.specialty ? { specialtyAr: f.specialty } : {}),
         ...(f.village ? { villageNameAr: f.village } : {}),
         ...(f.kind ? { kind: f.kind } : {}),
@@ -168,9 +166,8 @@ export class DirectoryListingsService {
    */
 
   async listVillagePages() {
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const rows = await this.prisma.directoryListing.findMany({
-      where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
+      where: publicListingWhere(),
       select: { villageNameAr: true, verificationStatus: true },
     });
     const counts = new Map<string, { nameAr: string; count: number; verified: number }>();
@@ -202,11 +199,10 @@ export class DirectoryListingsService {
   async listSpecialties() {
     const features = await this.features.map();
     if (!features.SPECIALTY_BROWSE) return { enabled: false, items: [] as Array<{ key: string; nameAr: string; count: number; kind: string }> };
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const [nodes, rows] = await Promise.all([
       this.taxonomy.nodes(),
       this.prisma.directoryListing.findMany({
-        where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
+        where: publicListingWhere(),
         select: { specialtyAr: true },
       }),
     ]);

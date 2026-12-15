@@ -109,11 +109,12 @@ export class DirectoryServicesService {
     const listing = await this.prisma.directoryListing.findUnique({
       where: { id },
       select: {
-        id: true, organizationId: true, hoursNote: true, hoursCheckedAt: true,
+        id: true, organizationId: true, isPublished: true, hoursNote: true, hoursCheckedAt: true,
         hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
       },
     });
-    if (!listing) throw new NotFoundException('Listing not found');
+    // A place the owner has switched off is not on the site, so its booking strip is not either.
+    if (!listing || !listing.isPublished) throw new NotFoundException('Listing not found');
     if (!listing.organizationId) return { linked: false, services: [] };
     const org = await this.prisma.organization.findUnique({ where: { id: listing.organizationId }, select: { id: true, name: true, verificationStatus: true } });
     if (!org) return { linked: false, services: [] };
