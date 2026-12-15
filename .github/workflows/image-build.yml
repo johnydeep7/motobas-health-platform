@@ -2,17 +2,6 @@
 # pipeline minutes. GitHub Actions minutes are free on this public repository; Render's 500 monthly build
 # minutes are not, and they ran out on 15 December 2026.
 #
-# The image is tagged with the commit it was built from and nothing else: a deploy names an immutable tag, so a
-# rollback re-pulls exactly the code it rolled back to. The deploy itself goes through the service's deploy hook
-# with an imgURL, because an image-backed Render service never auto-deploys on a push.
-name: Image build
-
-on:
-  push:
-    branches: [main]
-# pipeline minutes. GitHub Actions minutes are free on this public repository; Render's 500 monthly build
-# minutes are not, and they ran out on 15 December 2026.
-#
 # Each build is tagged twice: the commit sha, and the moving tag :main. A deploy names the immutable sha, so a
 # rollback re-pulls exactly the code it rolled back to. render.yaml names :main, so a Blueprint sync deploys the
 # newest build instead of an old pin. The deploy goes through the service's deploy hook with an imgURL, because an
