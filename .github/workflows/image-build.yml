@@ -25,6 +25,13 @@ permissions:
   contents: read
   packages: write
 
+# One deploy at a time, in the order the runs started. Without this, two runs that finish close together deploy
+# in whatever order they finish: on 15 December 2026 run #6's older image replaced run #7's, and the site served a
+# commit behind main for 13 minutes while every run reported green.
+concurrency:
+  group: image-build-deploy
+  cancel-in-progress: false
+
 jobs:
   image:
     runs-on: ubuntu-latest
@@ -60,4 +67,13 @@ jobs:
             echo "RENDER_DEPLOY_HOOK_URL is not set on this repository; the image is pushed and can be deployed by hand"
             exit 0
           fi
+          # Only the tip of main may deploy. The concurrency group above already serialises runs, but this covers
+          # the paths it cannot: a queued run whose commit was overtaken while it built, a hand re-run of an old
+          # commit, and any deploy that would otherwise roll the site backwards.
+          TIP=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)
+          if [ "${TIP}" != "${GITHUB_SHA}" ]; then
+            echo "main is at ${TIP}; this run built ${GITHUB_SHA}, which is no longer the tip. Skipping the deploy."
+            exit 0
+          fi
+          echo "main is at ${TIP}, which is this commit: deploying ${GITHUB_SHA}"
           curl -fsS -X POST "${HOOK}&imgURL=ghcr.io/johnydeep7/motobas-health-platform:${GITHUB_SHA}"
