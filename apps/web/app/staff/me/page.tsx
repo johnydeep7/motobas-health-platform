@@ -31,6 +31,9 @@ type Summary = {
   reviews: { count: number; average: number | null; items: Review[] };
 };
 
+/** The name as it is written after «د.», without a second «د.» when the account already carries one. */
+const doctorName = (fullName: string) => fullName.replace(/^\s*د\.?\s*/, '').trim() || fullName;
+
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
@@ -164,7 +167,7 @@ export default function DoctorMePage() {
         <section className="card panel-card doctor-head">
           {me.photoUrl && <img className="doctor-photo" src={me.photoUrl} alt={`صورة د. ${me.fullName}`} width={72} height={72} />}
           <div>
-            <p className="eyebrow">د. {me.fullName}</p>
+            <p className="eyebrow">د. {doctorName(me.fullName)}</p>
             <p>{me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}</p>
             {summary?.doctor && summary.doctor.branches.length > 0 && <p className="note">{summary.doctor.branches.map((b) => `${b.clinic} - ${b.name}`).join(' · ')}</p>}
           </div>
