@@ -101,7 +101,8 @@ test('public clinic page shows what the clinic published and hides unverified do
   assert.equal(c.hours.length, 3);
   assert.equal(c.doctors.length, 1, 'a PENDING doctor is not listed publicly');
   assert.equal(c.services.length, 1, 'a service of an unverified doctor is not bookable publicly');
-  assert.equal(c.services[0].price, '150');
+  // The public price is a number (api/openapi-v1.yaml: number | null), the same value every patient surface formats.
+  assert.equal(c.services[0].price, 150);
   assert.equal(c.organization.verifiedAt !== undefined, true);
   assert.equal(await (await fetch(API + `/directory/clinics/${ctx.pendingBranch.id}`)).status, 404, 'an unverified clinic has no public page');
   assert.equal((await fetch(API + '/directory/clinics/not-a-uuid')).status, 400);

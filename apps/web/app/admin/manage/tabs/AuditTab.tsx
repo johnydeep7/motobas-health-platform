@@ -5,6 +5,9 @@
 // The rows already existed (deletions, approvals, verification decisions, the settings screens and the night's
 // cleanup all write one); what was missing was a place to read them. This is that place: a filter by what changed
 // and by who, a search that also matches the name of the thing, and one row openable to its own details.
+//
+// It shows changes, not lookers. The same table records "opened the day's bookings" and "opened analytics", which
+// are not changes and would otherwise fill the top of every page; the switch under the filters brings them back.
 
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../shared';
@@ -20,15 +23,35 @@ type Log = { entries: Entry[]; total: number; page: number; pageSize: number; pa
 type Detail = Entry & { metadata: unknown };
 
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
+const dayFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric' });
 const when = (iso: string) => fmt.format(new Date(iso));
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A value worth printing. A zero or an empty field is not a change, and printing it makes the row look broken. */
+function worthShowing(value: unknown): boolean {
+  if (value === null || value === undefined || value === '' || value === 0 || value === '0' || value === false) return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
+  return true;
+}
+
+/** The metadata of one entry as labelled rows, with the nothing-values dropped. */
+const metaRows = (metadata: unknown): Array<[string, unknown]> =>
+  metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+    ? Object.entries(metadata as Record<string, unknown>).filter(([, value]) => worthShowing(value))
+    : [];
 
 /** One value out of a row's metadata, whatever shape it arrived in. */
 function MetaValue({ value }: { value: unknown }) {
-  if (value === null || value === undefined || value === '') return <span className="note">—</span>;
   if (typeof value === 'boolean') return <span>{value ? 'أيوه' : 'لأ'}</span>;
-  if (typeof value === 'string' || typeof value === 'number') return <span>{String(value)}</span>;
+  if (typeof value === 'string') return <span>{ISO_DAY.test(value) ? dayFmt.format(new Date(`${value}T12:00:00+02:00`)) : value}</span>;
+  if (typeof value === 'number') return <span className="tnum">{value}</span>;
   if (Array.isArray(value)) return <span>{value.map((v) => (typeof v === 'object' ? JSON.stringify(v) : String(v))).join('، ')}</span>;
-  return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>{Object.entries(value as Record<string, unknown>).map(([k, v]) => <span key={k}><span className="note">{auditFieldAr(k)}: </span>{typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)}</span>)}</span>;
+  return <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
+    {Object.entries(value as Record<string, unknown>).filter(([, v]) => worthShowing(v)).map(([k, v]) => <span key={k}>
+      <span className="note">{auditFieldAr(k)}: </span>{typeof v === 'object' && v !== null ? JSON.stringify(v) : ISO_DAY.test(String(v)) ? dayFmt.format(new Date(`${String(v)}T12:00:00+02:00`)) : String(v)}
+    </span>)}
+  </span>;
 }
 
 export function AuditTab() {
@@ -37,6 +60,7 @@ export function AuditTab() {
   const [err, setErr] = useState('');
   const [type, setType] = useState('');
   const [actor, setActor] = useState('');
+  const [views, setViews] = useState(false);
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -50,11 +74,12 @@ export function AuditTab() {
     if (type) qs.set('type', type);
     if (actor) qs.set('actor', actor);
     if (search) qs.set('q', search);
+    if (views) qs.set('views', '1');
     const r = await api(`/audit-log?${qs.toString()}`);
     if (r.ok) { setLog(r.data as Log); setErr(''); }
     else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل السجل (${r.status}). جرّب تاني.`);
     setLoading(false);
-  }, [type, actor, search, page]);
+  }, [type, actor, search, views, page]);
   useEffect(() => { void load(); }, [load]);
 
   // One row at a time: the list never carries the metadata, so opening a row is the only request that reads it.
@@ -67,8 +92,8 @@ export function AuditTab() {
     else setDetailErr(r.status === 401 ? 'الجلسة انتهت.' : `تعذّر تحميل تفاصيل العملية (${r.status}).`);
   }, [openId, details]);
 
-  const filtered = Boolean(type || actor || search);
-  const clear = () => { setType(''); setActor(''); setSearch(''); setTyped(''); setPage(1); };
+  const filtered = Boolean(type || actor || search || views);
+  const clear = () => { setType(''); setActor(''); setSearch(''); setTyped(''); setViews(false); setPage(1); };
   const pickType = (value: string) => { setType(value); setPage(1); };
   const pickActor = (value: string) => { setActor(value); setPage(1); };
 
@@ -76,7 +101,8 @@ export function AuditTab() {
     <h2>سجل الإدارة</h2>
     <p className="hint">
       كل تغيير مسجّل هنا: مين عمله، إمتى، وإيه اللي اتغيّر فيه. الحذف والتوثيق وقرارات المراجعة وتعديل الإعدادات
-      كلهم بيسيبوا سطر، والسطر مش بيتعدل ولا بيتمسح، فالسجل هو اللي بيقول حصل إيه بالظبط.
+      كلهم بيسيبوا سطر، والسطر مش بيتعدل ولا بيتمسح، فالسجل هو اللي بيقول حصل إيه بالظبط. اللي ظاهر التغييرات بس؛
+      فتح الحجوزات أو الإحصائيات بيتسجل كمان، وشوفه لما تشغّل «وريني المشاهدات كمان».
     </p>
 
     <form className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}
@@ -93,6 +119,10 @@ export function AuditTab() {
       </select>
       <button type="submit">بحث</button>
       {filtered && <button type="button" onClick={clear}>امسح الفلتر</button>}
+      <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+        <input type="checkbox" checked={views} onChange={(e) => { setViews(e.target.checked); setPage(1); }} />
+        وريني المشاهدات كمان
+      </label>
     </form>
 
     {loading && <p className="manage-message" role="status">جاري تحميل السجل...</p>}
@@ -121,9 +151,9 @@ export function AuditTab() {
             <p className="note">اللي اتغيّر فيه: {auditEntityAr(details[e.id].entityType)}{details[e.id].entityLabel ? ` · ${details[e.id].entityLabel}` : ''}
               {' '}<code dir="ltr" style={{ fontSize: 11 }}>{details[e.id].entityId}</code></p>
             {details[e.id].reason && <p>السبب: {details[e.id].reason}</p>}
-            {details[e.id].metadata && typeof details[e.id].metadata === 'object' && Object.keys(details[e.id].metadata as Record<string, unknown>).length
+            {metaRows(details[e.id].metadata).length
               ? <table className="clinic-hours"><tbody>
-                {Object.entries(details[e.id].metadata as Record<string, unknown>).map(([k, v]) => <tr key={k}>
+                {metaRows(details[e.id].metadata).map(([k, v]) => <tr key={k}>
                   <th scope="row">{auditFieldAr(k)}</th><td><MetaValue value={v} /></td>
                 </tr>)}
               </tbody></table>

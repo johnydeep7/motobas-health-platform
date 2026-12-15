@@ -100,6 +100,16 @@ test('one entry opens with the detail of what changed', async () => {
   assert.equal((await call('GET', `/platform-admin/audit-log/${randomUUID()}`)).status, 404);
 });
 
+test('the log shows changes, not views, unless they are asked for', async () => {
+  // The same table records "opened analytics". It is not a change, and it must not fill the top of the log.
+  await prisma.auditLog.create({ data: { actorType: 'SYSTEM', action: 'ANALYTICS_VIEWED', entityType: 'PLATFORM', entityId: 'all', metadata: { days: 30 } } });
+  const plain = await (await call('GET', '/platform-admin/audit-log?limit=100')).json();
+  assert.ok(plain.entries.length >= 1, 'the log still has rows without the views');
+  assert.ok(plain.entries.every((e) => !e.action.endsWith('_VIEWED')), 'no view row is in the default list');
+  const withViews = await (await call('GET', '/platform-admin/audit-log?limit=100&views=1')).json();
+  assert.ok(withViews.entries.some((e) => e.action === 'ANALYTICS_VIEWED'), 'the switch brings them back');
+});
+
 test('the filters carry only what the log actually holds', async () => {
   const body = await (await call('GET', '/platform-admin/audit-log?limit=5')).json();
   assert.ok(body.filters.types.some((t) => t.type === 'Organization' && t.count >= 1), 'the type list counts what is there');

@@ -13,6 +13,9 @@ import { settleDirectoryClaim } from './directory-claim-outcome';
  * Split out of the same service as the sign-in half. Nothing here reads a password, a TOTP secret or a session
  * token, which is why it can be read on its own.
  */
+/** The suffix every "somebody looked at this" row carries. Those are not changes. */
+const VIEW_SUFFIX = '_VIEWED';
+
 /** A page of the change log is a screenful; 100 is the most one request will return. */
 const AUDIT_PAGE_MAX = 100;
 
@@ -20,7 +23,7 @@ const AUDIT_PAGE_MAX = 100;
 type AuditActor = { key: string; kind: string; name: string; detail: string | null; count: number };
 
 /** What the change log was asked for. */
-export type AuditQuery = { limit?: number; page?: number; type?: string; actor?: string; q?: string };
+export type AuditQuery = { limit?: number; page?: number; type?: string; actor?: string; q?: string; views?: boolean };
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
@@ -147,8 +150,12 @@ export class PlatformAdminReportingService {
     const type = (params.type ?? '').trim().slice(0, 80);
     const actor = (params.actor ?? '').trim().slice(0, 80);
     const q = (params.q ?? '').trim().slice(0, 120);
+    // An owner opens this to see what changed, not who looked: the view rows ("opened the day's bookings", "opened
+    // analytics") are the same table and would otherwise fill the top of every page.
+    const includeViews = params.views === true;
 
     const and: Prisma.AuditLogWhereInput[] = [];
+    if (!includeViews) and.push({ action: { not: { endsWith: VIEW_SUFFIX } } });
     if (type) and.push({ entityType: type });
     const byActor = actorWhere(actor);
     if (byActor) and.push(byActor);
@@ -169,7 +176,7 @@ export class PlatformAdminReportingService {
       this.prisma.auditLog.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * take, take, select: {
         id: true, action: true, actorType: true, actorUserId: true, entityType: true, entityId: true, reason: true, createdAt: true, metadata: true,
       } }),
-      this.auditFacets(),
+      this.auditFacets(where, includeViews),
     ]);
     const [actorOf, labels] = await Promise.all([this.actorNames(rows), this.entityLabels(rows)]);
     const entries = rows.map((row) => {
@@ -201,11 +208,14 @@ export class PlatformAdminReportingService {
   }
 
   /** The two lists the filters are built from, with how much each one holds. Nothing with a count of zero is sent. */
-  private async auditFacets() {
+  private async auditFacets(where: Prisma.AuditLogWhereInput, includeViews: boolean) {
+    // The counts describe the rows the filters are looking at, so a list of types never offers one whose only rows
+    // are the views that are currently hidden.
+    const viewClause = includeViews ? Prisma.empty : Prisma.sql`AND RIGHT(action, 7) <> '_VIEWED'`;
     const [typeRows, actorRows, adminRows] = await Promise.all([
-      this.prisma.auditLog.groupBy({ by: ['entityType'], _count: { _all: true } }),
-      this.prisma.auditLog.groupBy({ by: ['actorType', 'actorUserId'], _count: { _all: true } }),
-      this.prisma.$queryRaw<Array<{ id: string | null; n: number }>>`SELECT COALESCE(metadata->>'platformAdminId', metadata->>'adminId', substring(metadata->>'by' from 16)) AS id, count(*)::int AS n FROM ${Prisma.raw(sqlTable('audit_logs'))} WHERE actor_type = 'ADMIN' GROUP BY 1`,
+      this.prisma.auditLog.groupBy({ by: ['entityType'], where, _count: { _all: true } }),
+      this.prisma.auditLog.groupBy({ by: ['actorType', 'actorUserId'], where, _count: { _all: true } }),
+      this.prisma.$queryRaw<Array<{ id: string | null; n: number }>>`SELECT COALESCE(metadata->>'platformAdminId', metadata->>'adminId', substring(metadata->>'by' from 16)) AS id, count(*)::int AS n FROM ${Prisma.raw(sqlTable('audit_logs'))} WHERE actor_type = 'ADMIN' ${viewClause} GROUP BY 1`,
     ]);
     const userIds = actorRows.map((r) => r.actorUserId).filter((id): id is string => !!id && isUuid(id));
     const adminIds = adminRows.map((r) => r.id).filter((id): id is string => !!id && isUuid(id));

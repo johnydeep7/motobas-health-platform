@@ -116,6 +116,8 @@ const FIELD_AR: Record<string, string> = {
   by: 'بواسطة', provider: 'مزوّد الدفع', destination: 'جهة التحويل', enabled: 'مفعّل', blocks: 'عدد الفترات',
   bookingId: 'رقم الحجز', paymentId: 'رقم الدفع', decision: 'القرار', note: 'ملاحظة', phone: 'التليفون',
   previousName: 'الاسم قبل', email: 'الإيميل', role: 'الدور', branchName: 'الفرع', titleAr: 'العنوان',
+  bookings: 'عدد الحجوزات', items: 'عدد العناصر', rows: 'عدد السطور', total: 'الإجمالي', channel: 'القناة',
+  adminEmail: 'إيميل الإدارة', userId: 'رقم الحساب', deviceId: 'الجهاز', ip: 'عنوان الشبكة',
 };
 
 export function auditFieldAr(key: string): string {

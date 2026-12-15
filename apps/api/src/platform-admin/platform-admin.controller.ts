@@ -139,8 +139,8 @@ export class PlatformAdminController {
   @Get('audit-log')
   @UseGuards(PlatformAdminGuard)
   audit(@Query('limit') limit?: string, @Query('page') page?: string, @Query('type') type?: string,
-    @Query('actor') actor?: string, @Query('q') q?: string) {
-    return this.reporting.auditLog({ limit: limit ? Number(limit) : undefined, page: page ? Number(page) : undefined, type, actor, q });
+    @Query('actor') actor?: string, @Query('q') q?: string, @Query('views') views?: string) {
+    return this.reporting.auditLog({ limit: limit ? Number(limit) : undefined, page: page ? Number(page) : undefined, type, actor, q, views: views === '1' || views === 'true' });
   }
 
   /** One entry in full, metadata included. The list never carries it; opening a row is the only way to read it. */
