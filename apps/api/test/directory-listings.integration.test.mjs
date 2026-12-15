@@ -206,12 +206,15 @@ test('a place added today starts online, and rejecting it takes it off the site'
   assert.equal(rejected.isPublished, false, 'a rejected place leaves the site with the decision');
   assert.equal(await publicCount(), before, 'and it is gone from the public page');
 
-  // The switch still owns publication: it can put the place back, and the rejection stays on the record.
+  // The switch still owns publication: it can put the place back, and a rejection is cleared with it, because a
+  // rejected place is held back by its review state rather than by the switch.
   const shown = await fetch(API + `/platform-admin/manage/directory-listings/${listing.id}/visibility`, { method: 'POST', headers: H, body: JSON.stringify({ active: true, reason: 'رجعته بعد ما راجعته تاني' }) });
   assert.ok(shown.ok, 'show ' + shown.status);
   const after = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
   assert.equal(after.isPublished, true);
-  assert.equal(after.verificationStatus, 'REJECTED', 'showing it back does not rewrite the decision');
+  assert.equal(after.verificationStatus, 'UNVERIFIED', 'showing it back clears the rejection it was held by');
+  const restore = await prisma.auditLog.findFirst({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_ACTIVATED' } });
+  assert.equal(restore.metadata.restoredFrom, 'REJECTED', 'and the audit row keeps the state it came from');
   // This suite runs with DIRECTORY_SHOW_UNVERIFIED=false, so the deployment rule still keeps a place that is not
   // confirmed off the page. Production runs with it on, where the switch alone decides.
   assert.equal(await publicCount(), before);
