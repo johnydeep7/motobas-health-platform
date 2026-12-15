@@ -871,3 +871,11 @@ html{font-size:17px}
 @keyframes skeleton-sweep{0%{background-position:100% 0}100%{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.skeleton-line{animation:none}}
 .date-range-box{min-width:180px}
+
+/*
+ * A figure a doctor reads at arm's length on a phone. Arabic-Indic zero is a dot and one is a bar, so at the size the
+ * tile carried an empty count looked like an empty tile: the figure is set large enough that both read as numbers, and
+ * tabular figures keep a row of tiles aligned whatever the digits are.
+ */
+.stat-tile .stat-figure{font-size:clamp(1.75rem,6vw,2.25rem);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+@media(max-width:700px){.stat-tile .stat-figure{font-size:clamp(1.9rem,8vw,2.4rem)}}
