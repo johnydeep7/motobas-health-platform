@@ -811,3 +811,17 @@ html{font-size:17px}
 .dir-suggest-open,.dir-suggest-pick{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
   width:100%;min-height:var(--tap-min);padding:0 var(--sp-3);border:0;border-radius:var(--r-badge);background:none;
   font:inherit;font-size:var(--fs-small);color:var(--c-ink);text-decoration:none;cursor:pointer;text-align:start}
+
+/* The directory's list/map toggle. The list is the page; the map is a second way to read the same places. */
+.dir-view{display:flex;gap:var(--sp-1);margin:0 0 var(--sp-2)}
+.dir-map-panel{margin:0 0 var(--sp-3)}
+.dir-map{height:320px;width:100%;border:1px solid var(--c-line);border-radius:var(--r-card);overflow:hidden;background:var(--c-surface)}
+@media(min-width:900px){.dir-map{height:460px}}
+/* The pin is a label, not a picture: the village name on it, so the map reads without a tap. */
+.dir-pin{background:none;border:0;padding:0;cursor:pointer}
+.dir-pin-label{display:inline-flex;align-items:center;gap:var(--sp-1);transform:translate(-50%,-50%);
+  padding:var(--sp-1) var(--sp-2);border-radius:var(--r-pill);background:var(--c-ink);color:var(--c-surface);
+  font-size:var(--fs-micro);line-height:var(--lh-micro);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.dir-pin-picked .dir-pin-label{background:var(--c-brand-700)}
+.dir-pin-name{font-weight:700}
+.dir-map-empty{border:1px dashed var(--c-line);border-radius:var(--r-card);padding:var(--sp-3)}

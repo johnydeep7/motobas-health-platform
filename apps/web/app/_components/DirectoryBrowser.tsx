@@ -1,9 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import type { MapPlace } from './DirectoryMap';
 import FacilityCard from './FacilityCard';
 import ResultCard from './ResultCard';
 import DirectoryFilterBar from './DirectoryFilterBar';
+
+// The map library loads only when a visitor asks for the map, so the list stays as light as it was.
+const DirectoryMap = dynamic(() => import('./DirectoryMap'), { ssr: false });
 import { cairoDayKey, relativeDayLabel } from '../_lib/cairo';
 import { dayOptions, isFiltering, matching, optionsFor, suggestionsFor, withHay, type FilterValue } from '../_lib/directory-filter';
 
@@ -61,7 +66,7 @@ export function dayOffset(day: string, now: Date = new Date()): number {
  * every place the directory holds, not only the ones on this page: a search that matches four places shows all four
  * wherever they sit, and never asks the visitor to load another page to see them.
  */
-export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group, showDayFilter, bookSheet }: {
+export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group, showDayFilter, bookSheet, mapEnabled }: {
   places: BrowserPlace[];
   /** The speciality this page was opened for, as the address names it; kept in the address when a filter changes. */
   group?: string;
@@ -85,11 +90,17 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   showDayFilter?: boolean;
   /** The owner's switch for booking from the card: off, a time is a link to the booking page as before. */
   bookSheet?: boolean;
+  /** The owner's switch for the map: off, the toggle and the map do not exist on the page at all. */
+  mapEnabled?: boolean;
 }) {
   const [value, setValue] = useState<FilterValue>({
     kind: initial.kind ?? '', specialty: initial.specialty ?? '', village: initial.village ?? '',
     openOnly: initial.openNow === true, q: initial.q ?? '', day: initial.day ?? '',
   });
+  // List or map: the same places, two ways to read them. The list is always the page; the map never replaces it, so a
+  // village with no coordinate keeps its places in the list below.
+  const [view, setView] = useState<'list' | 'map'>('list');
+  const showMap = Boolean(mapEnabled);
   const hay = useMemo(() => withHay(places), [places]);
   const filtering = isFiltering(value);
   // Filtering looks at every place; browsing shows this page of them.
@@ -104,6 +115,11 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   const days = useMemo(() => (showDayFilter ? dayOptions(hay, value) : []), [showDayFilter, hay, value]);
   const dayLabel = (day: string) => relativeDayLabel(day, dayOffset(day));
   const suggest = useMemo(() => (q: string) => suggestionsFor(hay, q), [hay]);
+  // What the map can draw: every place in the directory that carries a coordinate, or the filtered ones while a filter
+  // is on - the map obeys the same filters as the list, because they are the same places.
+  const mapPlaces = useMemo<MapPlace[]>(() => (filtering ? shown : hay)
+    .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
+    .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number })), [filtering, shown, hay]);
 
   const sections = useMemo(() => {
     const groups = new Map<string, typeof shown>();
@@ -145,6 +161,21 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
       kinds={kinds} specialties={specialties} villages={villages} days={days} dayLabel={dayLabel} suggestions={suggest}
       openCount={openCount} hideSpecialty={hideSpecialty} hideKind={hideKind}
       shown={shown.length} total={places.length} />
+    {showMap && <div className="dir-view" role="group" aria-label="شكل العرض">
+      <button type="button" className="dir-filter-tab" aria-pressed={view === 'list'} onClick={() => setView('list')} data-dir-view-list>قائمة</button>
+      <button type="button" className="dir-filter-tab" aria-pressed={view === 'map'} onClick={() => setView('map')} data-dir-view-map>
+        خريطة{mapPlaces.length > 0 && <span className="n">{mapPlaces.length}</span>}
+      </button>
+    </div>}
+    {showMap && view === 'map' && (mapPlaces.length > 0
+      ? <section className="dir-map-panel" data-dir-map-panel>
+        <DirectoryMap places={mapPlaces} picked={value.village} onPick={(village) => setValue((v) => ({ ...v, village }))} />
+        <p className="note">الدبوس على المكان اللي إحداثياته متسجلة، واسم القرية مكتوب عليه. دوس على الدبوس تشوف أماكن القرية دي لوحدها في القائمة تحت.</p>
+      </section>
+      : <section className="dir-map-panel dir-map-empty" data-dir-map-empty>
+        <h2>الخريطة لسه فاضية</h2>
+        <p>مفيش مكان اتسجلت إحداثياته لسه، فمفيش دبوس يتحط. الأماكن كلها زي ما هي في القائمة تحت، ولما تتسجل إحداثيات مكان هيظهر دبوسه هنا.</p>
+      </section>)}
     <section className="results-list" aria-live="polite">
       {sections.map(([section, list]) => <section key={section} data-dir-group>
         <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>

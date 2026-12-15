@@ -185,6 +185,7 @@ export default async function directoryScreen(params: SearchParams, page: number
       hideKind={specialties.length > 0}
       showDayFilter={features.DIRECTORY_FILTER_DAY}
       bookSheet={features.DIRECTORY_BOOK_SHEET}
+      mapEnabled={features.DIRECTORY_MAP}
       group={groupKey} /> : <section className="results-list">
       {groupKey ? <div className="empty-state" data-specialty-empty>
         {/* A section the owner keeps but nothing is listed in yet. It says so plainly, names the section, and hands the
