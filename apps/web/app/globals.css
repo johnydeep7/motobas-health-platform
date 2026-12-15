@@ -862,6 +862,8 @@ html{font-size:17px}
 /* The date and the amount keep one line each, and the actions column is wide enough to hold its
    buttons in a row instead of stacking them into a tall red column. */
 .bookings-table td:nth-child(4),.bookings-table td:nth-child(6){white-space:nowrap}
+/* The phone and the booking reference are one token each: breaking them mid-string makes the row unreadable. */
+.bookings-table .cell-sub[dir="ltr"]{white-space:nowrap}
 .bookings-table td:nth-child(7){min-width:230px}
 .bookings-table .row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
 .bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding:4px 10px;border-radius:8px;margin-top:0}
