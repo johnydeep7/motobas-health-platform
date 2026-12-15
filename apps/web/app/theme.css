@@ -250,7 +250,7 @@ a.cta-brand,a.cta-brand:visited,a.cta-brand:hover,.manage-panel a.cta-brand,.man
 .facility-row-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .facility-row-actions button{min-height:40px;padding:6px 14px;border:1.5px solid #cfdcd6;border-radius:10px;background:#fff;color:#12372b;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .facility-row-actions button:hover{background:#f0f7f4}
-.facility-row-actions .danger-button{background:#a83232;border-color:#a83232;color:#fff}
+.facility-row-actions .danger-button{background:var(--c-danger);border-color:var(--c-danger);color:#fff}
 .facility-add{display:grid;gap:6px;margin-top:8px}
 .facility-add input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}
 .facility-add label{display:flex;gap:6px;align-items:center;font-size:14px}

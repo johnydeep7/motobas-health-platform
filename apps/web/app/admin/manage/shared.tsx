@@ -25,7 +25,7 @@ export function DeleteBtn({ name, accepts, onDelete, small }: { name: string; ac
     <input aria-label="سبب الحذف" placeholder="سبب الحذف (5 حروف على الأقل)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ padding: 6 }} />
     <input aria-label="تأكيد الاسم" placeholder={`اكتب الاسم للتأكيد: ${name}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ padding: 6 }} />
     {err && <span style={{ color: '#b00', fontSize: 12 }}>{err}</span>}
-    <span><button type="button" className="danger-button" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } const typed = confirm.trim();
+    <span><button type="button" className="btn-danger" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } const typed = confirm.trim();
       const allowed = [name, ...(accepts ?? [])].map((value) => (value ?? '').trim()).filter(Boolean);
       if (!typed || !allowed.includes(typed)) { setErr('الاسم غير مطابق.'); return; } void onDelete(reason.trim()).then((m) => { if (m) setErr(m); else setOpen(false); }); }}>تأكيد الحذف</button>
     <button type="button" onClick={() => setOpen(false)}>إلغاء</button></span>
