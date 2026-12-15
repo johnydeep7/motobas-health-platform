@@ -11,15 +11,15 @@ export function PlacesTab({ setMsg }: { setMsg: (m: string) => void }) {
   useEffect(() => { void load(); }, [load]);
   return <>
     <h2>إضافة مركز</h2>
-    <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
+    <div className="manage-panel admin-row">
       <select aria-label="المحافظة" value={df.governorateId} onChange={(e) => setDf({ ...df, governorateId: e.target.value })}><option value="">اختار المحافظة</option>{places.map((g) => <option key={g.id} value={g.id}>{g.nameAr}</option>)}</select>
-      <input aria-label="اسم المركز" placeholder="اسم المركز" value={df.nameAr} onChange={(e) => setDf({ ...df, nameAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="اسم المركز" placeholder="اسم المركز" value={df.nameAr} onChange={(e) => setDf({ ...df, nameAr: e.target.value })} />
       <button type="button" className="admin-submit" onClick={async () => { const r = await api('/manage/districts', 'POST', df); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضاف المركز.'); setDf({ governorateId: '', nameAr: '' }); void load(); }}>إضافة</button>
     </div>
     <h2>إضافة قرية</h2>
-    <div className="manage-panel" style={{ display: 'flex', gap: 6 }}>
+    <div className="manage-panel admin-row">
       <select aria-label="المركز" value={vf.districtId} onChange={(e) => setVf({ ...vf, districtId: e.target.value })}><option value="">اختار المركز</option>{places.flatMap((g) => g.districts.map((d) => <option key={d.id} value={d.id}>{d.nameAr} ({g.nameAr})</option>))}</select>
-      <input aria-label="اسم القرية" placeholder="اسم القرية" value={vf.nameAr} onChange={(e) => setVf({ ...vf, nameAr: e.target.value })} style={{ padding: 8 }} />
+      <input aria-label="اسم القرية" placeholder="اسم القرية" value={vf.nameAr} onChange={(e) => setVf({ ...vf, nameAr: e.target.value })} />
       <button type="button" className="admin-submit" onClick={async () => { const r = await api('/manage/villages', 'POST', vf); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg('اتضافت القرية.'); setVf({ districtId: '', nameAr: '' }); void load(); }}>إضافة</button>
     </div>
     <div className="results-list">{places.map((g) => g.districts.map((d) => <article className="result-card" key={d.id}>
