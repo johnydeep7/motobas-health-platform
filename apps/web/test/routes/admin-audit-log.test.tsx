@@ -36,7 +36,7 @@ describe('the change log screen', () => {
     expect(await screen.findByRole('heading', { name: 'سجل الإدارة' })).toBeInTheDocument();
     // The action reads as a sentence, and the thing it touched reads by name, not as a UUID.
     expect(await screen.findByText(/إيقاف منشأة/)).toBeInTheDocument();
-    expect(screen.getByText(/منشأة · عيادة النور/)).toBeInTheDocument();
+    expect(screen.getByText(/عيادة النور/)).toBeInTheDocument();
     expect(screen.getAllByText(/أحمد سعيد/).length).toBeGreaterThan(0);
     expect(screen.getByText('السبب: شكاوى متكررة')).toBeInTheDocument();
     // And it is a section like the rest: a link with its own address.

@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../shared';
 import { auditActionAr, auditEntityAr, auditFieldAr } from '../audit-labels';
+import { BOOKING_STATUS } from '../labels';
 
 type Entry = {
   id: string; action: string; actorType: string; actorKey: string; actorName: string; actorDetail: string | null;
@@ -26,6 +27,9 @@ const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateSty
 const dayFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric' });
 const when = (iso: string) => fmt.format(new Date(iso));
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+/** A phone number on a screen ends up in a screenshot. The owner still sees which booking it was. */
+const maskPhone = (value: string) => `•••••${value.replace(/\D/g, '').slice(-3)}`;
 
 /** A value worth printing. A zero or an empty field is not a change, and printing it makes the row look broken. */
 function worthShowing(value: unknown): boolean {
@@ -42,8 +46,11 @@ const metaRows = (metadata: unknown): Array<[string, unknown]> =>
     : [];
 
 /** One value out of a row's metadata, whatever shape it arrived in. */
-function MetaValue({ value }: { value: unknown }) {
+function MetaValue({ value, field }: { value: unknown; field?: string }) {
   if (typeof value === 'boolean') return <span>{value ? 'أيوه' : 'لأ'}</span>;
+  if (typeof value === 'string' && field === 'patientPhone') return <span dir="ltr">{maskPhone(value)}</span>;
+  if (typeof value === 'string' && field === 'status' && BOOKING_STATUS[value]) return <span>{BOOKING_STATUS[value]}</span>;
+  if (typeof value === 'string' && ISO_TIME.test(value)) return <span>{fmt.format(new Date(value))}</span>;
   if (typeof value === 'string') return <span>{ISO_DAY.test(value) ? dayFmt.format(new Date(`${value}T12:00:00+02:00`)) : value}</span>;
   if (typeof value === 'number') return <span className="tnum">{value}</span>;
   if (Array.isArray(value)) return <span>{value.map((v) => (typeof v === 'object' ? JSON.stringify(v) : String(v))).join('، ')}</span>;
@@ -134,7 +141,7 @@ export function AuditTab() {
     {!loading && !err && log && (log.entries.length ? <>
       {filtered && <p className="note">بيوريك {log.entries.length} من {log.total} عملية بالفلتر ده.</p>}
       <div className="results-list">{log.entries.map((e) => <article className="result-card" key={e.id}>
-        <h2>{auditActionAr(e.action)} <span className="result-type">{auditEntityAr(e.entityType)}{e.entityLabel ? ` · ${e.entityLabel}` : ''}</span></h2>
+        <h2>{auditActionAr(e.action)} <span className="result-type">{[auditEntityAr(e.entityType), e.entityLabel].filter(Boolean).filter((part, i) => i > 0 || !auditActionAr(e.action).includes(String(part))).join(' · ')}</span></h2>
         <p className="note">عملها <strong>{e.actorName}</strong>{e.actorDetail ? ` (${e.actorDetail})` : ''} · {when(e.createdAt)}</p>
         {e.reason && <p>السبب: {e.reason}</p>}
         <div className="result-meta">
@@ -154,7 +161,7 @@ export function AuditTab() {
             {metaRows(details[e.id].metadata).length
               ? <table className="clinic-hours"><tbody>
                 {metaRows(details[e.id].metadata).map(([k, v]) => <tr key={k}>
-                  <th scope="row">{auditFieldAr(k)}</th><td><MetaValue value={v} /></td>
+                  <th scope="row">{auditFieldAr(k)}</th><td><MetaValue value={v} field={k} /></td>
                 </tr>)}
               </tbody></table>
               : <p className="note">العملية دي مسجّلة من غير تفاصيل زيادة.</p>}
