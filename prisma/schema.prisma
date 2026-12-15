@@ -511,11 +511,24 @@ model DoctorProfile {
    */
   defaultAppointmentMinutes Int                      @default(20) @map("default_appointment_minutes")
   verification              VerificationStatus       @default(UNVERIFIED)
+  /**
+   * A picture of the doctor, shown on his own page. A URL, like the branch photos, so nothing has to be uploaded to
+   * the API to change it.
+   */
+  photoUrl                  String?                  @map("photo_url") @db.VarChar(500)
+  /**
+   * How this doctor's income is counted. PER_VISIT is the price of each completed visit; SHARE is a percentage of what
+   * those visits brought in. One setting, read in one place, so the doctor's screen and any report can never disagree.
+   */
+  incomeBasis               String                   @default("PER_VISIT") @map("income_basis") @db.VarChar(20)
+  incomeSharePercent        Int?                     @map("income_share_percent")
   user                      User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   specialties               DoctorSpecialty[]
   organizationLinks         DoctorOrganizationLink[]
   services                  BranchService[]
   availabilitySlots         AvailabilitySlot[]
+  bookings                  Booking[]
+  reviews                   VisitReview[]
 
   @@index([fullName])
   @@map("doctor_profiles")
@@ -671,6 +684,12 @@ model Booking {
   patientPhoneSnapshot String                    @map("patient_phone_snapshot") @db.VarChar(20)
   branchId             String                    @map("branch_id") @db.Uuid
   branchServiceId      String                    @map("branch_service_id") @db.Uuid
+  /**
+   * The doctor the patient is booked with. Taken from the service's own doctor when the booking is made, and moved by
+   * reception when the visit has to go to someone else. It stays on the booking, so a later change to the service does
+   * not rewrite who the patient actually saw.
+   */
+  doctorId             String?                   @map("doctor_id") @db.Uuid
   slotId               String?                   @map("slot_id") @db.Uuid
   status               BookingStatus             @default(PENDING)
   mode                 BookingMode
@@ -690,18 +709,44 @@ model Booking {
   payments             Payment[]
   patient              PatientProfile?           @relation(fields: [patientProfileId], references: [id], onDelete: SetNull)
   branchService        BranchService             @relation(fields: [branchServiceId, branchId], references: [id, branchId])
+  doctor               DoctorProfile?            @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   slot                 AvailabilitySlot?         @relation(fields: [slotId, branchServiceId], references: [id, branchServiceId])
   events               BookingEvent[]
   notifications        NotificationLog[]
   staffNotifications   StaffNotification[]
   pushSubscriptions    PatientPushSubscription[]
   consent              BookingConsent?
+  review               VisitReview?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
   @@index([branchServiceId, status, createdAt])
   @@index([patientPhoneSnapshot, createdAt])
+  @@index([doctorId, confirmedStartAt])
   @@map("bookings")
+}
+
+/// What one patient said about one visit: a rating from 1 to 5, an optional word, and the doctor's own answer. Written
+/// by the patient from the booking's own tracking page, with the same management token that lets them see or cancel it,
+/// so no account is needed. One row per booking, and only after the visit happened.
+model VisitReview {
+  id           String        @id @default(uuid()) @db.Uuid
+  bookingId    String        @unique @map("booking_id") @db.Uuid
+  doctorId     String?       @map("doctor_id") @db.Uuid
+  branchId     String        @map("branch_id") @db.Uuid
+  rating       Int
+  comment      String?       @db.VarChar(600)
+  /** The patient's first name and a letter, never the whole name: a review is read on screens that get shared. */
+  patientLabel String        @map("patient_label") @db.VarChar(120)
+  replyText    String?       @map("reply_text") @db.VarChar(600)
+  repliedAt    DateTime?     @map("replied_at") @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  doctor       DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+
+  @@index([doctorId, createdAt])
+  @@index([branchId, createdAt])
+  @@map("visit_reviews")
 }
 
 /// The patient's explicit agreement to the booking notice, kept so it can be produced later: which version of the

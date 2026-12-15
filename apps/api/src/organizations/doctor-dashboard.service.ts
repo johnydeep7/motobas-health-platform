@@ -1,0 +1,219 @@
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
+
+/** A booking's money, as one number, from one place: the basis the doctor's profile carries. */
+export type IncomeBasis = 'PER_VISIT' | 'SHARE';
+
+/**
+ * What the doctor earned from the visits that actually happened. PER_VISIT adds up the price of each completed visit;
+ * SHARE takes the doctor's percentage of the same total. Both read the price recorded on the service at the time of
+ * reading, and both are computed here and nowhere else, so the doctor's screen, the clinic and any report agree.
+ */
+export function doctorIncome(basis: string, sharePercent: number | null, completedVisits: number, revenue: number) {
+  const mode: IncomeBasis = basis === 'SHARE' ? 'SHARE' : 'PER_VISIT';
+  const share = mode === 'SHARE' ? Math.min(Math.max(sharePercent ?? 0, 0), 100) : null;
+  const amount = mode === 'SHARE' ? Math.round((revenue * (share ?? 0)) / 100) : Math.round(revenue);
+  return { basis: mode, sharePercent: share, completedVisits, revenue: Math.round(revenue), amount };
+}
+
+const ACTIVE = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'] as const;
+const DAY_MS = 86_400_000;
+const WINDOW_DAYS = 30;
+
+/**
+ * The doctor's own page, in one read: his day, his numbers, the patients who come back to him and what they said
+ * about him. Everything is scoped to the doctor profile behind the signed-in account, so a doctor can never see
+ * another doctor's book, and the clinic's whole day is never in it.
+ */
+@Injectable()
+export class DoctorDashboardService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async profile(userId: string) {
+    const doctor = await this.prisma.doctorProfile.findUnique({
+      where: { userId },
+      select: {
+        id: true, fullName: true, photoUrl: true, professionalBio: true, verification: true,
+        incomeBasis: true, incomeSharePercent: true,
+        specialties: { select: { specialty: { select: { nameAr: true } } } },
+        organizationLinks: { where: { isActive: true }, select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } } },
+      },
+    });
+    if (!doctor) throw new NotFoundException('No doctor profile is linked to this account');
+    return doctor;
+  }
+
+  async summary(userId: string, date: string) {
+    const doctor = await this.profile(userId);
+    const dayStart = localDateTimeToUtc(date, '00:00');
+    const nextDay = addDays(parseLocalDate(date), 1).toISOString().slice(0, 10);
+    const dayEnd = localDateTimeToUtc(nextDay, '00:00');
+    const windowStart = new Date(dayStart.getTime() - (WINDOW_DAYS - 1) * DAY_MS);
+
+    const rows = await this.prisma.booking.findMany({
+      where: {
+        doctorId: doctor.id,
+        OR: [
+          { confirmedStartAt: { gte: windowStart, lt: dayEnd } },
+          { confirmedStartAt: null, preferredStartAt: { gte: windowStart, lt: dayEnd } },
+        ],
+      },
+      orderBy: [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }],
+      take: 3000,
+      select: {
+        id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true,
+        confirmedStartAt: true, preferredStartAt: true,
+        branchService: { select: { price: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { id: true, name: true, organizationId: true } } } },
+      },
+    });
+
+    const at = (r: { confirmedStartAt: Date | null; preferredStartAt: Date | null }) => r.confirmedStartAt ?? r.preferredStartAt;
+    const inDay = (r: (typeof rows)[number]) => { const t = at(r); return !!t && t >= dayStart && t < dayEnd; };
+    const todayRows = rows.filter(inDay);
+    const today = todayRows.map((r) => ({
+      id: r.id, publicReference: r.publicReference, patientName: r.patientNameSnapshot,
+      // The last three digits are enough for the doctor to know which patient it is; the full number stays with
+      // reception, and on a screen that gets screenshotted it is not there to be forwarded.
+      phoneTail: r.patientPhoneSnapshot.slice(-3),
+      time: at(r), status: r.status, mode: r.mode, checkedIn: r.status === 'CHECKED_IN',
+      service: r.branchService.medicalService.nameAr, branch: r.branchService.branch.name,
+      branchId: r.branchService.branch.id, organizationId: r.branchService.branch.organizationId,
+    }));
+
+    const completed = rows.filter((r) => r.status === 'COMPLETED');
+    const weekStart = new Date(dayStart.getTime() - 6 * DAY_MS);
+    const count = (list: (typeof rows)[number][], status: string) => list.filter((r) => r.status === status).length;
+    const revenueOf = (list: (typeof rows)[number][]) => list.reduce((sum, r) => sum + (r.branchService.price ? Number(r.branchService.price) : 0), 0);
+    const weekCompleted = completed.filter((r) => { const t = at(r); return !!t && t >= weekStart && t < dayEnd; });
+    const todayCompleted = completed.filter(inDay);
+
+    // The patients who came back to him: everyone he saw, with how often, and when the last time was.
+    const byPatient = new Map<string, { name: string; phoneTail: string; visits: number; lastVisit: Date | null }>();
+    for (const r of rows) {
+      if (!ACTIVE.includes(r.status as (typeof ACTIVE)[number])) continue;
+      const key = r.patientPhoneSnapshot;
+      const seen = byPatient.get(key) ?? { name: r.patientNameSnapshot, phoneTail: key.slice(-3), visits: 0, lastVisit: null };
+      seen.name = r.patientNameSnapshot;
+      if (r.status === 'COMPLETED') {
+        seen.visits += 1;
+        const t = at(r);
+        if (t && (!seen.lastVisit || t > seen.lastVisit)) seen.lastVisit = t;
+      }
+      byPatient.set(key, seen);
+    }
+    const patients = [...byPatient.values()].sort((a, b) => (b.lastVisit?.getTime() ?? 0) - (a.lastVisit?.getTime() ?? 0));
+    const returning = patients.filter((p) => p.visits >= 2);
+
+    const monthRevenue = revenueOf(completed);
+    const income = doctorIncome(doctor.incomeBasis, doctor.incomeSharePercent, completed.length, monthRevenue);
+
+    const reviews = await this.prisma.visitReview.findMany({
+      where: { doctorId: doctor.id },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: { id: true, rating: true, comment: true, patientLabel: true, createdAt: true, replyText: true, repliedAt: true },
+    });
+    const ratingAgg = await this.prisma.visitReview.aggregate({ where: { doctorId: doctor.id }, _avg: { rating: true }, _count: { _all: true } });
+
+    return {
+      date,
+      doctor: {
+        id: doctor.id, fullName: doctor.fullName, photoUrl: doctor.photoUrl, verification: doctor.verification,
+        specialties: doctor.specialties.map((s) => s.specialty.nameAr),
+        branches: doctor.organizationLinks.map((l) => ({ id: l.branch.id, name: l.branch.name, clinic: l.branch.organization.name, organizationId: l.branch.organization.id })),
+      },
+      today: {
+        bookings: today.length,
+        completed: todayCompleted.length,
+        remaining: today.filter((r) => ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(r.status)).length,
+        items: today,
+      },
+      numbers: {
+        windowDays: WINDOW_DAYS,
+        today: { booked: today.length, completed: todayCompleted.length },
+        week: { completed: weekCompleted.length, revenue: Math.round(revenueOf(weekCompleted)) },
+        month: {
+          booked: rows.filter((r) => ACTIVE.includes(r.status as (typeof ACTIVE)[number])).length,
+          completed: completed.length,
+          cancelled: count(rows, 'CANCELLED'),
+          noShow: count(rows, 'NO_SHOW'),
+          distinctPatients: patients.length,
+          returningPatients: returning.length,
+          revenue: Math.round(monthRevenue),
+        },
+        income,
+      },
+      patients: patients.slice(0, 50),
+      reviews: {
+        count: ratingAgg._count._all,
+        average: ratingAgg._avg.rating === null ? null : Math.round(ratingAgg._avg.rating * 10) / 10,
+        items: reviews,
+      },
+    };
+  }
+
+  /** His own bookings, split the way he reads them: what is still ahead, and what already happened. */
+  async bookings(userId: string, filter: 'upcoming' | 'past', date: string) {
+    const doctor = await this.profile(userId);
+    const dayEnd = localDateTimeToUtc(addDays(parseLocalDate(date), 1).toISOString().slice(0, 10), '00:00');
+    const rows = await this.prisma.booking.findMany({
+      where: {
+        doctorId: doctor.id,
+        ...(filter === 'upcoming'
+          ? { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] }, OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null, preferredStartAt: { gte: new Date() } }] }
+          : { OR: [{ status: { in: ['COMPLETED', 'NO_SHOW', 'CANCELLED'] } }, { confirmedStartAt: { lt: new Date() } }] }),
+      },
+      orderBy: filter === 'upcoming' ? [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }] : [{ confirmedStartAt: 'desc' }, { preferredStartAt: 'desc' }],
+      take: 100,
+      select: {
+        id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true,
+        confirmedStartAt: true, preferredStartAt: true,
+        branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
+      },
+    });
+    return {
+      count: rows.length,
+      bookings: rows.map((r) => ({
+        id: r.id, publicReference: r.publicReference, patientName: r.patientNameSnapshot, phoneTail: r.patientPhoneSnapshot.slice(-3),
+        status: r.status, mode: r.mode, time: r.confirmedStartAt ?? r.preferredStartAt, checkedIn: r.status === 'CHECKED_IN',
+        service: r.branchService.medicalService.nameAr, branch: r.branchService.branch.name,
+      })),
+      dayEnd: dayEnd.toISOString(),
+    };
+  }
+
+  /** The doctor answers one review of his own. Never someone else's. */
+  async replyToReview(userId: string, reviewId: string, text: string) {
+    const doctor = await this.profile(userId);
+    const review = await this.prisma.visitReview.findUnique({ where: { id: reviewId }, select: { id: true, doctorId: true } });
+    if (!review) throw new NotFoundException('Review not found');
+    if (review.doctorId !== doctor.id) throw new ForbiddenException('This review is not about you');
+    const reply = text.trim().slice(0, 600);
+    const updated = await this.prisma.visitReview.update({
+      where: { id: review.id },
+      data: { replyText: reply || null, repliedAt: reply ? new Date() : null },
+      select: { id: true, replyText: true, repliedAt: true },
+    });
+    await this.prisma.auditLog.create({ data: {
+      actorUserId: userId, action: 'VISIT_REVIEW_REPLIED', entityType: 'VisitReview', entityId: review.id, metadata: { cleared: !reply },
+    } });
+    return updated;
+  }
+
+  /** The clinic's own view of what patients said, for the owner or manager who reads the reports. */
+  async reviewsForOrganization(organizationId: string, doctorId?: string) {
+    const rows = await this.prisma.visitReview.findMany({
+      where: { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: {
+        id: true, rating: true, comment: true, patientLabel: true, createdAt: true, replyText: true, repliedAt: true,
+        doctor: { select: { id: true, fullName: true } },
+        booking: { select: { branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } } } },
+      },
+    });
+    const agg = await this.prisma.visitReview.aggregate({ where: { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) }, _avg: { rating: true }, _count: { _all: true } });
+    return { count: agg._count._all, average: agg._avg.rating === null ? null : Math.round(agg._avg.rating * 10) / 10, items: rows };
+  }
+}

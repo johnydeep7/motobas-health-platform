@@ -27,6 +27,8 @@ type ManagedBooking = {
   paymentMethod?: string; payment?: { status: string; amountCents: number } | null;
   service?: { id: string; name: string; doctorName: string | null; clinicName: string; clinicPhone: string | null; address: string; price?: number | null; priceUnverified?: boolean; currency?: string } | null;
   history?: Array<{ kind: string; at: string; previousStartAt: string | null; note: string | null }>;
+  review?: { rating: number; comment: string | null; replyText: string | null; repliedAt: string | null; createdAt: string } | null;
+  canReview?: boolean;
 };
 type Slot = { id: string; startsAt: string };
 const payLabels: Record<string, string> = { PENDING: 'في انتظار الدفع', PAID: 'مدفوع إلكترونيًا', FAILED: 'فشل الدفع', EXPIRED: 'انتهت مهلة الدفع', REFUND_DUE: 'مستحق رد المبلغ (ستتواصل معك العيادة)', REFUNDED: 'تم رد المبلغ' };
@@ -62,6 +64,9 @@ export default function ManageBookingPage() {
   /** True when this booking came from the reference the browser kept, so the code form can stay out of the way. */
   const [fromSaved, setFromSaved] = useState(false);
   const [showForm, setShowForm] = useState(true);
+  // What the patient says about the visit, once it has happened.
+  const [rating, setRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
 
   const lookup = useCallback(async (ref: string, tok: string) => {
     setBusy(true); setMessage(''); setBooking(null);
@@ -133,6 +138,18 @@ export default function ManageBookingPage() {
     finally { setBusy(false); }
   }
 
+  async function sendReview() {
+    if (!rating) { setMessage('اختار عدد النجوم الأول.'); return; }
+    setBusy(true); setMessage('');
+    try {
+      const res = await api('/bookings/manage/review', 'POST', { publicReference: reference.trim(), manageToken: token.trim(), rating, comment: reviewComment.trim() || undefined });
+      const data = res.data as { code?: string; message?: string };
+      if (!res.ok) throw new Error(data.code === 'ALREADY_REVIEWED' ? 'الزيارة دي اتقيّمت قبل كده.' : data.code === 'VISIT_NOT_FINISHED' ? 'التقييم بيتفتح بعد الزيارة.' : 'لم نتمكن من حفظ التقييم.');
+      await lookup(reference, token); setMessage('شكرًا، وصل تقييمك للعيادة والدكتور.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدثت مشكلة في الاتصال. حاول مرة أخرى.'); }
+    finally { setBusy(false); }
+  }
+
   const date = (value: string | null) => value ? new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(new Date(value)) : 'غير محدد';
   const cancellable = booking && ['PENDING', 'CONFIRMED'].includes(booking.status);
   const moved = !!booking?.history?.some((h) => h.kind === 'rescheduled');
@@ -200,6 +217,22 @@ export default function ManageBookingPage() {
         {moving && <div className="chips" role="group" aria-label="مواعيد متاحة">{slots.map((s) => <button type="button" className="chip" key={s.id} disabled={busy} onClick={() => moveTo(s.id)}>{date(s.startsAt)}</button>)}</div>}
         {cancellable && !confirmCancel && <button className="danger-button" type="button" disabled={busy} onClick={() => setConfirmCancel(true)}>إلغاء الحجز</button>}
         {cancellable && confirmCancel && <div role="group" aria-label="تأكيد إلغاء الحجز" className="booking-summary"><p>هل أنت متأكد من إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.</p><div className="inline-actions"><button type="button" className="danger-button" disabled={busy} onClick={cancel}>نعم، ألغِ الحجز</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setConfirmCancel(false)}>لا، احتفظ بالحجز</button></div></div>}
+        {booking.canReview && <div className="booking-summary" aria-label="تقييم الزيارة">
+          <h3>كيف كانت الزيارة؟</h3>
+          <p className="note">تقييمك بيوصل للعيادة وللدكتور، وبيساعد اللي بعده.</p>
+          <div className="inline-actions" role="group" aria-label="النجوم">
+            {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={n <= rating ? 'chip on' : 'chip'} aria-pressed={n <= rating} aria-label={`${n} من 5`} onClick={() => setRating(n)}>★</button>)}
+          </div>
+          <label htmlFor="review-comment">كلمة عن الزيارة (اختياري)</label>
+          <textarea id="review-comment" className="field-area" rows={3} maxLength={600} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
+          <button type="button" className="btn btn-brand" disabled={busy || !rating} onClick={() => void sendReview()}>أرسل التقييم</button>
+        </div>}
+        {booking.review && <div className="booking-summary">
+          <h3>تقييمك</h3>
+          <p>{'★'.repeat(booking.review.rating)}{'☆'.repeat(5 - booking.review.rating)}</p>
+          {booking.review.comment && <p>{booking.review.comment}</p>}
+          {booking.review.replyText && <p className="note"><strong>رد العيادة:</strong> {booking.review.replyText}</p>}
+        </div>}
         <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
       </section>}
     </section>

@@ -11,6 +11,7 @@ import SiteHeader from '../../_components/SiteHeader';
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
 type Member = { id: string; userId: string; displayName: string; email: string | null; phone: string | null; role: string; status: string; branchId: string | null; branchName: string | null; createdAt: string };
 type Branch = { id: string; name: string };
+type Specialty = { id: string; nameAr: string };
 
 const ROLE_AR: Record<string, string> = { OWNER: 'صاحب المنشأة', MANAGER: 'مدير', DOCTOR: 'دكتور', RECEPTION: 'استقبال', STAFF: 'موظف' };
 const STATUS_AR: Record<string, string> = { ACTIVE: 'شغال', REVOKED: 'موقوف', INVITED: 'مدعو' };
@@ -26,7 +27,8 @@ export default function TeamPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ email: '', displayName: '', role: 'RECEPTION', branchId: '', temporaryPassword: '' });
+  const [form, setForm] = useState({ email: '', displayName: '', role: 'RECEPTION', branchId: '', temporaryPassword: '', specialtyId: '', photoUrl: '' });
+  const [specialties, setSpecialties] = useState<Specialty[]>([]);
 
   const loadMembers = useCallback(async (id: string) => {
     const r = await api(`/organizations/${id}/members`);
@@ -41,6 +43,8 @@ export default function TeamPage() {
     setOrgId(first.organizationId); setOrgName(first.organization.name);
     const org = await api(`/organizations/${first.organizationId}`);
     if (org.ok) setBranches(((org.data as { branches: Branch[] }).branches) ?? []);
+    const sp = await api(`/organizations/${first.organizationId}/specialties`);
+    if (sp.ok) setSpecialties(sp.data as Specialty[]);
     await loadMembers(first.organizationId);
   }, [loadMembers]);
 
@@ -70,10 +74,14 @@ export default function TeamPage() {
 
   async function addMember() {
     setMsg(''); setBusy(true);
-    const body: Record<string, string> = { email: form.email.trim(), role: form.role };
+    const body: Record<string, string | string[]> = { email: form.email.trim(), role: form.role };
     if (form.branchId) body.branchId = form.branchId;
     if (form.displayName.trim()) body.displayName = form.displayName.trim();
     if (form.temporaryPassword) body.temporaryPassword = form.temporaryPassword;
+    // A doctor is added with the section he practises and, if he has one, a picture: the profile the clinic sees is
+    // made here, not left for someone to fill in later.
+    if (form.role === 'DOCTOR' && form.specialtyId) body.specialtyIds = [form.specialtyId];
+    if (form.role === 'DOCTOR' && form.photoUrl.trim()) body.photoUrl = form.photoUrl.trim();
     const r = await api(`/organizations/${orgId}/members`, 'POST', body);
     setBusy(false);
     if (!r.ok) {
@@ -82,7 +90,7 @@ export default function TeamPage() {
     }
     const added = r.data as { displayName: string; createdAccount: boolean };
     setMsg(added.createdAccount ? `تم إنشاء حساب لـ ${added.displayName} وإضافته للفريق. سلّمه كلمة المرور المؤقتة بنفسك.` : `تمت إضافة ${added.displayName} للفريق.`);
-    setForm({ email: '', displayName: '', role: 'RECEPTION', branchId: '', temporaryPassword: '' });
+    setForm({ email: '', displayName: '', role: 'RECEPTION', branchId: '', temporaryPassword: '', specialtyId: '', photoUrl: '' });
     await loadMembers(orgId);
   }
 
@@ -114,7 +122,7 @@ export default function TeamPage() {
       {msg && <p className="manage-message">{msg}</p>}
 
       <h2>إضافة عضو</h2>
-      <p className="security-note">لو الشخص عنده حساب على المنصة، اكتب بريده وبس. لو حساب جديد، اكتب اسمه وكلمة مرور مؤقتة وسلّمها له بنفسك، ويقدر يغيّرها بعد كده.</p>
+      <p className="security-note">لو الشخص عنده حساب على المنصة، اكتب بريده وبس. لو حساب جديد، اكتب اسمه وكلمة مرور مؤقتة وسلّمها له بنفسك، ويقدر يغيّرها بعد كده. الدكتور بيتعمل له ملف طبيب مربوط بالحساب، فبيدخل يلاقي يومه ومرضاه وأرقامه.</p>
       <div className="inline-actions">
         <input className="field-inline" type="email" placeholder="البريد الإلكتروني" aria-label="البريد الإلكتروني" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <input className="field-inline" type="text" placeholder="الاسم (لو حساب جديد)" aria-label="الاسم" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
@@ -126,6 +134,13 @@ export default function TeamPage() {
           <option value="">كل الفروع</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
         <input className="field-inline" type="password" placeholder="كلمة مرور مؤقتة (لو حساب جديد)" aria-label="كلمة مرور مؤقتة" value={form.temporaryPassword} onChange={(e) => setForm({ ...form, temporaryPassword: e.target.value })} />
+        {form.role === 'DOCTOR' && <>
+          <select className="field-inline" aria-label="تخصص الدكتور" value={form.specialtyId} onChange={(e) => setForm({ ...form, specialtyId: e.target.value })}>
+            <option value="">تخصص الدكتور (اختياري)</option>
+            {specialties.map((sp) => <option key={sp.id} value={sp.id}>{sp.nameAr}</option>)}
+          </select>
+          <input className="field-inline" dir="ltr" placeholder="رابط صورة الدكتور (اختياري)" aria-label="رابط صورة الدكتور" value={form.photoUrl} onChange={(e) => setForm({ ...form, photoUrl: e.target.value })} />
+        </>}
         <button type="button" className="btn btn-brand btn-sm" disabled={busy || !form.email.trim()} onClick={() => void addMember()}>إضافة للفريق</button>
       </div>
 

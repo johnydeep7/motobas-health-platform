@@ -25,9 +25,20 @@ const MAX_PREFERRED_DAYS = 60;
 const CANCELLABLE: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED];
 /** Statuses that still hold the appointment time, so the booking cannot be deleted before it is cancelled. */
 const HOLDING_SLOT: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN];
+/** Matches no row. Used when a doctor-only member has no doctor profile yet: they see nothing, never the clinic's book. */
+const NO_DOCTOR = '00000000-0000-0000-0000-000000000000';
 
 /** The latest payment of a booking, in the shape every booking list returns it. */
 const LATEST_PAYMENT_SELECT = { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true, destination: true } } as const;
+
+/** The name a review is shown under: the first name and the first letter of the next, never the whole name. */
+function reviewLabel(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'مريض';
+  const first = parts[0].slice(0, 40);
+  const initial = parts[1] ? ` ${parts[1][0]}.` : '';
+  return `${first}${initial}`.slice(0, 120);
+}
 
 /** A plain date is read as a Cairo day boundary: 'to' covers the whole day instead of midnight. */
 function dateRange(q: { from?: string; to?: string }) {
@@ -138,7 +149,7 @@ export class BookingService {
         if (active >= MAX_ACTIVE_BOOKINGS_PER_PHONE || recent >= MAX_BOOKINGS_PER_PHONE_PER_HOUR) throw new HttpException('Too many bookings for this phone number; contact the clinic directly', HttpStatus.TOO_MANY_REQUESTS);
         const service = await tx.branchService.findUnique({
           where: { id: input.branchServiceId },
-          select: { id: true, branchId: true, isActive: true, bookingMode: true, acceptsOnlinePayment: true, price: true, priceVerifiedAt: true, medicalService: { select: { isActive: true } }, doctor: { select: { verification: true } }, branch: { select: { isActive: true, organizationId: true, organization: { select: { verificationStatus: true } } } } },
+          select: { id: true, branchId: true, doctorId: true, isActive: true, bookingMode: true, acceptsOnlinePayment: true, price: true, priceVerifiedAt: true, medicalService: { select: { isActive: true } }, doctor: { select: { verification: true } }, branch: { select: { isActive: true, organizationId: true, organization: { select: { verificationStatus: true } } } } },
         });
         if (!service || !serviceIsBookable(service)) throw new NotFoundException('Service is not available for public booking');
         if (service.bookingMode === 'CONTACT_ONLY') throw new BadRequestException('This service does not accept online bookings');
@@ -166,6 +177,9 @@ export class BookingService {
           data: {
             publicReference, patientProfileId, patientNameSnapshot: input.patientName.trim(), patientPhoneSnapshot: phone,
             branchId: service.branchId, branchServiceId: service.id, slotId: slot?.id,
+            // The doctor the service is set to, captured now: a later change to the service does not rewrite who the
+            // patient was booked with.
+            doctorId: service.doctorId,
             status: input.mode === PublicBookingMode.DIRECT ? BookingStatus.CONFIRMED : BookingStatus.PENDING,
             mode: input.mode as unknown as BookingMode, source, paymentMethod: wantsOnline ? 'ONLINE' : 'CASH_AT_CLINIC',
             preferredStartAt: input.preferredStartAt ? new Date(input.preferredStartAt) : undefined,
@@ -268,6 +282,51 @@ export class BookingService {
     return this.rescheduleInternal(bookingId, slotId, actorUserId, reason, { organizationId, branchId });
   }
 
+  /**
+   * Reception moves a visit to another doctor of the same branch. The appointment, its slot and its service stay where
+   * they are; only the doctor on the booking changes, the booking's own history records it, and the doctor's page
+   * follows from there. Refused when the other doctor already has a patient at that exact time.
+   */
+  async reassignDoctor(organizationId: string, branchId: string, bookingId: string, doctorId: string | null, actorUserId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findFirst({
+        where: { id: bookingId, branchId, branchService: { branch: { organizationId } } },
+        select: { id: true, doctorId: true, status: true, confirmedStartAt: true, patientNameSnapshot: true },
+      });
+      if (!booking) throw new NotFoundException('Booking not found in this organization branch');
+      if (booking.doctorId === doctorId) return { id: booking.id, doctorId, unchanged: true };
+      let doctorName: string | null = null;
+      if (doctorId) {
+        const doctor = await tx.doctorProfile.findFirst({
+          where: { id: doctorId, organizationLinks: { some: { branchId, isActive: true } } },
+          select: { id: true, fullName: true },
+        });
+        if (!doctor) throw new BadRequestException('This doctor does not work in this branch');
+        doctorName = doctor.fullName;
+        if (booking.confirmedStartAt) {
+          const clash = await tx.booking.count({
+            where: {
+              doctorId, confirmedStartAt: booking.confirmedStartAt,
+              status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
+              id: { not: booking.id },
+            },
+          });
+          if (clash) throw new ConflictException('This doctor already has a patient at that time');
+        }
+      }
+      const updated = await tx.booking.update({ where: { id: booking.id }, data: { doctorId }, select: { id: true, doctorId: true } });
+      await tx.bookingEvent.create({ data: {
+        bookingId: booking.id, eventType: 'BOOKING_DOCTOR_ASSIGNED', oldStatus: booking.status, newStatus: booking.status,
+        actorUserId, metadata: { previousDoctorId: booking.doctorId, doctorId },
+      } });
+      await tx.auditLog.create({ data: {
+        actorUserId, actorType: AuditActorType.USER, action: 'BOOKING_DOCTOR_ASSIGNED', entityType: 'BOOKING', entityId: booking.id,
+        metadata: { previousDoctorId: booking.doctorId, doctorId },
+      } });
+      return { ...updated, doctorName, unchanged: false };
+    });
+  }
+
   /** Patient moves their own confirmed booking by link. Allowed until CHANGE_CUTOFF_HOURS (default 2) before the visit; after that they must call the clinic. */
   async reschedulePublic(reference: string, token: string, slotId: string) {
     const booking = await this.findPublicManaged(reference, token);
@@ -334,7 +393,11 @@ export class BookingService {
     const payment = await this.payments.summaryFor(booking.id);
     const history = await this.publicHistory(booking.id);
     const queue = await this.queueAhead(booking);
-    return { queue, paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: priceForPatient(svc), priceUnverified: priceIsUnverified(svc), currency: svc.currency }, history, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
+    const doctor = booking.doctorId ? await this.prisma.doctorProfile.findUnique({ where: { id: booking.doctorId }, select: { fullName: true } }) : null;
+    const review = await this.prisma.visitReview.findUnique({ where: { bookingId: booking.id }, select: { rating: true, comment: true, replyText: true, repliedAt: true, createdAt: true } });
+    const visitOver = booking.status === 'COMPLETED'
+      || (!!booking.confirmedStartAt && booking.confirmedStartAt.getTime() + 15 * 60_000 < Date.now() && ['CONFIRMED', 'CHECKED_IN'].includes(booking.status));
+    return { queue, paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: doctor?.fullName ?? svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: priceForPatient(svc), priceUnverified: priceIsUnverified(svc), currency: svc.currency }, history, review, canReview: visitOver && !review, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
   }
 
   /**
@@ -421,23 +484,34 @@ export class BookingService {
     return n;
   }
 
-  /** Staff listing. DOCTOR members only see bookings of services assigned to their own doctor profile. */
+  /** The doctor profile behind a staff account, or null. Every doctor-scoped read starts here. */
+  private async doctorIdFor(userId: string): Promise<string | null> {
+    const doctor = await this.prisma.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
+    return doctor?.id ?? null;
+  }
+
+  /**
+   * Staff listing. A DOCTOR-only member sees the bookings that are theirs, and nothing else. The booking carries its own
+   * doctor, so a visit reception moved to another doctor leaves this doctor's list the moment it moves.
+   */
   async listForStaff(organizationId: string, branchId: string, user: { id: string; memberships: Array<{ organizationId: string; branchId: string | null; role: string }> }, q: { status?: string; from?: string; to?: string; limit?: number }) {
     const roles = user.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
     if (q.status && !(q.status in BookingStatus)) throw new BadRequestException('Unknown status');
     const { from, to } = dateRange(q);
     const take = pageSize(q.limit);
+    const doctorId = doctorOnly ? (await this.doctorIdFor(user.id)) ?? NO_DOCTOR : null;
     const rows = await this.prisma.booking.findMany({
       where: {
-        branchId, branchService: { branch: { organizationId }, ...(doctorOnly ? { doctor: { userId: user.id } } : {}) },
+        branchId, branchService: { branch: { organizationId } },
+        ...(doctorId ? { doctorId } : {}),
         ...(q.status ? { status: q.status as BookingStatus } : {}),
         ...inRange(from, to),
       },
       orderBy: [{ confirmedStartAt: 'asc' }, { createdAt: 'desc' }], take,
-      select: { id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true, operationalNote: true, createdAt: true, branchServiceId: true, paymentMethod: true, payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true } } },
+      select: { id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true, operationalNote: true, createdAt: true, branchServiceId: true, paymentMethod: true, doctor: { select: { id: true, fullName: true } }, payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true } } },
     });
-    return { count: rows.length, bookings: rows.map(({ payments, ...b }) => ({ ...b, payment: payments[0] ?? null })) };
+    return { count: rows.length, bookings: rows.map(({ payments, doctor, ...b }) => ({ ...b, doctorId: doctor?.id ?? null, doctorName: doctor?.fullName ?? null, payment: payments[0] ?? null })) };
   }
 
   /**
@@ -447,10 +521,13 @@ export class BookingService {
    */
   async dayReport(scope: { organizationId?: string; branchId?: string; doctorUserId?: string }, date: string, actor: { type: 'USER' | 'ADMIN'; id: string }) {
     const d = parseLocalDate(date); const start = localDateTimeToUtc(date, '00:00'); const end = localDateTimeToUtc(addDays(d, 1).toISOString().slice(0, 10), '00:00');
+    // A doctor-only member reads the day through the booking's own doctor, so the day screen and his own page agree.
+    const scopedDoctorId = scope.doctorUserId ? (await this.doctorIdFor(scope.doctorUserId)) ?? NO_DOCTOR : null;
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
-        branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}), ...(scope.doctorUserId ? { doctor: { userId: scope.doctorUserId } } : {}) },
+        ...(scopedDoctorId ? { doctorId: scopedDoctorId } : {}),
+        branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}) },
         OR: [{ confirmedStartAt: { gte: start, lt: end } }, { confirmedStartAt: null, preferredStartAt: { gte: start, lt: end } }],
       },
       orderBy: [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }, { createdAt: 'asc' }], take: 1000,
@@ -500,10 +577,12 @@ export class BookingService {
     // Fetch wide enough around the range for the trend and the 4-week forecast to still have their history.
     const from = range ? new Date(Date.parse(`${range.from}T00:00:00Z`) - 35 * 86400_000) : new Date(Date.now() - (Math.max(days, 28) + 8) * 86400_000);
     const to = range ? new Date(Date.parse(`${range.to}T23:59:59Z`) + 9 * 86400_000) : new Date(Date.now() + 9 * 86400_000);
+    const scopedDoctorId = scope.doctorUserId ? (await this.doctorIdFor(scope.doctorUserId)) ?? NO_DOCTOR : null;
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
-        branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}), ...(scope.doctorUserId ? { doctor: { userId: scope.doctorUserId } } : {}) },
+        ...(scopedDoctorId ? { doctorId: scopedDoctorId } : {}),
+        branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}) },
         OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }],
       },
       take: 20000, select: { status: true, confirmedStartAt: true, preferredStartAt: true, createdAt: true, patientPhoneSnapshot: true, branchService: { select: { medicalService: { select: { nameAr: true } } } } },
@@ -717,6 +796,36 @@ export class BookingService {
       },
     });
     return { ahead, position: ahead + 1 };
+  }
+
+  /**
+   * What the patient said about the visit, written from their own tracking page with the same management token that
+   * lets them see or cancel the booking. One per booking, and only once the visit has happened: the clinic closes it,
+   * or its time has passed. The name is cut to a first name and a letter before it is stored, because a review is read
+   * on screens that get shared.
+   */
+  async submitReview(reference: string, token: string, rating: number, comment?: string) {
+    const booking = await this.findPublicManaged(reference, token);
+    const row = await this.prisma.booking.findUnique({
+      where: { id: booking.id },
+      select: { id: true, status: true, confirmedStartAt: true, doctorId: true, branchId: true, patientNameSnapshot: true, review: { select: { id: true } } },
+    });
+    if (!row) throw new NotFoundException('Booking not found');
+    const happened = row.status === BookingStatus.COMPLETED
+      || (!!row.confirmedStartAt && row.confirmedStartAt.getTime() + 15 * 60_000 < Date.now()
+        && (row.status === BookingStatus.CONFIRMED || row.status === BookingStatus.CHECKED_IN));
+    if (!happened) throw new ConflictException({ code: 'VISIT_NOT_FINISHED', message: 'The visit has not happened yet' });
+    if (row.review) throw new ConflictException({ code: 'ALREADY_REVIEWED', message: 'This visit already has a review' });
+    const created = await this.prisma.visitReview.create({
+      data: {
+        bookingId: row.id, doctorId: row.doctorId, branchId: row.branchId, rating,
+        comment: comment?.trim() ? comment.trim().slice(0, 600) : null,
+        patientLabel: reviewLabel(row.patientNameSnapshot),
+      },
+      select: { id: true, rating: true, comment: true, patientLabel: true, createdAt: true },
+    });
+    await this.prisma.auditLog.create({ data: { action: 'VISIT_REVIEW_CREATED', entityType: 'BOOKING', entityId: row.id, actorType: AuditActorType.SYSTEM, metadata: { rating } } });
+    return created;
   }
 
   private async findPublicManaged(reference: string, token: string) {

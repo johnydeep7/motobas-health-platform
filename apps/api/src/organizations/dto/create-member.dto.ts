@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 
 /** A clinic owner or manager adds one person to the team. */
 export class CreateMemberDto {
@@ -11,4 +11,8 @@ export class CreateMemberDto {
   @IsOptional() @IsUUID() branchId?: string;
   /** Only for a new account: the temporary password the owner hands over in person. */
   @IsOptional() @IsString() @Length(12, 72) temporaryPassword?: string;
+  /** For a doctor: the sections he practises, his picture and a line about him. All optional, all editable later. */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUUID('4', { each: true }) specialtyIds?: string[];
+  @IsOptional() @IsString() @MaxLength(500) photoUrl?: string;
+  @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
 }
