@@ -129,11 +129,16 @@ test('income is one number from one setting: per visit, then a share', async () 
   assert.equal(perVisit.numbers.income.basis, 'PER_VISIT');
   assert.equal(perVisit.numbers.income.amount, perVisit.numbers.income.revenue);
   assert.ok(perVisit.numbers.income.completedVisits >= 1);
+  // The figure can be read as arithmetic: every visit here costs 150, so the visit price is that one number.
+  assert.equal(perVisit.numbers.income.unitPrice, 150);
+  assert.equal(perVisit.numbers.income.averagePrice, 150);
+  assert.equal(perVisit.numbers.income.amount, perVisit.numbers.income.unitPrice * perVisit.numbers.income.completedVisits);
 
   await prisma.doctorProfile.update({ where: { id: ctx.doctorA.id }, data: { incomeBasis: 'SHARE', incomeSharePercent: 40 } });
   const share = await (await call(ctx.aSession, 'GET', '/me/doctor/summary')).json();
   assert.equal(share.numbers.income.basis, 'SHARE');
   assert.equal(share.numbers.income.amount, Math.round((share.numbers.income.revenue * 40) / 100));
+  assert.equal(share.numbers.income.unitPrice, 150, 'the visit price is still reported under a share');
   await prisma.doctorProfile.update({ where: { id: ctx.doctorA.id }, data: { incomeBasis: 'PER_VISIT', incomeSharePercent: null } });
 });
 

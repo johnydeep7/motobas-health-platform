@@ -9,12 +9,31 @@ export type IncomeBasis = 'PER_VISIT' | 'SHARE';
  * What the doctor earned from the visits that actually happened. PER_VISIT adds up the price of each completed visit;
  * SHARE takes the doctor's percentage of the same total. Both read the price recorded on the service at the time of
  * reading, and both are computed here and nowhere else, so the doctor's screen, the clinic and any report agree.
+ *
+ * PER_VISIT is not a placeholder default: it is the owner's own decision, given on 15 December 2026 - the doctor takes
+ * the whole consultation price for each visit he sees. The per-doctor setting stays because a clinic that pays a share
+ * has to be able to say so, and that is an exception to his rule, not a second rule.
+ *
+ * The prices come in, not a total, so the same call can say how the figure was reached: `unitPrice` is the price of a
+ * visit when every visit carried the same one, and `averagePrice` covers a doctor whose services cost different amounts.
  */
-export function doctorIncome(basis: string, sharePercent: number | null, completedVisits: number, revenue: number) {
+export function doctorIncome(basis: string, sharePercent: number | null, prices: number[]) {
   const mode: IncomeBasis = basis === 'SHARE' ? 'SHARE' : 'PER_VISIT';
   const share = mode === 'SHARE' ? Math.min(Math.max(sharePercent ?? 0, 0), 100) : null;
+  const completedVisits = prices.length;
+  const revenue = prices.reduce((sum, price) => sum + price, 0);
   const amount = mode === 'SHARE' ? Math.round((revenue * (share ?? 0)) / 100) : Math.round(revenue);
-  return { basis: mode, sharePercent: share, completedVisits, revenue: Math.round(revenue), amount };
+  const distinct = [...new Set(prices.map((price) => Math.round(price)))];
+  return {
+    basis: mode,
+    sharePercent: share,
+    completedVisits,
+    revenue: Math.round(revenue),
+    amount,
+    /** The one price of a visit, when every visit cost the same; null when they did not. */
+    unitPrice: distinct.length === 1 ? distinct[0] : null,
+    averagePrice: completedVisits ? Math.round(revenue / completedVisits) : null,
+  };
 }
 
 const ACTIVE = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'] as const;
@@ -106,7 +125,7 @@ export class DoctorDashboardService {
     const returning = patients.filter((p) => p.visits >= 2);
 
     const monthRevenue = revenueOf(completed);
-    const income = doctorIncome(doctor.incomeBasis, doctor.incomeSharePercent, completed.length, monthRevenue);
+    const income = doctorIncome(doctor.incomeBasis, doctor.incomeSharePercent, completed.map((r) => (r.branchService.price ? Number(r.branchService.price) : 0)));
 
     const reviews = await this.prisma.visitReview.findMany({
       where: { doctorId: doctor.id },

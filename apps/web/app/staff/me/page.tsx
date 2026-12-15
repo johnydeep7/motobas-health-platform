@@ -25,7 +25,7 @@ type Summary = {
     today: { booked: number; completed: number };
     week: { completed: number; revenue: number };
     month: { booked: number; completed: number; cancelled: number; noShow: number; distinctPatients: number; returningPatients: number; revenue: number };
-    income: { basis: 'PER_VISIT' | 'SHARE'; sharePercent: number | null; completedVisits: number; revenue: number; amount: number };
+    income: { basis: 'PER_VISIT' | 'SHARE'; sharePercent: number | null; completedVisits: number; revenue: number; amount: number; unitPrice: number | null; averagePrice: number | null };
   };
   patients: Patient[];
   reviews: { count: number; average: number | null; items: Review[] };
@@ -151,11 +151,14 @@ export default function DoctorMePage() {
   }
 
   const n = summary?.numbers;
-  const incomeLine = n
-    ? n.income.basis === 'SHARE'
-      ? `نصيبك ${arabicDigits(n.income.sharePercent ?? 0)}٪ من إيراد الكشوف`
-      : `سعر الكشف × عدد الكشوف اللي تمت`
-    : '';
+  /** The figure as arithmetic he can check, not only the name of the rule: visits, price, result. */
+  const incomeLine = (income: Summary['numbers']['income']) => {
+    if (!income.completedVisits) return 'لسه مفيش كشوف في الفترة دي.';
+    const visits = arabicDigits(income.completedVisits);
+    if (income.basis === 'SHARE') return `${arabicDigits(income.sharePercent ?? 0)}٪ من إيراد ${visits} كشف (${formatPrice(income.revenue, 'EGP')}) = ${formatPrice(income.amount, 'EGP')}`;
+    if (income.unitPrice !== null) return `${visits} كشف × ${formatPrice(income.unitPrice, 'EGP')} = ${formatPrice(income.amount, 'EGP')}`;
+    return `${visits} كشف بإجمالي ${formatPrice(income.revenue, 'EGP')}، يعني ${formatPrice(income.averagePrice ?? 0, 'EGP')} للكشف في المتوسط = ${formatPrice(income.amount, 'EGP')}`;
+  };
 
   return <main className="shell search-page">
     <SiteHeader label="صفحتي" extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
@@ -208,7 +211,8 @@ export default function DoctorMePage() {
             <p className="note">من {arabicDigits(n!.month.distinctPatients)} مريض شفتهم في {arabicDigits(n!.windowDays)} يوم، {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.</p>
             <div className="income-line">
               <strong>دخلك من الكشوف: {formatPrice(n!.income.amount, 'EGP')}</strong>
-              <p className="note">{incomeLine} · {arabicDigits(n!.income.completedVisits)} كشف بإجمالي {formatPrice(n!.income.revenue, 'EGP')}</p>
+              <p className="note">{n!.income.basis === 'SHARE' ? 'طريقة الحساب: نسبة متفق عليها من إيراد الكشوف' : 'طريقة الحساب: سعر الكشف كامل × عدد الكشوف'}</p>
+              <p className="note">{incomeLine(n!.income)}</p>
             </div>
           </section>
 
