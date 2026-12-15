@@ -19,6 +19,14 @@ describe('an approximate place says so where a patient acts on it', () => {
     expect(screen.getByRole('link', { name: 'الاتجاهات للنقطة التقريبية' })).toBeInTheDocument();
   });
 
+  it('says the same thing next to the map, where a patient goes to see where it is', () => {
+    render(<PlaceView listing={{ ...base, coordinatePrecision: 'approximate', coordinateBasisAr: 'مركز القرية' }} booking={null} pageUrl={pageUrl} />);
+
+    const mapNote = screen.getByText(/الخريطة بتوريك النقطة التقريبية: مركز القرية/);
+    expect(mapNote).toBeInTheDocument();
+    expect(mapNote.textContent).toContain('مش باب المكان');
+  });
+
   it('says nothing extra for an exact point, and the directions are just directions', () => {
     render(<PlaceView listing={{ ...base, coordinatePrecision: 'exact' }} booking={null} pageUrl={pageUrl} />);
 
