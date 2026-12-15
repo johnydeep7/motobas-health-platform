@@ -859,8 +859,12 @@ html{font-size:17px}
 .bookings-table .cell-sub{color:var(--c-muted);font-size:var(--fs-micro);margin-top:2px}
 .bookings-table .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bookings-table tfoot td{border-top:2px solid var(--c-line-strong);border-bottom:0;font-weight:800;padding-top:10px;background:var(--c-surface-2)}
+/* The date and the amount keep one line each, and the actions column is wide enough to hold its
+   buttons in a row instead of stacking them into a tall red column. */
+.bookings-table td:nth-child(4),.bookings-table td:nth-child(6){white-space:nowrap}
+.bookings-table td:nth-child(7){min-width:230px}
 .bookings-table .row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
-.bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding-inline:10px}
+.bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding:4px 10px;border-radius:8px;margin-top:0}
 .bookings-table .row-actions > div{display:contents}
 .bookings-table .skeleton-row td{padding:14px 10px}
 .skeleton-line{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--c-line) 25%,var(--c-surface-2) 37%,var(--c-line) 63%);background-size:400% 100%;animation:skeleton-sweep 1.4s ease infinite}
