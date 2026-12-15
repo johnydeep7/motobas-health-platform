@@ -53,9 +53,10 @@ if [ "${LIVE}" = "${GITHUB_SHA}" ]; then
 fi
 
 how=$(status "${GITHUB_SHA}" "${LIVE}")
+# compare/<this commit>.../<live commit>: "behind" means the live commit is behind this one, so this build is newer.
 case "${how}" in
-  ahead)  echo "the site serves ${LIVE}, older than ${GITHUB_SHA}: shipping" ;;
-  behind) echo "the site serves ${LIVE}, newer than ${GITHUB_SHA}: leaving :main and the site alone"; exit 0 ;;
+  behind) echo "the site serves ${LIVE}, older than ${GITHUB_SHA}: shipping" ;;
+  ahead)  echo "the site serves ${LIVE}, newer than ${GITHUB_SHA}: leaving :main and the site alone"; exit 0 ;;
   *)      echo "the site serves ${LIVE}, which neither contains nor is contained by ${GITHUB_SHA} (${how}): leaving :main and the site alone"; exit 0 ;;
 esac
 
