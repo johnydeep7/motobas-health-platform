@@ -157,6 +157,8 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <h2>المكان على الخريطة</h2>
       {hasPoint ? <>
         <iframe className="clinic-map" title={`خريطة ${l.nameAr}`} src={osmEmbedUrl(lat as number, lng as number)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        {/* The map at the bottom says the same thing as the buttons at the top: a rough point is not the door. */}
+        {approximate && <p className="note place-approx" data-map-approx>الخريطة بتوريك النقطة التقريبية: {basisAr}. مش باب المكان بالظبط.</p>}
         <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرائط</a></p>
       </> : <>
         <p className="note">لم يُسجَّل الموقع الدقيق بعد. هذا بحث بالاسم والقرية في الخرائط.</p>
