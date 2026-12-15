@@ -64,6 +64,9 @@ export default function DirectoryMap({ places, picked, onPick }: {
         el.type = 'button';
         el.className = `dir-pin${picked && pin.villageNameAr === picked ? ' dir-pin-picked' : ''}`;
         el.setAttribute('aria-label', pin.count === 1 ? `${pin.label} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`);
+        // The full name is in the tooltip and the accessible name; on the map the label is capped so a long bilingual
+        // place name cannot sprawl across the map or clip at its edge.
+        el.title = pin.count === 1 ? pin.label : `${pin.villageNameAr} - ${pin.count}`;
         el.innerHTML = '<span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
         if (name) name.textContent = pin.label;
@@ -75,7 +78,7 @@ export default function DirectoryMap({ places, picked, onPick }: {
       if (!pins.length) return;
       const bounds = new maplibregl.LngLatBounds();
       for (const pin of pins) bounds.extend([pin.longitude, pin.latitude]);
-      m.fitBounds(bounds, { padding: 48, maxZoom: 13, duration: 0 });
+      m.fitBounds(bounds, { padding: 72, maxZoom: 13, duration: 0 });
     };
     if (m.loaded()) draw();
     else m.once('load', draw);
