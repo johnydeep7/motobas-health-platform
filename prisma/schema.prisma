@@ -340,6 +340,10 @@ model Organization {
   type               OrganizationType
   /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
   description        String?                  @db.VarChar(1200)
+  /// The section the owner picked when the place registered, from the directory's own list. It is what files the
+  /// place in a real specialty on the day it is approved instead of «تخصص غير محدد». Null when nobody chose one, and
+  /// always null for a place that is its own section (a pharmacy, a lab, a radiology centre).
+  specialtyAr        String?                  @map("specialty_ar") @db.VarChar(120)
   logoUrl            String?                  @map("logo_url") @db.VarChar(500)
   /// The owner pinned this facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                  @default(false) @map("is_featured")

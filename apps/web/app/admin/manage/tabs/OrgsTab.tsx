@@ -57,7 +57,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     </div>
     <h2>المنشآت ({orgs.length})</h2>
     <div className="results-list">{orgs.map((o) => <article className="result-card" key={o.id}>
-      <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
+      <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type}{o.specialtyAr ? ` · ${o.specialtyAr}` : ''} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
       <p className="hint">التثبيت في أول النتائج: {o.isFeatured ? 'مثبتة، وبتظهر عليها علامة «إعلان» لما مفتاح التثبيت يكون مفتوح' : 'مش مثبتة'}</p>
       <p>الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'} · الأعضاء: {o._count.memberships}</p>
       <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
@@ -72,9 +72,9 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
           setMsg(`تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`);
           setExpanded(o.id); void loadMembers(o.id); void load(); return '';
         }} />
-        <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الإيقاف (الفروع والخدمات اتوقفت).'); void load(); return ''; }} />
-        <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الرفض.'); void load(); return ''; }} />
-        <EditBtn fields={[{ key: 'name', label: 'الاسم', value: o.name }, { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) }]} onSave={async (c, reason) => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={o.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت المنشأة.'); void load(); return ''; }} />
+        <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); const hidden = (r.data as { listingsHidden?: number }).listingsHidden ?? 0; setMsg(`تم الإيقاف (الفروع والخدمات اتوقفت).${hidden ? ' واتشال المكان من الدليل.' : ''}`); void load(); return ''; }} />
+        <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); const hidden = (r.data as { listingsHidden?: number }).listingsHidden ?? 0; setMsg(`تم الرفض.${hidden ? ' واتشال المكان من الدليل.' : ''}`); void load(); return ''; }} />
+        <EditBtn fields={[{ key: 'name', label: 'الاسم', value: o.name }, { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) }, { key: 'specialtyAr', label: 'التخصص (القسم في الدليل)', value: o.specialtyAr ?? '' }]} onSave={async (c, reason) => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={o.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت المنشأة.'); void load(); return ''; }} />
         <button type="button" onClick={() => { setExpanded(expanded === o.id ? '' : o.id); void loadMembers(o.id); }}>{expanded === o.id ? 'إخفاء التفاصيل' : 'الفروع والأعضاء'}</button>
       </div>
       {expanded === o.id && <div style={{ borderTop: '1px solid #dce5e9', marginTop: 8, paddingTop: 8 }}>
