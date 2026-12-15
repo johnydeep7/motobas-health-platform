@@ -6,7 +6,15 @@ import { DeleteBtn, ReasonBtn, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Org, AdminBooking } from '../types';
 import { formatPrice } from '../../../_lib/facility';
-import DatePicker from '../../../_components/DatePicker';
+import DateRangePicker from '../../../_components/DateRangePicker';
+import { arabicDigits } from '../../../_lib/digits';
+
+/** What one row is worth, or null when the booking carries no price at all. */
+function amountOf(b: AdminBooking): number | null {
+  if (b.payment) return b.payment.amountCents / 100;
+  const price = b.price === null || b.price === '' ? null : Number(b.price);
+  return price === null || Number.isNaN(price) ? null : price;
+}
 
 export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const EMPTY = { search: '', status: '', organizationId: '', from: '', to: '' };
@@ -26,6 +34,12 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
   const set = (k: keyof typeof EMPTY, v: string) => setFilters((f) => ({ ...f, [k]: v }));
   const filtered = Object.values(filters).some(Boolean);
+  // The total is the sum of the amounts actually printed in the rows, so the number under the
+  // table always matches the column above it.
+  const amounts = items.map(amountOf).filter((n): n is number => n !== null);
+  const total = amounts.reduce((sum, n) => sum + n, 0);
+  const unpriced = items.length - amounts.length;
+  const currency = items.find((b) => b.currency)?.currency ?? 'EGP';
   return <>
     <h2>الحجوزات ({items.length})</h2>
     <p>كل الحجوزات على المنصة من كل العيادات. الإلغاء بيرجّع الميعاد متاح تاني للمرضى، والحذف بيشيل الحجز خلاص بعد ما يتلغي.</p>
@@ -38,27 +52,53 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <select aria-label="عيادة الحجز" value={filters.organizationId} onChange={(e) => set('organizationId', e.target.value)}>
         <option value="">كل العيادات</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
-      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>من <DatePicker ariaLabel="من تاريخ" value={filters.from} onChange={(v) => set('from', v)} /></label>
-      <label style={{ display: 'flex', gap: 4, alignItems: 'center' }}>إلى <DatePicker ariaLabel="إلى تاريخ" value={filters.to} onChange={(v) => set('to', v)} /></label>
+      <DateRangePicker label="المدة" from={filters.from} to={filters.to} onChange={(from, to) => setFilters((f) => ({ ...f, from, to }))} />
       {filtered && <button type="button" onClick={() => { setSearch(''); setFilters(EMPTY); }}>مسح الفلاتر</button>}
     </div>
-    <div className="results-list">{!loaded ? <p className="manage-message">جاري التحميل...</p> : items.length ? items.map((b) => {
-      const at = b.confirmedStartAt ?? b.preferredStartAt;
-      const canCancel = b.status === 'PENDING' || b.status === 'CONFIRMED';
-      return <article className="result-card" key={b.id}>
-        <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS[b.status] ?? b.status}</span></h2>
-        <p>{b.clinic.name} - {b.branch.name} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
-        <p>{b.publicReference} · {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'} · {b.patientPhoneSnapshot} · {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? b.source}</p>
-        {b.operationalNote ? <p>ملاحظة: {b.operationalNote}</p> : null}
-        {b.payment ? <p>دفع: {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'معلق' : b.payment.status} · {formatPrice(b.payment.amountCents / 100, b.payment.currency)}</p> : null}
-        {b.cancellationReason ? <p>سبب الإلغاء: {b.cancellationReason}</p> : null}
-        <div className="result-meta">
-          <ConsentView bookingId={b.id} />
-          {canCancel && <ReasonBtn label="إلغاء الحجز" danger onRun={async (reason) => { const r = await api(`/manage/bookings/${b.id}/cancel`, 'POST', { reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتلغى الحجز ورجع الميعاد متاح.'); void load(); return ''; }} />}
-          <DeleteBtn name={b.publicReference} onDelete={async (reason) => { const r = await api(`/manage/bookings/${b.id}`, 'DELETE', { reason, confirmName: b.publicReference }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الحجز.'); void load(); return ''; }} />
-        </div>
-      </article>;
-    }) : <div className="empty-state"><p>مفيش حجوزات مطابقة للفلاتر دي.</p></div>}</div>
+    {!loaded ? <div className="table-scroll"><table className="bookings-table" aria-busy="true">
+      <thead><tr><th>المريض</th><th>العيادة</th><th>الخدمة</th><th>الميعاد</th><th>الحالة</th><th className="num">المبلغ</th><th>إجراءات</th></tr></thead>
+      <tbody>{[0, 1, 2, 3].map((i) => <tr key={i} className="skeleton-row"><td colSpan={7}><span className="skeleton-line" /></td></tr>)}</tbody>
+    </table></div>
+      : items.length ? <div className="table-scroll"><table className="bookings-table">
+        <thead><tr>
+          <th>المريض</th><th>العيادة</th><th>الخدمة</th><th>الميعاد</th><th>الحالة</th><th className="num">المبلغ</th><th>إجراءات</th>
+        </tr></thead>
+        <tbody>{items.map((b) => {
+          const at = b.confirmedStartAt ?? b.preferredStartAt;
+          const canCancel = b.status === 'PENDING' || b.status === 'CONFIRMED';
+          const amount = amountOf(b);
+          return <tr key={b.id}>
+            <td>
+              <strong>{b.patientNameSnapshot}</strong>
+              <div className="cell-sub" dir="ltr">{b.patientPhoneSnapshot}</div>
+              <div className="cell-sub">{b.publicReference}</div>
+            </td>
+            <td>{b.clinic.name}<div className="cell-sub">{b.branch.name}</div></td>
+            <td>{b.service}{b.doctor ? <div className="cell-sub">د. {b.doctor}</div> : null}
+              {b.operationalNote ? <div className="cell-sub">ملاحظة: {b.operationalNote}</div> : null}</td>
+            <td>{at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'}
+              <div className="cell-sub">{b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? b.source}</div></td>
+            <td><span className={`status-pill is-${b.status.toLowerCase()}`}>{BOOKING_STATUS[b.status] ?? b.status}</span>
+              {b.payment ? <div className="cell-sub">{b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'دفع معلق' : b.payment.status}</div> : null}
+              {b.cancellationReason ? <div className="cell-sub">سبب الإلغاء: {b.cancellationReason}</div> : null}</td>
+            <td className="num">{amount === null ? '—' : formatPrice(amount, b.payment?.currency ?? b.currency)}</td>
+            <td><div className="row-actions">
+              <ConsentView bookingId={b.id} />
+              {canCancel && <ReasonBtn label="إلغاء الحجز" danger onRun={async (reason) => { const r = await api(`/manage/bookings/${b.id}/cancel`, 'POST', { reason }); if (!r.ok) return errOf(r.data as Json); setMsg('اتلغى الحجز ورجع الميعاد متاح.'); void load(); return ''; }} />}
+              <DeleteBtn name={b.publicReference} onDelete={async (reason) => { const r = await api(`/manage/bookings/${b.id}`, 'DELETE', { reason, confirmName: b.publicReference }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الحجز.'); void load(); return ''; }} />
+            </div></td>
+          </tr>;
+        })}</tbody>
+        <tfoot><tr>
+          <td colSpan={5}>
+            المجموع ({arabicDigits(String(items.length))} حجز)
+            {unpriced ? <div className="cell-sub">{arabicDigits(String(unpriced))} حجز من غير سعر مسجّل</div> : null}
+          </td>
+          <td className="num">{formatPrice(total, currency)}</td>
+          <td />
+        </tr></tfoot>
+      </table></div>
+        : <div className="empty-state"><p>مفيش حجوزات مطابقة للفلاتر دي.</p></div>}
   </>;
 }
 

@@ -848,3 +848,22 @@ html{font-size:17px}
 .doctor-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid var(--c-line);flex:none}
 .income-line{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
 .income-line strong{font-size:var(--fs-h3);color:var(--c-brand-700)}
+
+/* «الحجوزات»: a table you can scan. Thin separators, one number column, and a total that
+   adds up what the rows actually print. */
+.table-scroll{overflow-x:auto;max-width:100%}
+.bookings-table{width:100%;border-collapse:collapse;font-size:var(--fs-small);min-width:760px}
+.bookings-table th{font-weight:700;color:var(--c-muted);font-size:var(--fs-micro);text-align:start;padding:8px 10px;border-bottom:1px solid var(--c-line);white-space:nowrap}
+.bookings-table td{padding:9px 10px;border-bottom:1px solid var(--c-line);vertical-align:top}
+.bookings-table tbody tr:hover{background:var(--c-surface-2)}
+.bookings-table .cell-sub{color:var(--c-muted);font-size:var(--fs-micro);margin-top:2px}
+.bookings-table .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bookings-table tfoot td{border-top:2px solid var(--c-line-strong);border-bottom:0;font-weight:800;padding-top:10px;background:var(--c-surface-2)}
+.bookings-table .row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+.bookings-table .row-actions button{min-height:34px;font-size:var(--fs-micro);padding-inline:10px}
+.bookings-table .row-actions > div{display:contents}
+.bookings-table .skeleton-row td{padding:14px 10px}
+.skeleton-line{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--c-line) 25%,var(--c-surface-2) 37%,var(--c-line) 63%);background-size:400% 100%;animation:skeleton-sweep 1.4s ease infinite}
+@keyframes skeleton-sweep{0%{background-position:100% 0}100%{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.skeleton-line{animation:none}}
+.date-range-box{min-width:180px}
