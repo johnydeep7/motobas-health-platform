@@ -843,3 +843,8 @@ html{font-size:17px}
 .dir-pin-picked .dir-pin-label{background:var(--c-brand-700)}
 .dir-pin-name{font-weight:700}
 .dir-map-empty{border:1px dashed var(--c-line);border-radius:var(--r-card);padding:var(--sp-3)}
+/* The doctor's own page: his picture beside his name, and the income line standing on its own. */
+.doctor-head{display:flex;gap:var(--sp-3);align-items:center}
+.doctor-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid var(--c-line);flex:none}
+.income-line{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
+.income-line strong{font-size:var(--fs-h3);color:var(--c-brand-700)}

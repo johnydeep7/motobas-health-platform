@@ -1,6 +1,6 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Post, Req, UseGuards } from '@nestjs/common';
-import { Patch } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { DoctorDashboardService } from './doctor-dashboard.service';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { SchedulingService } from '../scheduling/scheduling.service';
@@ -9,6 +9,8 @@ import { GenerateSlotsDto } from '../scheduling/dto/generate-slots.dto';
 
 class UpdateDoctorMeDto {
   @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
+  /** A link to a picture of the doctor. Empty clears it. */
+  @IsOptional() @IsString() @MaxLength(500) photoUrl?: string;
   /** 5 to 240 minutes; a branch service can still override it. */
   @IsOptional() @IsInt() @Min(5) @Max(240) defaultAppointmentMinutes?: number;
 }
@@ -17,7 +19,34 @@ class UpdateDoctorMeDto {
 @Controller('me/doctor')
 @UseGuards(SessionAuthGuard)
 export class DoctorMeController {
-  constructor(private readonly prisma: PrismaService, private readonly scheduling: SchedulingService) {}
+  constructor(private readonly prisma: PrismaService, private readonly scheduling: SchedulingService, private readonly dashboard: DoctorDashboardService) {}
+
+  /**
+   * The doctor's own page: his day, his numbers, the patients who come back to him and what they said about him.
+   * Every number comes from his own bookings only.
+   */
+  @Get('summary')
+  summary(@Req() req: AuthenticatedRequest, @Query('date') date?: string) {
+    return this.dashboard.summary(req.authUser!.id, this.cairoDate(date));
+  }
+
+  /** His own bookings: what is still ahead, or what already happened. */
+  @Get('bookings')
+  bookings(@Req() req: AuthenticatedRequest, @Query('filter') filter?: string, @Query('date') date?: string) {
+    return this.dashboard.bookings(req.authUser!.id, filter === 'past' ? 'past' : 'upcoming', this.cairoDate(date));
+  }
+
+  /** The doctor answers a review about himself. */
+  @Patch('reviews/:reviewId/reply')
+  reply(@Req() req: AuthenticatedRequest, @Param('reviewId') reviewId: string, @Body() body: { text?: string }) {
+    return this.dashboard.replyToReview(req.authUser!.id, reviewId, body?.text ?? '');
+  }
+
+  /** Today in Cairo, so a doctor opening the page just after midnight is not shown yesterday's day. */
+  private cairoDate(value?: string) {
+    if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+  }
 
   /** The doctor can only touch services that are actually attached to them. */
   private async ownService(userId: string, serviceId: string) {
@@ -52,7 +81,7 @@ export class DoctorMeController {
   async get(@Req() req: AuthenticatedRequest) {
     const doctor = await this.prisma.doctorProfile.findUnique({
       where: { userId: req.authUser!.id },
-      select: { id: true, fullName: true, professionalBio: true, defaultAppointmentMinutes: true, verification: true,
+      select: { id: true, fullName: true, professionalBio: true, photoUrl: true, defaultAppointmentMinutes: true, verification: true,
         specialties: { select: { specialty: { select: { nameAr: true } } } },
         services: { orderBy: { id: 'asc' }, select: { id: true, isActive: true, bookingMode: true, durationMinutes: true, capacity: true,
           medicalService: { select: { nameAr: true } },
@@ -75,13 +104,15 @@ export class DoctorMeController {
   async update(@Req() req: AuthenticatedRequest, @Body() body: UpdateDoctorMeDto) {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { userId: req.authUser!.id }, select: { id: true } });
     if (!doctor) throw new NotFoundException('No doctor profile is linked to this account');
-    const data: { professionalBio?: string | null; defaultAppointmentMinutes?: number } = {};
+    const data: { professionalBio?: string | null; photoUrl?: string | null; defaultAppointmentMinutes?: number } = {};
     if (body.professionalBio !== undefined) data.professionalBio = body.professionalBio.trim() || null;
+    if (body.photoUrl !== undefined) data.photoUrl = body.photoUrl.trim() || null;
     if (body.defaultAppointmentMinutes !== undefined) data.defaultAppointmentMinutes = body.defaultAppointmentMinutes;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
     // One audit row per field that changed, named after the field, so the log says what actually happened.
     const actions = [
       ...(data.professionalBio !== undefined ? ['DOCTOR_BIO_UPDATED'] : []),
+      ...(data.photoUrl !== undefined ? ['DOCTOR_PHOTO_UPDATED'] : []),
       ...(data.defaultAppointmentMinutes !== undefined ? ['DOCTOR_APPOINTMENT_MINUTES_UPDATED'] : []),
     ];
     await this.prisma.$transaction([

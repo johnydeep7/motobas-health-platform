@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
@@ -12,6 +12,7 @@ import { UpdateMemberDto } from './dto/update-member.dto';
 import { UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
 import { FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto } from '../facility/facility.dto';
 import { FacilityPageService } from '../facility/facility.service';
+import { DoctorDashboardService } from './doctor-dashboard.service';
 import { SubmissionsService } from '../submissions/submissions.service';
 import type { MembershipRole } from '../generated/prisma/client';
 
@@ -24,6 +25,7 @@ export class OrganizationsController {
     private readonly organizations: OrganizationsService,
     private readonly facility: FacilityPageService,
     private readonly submissions: SubmissionsService,
+    private readonly doctorDashboard: DoctorDashboardService,
   ) {}
 
   @Post()
@@ -52,6 +54,25 @@ export class OrganizationsController {
   @OrganizationRoles(...MANAGEMENT_ROLES)
   createBranch(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Body() body: CreateBranchDto) {
     return this.organizations.createBranch(req.authUser!.id, organizationId, body);
+  }
+
+  /**
+   * The doctors who actually work in one branch: the ones the clinic added, each with the profile reception reassigns a
+   * booking to. Readable by the desk as well as the owners, because handing a visit to another doctor is reception's job.
+   */
+  @Get(':organizationId/branches/:branchId/doctors')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION', 'DOCTOR')
+  listBranchDoctors(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string) {
+    return this.organizations.listBranchDoctors(organizationId, branchId);
+  }
+
+  /** What patients said about this clinic's visits, for the owner or manager who reads its reports. */
+  @Get(':organizationId/reviews')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  listReviews(@Param('organizationId') organizationId: string, @Query('doctorId') doctorId?: string) {
+    return this.doctorDashboard.reviewsForOrganization(organizationId, doctorId);
   }
 
   @Post(':organizationId/branches/:branchId/doctors')
@@ -105,6 +126,14 @@ export class OrganizationsController {
     @Body() body: CreateBranchServiceDto,
   ) {
     return this.organizations.createBranchService(req.authUser!.id, organizationId, branchId, body);
+  }
+
+  /** The sections a doctor can be given when the clinic adds him. Read-only, for the team screen's picker. */
+  @Get(':organizationId/specialties')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles(...MANAGEMENT_ROLES)
+  listSpecialties() {
+    return this.organizations.listSpecialties();
   }
 
   @Get(':organizationId/members')

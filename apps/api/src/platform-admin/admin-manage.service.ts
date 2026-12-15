@@ -336,6 +336,8 @@ export class AdminManageService {
   listDoctors() {
     return this.prisma.doctorProfile.findMany({ orderBy: { fullName: 'asc' }, take: 500, select: {
       id: true, fullName: true, professionalBio: true, credentialRef: true, verification: true, userId: true,
+      photoUrl: true, incomeBasis: true, incomeSharePercent: true,
+      user: { select: { id: true, email: true, displayName: true, status: true } },
       specialties: { select: { specialty: { select: { id: true, nameAr: true } } } },
       organizationLinks: { select: { isActive: true, branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } } },
       _count: { select: { services: true } },
@@ -346,6 +348,7 @@ export class AdminManageService {
     return this.prisma.$transaction(async (tx) => {
       const doctor = await tx.doctorProfile.create({ data: {
         fullName: cleanDoctorName(dto.fullName), professionalBio: dto.professionalBio, credentialRef: dto.credentialRef,
+        photoUrl: dto.photoUrl?.trim() || null,
         verification: dto.verification ?? 'UNVERIFIED',
         ...(dto.defaultAppointmentMinutes ? { defaultAppointmentMinutes: dto.defaultAppointmentMinutes } : {}),
       } });
@@ -396,6 +399,9 @@ export class AdminManageService {
     if (dto.fullName !== undefined) data.fullName = cleanDoctorName(dto.fullName);
     if (dto.professionalBio !== undefined) data.professionalBio = dto.professionalBio;
     if (dto.credentialRef !== undefined) data.credentialRef = dto.credentialRef;
+    if (dto.photoUrl !== undefined) data.photoUrl = dto.photoUrl.trim() || null;
+    if (dto.incomeBasis !== undefined) data.incomeBasis = dto.incomeBasis;
+    if (dto.incomeSharePercent !== undefined) data.incomeSharePercent = dto.incomeSharePercent;
     return this.prisma.$transaction(async (tx) => {
       if (Object.keys(data).length) await tx.doctorProfile.update({ where: { id }, data });
       if (dto.specialtyIds) {

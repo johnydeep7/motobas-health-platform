@@ -3,6 +3,7 @@ import { ClinicSignupController } from './clinic-signup.controller';
 import { Module } from '@nestjs/common';
 import { OrganizationsController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
+import { DoctorDashboardService } from './doctor-dashboard.service';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { SchedulingModule } from '../scheduling/scheduling.module';
@@ -12,6 +13,6 @@ import { SubmissionsModule } from '../submissions/submissions.module';
 @Module({
   imports: [SchedulingModule, FacilityModule, SubmissionsModule],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
-  providers: [OrganizationsService, SessionAuthGuard, OrganizationMembershipGuard],
+  providers: [OrganizationsService, DoctorDashboardService, SessionAuthGuard, OrganizationMembershipGuard],
 })
 export class OrganizationsModule {}
