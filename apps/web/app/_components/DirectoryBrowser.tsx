@@ -127,7 +127,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   // is on - the map obeys the same filters as the list, because they are the same places.
   const mapPlaces = useMemo<MapPlace[]>(() => (filtering ? shown : hay)
     .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
-    .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number })), [filtering, shown, hay]);
+    .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number, coordinatePrecision: p.coordinatePrecision, coordinateBasisAr: p.coordinateBasisAr })), [filtering, shown, hay]);
 
   const sections = useMemo(() => {
     const groups = new Map<string, typeof shown>();
