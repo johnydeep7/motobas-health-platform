@@ -62,7 +62,7 @@ describe('the change log screen', () => {
 
   it('opens one entry and reads what actually changed in it', async () => {
     const api = panel((url) => (url.endsWith('/platform-admin/audit-log/e1')
-      ? { body: { ...ENTRY, metadata: { platformAdminId: 'a1', previousStatus: 'VERIFIED', newStatus: 'SUSPENDED', bookings: 0, date: '2026-12-15' } } }
+      ? { body: { ...ENTRY, metadata: { platformAdminId: 'a1', previousStatus: 'VERIFIED', newStatus: 'SUSPENDED', bookings: 0, date: '2026-12-15', patientPhone: '+201012345678' } } }
       : undefined));
     window.history.replaceState(null, '', '/admin/manage#audit');
     render(<ManagePage />);
@@ -76,6 +76,8 @@ describe('the change log screen', () => {
     // A zero is not a change and is not printed; a date is printed the way the rest of the panel prints dates.
     expect(screen.queryByText('عدد الحجوزات')).not.toBeInTheDocument();
     expect(screen.getByText(/ديسمبر/)).toBeInTheDocument();
+    // The detail is where he opens one entry to act on it, so the patient's number is there in full.
+    expect(screen.getByText('+201012345678')).toBeInTheDocument();
     expect(screen.queryByText('2026-12-15')).not.toBeInTheDocument();
     expect(api.calls.some((c) => c.url.endsWith('/audit-log/e1'))).toBe(true);
   });
