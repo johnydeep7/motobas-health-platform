@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { shrinkImage } from '../_lib/shrink-image';
+import DatePicker from './DatePicker';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
@@ -118,8 +119,8 @@ function AdRowView({ ad, call, onChanged, setMsg }: { ad: AdRow; call: Call; onC
       {edit && <div className="ad-edit">
         <label>العنوان<input value={form.titleAr} onChange={(e) => setForm({ ...form, titleAr: e.target.value })} /></label>
         <label>اللينك<input dir="ltr" value={form.linkUrl} onChange={(e) => setForm({ ...form, linkUrl: e.target.value })} /></label>
-        <label>من تاريخ<input type="date" value={form.startsOn} onChange={(e) => setForm({ ...form, startsOn: e.target.value })} /></label>
-        <label>لحد تاريخ<input type="date" value={form.endsOn} onChange={(e) => setForm({ ...form, endsOn: e.target.value })} /></label>
+        <label>من تاريخ<DatePicker ariaLabel="من تاريخ" value={form.startsOn} onChange={(v) => setForm({ ...form, startsOn: v })} /></label>
+        <label>لحد تاريخ<DatePicker ariaLabel="لحد تاريخ" value={form.endsOn} onChange={(v) => setForm({ ...form, endsOn: v })} /></label>
         <button type="button" disabled={busy} onClick={() => void save({ titleAr: form.titleAr, linkUrl: form.linkUrl, startsOn: form.startsOn || null, endsOn: form.endsOn || null })}>احفظ</button>
         <button type="button" onClick={() => setEdit(false)}>إلغاء</button>
       </div>}
@@ -171,8 +172,8 @@ function AdForm({ placement, call, onSaved, setMsg }: { placement: 'SEARCH_TOP' 
   return <div className="ad-form">
     <label>عنوان الإعلان<input value={titleAr} onChange={(e) => setTitleAr(e.target.value)} maxLength={120} /></label>
     <label>اللينك (https) <input dir="ltr" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://" /></label>
-    <label>من تاريخ (اختياري)<input type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></label>
-    <label>لحد تاريخ (اختياري)<input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} /></label>
+    <label>من تاريخ (اختياري)<DatePicker ariaLabel="من تاريخ (اختياري)" value={startsOn} onChange={setStartsOn} /></label>
+    <label>لحد تاريخ (اختياري)<DatePicker ariaLabel="لحد تاريخ (اختياري)" value={endsOn} onChange={setEndsOn} /></label>
     <label>الصورة<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void pick(e.target.files?.[0])} /></label>
     {image && <p className="hint">الصورة اتجهزت: {image.width}×{image.height}{small ? ` · نسخة الموبايل ${small.width}×${small.height}` : ''}</p>}
     <div className="ad-actions">

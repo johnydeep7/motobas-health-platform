@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import DatePicker from './DatePicker';
 
 type Alert = { code: string; severity: 'INFO' | 'WARNING' | 'ERROR'; title: string; detail: string };
 type Status = {
@@ -69,7 +70,7 @@ export default function AutomationPanel({ call }: { call: (path: string, method?
       <strong>حالة الأتمتة</strong>
       <button type="button" disabled={busy} onClick={() => void load(date)}>{busy ? 'بيحدّث…' : 'تحديث'}</button>
       <label htmlFor="digest-date">يوم التقرير</label>
-      <input id="digest-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <DatePicker id="digest-date" ariaLabel="تاريخ التقرير اليومي" value={date} onChange={setDate} />
       <button type="button" disabled={busy || !date} onClick={() => void load(date)}>اعرض اليوم</button>
     </div>
     {msg && <p>{msg}</p>}
