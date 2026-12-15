@@ -915,3 +915,7 @@ html{font-size:17px}
 .dir-popup-note{margin:0;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
 .dir-popup-pick{align-self:flex-start;border:0;border-radius:var(--r-field);background:var(--c-brand-700);color:#fff;font:inherit;font-size:var(--fs-micro);font-weight:700;padding:var(--sp-1) var(--sp-2);cursor:pointer}
 
+
+/* A rating's star row inside a stat tile: the figure is a digit in Arabic-Indic, where «٥» is a circle and reads as a
+   zero at a glance, so the row carries the same value as a shape. Accent on the stars only, never on the figure. */
+.stat-tile .stat-stars{color:var(--c-accent-ink);letter-spacing:.12em;font-size:var(--fs-small);line-height:1.2;margin-top:2px}

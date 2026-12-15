@@ -47,6 +47,23 @@ describe('the clinic’s own reviews panel', () => {
     expect(screen.getByText(/لسه الدكتور ما ردّش/)).toBeInTheDocument();
   });
 
+  it('spells the scale and draws the stars beside the figure, so a five is never read as a zero', async () => {
+    const { call } = fakeCall({
+      'GET /organizations/o1/reviews': {
+        data: { count: 1, average: 5, doctors: [{ id: 'd1', fullName: 'د. مني حسن سعد', count: 1, average: 5 }], items: [review({ doctor: { id: 'd1', fullName: 'د. مني حسن سعد' } })] },
+      },
+    });
+    const { container } = render(<ClinicReviewsPanel call={call} organizationId="o1" />);
+    expect(await screen.findByText('تقييمات المرضى')).toBeInTheDocument();
+    // The figure stays a digit; the scale is a word, because «٥» is a circle in Arabic-Indic and reads as a zero.
+    expect(screen.getByText('المتوسط من خمس نجوم')).toBeInTheDocument();
+    expect(container.querySelector('.stat-tile .stat-stars')?.textContent).toBe('★★★★★');
+    expect(screen.getByText(/من خمس$/)).toBeInTheDocument();
+    // The doctor's name carries one «د.» in the review's line, not two.
+    expect(screen.getByText(/^د\. مني حسن سعد ·/)).toBeInTheDocument();
+    expect(screen.queryByText(/د\. د\./)).toBeNull();
+  });
+
   it('says plainly that there is nothing yet instead of showing an empty list', async () => {
     const { call } = fakeCall({ 'GET /organizations/o1/reviews': { data: { count: 0, average: null, doctors: [], items: [] } } });
     render(<ClinicReviewsPanel call={call} organizationId="o1" />);
