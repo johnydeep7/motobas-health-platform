@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import {
   PublicCache,
   createPublicCache,
+  getPublicCache,
+  invalidatePublicCache,
+  resetPublicCacheForTests,
   PUBLIC_READ_CACHE_CONTROL,
   DEFAULT_PUBLIC_CACHE_TTL_MS,
 } from '../dist/common/public-cache.js';
@@ -66,6 +69,24 @@ test('clear() drops every entry', async () => {
   await cache.get('villages', load);
   cache.clear();
   assert.equal(await cache.get('villages', load), 2);
+});
+
+test('a directory write invalidates the answer, so the next request sees the place instead of the TTL', async () => {
+  process.env.PUBLIC_CACHE = 'on';
+  resetPublicCacheForTests();
+  try {
+    let loads = 0;
+    const load = async () => { loads += 1; return { count: loads }; };
+    assert.deepEqual(await getPublicCache().get('listings:::', load), { count: 1 });
+    assert.deepEqual(await getPublicCache().get('listings:::', load), { count: 1 });
+    // A place was added, edited, confirmed or hidden through the panel: what the cache holds is now wrong.
+    invalidatePublicCache();
+    assert.deepEqual(await getPublicCache().get('listings:::', load), { count: 2 });
+    assert.equal(loads, 2);
+  } finally {
+    delete process.env.PUBLIC_CACHE;
+    resetPublicCacheForTests();
+  }
 });
 
 test('a disabled cache or a zero TTL always goes to the database', async () => {

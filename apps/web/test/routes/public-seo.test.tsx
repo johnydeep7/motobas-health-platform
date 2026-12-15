@@ -171,4 +171,25 @@ describe('robots and the sitemap', () => {
     expect(byUrl.get(`${SITE}/clinic/b1`)?.lastModified).toBeInstanceOf(Date);
     expect(byUrl.get(`${SITE}/directory/place/l1`)?.changeFrequency).toBe('monthly');
   });
+
+  it('lists a place whose speciality nobody has set, the same one the directory page draws', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    // The API answers a place with no speciality under `unsorted` rather than under a heading, and the directory page
+    // draws those too. A sitemap that read only the headings left such a place out, and its own page 404'd.
+    const unsortedPlace = { ...listing, id: 'l2', nameAr: 'عيادة بلا تخصص', specialtyAr: 'تخصص غير محدد' };
+    mockFetch((url) => (url.includes('/booking')
+      ? { body: { linked: false, services: [] } }
+      : url.endsWith('/directory/places')
+        ? { body: { items: [] } }
+        : { body: { bySpecialty: { 'صيدلية': [listing] }, unsorted: [unsortedPlace], verified: 2, unverified: 0 } }));
+
+    const entries = await sitemap();
+    const listed = entries.map((e) => e.url);
+    expect(listed).toContain(`${SITE}/directory/place/l1`);
+    expect(listed).toContain(`${SITE}/directory/place/l2`);
+
+    render(await PlacePage({ searchParams: Promise.resolve({ id: 'l2' }) }));
+    expect(screen.getByRole('heading', { name: 'عيادة بلا تخصص' })).toBeInTheDocument();
+  });
 });

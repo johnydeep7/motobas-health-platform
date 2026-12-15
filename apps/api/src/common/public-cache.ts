@@ -32,7 +32,7 @@ export class PublicCache {
 
   stats(): PublicCacheStats { return { hits: this.hits, misses: this.misses, entries: this.entries.size }; }
 
-  /** Drop every entry now. Nothing needs it in normal running; the TTL is the invalidation. */
+  /** Drop every entry now: a write has landed, so the next read must ask the database rather than the copy. */
   clear() { this.entries.clear(); }
 
   async get<T>(key: string, load: () => Promise<T>): Promise<T> {
@@ -75,6 +75,13 @@ export function getPublicCache(): PublicCache {
   if (!shared) shared = createPublicCache();
   return shared;
 }
+
+/**
+ * A directory write has landed (a place added, edited, verified, hidden or deleted): forget what the public reads
+ * answered, so the next visitor and the next sitemap request see the change instead of a copy from up to a TTL ago.
+ * The TTL stays as the backstop for a write this process never saw; it is not the invalidation.
+ */
+export function invalidatePublicCache(): void { getPublicCache().clear(); }
 
 /** Test helper: forget the process-wide cache so the next call builds a fresh one. */
 export function resetPublicCacheForTests() { shared = undefined; }

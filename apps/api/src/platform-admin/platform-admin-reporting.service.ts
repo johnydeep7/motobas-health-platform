@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PaymentsService } from '../payments/payments.service';
 import { sqlTable } from '../common/db-schema';
 import { settleDirectoryClaim } from './directory-claim-outcome';
+import { invalidatePublicCache } from '../common/public-cache';
 
 /**
  * What the platform owner looks at and decides: the dashboard and its trends, the audit log, and the review
@@ -412,7 +413,7 @@ export class PlatformAdminReportingService {
   async reviewDirectoryListing(adminId: string, id: string, decision: 'VERIFIED' | 'UNVERIFIED' | 'REJECTED', reason: string) {
     const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, verificationStatus: true } });
     if (!current) throw new NotFoundException('Listing not found');
-    return this.prisma.$transaction(async tx => {
+    const reviewed = await this.prisma.$transaction(async tx => {
       // Only a verification carries who verified it and when; sending a place back to unverified clears both.
       const verified = decision === 'VERIFIED';
       const updated = await tx.directoryListing.update({ where: { id }, data: {
@@ -427,6 +428,9 @@ export class PlatformAdminReportingService {
       } });
       return updated;
     });
+    // A place that was just confirmed (or sent back for review) is live on the directory the moment this returns.
+    invalidatePublicCache();
+    return reviewed;
   }
 
   async reviewDoctor(adminId: string, doctorId: string, decision: 'VERIFIED' | 'REJECTED', reason: string) {
