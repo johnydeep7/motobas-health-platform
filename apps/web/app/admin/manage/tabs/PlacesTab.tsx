@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DeleteBtn, EditBtn, errOf } from '../shared';
 import { api } from '../shared';
-import { arabicDigits } from '../../../_lib/digits';
 import type { Json, Gov } from '../types';
 
 export function PlacesTab({ setMsg }: { setMsg: (m: string) => void }) {
@@ -25,7 +24,7 @@ export function PlacesTab({ setMsg }: { setMsg: (m: string) => void }) {
     </div>
     <div className="results-list">{places.map((g) => g.districts.map((d) => <article className="result-card" key={d.id}>
       <h2>{d.nameAr} <span className="result-type">{g.nameAr}</span> <EditBtn small fields={[{ key: 'nameAr', label: 'اسم المركز', value: d.nameAr }]} onSave={async (c) => { const r = await api(`/manage/districts/${d.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /></h2>
-      {d.villages.map((v) => <p key={v.id}>· {v.nameAr} {v._count?.branches ? `(${arabicDigits(v._count.branches)} فرع)` : <span className="report-none">مفيش فروع</span>} <EditBtn small fields={[{ key: 'nameAr', label: 'اسم القرية', value: v.nameAr }]} onSave={async (c, reason) => { const r = await api(`/manage/villages/${v.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn small name={v.nameAr} onDelete={async (reason) => { const r = await api(`/manage/villages/${v.id}`, 'DELETE', { reason, confirmName: v.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت القرية.'); void load(); return ''; }} /></p>)}
+      {d.villages.map((v) => <p key={v.id}>· {v.nameAr} {v._count?.branches ? `(${v._count.branches} فرع)` : <span className="report-none">مفيش فروع</span>} <EditBtn small fields={[{ key: 'nameAr', label: 'اسم القرية', value: v.nameAr }]} onSave={async (c, reason) => { const r = await api(`/manage/villages/${v.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn small name={v.nameAr} onDelete={async (reason) => { const r = await api(`/manage/villages/${v.id}`, 'DELETE', { reason, confirmName: v.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت القرية.'); void load(); return ''; }} /></p>)}
     </article>))}</div>
   </>;
 }
