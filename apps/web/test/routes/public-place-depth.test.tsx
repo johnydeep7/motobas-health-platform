@@ -62,6 +62,36 @@ describe('directory page: counts and filters', () => {
     expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(false);
   });
 
+  it('prints the count the list itself holds, even when the response says something else', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    // A response whose own totals disagree with the places it carries: the page must follow the list it draws,
+    // never print «62 مكان» above two places, and never claim nobody is confirmed beside a confirmed one.
+    mockFetch(() => ({ body: { count: 62, verified: 0, unverified: 62, bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] } } }));
+    const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
+    render(page);
+
+    expect(screen.getByText(/2 مكانًا في مطوبس وقُراها · منها 1 موثَّقًا و1 قيد التوثيق/)).toBeInTheDocument();
+    expect(screen.queryByText(/62 مكانًا/)).not.toBeInTheDocument();
+  });
+
+  it('offers one way out of the empty state and takes it', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
+    const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
+    render(page);
+
+    fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'مفيش حاجة كده' } });
+    const empty = document.querySelector('[data-dir-empty]');
+    expect(empty?.hasAttribute('hidden')).toBe(false);
+    expect(empty).toHaveTextContent('مفيش مكان مطابق للفلاتر دي');
+
+    const clear = within(empty as HTMLElement).getByRole('button', { name: 'شيل الفلاتر' });
+    fireEvent.click(clear);
+
+    expect(document.querySelector('[data-dir-empty]')?.hasAttribute('hidden')).toBe(true);
+    expect(Array.from(document.querySelectorAll<HTMLElement>('[data-dir-card]')).map((c) => c.dataset.dirId)).toEqual(['l1', 'l2']);
+  });
+
   it('keeps the kind filter in the address bar so a filtered view can be shared', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));

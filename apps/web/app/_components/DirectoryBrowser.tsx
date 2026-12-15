@@ -185,9 +185,13 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
           ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} bookSheet={bookSheet} day={value.day} />
           : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} />)}</div>
       </section>)}
-      <div className="empty-state" data-dir-empty hidden={!(filtering && shown.length === 0)}>
-        <h2>مفيش نتائج للفلتر ده</h2>
-        <p>جرّب تخصص تاني أو تشيل فلتر القرية.</p>
+      <div className="empty-state dir-empty" data-dir-empty hidden={!(filtering && shown.length === 0)}>
+        <h2>مفيش مكان مطابق للفلاتر دي</h2>
+        <p>الفلتر اللي مختاره مش لاقي مكان في الدليل. شيله وهترجع تشوف كل الأماكن تاني.</p>
+        <p className="note">لو المكان نفسه مش موجود خالص، ابعتلنا اسمه من صفحة «تواصل» وهنراجعه ونضيفه.</p>
+        <button type="button" className="btn btn-brand" onClick={() => setValue({
+          kind: '', specialty: initial.specialty ?? '', village: '', openOnly: false, q: '', day: '',
+        })}>شيل الفلاتر</button>
       </div>
       {!filtering && pageHrefs.length > 1 && <nav className="dir-pager" aria-label="صفحات الأماكن" data-dir-pager>
         {page < pageHrefs.length && <a className="btn btn-brand dir-pager-more" href={pageHrefs[page]} rel="next">
