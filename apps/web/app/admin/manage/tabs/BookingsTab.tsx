@@ -5,6 +5,7 @@ import { BOOKING_STATUS, BOOKING_SOURCE } from '../labels';
 import { DeleteBtn, ReasonBtn, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Org, AdminBooking } from '../types';
+import { formatPrice } from '../../../_lib/facility';
 
 export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const EMPTY = { search: '', status: '', organizationId: '', from: '', to: '' };
@@ -48,7 +49,7 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
         <p>{b.clinic.name} - {b.branch.name} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
         <p>{b.publicReference} · {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'} · {b.patientPhoneSnapshot} · {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? b.source}</p>
         {b.operationalNote ? <p>ملاحظة: {b.operationalNote}</p> : null}
-        {b.payment ? <p>دفع: {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'معلق' : b.payment.status} · {(b.payment.amountCents / 100).toFixed(2)} {b.payment.currency === 'EGP' ? 'جنيه' : b.payment.currency}</p> : null}
+        {b.payment ? <p>دفع: {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'معلق' : b.payment.status} · {formatPrice(b.payment.amountCents / 100, b.payment.currency)}</p> : null}
         {b.cancellationReason ? <p>سبب الإلغاء: {b.cancellationReason}</p> : null}
         <div className="result-meta">
           <ConsentView bookingId={b.id} />

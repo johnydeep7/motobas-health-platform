@@ -139,7 +139,7 @@ describe('place page: hours, booking and contact taps', () => {
   it('offers the bookable slots of a linked place and a request form when it is not direct', async () => {
     mockFetch((url) => {
       if (url.includes('/booking')) return { body: { linked: true, organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' }, services: [
-        { id: 's1', name: 'كشف باطنة', doctor: 'سارة أحمد', branch: 'الفرع الرئيسي', bookingMode: 'DIRECT', price: 150, currency: 'EGP', durationMinutes: 30, slots: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', remaining: 2 }] },
+        { id: 's1', name: 'كشف باطنة', doctor: 'سارة أحمد', branch: 'الفرع الرئيسي', bookingMode: 'DIRECT', price: 150, priceVerified: true, currency: 'EGP', durationMinutes: 30, slots: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', remaining: 2 }] },
         { id: 's2', name: 'استشارة أطفال', doctor: null, branch: 'الفرع الرئيسي', bookingMode: 'REQUEST', price: null, currency: 'EGP', durationMinutes: null, slots: [] },
       ] } };
       return { body: { bySpecialty: { 'باطنة': [verified] } } };
@@ -148,11 +148,44 @@ describe('place page: hours, booking and contact taps', () => {
 
     expect(screen.getByText('الخدمات المتاحة للحجز')).toBeInTheDocument();
     expect(screen.getByText('كشف باطنة')).toBeInTheDocument();
-    expect(screen.getByText(/د. سارة أحمد · 150 EGP · 30 دقيقة/)).toBeInTheDocument();
+    expect(screen.getByText(/د. سارة أحمد · ١٥٠ جنيه · ٣٠ دقيقة/)).toBeInTheDocument();
     const slotLink = screen.getAllByRole('link').find((a) => (a.getAttribute('href') ?? '').startsWith('/book?service=s1'));
     expect(slotLink?.getAttribute('href')).toBe('/book?service=s1&mode=DIRECT');
     expect(screen.getByRole('link', { name: 'اطلب حجز' })).toHaveAttribute('href', '/book?service=s2&mode=REQUEST');
     expect(screen.getByText('طلب حجز: اختر اليوم، وسيتواصل معك المكان لتأكيد الموعد.')).toBeInTheDocument();
+  });
+
+  it('tells the patient one thing when the clinic has not confirmed the price, and shows no number', async () => {
+    mockFetch((url) => {
+      if (url.includes('/booking')) return { body: { linked: true, organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' }, services: [
+        { id: 's1', name: 'كشف باطنة', doctor: null, branch: 'الفرع الرئيسي', bookingMode: 'REQUEST', price: null, priceVerified: false, currency: 'EGP', durationMinutes: 20, slots: [] },
+      ] } };
+      return { body: { bySpecialty: { 'باطنة': [verified] } } };
+    });
+    render(await placePage('l1'));
+
+    // The same sentence the clinic page, the service page and the booking-tracking page show, word for word.
+    expect(screen.getByText(/السعر لسه مش مؤكد\. اسأل المكان قبل ما تروح\./)).toBeInTheDocument();
+    // A number the clinic typed but never confirmed is not a promise, so it is not on the page at all.
+    expect(screen.queryByText(/١٥٠/)).not.toBeInTheDocument();
+  });
+
+  it('shows the hours the place itself published, not the public source, and says which', async () => {
+    mockFetch((url) => {
+      if (url.includes('/booking')) return { body: {
+        linked: true, organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' }, openNow: 'OPEN',
+        // The place closes at 1pm on its own published schedule; the public source still says 2pm.
+        hours: { source: 'published', days: [{ weekday: 0, closed: false, state: 'OPEN', windows: [{ opensAt: '09:00', closesAt: '13:00' }] }] },
+        services: [],
+      } };
+      return { body: { bySpecialty: { 'باطنة': [verified] } } };
+    });
+    render(await placePage('l1'));
+
+    expect(screen.getByText('9:00 ص إلى 1:00 م')).toBeInTheDocument();
+    expect(screen.queryByText('10:00 ص إلى 2:00 م')).not.toBeInTheDocument();
+    expect(screen.getByText('هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.')).toBeInTheDocument();
+    expect(screen.queryByText(/منشورة في مصدر عام/)).not.toBeInTheDocument();
   });
 
   it('says online booking is not open for a place that is not linked to a clinic', async () => {

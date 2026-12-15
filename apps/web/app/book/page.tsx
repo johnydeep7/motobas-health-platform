@@ -14,6 +14,7 @@ import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
 import TurnstileGate from '../_components/TurnstileGate';
 import { addressMapLink } from '../_lib/clinic';
+import { formatPrice } from '../_lib/facility';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
 import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
@@ -149,7 +150,7 @@ function BookForm() {
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void get(`/directory/services/${encodeURIComponent(serviceId)}`).then((r) => { if (r.ok) { const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : '');
+    void get(`/directory/services/${encodeURIComponent(serviceId)}`).then((r) => { if (r.ok) { const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? formatPrice(d.price, d.currency) : '');
         // Funnel step: the patient opened the booking form for this service. Counted once per page load.
         if (!started.current) { started.current = true; track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId }); }
       } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));

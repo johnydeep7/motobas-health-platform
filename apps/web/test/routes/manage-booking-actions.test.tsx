@@ -111,7 +111,7 @@ describe('manage booking: moving and cancelling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'تفاصيل الحجز' })).toBeInTheDocument();
-    expect(screen.getByText('مدفوع إلكترونيًا (150.00 جنيه)')).toBeInTheDocument();
+    expect(screen.getByText('مدفوع إلكترونيًا (١٥٠ جنيه)')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.includes('/lookup'))).toBe(true);
   });
 

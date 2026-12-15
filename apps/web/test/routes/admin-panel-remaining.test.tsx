@@ -233,8 +233,8 @@ describe('admin panel: payments', () => {
   it('shows the paid total and the destination', async () => {
     panel();
     await openTab('المدفوعات');
-    expect(await screen.findByText(/إجمالي المدفوع في الفترة: 150 جنيه/)).toBeInTheDocument();
-    expect(screen.getByText(/كشف باطنة · 150.00 جنيه · حجز MTB-1234567890 · على حساب المنصة/)).toBeInTheDocument();
+    expect(await screen.findByText(/إجمالي المدفوع في الفترة: ١٥٠ جنيه/)).toBeInTheDocument();
+    expect(screen.getByText(/كشف باطنة · ١٥٠ جنيه · حجز MTB-1234567890 · على حساب المنصة/)).toBeInTheDocument();
   });
 
   it('reloads with the status and period filters', async () => {

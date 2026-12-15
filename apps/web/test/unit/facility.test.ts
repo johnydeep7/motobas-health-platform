@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FACILITY_TYPE_AR, bookingCta, bookingState, catalogHeading, facilityShape, facilityWord, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading,
+  FACILITY_TYPE_AR, PRICE_UNVERIFIED_AR, bookingCta, bookingState, catalogHeading, facilityShape, facilityWord, formatPrice, groupItems, hoursToShow, offerValidity, servicePrice, servicesHeading,
 } from '../../app/_lib/facility';
 
 describe('facility page helpers', () => {
@@ -26,11 +26,19 @@ describe('facility page helpers', () => {
     }
   });
 
-  it('shows a price the facility gave, and says so when it did not', () => {
-    expect(formatPrice(150, 'EGP')).toBe('150 جنيه');
-    expect(formatPrice('99.5', 'EGP')).toBe('99.50 جنيه');
+  it('shows a price the facility gave in Arabic-Indic digits, and says so when it did not', () => {
+    expect(formatPrice(150, 'EGP')).toBe('١٥٠ جنيه');
+    expect(formatPrice('99.5', 'EGP')).toBe('٩٩.٥٠ جنيه');
     expect(formatPrice(null, 'EGP')).toBe('السعر مش مسجّل، اسأل المكان.');
-    expect(formatPrice(0, 'EGP')).toBe('0 جنيه');
+    expect(formatPrice(0, 'EGP')).toBe('٠ جنيه');
+  });
+
+  it('shows a service price only once the clinic confirmed it, and one sentence until then', () => {
+    expect(servicePrice(150, 'EGP', true)).toBe('١٥٠ جنيه');
+    expect(servicePrice(150, 'EGP', false)).toBe(PRICE_UNVERIFIED_AR);
+    expect(servicePrice(null, 'EGP', true)).toBe(PRICE_UNVERIFIED_AR);
+    // The same sentence everywhere: a patient who reads it on the place page must read it again on the clinic page.
+    expect(PRICE_UNVERIFIED_AR).toBe('السعر لسه مش مؤكد. اسأل المكان قبل ما تروح.');
   });
 
   it('groups items the way the facility filed them, ungrouped last', () => {

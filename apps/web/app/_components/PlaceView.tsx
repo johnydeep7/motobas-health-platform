@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import ClaimOwnerForm from './ClaimOwnerForm';
 import { track } from '../_lib/track';
-import { bookingCta, bookingState } from '../_lib/facility';
+import { arabicDigits, bookingCta, bookingState, servicePrice } from '../_lib/facility';
 import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
@@ -36,7 +36,12 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
   const lng = l.longitude === null || l.longitude === undefined ? null : Number(l.longitude);
   const hasPoint = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
   const unverified = l.verification !== 'VERIFIED';
-  const openNow = openNowLabel(l.openNow);
+  // The hours the page shows, and the badge beside the name, are read off one set of rows: the hours the facility set
+  // for the place when it is linked to one, and the public source only when it is not. The API decides which, with
+  // the same rule the facility's own page uses, so the two pages cannot name a different closing time.
+  const hours = booking?.hours ?? (l.hours ? { source: 'public' as const, days: l.hours.days } : null);
+  const openState = booking?.openNow ?? l.openNow;
+  const openNow = openNowLabel(openState);
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
   return <main className="shell search-page">
@@ -87,9 +92,9 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
           <li>{booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)))
             ? 'الحجز الإلكتروني متاح أدناه في «الخدمات المتاحة للحجز»: اختر الموعد وأكمل بياناتك.'
             : <>الحجز الإلكتروني غير متاح لهذا المكان بعد. للحجز بموعد، اعرض <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</>}</li>
-          <li>{l.openNow === 'OPEN'
+          <li>{openState === 'OPEN'
             ? 'المكان مفتوح الآن حسب المواعيد المنشورة. خذ معك أي تحاليل أو أشعة قديمة.'
-            : l.openNow === 'CLOSED'
+            : openState === 'CLOSED'
               ? 'المكان مغلق الآن حسب المواعيد المنشورة. اتصل لمعرفة أقرب وقت للفتح.'
               : 'تأكد من أنه مفتوح اليوم قبل الذهاب، وخذ معك أي تحاليل أو أشعة قديمة.'}</li>
         </ol>
@@ -98,10 +103,10 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
 
     <section className="result-card stack-card">
       <h2>مواعيد العمل</h2>
-      {l.hours ? <>
+      {hours ? <>
         <table className="clinic-hours"><tbody>
           {WEEKDAYS_AR.map((day, idx) => {
-            const d = l.hours?.days.find((x) => x.weekday === idx);
+            const d = hours.days.find((x) => x.weekday === idx);
             const label = !d || (!d.closed && !d.windows.length) ? 'غير معروف' : d.closed ? 'مغلق' : d.windows.map(hoursLabel).join('، ');
             return <tr key={day} className={idx === today ? 'today' : undefined}>
               <th scope="row">{day}</th>
@@ -109,8 +114,14 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
             </tr>;
           })}
         </tbody></table>
-        {l.hours.note && <p className="note">{l.hours.note}</p>}
-        <p className="note">هذه المواعيد منشورة في مصدر عام{l.hours.checkedAt ? `، وقُرئت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.</p>
+        {hours.source === 'public'
+          ? <>
+            {l.hours?.note && <p className="note">{l.hours.note}</p>}
+            <p className="note">هذه المواعيد منشورة في مصدر عام{l.hours?.checkedAt ? `، وقُرئت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.</p>
+          </>
+          : <p className="note">{hours.source === 'published'
+            ? 'هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.'
+            : 'هذه المواعيد سجّلها المكان نفسه. وإذا تغيّر الموعد في يوم عطلة أو عيد، فاتصل به قبل الذهاب.'}</p>}
       </> : <p className="note">مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.</p>}
     </section>
 
@@ -123,7 +134,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         const state = bookingState(sv);
         const cta = bookingCta(state, sv.id);
         return <div key={sv.id} className="service-row">
-          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{sv.price !== null ? ` · ${sv.price} ${sv.currency}` : ''}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</p>
+          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{` · ${servicePrice(sv.price, sv.currency, sv.priceVerified)}`}{sv.durationMinutes ? ` · ${arabicDigits(sv.durationMinutes)} دقيقة` : ''}</p>
           {state === 'BOOKABLE'
             ? <div className="chips">{(sv.slots ?? []).slice(0, 3).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}
               {(sv.slots ?? []).length > 3 && <a className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>كل المواعيد</a>}</div>

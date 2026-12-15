@@ -3,6 +3,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentEvent, PaymentProvider, MockPaymentProvider, mockProviderFromEnv, paymentMode, paymobForClinic, paymobForPlatform } from './payment.provider';
 import { credentialsKeyConfigured, decryptSecret, encryptSecret } from './credentials.crypto';
+import { priceIsPayable } from '../common/patient-price';
 
 export const paymentHoldMinutes = () => Number(process.env.PAYMENT_HOLD_MINUTES) || 30;
 
@@ -59,7 +60,7 @@ export class PaymentsService {
 
   /** Online payment needs: the clinic's provider account, the clinic's opt-in for this service and a verified price. */
   canPayOnline(s: { acceptsOnlinePayment: boolean; price: Prisma.Decimal | number | string | null; priceVerifiedAt: Date | null }, clinicHasProvider: boolean) {
-    return clinicHasProvider && s.acceptsOnlinePayment && s.price !== null && s.priceVerifiedAt !== null && Number(s.price) > 0;
+    return clinicHasProvider && s.acceptsOnlinePayment && priceIsPayable(s);
   }
 
   // ---- clinic payment account (owner only). Secrets are encrypted at rest and never returned. ----

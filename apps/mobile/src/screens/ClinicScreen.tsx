@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, View } from 'react-native';
 import { API_BASE, Clinic, getClinic, Service, trackEvent } from '../api';
-import { blockLabel, bookingState, catalogHeading, cairoWeekdayToday, FACILITY_TYPE_AR, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading, WEEKDAYS_AR } from '../facility';
-import { BackLink, Btn, Card, Loading, Notice, T, colors, priceAr, shape as radii, space, type } from '../ui';
+import { blockLabel, bookingState, catalogHeading, cairoWeekdayToday, FACILITY_TYPE_AR, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicePrice, servicesHeading, WEEKDAYS_AR } from '../facility';
+import { BackLink, Btn, Card, Loading, Notice, T, arNum, colors, priceAr, shape as radii, space, type } from '../ui';
 import { BOOKING_MODE_AR } from '../labels';
 
 const CATEGORY: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
@@ -76,8 +76,8 @@ export default function ClinicScreen({ branchId, onBack, onBook }: { branchId: s
       <T muted size={type.small}>{CATEGORY[s.medicalService.category] ?? 'خدمة'} · {MODE_AR[s.bookingMode] ?? s.bookingMode}</T>
       <T bold size={type.body}>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</T>
       {s.medicalService.description ? <T muted size={type.small}>{s.medicalService.description}</T> : null}
-      <T>{s.price !== null ? `السعر: ${priceAr(s.price, 'EGP')} (اتأكدنا منه مع المكان)` : 'السعر مش مؤكد عندنا. اسأل المكان قبل ما تروح.'}</T>
-      {s.durationMinutes ? <T muted size={type.small}>الكشف حوالي {s.durationMinutes} دقيقة</T> : null}
+      <T>السعر: {servicePrice(s.price, s.currency, Boolean(s.priceVerifiedAt))}</T>
+      {s.durationMinutes ? <T muted size={type.small}>الكشف حوالي {arNum(s.durationMinutes)} دقيقة</T> : null}
       {state === 'BOOKABLE' && s.nextSlotAt ? <T muted size={type.small}>أقرب ميعاد: {slotFmt(s.nextSlotAt)}</T> : null}
       {state === 'NO_SLOTS' ? <T muted size={type.small}>مفيش مواعيد للحجز دلوقتي. كلم المكان تحجز.</T> : null}
       <T muted size={type.micro}>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع كاش أو أونلاين' : 'الحجز مجاني، والدفع كاش في المكان'}</T>

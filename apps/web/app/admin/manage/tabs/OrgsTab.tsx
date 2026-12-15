@@ -8,6 +8,7 @@ import type { Json, Gov, Branch, Org, MedSvc, Doctor, Member } from '../types';
 import PasswordAction from '../../../_components/PasswordAction';
 import { BOOKING_MODE_AR } from '../../../_lib/labels';
 import { PlaceName } from '../../../_lib/place-name';
+import { formatPrice } from '../../../_lib/facility';
 
 export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]); const [places, setPlaces] = useState<Gov[]>([]); const [medSvcs, setMedSvcs] = useState<MedSvc[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -137,7 +138,7 @@ export function BranchServices({ branch, medSvcs, doctors, reload, setMsg }: { b
   const [f, setF] = useState({ medicalServiceId: '', doctorId: '', bookingMode: 'REQUEST', price: '', durationMinutes: '' });
   return <div style={{ marginRight: 8 }}>
     <p><strong>الخدمات المعروضة:</strong></p>
-    {branch.services.map((s) => <p key={s.id}>· {s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''} · {s.price !== null ? `${s.price} ${s.currency}` : 'بدون سعر'} · {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
+    {branch.services.map((s) => <p key={s.id}>· {s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''} · {s.price !== null ? formatPrice(s.price, s.currency) : 'بدون سعر'} · {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
       {' '}<EditBtn small fields={[{ key: 'bookingMode', label: 'طريقة الحجز', value: s.bookingMode, type: 'select', options: Object.entries(BOOKING_MODE_AR) }, { key: 'doctorId', label: 'الطبيب', value: s.doctor?.id ?? '__none', type: 'select', options: [['__none', 'بدون طبيب محدد'], ...doctors.map((d) => [d.id, d.fullName] as [string, string])] }, { key: 'price', label: 'السعر', value: s.price, type: 'number' }, { key: 'durationMinutes', label: 'المدة (دقيقة)', value: s.durationMinutes, type: 'number' }, { key: 'capacity', label: 'السعة', value: s.capacity, type: 'number' }]} onSave={async (c, reason) => { const body: Record<string, unknown> = { ...c }; if (typeof body.doctorId === 'string' && body.doctorId === '__none') { delete body.doctorId; body.clearDoctor = true; } const r = await api(`/manage/branches/${branch.id}/services/${s.id}`, 'PATCH', body); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); reload(); return ''; }} /> <DeleteBtn small name={s.medicalService.nameAr} onDelete={async (reason) => { const r = await api(`/manage/branches/${branch.id}/services/${s.id}`, 'DELETE', { reason, confirmName: s.medicalService.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت الخدمة من الفرع.'); reload(); return ''; }} /></p>)}
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
       <select aria-label="الخدمة" value={f.medicalServiceId} onChange={(e) => setF({ ...f, medicalServiceId: e.target.value })}><option value="">اختار خدمة</option>{medSvcs.filter((m) => m.isActive).map((m) => <option key={m.id} value={m.id}>{m.nameAr}</option>)}</select>

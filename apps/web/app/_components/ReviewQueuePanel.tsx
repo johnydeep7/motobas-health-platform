@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { PlaceName } from '../_lib/place-name';
+import { formatPrice } from '../_lib/facility';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
@@ -168,7 +169,7 @@ function ReviewRow({ row, call, busy, onDecide, setMsg }: {
     {(payload.services ?? []).length > 0 && <div>
       <h3 style={{ fontSize: 16, marginBottom: 4 }}>الخدمات والأسعار المطلوبة</h3>
       <ul className="review-services">{(payload.services ?? []).map((s, i) => <li key={s.id ?? `new-${i}`}>
-        {s.nameAr ?? 'خدمة موجودة'} · {s.price === null || s.price === undefined ? 'السعر مش مسجل' : `${s.price} جنيه`}
+        {s.nameAr ?? 'خدمة موجودة'} · {s.price === null || s.price === undefined ? 'السعر مش مسجل' : formatPrice(s.price, 'EGP')}
         {s.durationMinutes ? ` · ${s.durationMinutes} دقيقة` : ''}{s.id ? '' : ' · خدمة جديدة'}
       </li>)}</ul>
     </div>}

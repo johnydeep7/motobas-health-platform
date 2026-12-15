@@ -98,7 +98,8 @@ export type Clinic = {
   hours: Array<{ weekday: number; opensAt: string; closesAt: string }>;
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
   services: Array<{
-    id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null;
+    id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null; currency?: string | null;
+    priceVerifiedAt?: string | null;
     nextSlotAt: string | null; onlinePaymentAvailable: boolean; bookingState?: string;
     medicalService: { nameAr: string; category: string; description: string | null };
     doctor: { id: string; fullName: string } | null;

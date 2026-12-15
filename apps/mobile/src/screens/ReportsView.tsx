@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { ApiResult } from '../api';
-import { Card, Chip, Notice, T, arNum, colors, fmtDateTime, nextDays, shape, space, statusAr, type } from '../ui';
+import { Card, Chip, Notice, T, colors, fmtDateTime, nextDays, shape, space, statusAr, type } from '../ui';
+import { formatPrice } from '../facility';
 
 type Day = { totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; truncated: boolean;
   bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; payment: { status: string } | null }> };
@@ -46,7 +47,7 @@ export default function ReportsView({ fetcher, base, extra, onExpired }: { fetch
         <T muted>{b.confirmedStartAt ? fmtDateTime(b.confirmedStartAt) : b.preferredStartAt ? `الوقت المفضل: ${fmtDateTime(b.preferredStartAt)}` : ''}</T>
         <T muted>{b.service}{b.doctor ? ` · د. ${b.doctor}` : ''} · {b.clinic.name} / {b.branch.name}</T>
         <T muted>{b.patientPhoneSnapshot} · {b.publicReference}</T>
-        <T muted>{b.paymentMethod === 'ONLINE' ? `أونلاين: ${b.payment?.status ?? 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${arNum(b.price)}` : ''} · اتحجز {fmtDateTime(b.createdAt)}</T>
+        <T muted>{b.paymentMethod === 'ONLINE' ? `أونلاين: ${b.payment?.status ?? 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${formatPrice(b.price, 'EGP')}` : ''} · اتحجز {fmtDateTime(b.createdAt)}</T>
         {b.operationalNote ? <T muted>ملاحظة: {b.operationalNote}</T> : null}{b.cancellationReason ? <T muted>سبب الإلغاء: {b.cancellationReason}</T> : null}
       </Card>)}
     </>}

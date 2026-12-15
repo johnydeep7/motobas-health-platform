@@ -59,7 +59,15 @@ export type PlaceBooking = {
   organization?: { id: string; name: string; verification: string };
   /** The linked clinic's active branches: the place's own page lives on a branch, so a linked place points at them. */
   branches?: Array<{ id: string; name: string }>;
-  services: Array<{ id: string; name: string; doctor: string | null; bookingMode: string; bookingState?: string; price: number | null; currency: string; durationMinutes: number | null; slots?: Array<{ id: string; startsAt: string; remaining: number }> }>;
+  /**
+   * The hours this place page shows. The API works them out from the same source the facility's own page uses (the
+   * published schedule, then the hours the facility typed in), so the two pages cannot show a different closing time;
+   * a place with no facility hours falls back to the public source, and says so.
+   */
+  hours?: { source: 'published' | 'profile' | 'public'; days: PlaceHours['days'] } | null;
+  /** «مفتوح دلوقتي», read off the same rows as `hours`. */
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  services: Array<{ id: string; name: string; doctor: string | null; bookingMode: string; bookingState?: string; price: number | null; priceVerified?: boolean; currency: string; durationMinutes: number | null; slots?: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 
 /** The schema.org type of a facility, by what kind of place it is. */
@@ -283,7 +291,9 @@ export function placeMetadata(p: SeoPlace, booking?: PlaceBooking | null): Metad
 /** A place's structured data: the address, the phone, the point on the map, its hours and its bookable prices. */
 export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<string, unknown> {
   const url = absoluteUrl(`/directory/place/${p.id}`);
-  const days = p.hours?.days ?? [];
+  // The hours Google reads are the hours the page shows: the facility's own when it has them, and the public source
+  // only when it does not. Structured data that names a different closing time from the page is a wrong answer twice.
+  const days = booking?.hours?.days ?? p.hours?.days ?? [];
   const hours = days
     .filter((d) => !d.closed && d.windows.length > 0)
     .flatMap((d) => d.windows.map((w) => ({

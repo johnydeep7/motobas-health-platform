@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
 import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
-import { FACILITY_TYPE_AR, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicesHeading } from '../_lib/facility';
+import { FACILITY_TYPE_AR, arabicDigits, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicePrice, servicesHeading } from '../_lib/facility';
 import type { ClinicPageData } from '../_lib/facility-data';
 import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
@@ -70,8 +70,8 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         <span className="result-type">{CATEGORY_AR[s.medicalService.category] ?? 'خدمة'}</span>
         <h2>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</h2>
         {s.medicalService.description && <p>{s.medicalService.description}</p>}
-        <p><strong>السعر:</strong> {s.price !== null ? `${s.price} جنيه (مؤكَّد مع العيادة)` : 'غير مؤكَّد لدينا. اسأل العيادة قبل الذهاب.'}</p>
-        <p><strong>طريقة الحجز:</strong> {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · مدة الكشف نحو ${s.durationMinutes} دقيقة` : ''}</p>
+        <p><strong>السعر:</strong> {servicePrice(s.price, s.currency, Boolean(s.priceVerifiedAt))}</p>
+        <p><strong>طريقة الحجز:</strong> {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · مدة الكشف نحو ${arabicDigits(s.durationMinutes)} دقيقة` : ''}</p>
         {state === 'BOOKABLE' && s.nextSlotAt ? <p><strong>أقرب موعد:</strong> {slotFmt.format(new Date(s.nextSlotAt))}</p> : <p className="note">{cta.note}</p>}
         <div className="result-meta">
           <span>{s.onlinePaymentAvailable ? 'الحجز مجاني، والدفع نقدًا أو إلكترونيًا' : 'الحجز مجاني، والدفع نقدًا في العيادة'}</span>

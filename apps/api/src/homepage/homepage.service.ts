@@ -2,15 +2,8 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditActorType, Prisma, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-/**
- * The price a slot may show a patient: the clinic's own number, and only once the clinic's price was verified. The
- * directory follows the same rule, so one number can never reach one page and not the other.
- */
-export function publicSlotPrice(price: unknown, priceVerifiedAt: Date | null | undefined): number | null {
-  if (price === null || price === undefined || !priceVerifiedAt) return null;
-  const value = Number(price);
-  return Number.isFinite(value) ? value : null;
-}
+// The price a slot may show a patient is the booking rule itself: common/patient-price decides it, once.
+import { priceForPatient } from '../common/patient-price';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
 import { bookableWindows, toPublicHours, type DayHours } from '../directory/listing-hours';
 import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
@@ -602,7 +595,7 @@ export class HomepageService {
         bookingMode: service.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST',
         serviceName: service.medicalService.nameAr,
         durationMinutes: service.durationMinutes,
-        price: publicSlotPrice(service.price, service.priceVerifiedAt),
+        price: priceForPatient(service),
         currency: service.currency,
         branchId: service.branch.id,
         organizationName: service.branch.organization.name,

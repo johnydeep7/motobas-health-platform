@@ -26,7 +26,7 @@ const listing = {
 };
 const service = {
   id: 's1', bookingMode: 'DIRECT', durationMinutes: 30, homeCollectionAvailable: false, preparationInstructions: null,
-  onlinePaymentAvailable: false, price: 150, currency: 'EGP', nextSlotAt: null,
+  onlinePaymentAvailable: false, price: 150, currency: 'EGP', priceVerifiedAt: '2026-12-10T00:00:00.000Z', nextSlotAt: null,
   medicalService: { nameAr: 'كشف باطنة', category: 'CONSULTATION', description: null },
   branch: {
     id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520', directions: null, organizationId: 'o1',
@@ -145,7 +145,7 @@ describe('provider page', () => {
     render(<ProviderPage />);
 
     expect(await screen.findByRole('heading', { name: 'كشف باطنة' })).toBeInTheDocument();
-    expect(screen.getByText(/150 جنيه/)).toBeInTheDocument();
+    expect(screen.getByText(/١٥٠ جنيه/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'احجز' })).toHaveAttribute('href', '/book?service=s1&mode=DIRECT');
   });
 });

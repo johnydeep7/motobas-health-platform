@@ -6,7 +6,11 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ServiceCategory, VerificationStatus } from '../generated/prisma/client';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { publicBookingState } from './booking-state';
+import { toPublicHours } from './listing-hours';
+import { openStateNow } from './open-now';
+import { hoursToShow } from '@motobas/contracts';
 import { sqlTable } from '../common/db-schema';
+import { priceForPatient } from '../common/patient-price';
 
 /**
  * The bookable side of the directory: the services a patient can search, one service or one clinic as a page,
@@ -76,7 +80,7 @@ export class DirectoryServicesService {
       const photo = photos[0];
       return {
         ...r, branch: { ...branch, organization },
-        price: priceVerifiedAt ? r.price : null,
+        price: priceForPatient({ price: r.price, priceVerifiedAt }),
         onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: r.price, priceVerifiedAt }, onlineOrgs.has(r.branch.organizationId)),
         nextSlotAt, bookingState: publicBookingState(r.bookingMode, nextSlotAt),
         ...(features.FACILITY_CARD ? {
@@ -101,7 +105,13 @@ export class DirectoryServicesService {
    *  Arabic spelling folded, so «صيدلية» and «معمل» reach the places the directory already holds. */
 
   async listingBooking(id: string) {
-    const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, organizationId: true } });
+    const listing = await this.prisma.directoryListing.findUnique({
+      where: { id },
+      select: {
+        id: true, organizationId: true, hoursNote: true, hoursCheckedAt: true,
+        hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
+      },
+    });
     if (!listing) throw new NotFoundException('Listing not found');
     if (!listing.organizationId) return { linked: false, services: [] };
     const org = await this.prisma.organization.findUnique({ where: { id: listing.organizationId }, select: { id: true, name: true, verificationStatus: true } });
@@ -111,7 +121,7 @@ export class DirectoryServicesService {
       where: { isActive: true, branch: { isActive: true, organizationId: org.id } },
       orderBy: [{ price: 'asc' }],
       take: 40,
-      select: { id: true, bookingMode: true, price: true, currency: true, durationMinutes: true,
+      select: { id: true, bookingMode: true, price: true, priceVerifiedAt: true, currency: true, durationMinutes: true,
         medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } }, branch: { select: { id: true, name: true } } },
     });
     // The place's own page (catalogue, offers, photos) lives on a branch, so a linked place points at its branches even
@@ -119,7 +129,10 @@ export class DirectoryServicesService {
     const branches = await this.prisma.branch.findMany({
       where: { organizationId: org.id, isActive: true },
       orderBy: { name: 'asc' },
-      select: { id: true, name: true },
+      select: {
+        id: true, name: true,
+        hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, opensAt: true, closesAt: true } },
+      },
     });
     const slots = rows.length ? await this.prisma.availabilitySlot.findMany({
       where: { branchServiceId: { in: rows.map((r) => r.id) }, status: 'OPEN', startsAt: { gt: now, lt: until } },
@@ -131,14 +144,47 @@ export class DirectoryServicesService {
     return {
       linked: true,
       organization: { id: org.id, name: org.name, verification: org.verificationStatus },
-      branches,
+      branches: branches.map((b) => ({ id: b.id, name: b.name })),
+      ...(await this.placeHours(listing, branches, now)),
       services: rows.map((r) => ({
         id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name, branchId: r.branch.id,
-        bookingMode: r.bookingMode, price: r.price === null ? null : Number(r.price), currency: r.currency, durationMinutes: r.durationMinutes,
+        bookingMode: r.bookingMode, currency: r.currency, durationMinutes: r.durationMinutes,
+        // The clinic's own price for its service is the only source of a price. Until the clinic confirms it, the
+        // patient is handed no number at all and reads the one unconfirmed sentence instead — the same one the
+        // clinic page, the service page and the booking-tracking page show.
+        price: priceForPatient(r),
+        priceVerified: r.price !== null && Boolean(r.priceVerifiedAt),
         slots: (byService.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount })),
         bookingState: publicBookingState(r.bookingMode, byService.get(r.id)?.[0]?.startsAt ?? null),
       })),
     };
+  }
+
+  /**
+   * The hours this place page shows, and «مفتوح دلوقتي» read off the same rows so the badge and the table can never
+   * disagree. The published schedule the facility books from is the source; the hours the facility typed in come
+   * next; the public source the directory gathered is the last resort, and the only one an unlinked place has.
+   *
+   * One branch is the case where one set of hours can honestly stand for the place. With several branches the place
+   * page keeps the public source it already had, and each branch's own page says its own hours — a place page that
+   * picked one branch's closing time would be wrong about the others.
+   */
+  private async placeHours(
+    listing: { hoursNote: string | null; hoursCheckedAt: Date | null; hours: Array<{ weekday: number; isClosed: boolean; opensAt: string | null; closesAt: string | null; endsNextDay: boolean }> },
+    branches: Array<{ id: string; hours: Array<{ weekday: number; opensAt: string; closesAt: string }> }>,
+    now: Date,
+  ) {
+    const own = branches.length === 1
+      ? hoursToShow(await this.facility.publishedHours(branches[0].id, now), branches[0].hours)
+      : { rows: [], source: 'none' as const };
+    const publicHours = toPublicHours(listing.hours, listing.hoursNote, listing.hoursCheckedAt);
+    const hours = own.rows.length
+      ? {
+          source: own.source,
+          days: toPublicHours(own.rows.map((r) => ({ weekday: r.weekday, isClosed: false, opensAt: r.opensAt, closesAt: r.closesAt, endsNextDay: false })), null, null)?.days ?? [],
+        }
+      : publicHours ? { source: 'public' as const, days: publicHours.days } : null;
+    return { hours, openNow: hours ? openStateNow(hours.days, now) : null };
   }
 
   /** Every village in the platform's districts. Used by forms (clinic sign-up) that must offer a place even before it has a bookable service. */
@@ -198,7 +244,7 @@ export class DirectoryServicesService {
       longitude: rest.branch.longitude === null ? null : Number(rest.branch.longitude),
     };
     const nextSlotAt = next.get(row.id) ?? null;
-    return { ...rest, branch, onlinePaymentAvailable, price: priceVerifiedAt ? price : null, priceVerifiedAt, nextSlotAt, bookingState: publicBookingState(row.bookingMode, nextSlotAt) };
+    return { ...rest, branch, onlinePaymentAvailable, price: priceForPatient({ price, priceVerifiedAt }), priceVerifiedAt, nextSlotAt, bookingState: publicBookingState(row.bookingMode, nextSlotAt) };
   }
 
   /**
@@ -240,7 +286,7 @@ export class DirectoryServicesService {
       const nextSlotAt = nextSlots.get(sv.id) ?? null;
       return {
         ...sv,
-        price: priceVerifiedAt ? sv.price : null,
+        price: priceForPatient({ price: sv.price, priceVerifiedAt }),
         priceVerifiedAt,
         onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
         nextSlotAt, bookingState: publicBookingState(sv.bookingMode, nextSlotAt),

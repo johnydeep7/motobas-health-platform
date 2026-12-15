@@ -13,6 +13,8 @@ export type ClinicServiceRow = {
   bookingState?: string;
   durationMinutes: number | null;
   price: number | string | null;
+  /** When the clinic last confirmed this price; null means the number is not a promise yet. */
+  priceVerifiedAt?: string | null;
   currency: string | null;
   nextSlotAt: string | null;
   onlinePaymentAvailable: boolean;

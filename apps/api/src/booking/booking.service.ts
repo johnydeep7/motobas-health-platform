@@ -51,18 +51,10 @@ function inRange(from?: Date, to?: Date): Prisma.BookingWhereInput {
 /** What an erased booking is left with: the appointment stays for the clinic, the person does not. */
 export const ERASED_NAME = 'محذوف';
 
-/**
- * A price a patient reads is a promise, so it is only shown once the clinic has confirmed it. This is the directory's
- * rule, applied to the booking responses too: a number the clinic typed but never verified is not a price yet.
- */
-export function priceForPatient(svc: { price: Prisma.Decimal | number | string | null; priceVerifiedAt: Date | null }): number | null {
-  return svc.price !== null && svc.priceVerifiedAt ? Number(svc.price) : null;
-}
+/** The price a patient reads is a promise: one rule, in common/patient-price, shared with every other page. */
+import { priceForPatient, priceIsUnverified } from '../common/patient-price';
 
-/** True when the clinic set a price and nobody confirmed it, so the client can say so instead of printing nothing. */
-export function priceIsUnverified(svc: { price: Prisma.Decimal | number | string | null; priceVerifiedAt: Date | null }): boolean {
-  return svc.price !== null && !svc.priceVerifiedAt;
-}
+export { priceForPatient, priceIsUnverified };
 /**
  * A phone placeholder that fits the 20-character column, is unique per booking so the (phone, idempotency key)
  * constraint stays satisfied, and can never be dialled or messaged: it starts with X and carries no digits.
