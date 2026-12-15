@@ -57,7 +57,6 @@ jobs:
             GIT_COMMIT=${{ github.sha }}
           tags: |
             ghcr.io/johnydeep7/motobas-health-platform:${{ github.sha }}
-            ghcr.io/johnydeep7/motobas-health-platform:main
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -79,4 +78,5 @@ jobs:
             exit 0
           fi
           echo "main is at ${TIP}, which is this commit: deploying ${GITHUB_SHA}"
+          docker buildx imagetools create -t ghcr.io/johnydeep7/motobas-health-platform:main ghcr.io/johnydeep7/motobas-health-platform:${GITHUB_SHA}
           curl -fsS -X POST "${HOOK}&imgURL=ghcr.io/johnydeep7/motobas-health-platform:${GITHUB_SHA}"
