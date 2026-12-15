@@ -894,3 +894,11 @@ html{font-size:17px}
  */
 .stat-tile .stat-figure{font-size:clamp(1.75rem,6vw,2.25rem);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 @media(max-width:700px){.stat-tile .stat-figure{font-size:clamp(1.9rem,8vw,2.4rem)}}
+
+/* «إحداثيات تقريبية»: said next to the place's own details and inside the map popup, before any directions. */
+.place-approx{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-field);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-small);color:var(--c-ink);margin:var(--sp-2) 0 0}
+.dir-popup{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--fs-small);color:var(--c-ink)}
+.dir-popup strong{font-weight:800}
+.dir-popup-note{margin:0;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
+.dir-popup-pick{align-self:flex-start;border:0;border-radius:var(--r-field);background:var(--c-brand-700);color:#fff;font:inherit;font-size:var(--fs-micro);font-weight:700;padding:var(--sp-1) var(--sp-2);cursor:pointer}
+

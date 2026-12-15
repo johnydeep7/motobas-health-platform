@@ -19,6 +19,8 @@ type SearchParams = { specialty?: string; village?: string; kind?: string; q?: s
 type Listing = {
   id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null;
   latitude?: number | null; longitude?: number | null;
+  /** How good that coordinate is, from the record: exact, approximate, or unknown. */
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown'; coordinateBasisAr?: string | null;
   verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
   /** The card's own fields. The API sends them only while the owner's switches are on. */
   photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
@@ -138,6 +140,7 @@ export default async function directoryScreen(params: SearchParams, page: number
     // counts. Both come from the API's own slot lookup, so a day the filter offers is a day a patient can book.
     nearestSlot: l.nearestSlot ?? null, slotDays: l.openDays ?? [],
     latitude: l.latitude ?? null, longitude: l.longitude ?? null,
+    coordinatePrecision: l.coordinatePrecision ?? 'unknown', coordinateBasisAr: l.coordinateBasisAr ?? null,
   }));
   // The sections in the order the API put them (the order a family looks for them), and anything the index does not
   // name, like a place whose speciality is still «غير محدد», after them rather than dropped.

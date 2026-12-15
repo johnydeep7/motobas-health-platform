@@ -42,6 +42,10 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
   const hours = booking?.hours ?? (l.hours ? { source: 'public' as const, days: l.hours.days } : null);
   const openState = booking?.openNow ?? l.openNow;
   const openNow = openNowLabel(openState);
+  // Read from the record by the API, never guessed here: 'approximate' means the point is the village centre, a street
+  // midpoint or a landmark rather than the door, and the page says so wherever the patient could act on it.
+  const approximate = l.coordinatePrecision === 'approximate';
+  const basisAr = l.coordinateBasisAr ?? 'موقع تقريبي';
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
   return <main className="shell search-page">
@@ -51,6 +55,9 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
         <h1 className="page-title"><PlaceName name={l.nameAr} /></h1>
         <p className="place-head-address">{joinAddress([l.villageNameAr, l.addressText])}</p>
+        {/* Where the coordinate is only approximate, the patient is told before the buttons, not after: a pin on the
+            village centre must never read like a pin on the clinic's door. */}
+        {approximate && <p className="note place-approx" data-place-approx>إحداثيات المكان تقريبية: {basisAr}. الاتجاهات بتوصل للنقطة التقريبية دي، مش لباب المكان.</p>}
         <p className="place-head-status">{openNow && <span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span>}{unverified && <span className="badge-unverified">قيد التوثيق</span>}</p>
       </div>
       {/* Calling is what a visitor came to do here, so it is the one accent action; the rest stay quiet beside it.
@@ -58,7 +65,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <div className="place-actions">
         {l.phone && <a className="btn btn-accent" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>}
         {l.phone && isMobile(l.phone) && <a className="btn btn-ghost" href={waHref(l.phone)} target="_blank" rel="noopener noreferrer" onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}>واتساب</a>}
-        <a className="btn btn-ghost" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات</a>
+        <a className="btn btn-ghost" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer" title={approximate ? `الاتجاهات للنقطة التقريبية: ${basisAr}` : undefined}>{approximate ? 'الاتجاهات للنقطة التقريبية' : 'الاتجاهات'}</a>
         <a className="btn btn-ghost" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك على واتساب</a>
       </div>
     </section>

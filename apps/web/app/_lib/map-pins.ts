@@ -4,7 +4,7 @@ import { compareVillages } from './village-order';
 /**
  * One place the map can draw: it carries a real coordinate, so it has somewhere to sit.
  */
-export type MapPlace = { id: string; nameAr: string; kind: string; villageNameAr: string; latitude: number; longitude: number };
+export type MapPlace = { id: string; nameAr: string; kind: string; villageNameAr: string; latitude: number; longitude: number; coordinatePrecision?: 'exact' | 'approximate' | 'unknown'; coordinateBasisAr?: string | null };
 
 /**
  * One pin on the map. A pin is a village, not a place: eighteen clinics in one village are one smudge of eighteen
@@ -23,6 +23,9 @@ export type MapPin = {
   longitude: number;
   /** How many places the pin stands for. */
   count: number;
+  /** How many of them sit on an approximate point rather than a real one, and what that point is. */
+  approximateCount: number;
+  approximateBasisAr: string | null;
 };
 
 /**
@@ -49,6 +52,8 @@ export function groupPins(places: MapPlace[]): MapPin[] {
       latitude,
       longitude,
       count: list.length,
+      approximateCount: list.filter((p) => p.coordinatePrecision === 'approximate').length,
+      approximateBasisAr: list.find((p) => p.coordinatePrecision === 'approximate')?.coordinateBasisAr ?? null,
     });
   }
   // His order first (the centre, then the big villages he named), then the busiest, then by name.
