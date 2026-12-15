@@ -180,9 +180,9 @@ export default function DoctorMePage() {
           <section className="card panel-card">
             <h2>النهاردة</h2>
             <ul className="stat-strip">
-              <li className="stat-tile"><strong>{arabicDigits(summary.today.bookings)}</strong><span>حجز</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(summary.today.remaining)}</strong><span>لسه جايين</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(summary.today.completed)}</strong><span>خلصوا</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.bookings)}</strong><span>حجز</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.remaining)}</strong><span>لسه جايين</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.completed)}</strong><span>خلصوا</span></li>
             </ul>
             {summary.today.items.length === 0
               ? <p>مفيش حجوزات عليك النهاردة. أول ما حد يحجز معاك هتلاقيه هنا.</p>
@@ -202,11 +202,11 @@ export default function DoctorMePage() {
           <section className="card panel-card">
             <h2>أرقامك</h2>
             <ul className="stat-strip">
-              <li className="stat-tile"><strong>{arabicDigits(n!.today.completed)}</strong><span>كشف النهاردة</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.week.completed)}</strong><span>كشف آخر ٧ أيام</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.month.completed)}</strong><span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.month.returningPatients)}</strong><span>مريض رجع لك</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.month.noShow)}</strong><span>مجاش</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.today.completed)}</strong><span>كشف النهاردة</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.week.completed)}</strong><span>كشف آخر ٧ أيام</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.completed)}</strong><span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.returningPatients)}</strong><span>مريض رجع لك</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.noShow)}</strong><span>مجاش</span></li>
             </ul>
             <p className="note">من {arabicDigits(n!.month.distinctPatients)} مريض شفتهم في {arabicDigits(n!.windowDays)} يوم، {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.</p>
             <div className="income-line">
