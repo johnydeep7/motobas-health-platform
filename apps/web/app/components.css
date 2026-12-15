@@ -161,3 +161,10 @@ input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
 .btn-danger-quiet,.danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger)}
 .btn-danger-quiet:hover,.danger-button:hover{background:var(--c-danger-soft)}
 .btn-danger:disabled,.btn-danger-quiet:disabled,.danger-button:disabled{opacity:.6;cursor:not-allowed}
+
+/* The waiting state of a deferred delete: the thing is still there, and it says so. */
+.photo-strip figure.is-pending{opacity:.6}
+.photo-pending-badge{position:absolute;inset-inline:0;bottom:0;background:var(--c-warn-soft);color:var(--c-warn);font-size:var(--fs-micro);font-weight:700;padding:2px 6px;text-align:center}
+.undo-toast{position:fixed;inset-inline:12px;bottom:16px;z-index:60;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--c-ink);color:#fff;border-radius:var(--r-card);padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:var(--fs-small);max-width:520px;margin-inline:auto}
+.undo-toast button{background:transparent;border:1.5px solid #fff;color:#fff;border-radius:var(--r-btn);padding:6px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:38px}
+.undo-toast button:hover{background:rgba(255,255,255,.14)}
