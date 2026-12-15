@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   packages: write
 
 # One deploy at a time, in the order the runs started. Without this, two runs that finish close together deploy
@@ -63,20 +64,5 @@ jobs:
       - name: Deploy this commit's image to Render
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: |
-          set -euo pipefail
-          if [ -z "${HOOK:-}" ]; then
-            echo "RENDER_DEPLOY_HOOK_URL is not set on this repository; the image is pushed and can be deployed by hand"
-            exit 0
-          fi
-          # Only the tip of main may deploy. The concurrency group above already serialises runs, but this covers
-          # the paths it cannot: a queued run whose commit was overtaken while it built, a hand re-run of an old
-          # commit, and any deploy that would otherwise roll the site backwards.
-          TIP=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)
-          if [ "${TIP}" != "${GITHUB_SHA}" ]; then
-            echo "main is at ${TIP}; this run built ${GITHUB_SHA}, which is no longer the tip. Skipping the deploy."
-            exit 0
-          fi
-          echo "main is at ${TIP}, which is this commit: deploying ${GITHUB_SHA}"
-          docker buildx imagetools create -t ghcr.io/johnydeep7/motobas-health-platform:main ghcr.io/johnydeep7/motobas-health-platform:${GITHUB_SHA}
-          curl -fsS -X POST "${HOOK}&imgURL=ghcr.io/johnydeep7/motobas-health-platform:${GITHUB_SHA}"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/render-deploy-guard.sh
