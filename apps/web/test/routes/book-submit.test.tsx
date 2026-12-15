@@ -42,6 +42,28 @@ async function agreeToNotice() {
   if (!(box as HTMLInputElement).checked) fireEvent.click(box);
 }
 
+describe('book page, the phone field', () => {
+  it('says the number is too short in Arabic instead of leaving a dead button', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi(() => undefined);
+    render(<BookPage />);
+    await screen.findByLabelText('رقم الموبايل');
+    const phone = screen.getByLabelText('رقم الموبايل') as HTMLInputElement;
+
+    fireEvent.change(phone, { target: { value: '12' } });
+    const message = await screen.findByRole('alert');
+    expect(message).toHaveTextContent('الرقم ده ناقص');
+    expect(phone).toHaveAttribute('aria-invalid', 'true');
+    expect(phone).toHaveAttribute('aria-describedby', 'phone-error');
+    expect(phone.className).toContain('field-invalid');
+
+    fireEvent.change(phone, { target: { value: '01004419520' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(phone).toHaveAttribute('aria-invalid', 'false');
+  });
+});
+
 describe('book page, after submit', () => {
   it('confirms a direct booking and shows the reference with the management token', async () => {
     resetNav();

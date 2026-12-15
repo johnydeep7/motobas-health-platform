@@ -36,6 +36,9 @@ html{font-size:17px}
 .manage-form button.chip{background:#fff;color:var(--ink);margin-top:0;font-weight:400;padding:8px 16px}
 .chip.on,.manage-form button.chip.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
 .hint{color:var(--muted);margin:4px 0}
+/* A field that failed says so in words under itself, in the danger colour, and marks itself for a screen reader. */
+input.field-invalid,select.field-invalid,textarea.field-invalid{border-color:var(--c-danger);background:var(--c-danger-soft)}
+.field-error{color:var(--c-danger);font-size:var(--fs-small);margin:4px 0 8px;font-weight:600}
 .results-head .chips{margin-top:14px}
 @media(max-width:700px){.manage-panel{margin:20px auto 40px;padding:18px}.top-links a,.top-links span{font-size:14px}.manage-panel h1{font-size:28px}.shell{padding:0 14px}.search{flex-wrap:wrap}.search button{width:100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
