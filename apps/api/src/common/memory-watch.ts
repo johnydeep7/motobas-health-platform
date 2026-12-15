@@ -11,7 +11,7 @@ import { systemMemory, type SystemMemory } from './system-memory';
  * way to name it is to record the split at the moment it happens.
  *
  * Cost: three small file reads and one process.memoryUsage() every interval, and nothing else. A line is written only
- * when the total moved by more than JUMP_MB since the last look, or when it is above the alert threshold, so an
+ * when the total GREW by more than JUMP_MB since the last look, or when it is above the alert threshold, so an
  * ordinary day writes nothing at all.
  */
 export interface MemoryWatchOptions {
@@ -41,7 +41,9 @@ export function startMemoryWatch(
     if (used === null) return;
     const delta = previous === null ? 0 : Math.round((used - previous) * 10) / 10;
     previous = used;
-    if (Math.abs(delta) < jumpMb && used < alertMb) return;
+    // Growth only. A drop is the kernel giving memory back - after a boot peak settles, for instance - and a line
+    // about it is noise in the one instrument this box has.
+    if (delta < jumpMb && used < alertMb) return;
     logger.warn(`memory-watch used=${used}MB delta=${delta}MB peak=${report.container.peakMb}MB limit=${report.container.limitMb}MB ` +
       `container(anon=${report.container.breakdown.anonMb} file=${report.container.breakdown.fileMb} kernel=${report.container.breakdown.kernelMb}) ` +
       `api(rss=${report.api.rssMb} heap=${report.api.heapUsedMb} heapTotal=${report.api.heapTotalMb} external=${report.api.externalMb} ` +
