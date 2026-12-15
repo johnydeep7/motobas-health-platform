@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { filterListings, hoursSummary } from '../../app/_lib/directory-admin';
 
-const listing = (over: Partial<{ nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; kind: string; verificationStatus: string }> = {}) => ({
-  nameAr: 'عيادة النور', specialtyAr: 'أسنان', villageNameAr: 'مطوبس', addressText: 'شارع الجمهورية', phone: '01000000000', kind: 'CLINIC', verificationStatus: 'UNVERIFIED', ...over,
+const listing = (over: Partial<{ nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; kind: string; verificationStatus: string; isPublished: boolean }> = {}) => ({
+  nameAr: 'عيادة النور', specialtyAr: 'أسنان', villageNameAr: 'مطوبس', addressText: 'شارع الجمهورية', phone: '01000000000', kind: 'CLINIC', verificationStatus: 'UNVERIFIED', isPublished: true, ...over,
 });
 
 describe('filterListings', () => {
@@ -32,6 +32,20 @@ describe('filterListings', () => {
   it('combines the search with the status, and tolerates a row with no address or phone', () => {
     expect(filterListings(rows, { q: 'عيادة', status: 'VERIFIED' })).toHaveLength(0);
     expect(filterListings(rows, { q: '   ', status: 'ALL' })).toHaveLength(3);
+  });
+
+  it('splits the online switch from the review status, and reads a row without the field as visible', () => {
+    const mixed = [
+      listing({ nameAr: 'ظاهرة ومتأكد منها', verificationStatus: 'VERIFIED', isPublished: true }),
+      listing({ nameAr: 'ظاهرة ولسه مش متأكد', verificationStatus: 'UNVERIFIED', isPublished: true }),
+      listing({ nameAr: 'مقفولة ومتأكد منها', verificationStatus: 'VERIFIED', isPublished: false }),
+    ];
+    expect(filterListings(mixed, { q: '', status: 'ALL', visible: 'ON' }).map((r) => r.nameAr)).toEqual(['ظاهرة ومتأكد منها', 'ظاهرة ولسه مش متأكد']);
+    expect(filterListings(mixed, { q: '', status: 'ALL', visible: 'OFF' }).map((r) => r.nameAr)).toEqual(['مقفولة ومتأكد منها']);
+    expect(filterListings(mixed, { q: '', status: 'VERIFIED', visible: 'OFF' }).map((r) => r.nameAr)).toEqual(['مقفولة ومتأكد منها']);
+    const { isPublished: _drop, ...withoutField } = listing({ nameAr: 'من غير الحقل' });
+    expect(filterListings([withoutField], { q: '', status: 'ALL', visible: 'ON' })).toHaveLength(1);
+    expect(filterListings([withoutField], { q: '', status: 'ALL', visible: 'OFF' })).toHaveLength(0);
   });
 });
 

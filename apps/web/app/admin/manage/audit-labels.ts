@@ -51,6 +51,7 @@ const ACTION_AR: Record<string, string> = {
   SPECIALTY_CREATED: 'إضافة تخصص', SPECIALTY_UPDATED: 'تعديل تخصص', SPECIALTY_DELETED: 'حذف تخصص', SPECIALTY_REORDERED: 'ترتيب التخصصات',
   DIRECTORY_LISTING_CREATED: 'إضافة مكان', DIRECTORY_LISTING_UPDATED: 'تعديل مكان', DIRECTORY_LISTING_DELETED: 'حذف مكان',
   DIRECTORY_LISTING_VERIFIED: 'توثيق مكان', DIRECTORY_LISTING_REJECTED: 'رفض مكان', DIRECTORY_LISTING_SUSPENDED: 'إخفاء مكان',
+  DIRECTORY_LISTING_ACTIVATED: 'ظهور المكان على الموقع', DIRECTORY_LISTING_DEACTIVATED: 'إخفاء المكان من الموقع',
   DIRECTORY_CLAIM_SUBMITTED: 'طلب استلام صفحة', DIRECTORY_CLAIM_APPROVED: 'قبول طلب استلام', DIRECTORY_CLAIM_REJECTED: 'رفض طلب استلام',
   USER_STATUS_ACTIVE: 'تفعيل حساب', USER_STATUS_SUSPENDED: 'إيقاف حساب', USER_ACCOUNT_DELETED: 'حذف حساب',
   USER_PASSWORD_SET: 'تغيير كلمة مرور حساب', USER_UPDATED: 'تعديل حساب',
@@ -109,6 +110,7 @@ export function auditActionAr(action: string): string {
 /** The metadata keys that show up often enough to deserve Arabic. Anything else is shown as the code it is. */
 const FIELD_AR: Record<string, string> = {
   platformAdminId: 'رقم حساب الإدارة', adminId: 'رقم حساب الإدارة', previousStatus: 'الحالة قبل', newStatus: 'الحالة بعد',
+  previousPublished: 'ظاهر أونلاين قبل', newPublished: 'ظاهر أونلاين بعد', isPublished: 'ظاهر أونلاين',
   changes: 'اللي اتغير', fields: 'الحقول اللي اتغيرت', name: 'الاسم', nameAr: 'الاسم', fullName: 'الاسم',
   type: 'النوع', status: 'الحالة', reason: 'السبب', organizationId: 'رقم المنشأة', branchId: 'رقم الفرع',
   branchesRemoved: 'فروع اتمسحت', withBranch: 'بفرع', withOwner: 'بحساب مالك', withLogin: 'بحساب دخول',

@@ -606,7 +606,7 @@ export class AdminManageService {
     const rows = await this.prisma.directoryListing.findMany({
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
       select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true, sources: true,
-        verificationStatus: true, isFeatured: true, organizationId: true, organization: { select: { id: true, name: true } },
+        verificationStatus: true, isPublished: true, isFeatured: true, organizationId: true, organization: { select: { id: true, name: true } },
         hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     return { items: rows.map(({ hours, hoursNote, hoursCheckedAt, ...row }) => ({ ...row, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) })) };
@@ -659,18 +659,23 @@ export class AdminManageService {
    * only takes the place out of the directory (and its page), so the owner can put it back with one click.
    */
   async setDirectoryListingVisibility(adminId: string, id: string, active: boolean, reason?: string) {
-    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, verificationStatus: true } });
+    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, isPublished: true, verificationStatus: true } });
     if (!current) throw new NotFoundException('Listing not found');
-    // VERIFIED is the state the public directory reads as a live place; SUSPENDED is the one it leaves out.
-    const status = active ? VerificationStatus.VERIFIED : VerificationStatus.SUSPENDED;
+    // A switch already in that state is not a change: nothing is written and nothing is audited.
+    if (current.isPublished === active) return { id, isPublished: active, verificationStatus: current.verificationStatus };
+    // A rejected, suspended or still-in-review place is held back by its review state, not by the switch. Putting it
+    // back online is a decision to show it, so the review state goes back to «لسه مش متأكد» in the same step and the
+    // audit log records the state it came from.
+    const heldBack = current.verificationStatus !== VerificationStatus.VERIFIED && current.verificationStatus !== VerificationStatus.UNVERIFIED;
+    const restored = active && heldBack;
     return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       const updated = await tx.directoryListing.update({ where: { id }, data: {
-        verificationStatus: status,
-        ...(active ? { verifiedAt: new Date(), verifiedBy: adminId } : {}),
+        isPublished: active,
+        ...(restored ? { verificationStatus: VerificationStatus.UNVERIFIED, verifiedAt: null, verifiedBy: null } : {}),
       } });
       await this.audit(tx, adminId, active ? 'DIRECTORY_LISTING_ACTIVATED' : 'DIRECTORY_LISTING_DEACTIVATED', 'DirectoryListing', id,
         reason?.trim() || (active ? 'إظهار المكان على الموقع من لوحة التحكم' : 'إخفاء المكان من الموقع من لوحة التحكم'),
-        { listing: current.nameAr, previousStatus: current.verificationStatus, newStatus: status });
+        { listing: current.nameAr, previousPublished: current.isPublished, newPublished: active, verificationStatus: current.verificationStatus, ...(restored ? { restoredFrom: current.verificationStatus } : {}) });
       return updated;
     }));
   }

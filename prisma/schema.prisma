@@ -1040,6 +1040,12 @@ model DirectoryListing {
   organizationId     String?                 @map("organization_id") @db.Uuid
   organization       Organization?           @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   verificationStatus VerificationStatus      @default(UNVERIFIED) @map("verification_status")
+  /**
+   * Whether the public pages show this place at all: the owner's one switch beside it in the admin panel. It is kept
+   * apart from `verificationStatus`, which is his review state. Closing a place must not throw away the fact that he
+   * checked it, and checking it must not be what puts it online. Every public read goes through this one field.
+   */
+  isPublished        Boolean                 @default(true) @map("is_published")
   /// The owner pinned this place to the top of the directory. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                 @default(false) @map("is_featured")
   /**
@@ -1053,6 +1059,7 @@ model DirectoryListing {
   updatedAt          DateTime                @updatedAt @map("updated_at")
 
   @@index([verificationStatus, specialtyAr])
+  @@index([isPublished, verificationStatus, specialtyAr])
   @@index([organizationId])
   @@map("directory_listings")
 }

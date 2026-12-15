@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { filterListings, hoursSummary } from '../../../_lib/directory-admin';
-import { KINDS, LISTING_STATUS, LISTING_STATUS_FILTERS } from '../labels';
+import { KINDS, LISTING_STATUS, LISTING_STATUS_FILTERS, LISTING_VISIBILITY_FILTERS } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, HoursBtn, parseMapLink, withLocation, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Listing } from '../types';
@@ -19,6 +19,7 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('ALL');
+  const [showing, setShowing] = useState('ALL');
   const [bulkReason, setBulkReason] = useState('');
   const [bulkNote, setBulkNote] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -34,24 +35,34 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
     setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
-  const shown = useMemo(() => filterListings(items, { q, status }), [items, q, status]);
-  // Counted by the same rule the site uses: only VERIFIED and UNVERIFIED are published. A place in
-  // review is not on the site, so it belongs with the hidden ones rather than with the visible.
-  const visible = items.filter((l) => isListingPublished(l.verificationStatus)).length;
-  const hidden = items.filter((l) => l.verificationStatus === 'SUSPENDED' || l.verificationStatus === 'REJECTED').length;
+  const shown = useMemo(() => filterListings(items, { q, status, visible: showing }), [items, q, status, showing]);
+  // Two questions, counted apart: the owner's own switch, and whether the review state is holding the place back.
+  // A place is online only when the switch is on and the review does not hold it, so «ظاهر أونلاين» is the honest count.
+  const online = (l: Listing) => l.isPublished !== false && isListingPublished(l.verificationStatus);
+  const visible = items.filter(online).length;
+  const hidden = items.length - visible;
   const inReview = items.filter((l) => l.verificationStatus === 'PENDING').length;
   const unconfirmed = items.filter((l) => l.verificationStatus === 'UNVERIFIED').length;
-  // Only places nobody has confirmed yet: a hidden place stays hidden until the owner shows it on purpose.
+  // Only places nobody has confirmed yet. Confirming a place is a separate question from whether it is online, so this
+  // list never touches the switch.
   const pending = shown.filter((l) => l.verificationStatus === 'UNVERIFIED');
-  /** The switch next to a place's name: it leaves the public pages, or comes back. Every toggle is audited. */
+  /**
+   * The switch beside a place: it leaves the public pages, or comes back. The row answers on the tap and the API is asked
+   * behind it, so nothing waits on a round trip and the list never reloads; a failure puts the row back as it was.
+   */
   async function toggleVisibility(listing: Listing) {
-    const active = listing.verificationStatus === 'SUSPENDED' || listing.verificationStatus === 'REJECTED';
+    const was = listing.isPublished !== false;
+    const next = !was;
+    setItems((rows) => rows.map((row) => (row.id === listing.id ? { ...row, isPublished: next } : row)));
     setToggling((t) => ({ ...t, [listing.id]: true }));
-    const r = await api(`/manage/directory-listings/${listing.id}/visibility`, 'POST', { active });
+    const r = await api(`/manage/directory-listings/${listing.id}/visibility`, 'POST', { active: next });
     setToggling((t) => ({ ...t, [listing.id]: false }));
-    if (!r.ok) { setMsg(errOf(r.data as Json)); return; }
-    setMsg(active ? `ظهر ${listing.nameAr} على الموقع.` : `اتخفى ${listing.nameAr} من الموقع، وصفحته بقت مش متاحة.`);
-    void load();
+    if (!r.ok) {
+      setItems((rows) => rows.map((row) => (row.id === listing.id ? { ...row, isPublished: was } : row)));
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(next ? `ظهر ${listing.nameAr} على الموقع.` : `اتخفى ${listing.nameAr} من الموقع، وصفحته بقت مش متاحة.`);
   }
   async function review(listing: Listing, decision: 'VERIFIED' | 'UNVERIFIED', reason: string): Promise<string> {
     const r = await api(`/directory-listings/${listing.id}/review`, 'POST', { decision, reason });
@@ -107,25 +118,36 @@ export function ListingsTab({ setMsg }: { setMsg: (m: string) => void }) {
       <button type="button" onClick={() => void load()}>جرّب تاني</button>
     </div>}
     {!loading && !err && <>
-      <p>الإجمالي {items.length} · ظاهر على الموقع {visible} · مخفي {hidden}{inReview ? ` · قيد المراجعة ${inReview}` : ''}{unconfirmed ? ` · غير متأكد ${unconfirmed}` : ''}</p>
-      <p className="note">جمب اسم كل مكان زرّين: «إخفاء من الموقع» بيشيله من الأماكن ومن صفحته على طول (وممكن ترجّعه بـ«إظهار على الموقع»)، و«تعديل» بيفتح بياناته كلها.</p>
+      <p>الإجمالي {items.length} · ظاهر أونلاين {visible} · مخفي {hidden}{inReview ? ` · قيد المراجعة ${inReview}` : ''}{unconfirmed ? ` · لسه مش متأكد ${unconfirmed}` : ''}</p>
+      <p className="note">جمب اسم كل مكان مفتاح «ظاهر أونلاين»: بيفتحه ويقفله على الموقع في دوسة واحدة، من غير ما تفتح المكان وتعدّل فيه. القفل بيشيله من الأماكن ومن صفحته على طول، وبيسيب حالة المراجعة زي ما هي. و«تعديل» بيفتح بياناته كلها.</p>
       <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         <input aria-label="بحث في الأماكن" placeholder="دوّر بالاسم أو التخصص أو القرية أو التليفون" value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, flex: 1, minWidth: 220 }} />
         <select aria-label="فلتر الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>{LISTING_STATUS_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <select aria-label="فلتر الظهور" value={showing} onChange={(e) => setShowing(e.target.value)}>{LISTING_VISIBILITY_FILTERS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         <span className="note">ظاهر {shown.length}</span>
       </div>
       {pending.length > 0 && <div className="manage-panel" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', borderColor: '#1a7f5a' }}>
-        <strong style={{ fontSize: 13 }}>توثيق كل غير الموثقين الظاهرين ({pending.length})</strong>
+        <strong style={{ fontSize: 13 }}>توثيق كل اللي لسه مش متأكد منه ({pending.length})</strong>
         <input aria-label="سبب التوثيق الجماعي" placeholder="سبب التوثيق (5 حروف على الأقل)" value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} style={{ padding: 6, flex: 1, minWidth: 220 }} />
         <button type="button" disabled={bulkBusy} onClick={() => void bulkVerify()}>{bulkBusy ? 'جاري التوثيق...' : `توثيق ${pending.length}`}</button>
         {bulkNote && <span className="note" role="status">{bulkNote}</span>}
       </div>}
-      <div className="results-list">{shown.map((l) => <article className="result-card" key={l.id}>
+      <div className="results-list">{shown.map((l) => <article className="result-card" key={l.id} style={l.isPublished === false ? { opacity: 0.6 } : undefined}>
         <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {l.nameAr}
           <span className="result-type">{KINDS[l.kind] ?? l.kind} · {l.specialtyAr} · {LISTING_STATUS[l.verificationStatus] ?? l.verificationStatus}</span>
-          <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} disabled={!!toggling[l.id]} onClick={() => void toggleVisibility(l)}>
-            {toggling[l.id] ? '...' : isListingPublished(l.verificationStatus) ? 'إخفاء من الموقع' : 'إظهار على الموقع'}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={l.isPublished !== false}
+            aria-label={`ظهور ${l.nameAr} على الموقع`}
+            className="online-switch"
+            data-on={l.isPublished !== false ? 'on' : 'off'}
+            disabled={!!toggling[l.id]}
+            onClick={() => void toggleVisibility(l)}
+          >
+            <span className="online-switch-track" aria-hidden="true"><span className="online-switch-knob" /></span>
+            {toggling[l.id] ? '...' : l.isPublished !== false ? 'ظاهر أونلاين' : 'مخفي'}
           </button>
           <button type="button" style={{ fontSize: 12, padding: '4px 8px' }} onClick={async () => { const r = await api(`/manage/directory-listings/${l.id}`, 'PATCH', { isFeatured: !l.isFeatured, reason: l.isFeatured ? 'شيل التثبيت من أول النتائج' : 'تثبيت المكان في أول النتائج' }); if (!r.ok) { setMsg(errOf(r.data as Json)); return; } setMsg(l.isFeatured ? 'اتشال التثبيت.' : 'اتثبت في أول نتائج تخصصه. علامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح.'); void load(); }}>
             {l.isFeatured ? 'شيل التثبيت' : 'ثبّته في الأول'}

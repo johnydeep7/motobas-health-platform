@@ -420,6 +420,9 @@ export class PlatformAdminReportingService {
         verificationStatus: decision as VerificationStatus,
         verifiedAt: verified ? new Date() : null,
         verifiedBy: verified ? adminId : null,
+        // A rejected place leaves the public pages with the decision that rejected it. The visibility switch brings it
+        // back if he changes his mind, and the rejection stays on the record either way.
+        ...(decision === 'REJECTED' ? { isPublished: false } : {}),
       } });
       await tx.auditLog.create({ data: {
         actorType: AuditActorType.ADMIN, action: `DIRECTORY_LISTING_${decision}`,
