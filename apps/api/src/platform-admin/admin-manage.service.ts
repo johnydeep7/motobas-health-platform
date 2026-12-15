@@ -5,6 +5,7 @@ import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserSt
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
+import { publishSignupListing } from './directory-listing-from-signup';
 import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import type {
@@ -164,8 +165,12 @@ export class AdminManageService {
       const claim = dto.status === 'VERIFIED' || dto.status === 'REJECTED'
         ? await settleDirectoryClaim(tx, id, dto.status, { type: 'ADMIN', id: adminId, reason: dto.reason })
         : null;
+      // A facility that did not claim an existing place is listed in the directory by the same approval, so a place
+      // that signs itself up is visible where patients browse instead of only on its own page. A claim already
+      // linked its place, and publishSignupListing leaves that alone.
+      const listing = dto.status === 'VERIFIED' ? await publishSignupListing(tx, id, { type: 'ADMIN', id: adminId }) : null;
       await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, { previousStatus: current.verificationStatus });
-      return { ...updated, claim };
+      return { ...updated, claim, listing };
     });
   }
 
