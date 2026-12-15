@@ -353,6 +353,52 @@ export class AdminManageService {
     });
   }
 
+  // ---------- What patients said ----------
+  /**
+   * Every review on the platform, hidden ones included, newest first: what the owner needs to judge one and take it down.
+   * A hidden row keeps its place in the list, marked, so undoing a wrong decision is a button and not a lost record.
+   */
+  listReviews(status: 'all' | 'visible' | 'hidden' = 'all') {
+    return this.prisma.visitReview.findMany({
+      where: status === 'visible' ? { hiddenAt: null } : status === 'hidden' ? { hiddenAt: { not: null } } : {},
+      orderBy: [{ createdAt: 'desc' }],
+      take: 200,
+      select: {
+        id: true, rating: true, comment: true, patientLabel: true, createdAt: true,
+        replyText: true, repliedAt: true, hiddenAt: true, hiddenReason: true,
+        doctor: { select: { id: true, fullName: true } },
+        booking: { select: {
+          publicReference: true,
+          branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { id: true, name: true } } } } } },
+        } },
+      },
+    });
+  }
+
+  /** Takes a review down from every list, every average and the patient's page. The reason is kept with the row. */
+  async hideReview(adminId: string, reviewId: string, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const review = await tx.visitReview.findUnique({ where: { id: reviewId }, select: { id: true, hiddenAt: true, rating: true } });
+      if (!review) throw new NotFoundException('Review not found');
+      if (review.hiddenAt) return { id: review.id, hidden: true, unchanged: true };
+      await tx.visitReview.update({ where: { id: review.id }, data: { hiddenAt: new Date(), hiddenById: adminId, hiddenReason: reason.slice(0, 300) } });
+      await this.audit(tx, adminId, 'VISIT_REVIEW_HIDDEN', 'VisitReview', review.id, reason, { rating: review.rating });
+      return { id: review.id, hidden: true, unchanged: false };
+    });
+  }
+
+  /** Puts a review back. The reason is optional here: undoing a decision needs no justification, but it is logged. */
+  async unhideReview(adminId: string, reviewId: string, reason?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const review = await tx.visitReview.findUnique({ where: { id: reviewId }, select: { id: true, hiddenAt: true } });
+      if (!review) throw new NotFoundException('Review not found');
+      if (!review.hiddenAt) return { id: review.id, hidden: false, unchanged: true };
+      await tx.visitReview.update({ where: { id: review.id }, data: { hiddenAt: null, hiddenById: null, hiddenReason: null } });
+      await this.audit(tx, adminId, 'VISIT_REVIEW_UNHIDDEN', 'VisitReview', review.id, reason, {});
+      return { id: review.id, hidden: false, unchanged: false };
+    });
+  }
+
   // ---------- Doctors ----------
   listDoctors() {
     return this.prisma.doctorProfile.findMany({ orderBy: { fullName: 'asc' }, take: 500, select: {

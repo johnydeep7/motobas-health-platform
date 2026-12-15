@@ -744,6 +744,11 @@ model VisitReview {
   patientLabel String        @map("patient_label") @db.VarChar(120)
   replyText    String?       @map("reply_text") @db.VarChar(600)
   repliedAt    DateTime?     @map("replied_at") @db.Timestamptz(3)
+  /// A review the platform admin took down: it leaves every list, every average and the public page, and the row stays
+  /// so the audit log has something to point at. The reason is kept beside it.
+  hiddenAt     DateTime?     @map("hidden_at") @db.Timestamptz(3)
+  hiddenById   String?       @map("hidden_by_id") @db.Uuid
+  hiddenReason String?       @map("hidden_reason") @db.VarChar(300)
   createdAt    DateTime      @default(now()) @map("created_at")
   booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   doctor       DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)

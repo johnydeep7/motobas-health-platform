@@ -58,7 +58,7 @@ const ACTION_AR: Record<string, string> = {
   BOOKING_CREATED: 'حجز جديد', BOOKING_CONFIRMED: 'تأكيد حجز', BOOKING_CANCELLED: 'إلغاء حجز', BOOKING_COMPLETED: 'إتمام زيارة',
   BOOKING_NO_SHOW: 'تسجيل عدم حضور', BOOKING_RESCHEDULED: 'تغيير ميعاد حجز', BOOKING_EXPIRED: 'انتهاء حجز غير مؤكد',
   BOOKING_DELETED: 'حذف حجز', BOOKING_DOCTOR_ASSIGNED: 'تحويل حجز لدكتور', BOOKINGS_DAY_VIEWED: 'عرض حجوزات يوم', BOOKINGS_ADMIN_VIEWED: 'عرض الحجوزات', ANALYTICS_VIEWED: 'عرض الإحصائيات',
-  VISIT_REVIEW_CREATED: 'تقييم زيارة', VISIT_REVIEW_REPLIED: 'رد على تقييم', DOCTOR_PHOTO_UPDATED: 'تغيير صورة طبيب',
+  VISIT_REVIEW_CREATED: 'تقييم زيارة', VISIT_REVIEW_REPLIED: 'رد على تقييم', VISIT_REVIEW_HIDDEN: 'إخفاء تقييم', VISIT_REVIEW_UNHIDDEN: 'إرجاع تقييم', DOCTOR_PHOTO_UPDATED: 'تغيير صورة طبيب',
   HOURLY_REPORT_VIEWED: 'عرض تقرير الساعات',
   PAYMENT_ACCOUNT_SET: 'ضبط حساب دفع', PAYMENT_ACCOUNT_REMOVED: 'إزالة حساب دفع', PAYMENT_DESTINATION_SET: 'تغيير جهة التحويل',
   PAYMENT_PAID: 'دفع أونلاين مكتمل', PAYMENT_REFUND_DUE: 'دفع محتاج استرداد', ONLINE_PAYMENT_SETTING_CHANGED: 'تغيير إعداد الدفع الأونلاين',
