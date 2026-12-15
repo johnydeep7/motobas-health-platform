@@ -63,10 +63,10 @@ export default function DirectoryMap({ places, picked, onPick }: {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = `dir-pin${picked && pin.villageNameAr === picked ? ' dir-pin-picked' : ''}`;
-        el.setAttribute('aria-label', pin.count === 1 ? `${pin.label} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`);
+        el.setAttribute('aria-label', pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`);
         // The full name is in the tooltip and the accessible name; on the map the label is capped so a long bilingual
         // place name cannot sprawl across the map or clip at its edge.
-        el.title = pin.count === 1 ? pin.label : `${pin.villageNameAr} - ${pin.count}`;
+        el.title = pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`;
         el.innerHTML = '<span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
         if (name) name.textContent = pin.label;
