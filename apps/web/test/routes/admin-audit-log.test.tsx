@@ -62,7 +62,7 @@ describe('the change log screen', () => {
 
   it('opens one entry and reads what actually changed in it', async () => {
     const api = panel((url) => (url.endsWith('/platform-admin/audit-log/e1')
-      ? { body: { ...ENTRY, metadata: { platformAdminId: 'a1', previousStatus: 'VERIFIED', newStatus: 'SUSPENDED' } } }
+      ? { body: { ...ENTRY, metadata: { platformAdminId: 'a1', previousStatus: 'VERIFIED', newStatus: 'SUSPENDED', bookings: 0, date: '2026-12-15' } } }
       : undefined));
     window.history.replaceState(null, '', '/admin/manage#audit');
     render(<ManagePage />);
@@ -73,7 +73,24 @@ describe('the change log screen', () => {
     expect(screen.getByText('SUSPENDED')).toBeInTheDocument();
     // The code is kept, labelled as a code, for the row that needs tracing back to the line that wrote it.
     expect(screen.getByText('ORGANIZATION_STATUS_SUSPENDED')).toBeInTheDocument();
+    // A zero is not a change and is not printed; a date is printed the way the rest of the panel prints dates.
+    expect(screen.queryByText('عدد الحجوزات')).not.toBeInTheDocument();
+    expect(screen.getByText(/ديسمبر/)).toBeInTheDocument();
+    expect(screen.queryByText('2026-12-15')).not.toBeInTheDocument();
     expect(api.calls.some((c) => c.url.endsWith('/audit-log/e1'))).toBe(true);
+  });
+
+  it('shows changes only, and brings the views back when he asks for them', async () => {
+    const api = panel();
+    window.history.replaceState(null, '', '/admin/manage#audit');
+    render(<ManagePage />);
+    await screen.findByText(/إيقاف منشأة/);
+
+    // Opening the log does not ask for the view rows: what changed is the question.
+    expect(api.calls.some((c) => c.url.includes('views=1'))).toBe(false);
+
+    fireEvent.click(screen.getByLabelText('وريني المشاهدات كمان'));
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('views=1'))).toBe(true));
   });
 
   it('says there is nothing yet instead of drawing a row of zeros', async () => {
