@@ -55,12 +55,36 @@ export default function ManagePage() {
   const firstPanelRun = useRef(true);
   useEffect(() => {
     if (firstPanelRun.current) { firstPanelRun.current = false; return; }
+    // Put the panel at the top, and keep putting it there while its data arrives. A section that loads its rows after
+    // it is drawn is only a few hundred pixels tall at that moment, so the scroll is clamped and the page never moves
+    // again once the rows land - the panel then sits most of a screen down. Watching the panel's own height covers
+    // that, and any input from him cancels it so the page never fights his finger.
+    let pending = true;
+    const put = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const top = panel.getBoundingClientRect().top + window.scrollY - 8;
+      window.scrollTo({ top, left: 0, behavior: 'auto' });
+      document.documentElement.scrollLeft = 0;
+      document.body.scrollLeft = 0;
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (pending) put(); });
+    const stop = () => {
+      pending = false;
+      observer?.disconnect();
+      window.clearTimeout(timer);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    };
+    put();
     const panel = panelRef.current;
-    if (!panel) return;
-    const top = panel.getBoundingClientRect().top + window.scrollY - 8;
-    window.scrollTo({ top, left: 0, behavior: 'auto' });
-    document.documentElement.scrollLeft = 0;
-    document.body.scrollLeft = 0;
+    if (panel) observer?.observe(panel);
+    const timer = window.setTimeout(stop, 4000);
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    window.addEventListener('keydown', stop);
+    return stop;
   }, [tab]);
 
   // The address names the section, so every section can be linked, bookmarked and reloaded, and the panel opens on it.
