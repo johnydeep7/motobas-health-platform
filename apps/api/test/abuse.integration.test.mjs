@@ -54,7 +54,7 @@ before(async () => {
       CHALLENGE_SECRET: 'test-challenge-secret-0123456789',
     },
   }));
-  const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: 'Abuse Clinic', type: 'CLINIC', verificationStatus: 'VERIFIED' } });

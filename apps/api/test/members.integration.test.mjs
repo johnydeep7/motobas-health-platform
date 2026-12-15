@@ -21,7 +21,7 @@ const call = (s, method, p, body) => fetch(API + p, { method, headers: { 'conten
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
-  const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `ك-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
   const org = await prisma.organization.create({ data: { name: 'Org Team', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
