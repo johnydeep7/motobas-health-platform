@@ -7,6 +7,7 @@ import type { MapPlace } from '../_lib/map-pins';
 import FacilityCard from './FacilityCard';
 import ResultCard from './ResultCard';
 import { arabicDigits } from '../_lib/digits';
+import { compareVillages } from '../_lib/village-order';
 import DirectoryFilterBar from './DirectoryFilterBar';
 
 // The map library loads only when a visitor asks for the map, so the list stays as light as it was.
@@ -103,7 +104,9 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   // village with no coordinate keeps its places in the list below.
   const [view, setView] = useState<'list' | 'map'>('list');
   const showMap = Boolean(mapEnabled);
-  const hay = useMemo(() => withHay(places), [places]);
+  // His order, applied to the directory itself: the centre's places come before a small village's when nothing is
+  // filtered. The sort is stable, so places in the same village keep the API's order (featured first, then by name).
+  const hay = useMemo(() => withHay(places).slice().sort((a, b) => compareVillages(a.villageNameAr, b.villageNameAr)), [places]);
   const filtering = isFiltering(value);
   // Filtering looks at every place; browsing shows this page of them.
   const shown = useMemo(() => (filtering

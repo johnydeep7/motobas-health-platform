@@ -1,4 +1,5 @@
 import { arabicDigits } from './digits';
+import { compareVillages } from './village-order';
 
 /**
  * One place the map can draw: it carries a real coordinate, so it has somewhere to sit.
@@ -47,5 +48,6 @@ export function groupPins(places: MapPlace[]): MapPin[] {
       count: list.length,
     });
   }
-  return pins.sort((a, b) => b.count - a.count || a.villageNameAr.localeCompare(b.villageNameAr, 'ar'));
+  // His order first (the centre, then the big villages he named), then the busiest, then by name.
+  return pins.sort((a, b) => compareVillages(a.villageNameAr, b.villageNameAr) || b.count - a.count || a.villageNameAr.localeCompare(b.villageNameAr, 'ar'));
 }
