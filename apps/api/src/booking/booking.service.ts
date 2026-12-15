@@ -484,6 +484,18 @@ export class BookingService {
     return n;
   }
 
+  /**
+   * What a doctor-only member may read: the bookings that name him, plus any row that names no doctor but sits on a
+   * service that is his. The second half is the safety net for a booking made before the doctor column existed and for
+   * a service he was given later; a row that does name a doctor is scoped by that name alone, so a visit handed to
+   * another doctor leaves this list the moment it is handed over.
+   */
+  private doctorScope(doctorId: string | null, userId: string): Prisma.BookingWhereInput {
+    if (!doctorId) return { doctorId: NO_DOCTOR };
+    // Wrapped in AND so it never collides with a date OR the caller adds at the same level.
+    return { AND: [{ OR: [{ doctorId }, { doctorId: null, branchService: { doctor: { userId } } }] }] };
+  }
+
   /** The doctor profile behind a staff account, or null. Every doctor-scoped read starts here. */
   private async doctorIdFor(userId: string): Promise<string | null> {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { userId }, select: { id: true } });
@@ -504,7 +516,7 @@ export class BookingService {
     const rows = await this.prisma.booking.findMany({
       where: {
         branchId, branchService: { branch: { organizationId } },
-        ...(doctorId ? { doctorId } : {}),
+        ...(doctorId ? this.doctorScope(doctorId, user.id) : {}),
         ...(q.status ? { status: q.status as BookingStatus } : {}),
         ...inRange(from, to),
       },
@@ -526,7 +538,7 @@ export class BookingService {
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
-        ...(scopedDoctorId ? { doctorId: scopedDoctorId } : {}),
+        ...(scopedDoctorId ? this.doctorScope(scopedDoctorId, scope.doctorUserId!) : {}),
         branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}) },
         OR: [{ confirmedStartAt: { gte: start, lt: end } }, { confirmedStartAt: null, preferredStartAt: { gte: start, lt: end } }],
       },
@@ -581,7 +593,7 @@ export class BookingService {
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
-        ...(scopedDoctorId ? { doctorId: scopedDoctorId } : {}),
+        ...(scopedDoctorId ? this.doctorScope(scopedDoctorId, scope.doctorUserId!) : {}),
         branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}) },
         OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }],
       },
