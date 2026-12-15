@@ -71,7 +71,7 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <td>
               <strong>{b.patientNameSnapshot}</strong>
               <div className="cell-sub" dir="ltr">{b.patientPhoneSnapshot}</div>
-              <div className="cell-sub">{b.publicReference}</div>
+              <div className="cell-sub" dir="ltr">{b.publicReference}</div>
             </td>
             <td>{b.clinic.name}<div className="cell-sub">{b.branch.name}</div></td>
             <td>{b.service}{b.doctor ? <div className="cell-sub">د. {b.doctor}</div> : null}
