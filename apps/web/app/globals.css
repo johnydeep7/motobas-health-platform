@@ -36,6 +36,9 @@ html{font-size:17px}
 .manage-form button.chip{background:#fff;color:var(--ink);margin-top:0;font-weight:400;padding:8px 16px}
 .chip.on,.manage-form button.chip.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
 .hint{color:var(--muted);margin:4px 0}
+/* A field that failed says so in words under itself, in the danger colour, and marks itself for a screen reader. */
+input.field-invalid,select.field-invalid,textarea.field-invalid{border-color:var(--c-danger);background:var(--c-danger-soft)}
+.field-error{color:var(--c-danger);font-size:var(--fs-small);margin:4px 0 8px;font-weight:600}
 .results-head .chips{margin-top:14px}
 @media(max-width:700px){.manage-panel{margin:20px auto 40px;padding:18px}.top-links a,.top-links span{font-size:14px}.manage-panel h1{font-size:28px}.shell{padding:0 14px}.search{flex-wrap:wrap}.search button{width:100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -710,11 +713,23 @@ html{font-size:17px}
 .member-card .inline-actions{margin-top:0}
 .manage-page .page-head h2{font-size:var(--fs-h2);line-height:var(--lh-tight);color:var(--c-brand-900);margin:var(--sp-5) 0 var(--sp-2)}
 
-/* A date the reader sees as dd/mm/yyyy in Arabic-Indic digits, with the browser's picker underneath. */
+/* A date the reader sees and picks in Arabic: dd/mm/yyyy on the field, an Arabic calendar in the popover. */
 .date-field{position:relative;display:inline-flex;align-items:center}
-.date-field-box{display:inline-flex;align-items:center;min-height:var(--tap-min);padding:10px 14px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-body);font-variant-numeric:tabular-nums}
-.date-field input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0}
-.date-field:focus-within .date-field-box{border-color:var(--c-brand-700);box-shadow:0 0 0 3px #0F6B6626}
+.date-field-box{display:inline-flex;align-items:center;justify-content:center;min-height:var(--tap-min);padding:10px 14px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-body);font-variant-numeric:tabular-nums;cursor:pointer;text-align:center}
+.date-field-box:hover{border-color:var(--c-brand-600)}
+.date-field-box:focus-visible,.date-field-box[data-state="open"]{outline:none;border-color:var(--c-brand-700);box-shadow:0 0 0 3px #0F6B6626}
+.date-popover{z-index:70;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--shadow-lg);padding:12px;color:var(--c-ink);max-width:calc(100vw - 24px)}
+.date-popover .rdp-root{--rdp-accent-color:var(--c-brand-700);--rdp-accent-background-color:var(--c-brand-50);--rdp-today-color:var(--c-brand-700);--rdp-day-height:40px;--rdp-day-width:40px;--rdp-day_button-border-radius:10px;--rdp-selected-border:2px solid var(--c-brand-700);--rdp-outside-opacity:.4;--rdp-nav_button-height:32px;--rdp-nav_button-width:32px;margin:0;font:inherit;font-size:var(--fs-small)}
+.date-popover .rdp-month_caption{font-weight:var(--fw-semi);color:var(--c-ink)}
+.date-popover .rdp-caption_label{font-weight:var(--fw-semi);font-size:var(--fs-small)}
+.date-popover .rdp-weekday{color:var(--c-muted);font-size:var(--fs-micro);font-weight:600}
+.date-popover .rdp-day_button{font-size:var(--fs-small);font-variant-numeric:tabular-nums}
+.date-popover .rdp-selected .rdp-day_button{background:var(--c-brand-700);color:#fff;border-color:var(--c-brand-700)}
+.date-popover .rdp-today:not(.rdp-selected) .rdp-day_button{color:var(--c-brand-700);font-weight:700}
+.date-popover .rdp-button_previous,.date-popover .rdp-button_next{color:var(--c-brand-700)}
+.date-popover-actions{display:flex;justify-content:space-between;gap:var(--sp-2);margin-top:var(--sp-2);border-top:1px solid var(--c-line);padding-top:var(--sp-2)}
+.date-popover-actions button{font:inherit;font-size:var(--fs-small);font-weight:600;color:var(--c-brand-700);background:none;border:0;padding:6px 8px;border-radius:8px;cursor:pointer}
+.date-popover-actions button:hover{background:var(--c-brand-50)}
 
 /* A booking row: the facts on the right, the actions on the left, one card instead of a banner with a void. */
 .booking-card{display:grid;gap:var(--sp-2)}

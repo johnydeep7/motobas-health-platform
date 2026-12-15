@@ -10,6 +10,15 @@ beforeEach(() => { if (typeof window !== 'undefined') window.history.replaceStat
 // is replaced with a stub that records the call.
 if (typeof window !== 'undefined') window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
 
+// jsdom has no ResizeObserver, and the Radix popover measures its anchor with one before it places the calendar.
+if (typeof globalThis.ResizeObserver !== 'function') {
+  class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
+  globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+}
+if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView !== 'function') {
+  Element.prototype.scrollIntoView = vi.fn();
+}
+
 // React 19 asks the environment to say when it is safe to flush updates.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

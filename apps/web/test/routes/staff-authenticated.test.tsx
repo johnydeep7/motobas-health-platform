@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import StaffPage from '../../app/staff/page';
 import { mockFetch, urls } from '../helpers/fetch';
+import { pickDate } from '../helpers/date-picker';
 
 type Reply = { status?: number; body?: unknown };
 
@@ -149,7 +150,7 @@ describe('staff dashboard, signed in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
     expect(await screen.findByText(/اختار ميعاد لـ سعاد فتحي/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: slotDay } });
+    pickDate('اليوم', slotDay);
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
 
     expect(await screen.findByText('اتأكد الحجز.')).toBeInTheDocument();
@@ -166,7 +167,8 @@ describe('staff dashboard, signed in', () => {
     await screen.findByText('سعاد فتحي');
     await openList();
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد' }));
-    fireEvent.change(await screen.findByLabelText('اليوم'), { target: { value: slotDay } });
+    await screen.findByLabelText('اليوم');
+    pickDate('اليوم', slotDay);
     fireEvent.click(await screen.findByRole('button', { name: /[٠-٩]/ }));
     expect(await screen.findByText('الميعاد ده مبقاش متاح أو الحجز اتغير. اختار ميعاد تاني.')).toBeInTheDocument();
   });
