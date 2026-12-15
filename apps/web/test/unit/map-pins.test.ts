@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitBox, groupPins } from '../../app/_lib/map-pins';
+import { fitBox, groupPins, pinPanelNote } from '../../app/_lib/map-pins';
 import type { MapPlace } from '../../app/_lib/map-pins';
 
 const place = (id: string, nameAr: string, villageNameAr: string, latitude: number, longitude: number): MapPlace => ({ id, nameAr, kind: 'CLINIC', villageNameAr, latitude, longitude });
@@ -88,5 +88,26 @@ describe('fitBox', () => {
 
   it('says nothing for an empty map', () => {
     expect(fitBox([])).toBeNull();
+  });
+});
+
+describe('what the pin panel says about the point', () => {
+  const pin = (over: Partial<{ count: number; approximateCount: number; approximateBasisAr: string | null }>) => ({
+    id: 'v', villageNameAr: 'الروس', label: 'الروس · ٣', count: 3, placeName: null,
+    latitude: 31.3, longitude: 30.6, approximateCount: 0, approximateBasisAr: null, ...over,
+  });
+
+  it('says nothing when every place behind the pin sits on its own point', () => {
+    expect(pinPanelNote(pin({}) as never)).toBe('');
+  });
+
+  it('names the basis when the whole pin is rough', () => {
+    expect(pinPanelNote(pin({ approximateCount: 3, approximateBasisAr: 'مركز القرية' }) as never))
+      .toBe('إحداثيات تقريبية: مركز القرية. الدبوس بيوريك المكان على التقريب، مش باب المكان.');
+  });
+
+  it('counts the rough ones when the pin holds both', () => {
+    expect(pinPanelNote(pin({ approximateCount: 2, approximateBasisAr: 'منتصف الشارع' }) as never))
+      .toBe('2 من 3 أماكن هنا إحداثياتها تقريبية (منتصف الشارع).');
   });
 });

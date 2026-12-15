@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { fitBox, groupPins } from '../_lib/map-pins';
+import { fitBox, groupPins, pinPanelNote } from '../_lib/map-pins';
 import { arabicDigits } from '../_lib/digits';
-import type { MapPlace } from '../_lib/map-pins';
+import type { MapPin, MapPlace } from '../_lib/map-pins';
 
 /**
  * «الخريطة»: MapLibre GL over OpenFreeMap tiles. No key, no account, no billing, and nothing to configure per deploy.
@@ -33,7 +33,10 @@ export default function DirectoryMap({ places, picked, onPick }: {
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
   const pickRef = useRef(onPick);
-  const popup = useRef<maplibregl.Popup | null>(null);
+  /** The pin whose panel is open, where it sits in the map's pixels, and the pin that opened it so focus can go back. */
+  const [active, setActive] = useState<{ pin: MapPin; x: number; y: number } | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const panel = useRef<HTMLDivElement | null>(null);
   pickRef.current = onPick;
 
   useEffect(() => {
@@ -51,7 +54,9 @@ export default function DirectoryMap({ places, picked, onPick }: {
     // a screen reader, which reads the same places from the list below.
     m.getCanvas().setAttribute('aria-hidden', 'true');
     map.current = m;
-    return () => { markers.current.forEach((x) => x.remove()); markers.current = []; popup.current?.remove(); popup.current = null; m.remove(); map.current = null; };
+    // A panel pinned to a pixel is only right while the map stands still.
+    m.on('move', () => setActive(null));
+    return () => { markers.current.forEach((x) => x.remove()); markers.current = []; m.remove(); map.current = null; };
   }, []);
 
   useEffect(() => {
@@ -72,26 +77,13 @@ export default function DirectoryMap({ places, picked, onPick }: {
         el.innerHTML = '<span class="dir-pin-dot" aria-hidden="true"></span><span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
         if (name) name.textContent = pin.label;
-        el.dataset.tap = 'popup';
+        el.dataset.tap = 'panel';
         el.addEventListener('click', (e) => {
           e.preventDefault();
-          // What a patient is told before anything else: whether this point is the place or only roughly where it is.
-          const note = pin.approximateCount === 0
-            ? ''
-            : pin.approximateCount === pin.count
-              ? `<p class="dir-popup-note">إحداثيات تقريبية: ${pin.approximateBasisAr ?? 'موقع تقريبي'}. الدبوس بيوريك المكان على التقريب، مش باب المكان.</p>`
-              : `<p class="dir-popup-note">${arabicDigits(pin.approximateCount)} من ${arabicDigits(pin.count)} أماكن هنا إحداثياتها تقريبية (${pin.approximateBasisAr ?? 'موقع تقريبي'}).</p>`;
-          // Built on the tap itself: a popup held in a ref from an earlier render can be gone (or belong to a map
-          // that was torn down) by the time a pin is pressed, and then the tap would do nothing at all.
-          const box = popup.current ?? new maplibregl.Popup({ closeButton: true, offset: 14, maxWidth: '260px' });
-          popup.current = box;
-          box.setLngLat([pin.longitude, pin.latitude])
-            .setHTML(`<div class="dir-popup"><strong>${pin.label}</strong>${note}<button type="button" class="dir-popup-pick">شوف أماكن القرية</button></div>`)
-            .addTo(m);
-          box.getElement()?.querySelector('.dir-popup-pick')?.addEventListener('click', () => {
-            box.remove();
-            pickRef.current?.(pin.villageNameAr);
-          });
+          // Our own panel, not the map library's popup: it is a real control, so it can be reached, closed and tested.
+          opener.current = el;
+          const point = m.project([pin.longitude, pin.latitude]);
+          setActive({ pin, x: point.x, y: point.y });
         });
         markers.current.push(new maplibregl.Marker({ element: el, anchor: 'center' })
           .setLngLat([pin.longitude, pin.latitude])
@@ -131,5 +123,45 @@ export default function DirectoryMap({ places, picked, onPick }: {
     return () => { m.off('moveend', declutter); };
   }, [places, picked]);
 
-  return <div className="dir-map" ref={holder} data-dir-map />;
+  const close = useCallback(() => {
+    setActive(null);
+    opener.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!active) return;
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active, close]);
+
+  // The panel never runs off the frame at a phone's width: the same edge rule the labels follow.
+  const width = holder.current?.clientWidth ?? 320;
+  const half = Math.min(130, Math.max(0, width / 2 - 8));
+  const left = active ? Math.min(Math.max(active.x, half + 8), Math.max(half + 8, width - half - 8)) : 0;
+
+  return (
+    <div className="dir-map-wrap">
+      <div className="dir-map" ref={holder} data-dir-map />
+      {active && (
+        <div
+          className="dir-pin-panel"
+          role="dialog"
+          aria-label={`${active.pin.label} - ${active.pin.count} أماكن`}
+          tabIndex={-1}
+          ref={panel}
+          style={{ left, top: Math.max(active.y - 10, 8) }}
+          data-pin-panel
+        >
+          <strong>{active.pin.label}</strong>
+          {pinPanelNote(active.pin) && <p className="dir-popup-note">{pinPanelNote(active.pin)}</p>}
+          <div className="dir-pin-panel-actions">
+            <button type="button" className="dir-popup-pick" onClick={() => { setActive(null); pickRef.current?.(active.pin.villageNameAr); }}>شوف أماكن القرية</button>
+            <button type="button" className="dir-popup-close" onClick={close} aria-label="إغلاق">إغلاق</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
