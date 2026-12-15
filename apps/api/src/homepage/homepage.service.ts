@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditActorType, Prisma, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-
 // The price a slot may show a patient is the booking rule itself: common/patient-price decides it, once.
 import { priceForPatient } from '../common/patient-price';
+import { serviceIsBookable } from '../common/bookable-service';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
 import { bookableWindows, toPublicHours, type DayHours } from '../directory/listing-hours';
 import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
@@ -555,14 +555,11 @@ export class HomepageService {
   private async freeSlots(now: Date, horizonHours: number): Promise<FreeSlot[]> {
     const until = new Date(now.getTime() + horizonHours * 3_600_000);
     const rows = await this.prisma.availabilitySlot.findMany({
+      // Whether a patient may book the offering behind a slot is decided by serviceIsBookable below, the same function
+      // the booking endpoint calls: the home page cannot offer a time the booking page would refuse.
       where: {
         status: 'OPEN',
         startsAt: { gt: now, lte: until },
-        branchService: {
-          isActive: true,
-          branch: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
-          medicalService: { isActive: true },
-        },
       },
       orderBy: { startsAt: 'asc' },
       take: 500,
@@ -570,13 +567,13 @@ export class HomepageService {
         id: true, startsAt: true, capacity: true, bookedCount: true,
         branchService: {
           select: {
-            id: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true,
-            medicalService: { select: { nameAr: true } },
+            id: true, isActive: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true,
+            medicalService: { select: { nameAr: true, isActive: true } },
             doctor: { select: { verification: true } },
             branch: {
               select: {
-                id: true, village: { select: { nameAr: true } },
-                organization: { select: { name: true, type: true } },
+                id: true, isActive: true, village: { select: { nameAr: true } },
+                organization: { select: { name: true, type: true, verificationStatus: true } },
               },
             },
           },
@@ -587,7 +584,7 @@ export class HomepageService {
     for (const row of rows) {
       if (row.bookedCount >= row.capacity) continue;
       const service = row.branchService;
-      if (service.doctor && service.doctor.verification !== VerificationStatus.VERIFIED) continue;
+      if (!serviceIsBookable(service)) continue;
       free.push({
         slotId: row.id,
         startsAt: row.startsAt,

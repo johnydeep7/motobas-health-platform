@@ -2,8 +2,8 @@ import { BadRequestException, ConflictException, HttpException, HttpStatus, Inje
 import { Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { MessagingProvider } from './messaging.provider';
-import { TelegramNotLinkedError, TelegramService } from './telegram.service';
+import { MessagingProvider, RecipientNotReachableError } from './messaging.provider';
+import { TelegramService } from './telegram.service';
 
 const sha = (v: string) => createHash('sha256').update(v).digest('hex');
 export const OTP_TTL_MS = 10 * 60_000;
@@ -30,7 +30,14 @@ export class OtpService {
       await this.provider.send({ to: phone, channel: 'WHATSAPP', kind: 'OTP', text: `رمز التحقق الخاص بك في مطوبس: ${code}. صالح 10 دقائق. لا تشاركه مع أحد.` });
     } catch (e) {
       await this.prisma.phoneVerification.delete({ where: { id: row.id } });
-      if (e instanceof TelegramNotLinkedError) throw new ConflictException({ code: 'TELEGRAM_NOT_LINKED', message: 'Open the Telegram bot and share your phone number first, then request the code again', botUrl: this.telegram.botUrl });
+      // Any channel's "this patient cannot be reached" answer, not only Telegram's: the caller must not have to know
+      // which channel is configured, or adding the next channel breaks this code.
+      if (e instanceof RecipientNotReachableError) throw new ConflictException({
+        // The site and the app already read this code and the bot link, so the one channel that exists keeps its answer.
+        ...(e.provider === 'telegram'
+          ? { code: 'TELEGRAM_NOT_LINKED', message: 'Open the Telegram bot and share your phone number first, then request the code again', botUrl: this.telegram.botUrl }
+          : { code: 'RECIPIENT_NOT_REACHABLE', message: e.message }),
+      });
       throw new ServiceUnavailableException('Could not send the verification code; try again later');
     }
     return { sent: true, expiresInSeconds: OTP_TTL_MS / 1000 };

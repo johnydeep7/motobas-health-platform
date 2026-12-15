@@ -1,10 +1,16 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizePhone } from '../booking/phone';
+import { RecipientNotReachableError } from './delivery-failure';
 
-/** Thrown when the patient's phone has not been linked to the Telegram bot yet. Not retryable. */
-export class TelegramNotLinkedError extends Error {
-  constructor() { super('Phone is not linked to the Telegram bot'); this.name = 'TelegramNotLinkedError'; }
+/**
+ * Thrown when the patient's phone has not been linked to the Telegram bot yet. Not retryable.
+ *
+ * It is a `RecipientNotReachableError` so a caller handles "this patient cannot be reached" without importing the
+ * Telegram implementation: when a second channel is added, it throws its own subclass and the callers do not change.
+ */
+export class TelegramNotLinkedError extends RecipientNotReachableError {
+  constructor() { super('telegram', 'Phone is not linked to the Telegram bot'); this.name = 'TelegramNotLinkedError'; }
 }
 
 interface TgUpdate {

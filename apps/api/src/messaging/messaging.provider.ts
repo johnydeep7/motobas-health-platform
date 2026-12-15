@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { TelegramService } from './telegram.service';
 
+// The failure a caller acts on, declared beside the provider it belongs to. See delivery-failure.ts for why the class
+// itself is a module of its own.
+export { RecipientNotReachableError } from './delivery-failure';
+
 export type MessageChannel = 'WHATSAPP' | 'SMS';
 export interface OutboundMessage { to: string; text: string; channel: MessageChannel; kind: 'OTP' | 'NOTIFICATION'; }
 
