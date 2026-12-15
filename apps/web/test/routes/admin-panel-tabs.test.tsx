@@ -118,6 +118,21 @@ describe('admin panel tabs', () => {
     expect(screen.getByRole('link', { name: 'https://example.com/listing' })).toHaveAttribute('href', 'https://example.com/listing');
   });
 
+  it('says a village has no branches instead of printing a zero', async () => {
+    panel((url) => (url.endsWith('/platform-admin/manage/places') ? { body: [{ id: 'g1', nameAr: 'كفر الشيخ', districts: [{ id: 'd1', nameAr: 'مطوبس', villages: [
+      { id: 'v1', nameAr: 'مطوبس', _count: { branches: 0 } },
+      { id: 'v2', nameAr: 'الروضة', _count: { branches: 3 } },
+    ] }] }] } : undefined));
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    fireEvent.click(screen.getByRole('link', { name: 'القرى والمراكز' }));
+
+    expect(await screen.findByText('مفيش فروع')).toBeInTheDocument();
+    expect(screen.getByText(/\(3 فرع\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/0 فرع/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/٠ فرع/)).not.toBeInTheDocument();
+  });
+
   it('adds a district and a village', async () => {
     panel((url, init) => {
       if (init?.method === 'POST' && url.endsWith('/platform-admin/manage/districts')) return { body: {} };
