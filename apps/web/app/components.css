@@ -140,3 +140,12 @@ body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0p
 .admin-form-grid .admin-submit{grid-column:1/-1;min-height:var(--tap-min);justify-self:start}
 .admin-field{display:grid;gap:var(--sp-1)}
 .admin-field>span{font-size:var(--fs-micro);font-weight:700;color:var(--c-ink)}
+
+/* Invalid field. It lives here, after theme.css and its focus ring, because a focused
+   invalid field has to stay red: the shared focus rules would otherwise repaint it teal. */
+input.field-invalid,select.field-invalid,textarea.field-invalid,
+input.field-invalid:focus,input.field-invalid:focus-visible,
+select.field-invalid:focus,select.field-invalid:focus-visible,
+textarea.field-invalid:focus,textarea.field-invalid:focus-visible{
+  border-color:var(--c-danger);background:var(--c-danger-soft);
+  box-shadow:0 0 0 3px rgba(168,50,50,.16);outline:0}

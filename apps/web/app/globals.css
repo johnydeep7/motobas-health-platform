@@ -37,7 +37,6 @@ html{font-size:17px}
 .chip.on,.manage-form button.chip.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}
 .hint{color:var(--muted);margin:4px 0}
 /* A field that failed says so in words under itself, in the danger colour, and marks itself for a screen reader. */
-input.field-invalid,select.field-invalid,textarea.field-invalid{border-color:var(--c-danger);background:var(--c-danger-soft)}
 .field-error{color:var(--c-danger);font-size:var(--fs-small);margin:4px 0 8px;font-weight:600}
 .results-head .chips{margin-top:14px}
 @media(max-width:700px){.manage-panel{margin:20px auto 40px;padding:18px}.top-links a,.top-links span{font-size:14px}.manage-panel h1{font-size:28px}.shell{padding:0 14px}.search{flex-wrap:wrap}.search button{width:100%}}
@@ -719,7 +718,11 @@ input.field-invalid,select.field-invalid,textarea.field-invalid{border-color:var
 .date-field-box:hover{border-color:var(--c-brand-600)}
 .date-field-box:focus-visible,.date-field-box[data-state="open"]{outline:none;border-color:var(--c-brand-700);box-shadow:0 0 0 3px #0F6B6626}
 .date-popover{z-index:70;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--shadow-lg);padding:12px;color:var(--c-ink);max-width:calc(100vw - 24px)}
-.date-popover .rdp-root{--rdp-accent-color:var(--c-brand-700);--rdp-accent-background-color:var(--c-brand-50);--rdp-today-color:var(--c-brand-700);--rdp-day-height:40px;--rdp-day-width:40px;--rdp-day_button-border-radius:10px;--rdp-selected-border:2px solid var(--c-brand-700);--rdp-outside-opacity:.4;--rdp-nav_button-height:32px;--rdp-nav_button-width:32px;margin:0;font:inherit;font-size:var(--fs-small)}
+.date-popover .rdp-root{--rdp-accent-color:var(--c-brand-700);--rdp-accent-background-color:var(--c-brand-50);--rdp-today-color:var(--c-brand-700);--rdp-day-height:40px;--rdp-day-width:40px;--rdp-day_button-border-radius:10px;--rdp-selected-border:2px solid var(--c-brand-700);--rdp-outside-opacity:.4;--rdp-nav_button-height:32px;--rdp-nav_button-width:32px;margin:0;font:inherit;font-size:var(--fs-small);max-width:100%;min-width:0}
+/* The grid fills the box it is given instead of forcing a 7 x 66px table that runs off a phone. */
+.date-popover .rdp-month_grid{width:100%;table-layout:fixed}
+.date-popover .rdp-day{width:auto}
+.date-popover .rdp-day_button{width:100%;max-width:40px;margin-inline:auto}
 .date-popover .rdp-month_caption{font-weight:var(--fw-semi);color:var(--c-ink)}
 .date-popover .rdp-caption_label{font-weight:var(--fw-semi);font-size:var(--fs-small)}
 .date-popover .rdp-weekday{color:var(--c-muted);font-size:var(--fs-micro);font-weight:600}
