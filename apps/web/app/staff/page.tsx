@@ -15,6 +15,7 @@ import ClinicProfilePanel from '../_components/ClinicProfilePanel';
 import FacilityPagePanel from '../_components/FacilityPagePanel';
 import NotificationBell from '../_components/NotificationBell';
 import TodayPanel from '../_components/TodayPanel';
+import ClinicReviewsPanel from '../_components/ClinicReviewsPanel';
 import type { StaffNotification } from '../_components/NotificationBell';
 import { apiBase } from '../_lib/api-base';
 import { whatsappTo } from '../_lib/clinic';
@@ -108,7 +109,7 @@ export default function StaffPage() {
     return () => mq.removeEventListener('change', sync);
   }, []);
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
-  const [view, setView] = useState<'today' | 'list' | 'reports' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'password'>('today');
+  const [view, setView] = useState<'today' | 'list' | 'reports' | 'reviews' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'password'>('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
   const [pwPrompt, setPwPrompt] = useState(false);
   // The branch lookup below lands the account on its first branch; it must not take the password screen away from
@@ -318,7 +319,7 @@ export default function StaffPage() {
         <button type="button" aria-pressed={view === 'list'} onClick={() => { setView('list'); setMsg(''); }}>كل الحجوزات</button>
         <select value={status} aria-label="كل الحالات" onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
         </div>
-        <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : servicesTabWord}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">صفحتي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
+        <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : servicesTabWord}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}>{view === 'reviews' ? 'رجوع' : 'تقييمات المرضى'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">صفحتي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
       {msg && <p className="manage-message">{msg}</p>}
       {pwPrompt && <p className="manage-message"><strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى الحساب ليك لوحدك.</p>}
       {picker && <div className="manage-message"><strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong><br /><DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
@@ -335,6 +336,7 @@ export default function StaffPage() {
       {view === 'profile' && canManage && panelBranchId ? <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} /> : null}
       {view === 'facility' && canManage && panelBranchId ? <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
       {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
+      {view === 'reviews' && canManage ? <ClinicReviewsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
       {view === 'reports' ? <ReportsPanel load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
       {view === 'reports' ? <HourlyReport load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}/reports` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`} /> : null}
       {view === 'password' ? <>

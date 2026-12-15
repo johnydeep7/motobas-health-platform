@@ -220,10 +220,14 @@ export class DoctorDashboardService {
     return updated;
   }
 
-  /** The clinic's own view of what patients said, for the owner or manager who reads the reports. */
+  /**
+   * The clinic's own view of what patients said, for the owner or manager: every review of its visits, the summary,
+   * and the same summary for each doctor, so he can see who patients are pleased with without opening a hundred rows.
+   */
   async reviewsForOrganization(organizationId: string, doctorId?: string) {
+    const where = { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) };
     const rows = await this.prisma.visitReview.findMany({
-      where: { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) },
+      where,
       orderBy: { createdAt: 'desc' },
       take: 100,
       select: {
@@ -232,7 +236,32 @@ export class DoctorDashboardService {
         booking: { select: { branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } } } },
       },
     });
-    const agg = await this.prisma.visitReview.aggregate({ where: { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) }, _avg: { rating: true }, _count: { _all: true } });
-    return { count: agg._count._all, average: agg._avg.rating === null ? null : Math.round(agg._avg.rating * 10) / 10, items: rows };
+    const agg = await this.prisma.visitReview.aggregate({ where, _avg: { rating: true }, _count: { _all: true } });
+    // Per doctor, over every review of the clinic and not only the hundred above: a rating summary that silently stops
+    // at the last page is a number the owner would read as the whole truth.
+    const grouped = await this.prisma.visitReview.groupBy({
+      by: ['doctorId'],
+      where,
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+    const doctorIds = grouped.map((g) => g.doctorId).filter((id): id is string => !!id);
+    const names = doctorIds.length
+      ? await this.prisma.doctorProfile.findMany({ where: { id: { in: doctorIds } }, select: { id: true, fullName: true } })
+      : [];
+    const nameOf = new Map(names.map((d) => [d.id, d.fullName]));
+    return {
+      count: agg._count._all,
+      average: agg._avg.rating === null ? null : Math.round(agg._avg.rating * 10) / 10,
+      items: rows,
+      doctors: grouped
+        .map((g) => ({
+          id: g.doctorId,
+          fullName: g.doctorId ? nameOf.get(g.doctorId) ?? 'طبيب' : 'من غير دكتور',
+          count: g._count._all,
+          average: g._avg.rating === null ? null : Math.round(g._avg.rating * 10) / 10,
+        }))
+        .sort((a, b) => b.count - a.count),
+    };
   }
 }
