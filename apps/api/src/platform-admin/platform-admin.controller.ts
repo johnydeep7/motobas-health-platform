@@ -132,9 +132,21 @@ export class PlatformAdminController {
   @UseGuards(PlatformAdminGuard)
   overview(@Query('days') days?: string) { return this.reporting.overview(days ? Number(days) : 30); }
 
+  /**
+   * The change log. Filters are the ones the screen offers: what it touched, who did it, and a search that also
+   * matches the name of the thing, so typing a clinic's name finds the rows that only hold its id.
+   */
   @Get('audit-log')
   @UseGuards(PlatformAdminGuard)
-  audit(@Query('limit') limit?: string) { return this.reporting.auditLog(limit ? Number(limit) : 50); }
+  audit(@Query('limit') limit?: string, @Query('page') page?: string, @Query('type') type?: string,
+    @Query('actor') actor?: string, @Query('q') q?: string) {
+    return this.reporting.auditLog({ limit: limit ? Number(limit) : undefined, page: page ? Number(page) : undefined, type, actor, q });
+  }
+
+  /** One entry in full, metadata included. The list never carries it; opening a row is the only way to read it. */
+  @Get('audit-log/:id')
+  @UseGuards(PlatformAdminGuard)
+  auditEntry(@Param('id', new ParseUUIDPipe()) id: string) { return this.reporting.auditEntry(id); }
 
   @Get('dashboard')
   @UseGuards(PlatformAdminGuard)

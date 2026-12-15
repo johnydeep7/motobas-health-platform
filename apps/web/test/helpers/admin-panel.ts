@@ -30,10 +30,14 @@ export type AdminRows = {
   bookings?: unknown;
   analytics?: unknown;
   users?: unknown[];
+  audit?: unknown;
 };
 
 /** The governorate tree the places tab reads: one governorate, one district, one village. */
 export const ADMIN_PLACES = [{ id: 'g1', nameAr: 'كفر الشيخ', districts: [{ id: 'd1', nameAr: 'مطوبس', villages: [{ id: 'v1', nameAr: 'مطوبس', _count: { branches: 2 } }] }] }];
+
+/** A change log with nothing in it yet: the shape the screen reads, with no rows and no filters. */
+export const ADMIN_AUDIT_EMPTY = { entries: [], total: 0, page: 1, pageSize: 25, pages: 1, filters: { types: [], actors: [] } };
 
 /** An analytics response with no traffic in it, for the tests that open the tab and read its shape. */
 export const ADMIN_ANALYTICS_EMPTY = { days: 30, totals: { pageViews: {}, providerViews: {}, contactTaps: {}, bookings: { bySourceStatus: [] } }, perOrganization: [], perListing: [], bookingsPerOrganization: [] };
@@ -52,6 +56,7 @@ export function adminPanelFetch(rows: AdminRows = {}, overrides: AdminOverrides 
     if (url.includes('/platform-admin/manage/payments')) return { body: rows.payments ?? { payments: [] } };
     if (url.includes('/platform-admin/manage/bookings')) return { body: rows.bookings ?? { count: 0, bookings: [] } };
     if (url.includes('/platform-admin/manage/analytics')) return { body: rows.analytics ?? ADMIN_ANALYTICS_EMPTY };
+    if (url.includes('/platform-admin/audit-log')) return { body: rows.audit ?? ADMIN_AUDIT_EMPTY };
     if (url.includes('/platform-admin/manage/users')) return { body: rows.users ?? [] };
     return { body: {} };
   });
