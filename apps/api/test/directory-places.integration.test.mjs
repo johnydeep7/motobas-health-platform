@@ -2,6 +2,7 @@
 // readable one, then checks /directory/areas and /directory/villages against both.
 // Run: DATABASE_URL=... node --test apps/api/test/directory-places.integration.test.mjs (needs migrations + build:api)
 import test, { before, after } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
