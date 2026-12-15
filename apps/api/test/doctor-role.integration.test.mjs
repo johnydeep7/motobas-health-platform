@@ -176,6 +176,21 @@ test('a patient rates the visit, the doctor answers, and nobody else can', async
   assert.equal(otherDoctor.status, 403);
 });
 
+test('the clinic reads what patients said, per doctor, and only its own', async () => {
+  const owner = await call(ctx.ownerSession, 'GET', `/organizations/${ctx.org.id}/reviews`);
+  assert.equal(owner.status, 200);
+  const body = await owner.json();
+  assert.ok(body.count >= 1, 'the clinic sees the review written above');
+  assert.ok(body.average !== null);
+  const mine = body.doctors.find((d) => d.id === ctx.doctorA.id);
+  assert.ok(mine, 'the per-doctor summary names doctor A');
+  assert.ok(mine.count >= 1);
+  assert.equal(mine.fullName, 'سارة أحمد');
+  // A receptionist and a doctor are not the people this screen is for.
+  assert.equal((await call(ctx.receptionSession, 'GET', `/organizations/${ctx.org.id}/reviews`)).status, 403);
+  assert.equal((await call(ctx.aSession, 'GET', `/organizations/${ctx.org.id}/reviews`)).status, 403);
+});
+
 test('a doctor added from the team screen lands linked to a profile', async () => {
   const email = `new-doctor-${randomUUID().slice(0, 6)}@t.test`;
   const r = await call(ctx.ownerSession, 'POST', `/organizations/${ctx.org.id}/members`, {
