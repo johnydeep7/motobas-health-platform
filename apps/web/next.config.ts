@@ -8,6 +8,12 @@ const apiInternal = (process.env.API_INTERNAL_URL ?? 'http://localhost:4000').re
 const release = `motobas-web@${(process.env.RENDER_GIT_COMMIT ?? process.env.GIT_COMMIT ?? 'dev').slice(0, 7)}`;
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Compression happens at Cloudflare, in front of this server. Next's own compression middleware adds a close
+  // listener to every response it touches - which is what fills the log with "11 close listeners added to
+  // [ServerResponse]" - and holds a zlib stream and its buffers per response in a 512 MB container. Turning it off
+  // leaves the bytes on the wire unchanged (verified: gzip still arrives, same order of size) and takes both the
+  // listener and the buffers out of the site process.
+  compress: false,
   env: { NEXT_PUBLIC_RELEASE: release },
   async headers() {
     // Three third parties, each named where it is used and nowhere else: Umami for cookieless visitor counts,
