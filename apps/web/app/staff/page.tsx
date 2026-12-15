@@ -24,6 +24,7 @@ import { facilityShape, facilityWord } from '../_lib/facility';
 import { PASSWORD_RULE_AR, typedPasswordProblem } from '../_lib/password';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { arabicDateTime } from '../_lib/digits';
+import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string; type?: string }; branchName?: string };
@@ -347,7 +348,7 @@ export default function StaffPage() {
         <div className="booking-head"><strong>{b.patientNameSnapshot}</strong><span className="member-tag">{BOOKING_STATUS_AR[b.status] ?? b.status}</span><span className="member-tag">{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</span></div>
         <div className="booking-lines"><p className="note ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
         <p className="note">{b.confirmedStartAt ? `الميعاد: ${arabicDateTime(b.confirmedStartAt)}` : b.preferredStartAt ? `الوقت المفضل: ${arabicDateTime(b.preferredStartAt)}` : ''}</p>
-        <p className="note">الدكتور: {b.doctorName ? `د. ${b.doctorName}` : 'لسه مش محدد'}</p></div>
+        <p className="note">الدكتور: {b.doctorName ? `د. ${doctorName(b.doctorName)}` : 'لسه مش محدد'}</p></div>
         {canBook && ['PENDING', 'CONFIRMED'].includes(b.status) && doctors.length > 0 && <div className="inline-actions">
           <label className="note" htmlFor={`doctor-${b.id}`}>حوّل الحجز لدكتور</label>
           <select id={`doctor-${b.id}`} className="field-inline" aria-label={`طبيب الحجز ${b.publicReference}`} value={b.doctorId ?? ''} onChange={(e) => void reassign(b, e.target.value)}>

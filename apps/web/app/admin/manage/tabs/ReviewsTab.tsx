@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ReasonBtn, errOf, api } from '../shared';
+import { doctorName } from '../../../_lib/names';
 import type { Json } from '../types';
 
 type AdminReview = {
@@ -69,7 +70,7 @@ export function ReviewsTab({ setMsg }: { setMsg: (m: string) => void }) {
     <div className="results-list">{items.map((r) => <article className="result-card" key={r.id}>
       <h2>{stars(r.rating)} <span className="result-type">{r.patientLabel}{r.hiddenAt ? ' · مخفي' : ''}</span></h2>
       {r.comment && <p>{r.comment}</p>}
-      <p className="note">{r.doctor ? `د. ${r.doctor.fullName}` : 'من غير دكتور'} · {r.booking.branchService.branch.organization.name} - {r.booking.branchService.branch.name} · {r.booking.branchService.medicalService.nameAr} · حجز {r.booking.publicReference} · {date(r.createdAt)}</p>
+      <p className="note">{r.doctor ? `د. ${doctorName(r.doctor.fullName)}` : 'من غير دكتور'} · {r.booking.branchService.branch.organization.name} - {r.booking.branchService.branch.name} · {r.booking.branchService.medicalService.nameAr} · حجز {r.booking.publicReference} · {date(r.createdAt)}</p>
       {r.replyText && <p className="note"><strong>رد الدكتور:</strong> {r.replyText}</p>}
       {r.hiddenAt && <p className="note"><strong>مخفي بسبب:</strong> {r.hiddenReason ?? '—'} · {date(r.hiddenAt)}</p>}
       <div className="result-meta">

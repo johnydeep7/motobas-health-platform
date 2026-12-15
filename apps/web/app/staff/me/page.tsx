@@ -6,6 +6,8 @@ import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
 import { arabicDigits, arabicDateTime } from '../../_lib/digits';
+import { RATING_SCALE, stars } from '../../_lib/ratings';
+import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 
@@ -31,8 +33,7 @@ type Summary = {
   reviews: { count: number; average: number | null; items: Review[] };
 };
 
-/** The name as it is written after «د.», without a second «د.» when the account already carries one. */
-const doctorName = (fullName: string) => fullName.replace(/^\s*د\.?\s*/, '').trim() || fullName;
+/* The name after «د.» comes from _lib/names, so the clinic's reviews panel writes his name the same way. */
 
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -231,7 +232,7 @@ export default function DoctorMePage() {
             {summary.reviews.count === 0
               ? <p>لسه محدش قيّمك. المريض بيقيّم بعد الزيارة من صفحة متابعة حجزه، والتقييم بيظهر هنا.</p>
               : <>
-                <p className="note">{arabicDigits(summary.reviews.count)} تقييم · المتوسط {arabicDigits(summary.reviews.average ?? 0)} من ٥</p>
+                <p className="note">{arabicDigits(summary.reviews.count)} تقييم · <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط {arabicDigits(summary.reviews.average ?? 0)} من {RATING_SCALE}</p>
                 <div className="results-list">{summary.reviews.items.map((r) => <div className="member-card" key={r.id}>
                   <div className="member-top"><strong>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</strong><span className="member-tag">{r.patientLabel}</span></div>
                   {r.comment && <p>{r.comment}</p>}
