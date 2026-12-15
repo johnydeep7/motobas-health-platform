@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { fitBox, groupPins, pinPanelNote } from '../_lib/map-pins';
-import { arabicDigits } from '../_lib/digits';
 import type { MapPin, MapPlace } from '../_lib/map-pins';
 
 /**
