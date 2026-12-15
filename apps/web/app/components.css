@@ -143,9 +143,12 @@ body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0p
 
 /* Invalid field. It lives here, after theme.css and its focus ring, because a focused
    invalid field has to stay red: the shared focus rules would otherwise repaint it teal. */
-input.field-invalid,select.field-invalid,textarea.field-invalid,
-input.field-invalid:focus,input.field-invalid:focus-visible,
-select.field-invalid:focus,select.field-invalid:focus-visible,
-textarea.field-invalid:focus,textarea.field-invalid:focus-visible{
+/* Doubled class + the aria-invalid attribute: `.field input` and the focus rings are one class
+   deep, so anything shallower loses to them depending on bundle order. */
+input.field-invalid.field-invalid[aria-invalid="true"],
+select.field-invalid.field-invalid[aria-invalid="true"],
+textarea.field-invalid.field-invalid[aria-invalid="true"],
+input.field-invalid.field-invalid[aria-invalid="true"]:focus,
+input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
   border-color:var(--c-danger);background:var(--c-danger-soft);
   box-shadow:0 0 0 3px rgba(168,50,50,.16);outline:0}
