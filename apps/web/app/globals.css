@@ -834,6 +834,8 @@ html{font-size:17px}
 .dir-view{display:flex;gap:var(--sp-1);margin:0 0 var(--sp-2)}
 .dir-map-panel{margin:0 0 var(--sp-3)}
 .dir-map{height:320px;width:100%;border:1px solid var(--c-line);border-radius:var(--r-card);overflow:hidden;background:var(--c-surface)}
+/* 300px on a phone: the map stays useful without pushing the first clinic off the screen. */
+@media(max-width:700px){.dir-map{height:300px}}
 @media(min-width:900px){.dir-map{height:460px}}
 /* The pin is a label, not a picture: the village name on it, so the map reads without a tap. */
 .dir-pin{background:none;border:0;padding:0;cursor:pointer}

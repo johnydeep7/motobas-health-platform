@@ -94,7 +94,11 @@ export default function DirectoryMap({ places, picked, onPick }: {
         const label = el.querySelector('.dir-pin-label');
         if (!label) continue;
         const rect = label.getBoundingClientRect();
-        const collides = taken.some((a) => rect.left < a.r && a.l < rect.right && rect.top < a.b && a.t < rect.bottom);
+        // The map's own edge is an occupied box: a label that would be cut by it is no more use than one that collides,
+        // so it becomes a dot and keeps its name in the tooltip.
+        const frame = m.getContainer().getBoundingClientRect();
+        const outside = rect.left < frame.left || rect.right > frame.right || rect.top < frame.top || rect.bottom > frame.bottom;
+        const collides = outside || taken.some((a) => rect.left < a.r && a.l < rect.right && rect.top < a.b && a.t < rect.bottom);
         if (collides) el.classList.add('dir-pin-dot-only');
         else taken.push({ l: rect.left, t: rect.top, r: rect.right, b: rect.bottom });
       }
