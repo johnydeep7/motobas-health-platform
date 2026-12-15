@@ -107,21 +107,33 @@ export async function publishSignupListing(
   const org = await tx.organization.findUnique({
     where: { id: organizationId },
     select: {
-      id: true, name: true, type: true, verificationStatus: true,
+      id: true, name: true, type: true, verificationStatus: true, specialtyAr: true,
       branches: { where: { isActive: true }, orderBy: { name: 'asc' }, take: 1, select: { addressLine: true, phone: true, village: { select: { nameAr: true } } } },
     },
   });
   if (!org || org.verificationStatus !== 'VERIFIED') return null;
 
-  // One listing per facility: a second approval, or a place that was linked by a claim, is left exactly as it is.
-  const already = await tx.directoryListing.findFirst({ where: { organizationId }, select: { id: true, nameAr: true } });
-  if (already) return { listingId: already.id, listingName: already.nameAr, created: false, linked: false };
+  // One listing per facility: a second approval, or a place that was linked by a claim, is not listed again. A place
+  // that was hidden when the facility was suspended comes back with it, because the same decision now says it is live.
+  const already = await tx.directoryListing.findFirst({ where: { organizationId }, select: { id: true, nameAr: true, verificationStatus: true } });
+  if (already) {
+    if (already.verificationStatus === 'SUSPENDED') {
+      await tx.directoryListing.update({
+        where: { id: already.id },
+        data: { verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: `${actor.type === 'ADMIN' ? 'admin' : 'system'}:${actor.id}`.slice(0, 60) },
+      });
+      await audit(tx, actor, 'DIRECTORY_LISTING_RESTORED_ON_APPROVAL', already.id, { organizationId, listingName: already.nameAr });
+    }
+    return { listingId: already.id, listingName: already.nameAr, created: false, linked: false };
+  }
 
   const branch = org.branches[0];
   const villageNameAr = branch?.village.nameAr?.trim();
   if (!villageNameAr) return null; // a facility with no branch has no village to be listed in
   const kind = LISTING_KIND[org.type] ?? 'CLINIC';
-  const specialtyAr = DEFAULT_SPECIALTY[org.type] ?? UNKNOWN_SPECIALTY;
+  // What the owner chose when registering wins; a place that is its own section gets that section's name; a clinic
+  // that did not choose stays honestly unknown rather than being given a specialty nobody picked.
+  const specialtyAr = org.specialtyAr?.trim() || DEFAULT_SPECIALTY[org.type] || UNKNOWN_SPECIALTY;
   const verified = {
     verificationStatus: 'VERIFIED' as const,
     verifiedAt: new Date(),
@@ -188,4 +200,35 @@ function audit(tx: Prisma.TransactionClient, actor: SignupListingActor, action: 
       action, entityType: 'DirectoryListing', entityId: listingId, metadata: metadata as Prisma.InputJsonValue,
     },
   });
+}
+
+/**
+ * The other half of the same rule: a facility that is rejected or suspended stops being a place in the directory.
+ *
+ * Leaving the listing VERIFIED would show a patient a clinic that the platform has just said is not usable, with
+ * nothing behind the page. Only the places this facility owns are touched, and only the ones that are live; an
+ * imported place that was never verified keeps its own state for the admin to decide.
+ */
+export async function hideListingsForOrganization(
+  tx: Prisma.TransactionClient,
+  organizationId: string,
+  actor: SignupListingActor,
+  reason: string | null,
+): Promise<number> {
+  const live = await tx.directoryListing.findMany({
+    where: { organizationId, verificationStatus: 'VERIFIED' },
+    select: { id: true, nameAr: true },
+  });
+  for (const listing of live) {
+    await tx.directoryListing.update({ where: { id: listing.id }, data: { verificationStatus: 'SUSPENDED' } });
+    await tx.auditLog.create({
+      data: {
+        actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.SYSTEM,
+        action: 'DIRECTORY_LISTING_HIDDEN_WITH_FACILITY', entityType: 'DirectoryListing', entityId: listing.id,
+        reason: reason?.slice(0, 500) ?? null,
+        metadata: { organizationId, listingName: listing.nameAr } as Prisma.InputJsonValue,
+      },
+    });
+  }
+  return live.length;
 }

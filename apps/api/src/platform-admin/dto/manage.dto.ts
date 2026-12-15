@@ -68,6 +68,8 @@ export class OrganizationUpdateDto {
   @IsOptional() @IsString() @Length(2, 180) name?: string;
   @IsOptional() @IsIn(ORG_TYPES as unknown as string[]) type?: (typeof ORG_TYPES)[number];
   @IsOptional() @IsString() @MaxLength(1200) description?: string | null;
+  /** The section the place is listed under. The admin sets it when the owner did not, or corrects it. */
+  @IsOptional() @IsString() @Length(2, 120) specialtyAr?: string | null;
   /** Pins the facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on. */
   @IsOptional() @IsBoolean() isFeatured?: boolean;
 }

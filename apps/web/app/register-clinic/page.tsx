@@ -6,6 +6,9 @@ import { apiBase } from '../_lib/api-base';
 import SiteHeader from '../_components/SiteHeader';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
+type Specialty = { key: string; nameAr: string; kind: string };
+/** The types that need a section chosen: a pharmacy, a lab or a radiology centre is its own section already. */
+const NEEDS_SPECIALTY = new Set(['CLINIC', 'INDIVIDUAL_PRACTICE', 'MEDICAL_COMPLEX']);
 /**
  * Every kind of place that keeps its own page. A pharmacy joins exactly like a clinic: the same account, the same
  * review, the same approval. What differs is what the account is for afterwards - products and prices instead of
@@ -22,18 +25,33 @@ const workAfterApproval = (type: string) => WORK_AFTER_APPROVAL[type] ?? 'الخ
 
 export default function RegisterClinicPage() {
   const [villages, setVillages] = useState<Village[]>([]);
-  const [f, setF] = useState({ ownerName: '', identifier: '', password: '', clinicName: '', type: 'CLINIC', villageId: '', addressLine: '', phone: '' });
+  // The sections the directory already uses, in its own Arabic. The form offers these and nothing else, so a place
+  // lands in a section a patient can browse instead of «تخصص غير محدد».
+  const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [f, setF] = useState({ ownerName: '', identifier: '', password: '', clinicName: '', type: 'CLINIC', villageId: '', addressLine: '', phone: '', specialtyAr: '' });
   const [msg, setMsg] = useState(''); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
   useEffect(() => { void (async () => { try { const r = await fetch(`${apiBase}/directory/areas`); if (r.ok) setVillages(((await r.json()) as { items: Village[] }).items); } catch { /* offline */ } })(); }, []);
+  useEffect(() => { void (async () => {
+    try {
+      const r = await fetch(`${apiBase}/directory/specialties`);
+      if (!r.ok) return;
+      const data = (await r.json()) as { items?: Specialty[] };
+      setSpecialties((data.items ?? []).filter((s) => s.kind === 'SPECIALITY'));
+    } catch { /* offline: the form then asks for no section, and the admin sets it on approval */ }
+  })(); }, []);
   const set = (k: keyof typeof f, v: string) => setF((c) => ({ ...c, [k]: v }));
+  // A section is only asked for while the directory can offer one: with the browse layer off the list is empty, and
+  // asking for a choice nobody can make would block the form.
+  const needsSpecialty = NEEDS_SPECIALTY.has(f.type) && specialties.length > 0;
 
   async function submit(e: FormEvent) {
     e.preventDefault(); setMsg('');
     if (f.password.length < 12 || !/[0-9]/.test(f.password) || !/[^0-9]/.test(f.password)) { setMsg('يجب أن تكون كلمة المرور 12 حرفًا على الأقل وتتضمن أرقامًا وحروفًا.'); return; }
     if (!f.villageId) { setMsg('اختر البلد.'); return; }
+    if (needsSpecialty && !f.specialtyAr) { setMsg('اختر التخصص.'); return; }
     setBusy(true);
     try {
-      const body = { ...f, phone: f.phone.trim() || undefined, identifier: f.identifier.trim() };
+      const body = { ...f, phone: f.phone.trim() || undefined, identifier: f.identifier.trim(), specialtyAr: needsSpecialty ? f.specialtyAr : undefined };
       const r = await fetch(`${apiBase}/public/clinic-signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (r.ok) setDone(true);
       else setMsg(r.status === 409 ? 'هذا البريد أو رقم الموبايل مسجل من قبل. ادخل من صفحة الموظفين.' : r.status === 429 ? 'محاولات كثيرة. حاول بعد ساعة.' : 'راجع البيانات (البريد أو رقم الموبايل وكلمة المرور).');
@@ -62,7 +80,8 @@ export default function RegisterClinicPage() {
         <fieldset className="form-group">
           <legend>بيانات المكان</legend>
           <label>اسم المكان<input required minLength={2} value={f.clinicName} onChange={(e) => set('clinicName', e.target.value)} /></label>
-          <label>النوع<select value={f.type} onChange={(e) => set('type', e.target.value)}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label>النوع<select value={f.type} onChange={(e) => { const type = e.target.value; setF((c) => ({ ...c, type, specialtyAr: NEEDS_SPECIALTY.has(type) ? c.specialtyAr : '' })); }}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {needsSpecialty && <label>التخصص<select required value={f.specialtyAr} onChange={(e) => set('specialtyAr', e.target.value)}><option value="">اختر التخصص</option>{specialties.map((s) => <option key={s.key} value={s.nameAr}>{s.nameAr}</option>)}</select></label>}
           {f.type === 'PHARMACY' && <p className="note" data-type-hint>الصيدلية مش بمواعيد حجز: بعد التفعيل هتضيف منتجاتك وأسعارك ومواعيد العمل، وهتظهر للناس بصفحة كاملة على الموقع.</p>}
           <label>البلد<select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}><option value="">اختر</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}</option>)}</select></label>
           <label>العنوان بالتفصيل<input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></label>

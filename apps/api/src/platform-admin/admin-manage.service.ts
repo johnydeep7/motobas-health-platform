@@ -5,7 +5,7 @@ import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserSt
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
-import { publishSignupListing } from './directory-listing-from-signup';
+import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
 import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import { invalidatePublicCache } from '../common/public-cache';
@@ -55,7 +55,7 @@ export class AdminManageService {
   // ---------- Organizations ----------
   listOrganizations() {
     return this.prisma.organization.findMany({ orderBy: { createdAt: 'desc' }, take: 300, select: {
-      id: true, name: true, type: true, verificationStatus: true, verifiedAt: true, lastReviewedAt: true, createdAt: true, bookingAcceptance: true,
+      id: true, name: true, type: true, specialtyAr: true, verificationStatus: true, verifiedAt: true, lastReviewedAt: true, createdAt: true, bookingAcceptance: true,
       paymentDestination: true, paymentAccount: { select: { id: true } },
       branches: { orderBy: { name: 'asc' }, select: { id: true, name: true, addressLine: true, isActive: true, phone: true, directions: true,
         village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
@@ -140,6 +140,7 @@ export class AdminManageService {
     if (dto.type !== undefined) data.type = dto.type;
     if (dto.description !== undefined) data.description = dto.description === null ? null : dto.description.trim() || null;
     if (dto.isFeatured !== undefined) data.isFeatured = dto.isFeatured;
+    if (dto.specialtyAr !== undefined) data.specialtyAr = dto.specialtyAr === null ? null : dto.specialtyAr.trim() || null;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({ where: { id }, data });
@@ -170,8 +171,13 @@ export class AdminManageService {
       // that signs itself up is visible where patients browse instead of only on its own page. A claim already
       // linked its place, and publishSignupListing leaves that alone.
       const listing = dto.status === 'VERIFIED' ? await publishSignupListing(tx, id, { type: 'ADMIN', id: adminId }) : null;
+      // A facility the platform rejects or suspends stops being a place in the directory in the same action, so the
+      // two never disagree: no live listing with nothing behind it.
+      const hidden = dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
+        ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
+        : 0;
       await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, { previousStatus: current.verificationStatus });
-      return { ...updated, claim, listing };
+      return { ...updated, claim, listing, listingsHidden: hidden };
     });
   }
 
