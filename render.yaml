@@ -12,10 +12,11 @@ services:
     runtime: image
     plan: free
     region: frankfurt
-    # An immutable tag - the commit the image was built from. A rollback re-pulls exactly this code, and a
-    # deploy from the deploy hook names its own tag, so nothing here ever moves on its own.
+    # A moving tag: :main always names the newest build, so a Blueprint sync deploys the current image rather than
+    # an old pin. Every build also pushes its immutable :<sha> tag and deploys go through the hook on that sha, so a
+    # rollback still re-pulls exactly the code it rolled back to.
     image:
-      url: ghcr.io/johnydeep7/motobas-health-platform:05d6c2555ef2e233f864a3c4656cb03a0a2ff242
+      url: ghcr.io/johnydeep7/motobas-health-platform:main
     # Built by .github/workflows/image-build.yml: npm ci, prisma generate, the API build, then the site build with
     # API_INTERNAL_URL pointing at the loopback API. The image's CMD is the start command that used to live here -
     # node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh - so the code and the schema still ship together
