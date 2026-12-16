@@ -339,12 +339,16 @@ A build signed with a different key cannot replace an installed copy: Android re
 way forward is to uninstall the app first. That is why the APK `app-e2e` builds is never handed to anyone. It is a
 release build signed with the Expo template's debug keystore, which starts `fac61745`, and it exists to feed an
 emulator. An app signed with a public debug key must not reach a person at all: anyone can sign a build with that key
-and pass it off as ours. Builds 1.0.8, 1.0.9 and 1.0.10 were made that way, from CI rather than from EAS, so they carry
-the debug key and not this one. The last EAS build was 1.0.7 (Android version code 9).
+and pass it off as ours. Builds 1.0.8 and 1.0.9 were made that way, from CI rather than from EAS, and so was the first
+1.0.10, which is what the download link served until 16 December 2026.
 
-So anyone holding 1.0.6, or the debug-signed 1.0.10, uninstalls once and installs the first EAS-signed build after
-them; from that build on, upgrades are ordinary installs. The app is not public yet, which is what makes this a
-one-time cost now rather than a problem to inherit at launch.
+On that day the link was pointed at an EAS build instead: build `3272fa93`, version 1.0.10 and version code 12, signed
+with the key above, carrying both ARM ABIs and the doctor's screen. It is the `app.apk` asset on the `apk-1.0.10`
+release, so `releases/latest/download/app.apk`, which the site's footer and install prompt use, serves it.
+
+So anyone holding 1.0.6, or the debug-signed 1.0.10 published before 16 December, uninstalls once and installs this
+build; from it on, upgrades are ordinary installs. The app is not public yet, which is what makes this a one-time cost
+now rather than a problem to inherit at launch.
 
 ### The APK the UI tests install
 
