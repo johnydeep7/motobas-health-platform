@@ -313,6 +313,39 @@ merged host.
 For push notifications, create an EAS project, put its id in `apps/mobile/app.json` under `expo.extra.eas.projectId`,
 and set `PUSH_PROVIDER=expo`.
 
+### Android signing
+
+The Android app has one signing key, and Expo holds it. The EAS project keeps it as the default Android build
+credential for `com.motobas.health`: a JKS keystore that Expo generated and never left their servers, so no keystore
+file and no password sits in this repository, in `eas.json`, or in anyone's message. Both release profiles in
+`apps/mobile/eas.json` build with it, `preview` (the profile every APK handed to a person is built with) and
+`production`, because it is the project's only Android credential. `eas credentials --platform android` prints the
+keystore and its fingerprints; `eas credentials:configure-build --platform android --profile preview` names the
+configuration a build of that profile will use.
+
+The certificate is the one 1.0.6 was signed with, which makes it the identity to check any APK against:
+
+```
+SHA-256  3D:17:8F:19:5E:87:9D:E6:3E:2A:8F:3F:CE:43:C7:9B:0F:5C:A8:62:52:0D:7A:EB:01:17:76:8F:79:E6:8B:CC
+SHA-1    D0:65:4E:E3:D8:DB:A5:55:FC:D2:FA:7F:C9:0E:BE:63:45:5D:3F:63
+```
+
+Every future build must be signed with that key, and the way to guarantee it is to build on EAS with a profile from
+`apps/mobile/eas.json` as it stands: `credentialsSource` stays unset, so EAS uses the credentials it holds. Uploading a
+keystore of our own, or pointing a profile at `local` credentials, replaces the identity of the app and cannot be done
+without deciding to break upgrades for everyone who has it installed.
+
+A build signed with a different key cannot replace an installed copy: Android refuses the upgrade, and the phone's only
+way forward is to uninstall the app first. That is why the APK `app-e2e` builds is never handed to anyone. It is a
+release build signed with the Expo template's debug keystore, which starts `fac61745`, and it exists to feed an
+emulator. An app signed with a public debug key must not reach a person at all: anyone can sign a build with that key
+and pass it off as ours. Builds 1.0.8, 1.0.9 and 1.0.10 were made that way, from CI rather than from EAS, so they carry
+the debug key and not this one. The last EAS build was 1.0.7 (Android version code 9).
+
+So anyone holding 1.0.6, or the debug-signed 1.0.10, uninstalls once and installs the first EAS-signed build after
+them; from that build on, upgrades are ordinary installs. The app is not public yet, which is what makes this a
+one-time cost now rather than a problem to inherit at launch.
+
 ### The APK the UI tests install
 
 `app-e2e` builds its own APK from the commit under test, because the flows target testIDs a shipped release predates.
