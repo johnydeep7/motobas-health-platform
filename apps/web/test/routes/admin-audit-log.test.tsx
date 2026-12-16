@@ -82,6 +82,21 @@ describe('the change log screen', () => {
     expect(api.calls.some((c) => c.url.endsWith('/audit-log/e1'))).toBe(true);
   });
 
+  it('keeps both sides of the online switch, including the half that reads «لأ»', async () => {
+    panel((url) => (url.endsWith('/platform-admin/audit-log/e1')
+      ? { body: { ...ENTRY, action: 'DIRECTORY_LISTING_DEACTIVATED', entityType: 'DirectoryListing', metadata: { listing: 'د. حسام دينتال كلينيك', previousPublished: true, newPublished: false, verificationStatus: 'VERIFIED' } } }
+      : undefined));
+    window.history.replaceState(null, '', '/admin/manage#audit');
+    render(<ManagePage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'التفاصيل' }));
+
+    // The state before and the state after, both printed: «كان ظاهر» alone does not say the place is off the site now.
+    expect(await screen.findByText(/ظاهر أونلاين قبل/)).toBeInTheDocument();
+    expect(screen.getByText(/ظاهر أونلاين بعد/)).toBeInTheDocument();
+    expect(screen.getByText('أيوه')).toBeInTheDocument();
+    expect(screen.getByText('لأ')).toBeInTheDocument();
+  });
+
   it('shows changes only, and brings the views back when he asks for them', async () => {
     const api = panel();
     window.history.replaceState(null, '', '/admin/manage#audit');
