@@ -24,7 +24,10 @@ describe('admin directory section', () => {
 
     expect(await screen.findByRole('heading', { name: 'الأماكن (1)' })).toBeInTheDocument();
     expect(screen.getByText('الإجمالي 1 · ظاهر أونلاين 1 · مخفي 0 · لسه مش متأكد 1')).toBeInTheDocument();
-    expect(screen.getByText(/https:\/\/example\.test\/clinic/)).toBeInTheDocument();
+    // The row prints the source as a name, and keeps the full address on the link for the tap.
+    const source = screen.getByText('example.test/clinic');
+    expect(source.closest('a')?.getAttribute('href')).toBe('https://example.test/clinic');
+    expect(source.closest('a')?.getAttribute('title')).toBe('https://example.test/clinic');
     expect(screen.getByText('المواعيد: المواعيد مش منشورة')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'توثيق' }));
