@@ -31,7 +31,10 @@ const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 /** A value worth printing. A zero or an empty field is not a change, and printing it makes the row look broken. */
 function worthShowing(value: unknown): boolean {
-  if (value === null || value === undefined || value === '' || value === 0 || value === '0' || value === false) return false;
+  // A false is a state, not an empty value. The online switch records the state before and after the tap, and the half
+  // that reads «لأ» is the one that says the place is off the site; dropping it leaves the row telling half the story.
+  if (typeof value === 'boolean') return true;
+  if (value === null || value === undefined || value === '' || value === 0 || value === '0') return false;
   if (Array.isArray(value)) return value.length > 0;
   if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
   return true;

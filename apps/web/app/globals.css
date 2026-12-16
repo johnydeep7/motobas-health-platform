@@ -63,6 +63,9 @@ html{font-size:17px}
 .admin-tabs .admin-tab:hover{background:#f0f7f4}
 .admin-tabs .admin-tab.active{background:#0f6b4f;border-color:#0f6b4f;color:#fff;box-shadow:0 2px 8px rgba(15,107,79,.3)}
 .admin-msg{position:sticky;top:8px;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+/* On a phone the section buttons are the top of the screen, so a sticky message sat over them while it was up. In the
+   flow it pushes the panel down instead of hiding the way back. */
+@media (max-width:640px){.admin-msg{position:static;top:auto;box-shadow:none}}
 .admin-form{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:12px 0 28px}
 .admin-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
 .admin-form input:not([type=checkbox]){padding:12px;font:inherit;border:1.5px solid #cfdcd6;border-radius:10px;width:100%;box-sizing:border-box}
@@ -915,3 +918,7 @@ html{font-size:17px}
 .dir-popup-note{margin:0;font-size:var(--fs-micro);line-height:var(--lh-micro);color:var(--c-muted)}
 .dir-popup-pick{align-self:flex-start;border:0;border-radius:var(--r-field);background:var(--c-brand-700);color:#fff;font:inherit;font-size:var(--fs-micro);font-weight:700;padding:var(--sp-1) var(--sp-2);cursor:pointer}
 
+
+/* A rating's star row inside a stat tile: the figure is a digit in Arabic-Indic, where «٥» is a circle and reads as a
+   zero at a glance, so the row carries the same value as a shape. Accent on the stars only, never on the figure. */
+.stat-tile .stat-stars{color:var(--c-accent-ink);letter-spacing:.12em;font-size:var(--fs-small);line-height:1.2;margin-top:2px}

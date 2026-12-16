@@ -5,8 +5,11 @@ tags:
   - journey
 ---
 - launchApp
+# The count is data, not a fact about the page: the directory holds 158 places today and the owner adds more himself, so a
+# number written into the flow turns his next place into a red suite. The wording is what the flow proves; the number is
+# matched as a number. The app's directory flow was changed for the same reason (see app/02-directory-and-place.yaml).
 - assertVisible:
-    text: ".*119 مكان.*"
+    text: ".*[0-9]+ مكانًا في مطوبس.*"
 # The search box is not reachable by text: a placeholder is not text in the accessibility tree. The web driver
 # types into a field by its placeholder, which is also what a person sees, so the step names the field that way. The
 # directory page renamed its box to «ابحث في الأماكن أو القرية» when the place filter was rebuilt; the old placeholder

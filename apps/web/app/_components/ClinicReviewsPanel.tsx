@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { arabicDateTime, arabicDigits } from '../_lib/digits';
+import { RATING_SCALE, stars } from '../_lib/ratings';
+import { doctorName } from '../_lib/names';
 
 type Review = {
   id: string; rating: number; comment: string | null; patientLabel: string; createdAt: string;
@@ -13,8 +15,6 @@ type DoctorSummary = { id: string | null; fullName: string; count: number; avera
 type Data = { count: number; average: number | null; items: Review[]; doctors: DoctorSummary[] };
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
-
-const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
 
 /**
  * «تقييمات المرضى» on the clinic's own screen: what patients said about its visits, the average, and the same average
@@ -48,14 +48,18 @@ export default function ClinicReviewsPanel({ call, organizationId }: { call: Cal
       <h2>تقييمات المرضى</h2>
       <ul className="stat-strip">
         <li className="stat-tile"><strong className="stat-figure">{arabicDigits(data.count)}</strong><span>تقييم</span></li>
-        <li className="stat-tile"><strong className="stat-figure">{arabicDigits(data.average ?? 0)}</strong><span>المتوسط من ٥</span></li>
+        <li className="stat-tile">
+          <strong className="stat-figure">{arabicDigits(data.average ?? 0)}</strong>
+          <span className="stat-stars" aria-hidden="true">{stars(Math.round(data.average ?? 0))}</span>
+          <span>المتوسط من {RATING_SCALE} نجوم</span>
+        </li>
       </ul>
       {data.doctors.length > 0 && <>
         <h3>لكل دكتور</h3>
         <div className="results-list">{data.doctors.map((d) => <div className="member-card" key={d.id ?? 'none'}>
           <div className="member-top">
             <strong>{d.fullName}</strong>
-            <span className="member-tag">{stars(Math.round(d.average ?? 0))} · {arabicDigits(d.average ?? 0)} من ٥</span>
+            <span className="member-tag">{stars(Math.round(d.average ?? 0))} · {arabicDigits(d.average ?? 0)} من {RATING_SCALE}</span>
           </div>
           <p className="note">{arabicDigits(d.count)} تقييم</p>
         </div>)}</div>
@@ -70,7 +74,7 @@ export default function ClinicReviewsPanel({ call, organizationId }: { call: Cal
           <span className="member-tag">{r.patientLabel}</span>
         </div>
         {r.comment && <p>{r.comment}</p>}
-        <p className="note">{r.doctor ? `د. ${r.doctor.fullName}` : 'من غير دكتور'} · {r.booking.branchService.medicalService.nameAr} · {r.booking.branchService.branch.name} · {arabicDateTime(r.createdAt)}</p>
+        <p className="note">{r.doctor ? `د. ${doctorName(r.doctor.fullName)}` : 'من غير دكتور'} · {r.booking.branchService.medicalService.nameAr} · {r.booking.branchService.branch.name} · {arabicDateTime(r.createdAt)}</p>
         {r.replyText
           ? <p className="note"><strong>رد الدكتور:</strong> {r.replyText}{r.repliedAt ? ` · ${arabicDateTime(r.repliedAt)}` : ''}</p>
           : <p className="note">لسه الدكتور ما ردّش.</p>}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { filterListings, hoursSummary } from '../../../_lib/directory-admin';
+import { filterListings, hoursSummary, sourceLabel } from '../../../_lib/directory-admin';
 import { KINDS, LISTING_STATUS, LISTING_STATUS_FILTERS, LISTING_VISIBILITY_FILTERS } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, HoursBtn, parseMapLink, withLocation, errOf } from '../shared';
 import { api } from '../shared';
@@ -197,7 +197,7 @@ export function ListingSources({ listing }: { listing: Listing }) {
   if (!sources.length) return <p className="note">مفيش مصادر مسجلة للمكان ده.</p>;
   return <p className="note" style={{ wordBreak: 'break-word' }}>
     المصادر: {sources.map((s, i) => <span key={`${s.url ?? s.label ?? ''}-${i}`}>
-      {s.label ? `${s.label} ` : ''}{s.url ? <a href={s.url} target="_blank" rel="noreferrer noopener">{s.url}</a> : 'بدون لينك'}{i < sources.length - 1 ? ' · ' : ''}
+      {s.label ? `${s.label} ` : ''}{s.url ? <a href={s.url} target="_blank" rel="noreferrer noopener" title={s.url}>{sourceLabel(s.url)}</a> : 'بدون لينك'}{i < sources.length - 1 ? ' · ' : ''}
     </span>)}
   </p>;
 }

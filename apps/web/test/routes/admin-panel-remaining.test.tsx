@@ -39,7 +39,8 @@ describe('admin panel: directory listings', () => {
     await openTab('الأماكن');
 
     expect(await screen.findByText(/مش مربوط بمنشأة/)).toBeInTheDocument();
-    expect(screen.getByText('https://example.com/listing')).toBeInTheDocument();
+    // The row prints the source as a name; the address stays on the link.
+    expect(screen.getByText('example.com/listing')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('المنشأة'), { target: { value: 'o1' } });
     fireEvent.change(screen.getByLabelText('سبب الربط'), { target: { value: 'نفس العنوان والتليفون' } });
