@@ -128,7 +128,8 @@ describe('admin panel tabs', () => {
 
     expect(await screen.findByText('الأماكن (1)')).toBeInTheDocument();
     expect(screen.getByText(/عيادة الرحمة/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'https://example.com/listing' })).toHaveAttribute('href', 'https://example.com/listing');
+    // The link reads as the site it came from, and still carries the whole address for the tap.
+    expect(screen.getByRole('link', { name: 'example.com/listing' })).toHaveAttribute('href', 'https://example.com/listing');
   });
 
   it('says a village has no branches instead of printing a zero', async () => {
