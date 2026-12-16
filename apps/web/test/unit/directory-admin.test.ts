@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterListings, hoursSummary } from '../../app/_lib/directory-admin';
+import { filterListings, hoursSummary, sourceLabel } from '../../app/_lib/directory-admin';
 
 const listing = (over: Partial<{ nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null; kind: string; verificationStatus: string; isPublished: boolean }> = {}) => ({
   nameAr: 'عيادة النور', specialtyAr: 'أسنان', villageNameAr: 'مطوبس', addressText: 'شارع الجمهورية', phone: '01000000000', kind: 'CLINIC', verificationStatus: 'UNVERIFIED', isPublished: true, ...over,
@@ -63,5 +63,22 @@ describe('hoursSummary', () => {
       { weekday: 3, closed: false, windows: [{ opensAt: '08:00', closesAt: '01:00', endsNextDay: true }] },
     ] });
     expect(text).toBe('الأحد 09:00-14:00, 17:00-22:00 · الاثنين مقفول · الأربعاء 08:00-01:00 (+1)');
+  });
+});
+
+describe('sourceLabel', () => {
+  it('reads a source as the site it came from, not as its percent-encoded address', () => {
+    expect(sourceLabel('https://eg.shewaya.com/listing/%D8%AF-%D8%AD%D8%B3%D8%A7%D9%85')).toBe('eg.shewaya.com');
+    expect(sourceLabel('https://www.yellowpages.com.eg/ar/profile/%D8%AF-%D8%AD%D8%B3%D8%A7%D9%85/620797')).toBe('yellowpages.com.eg');
+  });
+
+  it('keeps a short readable slug, and drops an id or a long encoded tail', () => {
+    expect(sourceLabel('https://www.facebook.com/motobas-clinic')).toBe('facebook.com/motobas-clinic');
+    expect(sourceLabel('https://maps.google.com/maps/place/31.30,30.60')).toBe('maps.google.com');
+    expect(sourceLabel('https://example.com/123456789012345678901234')).toBe('example.com');
+  });
+
+  it('prints something rather than nothing when the address is not a URL', () => {
+    expect(sourceLabel('مصدر على ورق')).toBe('مصدر على ورق');
   });
 });

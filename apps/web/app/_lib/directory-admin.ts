@@ -46,3 +46,23 @@ export function filterListings<T extends Searchable>(items: T[], filter: Listing
     return haystack.includes(needle);
   });
 }
+
+/**
+ * What a source link reads as in the panel: the site it came from, and a short readable path segment when the link has
+ * one. A place's source is often a percent-encoded Google or directory URL, and printing it whole filled three lines at
+ * 1280 and a block of noise at 390. The full address stays on the link itself, so a tap still opens exactly that page.
+ */
+export function sourceLabel(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.host.replace(/^www\./, '');
+    let path = parsed.pathname;
+    try { path = decodeURIComponent(path); } catch { /* an undecodable path keeps its encoded form rather than failing */ }
+    const last = path.split('/').filter(Boolean).pop() ?? '';
+    // Only a slug is worth the space. Ids, Arabic phrases and long encoded tails wrap back into the noise this avoids.
+    const readable = /^[A-Za-z0-9._-]{3,20}$/.test(last) && /[A-Za-z]/.test(last);
+    return readable ? `${host}/${last}` : host;
+  } catch {
+    return url;
+  }
+}
