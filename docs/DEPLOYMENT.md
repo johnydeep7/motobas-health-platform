@@ -346,9 +346,7 @@ On that day the link was pointed at an EAS build instead: build `3272fa93`, vers
 with the key above, carrying both ARM ABIs and the doctor's screen. It is the `app.apk` asset on the `apk-1.0.10`
 release, so `releases/latest/download/app.apk`, which the site's footer and install prompt use, serves it.
 
-So anyone holding 1.0.6, or the debug-signed 1.0.10 published before 16 December, uninstalls once and installs this
-build; from it on, upgrades are ordinary installs. The app is not public yet, which is what makes this a one-time cost
-now rather than a problem to inherit at launch.
+Anyone holding 1.0.6 can install this build as an ordinary in-place upgrade: both use the same signing key, and this build's version code (12) is higher than 1.0.6's (8). Anyone holding a debug-signed build (1.0.8, 1.0.9, or the first 1.0.10 published before 16 December) must uninstall once before installing this build, because Android refuses an update signed with a different key. Uninstalling can discard local app data, so it is only needed for those debug-signed builds. From this build on, upgrades are ordinary installs. The app is not public yet, which makes this a one-time cost now rather than a problem to inherit at launch.
 
 ### The APK the UI tests install
 
