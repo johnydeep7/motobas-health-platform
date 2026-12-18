@@ -59,7 +59,7 @@ export class AdminManageService {
       paymentDestination: true, paymentAccount: { select: { id: true } },
       branches: { orderBy: { name: 'asc' }, select: { id: true, name: true, addressLine: true, isActive: true, phone: true, directions: true,
         village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
-        services: { orderBy: { isActive: 'asc' }, select: { id: true, isActive: true, bookingMode: true, price: true, currency: true, durationMinutes: true,
+        services: { orderBy: { isActive: 'asc' }, select: { id: true, isActive: true, bookingMode: true, price: true, priceVerifiedAt: true, currency: true, durationMinutes: true,
           capacity: true, bufferMinutes: true, homeCollectionAvailable: true, acceptsOnlinePayment: true, preparationInstructions: true,
           medicalService: { select: { id: true, nameAr: true } }, doctor: { select: { id: true, fullName: true, verification: true } },
           _count: { select: { bookings: true } } } } } },
@@ -329,6 +329,10 @@ export class AdminManageService {
     for (const key of ['bookingMode', 'durationMinutes', 'bufferMinutes', 'capacity', 'price', 'preparationInstructions', 'homeCollectionAvailable', 'acceptsOnlinePayment'] as const) {
       if (dto[key] !== undefined) data[key] = dto[key];
     }
+    // The platform admin has the final say on a price. An explicit switch wins; otherwise a price the admin types here
+    // is itself a confirmation, so no path can leave a stored price permanently unreadable by patients.
+    if (dto.priceVerified !== undefined) data.priceVerifiedAt = dto.priceVerified ? new Date() : null;
+    else if (dto.price !== undefined) data.priceVerifiedAt = new Date();
     if (dto.clearDoctor) data.doctorId = null;
     else if (dto.doctorId !== undefined) data.doctorId = dto.doctorId;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
