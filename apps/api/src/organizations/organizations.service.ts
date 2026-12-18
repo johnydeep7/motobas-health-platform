@@ -29,7 +29,16 @@ export class OrganizationsService {
     });
   }
 
-  /** Clinic manager edits price, visit length and booking mode of one of the branch's services. Activation stays with the platform admin. */
+  /**
+   * Clinic manager edits price, visit length and booking mode of one of the branch's services. Activation stays with the
+   * platform admin.
+   *
+   * A price the clinic types is a price the clinic confirmed: the facility is the one that knows what it charges, so
+   * saving it stamps `priceVerifiedAt` and the patient pages may print it. That flag is the single gate every price
+   * passes (`common/patient-price.ts`), and for a long time nothing in the app ever set it, so every price a clinic
+   * entered stayed «مش مؤكد» for patients forever and online payment could never be switched on. The platform admin
+   * keeps the final say: it can un-confirm or re-confirm any price from «المنشآت والفروع».
+   */
   async updateBranchService(userId: string, organizationId: string, branchId: string, serviceId: string, dto: UpdateBranchServiceDto) {
     const svc = await this.prisma.branchService.findFirst({ where: { id: serviceId, branchId, branch: { organizationId } }, select: { id: true } });
     if (!svc) throw new NotFoundException('Service not found in this branch');
@@ -37,7 +46,7 @@ export class OrganizationsService {
       await tx.branchService.update({ where: { id: serviceId }, data: {
         bookingMode: dto.bookingMode, durationMinutes: dto.durationMinutes,
         price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
-        ...(dto.price === undefined ? {} : { priceVerifiedAt: null }),
+        ...(dto.price === undefined ? {} : { priceVerifiedAt: new Date() }),
       } });
       await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_SERVICE_UPDATED', entityType: 'BranchService', entityId: serviceId, metadata: { fields: Object.keys(dto) } } });
     });
@@ -297,6 +306,8 @@ export class OrganizationsService {
         capacity: dto.capacity ?? 1, homeCollectionAvailable: dto.homeCollectionAvailable ?? false,
         preparationInstructions: dto.preparationInstructions?.trim(),
         price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
+        // The clinic stated this price itself, so it is confirmed from the moment it exists (see updateBranchService).
+        priceVerifiedAt: dto.price === undefined ? undefined : new Date(),
         isActive: false,
       } });
       await tx.auditLog.create({ data: {

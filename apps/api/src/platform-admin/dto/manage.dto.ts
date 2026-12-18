@@ -115,6 +115,8 @@ export class BranchServiceCreateDto {
 }
 export class BranchServiceUpdateDto {
   @IsOptional() @IsUUID() doctorId?: string;
+  /** The platform admin's final say on whether patients may read this service's price. */
+  @IsOptional() @IsBoolean() priceVerified?: boolean;
   @IsOptional() @IsBoolean() clearDoctor?: boolean;
   @IsOptional() @IsIn(MODES as unknown as string[]) bookingMode?: (typeof MODES)[number];
   @IsOptional() @IsInt() @Min(5) @Max(480) durationMinutes?: number;
