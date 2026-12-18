@@ -79,6 +79,8 @@ export type HomepageSection = {
   /** «عندك حجز؟» and «للعيادات»: the words on the card. */
   titleAr?: string;
   sublineAr?: string;
+  /** «عندك حجز؟»: the line under the subline that says where the booking number and the code come from. */
+  hintAr?: string;
   buttonAr?: string;
   href?: string;
 };
@@ -122,6 +124,7 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
     key: 'widget', enabled: true, limit: 1,
     titleAr: 'عندك حجز؟',
     sublineAr: 'اكتب رقم الحجز ورمز الإدارة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.',
+    hintAr: 'الرقم والرمز تجدهما في صفحة تأكيد الحجز التي تظهر بعد إتمام الحجز، ورقم الحجز يبدأ بـ MTB-. ورمز الإدارة يثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.',
     buttonAr: 'اعرض الدور',
     href: '/manage-booking',
   },
