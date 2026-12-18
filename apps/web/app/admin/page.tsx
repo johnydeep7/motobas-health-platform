@@ -11,6 +11,7 @@ import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
 import AutomationPanel from '../_components/AutomationPanel';
 import { apiBase } from '../_lib/api-base';
 import { apiClient, getCsrfToken, setCsrfToken } from '../_lib/api-client';
+import { openPanel } from './manage/reads';
 import SiteHeader from '../_components/SiteHeader';
 import { doctorName } from '../_lib/names';
 
@@ -54,10 +55,9 @@ export default function AdminPage() {
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
   //
-  // The three queues start in the same tick as the session check instead of after it. They used to wait for /health to
-  // say who is asking, so every open paid one round trip for the check and only then asked for the rows; on the free
-  // instance that round trip is most of what made the page feel broken. The page opens once both have answered, so it
-  // arrives with its queues instead of arriving empty and filling in.
+  // One request carries the session and the three queues, because on this instance the four separate requests cost
+  // half a second more than the one that carries the same answers. If it does not come, the page opens the old way:
+  // the queues and the session check beside each other, which is what it did before.
   //
   // Which of the two refused decides what he is told. Health refusing is simply nobody signed in, and the login form
   // says that on its own. Health accepting while the rows refuse is a session that ended under him, and that is worth
@@ -65,14 +65,28 @@ export default function AdminPage() {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const rows = load(true);
+      const opening = await openPanel('review');
+      if (!alive) return;
+      if (opening.ok && opening.data?.health) {
+        setCsrfToken(opening.data.health.csrfToken ?? '');
+        const review = opening.data.review ?? {};
+        if (review.dashboard) setDash(review.dashboard as Dash);
+        const queues = review.queues as { organizations: Org[]; doctors: Doctor[] } | undefined;
+        if (queues) { setOrgs(queues.organizations); setDoctors(queues.doctors); }
+        const branches = review.branches as { branches: Branch[] } | undefined;
+        if (branches) setBranches(branches.branches);
+        setLoaded(true);
+        setAuthed(true);
+        setChecking(false);
+        return;
+      }
+      const rowsRefused = await load(true);
       let ok = false;
       try {
         const r = await api('/health');
         ok = r.ok;
         if (ok) setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
       } catch { /* not signed in */ }
-      const rowsRefused = await rows;
       if (!alive) return;
       if (ok && rowsRefused) setMsg('انتهت الجلسة. سجل دخول تاني.');
       else if (ok) setAuthed(true);

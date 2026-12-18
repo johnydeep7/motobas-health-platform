@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockFetch } from '../helpers/fetch';
-import { FRESH_MS, api, forgetReads, prefetchReads } from '../../app/admin/manage/reads';
+import { FRESH_MS, api, forgetReads, openPanel, prefetchReads } from '../../app/admin/manage/reads';
 
 /**
  * The panel's shared reads. Each rule here is one the panel relies on: an answer that has not changed is not asked
@@ -103,6 +103,46 @@ describe('the panel reads', () => {
     prefetchReads(['/manage/organizations', '/manage/places', '/manage/places']);
     await api('/manage/organizations');
     await api('/manage/places');
+    expect(reads(calls)).toHaveLength(2);
+  });
+});
+
+describe('the opening answer', () => {
+  it('puts every block under the path its section would have asked for, so nothing asks twice', async () => {
+    const { calls } = mockFetch((url) => (url.includes('/platform-admin/opening')
+      ? { body: { health: { csrfToken: 't' }, alerts: { security: { tripped: [] }, inbox: { new: 0 } }, manage: { organizations: [{ id: 'o1' }], places: [], medicalServices: [], doctors: [] } } }
+      : { body: [] }));
+    const opened = await openPanel('manage');
+    expect(opened.ok).toBe(true);
+    expect(opened.data?.health?.csrfToken).toBe('t');
+
+    const orgs = await api('/manage/organizations');
+    expect(orgs.data).toEqual([{ id: 'o1' }]);
+    await api('/manage/places');
+    await api('/manage/medical-services');
+    await api('/manage/doctors');
+    await api('/security/status');
+    await api('/manage/inbox/unread');
+
+    expect(reads(calls)).toHaveLength(1);
+  });
+
+  it('carries the review page its own rows, and nothing from the control panel', async () => {
+    const { calls } = mockFetch(() => ({ body: { health: { csrfToken: 't' }, alerts: {}, review: { dashboard: { organizationsPending: 2 }, queues: { organizations: [], doctors: [] }, branches: { branches: [] } } } }));
+    await openPanel('review');
+    expect((await api('/dashboard')).data).toEqual({ organizationsPending: 2 });
+    await api('/review-queues');
+    await api('/branches');
+    expect(reads(calls)).toHaveLength(1);
+    expect(calls[0].url).toContain('/opening?view=review');
+  });
+
+  it('keeps nothing when the opening answer is refused, so the panel can fall back', async () => {
+    const { calls } = mockFetch(() => ({ status: 401, body: {} }));
+    const opened = await openPanel('manage');
+    expect(opened.ok).toBe(false);
+    expect(opened.data).toBe(null);
+    await api('/manage/organizations');
     expect(reads(calls)).toHaveLength(2);
   });
 });

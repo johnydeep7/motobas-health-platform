@@ -18,7 +18,7 @@ import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
-import { api, prefetchReads } from './shared';
+import { api, openPanel, prefetchReads } from './shared';
 import { PagesTab } from './tabs/PagesTab';
 import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
@@ -147,14 +147,32 @@ export default function ManagePage() {
     return () => clearInterval(timer);
   }, [authed, loadAlerts]);
 
-  // Opening the panel: the section the address names starts its reads in the same tick as the session check, so the
-  // wait is for the slowest read instead of for the check and then for the read. The section then mounts and finds
-  // its answers already on their way, and /health answers with the CSRF token the next write needs.
+  // Opening the panel: one request carries the session, the two banners above it, and the rows of the section he lands
+  // on, because seven requests on this instance cost most of a second more than one. A section opened from a link
+  // starts its own reads beside it. If the answer does not come, the panel opens the old way rather than not at all:
+  // the session check, then the section's own reads, which is what every other path here already does.
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account');
-    prefetchReads(SECTION_READS[window.location.hash.replace(/^#/, '')] ?? SECTION_READS.orgs);
-    void loadAlerts();
-    void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })();
+    const section = window.location.hash.replace(/^#/, '') || 'orgs';
+    const opening = openPanel('manage');
+    if (section !== 'orgs') prefetchReads(SECTION_READS[section] ?? []);
+    void (async () => {
+      const r = await opening;
+      if (r.ok && r.data?.health) {
+        setCsrfToken(r.data.health.csrfToken ?? '');
+        const tripped = (r.data.alerts?.security as { tripped?: Array<{ title: string }> } | undefined)?.tripped ?? [];
+        setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
+        const inbox = r.data.alerts?.inbox as { new?: number; latest?: { name?: string } | null } | undefined;
+        setInboxAlert(inbox?.new ? { count: inbox.new, who: inbox.latest?.name ?? '' } : null);
+        setAuthed(true);
+        setChecking(false);
+        return;
+      }
+      void loadAlerts();
+      const h = await api('/health');
+      if (h.ok) { setCsrfToken((h.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); }
+      setChecking(false);
+    })();
   }, [loadAlerts]);
 
   async function login(email: string, password: string): Promise<LoginResult> {
