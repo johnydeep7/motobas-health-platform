@@ -87,6 +87,17 @@ describe('the panel reads', () => {
     expect(reads(calls)).toHaveLength(2);
   });
 
+  it('does not let the session check drop what a section already read', async () => {
+    // /health answers the same moment the section's reads do, and the section then mounts and asks for them again.
+    // When the session check cleared the cache, that second ask went to the network: every open fetched six rows
+    // twice. Only a write may clear it.
+    const { calls } = mockFetch(() => ({ body: {} }));
+    await api('/manage/organizations');
+    await api('/health');
+    await api('/manage/organizations');
+    expect(reads(calls).filter((c) => c.url.endsWith('/manage/organizations'))).toHaveLength(1);
+  });
+
   it('starts a section its reads before it mounts, once each', async () => {
     const { calls } = mockFetch(() => ({ body: {} }));
     prefetchReads(['/manage/organizations', '/manage/places', '/manage/places']);

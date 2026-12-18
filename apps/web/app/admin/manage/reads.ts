@@ -51,11 +51,14 @@ export function forgetReads() {
 const isRead = (method: string, path: string) => method === 'GET' && path !== '/health';
 
 export const api: PanelCall = async (path, method = 'GET', body) => {
-  if (!isRead(method, path)) {
+  if (method !== 'GET') {
+    // A write changes what the next read should say, so nothing kept survives it. The login and logout are writes
+    // for the same reason: they change who is asking.
     const result = await raw(path, method, body);
     forgetReads();
     return result;
   }
+  if (!isRead(method, path)) return raw(path, method, body);
   const hit = kept.get(path);
   if (hit && Date.now() - hit.at < FRESH_MS) return hit.result;
   const already = running.get(path);
