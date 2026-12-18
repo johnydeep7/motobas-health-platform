@@ -221,6 +221,7 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
     if (typeof row.limit === 'number' && Number.isInteger(row.limit) && row.limit >= 0) section.limit = row.limit;
     if (typeof row.minCards === 'number') section.minCards = row.minCards;
     if (typeof row.minBookings === 'number') section.minBookings = row.minBookings;
+    if (typeof row.showBookings === 'boolean') section.showBookings = row.showBookings;
     if (typeof row.laterHours === 'number') section.laterHours = row.laterHours;
     if (typeof row.horizonHours === 'number' && Number.isInteger(row.horizonHours) && row.horizonHours >= 1) section.horizonHours = Math.min(row.horizonHours, MAX_HORIZON_HOURS);
     if (Array.isArray(row.kinds)) section.kinds = row.kinds.map(String);
@@ -399,6 +400,7 @@ export class HomepageService {
     if (section.limit !== undefined) out.limit = section.limit;
     if (section.minCards !== undefined && section.key === 'openNow') out.minCards = section.minCards;
     if (section.minBookings !== undefined && section.key === 'stats') out.minBookings = section.minBookings;
+    if (section.showBookings !== undefined && section.key === 'stats') out.showBookings = section.showBookings;
     if (section.laterHours !== undefined && section.key === 'openNow') out.laterHours = section.laterHours;
     if (section.horizonHours !== undefined && section.key === 'slots') out.horizonHours = section.horizonHours;
     if (section.kinds !== undefined && section.key === 'openNow') out.kinds = section.kinds;
@@ -457,13 +459,16 @@ export class HomepageService {
 
     const villages = new Set(listings.map((l) => (l.villageNameAr ?? '').trim()).filter((v) => v && v !== TOWN));
     const minBookings = Math.max(0, section('stats').minBookings ?? 5);
+    // Its own switch, off until he turns it on: while it is off the page does not read the booking count at all, so a
+    // month of test bookings cannot reach a visitor.
+    const showBookings = section('stats').showBookings === true;
     const monthStart = this.cairoMonthStart(now);
-    const bookingsThisMonth = await this.prisma.booking.count({
+    const bookingsThisMonth = showBookings ? await this.prisma.booking.count({
       where: {
         createdAt: { gte: monthStart },
         status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
       },
-    });
+    }) : 0;
 
     const openNow = this.openNow(listings, section('openNow'), now);
 
@@ -491,7 +496,7 @@ export class HomepageService {
       phones: listings.filter((l) => (l.phone ?? '').trim().length > 0).length,
       publishedHours: openNow.publishedHours,
       bookableClinics,
-      bookingsThisMonth: bookingsThisMonth >= minBookings ? bookingsThisMonth : null,
+      bookingsThisMonth: showBookings && bookingsThisMonth >= minBookings ? bookingsThisMonth : null,
       minBookings,
       tiles,
     };

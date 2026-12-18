@@ -57,8 +57,11 @@ Before pushing, the cheap checks that catch most breakage are `npm run typecheck
   booking activity, not on payment. That sentence is `homepage_settings.ranking_note_ar` and it is editable by
   the owner, not by a developer.
 - **No figure is fabricated.** Every number on the home page is counted at load from the directory and the
-  bookings. A monthly booking figure appears only above the minimum the owner sets (`minBookings`, 5) and is
-  never shown as a zero. The trust line under the numbers says where they come from.
+  bookings. A monthly booking figure appears only when the owner has switched it on (`showBookings` in the stats
+  section of «الرئيسية», off by default) and only above the minimum he sets (`minBookings`, 5); it is never shown as
+  a zero. It starts off because the count includes the platform's own test bookings, so the owner turns it on from
+  the panel when the bookings behind it are real, without a deploy. The trust line under the numbers says where they
+  come from.
 - **A price is a promise.** An offer shows a price line only when both prices exist; with one missing the card
   renders without the line rather than with a placeholder. Do not seed prices with invented numbers. This was an
   explicit condition from the owner when the home page was approved, and it is a rendering rule with a test.

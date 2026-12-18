@@ -64,6 +64,12 @@ export type HomepageSection = {
   minCards?: number;
   /** «الأرقام الحقيقية»: the fewest confirmed bookings a month before the booking figure may appear at all. */
   minBookings?: number;
+  /**
+   * «الأرقام الحقيقية»: whether the confirmed-bookings line shows at all. It is the one figure on the strip that can be
+   * made untrue by the platform's own test bookings, so it has its own switch and starts off; the owner turns it on
+   * from «الرئيسية» once the bookings behind it are real.
+   */
+  showBookings?: boolean;
   /** «مفتوح الآن»: how many hours ahead «تفتح لاحقًا» looks when nothing is open now. */
   laterHours?: number;
   /** «مفتوح الآن»: which kinds of place may enter it. */
@@ -139,7 +145,9 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
   },
   { key: 'banner', enabled: true, limit: 1 },
   { key: 'offers', enabled: true, limit: 3 },
-  { key: 'stats', enabled: true, limit: 4, minBookings: 5, tiles: DEFAULT_TILES.map((tile) => ({ ...tile })) },
+  // The booking figure starts hidden: on 18 December 2026 the count was test bookings made by review agents, and a
+  // public page must not advertise activity that is not real. The four directory figures are unaffected by this switch.
+  { key: 'stats', enabled: true, limit: 4, minBookings: 5, showBookings: false, tiles: DEFAULT_TILES.map((tile) => ({ ...tile })) },
   {
     key: 'steps', enabled: true, limit: 3,
     steps: [
