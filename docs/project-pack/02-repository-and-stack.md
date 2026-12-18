@@ -25,11 +25,11 @@ motobas-health-platform/
 ├── infra/                       docker-compose for local PostgreSQL and Redis. Not used in production.
 ├── scripts/                     Build and start helpers: migrate-deploy.mjs, start-merged.sh, wait-for-url.mjs,
 │                                test-db.sh, assert-test-db.mjs, create-platform-admin.mjs, import-directory.mjs.
-├── .github/workflows/           13 workflows: CI, contract, Lighthouse, ZAP, backups, restore check, security watch,
-│                                app and web UI flows, load runs, and the warm window (currently disabled).
+├── .github/workflows/           15 workflows: CI, contract, Lighthouse, ZAP, backups, restore check, security watch,
+│                                app and web UI flows, load runs, and the warm window.
 ├── .claude/skills/              Vendored Expo agent skills, documentation only, imported by nothing.
 ├── render.yaml                  The deployment for the merged service. Read it as the production configuration.
-└── package.json                 npm workspaces: apps/api, apps/web, packages/*. Version 0.54.0.
+└── package.json                 npm workspaces: apps/api, apps/web, packages/*. Version 0.57.0.
 ```
 
 `apps/mobile` is deliberately **not** an npm workspace and has its own lockfile, because Expo's dependency

@@ -3,7 +3,7 @@
 Every version below is the one pinned in the repository on 2026-12-13, copied from the `package.json` files.
 `^` and `~` are the ranges the repository declares; the lockfiles decide what is installed.
 
-## Root workspace (`package.json`, version 0.54.0)
+## Root workspace (`package.json`, version 0.57.0)
 
 npm workspaces over `apps/api`, `apps/web` and `packages/*`. `apps/mobile` is deliberately outside them.
 
