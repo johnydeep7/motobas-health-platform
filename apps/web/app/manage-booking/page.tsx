@@ -12,6 +12,7 @@ import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink } from '../_lib/clinic';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
+import { doctorName } from '../_lib/names';
 
 const api = apiClient();
 
@@ -170,12 +171,12 @@ export default function ManageBookingPage() {
           <button type="button" className="btn btn-ghost" onClick={forget}>احذف الحجز المحفوظ من الجهاز</button>
         </span>
       </div>}
-      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك وقت الحجز. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
+      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك في صفحة تأكيد الحجز بعد إتمام الحجز. رقم الحجز يبدأ بـ MTB-، ورمز الإدارة يثبت أن الحجز لك فلا يكفي الرقم وحده. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
       {showForm && <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
         <input id="reference" value={reference} onChange={e => setReference(normalizeDigits(e.target.value))} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" {...arValidity(arMsg.reference)} />
         <label htmlFor="token">رمز إدارة الحجز</label>
-        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" {...arValidity(arMsg.token)} />
+        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" placeholder="الرمز من صفحة التأكيد" {...arValidity(arMsg.token)} />
         <button type="submit" disabled={busy}>{busy ? 'جارٍ التحقق...' : 'عرض حالة الحجز'}</button>
       </form>}
       {message && <p className="manage-message" role="status">{message}</p>}
@@ -202,7 +203,7 @@ export default function ManageBookingPage() {
         </>}
         {booking.status === 'PENDING' && <p><strong>الميعاد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
-        {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
+        {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${doctorName(booking.service.doctorName)}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
         {booking.history && booking.history.length > 0 && <div className="booking-history">
           <h3>سجل الحجز</h3>
           <ol>{booking.history.map((h, i) => <li key={`${h.kind}-${h.at}-${i}`}>

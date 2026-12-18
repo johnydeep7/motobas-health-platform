@@ -1,4 +1,5 @@
 import { FeaturesService } from '../growth/features.service';
+import { readCoordinatePrecision } from './coordinate-precision';
 import { FacilityPageService } from '../facility/facility.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
@@ -9,6 +10,7 @@ import { matchRank } from '../common/arabic-search';
 import { buildSpecialtyMatcher } from '../common/specialty-groups';
 import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 import { isReadablePlaceName } from '../common/place-name';
+import { publicListingWhere } from './listing-visibility';
 
 /**
  * The places side of the directory: pharmacies, labs and clinics as places, browsed by speciality, area, village
@@ -26,19 +28,16 @@ export class DirectoryListingsService {
   ) {}
 
   async listPublicListings(f: { specialty?: string; village?: string; kind?: string; q?: string; group?: string }) {
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const rows = await this.prisma.directoryListing.findMany({
       where: {
-        verificationStatus: includeUnverified
-          ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] }
-          : VerificationStatus.VERIFIED,
+        ...publicListingWhere(),
         ...(f.specialty ? { specialtyAr: f.specialty } : {}),
         ...(f.village ? { villageNameAr: f.village } : {}),
         ...(f.kind ? { kind: f.kind } : {}),
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
       select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true, isFeatured: true, featuredRank: true,
-        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
+        notes: true, hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
     const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));
@@ -60,7 +59,7 @@ export class DirectoryListingsService {
         now,
       )
       : new Map<string, PlaceCardExtras>();
-    const withHours = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, ...r }) => {
+    const withHours = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, notes, ...r }) => {
       const publicHours = toPublicHours(hours, hoursNote, hoursCheckedAt);
       const card = cards ? (extras.get(r.organizationId ?? '') ?? NO_CARD) : null;
       // The group a place belongs to travels with it while the layer is on, so a page can head a section with
@@ -69,7 +68,10 @@ export class DirectoryListingsService {
       // A place whose speciality nobody set is marked as such rather than given a section: «تخصص غير محدد» is not a
       // speciality a patient can choose, and it must never reach a page as one.
       const needsSpecialty = browse && !specialty;
-      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now), ...(card ?? {}),
+      // How good the coordinate is travels with the place, read from its own notes, so the map and the place page can
+      // tell a patient when a pin is the village centre rather than the clinic's door.
+      const coordinate = readCoordinatePrecision(notes);
+      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now), coordinatePrecision: coordinate.precision, coordinateBasisAr: coordinate.basisAr, ...(card ?? {}),
         ...(specialty ? { specialtyGroupKey: specialty.key, specialtyGroupNameAr: specialty.nameAr } : {}),
         ...(needsSpecialty ? { needsSpecialty: true } : {}) };
     });
@@ -168,9 +170,8 @@ export class DirectoryListingsService {
    */
 
   async listVillagePages() {
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const rows = await this.prisma.directoryListing.findMany({
-      where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
+      where: publicListingWhere(),
       select: { villageNameAr: true, verificationStatus: true },
     });
     const counts = new Map<string, { nameAr: string; count: number; verified: number }>();
@@ -202,11 +203,10 @@ export class DirectoryListingsService {
   async listSpecialties() {
     const features = await this.features.map();
     if (!features.SPECIALTY_BROWSE) return { enabled: false, items: [] as Array<{ key: string; nameAr: string; count: number; kind: string }> };
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
     const [nodes, rows] = await Promise.all([
       this.taxonomy.nodes(),
       this.prisma.directoryListing.findMany({
-        where: { verificationStatus: includeUnverified ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } : VerificationStatus.VERIFIED },
+        where: publicListingWhere(),
         select: { specialtyAr: true },
       }),
     ]);

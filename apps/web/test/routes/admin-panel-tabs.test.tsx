@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 
@@ -97,6 +97,19 @@ describe('admin panel tabs', () => {
     expect(await screen.findByText('اتضاف القسم.')).toBeInTheDocument();
   });
 
+  it('counts only the places the site really shows, so a place in review is not called visible', async () => {
+    const inReview = { ...listing, id: 'l2', nameAr: 'معمل النور', verificationStatus: 'PENDING' };
+    panel((url) => (url.includes('/manage/directory-listings') ? { body: { items: [listing, inReview] } } : undefined));
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    fireEvent.click(screen.getByRole('link', { name: /الأماكن/ }));
+
+    expect(await screen.findByText('الأماكن (2)')).toBeInTheDocument();
+    // The public directory publishes VERIFIED and UNVERIFIED only, so the one in review is not on the site.
+    // Two places, one online: the one in review is off the site, so it is counted with the hidden ones.
+    expect(screen.getByText(/الإجمالي 2 · ظاهر أونلاين 1 · مخفي 1 · قيد المراجعة 1/)).toBeInTheDocument();
+  });
+
   it('says the directory failed to load instead of showing zero places', async () => {
     panel((url) => (url.includes('/manage/directory-listings') ? { status: 500, body: {} } : undefined));
     render(<ManagePage />);
@@ -115,7 +128,8 @@ describe('admin panel tabs', () => {
 
     expect(await screen.findByText('الأماكن (1)')).toBeInTheDocument();
     expect(screen.getByText(/عيادة الرحمة/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'https://example.com/listing' })).toHaveAttribute('href', 'https://example.com/listing');
+    // The link reads as the site it came from, and still carries the whole address for the tap.
+    expect(screen.getByRole('link', { name: 'example.com/listing' })).toHaveAttribute('href', 'https://example.com/listing');
   });
 
   it('says a village has no branches instead of printing a zero', async () => {
@@ -162,7 +176,7 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getByRole('link', { name: 'المدفوعات' }));
 
     expect(await screen.findByText('المدفوعات والفواتير (1)')).toBeInTheDocument();
-    expect(screen.getByText(/عيادة النور - الفرع الرئيسي/)).toBeInTheDocument();
+    expect(screen.getByText(/عيادة النور/)).toBeInTheDocument();
   });
 
   it('shows the traffic numbers and the per-clinic split', async () => {
@@ -205,7 +219,10 @@ describe('admin panel tabs', () => {
     expect(await screen.findByText('الحجوزات (1)')).toBeInTheDocument();
     expect(screen.getByText(/سارة محمود/)).toBeInTheDocument();
     expect(screen.getByText(/MTB-93CBDD753B/)).toBeInTheDocument();
-    expect(screen.getByText(/عيادة النور - الفرع الرئيسي/)).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(within(table).getByText(/عيادة النور/)).toBeInTheDocument();
+    expect(within(table).getByText(/الفرع الرئيسي/)).toBeInTheDocument();
+    expect(within(table).getByText(/المجموع \(١ حجز\)/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('بحث في الحجوزات'), { target: { value: 'MTB-93CBDD753B' } });
     fireEvent.click(screen.getByRole('button', { name: 'بحث' }));
@@ -218,6 +235,25 @@ describe('admin panel tabs', () => {
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/bookings/bk1/cancel'))).toBe(true));
     expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/manage/bookings/bk1/cancel'))?.init?.body))).toEqual({ reason: 'المريض طلب التأجيل' });
     expect(await screen.findByText('اتلغى الحجز ورجع الميعاد متاح.')).toBeInTheDocument();
+  });
+
+  it('filters the table by one Arabic date range instead of two separate date fields', async () => {
+    const api = panel();
+    render(<ManagePage />);
+    await screen.findByText('المنشآت (1)');
+    fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
+    await screen.findByText('الحجوزات (1)');
+
+    expect(screen.queryByLabelText('من تاريخ')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('إلى تاريخ')).not.toBeInTheDocument();
+
+    const trigger = screen.getByLabelText('المدة');
+    expect(trigger).toHaveTextContent('اختار المدة');
+    fireEvent.click(trigger);
+    expect(screen.getByRole('grid')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('grid'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
+    expect(api.calls.some((c) => c.url.includes('manage/bookings'))).toBe(true);
   });
 
   it('produces the agreement the patient gave on a booking, with who took it and the text', async () => {

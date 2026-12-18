@@ -9,12 +9,31 @@ export type IncomeBasis = 'PER_VISIT' | 'SHARE';
  * What the doctor earned from the visits that actually happened. PER_VISIT adds up the price of each completed visit;
  * SHARE takes the doctor's percentage of the same total. Both read the price recorded on the service at the time of
  * reading, and both are computed here and nowhere else, so the doctor's screen, the clinic and any report agree.
+ *
+ * PER_VISIT is not a placeholder default: it is the owner's own decision, given on 15 December 2026 - the doctor takes
+ * the whole consultation price for each visit he sees. The per-doctor setting stays because a clinic that pays a share
+ * has to be able to say so, and that is an exception to his rule, not a second rule.
+ *
+ * The prices come in, not a total, so the same call can say how the figure was reached: `unitPrice` is the price of a
+ * visit when every visit carried the same one, and `averagePrice` covers a doctor whose services cost different amounts.
  */
-export function doctorIncome(basis: string, sharePercent: number | null, completedVisits: number, revenue: number) {
+export function doctorIncome(basis: string, sharePercent: number | null, prices: number[]) {
   const mode: IncomeBasis = basis === 'SHARE' ? 'SHARE' : 'PER_VISIT';
   const share = mode === 'SHARE' ? Math.min(Math.max(sharePercent ?? 0, 0), 100) : null;
+  const completedVisits = prices.length;
+  const revenue = prices.reduce((sum, price) => sum + price, 0);
   const amount = mode === 'SHARE' ? Math.round((revenue * (share ?? 0)) / 100) : Math.round(revenue);
-  return { basis: mode, sharePercent: share, completedVisits, revenue: Math.round(revenue), amount };
+  const distinct = [...new Set(prices.map((price) => Math.round(price)))];
+  return {
+    basis: mode,
+    sharePercent: share,
+    completedVisits,
+    revenue: Math.round(revenue),
+    amount,
+    /** The one price of a visit, when every visit cost the same; null when they did not. */
+    unitPrice: distinct.length === 1 ? distinct[0] : null,
+    averagePrice: completedVisits ? Math.round(revenue / completedVisits) : null,
+  };
 }
 
 const ACTIVE = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'] as const;
@@ -106,15 +125,15 @@ export class DoctorDashboardService {
     const returning = patients.filter((p) => p.visits >= 2);
 
     const monthRevenue = revenueOf(completed);
-    const income = doctorIncome(doctor.incomeBasis, doctor.incomeSharePercent, completed.length, monthRevenue);
+    const income = doctorIncome(doctor.incomeBasis, doctor.incomeSharePercent, completed.map((r) => (r.branchService.price ? Number(r.branchService.price) : 0)));
 
     const reviews = await this.prisma.visitReview.findMany({
-      where: { doctorId: doctor.id },
+      where: { doctorId: doctor.id, hiddenAt: null },
       orderBy: { createdAt: 'desc' },
       take: 20,
       select: { id: true, rating: true, comment: true, patientLabel: true, createdAt: true, replyText: true, repliedAt: true },
     });
-    const ratingAgg = await this.prisma.visitReview.aggregate({ where: { doctorId: doctor.id }, _avg: { rating: true }, _count: { _all: true } });
+    const ratingAgg = await this.prisma.visitReview.aggregate({ where: { doctorId: doctor.id, hiddenAt: null }, _avg: { rating: true }, _count: { _all: true } });
 
     return {
       date,
@@ -201,10 +220,15 @@ export class DoctorDashboardService {
     return updated;
   }
 
-  /** The clinic's own view of what patients said, for the owner or manager who reads the reports. */
+  /**
+   * The clinic's own view of what patients said, for the owner or manager: every review of its visits, the summary,
+   * and the same summary for each doctor, so he can see who patients are pleased with without opening a hundred rows.
+   */
   async reviewsForOrganization(organizationId: string, doctorId?: string) {
+    // A review the platform admin took down is not part of anything the clinic reads.
+    const where = { booking: { branchService: { branch: { organizationId } } }, hiddenAt: null, ...(doctorId ? { doctorId } : {}) };
     const rows = await this.prisma.visitReview.findMany({
-      where: { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) },
+      where,
       orderBy: { createdAt: 'desc' },
       take: 100,
       select: {
@@ -213,7 +237,32 @@ export class DoctorDashboardService {
         booking: { select: { branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } } } },
       },
     });
-    const agg = await this.prisma.visitReview.aggregate({ where: { booking: { branchService: { branch: { organizationId } } }, ...(doctorId ? { doctorId } : {}) }, _avg: { rating: true }, _count: { _all: true } });
-    return { count: agg._count._all, average: agg._avg.rating === null ? null : Math.round(agg._avg.rating * 10) / 10, items: rows };
+    const agg = await this.prisma.visitReview.aggregate({ where, _avg: { rating: true }, _count: { _all: true } });
+    // Per doctor, over every review of the clinic and not only the hundred above: a rating summary that silently stops
+    // at the last page is a number the owner would read as the whole truth.
+    const grouped = await this.prisma.visitReview.groupBy({
+      by: ['doctorId'],
+      where,
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+    const doctorIds = grouped.map((g) => g.doctorId).filter((id): id is string => !!id);
+    const names = doctorIds.length
+      ? await this.prisma.doctorProfile.findMany({ where: { id: { in: doctorIds } }, select: { id: true, fullName: true } })
+      : [];
+    const nameOf = new Map(names.map((d) => [d.id, d.fullName]));
+    return {
+      count: agg._count._all,
+      average: agg._avg.rating === null ? null : Math.round(agg._avg.rating * 10) / 10,
+      items: rows,
+      doctors: grouped
+        .map((g) => ({
+          id: g.doctorId,
+          fullName: g.doctorId ? nameOf.get(g.doctorId) ?? 'طبيب' : 'من غير دكتور',
+          count: g._count._all,
+          average: g._avg.rating === null ? null : Math.round(g._avg.rating * 10) / 10,
+        }))
+        .sort((a, b) => b.count - a.count),
+    };
   }
 }

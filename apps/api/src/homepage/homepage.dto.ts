@@ -43,6 +43,7 @@ export class HomepageSectionDto {
   @IsOptional() @IsArray() @ArrayMaxSize(5) @IsString({ each: true }) @MaxLength(300, { each: true }) steps?: string[];
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(200) titleAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) sublineAr?: string;
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) hintAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(60) buttonAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(300) href?: string;
 }

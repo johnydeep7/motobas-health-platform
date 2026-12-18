@@ -51,13 +51,14 @@ const ACTION_AR: Record<string, string> = {
   SPECIALTY_CREATED: 'إضافة تخصص', SPECIALTY_UPDATED: 'تعديل تخصص', SPECIALTY_DELETED: 'حذف تخصص', SPECIALTY_REORDERED: 'ترتيب التخصصات',
   DIRECTORY_LISTING_CREATED: 'إضافة مكان', DIRECTORY_LISTING_UPDATED: 'تعديل مكان', DIRECTORY_LISTING_DELETED: 'حذف مكان',
   DIRECTORY_LISTING_VERIFIED: 'توثيق مكان', DIRECTORY_LISTING_REJECTED: 'رفض مكان', DIRECTORY_LISTING_SUSPENDED: 'إخفاء مكان',
+  DIRECTORY_LISTING_ACTIVATED: 'ظهور المكان على الموقع', DIRECTORY_LISTING_DEACTIVATED: 'إخفاء المكان من الموقع',
   DIRECTORY_CLAIM_SUBMITTED: 'طلب استلام صفحة', DIRECTORY_CLAIM_APPROVED: 'قبول طلب استلام', DIRECTORY_CLAIM_REJECTED: 'رفض طلب استلام',
   USER_STATUS_ACTIVE: 'تفعيل حساب', USER_STATUS_SUSPENDED: 'إيقاف حساب', USER_ACCOUNT_DELETED: 'حذف حساب',
   USER_PASSWORD_SET: 'تغيير كلمة مرور حساب', USER_UPDATED: 'تعديل حساب',
   BOOKING_CREATED: 'حجز جديد', BOOKING_CONFIRMED: 'تأكيد حجز', BOOKING_CANCELLED: 'إلغاء حجز', BOOKING_COMPLETED: 'إتمام زيارة',
   BOOKING_NO_SHOW: 'تسجيل عدم حضور', BOOKING_RESCHEDULED: 'تغيير ميعاد حجز', BOOKING_EXPIRED: 'انتهاء حجز غير مؤكد',
   BOOKING_DELETED: 'حذف حجز', BOOKING_DOCTOR_ASSIGNED: 'تحويل حجز لدكتور', BOOKINGS_DAY_VIEWED: 'عرض حجوزات يوم', BOOKINGS_ADMIN_VIEWED: 'عرض الحجوزات', ANALYTICS_VIEWED: 'عرض الإحصائيات',
-  VISIT_REVIEW_CREATED: 'تقييم زيارة', VISIT_REVIEW_REPLIED: 'رد على تقييم', DOCTOR_PHOTO_UPDATED: 'تغيير صورة طبيب',
+  VISIT_REVIEW_CREATED: 'تقييم زيارة', VISIT_REVIEW_REPLIED: 'رد على تقييم', VISIT_REVIEW_HIDDEN: 'إخفاء تقييم', VISIT_REVIEW_UNHIDDEN: 'إرجاع تقييم', DOCTOR_PHOTO_UPDATED: 'تغيير صورة طبيب',
   HOURLY_REPORT_VIEWED: 'عرض تقرير الساعات',
   PAYMENT_ACCOUNT_SET: 'ضبط حساب دفع', PAYMENT_ACCOUNT_REMOVED: 'إزالة حساب دفع', PAYMENT_DESTINATION_SET: 'تغيير جهة التحويل',
   PAYMENT_PAID: 'دفع أونلاين مكتمل', PAYMENT_REFUND_DUE: 'دفع محتاج استرداد', ONLINE_PAYMENT_SETTING_CHANGED: 'تغيير إعداد الدفع الأونلاين',
@@ -109,6 +110,7 @@ export function auditActionAr(action: string): string {
 /** The metadata keys that show up often enough to deserve Arabic. Anything else is shown as the code it is. */
 const FIELD_AR: Record<string, string> = {
   platformAdminId: 'رقم حساب الإدارة', adminId: 'رقم حساب الإدارة', previousStatus: 'الحالة قبل', newStatus: 'الحالة بعد',
+  previousPublished: 'ظاهر أونلاين قبل', newPublished: 'ظاهر أونلاين بعد', isPublished: 'ظاهر أونلاين',
   changes: 'اللي اتغير', fields: 'الحقول اللي اتغيرت', name: 'الاسم', nameAr: 'الاسم', fullName: 'الاسم',
   type: 'النوع', status: 'الحالة', reason: 'السبب', organizationId: 'رقم المنشأة', branchId: 'رقم الفرع',
   branchesRemoved: 'فروع اتمسحت', withBranch: 'بفرع', withOwner: 'بحساب مالك', withLogin: 'بحساب دخول',

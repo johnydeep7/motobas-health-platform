@@ -7,9 +7,11 @@ import { useState } from 'react';
 import { WEEKDAYS } from './labels';
 
 import type { Json, Listing, EField } from './types';
-import { apiClient } from '../../_lib/api-client';
+import { api } from './reads';
 
-export const api = apiClient('/platform-admin');
+// Every section's reads go through the shared cache in ./reads: one answer per question, joined while it is on its
+// way, dropped by any write. That file says why.
+export { api, forgetReads, prefetchReads, openPanel } from './reads';
 
 /** The API's own Arabic message when it sent one, otherwise a plain failure line. */
 export const errOf = (data: Json) => (typeof data.message === 'string' ? data.message : Array.isArray(data.message) ? String(data.message[0]) : '') || 'العملية فشلت.';
@@ -25,7 +27,7 @@ export function DeleteBtn({ name, accepts, onDelete, small }: { name: string; ac
     <input aria-label="سبب الحذف" placeholder="سبب الحذف (5 حروف على الأقل)" value={reason} onChange={(e) => setReason(e.target.value)} style={{ padding: 6 }} />
     <input aria-label="تأكيد الاسم" placeholder={`اكتب الاسم للتأكيد: ${name}`} value={confirm} onChange={(e) => setConfirm(e.target.value)} style={{ padding: 6 }} />
     {err && <span style={{ color: '#b00', fontSize: 12 }}>{err}</span>}
-    <span><button type="button" className="danger-button" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } const typed = confirm.trim();
+    <span><button type="button" className="btn-danger" onClick={() => { if (reason.trim().length < 5) { setErr('اكتب سبب 5 حروف على الأقل.'); return; } const typed = confirm.trim();
       const allowed = [name, ...(accepts ?? [])].map((value) => (value ?? '').trim()).filter(Boolean);
       if (!typed || !allowed.includes(typed)) { setErr('الاسم غير مطابق.'); return; } void onDelete(reason.trim()).then((m) => { if (m) setErr(m); else setOpen(false); }); }}>تأكيد الحذف</button>
     <button type="button" onClick={() => setOpen(false)}>إلغاء</button></span>

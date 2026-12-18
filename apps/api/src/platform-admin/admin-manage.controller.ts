@@ -160,6 +160,23 @@ export class AdminManageController {
     return this.manage.deleteBranchService(req.platformAdmin!.id, branchId, serviceId, body);
   }
 
+  // ---------- What patients said ----------
+  @Get('reviews')
+  listReviews(@Query('status') status?: string) {
+    const which = status === 'visible' || status === 'hidden' ? status : 'all';
+    return this.manage.listReviews(which);
+  }
+
+  @Post('reviews/:id/hide')
+  hideReview(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReasonDto) {
+    return this.manage.hideReview(req.platformAdmin!.id, id, body.reason);
+  }
+
+  @Post('reviews/:id/unhide')
+  unhideReview(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: { reason?: string }) {
+    return this.manage.unhideReview(req.platformAdmin!.id, id, body?.reason);
+  }
+
   // ---------- Doctors ----------
   @Get('doctors') listDoctors() { return this.manage.listDoctors(); }
   @Post('doctors') createDoctor(@Req() req: PlatformAdminRequest, @Body() body: DoctorCreateDto) {

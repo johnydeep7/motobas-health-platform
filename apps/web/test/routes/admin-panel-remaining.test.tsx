@@ -39,7 +39,8 @@ describe('admin panel: directory listings', () => {
     await openTab('الأماكن');
 
     expect(await screen.findByText(/مش مربوط بمنشأة/)).toBeInTheDocument();
-    expect(screen.getByText('https://example.com/listing')).toBeInTheDocument();
+    // The row prints the source as a name; the address stays on the link.
+    expect(screen.getByText('example.com/listing')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('المنشأة'), { target: { value: 'o1' } });
     fireEvent.change(screen.getByLabelText('سبب الربط'), { target: { value: 'نفس العنوان والتليفون' } });
@@ -63,7 +64,7 @@ describe('admin panel: directory listings', () => {
   it('bulk verifies every unverified listing that is showing', async () => {
     const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/directory-listings/l1/review') ? { body: {} } : undefined));
     await openTab('الأماكن');
-    await screen.findByText('توثيق كل غير الموثقين الظاهرين (1)');
+    await screen.findByText('توثيق كل اللي لسه مش متأكد منه (1)');
 
     fireEvent.change(screen.getByLabelText('سبب التوثيق الجماعي'), { target: { value: 'مراجعة دليل 2026' } });
     fireEvent.click(screen.getByRole('button', { name: 'توثيق 1' }));

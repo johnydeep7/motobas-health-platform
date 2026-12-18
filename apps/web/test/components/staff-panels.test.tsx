@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ReportsPanel from '../../app/_components/ReportsPanel';
 import SchedulePanel from '../../app/_components/SchedulePanel';
 import ServicesPanel from '../../app/_components/ServicesPanel';
@@ -195,9 +195,8 @@ describe('schedule panel', () => {
     expect(await screen.findByText('الميعاد ده متسجل قبل كده.')).toBeInTheDocument();
   });
 
-  it('deletes a day after the manager confirms', async () => {
-    const confirm = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirm);
+  it('deletes a day only after the toast closes, so «تراجع» can still cancel it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const { call } = fakeCall({
       [`GET ${base}/services`]: { data: services },
       [`GET ${base}/services/s1/schedule/rules`]: { data: [{ id: 'r1', weekday: 0, startTime: '10:00', endTime: '14:00', isActive: true }] },
@@ -205,8 +204,14 @@ describe('schedule panel', () => {
     });
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
     fireEvent.click(await screen.findByText('حذف'));
-    expect(confirm).toHaveBeenCalled();
+    // Nothing has gone to the server while the toast is up, and the day is still on the page.
+    expect(screen.queryByText('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.')).not.toBeInTheDocument();
+    expect(screen.getByText(/الأحد: من 10:00/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('هيتشال بعد لحظات.');
+
+    await act(async () => { vi.advanceTimersByTime(7000); });
     expect(await screen.findByText('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.')).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('says there are no services in the branch', async () => {
@@ -261,6 +266,23 @@ describe('services panel', () => {
     expect(await screen.findByText(/كشف أطفال/)).toBeInTheDocument();
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.body).toMatchObject({ serviceName: 'كشف أطفال', bookingMode: 'REQUEST', durationMinutes: 20 });
+  });
+
+  it('opens a new service on «طلب يحتاج تأكيد», so a clinic nobody has reviewed cannot confirm on its own', async () => {
+    const { call, calls } = fakeCall({ [`GET ${base}`]: { data: [] }, [`POST ${base}`]: { data: {} } });
+    render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
+    await screen.findByText('إضافة خدمة');
+
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
+
+    fireEvent.change(screen.getByLabelText('اسم الخدمة'), { target: { value: 'كشف أطفال' } });
+    fireEvent.change(screen.getByLabelText('مدة الكشف بالدقايق'), { target: { value: '20' } });
+    fireEvent.click(screen.getByText('إضافة'));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ bookingMode: 'REQUEST' });
+    // And the form comes back to the same default, so the next service is not silently an instant booking.
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
   });
 
   it('saves an edited price after checking it', async () => {

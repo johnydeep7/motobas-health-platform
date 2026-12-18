@@ -252,6 +252,18 @@ test('the questions he writes are the ones the page shows, and clearing them bri
   assert.ok(back.faqs.some((faq) => faq.q.includes('محدَّثة')));
 });
 
+test('the line under the card is his to word, and clearing it brings the approved one back', async () => {
+  const mine = 'من صفحة التأكيد بس: رقم الحجز ورمز الإدارة، والاتنين لازم يكونوا معاك.';
+  await save({ sections: [{ key: 'widget', enabled: true, limit: 1, hintAr: mine }] });
+  const withMine = (await page()).settings.sections.find((section) => section.key === 'widget');
+  assert.equal(withMine.hintAr, mine);
+  // An empty field is how he asks for the approved line back, not for a blank card.
+  await save({ sections: [{ key: 'widget', enabled: true, limit: 1, hintAr: '   ' }] });
+  const back = (await page()).settings.sections.find((section) => section.key === 'widget');
+  assert.match(back.hintAr, /صفحة تأكيد الحجز/);
+  assert.match(back.hintAr, /MTB-/);
+});
+
 test('with the appointments section off the page carries no time at all', async () => {
   await save({ sections: [{ key: 'slots', enabled: false, limit: 3 }] });
   const body = await page();

@@ -26,7 +26,7 @@ const arabicNumber = (value: number) => value.toLocaleString('ar-EG');
  * earlier today. When the booking is not confirmed yet there is no position to show, and the card says so instead of
  * inventing a number.
  */
-export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titleAr: string; sublineAr: string; buttonAr: string }) {
+export default function HomeQueueWidget({ titleAr, sublineAr, hintAr, buttonAr }: { titleAr: string; sublineAr: string; hintAr: string; buttonAr: string }) {
   const [reference, setReference] = useState('');
   const [token, setToken] = useState('');
   const [result, setResult] = useState<LookupResult | null>(null);
@@ -38,12 +38,12 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
     setMessage(''); setResult(null);
     const ref = normalizeDigits(reference).trim().toUpperCase();
     const code = normalizeDigits(token).trim();
-    if (!ref || !code) { setMessage('اكتب رقم الحجز ورمز المتابعة.'); return; }
+    if (!ref || !code) { setMessage('اكتب رقم الحجز ورمز الإدارة.'); return; }
     setBusy(true);
     const response = await api('/bookings/manage/lookup', 'POST', { publicReference: ref, manageToken: code });
     setBusy(false);
     if (!response.ok) {
-      setMessage('رقم الحجز أو رمز المتابعة غير صحيح. راجع الرسالة التي وصلتك بعد الحجز.');
+      setMessage('رقم الحجز أو رمز الإدارة غير صحيح. راجعهما في صفحة تأكيد الحجز التي ظهرت بعد إتمام الحجز.');
       return;
     }
     setResult(response.data as LookupResult);
@@ -58,12 +58,17 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
       <div className="turn-copy">
         <h2 id="turn-title">{titleAr}</h2>
         <p>{sublineAr}</p>
+        {/* The two fields ask for two different things and nothing said where either came from, so a visitor with a
+            booking in hand did not know what to type. This line names the page that hands both over, the shape of the
+            number, and why the number alone is not enough. The owner words it in the panel; the page passes the
+            approved line when he has not. */}
+        <p className="turn-hint">{hintAr}</p>
       </div>
       <form onSubmit={submit} className="turn-form">
         <label className="sr-only" htmlFor="turn-ref">رقم الحجز</label>
         <input id="turn-ref" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="MTB-XXXXXXXXXX" autoComplete="off" />
-        <label className="sr-only" htmlFor="turn-code">رمز المتابعة</label>
-        <input id="turn-code" dir="ltr" value={token} onChange={(event) => setToken(event.target.value)} placeholder="رمز المتابعة" autoComplete="off" />
+        <label className="sr-only" htmlFor="turn-code">رمز الإدارة</label>
+        <input id="turn-code" dir="ltr" value={token} onChange={(event) => setToken(event.target.value)} placeholder="الرمز من صفحة التأكيد" autoComplete="off" />
         <button type="submit" disabled={busy}>{busy ? 'بنتحقق…' : buttonAr}</button>
       </form>
     </div>

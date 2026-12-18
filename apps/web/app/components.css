@@ -143,9 +143,41 @@ body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0p
 
 /* Invalid field. It lives here, after theme.css and its focus ring, because a focused
    invalid field has to stay red: the shared focus rules would otherwise repaint it teal. */
-input.field-invalid,select.field-invalid,textarea.field-invalid,
-input.field-invalid:focus,input.field-invalid:focus-visible,
-select.field-invalid:focus,select.field-invalid:focus-visible,
-textarea.field-invalid:focus,textarea.field-invalid:focus-visible{
+/* Doubled class + the aria-invalid attribute: `.field input` and the focus rings are one class
+   deep, so anything shallower loses to them depending on bundle order. */
+input.field-invalid.field-invalid[aria-invalid="true"],
+select.field-invalid.field-invalid[aria-invalid="true"],
+textarea.field-invalid.field-invalid[aria-invalid="true"],
+input.field-invalid.field-invalid[aria-invalid="true"]:focus,
+input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
   border-color:var(--c-danger);background:var(--c-danger-soft);
   box-shadow:0 0 0 3px rgba(168,50,50,.16);outline:0}
+
+/* One red destructive style, in two weights, both from the danger token: the trigger is an
+   outline, the commit inside the dialog is filled. Save and cancel never wear it. */
+.btn-danger,.btn-danger-quiet,.danger-button{font:inherit;font-weight:700;border-radius:var(--r-btn);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding-inline:16px}
+.btn-danger{background:var(--c-danger);border:1.5px solid var(--c-danger);color:#fff}
+.btn-danger:hover{filter:brightness(.94)}
+.btn-danger-quiet,.danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger)}
+.btn-danger-quiet:hover,.danger-button:hover{background:var(--c-danger-soft)}
+.btn-danger:disabled,.btn-danger-quiet:disabled,.danger-button:disabled{opacity:.6;cursor:not-allowed}
+
+/* The waiting state of a deferred delete: the thing is still there, and it says so. */
+.photo-strip figure.is-pending{opacity:.6}
+.photo-pending-badge{position:absolute;inset-inline:0;bottom:0;background:var(--c-warn-soft);color:var(--c-warn);font-size:var(--fs-micro);font-weight:700;padding:2px 6px;text-align:center}
+.undo-toast{position:fixed;inset-inline:12px;bottom:16px;z-index:60;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--c-ink);color:#fff;border-radius:var(--r-card);padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:var(--fs-small);max-width:520px;margin-inline:auto}
+.undo-toast button{background:transparent;border:1.5px solid #fff;color:#fff;border-radius:var(--r-btn);padding:6px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:38px}
+.undo-toast button:hover{background:rgba(255,255,255,.14)}
+/* The same waiting state for a page item, an offer and a working day: still there, marked, not gone. */
+.facility-admin-row.is-pending,.manage-message li.is-pending{opacity:.6}
+
+/* A card's action row. Every button used to be the same filled teal block, stacked full width on a
+   phone, so the delete sat one thumb away from «المواعيد» and looked exactly like it. Ordinary
+   actions are quiet now, the destructive one is the only red thing, and none of them is the biggest
+   thing on the card. A link that books a place keeps its filled weight: it is the card's one call. */
+.result-meta{gap:8px;align-items:center}
+.result-meta button{background:transparent;color:var(--c-brand-700);border:1px solid var(--c-line-strong);min-height:40px;font-size:var(--fs-small);padding:6px 12px;width:auto;margin-top:0}
+.result-meta button:hover{background:var(--c-surface-2)}
+.result-meta .danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger);min-height:40px;font-size:var(--fs-small);padding:6px 12px}
+.result-meta .danger-button:hover{background:var(--c-danger-soft)}
+@media(max-width:700px){.result-meta{flex-direction:row;flex-wrap:wrap;align-items:center}.result-meta>span{flex:1 1 100%}}

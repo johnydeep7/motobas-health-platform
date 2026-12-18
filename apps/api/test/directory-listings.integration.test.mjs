@@ -147,18 +147,28 @@ test('the show/hide switch next to a name: hidden leaves the public directory, s
 
   const hide = await visibility(false);
   assert.ok(hide.ok, 'hide ' + hide.status);
-  assert.equal((await prisma.directoryListing.findUnique({ where: { id: listing.id } })).verificationStatus, 'SUSPENDED');
-  assert.equal(await publicCount(), before - 1, 'a hidden place is off the public page');
+  const closed = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(closed.isPublished, false, 'the switch writes the published field');
+  // Closing a place says nothing about whether he checked it: the review state survives the switch.
+  assert.equal(closed.verificationStatus, 'VERIFIED');
+  assert.equal(await publicCount(), before - 1, 'a closed place is off the public page');
+  assert.equal((await fetch(API + `/directory/listings/${listing.id}/booking`)).status, 404, 'and its own page has nothing to answer with');
   assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_DEACTIVATED' } }), 1);
   const auditRow = await prisma.auditLog.findFirst({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_DEACTIVATED' } });
   assert.ok(auditRow.reason.length >= 3, 'the switch is audited with a reason even when nobody typed one');
+  assert.equal(auditRow.metadata.previousPublished, true, 'the audit row carries the state it came from');
+  assert.equal(auditRow.metadata.newPublished, false, 'and the state it went to');
 
   const show = await visibility(true);
   assert.ok(show.ok, 'show ' + show.status);
   const row = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
-  assert.equal(row.verificationStatus, 'VERIFIED');
-  assert.ok(row.verifiedAt, 'showing a place records when it was confirmed');
+  assert.equal(row.isPublished, true);
+  assert.equal(row.verificationStatus, 'VERIFIED', 'opening it back does not touch the review state either');
   assert.equal(await publicCount(), before, 'the place is back on the public page');
+  assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_ACTIVATED' } }), 1);
+
+  // Tapping the switch on the side it is already on is not a change: no second audit row.
+  assert.equal((await visibility(true)).ok, true);
   assert.equal(await prisma.auditLog.count({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_ACTIVATED' } }), 1);
 
   // The switch is admin-only, and it answers 404 for a place that does not exist.
@@ -167,6 +177,47 @@ test('the show/hide switch next to a name: hidden leaves the public directory, s
   const missing = await fetch(API + '/platform-admin/manage/directory-listings/00000000-0000-4000-8000-000000000000/visibility', { method: 'POST', headers: H, body: JSON.stringify({ active: false }) });
   assert.equal(missing.status, 404);
   assert.equal((await visibility(true)).ok, true);
+});
+
+test('a place added today starts online, and rejecting it takes it off the site', async () => {
+  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `dir-${tag}@s.test`, password: 'Correct-Horse-9' }) });
+  assert.ok(lr.ok, 'admin login ' + lr.status);
+  const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
+  const created = await fetch(API + '/platform-admin/manage/directory-listings', { method: 'POST', headers: H, body: JSON.stringify({
+    kind: 'CLINIC', nameAr: `عيادة النشر ${tag}`, specialtyAr: 'أطفال', villageNameAr: 'مطوبس',
+    sources: [{ url: 'https://example.test/kids', label: 'دليل تجريبي' }],
+  }) });
+  assert.ok(created.ok, 'create ' + created.status);
+  const listing = await created.json();
+  // The places being added now must all start open, so nobody has to set the field when a row is created.
+  const fresh = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(fresh.isPublished, true, 'a new place starts visible');
+  assert.equal(fresh.verificationStatus, 'UNVERIFIED');
+
+  const publicCount = async () => (await (await fetch(API + '/directory/listings?specialty=' + encodeURIComponent('أطفال'))).json()).count;
+  const before = await publicCount();
+  const review = (decision) => fetch(API + `/platform-admin/directory-listings/${listing.id}/review`, { method: 'POST', headers: H, body: JSON.stringify({ decision, reason: 'قرار من الاختبار' }) });
+  assert.ok((await review('VERIFIED')).ok);
+  assert.equal(await publicCount(), before + 1, 'a confirmed, visible place is on the public page');
+
+  assert.ok((await review('REJECTED')).ok);
+  const rejected = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(rejected.verificationStatus, 'REJECTED');
+  assert.equal(rejected.isPublished, false, 'a rejected place leaves the site with the decision');
+  assert.equal(await publicCount(), before, 'and it is gone from the public page');
+
+  // The switch still owns publication: it can put the place back, and a rejection is cleared with it, because a
+  // rejected place is held back by its review state rather than by the switch.
+  const shown = await fetch(API + `/platform-admin/manage/directory-listings/${listing.id}/visibility`, { method: 'POST', headers: H, body: JSON.stringify({ active: true, reason: 'رجعته بعد ما راجعته تاني' }) });
+  assert.ok(shown.ok, 'show ' + shown.status);
+  const after = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
+  assert.equal(after.isPublished, true);
+  assert.equal(after.verificationStatus, 'UNVERIFIED', 'showing it back clears the rejection it was held by');
+  const restore = await prisma.auditLog.findFirst({ where: { entityType: 'DirectoryListing', entityId: listing.id, action: 'DIRECTORY_LISTING_ACTIVATED' } });
+  assert.equal(restore.metadata.restoredFrom, 'REJECTED', 'and the audit row keeps the state it came from');
+  // This suite runs with DIRECTORY_SHOW_UNVERIFIED=false, so the deployment rule still keeps a place that is not
+  // confirmed off the page. Production runs with it on, where the switch alone decides.
+  assert.equal(await publicCount(), before);
 });
 
 test('opening hours: an admin saves the week, the public listing carries it, impossible weeks are refused', async () => {

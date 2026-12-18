@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { forgetReads } from '../app/admin/manage/reads';
 
 // jsdom keeps one address for the whole file, so a section opened in one test (#places) would still be in the address
 // when the next test renders the panel. A real page load starts from its own address; each test starts from a clean one.
@@ -59,6 +60,9 @@ vi.mock('next/font/local', () => ({
 
 afterEach(() => {
   cleanup();
+  // The panel keeps its reads in one place per module, and that outlives the tests in a file: a section opened in one
+  // test would otherwise be served the rows another test stubbed. Every test starts with nothing kept.
+  forgetReads();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });

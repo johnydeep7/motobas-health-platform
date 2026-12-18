@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
+import { doctorName } from '../_lib/names';
 import { track } from '../_lib/track';
 import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
 import { FACILITY_TYPE_AR, arabicDigits, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicePrice, servicesHeading } from '../_lib/facility';
@@ -68,7 +69,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         const cta = bookingCta(state, s.id);
         return <article className="result-card" key={s.id}>
         <span className="result-type">{CATEGORY_AR[s.medicalService.category] ?? 'خدمة'}</span>
-        <h2>{s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''}</h2>
+        <h2>{s.medicalService.nameAr}{s.doctor ? ` · د. ${doctorName(s.doctor.fullName)}` : ''}</h2>
         {s.medicalService.description && <p>{s.medicalService.description}</p>}
         <p><strong>السعر:</strong> {servicePrice(s.price, s.currency, Boolean(s.priceVerifiedAt))}</p>
         <p><strong>طريقة الحجز:</strong> {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · مدة الكشف نحو ${arabicDigits(s.durationMinutes)} دقيقة` : ''}</p>
@@ -170,7 +171,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       <h2 className="clinic-section-title">الأطباء</h2>
       <div className="results-list">
         {c.doctors.map((d) => <article className="result-card" key={d.id}>
-          <h2 className="clinic-doctor-name">د. {d.fullName}</h2>
+          <h2 className="clinic-doctor-name">د. {doctorName(d.fullName)}</h2>
           {d.specialties.length > 0 && <p className="result-type">{d.specialties.join('، ')}</p>}
           {d.professionalBio ? <p>{d.professionalBio}</p> : <p className="note">لم يكتب الطبيب نبذة عنه بعد.</p>}
         </article>)}

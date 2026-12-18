@@ -6,6 +6,8 @@ import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
 import { arabicDigits, arabicDateTime } from '../../_lib/digits';
+import { RATING_SCALE, stars } from '../../_lib/ratings';
+import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 
@@ -25,11 +27,13 @@ type Summary = {
     today: { booked: number; completed: number };
     week: { completed: number; revenue: number };
     month: { booked: number; completed: number; cancelled: number; noShow: number; distinctPatients: number; returningPatients: number; revenue: number };
-    income: { basis: 'PER_VISIT' | 'SHARE'; sharePercent: number | null; completedVisits: number; revenue: number; amount: number };
+    income: { basis: 'PER_VISIT' | 'SHARE'; sharePercent: number | null; completedVisits: number; revenue: number; amount: number; unitPrice: number | null; averagePrice: number | null };
   };
   patients: Patient[];
   reviews: { count: number; average: number | null; items: Review[] };
 };
+
+/* The name after «د.» comes from _lib/names, so the clinic's reviews panel writes his name the same way. */
 
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -148,11 +152,14 @@ export default function DoctorMePage() {
   }
 
   const n = summary?.numbers;
-  const incomeLine = n
-    ? n.income.basis === 'SHARE'
-      ? `نصيبك ${arabicDigits(n.income.sharePercent ?? 0)}٪ من إيراد الكشوف`
-      : `سعر الكشف × عدد الكشوف اللي تمت`
-    : '';
+  /** The figure as arithmetic he can check, not only the name of the rule: visits, price, result. */
+  const incomeLine = (income: Summary['numbers']['income']) => {
+    if (!income.completedVisits) return 'لسه مفيش كشوف في الفترة دي.';
+    const visits = arabicDigits(income.completedVisits);
+    if (income.basis === 'SHARE') return `${arabicDigits(income.sharePercent ?? 0)}٪ من إيراد ${visits} كشف (${formatPrice(income.revenue, 'EGP')}) = ${formatPrice(income.amount, 'EGP')}`;
+    if (income.unitPrice !== null) return `${visits} كشف × ${formatPrice(income.unitPrice, 'EGP')} = ${formatPrice(income.amount, 'EGP')}`;
+    return `${visits} كشف بإجمالي ${formatPrice(income.revenue, 'EGP')}، يعني ${formatPrice(income.averagePrice ?? 0, 'EGP')} للكشف في المتوسط = ${formatPrice(income.amount, 'EGP')}`;
+  };
 
   return <main className="shell search-page">
     <SiteHeader label="صفحتي" extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
@@ -164,7 +171,7 @@ export default function DoctorMePage() {
         <section className="card panel-card doctor-head">
           {me.photoUrl && <img className="doctor-photo" src={me.photoUrl} alt={`صورة د. ${me.fullName}`} width={72} height={72} />}
           <div>
-            <p className="eyebrow">د. {me.fullName}</p>
+            <p className="eyebrow">د. {doctorName(me.fullName)}</p>
             <p>{me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}</p>
             {summary?.doctor && summary.doctor.branches.length > 0 && <p className="note">{summary.doctor.branches.map((b) => `${b.clinic} - ${b.name}`).join(' · ')}</p>}
           </div>
@@ -174,9 +181,9 @@ export default function DoctorMePage() {
           <section className="card panel-card">
             <h2>النهاردة</h2>
             <ul className="stat-strip">
-              <li className="stat-tile"><strong>{arabicDigits(summary.today.bookings)}</strong><span>حجز</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(summary.today.remaining)}</strong><span>لسه جايين</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(summary.today.completed)}</strong><span>خلصوا</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.bookings)}</strong><span>حجز</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.remaining)}</strong><span>لسه جايين</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.completed)}</strong><span>خلصوا</span></li>
             </ul>
             {summary.today.items.length === 0
               ? <p>مفيش حجوزات عليك النهاردة. أول ما حد يحجز معاك هتلاقيه هنا.</p>
@@ -196,16 +203,17 @@ export default function DoctorMePage() {
           <section className="card panel-card">
             <h2>أرقامك</h2>
             <ul className="stat-strip">
-              <li className="stat-tile"><strong>{arabicDigits(n!.today.completed)}</strong><span>كشف النهاردة</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.week.completed)}</strong><span>كشف آخر ٧ أيام</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.month.completed)}</strong><span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.month.returningPatients)}</strong><span>مريض رجع لك</span></li>
-              <li className="stat-tile"><strong>{arabicDigits(n!.month.noShow)}</strong><span>مجاش</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.today.completed)}</strong><span>كشف النهاردة</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.week.completed)}</strong><span>كشف آخر ٧ أيام</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.completed)}</strong><span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.returningPatients)}</strong><span>مريض رجع لك</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.noShow)}</strong><span>مجاش</span></li>
             </ul>
             <p className="note">من {arabicDigits(n!.month.distinctPatients)} مريض شفتهم في {arabicDigits(n!.windowDays)} يوم، {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.</p>
             <div className="income-line">
               <strong>دخلك من الكشوف: {formatPrice(n!.income.amount, 'EGP')}</strong>
-              <p className="note">{incomeLine} · {arabicDigits(n!.income.completedVisits)} كشف بإجمالي {formatPrice(n!.income.revenue, 'EGP')}</p>
+              <p className="note">{n!.income.basis === 'SHARE' ? 'طريقة الحساب: نسبة متفق عليها من إيراد الكشوف' : 'طريقة الحساب: سعر الكشف كامل × عدد الكشوف'}</p>
+              <p className="note">{incomeLine(n!.income)}</p>
             </div>
           </section>
 
@@ -224,7 +232,7 @@ export default function DoctorMePage() {
             {summary.reviews.count === 0
               ? <p>لسه محدش قيّمك. المريض بيقيّم بعد الزيارة من صفحة متابعة حجزه، والتقييم بيظهر هنا.</p>
               : <>
-                <p className="note">{arabicDigits(summary.reviews.count)} تقييم · المتوسط {arabicDigits(summary.reviews.average ?? 0)} من ٥</p>
+                <p className="note">{arabicDigits(summary.reviews.count)} تقييم · <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط {arabicDigits(summary.reviews.average ?? 0)} من {RATING_SCALE}</p>
                 <div className="results-list">{summary.reviews.items.map((r) => <div className="member-card" key={r.id}>
                   <div className="member-top"><strong>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</strong><span className="member-tag">{r.patientLabel}</span></div>
                   {r.comment && <p>{r.comment}</p>}

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AuditActorType, Prisma, VerificationStatus } from '../generated/prisma/client';
+import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 // The price a slot may show a patient is the booking rule itself: common/patient-price decides it, once.
 import { priceForPatient } from '../common/patient-price';
@@ -7,6 +7,7 @@ import { serviceIsBookable } from '../common/bookable-service';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
 import { bookableWindows, toPublicHours, type DayHours } from '../directory/listing-hours';
 import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
+import { publicListingWhere } from '../directory/listing-visibility';
 import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
   DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS, DEFAULT_SEARCH_PLACEHOLDER,
@@ -226,7 +227,7 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
     if (Array.isArray(row.steps)) section.steps = row.steps.map(String).filter(Boolean);
     if (key === 'stats') section.tiles = readTiles(row.tiles);
     if (key === 'faq') section.faqs = readFaqs(row.faqs);
-    for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
+    for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (typeof row[field] === 'string' && (row[field] as string).trim()) section[field] = (row[field] as string).trim();
     }
     merged.push(section);
@@ -411,7 +412,7 @@ export class HomepageService {
       else delete out.faqs;
     }
     if (section.steps !== undefined && section.key === 'steps') out.steps = section.steps.map((s) => s.trim()).filter(Boolean);
-    for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
+    for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (section[field] === undefined) continue;
       const value = (section[field] ?? '').trim();
       if (field === 'href' && value && !isSafeHref(value)) {
@@ -445,14 +446,8 @@ export class HomepageService {
   async page(now: Date = new Date()): Promise<HomepagePayload> {
     const settings = await this.read();
     const section = (key: SectionKey) => settings.sections.find((s) => s.key === key) ?? DEFAULT_SECTIONS.find((s) => s.key === key)!;
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
-
     const listings = await this.prisma.directoryListing.findMany({
-      where: {
-        verificationStatus: includeUnverified
-          ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] }
-          : VerificationStatus.VERIFIED,
-      },
+      where: publicListingWhere(),
       select: {
         id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, phone: true,
         hoursNote: true, hoursCheckedAt: true,
@@ -524,7 +519,7 @@ export class HomepageService {
     const featuredLimit = Math.max(0, section('featured').limit);
     const featuredRows = featuredLimit > 0
       ? await this.prisma.directoryListing.findMany({
-        where: { isFeatured: true, verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } },
+        where: { isFeatured: true, ...publicListingWhere() },
         orderBy: [{ featuredRank: 'asc' }, { nameAr: 'asc' }],
         take: featuredLimit,
         select: { id: true, nameAr: true, kind: true, specialtyAr: true, villageNameAr: true, organizationId: true },

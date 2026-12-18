@@ -37,7 +37,11 @@ export class ClinicSignupDto {
    * sends it, and the request then also records who asked for that page and why.
    */
   @IsOptional() @IsUUID() directoryListingId?: string;
-  /** The specialty the place page showed, stored on the claim so a later edit cannot rewrite what was claimed. */
+  /**
+   * The section the place belongs to, in the directory's own words: the one the owner picked on the sign-up form (a
+   * clinic needs it to land in a real specialty instead of «تخصص غير محدد»), and the one the place page showed when
+   * the request is a claim, stored so a later edit cannot rewrite what was claimed.
+   */
   @IsOptional() @IsString() @MaxLength(120) specialtyAr?: string;
   /** A note for the admin who reviews the claim. */
   @IsOptional() @IsString() @MaxLength(600) claimMessage?: string;
@@ -68,6 +72,14 @@ export class ClinicSignupController {
     if (/^\s|\s$/.test(dto.password) || !/[0-9]/.test(dto.password) || !/[^0-9]/.test(dto.password)) throw new BadRequestException('Password must mix letters and digits');
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
     if (!village) throw new BadRequestException('Unknown village');
+    // The owner's section, written the way the directory writes it when the directory knows it. An unknown label is
+    // kept as typed rather than refused: the claim flow sends the place's own label, and the admin sees it either way.
+    let specialtyAr: string | null = null;
+    if (dto.specialtyAr?.trim()) {
+      const wanted = dto.specialtyAr.trim();
+      const known = await this.prisma.specialty.findFirst({ where: { nameAr: wanted }, select: { nameAr: true } });
+      specialtyAr = known?.nameAr ?? wanted;
+    }
     const exists = await this.prisma.user.findFirst({ where: email ? { email } : { phone }, select: { id: true } });
     if (exists) throw new ConflictException({ message: 'This email or phone already has an account', messageAr: 'الإيميل أو الموبايل ده مسجل قبل كده. لو عندك حساب، ادخل من صفحة الموظفين.' });
 
@@ -87,7 +99,10 @@ export class ClinicSignupController {
     try {
       const result = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({ data: { email, phone, passwordHash, displayName: dto.ownerName.trim(), status: 'ACTIVE' } });
-        const org = await tx.organization.create({ data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING' } });
+        // A place that registers itself opens on «يحتاج تأكيد من العيادة»: nobody at the platform has looked at it yet,
+        // so a booking is a request the clinic confirms rather than an appointment confirmed on its behalf. The owner
+        // can choose otherwise per service, and the platform admin can flip the whole facility with «قبول الحجز».
+        const org = await tx.organization.create({ data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING', specialtyAr, bookingAcceptance: 'CONFIRM' } });
         await tx.branch.create({ data: { organizationId: org.id, villageId: dto.villageId, name: dto.clinicName.trim(), addressLine: dto.addressLine.trim(), phone: dto.phone } });
         await tx.organizationMembership.create({ data: { userId: user.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
         await tx.auditLog.create({ data: { actorUserId: user.id, actorType: AuditActorType.USER, action: 'CLINIC_SELF_SIGNUP', entityType: 'Organization', entityId: org.id, reason: dto.note?.trim() || null } });

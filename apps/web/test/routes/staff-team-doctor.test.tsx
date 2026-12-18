@@ -141,7 +141,7 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
       today: { booked: 2, completed: 1 },
       week: { completed: 4, revenue: 600 },
       month: { booked: 12, completed: 9, cancelled: 1, noShow: 2, distinctPatients: 7, returningPatients: 2, revenue: 1350 },
-      income: { basis: 'PER_VISIT', sharePercent: null, completedVisits: 9, revenue: 1350, amount: 1350 },
+      income: { basis: 'PER_VISIT', sharePercent: null, completedVisits: 9, revenue: 1350, amount: 1350, unitPrice: 150, averagePrice: 150 },
     },
     patients: [
       { name: 'منى حسن', phoneTail: '123', visits: 3, lastVisit: '2026-12-14T09:00:00Z' },
@@ -172,8 +172,12 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
     expect(screen.getAllByText(/أحمد محمود/).length).toBeGreaterThan(0);
     expect(screen.getByText(/مريض رجع لك/)).toBeInTheDocument();
     expect(screen.getByText(/دخلك من الكشوف/)).toBeInTheDocument();
+    // The figure is shown as arithmetic he can check, not only as the name of the rule.
+    expect(screen.getByText('٩ كشف × ١٥٠ جنيه = ١٣٥٠ جنيه')).toBeInTheDocument();
+    expect(screen.getByText(/سعر الكشف كامل × عدد الكشوف/)).toBeInTheDocument();
     expect(screen.getByText(/دكتورة محترمة/)).toBeInTheDocument();
-    expect(screen.getByText(/المتوسط ٥ من ٥/)).toBeInTheDocument();
+    // The scale is spelled: «٥» is a circle in Arabic-Indic digits and reads as a zero at a glance.
+    expect(screen.getByText(/المتوسط ٥ من خمس/)).toBeInTheDocument();
   });
 
   it('marks a patient as arrived from his own day', async () => {

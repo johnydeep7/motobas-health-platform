@@ -340,13 +340,19 @@ model Organization {
   type               OrganizationType
   /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
   description        String?                  @db.VarChar(1200)
+  /// The section the owner picked when the place registered, from the directory's own list. It is what files the
+  /// place in a real specialty on the day it is approved instead of «تخصص غير محدد». Null when nobody chose one, and
+  /// always null for a place that is its own section (a pharmacy, a lab, a radiology centre).
+  specialtyAr        String?                  @map("specialty_ar") @db.VarChar(120)
   logoUrl            String?                  @map("logo_url") @db.VarChar(500)
   /// The owner pinned this facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                  @default(false) @map("is_featured")
   /// The owner's booking policy for the whole facility: AUTO (instant confirmation) or CONFIRM (a request the clinic
   /// confirms). Null means no policy was ever stated, and the services themselves say what happens; a policy is a
   /// default for new services and a record of what the organisation switch was last set to, never a second truth about
-  /// an existing service.
+  /// an existing service. A facility created from here on (self sign-up, claim, or a new organisation) starts on
+  /// CONFIRM, so a clinic nobody has reviewed yet cannot take instantly confirmed bookings; rows created before that
+  /// rule keep their null and their behaviour.
   bookingAcceptance  String?                  @map("booking_acceptance") @db.VarChar(10)
   verificationStatus VerificationStatus       @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?                @map("verified_at")
@@ -740,6 +746,11 @@ model VisitReview {
   patientLabel String        @map("patient_label") @db.VarChar(120)
   replyText    String?       @map("reply_text") @db.VarChar(600)
   repliedAt    DateTime?     @map("replied_at") @db.Timestamptz(3)
+  /// A review the platform admin took down: it leaves every list, every average and the public page, and the row stays
+  /// so the audit log has something to point at. The reason is kept beside it.
+  hiddenAt     DateTime?     @map("hidden_at") @db.Timestamptz(3)
+  hiddenById   String?       @map("hidden_by_id") @db.Uuid
+  hiddenReason String?       @map("hidden_reason") @db.VarChar(300)
   createdAt    DateTime      @default(now()) @map("created_at")
   booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   doctor       DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
@@ -1036,6 +1047,12 @@ model DirectoryListing {
   organizationId     String?                 @map("organization_id") @db.Uuid
   organization       Organization?           @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   verificationStatus VerificationStatus      @default(UNVERIFIED) @map("verification_status")
+  /**
+   * Whether the public pages show this place at all: the owner's one switch beside it in the admin panel. It is kept
+   * apart from `verificationStatus`, which is his review state. Closing a place must not throw away the fact that he
+   * checked it, and checking it must not be what puts it online. Every public read goes through this one field.
+   */
+  isPublished        Boolean                 @default(true) @map("is_published")
   /// The owner pinned this place to the top of the directory. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                 @default(false) @map("is_featured")
   /**
@@ -1049,6 +1066,7 @@ model DirectoryListing {
   updatedAt          DateTime                @updatedAt @map("updated_at")
 
   @@index([verificationStatus, specialtyAr])
+  @@index([isPublished, verificationStatus, specialtyAr])
   @@index([organizationId])
   @@map("directory_listings")
 }

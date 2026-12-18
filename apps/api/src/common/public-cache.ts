@@ -13,12 +13,20 @@
  * One load per key at a time: a key that expires while several requests are in flight gets a single query and the
  * callers share the answer, so a cold key cannot stampede the database.
  *
+ * Size is the point on a 512 MB container. A listing answer can be ~139 KB, so a full map was tens of megabytes of
+ * heap held by the site for answers nobody would ask again, and the memory was never handed back between bursts. The
+ * map is therefore small (MAX_ENTRIES) and swept on every store, not only when it is full: an expired entry is dead
+ * weight the moment it expires, and with a hundred entries the sweep is a hundred comparisons.
+ *
+ * Free-text searches are never stored at all (see `cacheable` on get): a search is one key per phrase anyone types,
+ * so it is the one kind of key that grows without a ceiling, and the second visitor never asks the first one's words.
+ *
  * Off unless the process is production (or PUBLIC_CACHE=on), so the integration tests and a local run see live data.
  */
 export const PUBLIC_READ_CACHE_CONTROL = 'public, max-age=15, s-maxage=30, stale-while-revalidate=60';
 
 export const DEFAULT_PUBLIC_CACHE_TTL_MS = 30_000;
-const MAX_ENTRIES = 500;
+const MAX_ENTRIES = 100;
 
 export interface PublicCacheStats { hits: number; misses: number; entries: number }
 
@@ -32,11 +40,15 @@ export class PublicCache {
 
   stats(): PublicCacheStats { return { hits: this.hits, misses: this.misses, entries: this.entries.size }; }
 
-  /** Drop every entry now. Nothing needs it in normal running; the TTL is the invalidation. */
+  /** Drop every entry now: a write has landed, so the next read must ask the database rather than the copy. */
   clear() { this.entries.clear(); }
 
-  async get<T>(key: string, load: () => Promise<T>): Promise<T> {
-    if (!this.enabled || this.ttlMs <= 0) return load();
+  /**
+   * `cacheable: false` answers from the database every time and stores nothing: for a read whose key is free text the
+   * visitor typed, which would otherwise add one entry per phrase to a map that is meant to stay small.
+   */
+  async get<T>(key: string, load: () => Promise<T>, options: { cacheable?: boolean } = {}): Promise<T> {
+    if (!this.enabled || this.ttlMs <= 0 || options.cacheable === false) return load();
     const now = Date.now();
     const hit = this.entries.get(key);
     if (hit && hit.expiresAt > now) { this.hits += 1; return hit.value as T; }
@@ -52,11 +64,11 @@ export class PublicCache {
 
   private store(key: string, value: unknown) {
     const now = Date.now();
-    if (this.entries.size >= MAX_ENTRIES) {
-      for (const [k, entry] of this.entries) if (entry.expiresAt <= now) this.entries.delete(k);
-      // Still full: drop the oldest key (Map keeps insertion order) rather than growing without bound.
-      if (this.entries.size >= MAX_ENTRIES) this.entries.delete(this.entries.keys().next().value as string);
-    }
+    // Sweep on every store rather than only when the map is full: an entry that expired is memory held for an answer
+    // nobody can be given, and on this container that memory is not given back between bursts.
+    for (const [k, entry] of this.entries) if (entry.expiresAt <= now) this.entries.delete(k);
+    // Still full: drop the oldest key (Map keeps insertion order) rather than growing past the ceiling.
+    if (this.entries.size >= MAX_ENTRIES) this.entries.delete(this.entries.keys().next().value as string);
     this.entries.set(key, { value, expiresAt: now + this.ttlMs });
   }
 }
@@ -75,6 +87,13 @@ export function getPublicCache(): PublicCache {
   if (!shared) shared = createPublicCache();
   return shared;
 }
+
+/**
+ * A directory write has landed (a place added, edited, verified, hidden or deleted): forget what the public reads
+ * answered, so the next visitor and the next sitemap request see the change instead of a copy from up to a TTL ago.
+ * The TTL stays as the backstop for a write this process never saw; it is not the invalidation.
+ */
+export function invalidatePublicCache(): void { getPublicCache().clear(); }
 
 /** Test helper: forget the process-wide cache so the next call builds a fresh one. */
 export function resetPublicCacheForTests() { shared = undefined; }

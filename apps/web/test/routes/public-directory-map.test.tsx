@@ -7,8 +7,9 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
 // The real map is MapLibre over a web map: it needs a browser and a tile server, neither of which jsdom has. The stub
 // keeps the wiring honest - what the map is handed is what the page computed - without drawing anything.
 vi.mock('../../app/_components/DirectoryMap', () => ({
-  default: ({ places }: { places: Array<{ villageNameAr: string }> }) => (
-    <div data-dir-map data-count={places.length} data-villages={places.map((p) => p.villageNameAr).join('|')} />
+  default: ({ places }: { places: Array<{ villageNameAr: string; coordinatePrecision?: string }> }) => (
+    <div data-dir-map data-count={places.length} data-villages={places.map((p) => p.villageNameAr).join('|')}
+      data-approx={places.filter((p) => p.coordinatePrecision === 'approximate').length} />
   ),
 }));
 
@@ -77,5 +78,20 @@ describe('the directory map', () => {
 
     expect(container.querySelector('[data-dir-view-map]')).toBeNull();
     expect(container.querySelector('[data-dir-map]')).toBeNull();
+  });
+});
+
+describe('what the map is told about a point', () => {
+  it('hands the map the precision the record carries, so a pin can say it is approximate', async () => {
+    vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
+    listings([
+      { ...place('a', 'عيادة النور', 'الروس', 31.3, 30.6), coordinatePrecision: 'approximate', coordinateBasisAr: 'مركز القرية' },
+      { ...place('b', 'عيادة الشفا', 'مطوبس', 31.4, 30.9), coordinatePrecision: 'exact' },
+    ]);
+    const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
+
+    fireEvent.click(container.querySelector('[data-dir-view-map]') as HTMLElement);
+    const map = await waitFor(() => { const el = container.querySelector('[data-dir-map]'); expect(el).not.toBeNull(); return el as HTMLElement; });
+    expect(map.getAttribute('data-approx')).toBe('1');
   });
 });

@@ -10,6 +10,8 @@ import { ListingReviewDto } from './dto/listing-review.dto';
 import { ActivationDto } from './dto/activation.dto';
 import { PlatformAdminAuthService } from './platform-admin-auth.service';
 import { PlatformAdminReportingService } from './platform-admin-reporting.service';
+import { AdminManageService } from './admin-manage.service';
+import { InboundService } from '../inbound/inbound.service';
 import { ReportsService } from '../reports/reports.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import { cairoDayKey } from '@motobas/contracts';
@@ -21,6 +23,8 @@ export class PlatformAdminController {
   constructor(
     private readonly auth: PlatformAdminAuthService,
     private readonly reporting: PlatformAdminReportingService,
+    private readonly manage: AdminManageService,
+    private readonly inbound: InboundService,
     private readonly bookings: BookingService,
     private readonly reports: ReportsService,
   ) {}
@@ -40,8 +44,7 @@ export class PlatformAdminController {
     return this.finishLogin(session, req, res);
   }
 
-  /** The session cookies and the body every successful sign-in answers with, whichever step finished it. */
-  private finishLogin(session: { token: string; expiresAt: Date; admin: { id: string; email: string; displayName: string } }, req: Request, res: Response) {
+  /** The session cookies and the body every successful sign-in answers with, whichever step finished it. */  private finishLogin(session: { token: string; expiresAt: Date; admin: { id: string; email: string; displayName: string } }, req: Request, res: Response) {
     const csrfToken = randomBytes(32).toString('base64url');
     res.cookie('motobas_csrf', csrfToken, { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/platform-admin', expires: session.expiresAt });
     res.cookie(PLATFORM_ADMIN_COOKIE, session.token, {
@@ -127,6 +130,38 @@ export class PlatformAdminController {
   @Get('health')
   @UseGuards(PlatformAdminGuard)
   health(@Req() req: PlatformAdminRequest) { return { authenticated: true, admin: req.platformAdmin, csrfToken: (req.cookies as Record<string, string> | undefined)?.motobas_csrf ?? null }; }
+
+  /**
+   * The panel's opening state in one answer.
+   *
+   * The panel opens with a session check, two banner counts, and the rows of the section he lands on. On the free
+   * instance every one of those is a request the small CPU works through one at a time, and seven round trips cost
+   * most of a second more than one that carries the same answers.
+   *
+   * Nothing here is new data. Each block is the answer the endpoint named beside it already gives, so the panel
+   * renders from it unchanged, and every one of those endpoints still answers on its own for the sections that use it.
+   *
+   * `?view=manage` (the default) carries the rows the control panel opens on; `?view=review` carries the queues the
+   * verification page opens on. One of the two, not both: a page should not pay for the queries of the page he is not
+   * looking at.
+   */
+  @Get('opening')
+  @UseGuards(PlatformAdminGuard)
+  @Header('Cache-Control', 'no-store')
+  async opening(@Req() req: PlatformAdminRequest, @Query('view') view?: string) {
+    const admin = req.platformAdmin!;
+    // Both waves start before either is awaited: the banners are two small reads, the rows are the section's own.
+    const alerts = Promise.all([this.auth.securityStatus(admin.id), this.inbound.unread()]);
+    const rows = view === 'review'
+      ? Promise.all([this.reporting.dashboard(), this.reporting.reviewQueues(), this.reporting.branchCatalog('all')])
+      : Promise.all([this.manage.listOrganizations(), this.manage.listPlaces(), this.manage.listMedicalServices(), this.manage.listDoctors()]);
+    const [[security, inbox], row] = await Promise.all([alerts, rows]);
+    const health = { authenticated: true, admin, csrfToken: (req.cookies as Record<string, string> | undefined)?.motobas_csrf ?? null };
+    if (view === 'review') {
+      return { health, alerts: { security, inbox }, review: { dashboard: row[0], queues: row[1], branches: row[2] } };
+    }
+    return { health, alerts: { security, inbox }, manage: { organizations: row[0], places: row[1], medicalServices: row[2], doctors: row[3] } };
+  }
 
   @Get('overview')
   @UseGuards(PlatformAdminGuard)

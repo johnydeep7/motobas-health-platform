@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import DatePicker from './DatePicker';
+import { doctorName } from '../_lib/names';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; isActive: boolean };
@@ -39,7 +40,7 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
   return <div className="manage-message">
     <h2>حجز تليفون / حضور مباشر</h2>
     {!svcs.length ? <p>مفيش خدمات بحجز مباشر في الفرع ده.</p> : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-      <select aria-label="الخدمة" value={sid} onChange={(e) => setSid(e.target.value)}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${s.doctor}` : ''}</option>)}</select>
+      <select aria-label="الخدمة" value={sid} onChange={(e) => setSid(e.target.value)}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${doctorName(s.doctor)}` : ''}</option>)}</select>
       <DatePicker ariaLabel="اليوم" value={date} onChange={setDate} />
       {slots.length ? slots.map((s) => <button key={s.id} type="button" aria-pressed={slot === s.id} style={{ fontWeight: slot === s.id ? 700 : 400 }} onClick={() => setSlot(s.id)}>{timeOnly.format(new Date(s.startsAt))}</button>) : <span>مفيش مواعيد فاضية في اليوم ده.</span>}
       <input aria-label="اسم المريض" placeholder="اسم المريض" value={name} onChange={(e) => setName(e.target.value)} />
@@ -51,6 +52,6 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
       <button type="button" disabled={!attested} onClick={() => void submit()}>تأكيد الحجز</button>
     </div>}
     {msg && <p>{msg}</p>}
-    {done && <p>الحجز اتأكد. رقم الحجز: <strong dir="ltr">{done.ref}</strong>{done.token && <> · رمز المتابعة للمريض: <strong dir="ltr">{done.token}</strong> (يظهر مرة واحدة)</>}</p>}
+    {done && <p>الحجز اتأكد. رقم الحجز: <strong dir="ltr">{done.ref}</strong>{done.token && <> · رمز الإدارة للمريض: <strong dir="ltr">{done.token}</strong> (يظهر مرة واحدة)</>}</p>}
   </div>;
 }

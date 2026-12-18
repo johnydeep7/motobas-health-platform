@@ -1,14 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-
-/**
- * The places the map can draw: the ones that carry a real coordinate. A place without one is not dropped from the
- * directory, it simply has no pin - the list below the map still holds it.
- */
-export type MapPlace = { id: string; nameAr: string; kind: string; villageNameAr: string; latitude: number; longitude: number };
+import { fitBox, groupPins, pinPanelNote } from '../_lib/map-pins';
+import type { MapPin, MapPlace } from '../_lib/map-pins';
 
 /**
  * «الخريطة»: MapLibre GL over OpenFreeMap tiles. No key, no account, no billing, and nothing to configure per deploy.
@@ -36,6 +32,10 @@ export default function DirectoryMap({ places, picked, onPick }: {
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<maplibregl.Marker[]>([]);
   const pickRef = useRef(onPick);
+  /** The pin whose panel is open, where it sits in the map's pixels, and the pin that opened it so focus can go back. */
+  const [active, setActive] = useState<{ pin: MapPin; x: number; y: number } | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const panel = useRef<HTMLDivElement | null>(null);
   pickRef.current = onPick;
 
   useEffect(() => {
@@ -53,6 +53,8 @@ export default function DirectoryMap({ places, picked, onPick }: {
     // a screen reader, which reads the same places from the list below.
     m.getCanvas().setAttribute('aria-hidden', 'true');
     map.current = m;
+    // A panel pinned to a pixel is only right while the map stands still.
+    m.on('move', () => setActive(null));
     return () => { markers.current.forEach((x) => x.remove()); markers.current = []; m.remove(); map.current = null; };
   }, []);
 
@@ -62,27 +64,98 @@ export default function DirectoryMap({ places, picked, onPick }: {
     const draw = () => {
       markers.current.forEach((x) => x.remove());
       markers.current = [];
-      for (const p of places) {
+      const pins = groupPins(places);
+      for (const pin of pins) {
         const el = document.createElement('button');
         el.type = 'button';
-        el.className = `dir-pin${picked && p.villageNameAr === picked ? ' dir-pin-picked' : ''}`;
-        el.setAttribute('aria-label', `${p.nameAr} - ${p.villageNameAr}`);
-        el.innerHTML = `<span class="dir-pin-label"><span class="dir-pin-name"></span></span>`;
+        el.className = `dir-pin${picked && pin.villageNameAr === picked ? ' dir-pin-picked' : ''}`;
+        el.setAttribute('aria-label', pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`);
+        // The full name is in the tooltip and the accessible name; on the map the label is capped so a long bilingual
+        // place name cannot sprawl across the map or clip at its edge.
+        el.title = pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`;
+        el.innerHTML = '<span class="dir-pin-dot" aria-hidden="true"></span><span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
-        if (name) name.textContent = p.villageNameAr || p.nameAr;
-        el.addEventListener('click', (e) => { e.preventDefault(); if (p.villageNameAr) pickRef.current?.(p.villageNameAr); });
+        if (name) name.textContent = pin.label;
+        el.dataset.tap = 'panel';
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          // Our own panel, not the map library's popup: it is a real control, so it can be reached, closed and tested.
+          opener.current = el;
+          const point = m.project([pin.longitude, pin.latitude]);
+          setActive({ pin, x: point.x, y: point.y });
+        });
         markers.current.push(new maplibregl.Marker({ element: el, anchor: 'center' })
-          .setLngLat([p.longitude, p.latitude])
+          .setLngLat([pin.longitude, pin.latitude])
           .addTo(m));
       }
-      if (!places.length) return;
-      const bounds = new maplibregl.LngLatBounds();
-      for (const p of places) bounds.extend([p.longitude, p.latitude]);
-      m.fitBounds(bounds, { padding: 48, maxZoom: 13, duration: 0 });
+      const box = fitBox(pins);
+      if (box) m.fitBounds(box, { padding: 72, maxZoom: 13, duration: 0 });
+      window.requestAnimationFrame(declutter);
     };
+
+    /**
+     * Declutter in screen space. Pins are drawn in his priority order, so the first label placed is the one that matters
+     * most; any later label that would land on one already placed becomes a dot. The dot is still a button with the
+     * village's name in its tooltip and its accessible name, and pressing it still filters the list - nothing is lost,
+     * only the text that would have collided. Runs again on every zoom and pan, so the names come back as they separate.
+     */
+    const declutter = () => {
+      const taken: Array<{ l: number; t: number; r: number; b: number }> = [];
+      for (const marker of markers.current) {
+        const el = marker.getElement();
+        el.classList.remove('dir-pin-dot-only');
+        const label = el.querySelector('.dir-pin-label');
+        if (!label) continue;
+        const rect = label.getBoundingClientRect();
+        // The map's own edge is an occupied box: a label that would be cut by it is no more use than one that collides,
+        // so it becomes a dot and keeps its name in the tooltip.
+        const frame = m.getContainer().getBoundingClientRect();
+        const outside = rect.left < frame.left || rect.right > frame.right || rect.top < frame.top || rect.bottom > frame.bottom;
+        const collides = outside || taken.some((a) => rect.left < a.r && a.l < rect.right && rect.top < a.b && a.t < rect.bottom);
+        if (collides) el.classList.add('dir-pin-dot-only');
+        else taken.push({ l: rect.left, t: rect.top, r: rect.right, b: rect.bottom });
+      }
+    };
+    m.on('moveend', declutter);
     if (m.loaded()) draw();
     else m.once('load', draw);
+    return () => { m.off('moveend', declutter); };
   }, [places, picked]);
 
-  return <div className="dir-map" ref={holder} data-dir-map />;
+  const close = useCallback(() => {
+    setActive(null);
+    opener.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!active) return;
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [active, close]);
+
+
+  return (
+    <div className="dir-map-wrap">
+      <div className="dir-map" ref={holder} data-dir-map />
+      {active && (
+        <div
+          className="dir-pin-panel"
+          role="dialog"
+          aria-label={`${active.pin.label} - ${active.pin.count} أماكن`}
+          tabIndex={-1}
+          ref={panel}
+          data-pin-panel
+        >
+          <strong>{active.pin.label}</strong>
+          {pinPanelNote(active.pin) && <p className="dir-popup-note">{pinPanelNote(active.pin)}</p>}
+          <div className="dir-pin-panel-actions">
+            <button type="button" className="dir-popup-pick" onClick={() => { setActive(null); pickRef.current?.(active.pin.villageNameAr); }}>شوف أماكن القرية</button>
+            <button type="button" className="dir-popup-close" onClick={close} aria-label="إغلاق">إغلاق</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

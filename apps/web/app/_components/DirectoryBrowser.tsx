@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import type { MapPlace } from './DirectoryMap';
+import { groupPins } from '../_lib/map-pins';
+import type { MapPlace } from '../_lib/map-pins';
 import FacilityCard from './FacilityCard';
 import ResultCard from './ResultCard';
+import { arabicDigits } from '../_lib/digits';
+import { compareVillages } from '../_lib/village-order';
 import DirectoryFilterBar from './DirectoryFilterBar';
 
 // The map library loads only when a visitor asks for the map, so the list stays as light as it was.
@@ -51,6 +54,9 @@ export type BrowserPlace = {
   slotDays?: string[];
   latitude?: number | null;
   longitude?: number | null;
+  /** How good the coordinate is, and what an approximate point stands for, both read from the record by the API. */
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown';
+  coordinateBasisAr?: string | null;
 };
 
 /** How far a day key sits from today in Cairo: 0 today, 1 tomorrow. */
@@ -101,7 +107,9 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   // village with no coordinate keeps its places in the list below.
   const [view, setView] = useState<'list' | 'map'>('list');
   const showMap = Boolean(mapEnabled);
-  const hay = useMemo(() => withHay(places), [places]);
+  // His order, applied to the directory itself: the centre's places come before a small village's when nothing is
+  // filtered. The sort is stable, so places in the same village keep the API's order (featured first, then by name).
+  const hay = useMemo(() => withHay(places).slice().sort((a, b) => compareVillages(a.villageNameAr, b.villageNameAr)), [places]);
   const filtering = isFiltering(value);
   // Filtering looks at every place; browsing shows this page of them.
   const shown = useMemo(() => (filtering
@@ -119,7 +127,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   // is on - the map obeys the same filters as the list, because they are the same places.
   const mapPlaces = useMemo<MapPlace[]>(() => (filtering ? shown : hay)
     .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
-    .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number })), [filtering, shown, hay]);
+    .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number, coordinatePrecision: p.coordinatePrecision, coordinateBasisAr: p.coordinateBasisAr })), [filtering, shown, hay]);
 
   const sections = useMemo(() => {
     const groups = new Map<string, typeof shown>();
@@ -164,7 +172,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     {showMap && <div className="dir-view" role="group" aria-label="شكل العرض">
       <button type="button" className="dir-filter-tab" aria-pressed={view === 'list'} onClick={() => setView('list')} data-dir-view-list>قائمة</button>
       <button type="button" className="dir-filter-tab" aria-pressed={view === 'map'} onClick={() => setView('map')} data-dir-view-map>
-        خريطة{mapPlaces.length > 0 && <span className="n">{mapPlaces.length}</span>}
+        خريطة{mapPlaces.length > 0 && <span className="n">{arabicDigits(groupPins(mapPlaces).length)}</span>}
       </button>
     </div>}
     {showMap && view === 'map' && <section className="dir-map-panel" data-dir-map-panel>
@@ -180,9 +188,13 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
           ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} bookSheet={bookSheet} day={value.day} />
           : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} />)}</div>
       </section>)}
-      <div className="empty-state" data-dir-empty hidden={!(filtering && shown.length === 0)}>
-        <h2>مفيش نتائج للفلتر ده</h2>
-        <p>جرّب تخصص تاني أو تشيل فلتر القرية.</p>
+      <div className="empty-state dir-empty" data-dir-empty hidden={!(filtering && shown.length === 0)}>
+        <h2>مفيش مكان مطابق للفلاتر دي</h2>
+        <p>الفلتر اللي مختاره مش لاقي مكان في الدليل. شيله وهترجع تشوف كل الأماكن تاني.</p>
+        <p className="note">لو المكان نفسه مش موجود خالص، ابعتلنا اسمه من صفحة «تواصل» وهنراجعه ونضيفه.</p>
+        <button type="button" className="btn btn-brand" onClick={() => setValue({
+          kind: '', specialty: initial.specialty ?? '', village: '', openOnly: false, q: '', day: '',
+        })}>شيل الفلاتر</button>
       </div>
       {!filtering && pageHrefs.length > 1 && <nav className="dir-pager" aria-label="صفحات الأماكن" data-dir-pager>
         {page < pageHrefs.length && <a className="btn btn-brand dir-pager-more" href={pageHrefs[page]} rel="next">
