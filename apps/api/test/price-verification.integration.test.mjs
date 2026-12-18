@@ -67,10 +67,11 @@ test('a price the clinic saves reaches patients, and the Google checklist stops 
   assert.equal(Number(row.price), 100);
   assert.ok(row.priceVerifiedAt, 'the clinic stated the price, so it is confirmed');
 
+  // A new service waits for the platform admin to activate it, and an inactive one is not on the page Google reads, so
+  // the checklist only counts it once it is on. Activation is not what makes the price readable: the flag is.
+  await prisma.branchService.update({ where: { id: svc.id }, data: { isActive: true } });
   assert.equal((await seoField(s, 'prices')).done, true, 'the price is no longer a missing Google field');
 
-  // A new service waits for the platform admin to activate it; activation is not what makes the price readable.
-  await prisma.branchService.update({ where: { id: svc.id }, data: { isActive: true } });
   const page = await publicService(svc.id);
   assert.equal(page.price, 100, 'the patient reads the clinic’s own number');
   assert.equal(page.priceVerified, true);
