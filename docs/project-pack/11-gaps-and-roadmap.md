@@ -34,10 +34,15 @@ have not been reviewed by a lawyer. Health data is sensitive under Egyptian law 
 medical disclaimer and the emergency number 123, and `/delete-account` describes honestly what deletion does and
 does not do. None of that substitutes for the review.
 
-**No reviews, no specialty browsing switch changes, no paid placements live.** The feature switches on
+**No ads, no paid placements, and a facility's own edit still publishes directly.** The feature switches on
 2026-12-13: `FACILITY_CARD` on, `FACILITY_CARD_PHOTO` on, `SPECIALTY_BROWSE` on, `HOURLY_REPORTS` on;
-`ADS_SEARCH_TOP`, `ADS_HOME_BANNER`, `FEATURED_PLACEMENT` and `FACILITY_REVIEW` off. So there are no ads, no
-featured placements and no patient reviews in the product today. Each is built behind its switch.
+`ADS_SEARCH_TOP`, `ADS_HOME_BANNER`, `FEATURED_PLACEMENT` and `FACILITY_REVIEW` off. So there are no ads and no
+featured placements in the product today, and a facility that edits its own profile goes live the moment it saves.
+Each of those is built behind its switch.
+
+**Patient reviews are live.** A patient rates a completed visit from the booking's public reference and manage
+token, the doctor replies from the staff panel or the app, and the platform admin's «تقييمات المرضى» tab lists
+every review with the one action it holds: taking one down, with the reason kept and the audit log written.
 
 **A backup restore has been proven once, not continuously.** `restore-verify.yml` exists and works, but it is
 manual only. GitHub shows three runs on 2026-12-11: two failures and one success at 20:24 UTC. So one restore was
