@@ -350,7 +350,9 @@ model Organization {
   /// The owner's booking policy for the whole facility: AUTO (instant confirmation) or CONFIRM (a request the clinic
   /// confirms). Null means no policy was ever stated, and the services themselves say what happens; a policy is a
   /// default for new services and a record of what the organisation switch was last set to, never a second truth about
-  /// an existing service.
+  /// an existing service. A facility created from here on (self sign-up, claim, or a new organisation) starts on
+  /// CONFIRM, so a clinic nobody has reviewed yet cannot take instantly confirmed bookings; rows created before that
+  /// rule keep their null and their behaviour.
   bookingAcceptance  String?                  @map("booking_acceptance") @db.VarChar(10)
   verificationStatus VerificationStatus       @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?                @map("verified_at")

@@ -5,7 +5,8 @@ export class CreateBranchServiceDto {
   @IsOptional() @IsUUID() medicalServiceId?: string;
   @IsOptional() @IsString() @Length(2, 180) serviceName?: string;
   @IsOptional() @IsUUID() doctorId?: string;
-  @IsEnum(BookingMode) bookingMode!: BookingMode;
+  /** Omitted means the facility's policy: «تلقائي» books directly, everything else waits for the clinic. */
+  @IsOptional() @IsEnum(BookingMode) bookingMode?: BookingMode;
   @IsOptional() @IsInt() @Min(5) @Max(480) durationMinutes?: number;
   @IsOptional() @IsInt() @Min(0) @Max(240) bufferMinutes?: number;
   @IsOptional() @IsInt() @Min(1) @Max(100) capacity?: number;
