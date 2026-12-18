@@ -183,7 +183,7 @@ html{font-size:17px}
 .facility-card-slot{color:var(--brand);font-weight:700;font-size:14px;margin:2px 0 0}
 .facility-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .facility-card-actions .cta{background:var(--brand);color:#fff;padding:9px 22px;border-radius:9px;font-size:14px}
-.facility-card-actions a:not(.cta){color:var(--brand);font-size:14px;font-weight:700;text-decoration:none}
+.facility-card-actions a:not(.cta){display:inline-flex;align-items:center;min-height:44px;padding:0 10px;margin:0 -10px;color:var(--brand);font-size:14px;font-weight:700;text-decoration:none}
 .result-card.result-card-photo{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start;padding:16px}
 .result-card-media{display:block;border-radius:12px;overflow:hidden;line-height:0;background:#eef3f2}
 .result-card-media img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}

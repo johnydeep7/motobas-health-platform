@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import FacilityCard from '../../app/_components/FacilityCard';
@@ -13,6 +14,17 @@ const place = {
 };
 
 afterEach(() => { vi.unstubAllGlobals(); });
+
+describe('the card\'s actions on a phone', () => {
+  it('gives the secondary links a full tap target, not the height of their own text', () => {
+    // The WhatsApp and details links sit beside the main button and were 24px tall, half a fingertip. The rule is
+    // read from the stylesheet because the size lives in CSS; jsdom cannot lay it out.
+    const css = readFileSync(new URL('../../app/globals.css', import.meta.url), 'utf8');
+    const rule = css.match(/\.facility-card-actions a:not\(\.cta\)\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toContain('min-height:44px');
+  });
+});
 
 describe('the facility card', () => {
   it('puts up to three real times on the card, each one straight into booking', () => {
