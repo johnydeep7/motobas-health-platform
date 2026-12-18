@@ -116,12 +116,14 @@ describe('staff dashboard, signed in', () => {
   });
 
   it('explains why a visit cannot be closed early', async () => {
+    // The fixture's appointment is in the past, so the server's refusal is the other rule. The screen has to name the
+    // rule that actually refused: more than an hour early, or a booking that is no longer confirmed.
     staffApi((url, init) => (init?.method === 'POST' && url.endsWith('/bk1/complete') ? { status: 409, body: {} } : undefined));
     render(<StaffPage />);
     await screen.findByText('محمد علي');
     await openList();
     fireEvent.click(screen.getByRole('button', { name: 'خلصت' }));
-    expect(await screen.findByText('مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.')).toBeInTheDocument();
+    expect(await screen.findByText('مينفعش تقفل الزيارة دي؛ الحجز مش مؤكد.')).toBeInTheDocument();
   });
 
   it('cancels a booking only after the receptionist confirms', async () => {
