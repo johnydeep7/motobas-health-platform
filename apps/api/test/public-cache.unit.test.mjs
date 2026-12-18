@@ -143,3 +143,33 @@ test('the published header tells a shared cache the same staleness the process a
   assert.match(PUBLIC_READ_CACHE_CONTROL, /s-maxage=30/);
   assert.match(PUBLIC_READ_CACHE_CONTROL, /max-age=15/);
 });
+
+test('an expired entry is dropped on the next store, not kept until the map fills', async () => {
+  const cache = new PublicCache(40);
+  for (let i = 0; i < 5; i += 1) await cache.get(`listings:${i}`, async () => ({ i }));
+  assert.equal(cache.stats().entries, 5);
+  await sleep(60);
+  await cache.get('specialties', async () => []);
+  // The five expired answers are gone as soon as anything is stored, so a burst does not leave its entries behind.
+  assert.equal(cache.stats().entries, 1);
+});
+
+test('the map holds at most a hundred entries, so a burst cannot grow it without a ceiling', async () => {
+  const cache = new PublicCache(60_000);
+  for (let i = 0; i < 150; i += 1) await cache.get(`listings:${i}`, async () => ({ i }));
+  assert.equal(cache.stats().entries, 100);
+  // The oldest keys went first: the newest answer is still a hit, not another query.
+  let loads = 0;
+  await cache.get('listings:149', async () => { loads += 1; return null; });
+  assert.equal(loads, 0);
+});
+
+test('a read marked uncacheable answers from the database every time and is never stored', async () => {
+  const cache = new PublicCache(60_000);
+  let loads = 0;
+  const load = async () => { loads += 1; return { q: 'أسنان' }; };
+  await cache.get('listings::::أسنان', load, { cacheable: false });
+  await cache.get('listings::::أسنان', load, { cacheable: false });
+  assert.equal(loads, 2);
+  assert.equal(cache.stats().entries, 0);
+});
