@@ -60,9 +60,9 @@ What a proxy hop could have broken, and where it stands:
 | `motobas-web` | The only running service. Site and API in one container, auto-deploy on commit to `main`, health check `/healthz`. |
 | `motobas-api` | Suspended by the owner. Serves nothing (503), auto-deploy **off**, last deploy `d8a7433`. Kept as the source of nine runtime settings and as the rollback target. Do not delete it before reading `docs/DEPLOYMENT.md` → "The nine settings that come from the old API service". |
 | Scheduled jobs | Owned by the merged service: outbox dispatcher, booking expiry, daily digest, patient browser reminders. Both `DISABLE_AUTOMATION_JOBS` and `DISABLE_PATIENT_REMINDERS` are `"false"`. |
-| `Warm window` workflow | Disabled (`disabled_manually`). It used to pause and resume the two UptimeRobot monitors to force the service to sleep outside 09:00-20:00 Cairo. |
+| `Warm window` workflow | Active, and its runs succeed (27 runs, the latest on 2026-12-18). It pauses and resumes the two UptimeRobot monitors to force the service to sleep outside 09:00-20:00 Cairo. |
 | UptimeRobot | `motobas-web.onrender.com/` active on a 5-minute check (so the service no longer sleeps); `motobas-api.onrender.com` paused. |
-| Mobile app | Version 1.0.8 (Android version code 10) points at `https://motobas-web.onrender.com/api/v1`. Builds 1.0.6 and earlier point at the suspended API host and cannot load data, book or sign in. |
+| Mobile app | Version 1.0.10 (Android version code 12) points at `https://motobas-web.onrender.com/api/v1`. Builds 1.0.6 and earlier point at the suspended API host and cannot load data, book or sign in. |
 
 ## Memory and CPU: the numbers behind the shape
 

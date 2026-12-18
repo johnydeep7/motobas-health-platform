@@ -42,25 +42,26 @@ featured placements and no patient reviews in the product today. Each is built b
 **A backup restore has been proven once, not continuously.** `restore-verify.yml` exists and works, but it is
 manual only. GitHub shows three runs on 2026-12-11: two failures and one success at 20:24 UTC. So one restore was
 verified by hand that day, and nothing has verified the backups taken since. The nightly backups themselves run
-three times a day and have been succeeding (14 runs, the latest 2026-12-13 06:29 UTC). The gap is the verification
+three times a day and have been succeeding (29 runs, the latest 2026-12-17 20:37 UTC). The gap is the verification
 cadence, not the backup.
 
-**The directory is wide but shallow.** 119 places, 26 villages, 60 with a published phone number, confirmed on the
-owner's word rather than by calling each one; 59 have no phone number at all. Only 3 branches are bookable. For
+**The directory is wide but shallow.** 159 places across 27 villages, confirmed on the owner's word rather than by
+calling each one; many have no published phone number. Only 4 branches are bookable. For
 most places the page stops at contact details, hours and a map link. That is the honest state of the directory,
 and the place pages say so.
 
-**The app is behind the web in places, and is tested on emulators.** The APK is version 1.0.8. Recent web work
+**The app is behind the web in places, and is tested on emulators.** The APK is version 1.0.10 (build 12). Recent web work
 (facility catalogue and offers, some staff screens) has been verified on the web; the app has not been re-checked
 on a real phone recently. CI runs the app flows on emulated devices, including a 21-device matrix, and those flows
 are the flakiest checks in the pipeline.
 
-**One CI check is red on `main`.** `SonarCloud Code Analysis` fails with "Security Rating on New Code (required
-≥ A)". It was already red on the docs-only commit before it, so it is a standing condition rather than the result
-of one change. The scan job itself passes. Do not describe CI as fully green while this is red.
+**CI is green on `main`.** All ten checks pass on the current head commit, `SonarCloud Code Analysis` included,
+after the security rating on new code was brought back to A. It was red for a stretch before that, so if it turns
+red again it is worth reading rather than dismissing.
 
-**The warm window is disabled.** GitHub reports `.github/workflows/warm-window.yml` as `disabled_manually`, so
-nothing keeps the site awake. Visitors outside the busy hours pay a cold start of about a minute.
+**The warm window is on.** GitHub reports `.github/workflows/warm-window.yml` as active and its scheduled runs
+succeed (27 runs, the latest on 2026-12-18), so the free instance is kept awake during the busy hours. Visitors
+outside those hours still pay a cold start of about a minute.
 
 **Deferred by decision, not by accident:** no custom domain (the site runs on the free Render subdomain), no
 Google Play listing (no commercial registry; the PWA and the direct APK are the substitute), and no paid hosting
