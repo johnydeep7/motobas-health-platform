@@ -85,7 +85,7 @@ jobs:
         run: |
           if [ -n "$ONLY" ] && [ "$ONLY" != "$ME" ]; then echo "run=no" >> "$GITHUB_OUTPUT"; else echo "run=yes" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.gate.outputs.run == 'yes'
 
       - name: Install maestro-runner
@@ -94,7 +94,7 @@ jobs:
 
       - name: Fetch the APK
         if: steps.gate.outputs.run == 'yes'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: app-apk
           path: /tmp/apk-download
@@ -131,7 +131,7 @@ jobs:
 
       - name: Keep the report and the screenshots
         if: always() && steps.gate.outputs.run == 'yes'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: report-${{ matrix.profile }}-api${{ matrix.api }}
           path: reports
