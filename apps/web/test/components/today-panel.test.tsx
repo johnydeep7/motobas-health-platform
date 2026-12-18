@@ -66,6 +66,20 @@ describe('the reception day screen', () => {
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/bk1/no-show'))).toBe(true));
   });
 
+  it('says why a no-show was refused instead of leaving the tap silent', async () => {
+    // The server refuses a no-show more than an hour before the appointment. The desk used to read «مينفعش تسجل الغياب
+    // للحجز ده» with no reason, which reads like a permission problem rather than «too early».
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    const { call } = makeCall([booking()], (path, method) => (method === 'POST' && path.endsWith('/no-show')
+      ? { ok: false, status: 409, data: { message: 'Visit has not started yet' } }
+      : undefined));
+    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+
+    expect(await screen.findByText('مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.')).toBeInTheDocument();
+  });
+
   it('offers a call link and a WhatsApp reminder written for the clinic phone', async () => {
     const { call } = makeCall([booking()]);
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);

@@ -84,7 +84,17 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     setBusyId(b.id); setMsg('');
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/${action}`, 'POST');
     setBusyId('');
-    if (!r.ok) { setMsg(action === 'check-in' ? 'مينفعش تسجل الوصول للحجز ده.' : 'مينفعش تسجل الغياب للحجز ده.'); return; }
+    if (!r.ok) {
+      // The desk is told which rule it just hit, not only that the tap did nothing: the server refuses a no-show more
+      // than an hour before the appointment, and refuses either action on a booking that is no longer confirmed.
+      const startsAt = b.confirmedStartAt ? new Date(b.confirmedStartAt).getTime() : null;
+      const tooEarly = startsAt !== null && startsAt > Date.now() + 3_600_000;
+      if (action === 'check-in') setMsg('مينفعش تسجل الوصول للحجز ده؛ الحجز مش مؤكد.');
+      else setMsg(tooEarly
+        ? 'مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.'
+        : 'مينفعش تسجل الغياب للحجز ده؛ الحجز مش مؤكد.');
+      return;
+    }
     setMsg(action === 'check-in' ? `اتسجل وصول ${b.patientNameSnapshot}.` : `اتسجل إن ${b.patientNameSnapshot} ماحضرش.`);
     await load(selected.key);
     onChanged?.();

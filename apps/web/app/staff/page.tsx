@@ -226,7 +226,17 @@ export default function StaffPage() {
     if (action === 'cancel' && !window.confirm(`إلغاء الحجز ${b.publicReference}؟`)) return;
     if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST');
-    if (!r.ok) { setMsg(action === 'complete' || action === 'no-show' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : 'مقدرناش نعملها، أو دورك مش بيسمح.'); return; }
+    if (!r.ok) {
+      // The same two rules the day screen reports: closing a visit more than an hour early, or closing one that is no
+      // longer confirmed. Saying which one saves the desk a call to the platform owner.
+      const startsAt = b.confirmedStartAt ? new Date(b.confirmedStartAt).getTime() : null;
+      const tooEarly = startsAt !== null && startsAt > Date.now() + 3_600_000;
+      if (action === 'complete' || action === 'no-show') setMsg(tooEarly
+        ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.'
+        : 'مينفعش تقفل الزيارة دي؛ الحجز مش مؤكد.');
+      else setMsg('مقدرناش نعملها، أو دورك مش بيسمح.');
+      return;
+    }
     if (action === 'reissue-token') setIssued({ ref: b.publicReference, token: (r.data as { manageToken: string }).manageToken });
     void load(scope, status);
   }
