@@ -17,7 +17,8 @@ const settings = (hintAr?: string) => ({
 
 describe('home page settings: the card under «اعرف دورك»', () => {
   it('shows the line that is stored and sends the one he types', async () => {
-    const call = vi.fn(async (path: string, method?: string) => {
+    const call = vi.fn(async (path: string, method?: string, body?: unknown) => {
+      void path; void body;
       if (method === 'PATCH') return { ok: true, status: 200, data: settings('سطر قديم.') };
       return { ok: true, status: 200, data: settings('سطر قديم.') };
     });
@@ -35,9 +36,12 @@ describe('home page settings: the card under «اعرف دورك»', () => {
   });
 
   it('sends an empty line when he clears the field, so the approved wording comes back', async () => {
-    const call = vi.fn(async (path: string, method?: string) => (method === 'PATCH'
-      ? { ok: true, status: 200, data: settings() }
-      : { ok: true, status: 200, data: settings('سطر قديم.') }));
+    const call = vi.fn(async (path: string, method?: string, body?: unknown) => {
+      void path; void body;
+      return method === 'PATCH'
+        ? { ok: true, status: 200, data: settings() }
+        : { ok: true, status: 200, data: settings('سطر قديم.') };
+    });
     render(<HomepageSettingsPanel call={call} />);
 
     const field = await screen.findByLabelText('السطر التوضيحي تحت العنوان');
