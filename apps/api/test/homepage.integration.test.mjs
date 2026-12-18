@@ -78,7 +78,9 @@ before(async () => {
   for (let i = 0; i < 6; i += 1) {
     await prisma.booking.create({ data: {
       publicReference: `${tag}-${i}`, patientNameSnapshot: 'اختبار', patientPhoneSnapshot: '01000000000',
-      branchId: branch.id, branchServiceId: offering.id, status: 'CONFIRMED', mode: 'DIRECT',
+      // REQUEST and confirmed: the database refuses a DIRECT booking with no slot, and this one is only here to be
+      // counted.
+      branchId: branch.id, branchServiceId: offering.id, status: 'CONFIRMED', mode: 'REQUEST',
       idempotencyKey: `${tag}-key-${i}`, manageTokenHash: 'test-hash', manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
     } });
   }
