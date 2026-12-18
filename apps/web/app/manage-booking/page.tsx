@@ -12,6 +12,7 @@ import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink } from '../_lib/clinic';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
+import { doctorName } from '../_lib/names';
 
 const api = apiClient();
 
@@ -202,7 +203,7 @@ export default function ManageBookingPage() {
         </>}
         {booking.status === 'PENDING' && <p><strong>الميعاد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
-        {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
+        {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${doctorName(booking.service.doctorName)}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
         {booking.history && booking.history.length > 0 && <div className="booking-history">
           <h3>سجل الحجز</h3>
           <ol>{booking.history.map((h, i) => <li key={`${h.kind}-${h.at}-${i}`}>

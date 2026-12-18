@@ -10,6 +10,7 @@ import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
 import SiteHeader from './SiteHeader';
 import { PlaceName } from '../_lib/place-name';
+import { doctorName } from '../_lib/names';
 
 type HoursWindow = PlaceHourWindow;
 
@@ -141,7 +142,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         const state = bookingState(sv);
         const cta = bookingCta(state, sv.id);
         return <div key={sv.id} className="service-row">
-          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{` · ${servicePrice(sv.price, sv.currency, sv.priceVerified)}`}{sv.durationMinutes ? ` · ${arabicDigits(sv.durationMinutes)} دقيقة` : ''}</p>
+          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${doctorName(sv.doctor)}` : ''}{` · ${servicePrice(sv.price, sv.currency, sv.priceVerified)}`}{sv.durationMinutes ? ` · ${arabicDigits(sv.durationMinutes)} دقيقة` : ''}</p>
           {state === 'BOOKABLE'
             ? <div className="chips">{(sv.slots ?? []).slice(0, 3).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}
               {(sv.slots ?? []).length > 3 && <a className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>كل المواعيد</a>}</div>

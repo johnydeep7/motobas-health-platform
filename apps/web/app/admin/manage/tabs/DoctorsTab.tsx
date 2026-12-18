@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DeleteBtn, ReasonBtn, EditBtn, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Org, Doctor, Specialty } from '../types';
+import { doctorName } from '../../../_lib/names';
 
 export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [items, setItems] = useState<Doctor[]>([]); const [orgs, setOrgs] = useState<Org[]>([]); const [specialties, setSpecialties] = useState<Specialty[]>([]);
@@ -30,7 +31,7 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
     </div>
     <h2>الأطباء ({items.length})</h2>
     <div className="results-list">{items.map((d) => <article className="result-card" key={d.id}>
-      <h2>د. {d.fullName} <span className="result-type">{d.verification === 'VERIFIED' ? 'موثق' : d.verification === 'REJECTED' ? 'مرفوض' : 'غير موثق'} · {d._count.services} خدمة</span></h2>
+      <h2>د. {doctorName(d.fullName)} <span className="result-type">{d.verification === 'VERIFIED' ? 'موثق' : d.verification === 'REJECTED' ? 'مرفوض' : 'غير موثق'} · {d._count.services} خدمة</span></h2>
       <p className="note">دخله: {d.incomeBasis === 'SHARE' ? `نسبة ${d.incomeSharePercent ?? 0}٪ من إيراد كشوفه (استثناء)` : 'سعر الكشف كامل × عدد الكشوف اللي عملها (اختيارك)'}</p>
       <p>{d.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص'} · الفروع: {d.organizationLinks.filter((l) => l.isActive).map((l) => `${l.branch.organization.name} - ${l.branch.name}`).join('، ') || 'لا يوجد'} · {d.user ? `حساب دخول: ${d.user.email}` : 'من غير حساب دخول'}</p>
       <div className="result-meta" style={{ flexWrap: 'wrap' }}>

@@ -353,7 +353,7 @@ export default function StaffPage() {
           <label className="note" htmlFor={`doctor-${b.id}`}>حوّل الحجز لدكتور</label>
           <select id={`doctor-${b.id}`} className="field-inline" aria-label={`طبيب الحجز ${b.publicReference}`} value={b.doctorId ?? ''} onChange={(e) => void reassign(b, e.target.value)}>
             <option value="">بدون دكتور</option>
-            {doctors.map((d) => <option key={d.id} value={d.id}>د. {d.fullName}{d.specialties.length ? ` - ${d.specialties.join('، ')}` : ''}</option>)}
+            {doctors.map((d) => <option key={d.id} value={d.id}>د. {doctorName(d.fullName)}{d.specialties.length ? ` - ${d.specialties.join('، ')}` : ''}</option>)}
           </select>
         </div>}
         {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="inline-actions booking-actions"><a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))} target="_blank" rel="noopener noreferrer">واتساب للمريض</a>{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>خلصت</button><button type="button" onClick={() => void act(b, 'no-show')}>مجاش</button></>}<button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}
