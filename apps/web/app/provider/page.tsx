@@ -6,6 +6,7 @@ import { track } from '../_lib/track';
 import { addressMapLink, blockLabel, cairoWeekday, hoursForDay, mapLink } from '../_lib/clinic';
 import { servicePrice } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
+import { doctorName } from '../_lib/names';
 
 type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 type Detail = {
@@ -46,7 +47,7 @@ export default function ProviderPage() {
     {d && <section className="manage-panel service-page">
       <p className="eyebrow">{d.branch.organization.name} · موثّق من الإدارة</p>
       <h1 className="page-title">{d.medicalService.nameAr}</h1>
-      {d.doctor && <p><strong>د. {d.doctor.fullName}</strong> · {d.doctor.specialties.map((x) => x.specialty.nameAr).join('، ')}</p>}
+      {d.doctor && <p><strong>د. {doctorName(d.doctor.fullName)}</strong> · {d.doctor.specialties.map((x) => x.specialty.nameAr).join('، ')}</p>}
       {d.doctor?.professionalBio && <p>{d.doctor.professionalBio}</p>}
       {d.medicalService.description && <p>{d.medicalService.description}</p>}
       <div className="booking-summary">

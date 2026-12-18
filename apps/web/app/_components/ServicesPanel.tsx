@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { BOOKING_MODE_AR } from '../_lib/labels';
+import { doctorName } from '../_lib/names';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null; isActive: boolean; price: number | null };
@@ -36,7 +37,7 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
   return <div className="manage-message">
     <h2>الخدمات والأسعار</h2>
     {list.length ? list.map((s) => <div key={s.id} style={{ borderBottom: '1px solid #ddd', padding: '8px 0' }}>
-      <strong>{s.name}</strong>{s.doctor ? ` - د. ${s.doctor}` : ''} <span>({s.isActive ? 'مفعّلة' : 'مستنية تفعيل الإدارة'})</span>
+      <strong>{s.name}</strong>{s.doctor ? ` - د. ${doctorName(s.doctor)}` : ''} <span>({s.isActive ? 'مفعّلة' : 'مستنية تفعيل الإدارة'})</span>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <select aria-label={`نوع الحجز ${s.name}`} value={val(s).mode} onChange={(e) => set(s, 'mode', e.target.value)}>{Object.entries(BOOKING_MODE_AR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <label>المدة (دقيقة) <input aria-label={`المدة ${s.name}`} inputMode="numeric" size={4} value={val(s).duration} onChange={(e) => set(s, 'duration', e.target.value)} /></label>

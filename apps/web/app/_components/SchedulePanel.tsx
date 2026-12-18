@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { UndoToast, useDeferredDelete } from './UndoToast';
+import { doctorName } from '../_lib/names';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null };
@@ -66,7 +67,7 @@ export default function SchedulePanel({ call, organizationId, branchId, placeWor
     <h2>مواعيد العمل</h2>
     <p className="hint">مواعيد العمل بتتسجل لكل خدمة لوحدها، وهي اللي بتطلع منها المواعيد المتاحة للمرضى في {placeWord}.</p>
     {!svcs.length ? <p>{msg || 'مفيش خدمات في الفرع ده.'}</p> : <>
-      <select aria-label="الخدمة" value={sid} onChange={(e) => { setSid(e.target.value); void loadRules(e.target.value); }}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${s.doctor}` : ''}</option>)}</select>
+      <select aria-label="الخدمة" value={sid} onChange={(e) => { setSid(e.target.value); void loadRules(e.target.value); }}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${doctorName(s.doctor)}` : ''}</option>)}</select>
       {svc && <p>مدة الخدمة: {svc.durationMinutes ? `${svc.durationMinutes} دقيقة` : 'غير محددة (لازم تتحدد قبل ما تفتح مواعيد)'}</p>}
       {stateLine}
       {rules.length ? <ul>{rules.map((r) => <li key={r.id} className={pending?.item === r.id ? 'is-pending' : undefined}>{DAYS[r.weekday]}: من {r.startTime} إلى {r.endTime} {pending?.item === r.id ? <span className="cell-sub">هيتشال بعد لحظات</span> : null} <button type="button" onClick={() => ask(r.id, `${DAYS[r.weekday]} من ${r.startTime}`)}>حذف</button></li>)}</ul> : <p>لسه مفيش مواعيد عمل. ضيف أول يوم تحت.</p>}

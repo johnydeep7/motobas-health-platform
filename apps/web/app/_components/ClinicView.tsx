@@ -171,7 +171,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       <h2 className="clinic-section-title">الأطباء</h2>
       <div className="results-list">
         {c.doctors.map((d) => <article className="result-card" key={d.id}>
-          <h2 className="clinic-doctor-name">د. {d.fullName}</h2>
+          <h2 className="clinic-doctor-name">د. {doctorName(d.fullName)}</h2>
           {d.specialties.length > 0 && <p className="result-type">{d.specialties.join('، ')}</p>}
           {d.professionalBio ? <p>{d.professionalBio}</p> : <p className="note">لم يكتب الطبيب نبذة عنه بعد.</p>}
         </article>)}
