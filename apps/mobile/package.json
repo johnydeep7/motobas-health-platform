@@ -1,16 +1,16 @@
 {
   "name": "@motobas/mobile",
-  "version": "1.0.8",
+  "version": "1.0.10",
   "main": "index.ts",
   "dependencies": {
-    "@expo/metro-runtime": "~58.0.18",
-    "expo": "~58.1.1",
+    "@expo/metro-runtime": "~58.0.19",
+    "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-localization": "~58.0.5",
-    "expo-notifications": "~58.1.11",
-    "expo-secure-store": "~58.0.3",
-    "expo-status-bar": "~58.0.5",
+    "expo-notifications": "~58.1.12",
+    "expo-secure-store": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-native": "0.88.1",
@@ -18,7 +18,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
-    "@types/react": "~19.3.0",
+    "@types/react": "~19.3.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
