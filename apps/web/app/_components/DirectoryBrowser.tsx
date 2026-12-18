@@ -1,9 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { groupPins } from '../_lib/map-pins';
+import type { MapPlace } from '../_lib/map-pins';
 import FacilityCard from './FacilityCard';
 import ResultCard from './ResultCard';
+import { arabicDigits } from '../_lib/digits';
+import { compareVillages } from '../_lib/village-order';
 import DirectoryFilterBar from './DirectoryFilterBar';
+
+// The map library loads only when a visitor asks for the map, so the list stays as light as it was.
+const DirectoryMap = dynamic(() => import('./DirectoryMap'), { ssr: false });
 import { cairoDayKey, relativeDayLabel } from '../_lib/cairo';
 import { dayOptions, isFiltering, matching, optionsFor, suggestionsFor, withHay, type FilterValue } from '../_lib/directory-filter';
 
@@ -46,6 +54,9 @@ export type BrowserPlace = {
   slotDays?: string[];
   latitude?: number | null;
   longitude?: number | null;
+  /** How good the coordinate is, and what an approximate point stands for, both read from the record by the API. */
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown';
+  coordinateBasisAr?: string | null;
 };
 
 /** How far a day key sits from today in Cairo: 0 today, 1 tomorrow. */
@@ -61,7 +72,7 @@ export function dayOffset(day: string, now: Date = new Date()): number {
  * every place the directory holds, not only the ones on this page: a search that matches four places shows all four
  * wherever they sit, and never asks the visitor to load another page to see them.
  */
-export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group, showDayFilter, bookSheet }: {
+export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group, showDayFilter, bookSheet, mapEnabled }: {
   places: BrowserPlace[];
   /** The speciality this page was opened for, as the address names it; kept in the address when a filter changes. */
   group?: string;
@@ -85,12 +96,20 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   showDayFilter?: boolean;
   /** The owner's switch for booking from the card: off, a time is a link to the booking page as before. */
   bookSheet?: boolean;
+  /** The owner's switch for the map: off, the toggle and the map do not exist on the page at all. */
+  mapEnabled?: boolean;
 }) {
   const [value, setValue] = useState<FilterValue>({
     kind: initial.kind ?? '', specialty: initial.specialty ?? '', village: initial.village ?? '',
     openOnly: initial.openNow === true, q: initial.q ?? '', day: initial.day ?? '',
   });
-  const hay = useMemo(() => withHay(places), [places]);
+  // List or map: the same places, two ways to read them. The list is always the page; the map never replaces it, so a
+  // village with no coordinate keeps its places in the list below.
+  const [view, setView] = useState<'list' | 'map'>('list');
+  const showMap = Boolean(mapEnabled);
+  // His order, applied to the directory itself: the centre's places come before a small village's when nothing is
+  // filtered. The sort is stable, so places in the same village keep the API's order (featured first, then by name).
+  const hay = useMemo(() => withHay(places).slice().sort((a, b) => compareVillages(a.villageNameAr, b.villageNameAr)), [places]);
   const filtering = isFiltering(value);
   // Filtering looks at every place; browsing shows this page of them.
   const shown = useMemo(() => (filtering
@@ -104,6 +123,11 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   const days = useMemo(() => (showDayFilter ? dayOptions(hay, value) : []), [showDayFilter, hay, value]);
   const dayLabel = (day: string) => relativeDayLabel(day, dayOffset(day));
   const suggest = useMemo(() => (q: string) => suggestionsFor(hay, q), [hay]);
+  // What the map can draw: every place in the directory that carries a coordinate, or the filtered ones while a filter
+  // is on - the map obeys the same filters as the list, because they are the same places.
+  const mapPlaces = useMemo<MapPlace[]>(() => (filtering ? shown : hay)
+    .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
+    .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number, coordinatePrecision: p.coordinatePrecision, coordinateBasisAr: p.coordinateBasisAr })), [filtering, shown, hay]);
 
   const sections = useMemo(() => {
     const groups = new Map<string, typeof shown>();
@@ -145,6 +169,18 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
       kinds={kinds} specialties={specialties} villages={villages} days={days} dayLabel={dayLabel} suggestions={suggest}
       openCount={openCount} hideSpecialty={hideSpecialty} hideKind={hideKind}
       shown={shown.length} total={places.length} />
+    {showMap && <div className="dir-view" role="group" aria-label="شكل العرض">
+      <button type="button" className="dir-filter-tab" aria-pressed={view === 'list'} onClick={() => setView('list')} data-dir-view-list>قائمة</button>
+      <button type="button" className="dir-filter-tab" aria-pressed={view === 'map'} onClick={() => setView('map')} data-dir-view-map>
+        خريطة{mapPlaces.length > 0 && <span className="n">{arabicDigits(groupPins(mapPlaces).length)}</span>}
+      </button>
+    </div>}
+    {showMap && view === 'map' && <section className="dir-map-panel" data-dir-map-panel>
+      <DirectoryMap places={mapPlaces} picked={value.village} onPick={(village) => setValue((v) => ({ ...v, village }))} />
+      {mapPlaces.length > 0
+        ? <p className="note">الدبوس على المكان اللي إحداثياته متسجلة، واسم القرية مكتوب عليه. دوس على الدبوس تشوف أماكن القرية دي لوحدها في القائمة تحت.</p>
+        : <p className="note" data-dir-map-empty>مفيش مكان اتسجلت إحداثياته لسه، فمفيش دبوس على الخريطة. الأماكن كلها زي ما هي في القائمة تحت، ولما تتسجل إحداثيات مكان هيظهر دبوسه هنا.</p>}
+    </section>}
     <section className="results-list" aria-live="polite">
       {sections.map(([section, list]) => <section key={section} data-dir-group>
         <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>
@@ -152,9 +188,13 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
           ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} bookSheet={bookSheet} day={value.day} />
           : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} />)}</div>
       </section>)}
-      <div className="empty-state" data-dir-empty hidden={!(filtering && shown.length === 0)}>
-        <h2>مفيش نتائج للفلتر ده</h2>
-        <p>جرّب تخصص تاني أو تشيل فلتر القرية.</p>
+      <div className="empty-state dir-empty" data-dir-empty hidden={!(filtering && shown.length === 0)}>
+        <h2>مفيش مكان مطابق للفلاتر دي</h2>
+        <p>الفلتر اللي مختاره مش لاقي مكان في الدليل. شيله وهترجع تشوف كل الأماكن تاني.</p>
+        <p className="note">لو المكان نفسه مش موجود خالص، ابعتلنا اسمه من صفحة «تواصل» وهنراجعه ونضيفه.</p>
+        <button type="button" className="btn btn-brand" onClick={() => setValue({
+          kind: '', specialty: initial.specialty ?? '', village: '', openOnly: false, q: '', day: '',
+        })}>شيل الفلاتر</button>
       </div>
       {!filtering && pageHrefs.length > 1 && <nav className="dir-pager" aria-label="صفحات الأماكن" data-dir-pager>
         {page < pageHrefs.length && <a className="btn btn-brand dir-pager-more" href={pageHrefs[page]} rel="next">

@@ -301,7 +301,9 @@ model PatientProfile {
 
 model Governorate {
   id        String     @id @default(uuid()) @db.Uuid
-  nameAr    String     @map("name_ar") @db.VarChar(100)
+  /// One row per governorate. Without this, a hand insert or a reseed can add a second «كفر الشيخ», and every
+  /// district dropdown then lists the same options twice (six times, in the case that prompted this).
+  nameAr    String     @unique @map("name_ar") @db.VarChar(100)
   nameEn    String?    @map("name_en") @db.VarChar(100)
   districts District[]
 
@@ -338,13 +340,19 @@ model Organization {
   type               OrganizationType
   /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
   description        String?                  @db.VarChar(1200)
+  /// The section the owner picked when the place registered, from the directory's own list. It is what files the
+  /// place in a real specialty on the day it is approved instead of «تخصص غير محدد». Null when nobody chose one, and
+  /// always null for a place that is its own section (a pharmacy, a lab, a radiology centre).
+  specialtyAr        String?                  @map("specialty_ar") @db.VarChar(120)
   logoUrl            String?                  @map("logo_url") @db.VarChar(500)
   /// The owner pinned this facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                  @default(false) @map("is_featured")
   /// The owner's booking policy for the whole facility: AUTO (instant confirmation) or CONFIRM (a request the clinic
   /// confirms). Null means no policy was ever stated, and the services themselves say what happens; a policy is a
   /// default for new services and a record of what the organisation switch was last set to, never a second truth about
-  /// an existing service.
+  /// an existing service. A facility created from here on (self sign-up, claim, or a new organisation) starts on
+  /// CONFIRM, so a clinic nobody has reviewed yet cannot take instantly confirmed bookings; rows created before that
+  /// rule keep their null and their behaviour.
   bookingAcceptance  String?                  @map("booking_acceptance") @db.VarChar(10)
   verificationStatus VerificationStatus       @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?                @map("verified_at")
@@ -509,11 +517,24 @@ model DoctorProfile {
    */
   defaultAppointmentMinutes Int                      @default(20) @map("default_appointment_minutes")
   verification              VerificationStatus       @default(UNVERIFIED)
+  /**
+   * A picture of the doctor, shown on his own page. A URL, like the branch photos, so nothing has to be uploaded to
+   * the API to change it.
+   */
+  photoUrl                  String?                  @map("photo_url") @db.VarChar(500)
+  /**
+   * How this doctor's income is counted. PER_VISIT is the price of each completed visit; SHARE is a percentage of what
+   * those visits brought in. One setting, read in one place, so the doctor's screen and any report can never disagree.
+   */
+  incomeBasis               String                   @default("PER_VISIT") @map("income_basis") @db.VarChar(20)
+  incomeSharePercent        Int?                     @map("income_share_percent")
   user                      User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   specialties               DoctorSpecialty[]
   organizationLinks         DoctorOrganizationLink[]
   services                  BranchService[]
   availabilitySlots         AvailabilitySlot[]
+  bookings                  Booking[]
+  reviews                   VisitReview[]
 
   @@index([fullName])
   @@map("doctor_profiles")
@@ -669,6 +690,12 @@ model Booking {
   patientPhoneSnapshot String                    @map("patient_phone_snapshot") @db.VarChar(20)
   branchId             String                    @map("branch_id") @db.Uuid
   branchServiceId      String                    @map("branch_service_id") @db.Uuid
+  /**
+   * The doctor the patient is booked with. Taken from the service's own doctor when the booking is made, and moved by
+   * reception when the visit has to go to someone else. It stays on the booking, so a later change to the service does
+   * not rewrite who the patient actually saw.
+   */
+  doctorId             String?                   @map("doctor_id") @db.Uuid
   slotId               String?                   @map("slot_id") @db.Uuid
   status               BookingStatus             @default(PENDING)
   mode                 BookingMode
@@ -688,18 +715,49 @@ model Booking {
   payments             Payment[]
   patient              PatientProfile?           @relation(fields: [patientProfileId], references: [id], onDelete: SetNull)
   branchService        BranchService             @relation(fields: [branchServiceId, branchId], references: [id, branchId])
+  doctor               DoctorProfile?            @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   slot                 AvailabilitySlot?         @relation(fields: [slotId, branchServiceId], references: [id, branchServiceId])
   events               BookingEvent[]
   notifications        NotificationLog[]
   staffNotifications   StaffNotification[]
   pushSubscriptions    PatientPushSubscription[]
   consent              BookingConsent?
+  review               VisitReview?
 
   @@unique([patientPhoneSnapshot, idempotencyKey])
   @@index([branchId, status, confirmedStartAt])
   @@index([branchServiceId, status, createdAt])
   @@index([patientPhoneSnapshot, createdAt])
+  @@index([doctorId, confirmedStartAt])
   @@map("bookings")
+}
+
+/// What one patient said about one visit: a rating from 1 to 5, an optional word, and the doctor's own answer. Written
+/// by the patient from the booking's own tracking page, with the same management token that lets them see or cancel it,
+/// so no account is needed. One row per booking, and only after the visit happened.
+model VisitReview {
+  id           String        @id @default(uuid()) @db.Uuid
+  bookingId    String        @unique @map("booking_id") @db.Uuid
+  doctorId     String?       @map("doctor_id") @db.Uuid
+  branchId     String        @map("branch_id") @db.Uuid
+  rating       Int
+  comment      String?       @db.VarChar(600)
+  /** The patient's first name and a letter, never the whole name: a review is read on screens that get shared. */
+  patientLabel String        @map("patient_label") @db.VarChar(120)
+  replyText    String?       @map("reply_text") @db.VarChar(600)
+  repliedAt    DateTime?     @map("replied_at") @db.Timestamptz(3)
+  /// A review the platform admin took down: it leaves every list, every average and the public page, and the row stays
+  /// so the audit log has something to point at. The reason is kept beside it.
+  hiddenAt     DateTime?     @map("hidden_at") @db.Timestamptz(3)
+  hiddenById   String?       @map("hidden_by_id") @db.Uuid
+  hiddenReason String?       @map("hidden_reason") @db.VarChar(300)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  booking      Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  doctor       DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+
+  @@index([doctorId, createdAt])
+  @@index([branchId, createdAt])
+  @@map("visit_reviews")
 }
 
 /// The patient's explicit agreement to the booking notice, kept so it can be produced later: which version of the
@@ -989,6 +1047,12 @@ model DirectoryListing {
   organizationId     String?                 @map("organization_id") @db.Uuid
   organization       Organization?           @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   verificationStatus VerificationStatus      @default(UNVERIFIED) @map("verification_status")
+  /**
+   * Whether the public pages show this place at all: the owner's one switch beside it in the admin panel. It is kept
+   * apart from `verificationStatus`, which is his review state. Closing a place must not throw away the fact that he
+   * checked it, and checking it must not be what puts it online. Every public read goes through this one field.
+   */
+  isPublished        Boolean                 @default(true) @map("is_published")
   /// The owner pinned this place to the top of the directory. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                 @default(false) @map("is_featured")
   /**
@@ -1002,6 +1066,7 @@ model DirectoryListing {
   updatedAt          DateTime                @updatedAt @map("updated_at")
 
   @@index([verificationStatus, specialtyAr])
+  @@index([isPublished, verificationStatus, specialtyAr])
   @@index([organizationId])
   @@map("directory_listings")
 }

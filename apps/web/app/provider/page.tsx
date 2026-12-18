@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { track } from '../_lib/track';
 import { addressMapLink, blockLabel, cairoWeekday, hoursForDay, mapLink } from '../_lib/clinic';
+import { servicePrice } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
+import { doctorName } from '../_lib/names';
 
 type HourBlock = { weekday: number; opensAt: string; closesAt: string };
 type Detail = {
   id: string; bookingMode: string; durationMinutes: number | null; homeCollectionAvailable: boolean; preparationInstructions: string | null;
-  onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null; nextSlotAt: string | null;
+  onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null; priceVerifiedAt?: string | null; nextSlotAt: string | null;
   medicalService: { nameAr: string; category: string; description: string | null };
   branch: {
     id: string; name: string; addressLine: string; phone: string | null; directions: string | null; organizationId: string;
@@ -45,12 +47,12 @@ export default function ProviderPage() {
     {d && <section className="manage-panel service-page">
       <p className="eyebrow">{d.branch.organization.name} · موثّق من الإدارة</p>
       <h1 className="page-title">{d.medicalService.nameAr}</h1>
-      {d.doctor && <p><strong>د. {d.doctor.fullName}</strong> · {d.doctor.specialties.map((x) => x.specialty.nameAr).join('، ')}</p>}
+      {d.doctor && <p><strong>د. {doctorName(d.doctor.fullName)}</strong> · {d.doctor.specialties.map((x) => x.specialty.nameAr).join('، ')}</p>}
       {d.doctor?.professionalBio && <p>{d.doctor.professionalBio}</p>}
       {d.medicalService.description && <p>{d.medicalService.description}</p>}
       <div className="booking-summary">
         <p><strong>المكان:</strong> {d.branch.name}، {d.branch.addressLine}، {d.branch.village.nameAr} (مركز {d.branch.village.district.nameAr})</p>
-        <p><strong>سعر الكشف:</strong> {d.price !== null ? `${d.price} جنيه (اتأكدنا منه مع العيادة)` : 'السعر مش مؤكد عندنا. اسأل العيادة قبل ما تروح.'}</p>
+        <p><strong>سعر الكشف:</strong> {servicePrice(d.price, d.currency, Boolean(d.priceVerifiedAt))}</p>
         <p><strong>الدفع:</strong> كاش في العيادة{d.onlinePaymentAvailable ? '، أو أونلاين وقت الحجز' : ''}. الحجز نفسه مجاني.</p>
         {d.durationMinutes && <p><strong>مدة الكشف:</strong> حوالي {d.durationMinutes} دقيقة</p>}
         {d.preparationInstructions && <p><strong>قبل الزيارة:</strong> {d.preparationInstructions}</p>}

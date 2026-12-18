@@ -362,7 +362,7 @@ export class FacilityPageService {
 
   async publicPage(branchId: string, organizationType: string, now: Date = new Date()) {
     const today = cairoDayKey(now);
-    const [items, offers, photos, rules] = await Promise.all([
+    const [items, offers, photos] = await Promise.all([
       this.prisma.facilityItem.findMany({
         where: { branchId, isVisible: true },
         orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
@@ -374,20 +374,9 @@ export class FacilityPageService {
         select: { id: true, titleAr: true, details: true, startsOn: true, endsOn: true },
       }),
       this.prisma.branchPhoto.findMany({ where: { branchId }, orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }], select: { id: true, isCover: true, thumbByteSize: true } }),
-      // The hours a patient can actually book come from the published schedule rules, not from the free-text hours.
-      this.prisma.scheduleRule.findMany({
-        where: { isActive: true, branchService: { branchId, isActive: true, medicalService: { isActive: true } } },
-        select: { weekday: true, startTime: true, endTime: true, effectiveTo: true },
-      }),
     ]);
-    const todayYmd = today;    const published = new Map<number, { opensAt: string; closesAt: string }>();
-    for (const rule of rules) {
-      if (rule.effectiveTo !== null && rule.effectiveTo.toISOString().slice(0, 10) < todayYmd) continue;
-      const cur = published.get(rule.weekday);
-      if (!cur) { published.set(rule.weekday, { opensAt: rule.startTime, closesAt: rule.endTime }); continue; }
-      // Several services can open the same day: the page shows the widest window the facility actually works.
-      published.set(rule.weekday, { opensAt: rule.startTime < cur.opensAt ? rule.startTime : cur.opensAt, closesAt: rule.endTime > cur.closesAt ? rule.endTime : cur.closesAt });
-    }
+    const todayYmd = today;
+    const publishedHours = await this.publishedHours(branchId, now);
     return {
       shape: facilityShapeFor(organizationType),
       photos: photos.map((p) => ({
@@ -402,9 +391,33 @@ export class FacilityPageService {
         startsOn: o.startsOn === null ? null : o.startsOn.toISOString().slice(0, 10),
         endsOn: o.endsOn === null ? null : o.endsOn.toISOString().slice(0, 10),
       })),
-      publishedHours: [...published.entries()].map(([weekday, h]) => ({ weekday, ...h })).sort((a, b) => a.weekday - b.weekday),
-      hasPublishedSchedule: published.size > 0,
+      publishedHours,
+      hasPublishedSchedule: publishedHours.length > 0,
     };
+  }
+
+  /**
+   * The hours a patient can actually book, added up from the published schedule rules rather than from the free-text
+   * hours. One row a weekday: the widest window the facility works that day, because several services can open the
+   * same day and a page that named only one of them would be wrong about the others.
+   *
+   * This is the one source of a place's hours. The facility's own page and the directory place page both read it, so
+   * the two can never show a different closing time for the same place.
+   */
+  async publishedHours(branchId: string, now: Date = new Date()): Promise<Array<{ weekday: number; opensAt: string; closesAt: string }>> {
+    const todayYmd = cairoDayKey(now);
+    const rules = await this.prisma.scheduleRule.findMany({
+      where: { isActive: true, branchService: { branchId, isActive: true, medicalService: { isActive: true } } },
+      select: { weekday: true, startTime: true, endTime: true, effectiveTo: true },
+    });
+    const published = new Map<number, { opensAt: string; closesAt: string }>();
+    for (const rule of rules) {
+      if (rule.effectiveTo !== null && rule.effectiveTo.toISOString().slice(0, 10) < todayYmd) continue;
+      const cur = published.get(rule.weekday);
+      if (!cur) { published.set(rule.weekday, { opensAt: rule.startTime, closesAt: rule.endTime }); continue; }
+      published.set(rule.weekday, { opensAt: rule.startTime < cur.opensAt ? rule.startTime : cur.opensAt, closesAt: rule.endTime > cur.closesAt ? rule.endTime : cur.closesAt });
+    }
+    return [...published.entries()].map(([weekday, h]) => ({ weekday, ...h })).sort((a, b) => a.weekday - b.weekday);
   }
 
   /** An offer with no dates runs until it is hidden; one with dates runs inside them, in the facility's own day. */

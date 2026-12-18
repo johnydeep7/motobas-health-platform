@@ -58,7 +58,7 @@ describe('the partner page', () => {
 
   it('still points a clinic at the self-signup page it already has', async () => {
     render(await PartnerPage());
-    expect(screen.getByRole('link', { name: 'عيادة أو معمل؟ سجّله بنفسك' })).toHaveAttribute('href', '/register-clinic');
+    expect(screen.getByRole('link', { name: 'عيادة أو معمل أو صيدلية؟ سجّله بنفسك' })).toHaveAttribute('href', '/register-clinic');
   });
 
   it('tells search engines to index it at its own address', () => {

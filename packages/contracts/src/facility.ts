@@ -70,14 +70,50 @@ export function servicesHeading(shape: FacilityShape): { title: string; hint: st
   }
 }
 
-/** A price the place confirmed, or an honest sentence when it has not. */
+const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/**
+ * Every digit a patient reads is Arabic-Indic (٠-٩). One numeral system for prices, so a price is never «100» on one
+ * page and «١٠٠» on the next; the clock stays Latin, because that is how the clinic's own hours read.
+ */
+export function arabicDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (d) => ARABIC_INDIC_DIGITS[Number(d)]);
+}
+
+/** A price the place set, written one way wherever it appears: «١٠٠ جنيه». */
 export function formatPrice(price: number | string | null | undefined, currency: string | null | undefined): string {
   if (price === null || price === undefined || price === '') return 'السعر مش مسجّل، اسأل المكان.';
   const value = typeof price === 'number' ? price : Number(price);
   if (!Number.isFinite(value)) return 'السعر مش مسجّل، اسأل المكان.';
   const rounded = Math.round(value * 100) / 100;
   const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
-  return `${text} ${currency === 'EGP' || !currency ? 'جنيه' : currency}`;
+  return `${arabicDigits(text)} ${currency === 'EGP' || !currency ? 'جنيه' : currency}`;
+}
+
+/**
+ * The one sentence a patient reads where a service's price is not confirmed by the place. It says the same thing in
+ * the same words on the place page, the clinic page, the service page, the booking page and the booking-tracking
+ * page: four ways of saying "we are not sure" is how a patient stops trusting any of them.
+ */
+export const PRICE_UNVERIFIED_AR = 'السعر لسه مش مؤكد. اسأل المكان قبل ما تروح.';
+
+/** The short tag a staff screen puts beside a number the clinic has not confirmed yet. */
+export const PRICE_UNVERIFIED_TAG_AR = 'لسه مش مؤكد';
+
+/**
+ * What a bookable service's price reads as. The clinic's own price for its service is the only source: the number
+ * appears once the clinic has confirmed it, and until then the patient reads the one unconfirmed sentence.
+ */
+export function servicePrice(
+  price: number | string | null | undefined,
+  currency: string | null | undefined,
+  verified: boolean | null | undefined,
+): string {
+  if (!verified) return PRICE_UNVERIFIED_AR;
+  if (price === null || price === undefined || price === '') return PRICE_UNVERIFIED_AR;
+  const value = typeof price === 'number' ? price : Number(price);
+  if (!Number.isFinite(value)) return PRICE_UNVERIFIED_AR;
+  return formatPrice(value, currency);
 }
 
 /** Items grouped the way the place filed them; items with no group come last under a plain heading. */

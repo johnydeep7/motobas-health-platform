@@ -1,0 +1,78 @@
+# The doctor's own screen inside the real Android app: sign in with a doctor account, read his day, his numbers with the
+# income arithmetic, the patients who came back to him and what they said about him, and reply to one review.
+#
+# It is not wired into a workflow yet: December's Expo quota is down to one Android build and it is held for a later
+# ship, so this flow waits for the APK that ship produces. Run it by hand with the doctor's own login:
+#   maestro test quality/e2e/flows/doctor/01-doctor-screen.yaml \
+#     -e DOCTOR_EMAIL=... -e DOCTOR_PASSWORD=... -e DOCTOR_NAME=...
+# DOCTOR_NAME is the family name the screen must greet ("د. <name>"), so the assertions name that doctor and not just
+# "something appeared". Never point this at a real patient's booking: the screen shows a first name and the last three
+# digits of a number, and a screenshot of it would carry both.
+appId: com.motobas.health
+name: 01-doctor-screen
+tags:
+  - app
+  - doctor
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "brand-name"
+    timeout: 120000
+- tapOn: "الفريق"
+- extendedWaitUntil:
+    visible: "دخول الموظفين"
+    timeout: 45000
+- tapOn: "البريد أو الموبايل"
+- inputText: ${DOCTOR_EMAIL}
+- tapOn: "كلمة المرور"
+- inputText: ${DOCTOR_PASSWORD}
+- hideKeyboard
+- tapOn: "دخول"
+- extendedWaitUntil:
+    visible: "الحجوزات"
+    timeout: 90000
+# A doctor lands on his own page; the chip is named for him, not for the desk's tabs.
+- tapOn: "صفحتي"
+- extendedWaitUntil:
+    visible: ".*د\\. ${DOCTOR_NAME}.*"
+    timeout: 60000
+- takeScreenshot: 20-doctor-top
+# His day: the three counts, then a booking if there is one. Both are always on the screen, booked or not.
+- assertVisible: "النهاردة"
+- assertVisible: ".*حجز.*لسه جايين.*خلصوا.*"
+# The money: one figure, then the arithmetic he can check under it.
+- scrollUntilVisible:
+    element:
+      text: "دخلك من الكشوف.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 21-doctor-income
+- assertVisible: ".*طريقة الحساب.*"
+# The patients he saw, then what they said.
+- scrollUntilVisible:
+    element:
+      text: "مرضاك.*"
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: "تقييمات المرضى"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 22-doctor-reviews
+# A review with no reply yet offers the reply box; one already answered shows the answer instead.
+- runFlow:
+    when:
+      visible: "رد على التقييم"
+    commands:
+      - tapOn: "رد على التقييم"
+      - tapOn: "ردك"
+      - inputText: "شكرا لتقييمك، نورتنا."
+      - hideKeyboard
+      - tapOn: "حفظ الرد"
+      - extendedWaitUntil:
+          visible: ".*ردك: شكرا لتقييمك.*"
+          timeout: 30000
+      - takeScreenshot: 23-doctor-replied

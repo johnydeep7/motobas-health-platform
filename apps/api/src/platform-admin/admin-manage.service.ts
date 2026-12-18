@@ -5,8 +5,10 @@ import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserSt
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
+import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
 import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
+import { invalidatePublicCache } from '../common/public-cache';
 import type {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
   DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto, MedicalServiceDto,
@@ -53,7 +55,7 @@ export class AdminManageService {
   // ---------- Organizations ----------
   listOrganizations() {
     return this.prisma.organization.findMany({ orderBy: { createdAt: 'desc' }, take: 300, select: {
-      id: true, name: true, type: true, verificationStatus: true, verifiedAt: true, lastReviewedAt: true, createdAt: true, bookingAcceptance: true,
+      id: true, name: true, type: true, specialtyAr: true, verificationStatus: true, verifiedAt: true, lastReviewedAt: true, createdAt: true, bookingAcceptance: true,
       paymentDestination: true, paymentAccount: { select: { id: true } },
       branches: { orderBy: { name: 'asc' }, select: { id: true, name: true, addressLine: true, isActive: true, phone: true, directions: true,
         village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
@@ -138,6 +140,7 @@ export class AdminManageService {
     if (dto.type !== undefined) data.type = dto.type;
     if (dto.description !== undefined) data.description = dto.description === null ? null : dto.description.trim() || null;
     if (dto.isFeatured !== undefined) data.isFeatured = dto.isFeatured;
+    if (dto.specialtyAr !== undefined) data.specialtyAr = dto.specialtyAr === null ? null : dto.specialtyAr.trim() || null;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({ where: { id }, data });
@@ -155,17 +158,35 @@ export class AdminManageService {
         verifiedAt: dto.status === 'VERIFIED' ? new Date() : null,
         lastReviewedAt: new Date(),
       } });
-      if (dto.status === 'SUSPENDED' || dto.status === 'REJECTED') {
-        const branches = await tx.branch.findMany({ where: { organizationId: id }, select: { id: true } });
-        await tx.branch.updateMany({ where: { organizationId: id }, data: { isActive: false } });
-        await tx.branchService.updateMany({ where: { branchId: { in: branches.map((b) => b.id) } }, data: { isActive: false } });
-      }
+      // The facility's verification is the one switch that decides whether it takes bookings at all: the public page,
+      // the slots, the nearest-appointment strip and the booking endpoint all ask serviceIsBookable, which reads it.
+      // A suspension therefore stops bookings by itself, and an approval opens them again.
+      //
+      // This used to force every branch and every service off instead, and nothing ever turned them back on: approving
+      // a suspended facility left it dead (its page 404 and every booking refused) until someone reopened each switch
+      // by hand. It also overrode the owner's own switches, so a branch he had closed for the winter came back with the
+      // facility. The owner's switches are his; this one is the platform's.
+      const bookingsOpen = dto.status === 'VERIFIED';
       // A place that asked for its page is linked (and a missing phone filled) by this same approval, never earlier.
       const claim = dto.status === 'VERIFIED' || dto.status === 'REJECTED'
         ? await settleDirectoryClaim(tx, id, dto.status, { type: 'ADMIN', id: adminId, reason: dto.reason })
         : null;
-      await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, { previousStatus: current.verificationStatus });
-      return { ...updated, claim };
+      // A facility that did not claim an existing place is listed in the directory by the same approval, so a place
+      // that signs itself up is visible where patients browse instead of only on its own page. A claim already
+      // linked its place, and publishSignupListing leaves that alone.
+      const listing = dto.status === 'VERIFIED' ? await publishSignupListing(tx, id, { type: 'ADMIN', id: adminId }) : null;
+      // A facility the platform rejects or suspends stops being a place in the directory in the same action, so the
+      // two never disagree: no live listing with nothing behind it.
+      const hidden = dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
+        ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
+        : 0;
+      await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, {
+        previousStatus: current.verificationStatus,
+        // What this decision did to the place as a patient sees it: whether it takes bookings, and how many directory
+        // listings came or went with it.
+        bookingsOpen, listingsHidden: hidden,
+      });
+      return { ...updated, claim, listing, listingsHidden: hidden, bookingsOpen };
     });
   }
 
@@ -332,10 +353,58 @@ export class AdminManageService {
     });
   }
 
+  // ---------- What patients said ----------
+  /**
+   * Every review on the platform, hidden ones included, newest first: what the owner needs to judge one and take it down.
+   * A hidden row keeps its place in the list, marked, so undoing a wrong decision is a button and not a lost record.
+   */
+  listReviews(status: 'all' | 'visible' | 'hidden' = 'all') {
+    return this.prisma.visitReview.findMany({
+      where: status === 'visible' ? { hiddenAt: null } : status === 'hidden' ? { hiddenAt: { not: null } } : {},
+      orderBy: [{ createdAt: 'desc' }],
+      take: 200,
+      select: {
+        id: true, rating: true, comment: true, patientLabel: true, createdAt: true,
+        replyText: true, repliedAt: true, hiddenAt: true, hiddenReason: true,
+        doctor: { select: { id: true, fullName: true } },
+        booking: { select: {
+          publicReference: true,
+          branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { id: true, name: true } } } } } },
+        } },
+      },
+    });
+  }
+
+  /** Takes a review down from every list, every average and the patient's page. The reason is kept with the row. */
+  async hideReview(adminId: string, reviewId: string, reason: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const review = await tx.visitReview.findUnique({ where: { id: reviewId }, select: { id: true, hiddenAt: true, rating: true } });
+      if (!review) throw new NotFoundException('Review not found');
+      if (review.hiddenAt) return { id: review.id, hidden: true, unchanged: true };
+      await tx.visitReview.update({ where: { id: review.id }, data: { hiddenAt: new Date(), hiddenById: adminId, hiddenReason: reason.slice(0, 300) } });
+      await this.audit(tx, adminId, 'VISIT_REVIEW_HIDDEN', 'VisitReview', review.id, reason, { rating: review.rating });
+      return { id: review.id, hidden: true, unchanged: false };
+    });
+  }
+
+  /** Puts a review back. The reason is optional here: undoing a decision needs no justification, but it is logged. */
+  async unhideReview(adminId: string, reviewId: string, reason?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const review = await tx.visitReview.findUnique({ where: { id: reviewId }, select: { id: true, hiddenAt: true } });
+      if (!review) throw new NotFoundException('Review not found');
+      if (!review.hiddenAt) return { id: review.id, hidden: false, unchanged: true };
+      await tx.visitReview.update({ where: { id: review.id }, data: { hiddenAt: null, hiddenById: null, hiddenReason: null } });
+      await this.audit(tx, adminId, 'VISIT_REVIEW_UNHIDDEN', 'VisitReview', review.id, reason, {});
+      return { id: review.id, hidden: false, unchanged: false };
+    });
+  }
+
   // ---------- Doctors ----------
   listDoctors() {
     return this.prisma.doctorProfile.findMany({ orderBy: { fullName: 'asc' }, take: 500, select: {
       id: true, fullName: true, professionalBio: true, credentialRef: true, verification: true, userId: true,
+      photoUrl: true, incomeBasis: true, incomeSharePercent: true,
+      user: { select: { id: true, email: true, displayName: true, status: true } },
       specialties: { select: { specialty: { select: { id: true, nameAr: true } } } },
       organizationLinks: { select: { isActive: true, branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } } },
       _count: { select: { services: true } },
@@ -346,6 +415,7 @@ export class AdminManageService {
     return this.prisma.$transaction(async (tx) => {
       const doctor = await tx.doctorProfile.create({ data: {
         fullName: cleanDoctorName(dto.fullName), professionalBio: dto.professionalBio, credentialRef: dto.credentialRef,
+        photoUrl: dto.photoUrl?.trim() || null,
         verification: dto.verification ?? 'UNVERIFIED',
         ...(dto.defaultAppointmentMinutes ? { defaultAppointmentMinutes: dto.defaultAppointmentMinutes } : {}),
       } });
@@ -396,6 +466,9 @@ export class AdminManageService {
     if (dto.fullName !== undefined) data.fullName = cleanDoctorName(dto.fullName);
     if (dto.professionalBio !== undefined) data.professionalBio = dto.professionalBio;
     if (dto.credentialRef !== undefined) data.credentialRef = dto.credentialRef;
+    if (dto.photoUrl !== undefined) data.photoUrl = dto.photoUrl.trim() || null;
+    if (dto.incomeBasis !== undefined) data.incomeBasis = dto.incomeBasis;
+    if (dto.incomeSharePercent !== undefined) data.incomeSharePercent = dto.incomeSharePercent;
     return this.prisma.$transaction(async (tx) => {
       if (Object.keys(data).length) await tx.doctorProfile.update({ where: { id }, data });
       if (dto.specialtyIds) {
@@ -559,8 +632,19 @@ export class AdminManageService {
   }
 
   // ---------- Directory listings ----------
+  /**
+   * A directory write, with the public reads behind it forgotten. Wrapped in one place so a write added later cannot
+   * quietly skip it: the next request for the directory, a village page or the sitemap sees the change, rather than a
+   * copy that stands until the cache's own 30 seconds run out.
+   */
+  private async directoryWrite<T>(work: Promise<T>): Promise<T> {
+    const value = await work;
+    invalidatePublicCache();
+    return value;
+  }
+
   async createDirectoryListing(adminId: string, dto: ListingCreateDto) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       const listing = await tx.directoryListing.create({ data: {
         key: `manual-${randomBytes(6).toString('hex')}`,
         kind: dto.kind.toUpperCase(), nameAr: dto.nameAr.trim(), specialtyAr: dto.specialtyAr.trim(), villageNameAr: dto.villageNameAr.trim(),
@@ -569,7 +653,7 @@ export class AdminManageService {
       } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_CREATED', 'DirectoryListing', listing.id, undefined, { nameAr: listing.nameAr, kind: listing.kind });
       return listing;
-    });
+    }));
   }
 
   /** Listings with the organisation they are linked to, so the admin can see and correct a wrong match. */
@@ -577,7 +661,7 @@ export class AdminManageService {
     const rows = await this.prisma.directoryListing.findMany({
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
       select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true, sources: true,
-        verificationStatus: true, isFeatured: true, organizationId: true, organization: { select: { id: true, name: true } },
+        verificationStatus: true, isPublished: true, isFeatured: true, organizationId: true, organization: { select: { id: true, name: true } },
         hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
     });
     return { items: rows.map(({ hours, hoursNote, hoursCheckedAt, ...row }) => ({ ...row, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) })) };
@@ -591,22 +675,22 @@ export class AdminManageService {
     ]);
     if (!listing) throw new NotFoundException('Listing not found');
     if (!org) throw new NotFoundException('Organization not found');
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListing.update({ where: { id }, data: { organizationId } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_LINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, organization: org.name, previousOrganizationId: listing.organizationId });
       return { id, organizationId, organization: org.name };
-    });
+    }));
   }
 
   async unlinkDirectoryListing(adminId: string, id: string, reason: string) {
     const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true } });
     if (!listing) throw new NotFoundException('Listing not found');
     if (!listing.organizationId) return { id, organizationId: null };
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListing.update({ where: { id }, data: { organizationId: null } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_UNLINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, previousOrganizationId: listing.organizationId });
       return { id, organizationId: null };
-    });
+    }));
   }
 
   async updateDirectoryListing(adminId: string, id: string, dto: ListingUpdateDto) {
@@ -618,11 +702,11 @@ export class AdminManageService {
     if (typeof data.kind === 'string') data.kind = data.kind.toUpperCase();
     if (sources) data.sources = sources;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       const updated = await tx.directoryListing.update({ where: { id }, data });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_UPDATED', 'DirectoryListing', id, reason, { changes: Object.keys(data) });
       return updated;
-    });
+    }));
   }
 
   /**
@@ -630,20 +714,25 @@ export class AdminManageService {
    * only takes the place out of the directory (and its page), so the owner can put it back with one click.
    */
   async setDirectoryListingVisibility(adminId: string, id: string, active: boolean, reason?: string) {
-    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, verificationStatus: true } });
+    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, isPublished: true, verificationStatus: true } });
     if (!current) throw new NotFoundException('Listing not found');
-    // VERIFIED is the state the public directory reads as a live place; SUSPENDED is the one it leaves out.
-    const status = active ? VerificationStatus.VERIFIED : VerificationStatus.SUSPENDED;
-    return this.prisma.$transaction(async (tx) => {
+    // A switch already in that state is not a change: nothing is written and nothing is audited.
+    if (current.isPublished === active) return { id, isPublished: active, verificationStatus: current.verificationStatus };
+    // A rejected, suspended or still-in-review place is held back by its review state, not by the switch. Putting it
+    // back online is a decision to show it, so the review state goes back to «لسه مش متأكد» in the same step and the
+    // audit log records the state it came from.
+    const heldBack = current.verificationStatus !== VerificationStatus.VERIFIED && current.verificationStatus !== VerificationStatus.UNVERIFIED;
+    const restored = active && heldBack;
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       const updated = await tx.directoryListing.update({ where: { id }, data: {
-        verificationStatus: status,
-        ...(active ? { verifiedAt: new Date(), verifiedBy: adminId } : {}),
+        isPublished: active,
+        ...(restored ? { verificationStatus: VerificationStatus.UNVERIFIED, verifiedAt: null, verifiedBy: null } : {}),
       } });
       await this.audit(tx, adminId, active ? 'DIRECTORY_LISTING_ACTIVATED' : 'DIRECTORY_LISTING_DEACTIVATED', 'DirectoryListing', id,
         reason?.trim() || (active ? 'إظهار المكان على الموقع من لوحة التحكم' : 'إخفاء المكان من الموقع من لوحة التحكم'),
-        { listing: current.nameAr, previousStatus: current.verificationStatus, newStatus: status });
+        { listing: current.nameAr, previousPublished: current.isPublished, newPublished: active, verificationStatus: current.verificationStatus, ...(restored ? { restoredFrom: current.verificationStatus } : {}) });
       return updated;
-    });
+    }));
   }
 
   /**
@@ -656,24 +745,24 @@ export class AdminManageService {
     const { note, rows } = normalizeHoursInput(dto);
     // The admin has just read or entered these hours, so the page can show how fresh they are.
     const checkedAt = rows.length ? new Date() : null;
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListingHours.deleteMany({ where: { listingId: id } });
       if (rows.length) await tx.directoryListingHours.createMany({ data: rows.map((row) => ({ ...row, listingId: id })) });
       await tx.directoryListing.update({ where: { id }, data: { hoursNote: note, hoursCheckedAt: checkedAt } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_HOURS_UPDATED', 'DirectoryListing', id, dto.reason, { listing: listing.nameAr, storedRows: rows.length, note });
       return { id, hours: toPublicHours(rows, note, checkedAt) };
-    });
+    }));
   }
 
   async deleteDirectoryListing(adminId: string, id: string, dto: DeleteDto) {
     const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true } });
     if (!listing) throw new NotFoundException('Listing not found');
     this.assertConfirm(dto.confirmName, listing.nameAr);
-    return this.prisma.$transaction(async (tx) => {
+    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
       await tx.directoryListing.delete({ where: { id } });
       await this.audit(tx, adminId, 'DIRECTORY_LISTING_DELETED', 'DirectoryListing', id, dto.reason, { nameAr: listing.nameAr });
       return { deleted: true };
-    });
+    }));
   }
 
   // ---------- Places (governorates / districts / villages) ----------

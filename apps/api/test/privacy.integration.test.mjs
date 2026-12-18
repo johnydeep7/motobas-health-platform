@@ -33,7 +33,7 @@ before(async () => {
     try { const r = await fetch(API + '/health'); if (r.status < 500) break; } catch { /* server still starting */ }
     await new Promise((r) => setTimeout(r, 500));
   }
-  const gov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   ctx.villageId = village.id;

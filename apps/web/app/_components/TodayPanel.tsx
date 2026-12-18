@@ -6,6 +6,7 @@ import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
+import { doctorName } from '../_lib/names';
 
 /**
  * «شاشة اليوم»: the first thing reception sees when the panel opens.
@@ -163,7 +164,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
           <h2>الجاي: {next.patientNameSnapshot}</h2>
           {next.confirmedStartAt && <span className="result-type">{timeOnly.format(new Date(next.confirmedStartAt))}</span>}
         </div>
-        <p>{next.service}{next.doctor ? ` · د. ${next.doctor}` : ''}</p>
+        <p>{next.service}{next.doctor ? ` · د. ${doctorName(next.doctor)}` : ''}</p>
         <p className="ltr-inline" dir="ltr">{next.patientPhoneSnapshot} · {next.publicReference}</p>
         {actions(next, true)}
       </article>}
@@ -174,7 +175,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
             <h2>{b.patientNameSnapshot}</h2>
             <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
           </div>
-          <p>{start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}{b.doctor ? ` · د. ${b.doctor}` : ''}</p>
+          <p>{start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}{b.doctor ? ` · د. ${doctorName(b.doctor)}` : ''}</p>
           <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
           {actions(b, false)}
         </article>;

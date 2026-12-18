@@ -96,9 +96,9 @@ describe('doctor page, signed in', () => {
     await screen.findByDisplayValue('باطنة وأطفال');
 
     fireEvent.change(screen.getByDisplayValue('باطنة وأطفال'), { target: { value: 'باطنة وأطفال، خبرة 10 سنين' } });
-    fireEvent.click(screen.getByText('حفظ النبذة'));
+    fireEvent.click(screen.getByText('حفظ البيانات'));
     await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'PATCH')).toBe(true));
-    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'PATCH')?.init?.body))).toEqual({ professionalBio: 'باطنة وأطفال، خبرة 10 سنين' });
+    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'PATCH')?.init?.body))).toEqual({ professionalBio: 'باطنة وأطفال، خبرة 10 سنين', photoUrl: '' });
 
     fireEvent.change(screen.getByLabelText('مدة الكشف (بالدقايق)'), { target: { value: '500' } });
     fireEvent.click(screen.getByText('حفظ المدة'));
@@ -118,5 +118,87 @@ describe('doctor page, signed in', () => {
     });
     render(<DoctorMePage />);
     expect(await screen.findByText('الحساب ده مش مربوط بملف طبيب. اطلب من إدارة ميعاد تربطه بملفك.')).toBeInTheDocument();
+  });
+});
+
+describe('doctor page: his day, his patients, his numbers and what they said', () => {
+  const me = {
+    id: 'd1', fullName: 'سارة أحمد', professionalBio: 'باطنة وأطفال', photoUrl: null, defaultAppointmentMinutes: 20, verification: 'VERIFIED',
+    specialties: [{ specialty: { nameAr: 'باطنة' } }], services: [], upcomingSlots: [],
+  };
+  const summary = {
+    date: '2026-12-15',
+    doctor: { id: 'd1', fullName: 'سارة أحمد', photoUrl: null, verification: 'VERIFIED', specialties: ['باطنة'], branches: [{ id: 'b1', name: 'الفرع الرئيسي', clinic: 'عيادة النور', organizationId: 'o1' }] },
+    today: {
+      bookings: 2, completed: 1, remaining: 1,
+      items: [
+        { id: 'bk1', publicReference: 'MTB-AAA111', patientName: 'منى حسن', phoneTail: '123', time: '2026-12-15T09:00:00Z', status: 'CONFIRMED', mode: 'DIRECT', checkedIn: false, service: 'كشف باطنة', branch: 'الفرع الرئيسي', branchId: 'b1', organizationId: 'o1' },
+        { id: 'bk2', publicReference: 'MTB-BBB222', patientName: 'أحمد محمود', phoneTail: '456', time: '2026-12-15T10:00:00Z', status: 'COMPLETED', mode: 'DIRECT', checkedIn: false, service: 'كشف باطنة', branch: 'الفرع الرئيسي', branchId: 'b1', organizationId: 'o1' },
+      ],
+    },
+    numbers: {
+      windowDays: 30,
+      today: { booked: 2, completed: 1 },
+      week: { completed: 4, revenue: 600 },
+      month: { booked: 12, completed: 9, cancelled: 1, noShow: 2, distinctPatients: 7, returningPatients: 2, revenue: 1350 },
+      income: { basis: 'PER_VISIT', sharePercent: null, completedVisits: 9, revenue: 1350, amount: 1350, unitPrice: 150, averagePrice: 150 },
+    },
+    patients: [
+      { name: 'منى حسن', phoneTail: '123', visits: 3, lastVisit: '2026-12-14T09:00:00Z' },
+      { name: 'أحمد محمود', phoneTail: '456', visits: 1, lastVisit: '2026-12-13T09:00:00Z' },
+    ],
+    reviews: {
+      count: 1, average: 5,
+      items: [{ id: 'rv1', rating: 5, comment: 'دكتورة محترمة', patientLabel: 'أحمد م.', createdAt: '2026-12-14T10:00:00Z', replyText: null, repliedAt: null }],
+    },
+  };
+
+  function doctorApi(overrides: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined) {
+    return mockFetch((url, init) => {
+      const override = overrides(url, init);
+      if (override) return override;
+      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: 'b1', role: 'DOCTOR', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/me/doctor/summary')) return { body: summary };
+      if (url.endsWith('/me/doctor')) return { body: me };
+      return { body: {} };
+    });
+  }
+
+  it('shows his own day, his numbers, the patients who came back and the rating', async () => {
+    doctorApi();
+    render(<DoctorMePage />);
+
+    expect((await screen.findAllByText(/منى حسن/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/أحمد محمود/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/مريض رجع لك/)).toBeInTheDocument();
+    expect(screen.getByText(/دخلك من الكشوف/)).toBeInTheDocument();
+    // The figure is shown as arithmetic he can check, not only as the name of the rule.
+    expect(screen.getByText('٩ كشف × ١٥٠ جنيه = ١٣٥٠ جنيه')).toBeInTheDocument();
+    expect(screen.getByText(/سعر الكشف كامل × عدد الكشوف/)).toBeInTheDocument();
+    expect(screen.getByText(/دكتورة محترمة/)).toBeInTheDocument();
+    // The scale is spelled: «٥» is a circle in Arabic-Indic digits and reads as a zero at a glance.
+    expect(screen.getByText(/المتوسط ٥ من خمس/)).toBeInTheDocument();
+  });
+
+  it('marks a patient as arrived from his own day', async () => {
+    const api = doctorApi((url, init) => (init?.method === 'POST' && url.includes('/check-in') ? { body: {} } : undefined));
+    render(<DoctorMePage />);
+    await screen.findAllByText(/منى حسن/);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'وصل' })[0]);
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('/bookings/organizations/o1/branches/b1/bk1/check-in'))).toBe(true));
+  });
+
+  it('answers a review of his own', async () => {
+    const api = doctorApi((url, init) => (init?.method === 'PATCH' && url.includes('/reviews/rv1/reply') ? { body: {} } : undefined));
+    render(<DoctorMePage />);
+    await screen.findByText(/دكتورة محترمة/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'رد على التقييم' }));
+    fireEvent.change(screen.getByLabelText('ردك'), { target: { value: 'شكرًا ليك.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ الرد' }));
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('/reviews/rv1/reply'))).toBe(true));
+    const patch = api.calls.find((c) => c.url.includes('/reviews/rv1/reply'));
+    expect(JSON.parse(String(patch?.init?.body))).toEqual({ text: 'شكرًا ليك.' });
   });
 });

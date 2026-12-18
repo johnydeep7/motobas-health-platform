@@ -21,8 +21,8 @@ export class DirectoryController {
    * The header is set only once the read succeeded, so a 500 can never be handed to a shared cache as a cacheable
    * answer, and an error is always followed by a fresh attempt.
    */
-  private async readThrough<T>(res: Response, key: string, load: () => Promise<T>): Promise<T> {
-    const value = await getPublicCache().get(key, load);
+  private async readThrough<T>(res: Response, key: string, load: () => Promise<T>, options: { cacheable?: boolean } = {}): Promise<T> {
+    const value = await getPublicCache().get(key, load, options);
     res.setHeader('Cache-Control', PUBLIC_READ_CACHE_CONTROL);
     return value;
   }
@@ -35,8 +35,11 @@ export class DirectoryController {
 
   @Get('listings')
   listings(@Res({ passthrough: true }) res: Response, @Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string, @Query('group') group?: string) {
-    const key = `listings:${specialty ?? ''}:${village ?? ''}:${kind ?? ''}:${group ?? ''}:${(q ?? '').trim()}`;
-    return this.readThrough(res, key, () => this.placeListings.listPublicListings({ specialty, village, kind, q, group }));
+    const search = (q ?? '').trim();
+    const key = `listings:${specialty ?? ''}:${village ?? ''}:${kind ?? ''}:${group ?? ''}:${search}`;
+    // A typed search is answered from the database every time and never stored: one key per phrase anyone types is
+    // the only thing here that grows without a ceiling. Every filter-only listing is still cached for the TTL.
+    return this.readThrough(res, key, () => this.placeListings.listPublicListings({ specialty, village, kind, q, group }), { cacheable: !search });
   }
 
   /**
@@ -99,7 +102,9 @@ export class DirectoryController {
 
   @Get('services')
   listServices(@Res({ passthrough: true }) res: Response, @Query('q') query?: string, @Query('villageId', new ParseUUIDPipe({ optional: true })) villageId?: string, @Query('category') category?: string) {
-    const key = `services:${villageId ?? ''}:${category ?? ''}:${(query ?? '').trim()}`;
-    return this.readThrough(res, key, () => this.directory.listPublicServices({ query, villageId, category }));
+    const search = (query ?? '').trim();
+    const key = `services:${villageId ?? ''}:${category ?? ''}:${search}`;
+    // Same rule as the listing search: a phrase someone typed is never held in the process.
+    return this.readThrough(res, key, () => this.directory.listPublicServices({ query, villageId, category }), { cacheable: !search });
   }
 }

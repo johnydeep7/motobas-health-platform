@@ -11,7 +11,9 @@ import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
 import AutomationPanel from '../_components/AutomationPanel';
 import { apiBase } from '../_lib/api-base';
 import { apiClient, getCsrfToken, setCsrfToken } from '../_lib/api-client';
+import { openPanel } from './manage/reads';
 import SiteHeader from '../_components/SiteHeader';
+import { doctorName } from '../_lib/names';
 
 type Org = { id: string; name: string; type: string; verificationStatus: string; branches: Array<{ id: string; name: string; addressLine: string; village: { nameAr: string } }> };
 type Doctor = { id: string; fullName: string; verification: string; credentialRef: string | null; specialties: Array<{ specialty: { nameAr: string } }> };
@@ -24,6 +26,9 @@ export default function AdminPage() {
   const [checking, setChecking] = useState(true);
   const [authed, setAuthed] = useState(false); const [msg, setMsg] = useState('');
   const [dash, setDash] = useState<Dash | null>(null);
+  // The queues are three slow reads on a free server; until they land the page must say it is loading rather than
+  // report an empty queue, or a registration that did arrive looks like one that never came.
+  const [loaded, setLoaded] = useState(false);
   const [orgs, setOrgs] = useState<Org[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [showExtras, setShowExtras] = useState(false); const [showOv, setShowOv] = useState(false);
@@ -33,23 +38,59 @@ export default function AdminPage() {
   const loadExtra = useCallback((path: string, method = 'GET', body?: unknown) => api(path, method, body), []);
   const [reasons, setReasons] = useState<Record<string, string>>({});
 
-  const load = useCallback(async () => {
-    const [d, q, bq] = await Promise.all([api('/dashboard'), api('/review-queues'), api('/branches')]);
-    if (bq.ok) setBranches((bq.data as { branches: Branch[] }).branches);
-    if (d.status === 401 || q.status === 401) { setAuthed(false); setMsg('انتهت الجلسة. سجل دخول تاني.'); return; }
-    if (d.ok) setDash(d.data as Dash);
-    if (q.ok) { setOrgs((q.data as { organizations: Org[] }).organizations); setDoctors((q.data as { doctors: Doctor[] }).doctors); }
+  /** Returns true when the rows refused the session, which is the one case worth saying out loud. */
+  const load = useCallback(async (quiet = false) => {
+    try {
+      const [d, q, bq] = await Promise.all([api('/dashboard'), api('/review-queues'), api('/branches')]);
+      if (bq.ok) setBranches((bq.data as { branches: Branch[] }).branches);
+      if (d.status === 401 || q.status === 401) { setAuthed(false); if (!quiet) setMsg('انتهت الجلسة. سجل دخول تاني.'); return true; }
+      if (d.ok) setDash(d.data as Dash);
+      if (q.ok) { setOrgs((q.data as { organizations: Org[] }).organizations); setDoctors((q.data as { doctors: Doctor[] }).doctors); }
+      return false;
+    } finally {
+      // Whatever came back, stop saying «loading»: a request that failed is not a queue still on its way.
+      setLoaded(true);
+    }
   }, []);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
+  //
+  // One request carries the session and the three queues, because on this instance the four separate requests cost
+  // half a second more than the one that carries the same answers. If it does not come, the page opens the old way:
+  // the queues and the session check beside each other, which is what it did before.
+  //
+  // Which of the two refused decides what he is told. Health refusing is simply nobody signed in, and the login form
+  // says that on its own. Health accepting while the rows refuse is a session that ended under him, and that is worth
+  // a line, so it is still said, at the point where both answers are in hand.
   useEffect(() => {
     let alive = true;
     void (async () => {
+      const opening = await openPanel('review');
+      if (!alive) return;
+      if (opening.ok && opening.data?.health) {
+        setCsrfToken(opening.data.health.csrfToken ?? '');
+        const review = opening.data.review ?? {};
+        if (review.dashboard) setDash(review.dashboard as Dash);
+        const queues = review.queues as { organizations: Org[]; doctors: Doctor[] } | undefined;
+        if (queues) { setOrgs(queues.organizations); setDoctors(queues.doctors); }
+        const branches = review.branches as { branches: Branch[] } | undefined;
+        if (branches) setBranches(branches.branches);
+        setLoaded(true);
+        setAuthed(true);
+        setChecking(false);
+        return;
+      }
+      const rowsRefused = await load(true);
+      let ok = false;
       try {
         const r = await api('/health');
-        if (alive && r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); void load(); }
+        ok = r.ok;
+        if (ok) setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
       } catch { /* not signed in */ }
-      if (alive) setChecking(false);
+      if (!alive) return;
+      if (ok && rowsRefused) setMsg('انتهت الجلسة. سجل دخول تاني.');
+      else if (ok) setAuthed(true);
+      setChecking(false);
     })();
     return () => { alive = false; };
   }, [load]);
@@ -114,27 +155,27 @@ export default function AdminPage() {
         <HourlyReport load={loadRep} base="/reports" extra={repOrg ? `organizationId=${repOrg}` : undefined} />
       </>}
       <h2>المنشآت</h2>
-      <div className="results-list">{orgs.length ? orgs.map((o) => <article className="result-card" key={o.id}>
+      <div className="results-list">{!loaded ? <div className="empty-state"><p>جاري التحميل…</p></div> : orgs.length ? orgs.map((o) => <article className="result-card" key={o.id}>
         <h2>{o.name} <span className="result-type">{o.type}</span></h2>
         {o.branches.map((b) => <p key={b.id}>{b.name} · {b.village.nameAr} · {b.addressLine}</p>)}
         <input aria-label="سبب القرار" placeholder="سبب القرار" value={reasons[o.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [o.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
         <div className="result-meta"><button type="button" onClick={() => void review('organizations', o.id, 'VERIFIED')}>توثيق</button><button type="button" className="danger-button" onClick={() => void review('organizations', o.id, 'REJECTED')}>رفض</button></div>
       </article>) : <div className="empty-state"><p>مفيش منشآت في قائمة المراجعة.</p></div>}</div>
       <h2>الأطباء</h2>
-      <div className="results-list">{doctors.length ? doctors.map((d) => <article className="result-card" key={d.id}>
-        <h2>د. {d.fullName}</h2>
+      <div className="results-list">{!loaded ? <div className="empty-state"><p>جاري التحميل…</p></div> : doctors.length ? doctors.map((d) => <article className="result-card" key={d.id}>
+        <h2>د. {doctorName(d.fullName)}</h2>
         <p>{d.specialties.map((s) => s.specialty.nameAr).join('، ')}</p><p>{d.credentialRef ? `المرجع: ${d.credentialRef}` : 'بدون مرجع ترخيص'}</p>
         <input aria-label="سبب القرار" placeholder="سبب القرار" value={reasons[d.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [d.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
         <div className="result-meta"><button type="button" onClick={() => void review('doctors', d.id, 'VERIFIED')}>توثيق</button><button type="button" className="danger-button" onClick={() => void review('doctors', d.id, 'REJECTED')}>رفض</button></div>
       </article>) : <div className="empty-state"><p>مفيش أطباء في قائمة المراجعة.</p></div>}</div>
       <h2>الفروع والخدمات</h2>
-      <div className="results-list">{branches.length ? branches.map((b) => <article className="result-card" key={b.id}>
+      <div className="results-list">{!loaded ? <div className="empty-state"><p>جاري التحميل…</p></div> : branches.length ? branches.map((b) => <article className="result-card" key={b.id}>
         <h2>{b.name} · {b.organization.name} <span className="result-type">{b.isActive ? 'مفعّل' : 'غير مفعّل'}</span></h2>
         <p>{b.village.nameAr} · المنشأة: {b.organization.verificationStatus === 'VERIFIED' ? 'موثقة' : 'غير موثقة'}</p>
         <input aria-label={`سبب قرار الفرع ${b.name}`} placeholder="سبب القرار" value={reasons[b.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [b.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
         <div className="result-meta">{b.isActive ? <button type="button" className="danger-button" onClick={() => void activate(b, null, false)}>إيقاف الفرع</button> : b.canActivate ? <button type="button" onClick={() => void activate(b, null, true)}>تفعيل الفرع</button> : <span>لا يمكن التفعيل قبل توثيق المنشأة</span>}</div>
         {b.services.map((sv) => <div key={sv.id} style={{ borderTop: '1px solid #dce5e9', marginTop: 8, paddingTop: 8 }}>
-          <p>{sv.medicalService.nameAr}{sv.doctor ? ` · د. ${sv.doctor.fullName}` : ''} · {sv.isActive ? 'مفعّلة' : 'غير مفعّلة'}</p>
+          <p>{sv.medicalService.nameAr}{sv.doctor ? ` · د. ${doctorName(sv.doctor.fullName)}` : ''} · {sv.isActive ? 'مفعّلة' : 'غير مفعّلة'}</p>
           <input aria-label={`سبب قرار الخدمة ${sv.medicalService.nameAr}`} placeholder="سبب القرار" value={reasons[sv.id] ?? ''} onChange={(e) => setReasons((x) => ({ ...x, [sv.id]: e.target.value }))} style={{ width: '100%', padding: 10, margin: '8px 0' }} />
           <div className="result-meta">{sv.isActive ? <button type="button" className="danger-button" onClick={() => void activate(b, sv.id, false)}>إيقاف الخدمة</button> : sv.canActivate ? <button type="button" onClick={() => void activate(b, sv.id, true)}>تفعيل الخدمة</button> : <span>{!b.isActive ? 'فعّل الفرع أولاً' : b.organization.verificationStatus !== 'VERIFIED' ? 'وثّق المنشأة الأول' : 'الطبيب غير موثق'}</span>}</div>
         </div>)}

@@ -1,19 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AuditActorType, Prisma, VerificationStatus } from '../generated/prisma/client';
+import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-
-/**
- * The price a slot may show a patient: the clinic's own number, and only once the clinic's price was verified. The
- * directory follows the same rule, so one number can never reach one page and not the other.
- */
-export function publicSlotPrice(price: unknown, priceVerifiedAt: Date | null | undefined): number | null {
-  if (price === null || price === undefined || !priceVerifiedAt) return null;
-  const value = Number(price);
-  return Number.isFinite(value) ? value : null;
-}
+// The price a slot may show a patient is the booking rule itself: common/patient-price decides it, once.
+import { priceForPatient } from '../common/patient-price';
+import { serviceIsBookable } from '../common/bookable-service';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
 import { bookableWindows, toPublicHours, type DayHours } from '../directory/listing-hours';
 import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
+import { publicListingWhere } from '../directory/listing-visibility';
 import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
   DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS, DEFAULT_SEARCH_PLACEHOLDER,
@@ -233,7 +227,7 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
     if (Array.isArray(row.steps)) section.steps = row.steps.map(String).filter(Boolean);
     if (key === 'stats') section.tiles = readTiles(row.tiles);
     if (key === 'faq') section.faqs = readFaqs(row.faqs);
-    for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
+    for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (typeof row[field] === 'string' && (row[field] as string).trim()) section[field] = (row[field] as string).trim();
     }
     merged.push(section);
@@ -418,7 +412,7 @@ export class HomepageService {
       else delete out.faqs;
     }
     if (section.steps !== undefined && section.key === 'steps') out.steps = section.steps.map((s) => s.trim()).filter(Boolean);
-    for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
+    for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (section[field] === undefined) continue;
       const value = (section[field] ?? '').trim();
       if (field === 'href' && value && !isSafeHref(value)) {
@@ -452,14 +446,8 @@ export class HomepageService {
   async page(now: Date = new Date()): Promise<HomepagePayload> {
     const settings = await this.read();
     const section = (key: SectionKey) => settings.sections.find((s) => s.key === key) ?? DEFAULT_SECTIONS.find((s) => s.key === key)!;
-    const includeUnverified = process.env.DIRECTORY_SHOW_UNVERIFIED !== 'false';
-
     const listings = await this.prisma.directoryListing.findMany({
-      where: {
-        verificationStatus: includeUnverified
-          ? { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] }
-          : VerificationStatus.VERIFIED,
-      },
+      where: publicListingWhere(),
       select: {
         id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, phone: true,
         hoursNote: true, hoursCheckedAt: true,
@@ -531,7 +519,7 @@ export class HomepageService {
     const featuredLimit = Math.max(0, section('featured').limit);
     const featuredRows = featuredLimit > 0
       ? await this.prisma.directoryListing.findMany({
-        where: { isFeatured: true, verificationStatus: { in: [VerificationStatus.VERIFIED, VerificationStatus.UNVERIFIED] } },
+        where: { isFeatured: true, ...publicListingWhere() },
         orderBy: [{ featuredRank: 'asc' }, { nameAr: 'asc' }],
         take: featuredLimit,
         select: { id: true, nameAr: true, kind: true, specialtyAr: true, villageNameAr: true, organizationId: true },
@@ -562,14 +550,11 @@ export class HomepageService {
   private async freeSlots(now: Date, horizonHours: number): Promise<FreeSlot[]> {
     const until = new Date(now.getTime() + horizonHours * 3_600_000);
     const rows = await this.prisma.availabilitySlot.findMany({
+      // Whether a patient may book the offering behind a slot is decided by serviceIsBookable below, the same function
+      // the booking endpoint calls: the home page cannot offer a time the booking page would refuse.
       where: {
         status: 'OPEN',
         startsAt: { gt: now, lte: until },
-        branchService: {
-          isActive: true,
-          branch: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
-          medicalService: { isActive: true },
-        },
       },
       orderBy: { startsAt: 'asc' },
       take: 500,
@@ -577,13 +562,13 @@ export class HomepageService {
         id: true, startsAt: true, capacity: true, bookedCount: true,
         branchService: {
           select: {
-            id: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true,
-            medicalService: { select: { nameAr: true } },
+            id: true, isActive: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true,
+            medicalService: { select: { nameAr: true, isActive: true } },
             doctor: { select: { verification: true } },
             branch: {
               select: {
-                id: true, village: { select: { nameAr: true } },
-                organization: { select: { name: true, type: true } },
+                id: true, isActive: true, village: { select: { nameAr: true } },
+                organization: { select: { name: true, type: true, verificationStatus: true } },
               },
             },
           },
@@ -594,7 +579,7 @@ export class HomepageService {
     for (const row of rows) {
       if (row.bookedCount >= row.capacity) continue;
       const service = row.branchService;
-      if (service.doctor && service.doctor.verification !== VerificationStatus.VERIFIED) continue;
+      if (!serviceIsBookable(service)) continue;
       free.push({
         slotId: row.id,
         startsAt: row.startsAt,
@@ -602,7 +587,7 @@ export class HomepageService {
         bookingMode: service.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST',
         serviceName: service.medicalService.nameAr,
         durationMinutes: service.durationMinutes,
-        price: publicSlotPrice(service.price, service.priceVerifiedAt),
+        price: priceForPatient(service),
         currency: service.currency,
         branchId: service.branch.id,
         organizationName: service.branch.organization.name,

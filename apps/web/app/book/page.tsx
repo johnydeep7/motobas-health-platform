@@ -7,6 +7,10 @@ import { apiBase } from '../_lib/api-base';
 import { apiClient } from '../_lib/api-client';
 import { normalizeDigits, normalizePhone } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
+
+/** The phone the booking form accepts: 8 to 15 digits, with an optional leading + for a country code. */
+const PHONE_PATTERN = /^\+?[0-9]{8,15}$/;
+const phoneProblem = (value: string) => (value.trim() === '' ? 'اكتب رقم الموبايل.' : PHONE_PATTERN.test(value.trim()) ? '' : 'الرقم ده ناقص. اكتب رقم موبايل صحيح زي 01012345678.');
 import { answerBookingChallenge } from '../_lib/booking-challenge';
 import { markBookedNow } from '../_lib/announcements';
 import { saveBookingHere } from '../_lib/saved-booking';
@@ -14,6 +18,7 @@ import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
 import TurnstileGate from '../_components/TurnstileGate';
 import { addressMapLink } from '../_lib/clinic';
+import { formatPrice } from '../_lib/facility';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
 import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
@@ -92,6 +97,7 @@ function BookForm() {
   const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [vtoken, setVtoken] = useState('');
@@ -149,7 +155,7 @@ function BookForm() {
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void get(`/directory/services/${encodeURIComponent(serviceId)}`).then((r) => { if (r.ok) { const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? `${d.price} جنيه` : '');
+    void get(`/directory/services/${encodeURIComponent(serviceId)}`).then((r) => { if (r.ok) { const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? formatPrice(d.price, d.currency) : '');
         // Funnel step: the patient opened the booking form for this service. Counted once per page load.
         if (!started.current) { started.current = true; track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId }); }
       } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
@@ -320,13 +326,15 @@ function BookForm() {
       {canOnline && <button type="button" role="radio" aria-checked={payMethod === 'ONLINE'} className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`} onClick={() => setPayMethod('ONLINE')}>دفع أونلاين</button>}
     </div>
     <label htmlFor="name">الاسم</label><input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required {...arValidity(arMsg.name)} />
-    <label htmlFor="phone">رقم الموبايل</label><input id="phone" autoComplete="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(normalizeDigits(e.target.value)); setVtoken(''); setCodeSent(false); }} pattern="\+?[0-9]{8,15}" required {...arValidity(arMsg.phone)} />
+    <label htmlFor="phone">رقم الموبايل</label>
+    <input id="phone" autoComplete="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(normalizeDigits(e.target.value)); setVtoken(''); setCodeSent(false); setPhoneTouched(true); }} pattern="\+?[0-9]{8,15}" required aria-invalid={phoneTouched && !!phoneProblem(phone)} aria-describedby={phoneTouched && phoneProblem(phone) ? 'phone-error' : undefined} className={phoneTouched && phoneProblem(phone) ? 'field-invalid' : undefined} {...arValidity(arMsg.phone)} />
+    {phoneTouched && phoneProblem(phone) ? <p className="field-error" id="phone-error" role="alert">{phoneProblem(phone)}</p> : null}
     {needsCode && <>
-      {!codeSent ? <button type="button" disabled={busy || !phone} onClick={() => void sendCode()}>أرسل رمز التحقق</button> : <>
+      {!codeSent ? <button type="button" disabled={busy} onClick={() => { if (phoneProblem(phone)) { setPhoneTouched(true); return; } void sendCode(); }}>أرسل رمز التحقق</button> : <>
         <label htmlFor="code">رمز التحقق (6 أرقام)</label><input id="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => { const c = normalizeDigits(e.target.value).replace(/\D/g, ""); setCode(c); if (c.length === 6) void verify(c); }} maxLength={6} required {...arValidity(arMsg.code)} />
         <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>تحقق</button></>}
     </>}
-    {(needsCode || (mode === 'DIRECT' && !slotId) || (!!consent && !agreed)) && !busy && <p className="hint">{needsCode ? 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.' : mode === 'DIRECT' && !slotId ? 'اختر ميعادًا.' : 'وافق على الملخص لإكمال الحجز.'}</p>}
+    {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed || !detail) && <p className="hint">{!detail ? 'الخدمة مش محمّلة. حدّث الصفحة.' : needsCode ? 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.' : mode === 'DIRECT' && !slotId ? 'اختر ميعادًا.' : !consent ? 'نص الموافقة مش محمّل. حدّث الصفحة.' : 'وافق على الملخص لإكمال الحجز.'}</p>}
     <section className="consent-box" aria-labelledby="consent-h">
       <h2 id="consent-h">{consent?.title ?? 'قبل تأكيد الحجز'}</h2>
       {consent ? <>

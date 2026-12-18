@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { forgetReads } from '../app/admin/manage/reads';
 
 // jsdom keeps one address for the whole file, so a section opened in one test (#places) would still be in the address
 // when the next test renders the panel. A real page load starts from its own address; each test starts from a clean one.
@@ -9,6 +10,15 @@ beforeEach(() => { if (typeof window !== 'undefined') window.history.replaceStat
 // jsdom's window.scrollTo only throws "Not implemented", and the panel scrolls itself to the section it opened, so it
 // is replaced with a stub that records the call.
 if (typeof window !== 'undefined') window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+
+// jsdom has no ResizeObserver, and the Radix popover measures its anchor with one before it places the calendar.
+if (typeof globalThis.ResizeObserver !== 'function') {
+  class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
+  globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+}
+if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView !== 'function') {
+  Element.prototype.scrollIntoView = vi.fn();
+}
 
 // React 19 asks the environment to say when it is safe to flush updates.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -50,6 +60,9 @@ vi.mock('next/font/local', () => ({
 
 afterEach(() => {
   cleanup();
+  // The panel keeps its reads in one place per module, and that outlives the tests in a file: a section opened in one
+  // test would otherwise be served the rows another test stubbed. Every test starts with nothing kept.
+  forgetReads();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });

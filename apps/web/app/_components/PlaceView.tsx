@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import ClaimOwnerForm from './ClaimOwnerForm';
 import { track } from '../_lib/track';
-import { bookingCta, bookingState } from '../_lib/facility';
+import { arabicDigits, bookingCta, bookingState, servicePrice } from '../_lib/facility';
 import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
 import SiteHeader from './SiteHeader';
 import { PlaceName } from '../_lib/place-name';
+import { doctorName } from '../_lib/names';
 
 type HoursWindow = PlaceHourWindow;
 
@@ -36,7 +37,16 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
   const lng = l.longitude === null || l.longitude === undefined ? null : Number(l.longitude);
   const hasPoint = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
   const unverified = l.verification !== 'VERIFIED';
-  const openNow = openNowLabel(l.openNow);
+  // The hours the page shows, and the badge beside the name, are read off one set of rows: the hours the facility set
+  // for the place when it is linked to one, and the public source only when it is not. The API decides which, with
+  // the same rule the facility's own page uses, so the two pages cannot name a different closing time.
+  const hours = booking?.hours ?? (l.hours ? { source: 'public' as const, days: l.hours.days } : null);
+  const openState = booking?.openNow ?? l.openNow;
+  const openNow = openNowLabel(openState);
+  // Read from the record by the API, never guessed here: 'approximate' means the point is the village centre, a street
+  // midpoint or a landmark rather than the door, and the page says so wherever the patient could act on it.
+  const approximate = l.coordinatePrecision === 'approximate';
+  const basisAr = l.coordinateBasisAr ?? 'موقع تقريبي';
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
   return <main className="shell search-page">
@@ -46,6 +56,9 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
         <h1 className="page-title"><PlaceName name={l.nameAr} /></h1>
         <p className="place-head-address">{joinAddress([l.villageNameAr, l.addressText])}</p>
+        {/* Where the coordinate is only approximate, the patient is told before the buttons, not after: a pin on the
+            village centre must never read like a pin on the clinic's door. */}
+        {approximate && <p className="note place-approx" data-place-approx>إحداثيات المكان تقريبية: {basisAr}. الاتجاهات بتوصل للنقطة التقريبية دي، مش لباب المكان.</p>}
         <p className="place-head-status">{openNow && <span className={`open-now ${openNow.tone}`} data-open-now={l.openNow}>{openNow.text}</span>}{unverified && <span className="badge-unverified">قيد التوثيق</span>}</p>
       </div>
       {/* Calling is what a visitor came to do here, so it is the one accent action; the rest stay quiet beside it.
@@ -53,7 +66,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <div className="place-actions">
         {l.phone && <a className="btn btn-accent" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>}
         {l.phone && isMobile(l.phone) && <a className="btn btn-ghost" href={waHref(l.phone)} target="_blank" rel="noopener noreferrer" onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}>واتساب</a>}
-        <a className="btn btn-ghost" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات</a>
+        <a className="btn btn-ghost" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer" title={approximate ? `الاتجاهات للنقطة التقريبية: ${basisAr}` : undefined}>{approximate ? 'الاتجاهات للنقطة التقريبية' : 'الاتجاهات'}</a>
         <a className="btn btn-ghost" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك على واتساب</a>
       </div>
     </section>
@@ -87,9 +100,9 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
           <li>{booking?.linked && booking.services.some((sv) => ['BOOKABLE', 'REQUEST'].includes(bookingState(sv)))
             ? 'الحجز الإلكتروني متاح أدناه في «الخدمات المتاحة للحجز»: اختر الموعد وأكمل بياناتك.'
             : <>الحجز الإلكتروني غير متاح لهذا المكان بعد. للحجز بموعد، اعرض <a href={`/search?q=${encodeURIComponent(l.specialtyAr)}`}>الخدمات المتاحة للحجز في {l.specialtyAr}</a>.</>}</li>
-          <li>{l.openNow === 'OPEN'
+          <li>{openState === 'OPEN'
             ? 'المكان مفتوح الآن حسب المواعيد المنشورة. خذ معك أي تحاليل أو أشعة قديمة.'
-            : l.openNow === 'CLOSED'
+            : openState === 'CLOSED'
               ? 'المكان مغلق الآن حسب المواعيد المنشورة. اتصل لمعرفة أقرب وقت للفتح.'
               : 'تأكد من أنه مفتوح اليوم قبل الذهاب، وخذ معك أي تحاليل أو أشعة قديمة.'}</li>
         </ol>
@@ -98,10 +111,10 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
 
     <section className="result-card stack-card">
       <h2>مواعيد العمل</h2>
-      {l.hours ? <>
+      {hours ? <>
         <table className="clinic-hours"><tbody>
           {WEEKDAYS_AR.map((day, idx) => {
-            const d = l.hours?.days.find((x) => x.weekday === idx);
+            const d = hours.days.find((x) => x.weekday === idx);
             const label = !d || (!d.closed && !d.windows.length) ? 'غير معروف' : d.closed ? 'مغلق' : d.windows.map(hoursLabel).join('، ');
             return <tr key={day} className={idx === today ? 'today' : undefined}>
               <th scope="row">{day}</th>
@@ -109,8 +122,14 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
             </tr>;
           })}
         </tbody></table>
-        {l.hours.note && <p className="note">{l.hours.note}</p>}
-        <p className="note">هذه المواعيد منشورة في مصدر عام{l.hours.checkedAt ? `، وقُرئت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.</p>
+        {hours.source === 'public'
+          ? <>
+            {l.hours?.note && <p className="note">{l.hours.note}</p>}
+            <p className="note">هذه المواعيد منشورة في مصدر عام{l.hours?.checkedAt ? `، وقُرئت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.</p>
+          </>
+          : <p className="note">{hours.source === 'published'
+            ? 'هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.'
+            : 'هذه المواعيد سجّلها المكان نفسه. وإذا تغيّر الموعد في يوم عطلة أو عيد، فاتصل به قبل الذهاب.'}</p>}
       </> : <p className="note">مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.</p>}
     </section>
 
@@ -123,7 +142,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         const state = bookingState(sv);
         const cta = bookingCta(state, sv.id);
         return <div key={sv.id} className="service-row">
-          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${sv.doctor}` : ''}{sv.price !== null ? ` · ${sv.price} ${sv.currency}` : ''}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</p>
+          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${doctorName(sv.doctor)}` : ''}{` · ${servicePrice(sv.price, sv.currency, sv.priceVerified)}`}{sv.durationMinutes ? ` · ${arabicDigits(sv.durationMinutes)} دقيقة` : ''}</p>
           {state === 'BOOKABLE'
             ? <div className="chips">{(sv.slots ?? []).slice(0, 3).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}
               {(sv.slots ?? []).length > 3 && <a className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>كل المواعيد</a>}</div>
@@ -139,6 +158,8 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       <h2>المكان على الخريطة</h2>
       {hasPoint ? <>
         <iframe className="clinic-map" title={`خريطة ${l.nameAr}`} src={osmEmbedUrl(lat as number, lng as number)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        {/* The map at the bottom says the same thing as the buttons at the top: a rough point is not the door. */}
+        {approximate && <p className="note place-approx" data-map-approx>الخريطة بتوريك النقطة التقريبية: {basisAr}. مش باب المكان بالظبط.</p>}
         <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرائط</a></p>
       </> : <>
         <p className="note">لم يُسجَّل الموقع الدقيق بعد. هذا بحث بالاسم والقرية في الخرائط.</p>

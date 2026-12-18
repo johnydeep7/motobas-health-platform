@@ -14,6 +14,7 @@ import { isPhotoUploadPath, normalizePath } from './common/request-path';
 import { getRateStore } from './common/rate-limit';
 import { recordSecurityEvent } from './common/security-events';
 import { startErrorTracking } from './common/sentry';
+import { startMemoryWatch } from './common/memory-watch';
 
 /**
  * The path the router will actually act on, from common/request-path: lower case, no repeated slashes, no trailing
@@ -147,5 +148,7 @@ async function bootstrap() {
   const host = process.env.API_HOST?.trim();
   if (host) await app.listen(port, host);
   else await app.listen(port);
+  // Last, so the first sample is of a serving process rather than a booting one. Off with MEMORY_WATCH=off.
+  if (process.env.MEMORY_WATCH !== 'off') startMemoryWatch();
 }
 void bootstrap();

@@ -3,37 +3,65 @@
 import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
-import { apiBase } from '../../_lib/api-base';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
-import { BOOKING_MODE_AR } from '../../_lib/labels';
+import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
+import { arabicDigits, arabicDateTime } from '../../_lib/digits';
+import { RATING_SCALE, stars } from '../../_lib/ratings';
+import { doctorName } from '../../_lib/names';
+import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
 type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
 type Service = { id: string; isActive: boolean; bookingMode: string; durationMinutes: number | null; capacity: number; medicalService: { nameAr: string }; branch: { name: string; organization: { name: string } }; schedules: Schedule[] };
-type Me = { id: string; fullName: string; professionalBio: string | null; defaultAppointmentMinutes: number; verification: string; specialties: Array<{ specialty: { nameAr: string } }>; services: Service[]; upcomingSlots: Slot[] };
+type Me = { id: string; fullName: string; professionalBio: string | null; photoUrl: string | null; defaultAppointmentMinutes: number; verification: string; specialties: Array<{ specialty: { nameAr: string } }>; services: Service[]; upcomingSlots: Slot[] };
+type DayItem = { id: string; publicReference: string; patientName: string; phoneTail: string; time: string | null; status: string; mode: string; checkedIn: boolean; service: string; branch: string; branchId: string; organizationId: string };
+type Patient = { name: string; phoneTail: string; visits: number; lastVisit: string | null };
+type Review = { id: string; rating: number; comment: string | null; patientLabel: string; createdAt: string; replyText: string | null; repliedAt: string | null };
+type Summary = {
+  date: string;
+  doctor: { id: string; fullName: string; photoUrl: string | null; verification: string; specialties: string[]; branches: Array<{ id: string; name: string; clinic: string; organizationId: string }> };
+  today: { bookings: number; completed: number; remaining: number; items: DayItem[] };
+  numbers: {
+    windowDays: number;
+    today: { booked: number; completed: number };
+    week: { completed: number; revenue: number };
+    month: { booked: number; completed: number; cancelled: number; noShow: number; distinctPatients: number; returningPatients: number; revenue: number };
+    income: { basis: 'PER_VISIT' | 'SHARE'; sharePercent: number | null; completedVisits: number; revenue: number; amount: number; unitPrice: number | null; averagePrice: number | null };
+  };
+  patients: Patient[];
+  reviews: { count: number; average: number | null; items: Review[] };
+};
+
+/* The name after «د.» comes from _lib/names, so the clinic's reviews panel writes his name the same way. */
 
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 
 const api = apiClient('');
 
-/** A doctor's own page: their profile, their services and hours, and the appointment slots customers can take. */
+/** A doctor's own page: his day, his numbers, the patients who come back to him, what they said about him, and his hours. */
 export default function DoctorMePage() {
   const [checking, setChecking] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
   const [bio, setBio] = useState('');
+  const [photo, setPhoto] = useState('');
   const [minutes, setMinutes] = useState('20');
   const [hours, setHours] = useState({ weekday: '0', start: '09:00', end: '17:00' });
   const [lineMsg, setLineMsg] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [replyFor, setReplyFor] = useState('');
+  const [replyText, setReplyText] = useState('');
 
   const load = useCallback(async () => {
-    const r = await api('/me/doctor');
-    if (r.ok) { const d = r.data as Me; setMe(d); setBio(d.professionalBio ?? ''); setMinutes(String(d.defaultAppointmentMinutes ?? 20)); setMsg(''); }
+    const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
+    if (r.ok) { const d = r.data as Me; setMe(d); setBio(d.professionalBio ?? ''); setPhoto(d.photoUrl ?? ''); setMinutes(String(d.defaultAppointmentMinutes ?? 20)); setMsg(''); }
     else setMsg(r.status === 404 ? 'الحساب ده مش مربوط بملف طبيب. اطلب من إدارة ميعاد تربطه بملفك.' : 'مقدرناش نحمّل بياناتك. جرّب تحديث الصفحة.');
+    if (s.ok && (s.data as Summary)?.today) setSummary(s.data as Summary);
   }, []);
 
   useEffect(() => {
@@ -58,11 +86,11 @@ export default function DoctorMePage() {
     return { ok: true, status: r.status };
   }
 
-  async function saveBio() {
+  async function saveProfile() {
     setBusy(true); setMsg('');
-    const r = await api('/me/doctor', 'PATCH', { professionalBio: bio });
+    const r = await api('/me/doctor', 'PATCH', { professionalBio: bio, photoUrl: photo });
     setBusy(false);
-    setMsg(r.ok ? 'اتحفظت النبذة.' : 'مش اتحفظ. جرّب تاني.');
+    setMsg(r.ok ? 'اتحفظت بياناتك.' : 'مش اتحفظ. جرّب تاني.');
     if (r.ok) await load();
   }
 
@@ -106,20 +134,130 @@ export default function DoctorMePage() {
     if (r.ok) await load();
   }
 
+  /** «وصل» and «خلصت» from his own day: the same two actions the desk has, for his patients only. */
+  async function mark(item: DayItem, action: 'check-in' | 'complete') {
+    setBusy(true); setMsg('');
+    const r = await api(`/bookings/organizations/${item.organizationId}/branches/${item.branchId}/${item.id}/${action}`, 'POST');
+    setBusy(false);
+    if (!r.ok) { setMsg(action === 'complete' ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : 'مقدرناش نسجل الوصول.'); return; }
+    await load();
+  }
+
+  async function reply(reviewId: string) {
+    setBusy(true); setMsg('');
+    const r = await api(`/me/doctor/reviews/${reviewId}/reply`, 'PATCH', { text: replyText });
+    setBusy(false);
+    if (!r.ok) { setMsg('مقدرناش نحفظ الرد. جرّب تاني.'); return; }
+    setReplyFor(''); setReplyText(''); await load();
+  }
+
+  const n = summary?.numbers;
+  /** The figure as arithmetic he can check, not only the name of the rule: visits, price, result. */
+  const incomeLine = (income: Summary['numbers']['income']) => {
+    if (!income.completedVisits) return 'لسه مفيش كشوف في الفترة دي.';
+    const visits = arabicDigits(income.completedVisits);
+    if (income.basis === 'SHARE') return `${arabicDigits(income.sharePercent ?? 0)}٪ من إيراد ${visits} كشف (${formatPrice(income.revenue, 'EGP')}) = ${formatPrice(income.amount, 'EGP')}`;
+    if (income.unitPrice !== null) return `${visits} كشف × ${formatPrice(income.unitPrice, 'EGP')} = ${formatPrice(income.amount, 'EGP')}`;
+    return `${visits} كشف بإجمالي ${formatPrice(income.revenue, 'EGP')}، يعني ${formatPrice(income.averagePrice ?? 0, 'EGP')} للكشف في المتوسط = ${formatPrice(income.amount, 'EGP')}`;
+  };
 
   return <main className="shell search-page">
-    <SiteHeader label="بياناتي ومواعيدي" extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
+    <SiteHeader label="صفحتي" extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
     {checking && <p className="manage-message">جاري التحقق...</p>}
-    {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة ميعاد عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
+    {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المكان عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
     {!checking && signedIn && <>
       {msg && <p className="manage-message">{msg}</p>}
       {me && <>
+        <section className="card panel-card doctor-head">
+          {me.photoUrl && <img className="doctor-photo" src={me.photoUrl} alt={`صورة د. ${me.fullName}`} width={72} height={72} />}
+          <div>
+            <p className="eyebrow">د. {doctorName(me.fullName)}</p>
+            <p>{me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}</p>
+            {summary?.doctor && summary.doctor.branches.length > 0 && <p className="note">{summary.doctor.branches.map((b) => `${b.clinic} - ${b.name}`).join(' · ')}</p>}
+          </div>
+        </section>
+
+        {summary?.today && <>
+          <section className="card panel-card">
+            <h2>النهاردة</h2>
+            <ul className="stat-strip">
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.bookings)}</strong><span>حجز</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.remaining)}</strong><span>لسه جايين</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(summary.today.completed)}</strong><span>خلصوا</span></li>
+            </ul>
+            {summary.today.items.length === 0
+              ? <p>مفيش حجوزات عليك النهاردة. أول ما حد يحجز معاك هتلاقيه هنا.</p>
+              : <div className="results-list">{summary.today.items.map((item) => <article className="card booking-card" key={item.id}>
+                <div className="booking-head">
+                  <strong>{item.time ? timeOnly.format(new Date(item.time)) : 'وقت مطلوب'} · {item.patientName}</strong>
+                  <span className="member-tag">{BOOKING_STATUS_AR[item.status] ?? item.status}</span>
+                </div>
+                <p className="note">{item.service} · {item.branch} · رقم الحجز {item.publicReference} · آخر ٣ أرقام من التليفون {arabicDigits(item.phoneTail)}</p>
+                {['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(item.status) && <div className="inline-actions booking-actions">
+                  {item.status !== 'CHECKED_IN' && <button type="button" disabled={busy} onClick={() => void mark(item, 'check-in')}>وصل</button>}
+                  <button type="button" disabled={busy} onClick={() => void mark(item, 'complete')}>خلصت</button>
+                </div>}
+              </article>)}</div>}
+          </section>
+
+          <section className="card panel-card">
+            <h2>أرقامك</h2>
+            <ul className="stat-strip">
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.today.completed)}</strong><span>كشف النهاردة</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.week.completed)}</strong><span>كشف آخر ٧ أيام</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.completed)}</strong><span>كشف آخر {arabicDigits(n!.windowDays)} يوم</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.returningPatients)}</strong><span>مريض رجع لك</span></li>
+              <li className="stat-tile"><strong className="stat-figure">{arabicDigits(n!.month.noShow)}</strong><span>مجاش</span></li>
+            </ul>
+            <p className="note">من {arabicDigits(n!.month.distinctPatients)} مريض شفتهم في {arabicDigits(n!.windowDays)} يوم، {arabicDigits(n!.month.returningPatients)} رجعوا لك تاني.</p>
+            <div className="income-line">
+              <strong>دخلك من الكشوف: {formatPrice(n!.income.amount, 'EGP')}</strong>
+              <p className="note">{n!.income.basis === 'SHARE' ? 'طريقة الحساب: نسبة متفق عليها من إيراد الكشوف' : 'طريقة الحساب: سعر الكشف كامل × عدد الكشوف'}</p>
+              <p className="note">{incomeLine(n!.income)}</p>
+            </div>
+          </section>
+
+          <section className="card panel-card">
+            <h2>مرضاك ({arabicDigits(summary.patients.length)})</h2>
+            {summary.patients.length === 0
+              ? <p>لسه مفيش مرضى اتكشفوا عندك.</p>
+              : <div className="results-list">{summary.patients.map((p) => <div className="member-card" key={`${p.name}-${p.phoneTail}`}>
+                <div className="member-top"><strong>{p.name}</strong>{p.visits >= 2 && <span className="member-tag">رجع لك {arabicDigits(p.visits)} مرات</span>}</div>
+                <p className="note">{p.visits >= 2 ? `آخر زيارة: ${p.lastVisit ? arabicDateTime(p.lastVisit) : '—'}` : 'أول زيارة'} · آخر ٣ أرقام {arabicDigits(p.phoneTail)}</p>
+              </div>)}</div>}
+          </section>
+
+          <section className="card panel-card">
+            <h2>تقييمات المرضى</h2>
+            {summary.reviews.count === 0
+              ? <p>لسه محدش قيّمك. المريض بيقيّم بعد الزيارة من صفحة متابعة حجزه، والتقييم بيظهر هنا.</p>
+              : <>
+                <p className="note">{arabicDigits(summary.reviews.count)} تقييم · <span aria-hidden="true">{stars(Math.round(summary.reviews.average ?? 0))}</span> المتوسط {arabicDigits(summary.reviews.average ?? 0)} من {RATING_SCALE}</p>
+                <div className="results-list">{summary.reviews.items.map((r) => <div className="member-card" key={r.id}>
+                  <div className="member-top"><strong>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</strong><span className="member-tag">{r.patientLabel}</span></div>
+                  {r.comment && <p>{r.comment}</p>}
+                  <p className="note">{arabicDateTime(r.createdAt)}</p>
+                  {r.replyText
+                    ? <p className="note"><strong>ردك:</strong> {r.replyText}</p>
+                    : replyFor === r.id
+                      ? <div className="inline-actions">
+                          <input className="field-inline" aria-label="ردك" value={replyText} maxLength={600} onChange={(e) => setReplyText(e.target.value)} placeholder="اكتب ردك للمريض" />
+                          <button type="button" disabled={busy || !replyText.trim()} onClick={() => void reply(r.id)}>حفظ الرد</button>
+                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setReplyFor(''); setReplyText(''); }}>إلغاء</button>
+                        </div>
+                      : <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setReplyFor(r.id); setReplyText(''); }}>رد على التقييم</button>}
+                </div>)}</div>
+              </>}
+          </section>
+        </>}
+
         <section className="card panel-card">
-          <p className="eyebrow">د. {me.fullName}</p>
-          <p>{me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} · {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}</p>
+          <h2>بياناتك</h2>
+          <label className="field-label" htmlFor="photo">رابط صورتك (اختياري)</label>
+          <input className="field-inline" id="photo" dir="ltr" value={photo} maxLength={500} onChange={(e) => setPhoto(e.target.value)} placeholder="https://..." />
           <label className="field-label" htmlFor="bio">نبذة عنك (بتظهر للمرضى)</label>
           <textarea className="field-area" id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={1500} />
-          <button type="button" className="btn btn-brand btn-sm" onClick={() => void saveBio()} disabled={busy}>{busy ? 'جاري الحفظ...' : 'حفظ النبذة'}</button>
+          <button type="button" className="btn btn-brand btn-sm" onClick={() => void saveProfile()} disabled={busy}>{busy ? 'جاري الحفظ...' : 'حفظ البيانات'}</button>
           <label className="field-label" htmlFor="mins">مدة الكشف (بالدقايق)</label>
           <p className="note field-hint">دي المدة الافتراضية لكل ميعاد. الإدارة تقدر تغيّرها لكل خدمة لو حبت.</p>
           <input className="field-narrow" id="mins" type="number" min={5} max={240} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
@@ -128,7 +266,7 @@ export default function DoctorMePage() {
 
         <section className="card panel-card">
           <h2>خدماتك ومواعيد العمل</h2>
-          {me.services.length === 0 && <p>لسه مفيش خدمات مربوطة بيك. إدارة المنشأة بتربط الخدمات بالفروع.</p>}
+          {me.services.length === 0 && <p>لسه مفيش خدمات مربوطة بيك. إدارة المكان بتربط الخدمات بالفروع.</p>}
           {me.services.map((s) => <div className="service-row" key={s.id}>
             <p><strong>{s.medicalService.nameAr}</strong> · {s.branch.organization.name} / {s.branch.name} · {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode}{s.durationMinutes ? ` · ${s.durationMinutes} دقيقة` : ''}{s.isActive ? '' : ' · موقوفة'}</p>
             {s.schedules.length

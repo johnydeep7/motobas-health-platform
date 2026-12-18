@@ -2,6 +2,7 @@
 // readable one, then checks /directory/areas and /directory/villages against both.
 // Run: DATABASE_URL=... node --test apps/api/test/directory-places.integration.test.mjs (needs migrations + build:api)
 import test, { before, after } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
@@ -17,7 +18,7 @@ before(async () => {
   const junkGov = await prisma.governorate.create({ data: { nameAr: 'G-amtest0001' } });
   const junkDistrict = await prisma.district.create({ data: { governorateId: junkGov.id, nameAr: 'مtest01' } });
   junkVillage = await prisma.village.create({ data: { districtId: junkDistrict.id, nameAr: 'ق03e6ce' } });
-  const realGov = await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const realGov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
   const realDistrict = await prisma.district.create({ data: { governorateId: realGov.id, nameAr: 'مطوبس' } });
   realVillage = await prisma.village.create({ data: { districtId: realDistrict.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: 'Places Test Clinic', type: 'CLINIC', verificationStatus: 'VERIFIED' } });

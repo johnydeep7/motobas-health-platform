@@ -57,7 +57,7 @@ before(async () => {
     DISABLE_PATIENT_REMINDERS: 'true', DISABLE_AUTOMATION_JOBS: 'true', MESSAGING_PROVIDER: 'console', WEB_ORIGIN: ORIGIN,
     WEB_PUSH_PUBLIC_KEY: keys.publicKey, WEB_PUSH_PRIVATE_KEY: keys.privateKey,
   } }));
-  const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `ك-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف باطنة', category: 'CONSULTATION' } });

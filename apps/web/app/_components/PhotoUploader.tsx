@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
+import { UndoToast, useDeferredDelete } from './UndoToast';
 import { shrinkImage } from '../_lib/shrink-image';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -68,24 +69,30 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
     setMsg(r.ok ? 'الصورة دي بقت الصورة الرئيسية اللي بتظهر في نتائج البحث.' : 'مقدرناش تحديد الصورة الرئيسية.');
   }
 
-  async function remove(photo: UploadedPhoto) {
-    if (!window.confirm('تحذف الصورة دي من صفحة المكان؟')) return;
-    setBusy(true); setMsg('');
-    const r = await call(`${base}/${photo.id}`, 'DELETE');
-    await reload();
-    setBusy(false);
-    setMsg(r.ok ? 'اتحذفت الصورة.' : 'مقدرناش نحذف الصورة.');
-  }
+  // Deleting a photo is reversible by uploading it again, so it asks with a toast instead of a browser dialog:
+  // the photo stays on the page, marked as waiting, and the request only goes when the toast closes.
+  const { pending, ask, undo } = useDeferredDelete<string>({
+    onRun: async (id) => {
+      setBusy(true); setMsg('');
+      const r = await call(`${base}/${id}`, 'DELETE');
+      await reload();
+      setBusy(false);
+      if (r.ok) setMsg('اتحذفت الصورة.');
+      return r.ok;
+    },
+    onError: (message) => setMsg(message),
+  });
 
   return <div>
     <label className="field-label" htmlFor="photo-input">صور المكان (لحد 8 صور)</label>
     {photos.length > 0
-      ? <div className="photo-strip">{photos.map((p) => <figure key={p.id}>
+      ? <div className="photo-strip">{photos.map((p) => <figure key={p.id} className={pending?.item === p.id ? 'is-pending' : undefined}>
           <img src={`${apiBase}${p.thumbUrl ?? p.url}`} alt="صورة من المكان" loading="lazy" />
           {p.isCover && <figcaption className="photo-cover-badge">الصورة الرئيسية</figcaption>}
+          {pending?.item === p.id && <figcaption className="photo-pending-badge">هتتشال بعد لحظات</figcaption>}
           <span className="photo-strip-actions">
             {!p.isCover && <button type="button" onClick={() => void makeCover(p)} disabled={busy}>خليها الرئيسية</button>}
-            <button type="button" onClick={() => void remove(p)} disabled={busy} aria-label="حذف الصورة">حذف</button>
+            <button type="button" onClick={() => ask(p.id, 'الصورة')} disabled={busy} aria-label="حذف الصورة">حذف</button>
           </span>
         </figure>)}</div>
       : <p className="hint">لسه مفيش صور. ارفع صورة واجهة المكان أو الكشف أو الأجهزة، وهتظهر للناس على صفحة المكان.</p>}
@@ -93,5 +100,6 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
       onChange={(e) => void upload(e.target.files)} style={{ marginTop: 8 }} />
     <p className="hint">{busy ? 'جاري الرفع...' : (hint ?? 'الصورة بتتصغّر تلقائي قبل الرفع، فمش بتاخد وقت ولا مساحة. الصورة الرئيسية هي اللي بتظهر في نتائج البحث وصفحات الأماكن.')}</p>
     {msg && <p role="status">{msg}</p>}
+    <UndoToast pending={pending} onUndo={undo} />
   </div>;
 }

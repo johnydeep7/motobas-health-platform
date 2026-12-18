@@ -15,7 +15,9 @@ export class OrganizationsService {
 
   async createOrganization(userId: string, dto: CreateOrganizationDto) {
     return this.prisma.$transaction(async tx => {
-      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type } });
+      // Same default as the public sign-up: a facility created here has not been verified, so it starts on
+      // «يحتاج تأكيد من العيادة» and its services inherit that policy.
+      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'CONFIRM' } });
       await tx.organizationMembership.create({ data: {
         userId, organizationId: organization.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE,
       } });
@@ -50,6 +52,29 @@ export class OrganizationsService {
       select: { id: true, isActive: true, price: true, bookingMode: true, durationMinutes: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } },
     });
     return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes, isActive: r.isActive, price: r.price === null ? null : Number(r.price) }));
+  }
+
+  /**
+   * The doctors who work in one branch. A doctor is here because the clinic linked him to this branch, whether or not he
+   * has a login yet, so reception can hand him a visit the moment he is added.
+   */
+  async listBranchDoctors(organizationId: string, branchId: string) {
+    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
+    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    const rows = await this.prisma.doctorProfile.findMany({
+      where: { organizationLinks: { some: { branchId, isActive: true } } },
+      orderBy: { fullName: 'asc' },
+      select: {
+        id: true, fullName: true, photoUrl: true, verification: true,
+        specialties: { select: { specialty: { select: { nameAr: true } } } },
+        user: { select: { id: true, status: true } },
+      },
+    });
+    return rows.map((d) => ({
+      id: d.id, fullName: d.fullName, photoUrl: d.photoUrl, verification: d.verification,
+      specialties: d.specialties.map((s) => s.specialty.nameAr),
+      hasAccount: !!d.user, accountStatus: d.user?.status ?? null,
+    }));
   }
 
   /** One branch of this clinic, or a 404: the staff screens for the page, the catalogue and the photos all start here. */
@@ -245,7 +270,7 @@ export class OrganizationsService {
   }
 
   async createBranchService(userId: string, organizationId: string, branchId: string, dto: CreateBranchServiceDto) {
-    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
+    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true, organization: { select: { bookingAcceptance: true } } } });
     if (!branch) throw new NotFoundException('Branch not found in this organization');
     let medicalServiceId = dto.medicalServiceId;
     if (!medicalServiceId) {
@@ -265,7 +290,10 @@ export class OrganizationsService {
     const created = await this.prisma.$transaction(async tx => {
       const offering = await tx.branchService.create({ data: {
         branchId, medicalServiceId, doctorId: dto.doctorId,
-        bookingMode: dto.bookingMode, durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
+        // No mode sent means the facility's own policy, the same rule the admin panel applies when it adds a service:
+        // «تلقائي» confirms instantly, and anything else (including a facility that never stated one) waits for the clinic.
+        bookingMode: dto.bookingMode ?? (branch.organization.bookingAcceptance === 'AUTO' ? 'DIRECT' : 'REQUEST'),
+        durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
         capacity: dto.capacity ?? 1, homeCollectionAvailable: dto.homeCollectionAvailable ?? false,
         preparationInstructions: dto.preparationInstructions?.trim(),
         price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
@@ -279,6 +307,16 @@ export class OrganizationsService {
       return offering;
     });
     return created;
+  }
+
+  /** The sections a doctor can be given: the same taxonomy the directory uses, read-only. */
+  listSpecialties() {
+    return this.prisma.specialty.findMany({
+      where: { isActive: true },
+      orderBy: [{ kind: 'asc' }, { sortOrder: 'asc' }, { nameAr: 'asc' }],
+      take: 300,
+      select: { id: true, nameAr: true, kind: true },
+    });
   }
 
   /** Everyone with access to this clinic, revoked people included, so an owner can see the history. */
@@ -324,12 +362,66 @@ export class OrganizationsService {
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
         : await tx.organizationMembership.create({ data: { ...data, userId: user.id, organizationId } });
+      // A doctor added from this screen lands linked to a doctor profile. Without it he signs in to an empty platform:
+      // no day, no patients, no numbers. The profile is made once and reused when the same person is added again.
+      const doctorProfileId = dto.role === 'DOCTOR'
+        ? await this.ensureDoctorProfile(tx, {
+            actorUserId, organizationId, userId: user.id, displayName: user.displayName,
+            branchId: dto.branchId ?? null, specialtyIds: dto.specialtyIds, photoUrl: dto.photoUrl, professionalBio: dto.professionalBio,
+          })
+        : null;
       await tx.auditLog.create({ data: {
         actorUserId, actorType: AuditActorType.USER, action: current ? 'MEMBER_REACTIVATED' : 'MEMBER_ADDED',
         entityType: 'OrganizationMembership', entityId: membership.id, metadata: { role: dto.role, newAccount: !existing },
       } });
-      return { id: membership.id, userId: user.id, displayName: user.displayName, role: membership.role, status: membership.status, createdAccount: !existing };
+      return { id: membership.id, userId: user.id, displayName: user.displayName, role: membership.role, status: membership.status, createdAccount: !existing, doctorProfileId };
     });
+  }
+
+  /**
+   * The doctor profile behind a staff account, made once and linked to the branches the person works in. A doctor who
+   * was added for one branch is linked to that branch; one added for the whole clinic is linked to all of them, so he
+   * can be picked for any of its services and any of its bookings.
+   */
+  private async ensureDoctorProfile(tx: Prisma.TransactionClient, args: {
+    actorUserId: string; organizationId: string; userId: string; displayName: string; branchId: string | null;
+    specialtyIds?: string[]; photoUrl?: string; professionalBio?: string;
+  }): Promise<string> {
+    const specialtyIds = [...new Set(args.specialtyIds ?? [])];
+    if (specialtyIds.length) {
+      const found = await tx.specialty.count({ where: { id: { in: specialtyIds } } });
+      if (found !== specialtyIds.length) throw new BadRequestException('One or more specialties do not exist');
+    }
+    const existing = await tx.doctorProfile.findUnique({ where: { userId: args.userId }, select: { id: true } });
+    let doctorId = existing?.id;
+    if (!doctorId) {
+      const created = await tx.doctorProfile.create({
+        data: {
+          userId: args.userId,
+          fullName: args.displayName.trim().slice(0, 160) || 'طبيب',
+          photoUrl: args.photoUrl?.trim() || null,
+          professionalBio: args.professionalBio?.trim() || null,
+          ...(specialtyIds.length ? { specialties: { create: specialtyIds.map((specialtyId) => ({ specialty: { connect: { id: specialtyId } } })) } } : {}),
+        },
+        select: { id: true },
+      });
+      doctorId = created.id;
+      await tx.auditLog.create({ data: {
+        actorUserId: args.actorUserId, actorType: AuditActorType.USER, action: 'DOCTOR_PROFILE_CREATED',
+        entityType: 'DoctorProfile', entityId: doctorId, metadata: { from: 'TEAM' },
+      } });
+    }
+    const branches = args.branchId
+      ? [{ id: args.branchId }]
+      : await tx.branch.findMany({ where: { organizationId: args.organizationId }, select: { id: true } });
+    for (const branch of branches) {
+      await tx.doctorOrganizationLink.upsert({
+        where: { doctorId_branchId: { doctorId, branchId: branch.id } },
+        create: { doctorId, branchId: branch.id },
+        update: { isActive: true },
+      });
+    }
+    return doctorId;
   }
 
   /** Suspends (REVOKED) or restores (ACTIVE) one person's access. Suspending signs them out everywhere. */

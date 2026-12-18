@@ -111,8 +111,21 @@ describe('manage booking: moving and cancelling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'تفاصيل الحجز' })).toBeInTheDocument();
-    expect(screen.getByText('مدفوع إلكترونيًا (150.00 جنيه)')).toBeInTheDocument();
+    expect(screen.getByText('مدفوع إلكترونيًا (١٥٠ جنيه)')).toBeInTheDocument();
     expect(api.calls.some((c) => c.url.includes('/lookup'))).toBe(true);
+  });
+
+  it('says where the two fields come from, in the same words as the home card', () => {
+    window.history.replaceState(null, '', '/manage-booking');
+    mockFetch(() => undefined);
+    render(<ManageBookingPage />);
+
+    const intro = screen.getByText(/صفحة تأكيد الحجز/);
+    expect(intro).toHaveTextContent('رقم الحجز يبدأ بـ MTB-');
+    expect(intro).toHaveTextContent('رمز الإدارة');
+    expect(intro).not.toHaveTextContent('رمز المتابعة');
+    expect(intro).toHaveTextContent('فلا يكفي الرقم وحده');
+    expect(screen.getByLabelText('رمز إدارة الحجز')).toHaveAttribute('placeholder', 'الرمز من صفحة التأكيد');
   });
 
   it('keeps the management token out of the URL it navigates to', async () => {

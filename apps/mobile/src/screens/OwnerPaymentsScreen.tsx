@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, View } from 'react-native';
 import { ownerBackToClinic, ownerDeleteAccount, ownerPaymentOverview, ownerSaveAccount, ownerTogglePayment, PaymentOverview } from '../api';
-import { Btn, Card, Field, Notice, T, arNum, type } from '../ui';
+import { Btn, Card, Field, Notice, T, type } from '../ui';
+import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../facility';
 
 const confirm = (title: string, run: () => void) => { if (Platform.OS === 'web') { run(); return; } Alert.alert(title, undefined, [{ text: 'لا' }, { text: 'نعم', onPress: run }]); };
 
@@ -44,7 +45,7 @@ export default function OwnerPaymentsScreen({ organizationId, onExpired }: { org
     <T bold size={type.body}>الخدمات</T>
     {o.services.length ? o.services.map((sv) => <Card key={sv.id}>
       <T bold>{sv.name} · {sv.branch}</T>
-      <T muted>{sv.price !== null ? `السعر ${arNum(sv.price)}${sv.priceVerified ? '' : ' (غير مؤكد)'}` : 'مفيش سعر'} · {sv.acceptsOnlinePayment ? 'الدفع الأونلاين شغال' : 'كاش في العيادة بس'}</T>
+      <T muted>{sv.price !== null ? `السعر ${formatPrice(sv.price, 'EGP')}${sv.priceVerified ? '' : ` · ${PRICE_UNVERIFIED_TAG_AR}`}` : 'مفيش سعر'} · {sv.acceptsOnlinePayment ? 'الدفع الأونلاين شغال' : 'كاش في العيادة بس'}</T>
       <Btn label={sv.acceptsOnlinePayment ? 'إيقاف الدفع الأونلاين' : 'تفعيل الدفع الأونلاين'} kind={sv.acceptsOnlinePayment ? 'ghost' : 'primary'} disabled={!sv.acceptsOnlinePayment && (!sv.priceVerified || !o.canTakeOnline)}
         onPress={() => void run(() => ownerTogglePayment(organizationId, sv.branchId, sv.id, !sv.acceptsOnlinePayment), '', 'العملية فشلت.')} />
       {!sv.acceptsOnlinePayment && !o.canTakeOnline && <T muted size={type.micro}>اربط حساب الدفع الأول.</T>}

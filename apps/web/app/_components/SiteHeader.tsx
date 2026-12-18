@@ -17,7 +17,7 @@ export const PUBLIC_NAV: NavLink[] = [
   { href: '/search', label: 'البحث' },
   { href: '/directory', label: 'الدليل' },
   { href: '/manage-booking', label: 'اعرف دورك' },
-  { href: '/register-clinic', label: 'للعيادات' },
+  { href: '/register-clinic', label: 'سجّل مكانك' },
   { href: '/contact', label: 'تواصل' },
 ];
 

@@ -70,8 +70,14 @@ test('organization full lifecycle: create with branch and owner, update, status,
   // Status with reason
   const st = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/status`, { status: 'SUSPENDED', reason: 'اختبار الإيقاف المؤقت' });
   assert.ok(st.ok);
-  assert.equal((await prisma.branch.findUnique({ where: { id: ctx.branch.id } })).isActive, false);
-  await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/status`, { status: 'VERIFIED', reason: 'إعادة التفعيل بعد المراجعة' });
+  // Suspension is carried by the organisation's verification, which is what the public page and the booking endpoint
+  // read. The branch and service switches belong to the owner and are left where he put them, so approving again
+  // opens the place instead of leaving it dead.
+  assert.equal((await prisma.organization.findUnique({ where: { id: ctx.org.id } })).verificationStatus, 'SUSPENDED');
+  assert.equal((await prisma.branch.findUnique({ where: { id: ctx.branch.id } })).isActive, true);
+  const re = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/status`, { status: 'VERIFIED', reason: 'إعادة التفعيل بعد المراجعة' });
+  assert.equal(re.ok, true);
+  assert.equal((await prisma.organization.findUnique({ where: { id: ctx.org.id } })).verificationStatus, 'VERIFIED');
   // Members
   const mm = await (await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members`, {
     email: `staff-${tag}@s.test`, displayName: 'Staff T', role: 'RECEPTION', branchId: ctx.branch.id, reason: 'تعيين موظف استقبال',

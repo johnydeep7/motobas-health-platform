@@ -26,7 +26,7 @@ const mk = (svc, key, status, phone, hourUtc = 8) => prisma.booking.create({ dat
 before(async () => {
   ({ api: API } = await startApi({ stdio: 'inherit' }));
   const tag = randomUUID().slice(0, 6); const hash = await argon2.hash('Correct-Horse-9');
-  const gov = await prisma.governorate.create({ data: { nameAr: 'ك' } }); const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
+  const gov = await prisma.governorate.create({ data: { nameAr: `ك-${randomUUID().slice(0, 8)}` } }); const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'ق' } });
   const msD = await prisma.medicalService.create({ data: { nameAr: 'كشف ' + tag, category: 'CONSULTATION' } });
   const msE = await prisma.medicalService.create({ data: { nameAr: 'متابعة ' + tag, category: 'CONSULTATION' } });

@@ -8,6 +8,9 @@
 # The build steps mirror what render.yaml used to run, so the image is what Render built from the same commit:
 # npm ci, prisma generate, the API build, then the site build with API_INTERNAL_URL pointing at the loopback
 # API the start script brings up.
+# Deploy order: the workflow deploys this image only when its commit is still the tip of main, so an older
+# build that finishes late cannot roll the site back.
+# One build per push, queued behind the last one: see the concurrency group in .github/workflows/image-build.yml.
 FROM node:22-bookworm-slim
 
 # The commit this image was built from, baked in so the running deployment can name it: /api/v1/health reports
@@ -35,3 +38,9 @@ RUN DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build" \
 # The same start command the Render service used: migrations first (a failing migration exits non-zero and the
 # deploy fails, leaving the previous instance serving), then the API on loopback and the site on $PORT.
 CMD ["sh", "-c", "node scripts/migrate-deploy.mjs && sh scripts/start-merged.sh"]
+
+# stale-run guard proof: comment-only change, 2026-12-15T01:31:55Z
+
+# newer-app-commit proof: 2026-12-15T01:49:08Z
+
+# live-sha guard proof: 2026-12-15T02:03:35Z

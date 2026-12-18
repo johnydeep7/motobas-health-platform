@@ -43,11 +43,17 @@ export type SeoPlace = {
   kind: string;
   nameAr: string;
   specialtyAr: string;
+  /** True when nobody has set the place's speciality, so `specialtyAr` carries the API's "not set" label, not one. */
+  needsSpecialty?: boolean;
   villageNameAr: string;
   addressText: string | null;
   phone: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** How good that coordinate is, from the record: a village-centre pin is not the clinic's door. */
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown';
+  /** What an approximate point is, in Arabic: مركز القرية، منتصف الشارع، علامة مميزة قريبة. */
+  coordinateBasisAr?: string | null;
   verification: 'VERIFIED' | 'UNVERIFIED';
   hours?: PlaceHours | null;
   /** «مفتوح دلوقتي» from the stored hours: OPEN, CLOSED, UNKNOWN when today's hours were never published. */
@@ -59,7 +65,15 @@ export type PlaceBooking = {
   organization?: { id: string; name: string; verification: string };
   /** The linked clinic's active branches: the place's own page lives on a branch, so a linked place points at them. */
   branches?: Array<{ id: string; name: string }>;
-  services: Array<{ id: string; name: string; doctor: string | null; bookingMode: string; bookingState?: string; price: number | null; currency: string; durationMinutes: number | null; slots?: Array<{ id: string; startsAt: string; remaining: number }> }>;
+  /**
+   * The hours this place page shows. The API works them out from the same source the facility's own page uses (the
+   * published schedule, then the hours the facility typed in), so the two pages cannot show a different closing time;
+   * a place with no facility hours falls back to the public source, and says so.
+   */
+  hours?: { source: 'published' | 'profile' | 'public'; days: PlaceHours['days'] } | null;
+  /** «مفتوح دلوقتي», read off the same rows as `hours`. */
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  services: Array<{ id: string; name: string; doctor: string | null; bookingMode: string; bookingState?: string; price: number | null; priceVerified?: boolean; currency: string; durationMinutes: number | null; slots?: Array<{ id: string; startsAt: string; remaining: number }> }>;
 };
 
 /** The schema.org type of a facility, by what kind of place it is. */
@@ -249,15 +263,32 @@ export function kindLabelOf(kind: string | null | undefined): string {
   return (kind && KIND_AR[kind]) || 'مكان طبي';
 }
 
+/** The label the API hands back for a place whose speciality nobody has set yet: a note to the panel, not a speciality. */
+const UNKNOWN_SPECIALTY = 'تخصص غير محدد';
+
+/**
+ * The place's speciality, or null while nobody has set one. «تخصص غير محدد» is how the API says "not set", and it must
+ * never reach a title or a description: «عيادة تخصص غير محدد في مطوبس» is a database row, not a clinic, and it is what
+ * Google would print next to a real place's name.
+ */
+export function specialtyOf(p: SeoPlace): string | null {
+  if (p.needsSpecialty) return null;
+  const specialty = (p.specialtyAr ?? '').trim();
+  return specialty && specialty !== UNKNOWN_SPECIALTY ? specialty : null;
+}
+
 export function placeTitle(p: SeoPlace): string {
   const kind = kindLabelOf(p.kind);
-  const specialty = p.specialtyAr && p.specialtyAr !== kind ? ` ${p.specialtyAr}` : '';
-  return `${p.nameAr} · ${kind}${specialty} في ${p.villageNameAr}`;
+  const specialty = specialtyOf(p);
+  // The speciality rides in the title only once it is known; the place's own name and village carry it until then.
+  const middle = specialty && specialty !== kind ? `${kind} ${specialty}` : kind;
+  return `${p.nameAr} · ${middle} في ${p.villageNameAr}`;
 }
 
 export function placeDescription(p: SeoPlace, booking?: PlaceBooking | null): string {
   const parts: string[] = [`${p.nameAr}: ${kindLabelOf(p.kind)} في ${p.villageNameAr}، مركز مطوبس.`];
-  if (p.specialtyAr) parts.push(`التخصص: ${p.specialtyAr}.`);
+  const specialty = specialtyOf(p);
+  if (specialty) parts.push(`التخصص: ${specialty}.`);
   if (p.addressText) parts.push(`العنوان: ${p.addressText}.`);
   if (p.phone) parts.push(`تليفون: ${p.phone}.`);
   const priced = (booking?.services ?? []).filter((s) => s.price !== null).slice(0, 3);
@@ -283,7 +314,9 @@ export function placeMetadata(p: SeoPlace, booking?: PlaceBooking | null): Metad
 /** A place's structured data: the address, the phone, the point on the map, its hours and its bookable prices. */
 export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<string, unknown> {
   const url = absoluteUrl(`/directory/place/${p.id}`);
-  const days = p.hours?.days ?? [];
+  // The hours Google reads are the hours the page shows: the facility's own when it has them, and the public source
+  // only when it does not. Structured data that names a different closing time from the page is a wrong answer twice.
+  const days = booking?.hours?.days ?? p.hours?.days ?? [];
   const hours = days
     .filter((d) => !d.closed && d.windows.length > 0)
     .flatMap((d) => d.windows.map((w) => ({

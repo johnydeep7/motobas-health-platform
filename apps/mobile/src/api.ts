@@ -98,7 +98,8 @@ export type Clinic = {
   hours: Array<{ weekday: number; opensAt: string; closesAt: string }>;
   doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
   services: Array<{
-    id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null;
+    id: string; bookingMode: string; durationMinutes: number | null; price: string | number | null; currency?: string | null;
+    priceVerifiedAt?: string | null;
     nextSlotAt: string | null; onlinePaymentAvailable: boolean; bookingState?: string;
     medicalService: { nameAr: string; category: string; description: string | null };
     doctor: { id: string; fullName: string } | null;
@@ -200,7 +201,7 @@ export const deleteStaffAccount = () => authed<{ deleted: boolean }>('/auth/acco
 const scope = (org: string, branch: string) => `/bookings/organizations/${org}/branches/${branch}`;
 export const staffList = (_t: string, org: string, branch: string, status?: string) => authed<{ bookings: StaffBooking[] }>(`${scope(org, branch)}${status ? `?status=${status}` : ''}`);
 export const staffReport = (path: string) => authed<unknown>(path);
-export const staffAction = (_t: string, org: string, branch: string, id: string, action: 'cancel' | 'reissue-token' | 'confirm' | 'reschedule' | 'complete' | 'no-show', body?: unknown) =>
+export const staffAction = (_t: string, org: string, branch: string, id: string, action: 'cancel' | 'reissue-token' | 'confirm' | 'check-in' | 'reschedule' | 'complete' | 'no-show', body?: unknown) =>
   authed<{ manageToken?: string; publicReference?: string }>(`${scope(org, branch)}/${id}/${action}`, { method: 'POST', body });
 export const staffSlots = (_t: string, org: string, branch: string, serviceId: string, date: string) =>
   authed<StaffSlot[]>(`/organizations/${org}/branches/${branch}/services/${serviceId}/schedule/slots?from=${date}&to=${date}`);
@@ -259,6 +260,30 @@ export type DoctorMe = {
 };
 export const doctorMe = () => authed<DoctorMe>('/me/doctor');
 export const doctorUpdateBio = (professionalBio: string) => authed<{ ok: boolean }>('/me/doctor', { method: 'PATCH', body: { professionalBio } });
+
+/**
+ * The doctor's own page in the app: his day, his numbers, the patients who come back to him and what they said. The
+ * same two reads the web page makes, so the two surfaces cannot disagree about a visit or an income figure.
+ */
+export type DoctorSummary = {
+  date: string;
+  doctor: { id: string; fullName: string; photoUrl: string | null; verification: string; specialties: string[]; branches: Array<{ id: string; name: string; clinic: string; organizationId: string }> };
+  today: {
+    bookings: number; completed: number; remaining: number;
+    items: Array<{ id: string; publicReference: string; patientName: string; phoneTail: string; time: string | null; status: string; mode: string; checkedIn: boolean; service: string; branch: string; branchId: string; organizationId: string }>;
+  };
+  numbers: {
+    windowDays: number;
+    today: { booked: number; completed: number };
+    week: { completed: number; revenue: number };
+    month: { booked: number; completed: number; cancelled: number; noShow: number; distinctPatients: number; returningPatients: number; revenue: number };
+    income: { basis: 'PER_VISIT' | 'SHARE'; sharePercent: number | null; completedVisits: number; revenue: number; amount: number; unitPrice: number | null; averagePrice: number | null };
+  };
+  patients: Array<{ name: string; phoneTail: string; visits: number; lastVisit: string | null }>;
+  reviews: { count: number; average: number | null; items: Array<{ id: string; rating: number; comment: string | null; patientLabel: string; createdAt: string; replyText: string | null; repliedAt: string | null }> };
+};
+export const doctorSummary = () => authed<DoctorSummary>('/me/doctor/summary');
+export const doctorReply = (reviewId: string, text: string) => authed<{ id: string; replyText: string | null }>(`/me/doctor/reviews/${reviewId}/reply`, { method: 'PATCH', body: { text } });
 
 // ---- admin: branches and services activation ----
 export type AdminBranch = { id: string; name: string; addressLine: string; isActive: boolean; canActivate: boolean; village: { nameAr: string }; organization: { id: string; name: string; verificationStatus: string };

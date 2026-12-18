@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import HomePage from '../../app/page';
 import SearchPage from '../../app/search/page';
 import DirectoryPage from '../../app/directory/page';
@@ -26,7 +26,7 @@ const listing = {
 };
 const service = {
   id: 's1', bookingMode: 'DIRECT', durationMinutes: 30, homeCollectionAvailable: false, preparationInstructions: null,
-  onlinePaymentAvailable: false, price: 150, currency: 'EGP', nextSlotAt: null,
+  onlinePaymentAvailable: false, price: 150, currency: 'EGP', priceVerifiedAt: '2026-12-10T00:00:00.000Z', nextSlotAt: null,
   medicalService: { nameAr: 'كشف باطنة', category: 'CONSULTATION', description: null },
   branch: {
     id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520', directions: null, organizationId: 'o1',
@@ -145,7 +145,7 @@ describe('provider page', () => {
     render(<ProviderPage />);
 
     expect(await screen.findByRole('heading', { name: 'كشف باطنة' })).toBeInTheDocument();
-    expect(screen.getByText(/150 جنيه/)).toBeInTheDocument();
+    expect(screen.getByText(/١٥٠ جنيه/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'احجز' })).toHaveAttribute('href', '/book?service=s1&mode=DIRECT');
   });
 });
@@ -154,8 +154,32 @@ describe('clinic sign-up page', () => {
   it('offers the villages a clinic can register in', async () => {
     mockFetch(() => ({ body: { items: [{ id: 'v1', nameAr: 'مطوبس', districtNameAr: 'مطوبس' }] } }));
     render(<RegisterClinicPage />);
-    expect(screen.getByRole('heading', { name: 'سجّل عيادتك أو معملك' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'سجّل عيادتك أو معملك أو صيدليتك' })).toBeInTheDocument();
     expect(await screen.findByRole('option', { name: 'مطوبس' })).toBeInTheDocument();
+    // A pharmacy joins the same way a clinic does, so the form has to offer it.
+    expect(screen.getByRole('option', { name: 'صيدلية' })).toBeInTheDocument();
+  });
+
+  it('asks a clinic for its section from the directory list, and stops asking a pharmacy', async () => {
+    mockFetch((url) => {
+      if (url.endsWith('/directory/specialties')) return { body: { items: [
+        { key: 'dental', nameAr: 'أسنان', kind: 'SPECIALITY' },
+        { key: 'pharmacy', nameAr: 'صيدلية', kind: 'PLACE_TYPE' },
+      ] } };
+      return { body: { items: [{ id: 'v1', nameAr: 'مطوبس' }] } };
+    });
+    render(<RegisterClinicPage />);
+
+    // A clinic has a section to choose, and only the directory's own sections are offered: «صيدلية» is a place type,
+    // not something a clinic can pick.
+    const section = await screen.findByLabelText('التخصص');
+    expect(section).toBeInTheDocument();
+    expect(within(section).getByRole('option', { name: 'أسنان' })).toBeInTheDocument();
+    expect(within(section).queryByRole('option', { name: 'صيدلية' })).not.toBeInTheDocument();
+
+    // A pharmacy is its own section, so the question goes away with the type.
+    fireEvent.change(screen.getByLabelText('النوع'), { target: { value: 'PHARMACY' } });
+    expect(screen.queryByLabelText('التخصص')).not.toBeInTheDocument();
   });
 });
 

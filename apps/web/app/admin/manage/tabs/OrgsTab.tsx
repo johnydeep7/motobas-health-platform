@@ -8,6 +8,8 @@ import type { Json, Gov, Branch, Org, MedSvc, Doctor, Member } from '../types';
 import PasswordAction from '../../../_components/PasswordAction';
 import { BOOKING_MODE_AR } from '../../../_lib/labels';
 import { PlaceName } from '../../../_lib/place-name';
+import { formatPrice } from '../../../_lib/facility';
+import { doctorName } from '../../../_lib/names';
 
 export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]); const [places, setPlaces] = useState<Gov[]>([]); const [medSvcs, setMedSvcs] = useState<MedSvc[]>([]); const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -56,16 +58,24 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     </div>
     <h2>المنشآت ({orgs.length})</h2>
     <div className="results-list">{orgs.map((o) => <article className="result-card" key={o.id}>
-      <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
+      <h2>{o.name} <span className="result-type">{ORG_TYPES[o.type] ?? o.type}{o.specialtyAr ? ` · ${o.specialtyAr}` : ''} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}</span></h2>
       <p className="hint">التثبيت في أول النتائج: {o.isFeatured ? 'مثبتة، وبتظهر عليها علامة «إعلان» لما مفتاح التثبيت يكون مفتوح' : 'مش مثبتة'}</p>
       <p>الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'} · الأعضاء: {o._count.memberships}</p>
       <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
       <div className="result-meta" style={{ flexWrap: 'wrap' }}>
         <ReasonBtn label={o.isFeatured ? 'شيل التثبيت' : 'ثبّتها في الأول'} onRun={async () => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', { isFeatured: !o.isFeatured }); if (!r.ok) return errOf(r.data as Json); setMsg(o.isFeatured ? 'اتشال التثبيت.' : 'اتثبتت في أول النتائج. العلامة «إعلان» بتظهر بس لما مفتاح التثبيت مفتوح في «المفاتيح والمساحات».'); void load(); return ''; }} />
-        <ReasonBtn label="توثيق" onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم التوثيق. تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.'); setExpanded(o.id); void loadMembers(o.id); void load(); return ''; }} />
-        <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الإيقاف (الفروع والخدمات اتوقفت).'); void load(); return ''; }} />
-        <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); setMsg('تم الرفض.'); void load(); return ''; }} />
-        <EditBtn fields={[{ key: 'name', label: 'الاسم', value: o.name }, { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) }]} onSave={async (c, reason) => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={o.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت المنشأة.'); void load(); return ''; }} />
+        <ReasonBtn label="توثيق" onRun={async (reason) => {
+          const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'VERIFIED', reason });
+          if (!r.ok) return errOf(r.data as Json);
+          // Approval is also what puts the place in the directory, so the message says which of the two happened:
+          // a new place listed, or the place already in the directory linked to this facility.
+          const listing = (r.data as { listing?: { created: boolean; listingName: string } | null }).listing;
+          setMsg(`تم التوثيق${listing ? (listing.created ? `، واتضاف «${listing.listingName}» للدليل.` : `، واتربط بـ«${listing.listingName}» اللي في الدليل.`) : '.'} تحت، جنب كل عضو، تقدر تحدد كلمة مرور المالك دلوقتي.`);
+          setExpanded(o.id); void loadMembers(o.id); void load(); return '';
+        }} />
+        <ReasonBtn label="إيقاف" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'SUSPENDED', reason }); if (!r.ok) return errOf(r.data as Json); const hidden = (r.data as { listingsHidden?: number }).listingsHidden ?? 0; setMsg(`تم الإيقاف: المكان مش هيستقبل حجوزات، وصفحته وقفت.${hidden ? ' واتشال من الدليل.' : ''}`); void load(); return ''; }} />
+        <ReasonBtn label="رفض" danger onRun={async (reason) => { const r = await api(`/manage/organizations/${o.id}/status`, 'POST', { status: 'REJECTED', reason }); if (!r.ok) return errOf(r.data as Json); const hidden = (r.data as { listingsHidden?: number }).listingsHidden ?? 0; setMsg(`تم الرفض: المكان مش هيستقبل حجوزات.${hidden ? ' واتشال من الدليل.' : ''}`); void load(); return ''; }} />
+        <EditBtn fields={[{ key: 'name', label: 'الاسم', value: o.name }, { key: 'type', label: 'النوع', value: o.type, type: 'select', options: Object.entries(ORG_TYPES) }, { key: 'specialtyAr', label: 'التخصص (القسم في الدليل)', value: o.specialtyAr ?? '' }]} onSave={async (c, reason) => { const r = await api(`/manage/organizations/${o.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={o.name} onDelete={async (reason) => { const r = await api(`/manage/organizations/${o.id}`, 'DELETE', { reason, confirmName: o.name }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت المنشأة.'); void load(); return ''; }} />
         <button type="button" onClick={() => { setExpanded(expanded === o.id ? '' : o.id); void loadMembers(o.id); }}>{expanded === o.id ? 'إخفاء التفاصيل' : 'الفروع والأعضاء'}</button>
       </div>
       {expanded === o.id && <div style={{ borderTop: '1px solid #dce5e9', marginTop: 8, paddingTop: 8 }}>
@@ -137,7 +147,7 @@ export function BranchServices({ branch, medSvcs, doctors, reload, setMsg }: { b
   const [f, setF] = useState({ medicalServiceId: '', doctorId: '', bookingMode: 'REQUEST', price: '', durationMinutes: '' });
   return <div style={{ marginRight: 8 }}>
     <p><strong>الخدمات المعروضة:</strong></p>
-    {branch.services.map((s) => <p key={s.id}>· {s.medicalService.nameAr}{s.doctor ? ` · د. ${s.doctor.fullName}` : ''} · {s.price !== null ? `${s.price} ${s.currency}` : 'بدون سعر'} · {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
+    {branch.services.map((s) => <p key={s.id}>· {s.medicalService.nameAr}{s.doctor ? ` · د. ${doctorName(s.doctor.fullName)}` : ''} · {s.price !== null ? formatPrice(s.price, s.currency) : 'بدون سعر'} · {BOOKING_MODE_AR[s.bookingMode] ?? s.bookingMode} · {s.isActive ? 'مفعّلة' : 'موقوفة'} · حجوزات: {s._count.bookings}
       {' '}<EditBtn small fields={[{ key: 'bookingMode', label: 'طريقة الحجز', value: s.bookingMode, type: 'select', options: Object.entries(BOOKING_MODE_AR) }, { key: 'doctorId', label: 'الطبيب', value: s.doctor?.id ?? '__none', type: 'select', options: [['__none', 'بدون طبيب محدد'], ...doctors.map((d) => [d.id, d.fullName] as [string, string])] }, { key: 'price', label: 'السعر', value: s.price, type: 'number' }, { key: 'durationMinutes', label: 'المدة (دقيقة)', value: s.durationMinutes, type: 'number' }, { key: 'capacity', label: 'السعة', value: s.capacity, type: 'number' }]} onSave={async (c, reason) => { const body: Record<string, unknown> = { ...c }; if (typeof body.doctorId === 'string' && body.doctorId === '__none') { delete body.doctorId; body.clearDoctor = true; } const r = await api(`/manage/branches/${branch.id}/services/${s.id}`, 'PATCH', body); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); reload(); return ''; }} /> <DeleteBtn small name={s.medicalService.nameAr} onDelete={async (reason) => { const r = await api(`/manage/branches/${branch.id}/services/${s.id}`, 'DELETE', { reason, confirmName: s.medicalService.nameAr }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذفت الخدمة من الفرع.'); reload(); return ''; }} /></p>)}
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
       <select aria-label="الخدمة" value={f.medicalServiceId} onChange={(e) => setF({ ...f, medicalServiceId: e.target.value })}><option value="">اختار خدمة</option>{medSvcs.filter((m) => m.isActive).map((m) => <option key={m.id} value={m.id}>{m.nameAr}</option>)}</select>

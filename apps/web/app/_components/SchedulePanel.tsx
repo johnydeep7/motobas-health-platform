@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { UndoToast, useDeferredDelete } from './UndoToast';
+import { doctorName } from '../_lib/names';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null };
@@ -34,10 +36,16 @@ export default function SchedulePanel({ call, organizationId, branchId, placeWor
     if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده متسجل قبل كده.' : 'مقدرناش نحفظ. اتأكد إن مدة الخدمة متحددة.'); return; }
     await publish(); void loadRules(sid);
   }
-  async function remove(id: string) {
-    if (!window.confirm('حذف اليوم ده من مواعيد العمل؟ الحجوزات الموجودة مش هتتأثر.')) return;
-    const r = await call(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE'); if (r.ok) { void loadRules(sid); setMsg('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.'); } else setMsg('مقدرناش نحذف.');
-  }
+  // A working day can be added back in seconds, so removing one asks with a toast: the day stays listed,
+  // marked as waiting, and the request goes when the toast closes. The bookings already taken are untouched.
+  const { pending, ask, undo } = useDeferredDelete<string>({
+    onRun: async (id) => {
+      const r = await call(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE');
+      if (r.ok) { void loadRules(sid); setMsg('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.'); }
+      return r.ok;
+    },
+    onError: (message) => setMsg(message),
+  });
   /** A direct service with no hours cannot be booked at all; turning it into a request is the one-click fix. */
   async function makeRequest() {
     if (!svc || !window.confirm('نحوّل الخدمة دي لـ«طلب حجز»؟ المريض هيختار اليوم، والاستقبال هيأكد الميعاد. المواعيد المنشورة هتتشال.')) return;
@@ -59,10 +67,10 @@ export default function SchedulePanel({ call, organizationId, branchId, placeWor
     <h2>مواعيد العمل</h2>
     <p className="hint">مواعيد العمل بتتسجل لكل خدمة لوحدها، وهي اللي بتطلع منها المواعيد المتاحة للمرضى في {placeWord}.</p>
     {!svcs.length ? <p>{msg || 'مفيش خدمات في الفرع ده.'}</p> : <>
-      <select aria-label="الخدمة" value={sid} onChange={(e) => { setSid(e.target.value); void loadRules(e.target.value); }}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${s.doctor}` : ''}</option>)}</select>
+      <select aria-label="الخدمة" value={sid} onChange={(e) => { setSid(e.target.value); void loadRules(e.target.value); }}>{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.doctor ? ` - د. ${doctorName(s.doctor)}` : ''}</option>)}</select>
       {svc && <p>مدة الخدمة: {svc.durationMinutes ? `${svc.durationMinutes} دقيقة` : 'غير محددة (لازم تتحدد قبل ما تفتح مواعيد)'}</p>}
       {stateLine}
-      {rules.length ? <ul>{rules.map((r) => <li key={r.id}>{DAYS[r.weekday]}: من {r.startTime} إلى {r.endTime} <button type="button" onClick={() => void remove(r.id)}>حذف</button></li>)}</ul> : <p>لسه مفيش مواعيد عمل. ضيف أول يوم تحت.</p>}
+      {rules.length ? <ul>{rules.map((r) => <li key={r.id} className={pending?.item === r.id ? 'is-pending' : undefined}>{DAYS[r.weekday]}: من {r.startTime} إلى {r.endTime} {pending?.item === r.id ? <span className="cell-sub">هيتشال بعد لحظات</span> : null} <button type="button" onClick={() => ask(r.id, `${DAYS[r.weekday]} من ${r.startTime}`)}>حذف</button></li>)}</ul> : <p>لسه مفيش مواعيد عمل. ضيف أول يوم تحت.</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <select aria-label="اليوم" value={day} onChange={(e) => setDay(Number(e.target.value))}>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
         <label>من <input type="time" aria-label="من" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
@@ -71,5 +79,6 @@ export default function SchedulePanel({ call, organizationId, branchId, placeWor
         <button type="button" onClick={() => void publish()}>تحديث المواعيد</button>
       </div>
       {msg && <p>{msg}</p>}</>}
+    <UndoToast pending={pending} onUndo={undo} />
   </div>;
 }

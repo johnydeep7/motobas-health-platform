@@ -4,7 +4,8 @@ import { bookingNotice, BookingNotice, createBooking, COLD_START_TIMEOUT_MS, Cre
 import { loadPatient, markBooked, saveBooking, savePatient } from '../storage';
 import { AfterBookingOffers } from '../announcements';
 import { MedicalNotice } from '../legal';
-import { Btn, Card, Chip, ChipRow, Field, Loading, Notice, T, Waking, arNum, colors, dayLabel, fmtDateTime, fmtTime, nextDays, space, type } from '../ui';
+import { Btn, Card, Chip, ChipRow, Field, Loading, Notice, T, Waking, colors, dayLabel, fmtDateTime, fmtTime, nextDays, space, type } from '../ui';
+import { formatPrice } from '../facility';
 
 const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
 /** Arabic-Indic digits to ASCII, so ٠١٠... is accepted like 010... */
@@ -129,7 +130,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
     {context}
     <T bold>{confirmedStartAt ? `ميعاد الزيارة: ${fmtDateTime(confirmedStartAt)}` : requestedDay ? `اليوم المطلوب (لسه مش مؤكد): ${new Date(`${requestedDay}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}` : ''}</T>
     <T>رقم الحجز: {done.publicReference}</T>
-    {done.payment ? <><Btn label={`ادفع ${(done.payment.amountCents / 100).toFixed(2)} جنيه دلوقتي`} onPress={() => void Linking.openURL(done.payment!.checkoutUrl)} /><T muted>الحجز بيتلغي لو الدفع ما اتمش في المهلة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</T></> : <T muted>الدفع كاش في العيادة.</T>}
+    {done.payment ? <><Btn label={`ادفع ${formatPrice(done.payment.amountCents / 100, 'EGP')} دلوقتي`} onPress={() => void Linking.openURL(done.payment!.checkoutUrl)} /><T muted>الحجز بيتلغي لو الدفع ما اتمش في المهلة. لو دفعت وعايز تلغي، العيادة هتتواصل معاك لرد المبلغ.</T></> : <T muted>الدفع كاش في العيادة.</T>}
     <T muted>اتحفظ في "حجوزاتي" على الموبايل، ومنها تقدر تتابعه أو تلغيه.</T>
     <AfterBookingOffers />
     <MedicalNotice />
@@ -158,7 +159,7 @@ export default function BookScreen({ service, presetSlot, onDone, onBack }: {
         ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>{slots.map((sl) => <Chip key={sl.id} label={fmtTime(sl.startsAt)} active={sl.id === slotId} onPress={() => setSlotId(sl.id)} />)}</View>
         : <Notice text="مفيش مواعيد متاحة في اليوم ده." />)
       : <Notice text="ده طلب حجز: المنشأة هتأكد معاك الوقت المناسب بعد ما تبعت الطلب." />}
-    <T bold>طريقة الدفع{service.price != null ? ` (سعر الكشف ${arNum(service.price)} جنيه)` : ''}</T>
+    <T bold>طريقة الدفع{service.price != null ? ` (سعر الكشف ${formatPrice(service.price, 'EGP')})` : ''}</T>
     <View style={{ flexDirection: 'row-reverse', gap: 8 }}><Chip label="كاش في العيادة" active={!online || !service.onlinePaymentAvailable} onPress={() => setOnline(false)} />{service.onlinePaymentAvailable ? <Chip label="دفع أونلاين" active={online} onPress={() => setOnline(true)} /> : null}</View>
     <Field label="الاسم" value={name} onChangeText={setName} maxLength={120} />
     <Field label="رقم الموبايل" value={phone} onChangeText={(v) => { setPhone(normalizeDigits(v)); setVtoken(''); setCodeSent(false); }} keyboardType="phone-pad" />

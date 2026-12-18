@@ -18,7 +18,7 @@ import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
-import { api } from './shared';
+import { api, openPanel, prefetchReads } from './shared';
 import { PagesTab } from './tabs/PagesTab';
 import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
@@ -33,28 +33,88 @@ import { UsersTab } from './tabs/UsersTab';
 import { PaymentsTab } from './tabs/PaymentsTab';
 import { BookingsTab } from './tabs/BookingsTab';
 import { AnalyticsTab } from './tabs/AnalyticsTab';
+import { AuditTab } from './tabs/AuditTab';
+import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
-const TAB_KEYS = ['orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'users',
-  'payments', 'analytics', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
+const TAB_KEYS = ['orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
+  'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
+
+/**
+ * The reads each section opens with, as its own component asks for them.
+ *
+ * Opening the panel used to wait for the session check and only then let the section mount and fetch, so every open
+ * paid two waits one after the other. These start in the same tick as the session check, which makes the open one
+ * wait, and makes a section opened from a link (#bookings) as quick to fill as the default one. A path a section does
+ * not actually read costs nothing but is worth keeping exact: the section's own fetch joins the request in flight.
+ */
+const SECTION_READS: Record<string, string[]> = {
+  orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
+  pages: ['/manage/organizations'],
+  services: ['/manage/medical-services'],
+  doctors: ['/manage/doctors', '/manage/organizations', '/manage/specialties'],
+  specialties: ['/manage/specialties'],
+  blocks: ['/manage/home-blocks'],
+  featured: ['/manage/directory-listings'],
+  listings: ['/manage/directory-listings', '/manage/organizations'],
+  claims: ['/manage/directory-claims?status=PENDING'],
+  places: ['/manage/places'],
+  bookings: ['/manage/bookings?', '/manage/organizations'],
+  users: ['/manage/users'],
+  payments: ['/manage/payments?days=30'],
+  analytics: ['/manage/analytics?days=30'],
+  audit: ['/audit-log?limit=25&page=1'],
+};
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'users' | 'payments' | 'analytics' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
   // The panel's own element. Choosing a section brings what it opened into view: on a phone the row of sections is
   // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const selectTab = (k: typeof tab) => {
-    setTab(k); setMsg('');
-    // Vertical only, on purpose: scrollIntoView also drags the sideways-scrolling section rows sideways, which leaves
-    // the whole page scrolled off its own left edge on a phone.
+  const selectTab = (k: typeof tab) => { setTab(k); setMsg(''); };
+  // After the panel for the chosen section has been committed, put it at the top and put the page back at its left
+  // edge. It runs on the committed DOM rather than inside the click, because the click also focuses the link and the
+  // browser scrolls that focus into view on both axes - which on a phone left the page 45px sideways, panel clipped.
+  const firstPanelRun = useRef(true);
+  useEffect(() => {
+    if (firstPanelRun.current) { firstPanelRun.current = false; return; }
+    // Put the panel at the top, and keep putting it there while its data arrives. A section that loads its rows after
+    // it is drawn is only a few hundred pixels tall at that moment, so the scroll is clamped and the page never moves
+    // again once the rows land - the panel then sits most of a screen down. Watching the panel's own height covers
+    // that, and any input from him cancels it so the page never fights his finger.
+    let pending = true;
+    const put = () => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      const top = panel.getBoundingClientRect().top + window.scrollY - 8;
+      window.scrollTo({ top, left: 0, behavior: 'auto' });
+      document.documentElement.scrollLeft = 0;
+      document.body.scrollLeft = 0;
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (pending) put(); });
+    const stop = () => {
+      pending = false;
+      observer?.disconnect();
+      window.clearTimeout(timer);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    };
+    put();
     const panel = panelRef.current;
-    if (panel) window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - 8, behavior: 'auto' });
-  };
+    if (panel) observer?.observe(panel);
+    const timer = window.setTimeout(stop, 4000);
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    window.addEventListener('keydown', stop);
+    return stop;
+  }, [tab]);
+
   // The address names the section, so every section can be linked, bookmarked and reloaded, and the panel opens on it.
   useEffect(() => {
     const fromHash = () => {
@@ -66,33 +126,54 @@ export default function ManagePage() {
     window.addEventListener('hashchange', fromHash);
     return () => window.removeEventListener('hashchange', fromHash);
   }, []);
-  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
-  // One look at the security log when the panel opens, so a running alert is visible without hunting for the tab.
-  useEffect(() => {
-    if (!authed) return;
-    void (async () => {
-      const r = await api('/security/status');
-      if (!r.ok) return;
-      const tripped = (r.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
+  // The two banners above the panel: a security alert that is running, and messages that came in through /contact or
+  // /partner and have to be answered. Both are asked beside the session check rather than after it, and then every
+  // minute the panel stays open: no email, no push service, nothing to buy. Neither is ever why the panel waits.
+  const loadAlerts = useCallback(async () => {
+    const [s, i] = await Promise.all([api('/security/status'), api('/manage/inbox/unread')]);
+    if (s.ok) {
+      const tripped = (s.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
       setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
-    })();
-  }, [authed]);
-
-  // A message that came in through /contact or /partner is something he has to answer, so the panel says so on open
-  // and then every minute it stays open: no email, no push service, nothing to buy.
+    }
+    if (i.ok) {
+      const data = i.data as { new?: number; latest?: { name?: string; kind?: string } | null };
+      setInboxAlert(data.new ? { count: data.new, who: data.latest?.name ?? '' } : null);
+    }
+  }, []);
   useEffect(() => {
     if (!authed) return;
-    let stopped = false;
-    const check = async () => {
-      const r = await api('/manage/inbox/unread');
-      if (stopped || !r.ok) return;
-      const data = r.data as { new?: number; latest?: { name?: string; kind?: string } | null };
-      setInboxAlert(data.new ? { count: data.new, who: data.latest?.name ?? '' } : null);
-    };
-    void check();
-    const timer = setInterval(() => { void check(); }, 60_000);
-    return () => { stopped = true; clearInterval(timer); };
-  }, [authed]);
+    void loadAlerts();
+    const timer = setInterval(() => { void loadAlerts(); }, 60_000);
+    return () => clearInterval(timer);
+  }, [authed, loadAlerts]);
+
+  // Opening the panel: one request carries the session, the two banners above it, and the rows of the section he lands
+  // on, because seven requests on this instance cost most of a second more than one. A section opened from a link
+  // starts its own reads beside it. If the answer does not come, the panel opens the old way rather than not at all:
+  // the session check, then the section's own reads, which is what every other path here already does.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account');
+    const section = window.location.hash.replace(/^#/, '') || 'orgs';
+    const opening = openPanel('manage');
+    if (section !== 'orgs') prefetchReads(SECTION_READS[section] ?? []);
+    void (async () => {
+      const r = await opening;
+      if (r.ok && r.data?.health) {
+        setCsrfToken(r.data.health.csrfToken ?? '');
+        const tripped = (r.data.alerts?.security as { tripped?: Array<{ title: string }> } | undefined)?.tripped ?? [];
+        setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
+        const inbox = r.data.alerts?.inbox as { new?: number; latest?: { name?: string } | null } | undefined;
+        setInboxAlert(inbox?.new ? { count: inbox.new, who: inbox.latest?.name ?? '' } : null);
+        setAuthed(true);
+        setChecking(false);
+        return;
+      }
+      void loadAlerts();
+      const h = await api('/health');
+      if (h.ok) { setCsrfToken((h.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); }
+      setChecking(false);
+    })();
+  }, [loadAlerts]);
 
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
@@ -117,8 +198,8 @@ export default function ManagePage() {
     { title: 'الصفحة الرئيسية', tabs: [['home', 'الرئيسية'], ['blocks', 'الأفضل وآراء العملاء'], ['featured', 'المتميزين']] },
     { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
-    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['payments', 'المدفوعات']] },
-    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'بيانات التواصل'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
+    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['reviews', 'تقييمات المرضى'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['payments', 'المدفوعات']] },
+    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['audit', 'سجل الإدارة'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'بيانات التواصل'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
   ];
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} label="لوحة التحكم الكاملة" nav="none" cta={false} />
@@ -148,6 +229,8 @@ export default function ManagePage() {
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+      {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
+      {tab === 'audit' && <AuditTab />}
       {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}

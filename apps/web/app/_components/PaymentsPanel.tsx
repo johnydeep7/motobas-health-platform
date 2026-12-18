@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 
 type Overview = { providerMode: string; destination: 'CLINIC' | 'PLATFORM'; platformAccountAvailable: boolean; configured: boolean; canTakeOnline: boolean; account: { publicKeyHint: string; integrationIds: Array<number | string>; updatedAt: string } | null;
   services: Array<{ id: string; branchId: string; branch: string; name: string; price: string | number | null; priceVerified: boolean; acceptsOnlinePayment: boolean }> };
@@ -53,7 +54,7 @@ export default function PaymentsPanel({ call, organizationId }: { call: Call; or
     <h3>الخدمات</h3>
     {o.services.length ? o.services.map((sv) => <article className="result-card" key={sv.id}>
       <h2>{sv.name} <span className="result-type">{sv.branch}</span></h2>
-      <p>{sv.price !== null ? `السعر ${sv.price}${sv.priceVerified ? '' : ' (غير مؤكد)'}` : 'مفيش سعر'} · {sv.acceptsOnlinePayment ? 'الدفع الأونلاين شغال' : 'كاش في العيادة بس'}</p>
+      <p>{sv.price !== null ? `السعر ${formatPrice(sv.price, 'EGP')}${sv.priceVerified ? '' : ` · ${PRICE_UNVERIFIED_TAG_AR}`}` : 'مفيش سعر'} · {sv.acceptsOnlinePayment ? 'الدفع الأونلاين شغال' : 'كاش في العيادة بس'}</p>
       <button type="button" disabled={!sv.acceptsOnlinePayment && (!sv.priceVerified || !o.canTakeOnline)} onClick={() => void toggle(sv)}>{sv.acceptsOnlinePayment ? 'إيقاف الدفع الأونلاين' : 'تفعيل الدفع الأونلاين'}</button>
       {!sv.acceptsOnlinePayment && !o.canTakeOnline && <p style={{ fontSize: 13 }}>اربط حساب الدفع الأول.</p>}
     </article>) : <p>مفيش خدمات.</p>}

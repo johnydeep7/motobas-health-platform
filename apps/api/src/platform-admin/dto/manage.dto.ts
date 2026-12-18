@@ -68,6 +68,8 @@ export class OrganizationUpdateDto {
   @IsOptional() @IsString() @Length(2, 180) name?: string;
   @IsOptional() @IsIn(ORG_TYPES as unknown as string[]) type?: (typeof ORG_TYPES)[number];
   @IsOptional() @IsString() @MaxLength(1200) description?: string | null;
+  /** The section the place is listed under. The admin sets it when the owner did not, or corrects it. */
+  @IsOptional() @IsString() @Length(2, 120) specialtyAr?: string | null;
   /** Pins the facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on. */
   @IsOptional() @IsBoolean() isFeatured?: boolean;
 }
@@ -139,12 +141,21 @@ export class DoctorCreateDto {
   @IsOptional() @IsUUID() branchId?: string;
   /** Length of one appointment for this doctor, in minutes. Defaults to 20. */
   @IsOptional() @IsInt() @Min(5) @Max(240) defaultAppointmentMinutes?: number;
+  /** A link to a picture of the doctor. */
+  @IsOptional() @IsString() @MaxLength(500) photoUrl?: string;
 }
 export class DoctorUpdateDto {
   @IsOptional() @IsString() @Length(2, 160) fullName?: string;
   @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
   @IsOptional() @IsString() @MaxLength(300) credentialRef?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(10) @IsUUID(undefined, { each: true }) specialtyIds?: string[];
+  @IsOptional() @IsString() @MaxLength(500) photoUrl?: string;
+  /**
+   * How this doctor's income is counted: the price of each completed visit, or a percentage of what those visits brought
+   * in. This is the one setting the doctor's own screen reads, so the number there is never a second opinion.
+   */
+  @IsOptional() @IsIn(['PER_VISIT', 'SHARE']) incomeBasis?: 'PER_VISIT' | 'SHARE';
+  @IsOptional() @IsInt() @Min(0) @Max(100) incomeSharePercent?: number;
 }
 export class DoctorLinkDto { @IsUUID() branchId!: string; }
 /**

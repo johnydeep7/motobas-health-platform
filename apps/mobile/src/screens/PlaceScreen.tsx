@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { allListings, getListingBooking, getListings, isTimeout, Listing, ListingBooking, Service, trackEvent } from '../api';
-import { Btn, Card, Featured, Notice, T, colors, priceAr, space, type } from '../ui';
+import { Btn, Card, Featured, Notice, T, arNum, colors, priceAr, space, type } from '../ui';
+import { servicePrice } from '../facility';
 import { cairoWeekday, dayHoursText, isMobile, KIND_AR, mapsHref, placeWebUrl, readDate, telHref, waHref, WEEKDAYS_AR } from '../place';
 import { bookingState } from '../facility';
 
@@ -144,7 +145,7 @@ export default function PlaceScreen({ listingId, onBack, onBook, onOpenClinic }:
         const state = bookingState(sv);
         return <View key={sv.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space.md }}>
         <T bold>{sv.name}{sv.doctor ? ` · د. ${sv.doctor}` : ''}</T>
-        <T muted size={14}>{sv.price !== null ? priceAr(sv.price, sv.currency) : 'السعر مش مؤكد، اسأل العيادة'}{sv.durationMinutes ? ` · ${sv.durationMinutes} دقيقة` : ''}</T>
+        <T muted size={14}>{servicePrice(sv.price, sv.currency, sv.price !== null)}{sv.durationMinutes ? ` · ${arNum(sv.durationMinutes)} دقيقة` : ''}</T>
         {sv.slots.length ? <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 }}>
           {sv.slots.map((slot) => <Btn key={slot.id} label={slotFmt(slot.startsAt)} kind="ghost" onPress={() => onBook(asService(sv), { id: slot.id, startsAt: slot.startsAt })} />)}
         </View> : <T muted size={14}>{state === 'REQUEST' ? 'طلب حجز: المكان هيتواصل معاك يأكد الميعاد.' : state === 'CONTACT_ONLY' ? 'الخدمة دي بتتم بالتواصل مع المكان.' : 'مفيش مواعيد فاضية في الـ14 يوم الجاية.'}</T>}

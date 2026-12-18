@@ -10,7 +10,9 @@ import { track } from '../_lib/track';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink } from '../_lib/clinic';
+import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import SiteHeader from '../_components/SiteHeader';
+import { doctorName } from '../_lib/names';
 
 const api = apiClient();
 
@@ -26,6 +28,8 @@ type ManagedBooking = {
   paymentMethod?: string; payment?: { status: string; amountCents: number } | null;
   service?: { id: string; name: string; doctorName: string | null; clinicName: string; clinicPhone: string | null; address: string; price?: number | null; priceUnverified?: boolean; currency?: string } | null;
   history?: Array<{ kind: string; at: string; previousStartAt: string | null; note: string | null }>;
+  review?: { rating: number; comment: string | null; replyText: string | null; repliedAt: string | null; createdAt: string } | null;
+  canReview?: boolean;
 };
 type Slot = { id: string; startsAt: string };
 const payLabels: Record<string, string> = { PENDING: 'في انتظار الدفع', PAID: 'مدفوع إلكترونيًا', FAILED: 'فشل الدفع', EXPIRED: 'انتهت مهلة الدفع', REFUND_DUE: 'مستحق رد المبلغ (ستتواصل معك العيادة)', REFUNDED: 'تم رد المبلغ' };
@@ -45,7 +49,7 @@ const historyLabels: Record<string, string> = {
   created: 'أُنشئ طلب الحجز', confirmed: 'تأكد الميعاد', rescheduled: 'تغيّر الميعاد',
   cancelled: 'أُلغي الحجز', completed: 'انتهت الزيارة', no_show: 'لم يحضر', expired: 'انتهت صلاحية الطلب',
 };
-const money = (amount: number, currency?: string) => `${amount.toLocaleString('ar-EG')} ${currency && currency !== 'EGP' ? currency : 'جنيه'}`;
+const money = (amount: number, currency?: string) => formatPrice(amount, currency);
 
 export default function ManageBookingPage() {
   const [reference, setReference] = useState('');
@@ -61,6 +65,9 @@ export default function ManageBookingPage() {
   /** True when this booking came from the reference the browser kept, so the code form can stay out of the way. */
   const [fromSaved, setFromSaved] = useState(false);
   const [showForm, setShowForm] = useState(true);
+  // What the patient says about the visit, once it has happened.
+  const [rating, setRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
 
   const lookup = useCallback(async (ref: string, tok: string) => {
     setBusy(true); setMessage(''); setBooking(null);
@@ -132,6 +139,18 @@ export default function ManageBookingPage() {
     finally { setBusy(false); }
   }
 
+  async function sendReview() {
+    if (!rating) { setMessage('اختار عدد النجوم الأول.'); return; }
+    setBusy(true); setMessage('');
+    try {
+      const res = await api('/bookings/manage/review', 'POST', { publicReference: reference.trim(), manageToken: token.trim(), rating, comment: reviewComment.trim() || undefined });
+      const data = res.data as { code?: string; message?: string };
+      if (!res.ok) throw new Error(data.code === 'ALREADY_REVIEWED' ? 'الزيارة دي اتقيّمت قبل كده.' : data.code === 'VISIT_NOT_FINISHED' ? 'التقييم بيتفتح بعد الزيارة.' : 'لم نتمكن من حفظ التقييم.');
+      await lookup(reference, token); setMessage('شكرًا، وصل تقييمك للعيادة والدكتور.');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'حدثت مشكلة في الاتصال. حاول مرة أخرى.'); }
+    finally { setBusy(false); }
+  }
+
   const date = (value: string | null) => value ? new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(new Date(value)) : 'غير محدد';
   const cancellable = booking && ['PENDING', 'CONFIRMED'].includes(booking.status);
   const moved = !!booking?.history?.some((h) => h.kind === 'rescheduled');
@@ -152,12 +171,12 @@ export default function ManageBookingPage() {
           <button type="button" className="btn btn-ghost" onClick={forget}>احذف الحجز المحفوظ من الجهاز</button>
         </span>
       </div>}
-      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك وقت الحجز. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
+      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك في صفحة تأكيد الحجز بعد إتمام الحجز. رقم الحجز يبدأ بـ MTB-، ورمز الإدارة يثبت أن الحجز لك فلا يكفي الرقم وحده. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
       {showForm && <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
         <input id="reference" value={reference} onChange={e => setReference(normalizeDigits(e.target.value))} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" {...arValidity(arMsg.reference)} />
         <label htmlFor="token">رمز إدارة الحجز</label>
-        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" {...arValidity(arMsg.token)} />
+        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" placeholder="الرمز من صفحة التأكيد" {...arValidity(arMsg.token)} />
         <button type="submit" disabled={busy}>{busy ? 'جارٍ التحقق...' : 'عرض حالة الحجز'}</button>
       </form>}
       {message && <p className="manage-message" role="status">{message}</p>}
@@ -165,8 +184,8 @@ export default function ManageBookingPage() {
         <h2>تفاصيل الحجز</h2>
         <p><strong>رقم الحجز:</strong> <bdi>{booking.publicReference}</bdi> <button className="btn btn-ghost" type="button" onClick={() => void copyLink()}>انسخ رابط المتابعة</button></p>
         <p><strong>الحالة:</strong> <span className={`status-pill ${statusTone(booking.status)}`}>{statusLabels[booking.status] ?? booking.status}</span>{moved && booking.status !== 'CANCELLED' ? ' · تغيّر الميعاد' : ''}</p>
-        <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : booking.service?.priceUnverified ? 'العيادة حطت سعر لسه مش مؤكد، اتأكد منه معاها' : 'يُحدد في العيادة'}</p>
-        <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${(booking.payment.amountCents / 100).toFixed(2)} جنيه)` : 'نقدًا في العيادة'}</p>
+        <p><strong>السعر:</strong> {booking.service?.price != null ? money(booking.service.price, booking.service.currency) : booking.service?.priceUnverified ? PRICE_UNVERIFIED_AR : 'يُحدد في العيادة'}</p>
+        <p><strong>الدفع:</strong> {booking.paymentMethod === 'ONLINE' && booking.payment ? `${payLabels[booking.payment.status] ?? booking.payment.status} (${formatPrice(booking.payment.amountCents / 100, 'EGP')})` : 'نقدًا في العيادة'}</p>
         <p><strong>نوع الحجز:</strong> {booking.mode === 'DIRECT' ? 'حجز مباشر' : 'طلب حجز'}</p>
         <p><strong>ميعاد الزيارة:</strong> {date(booking.confirmedStartAt)}
           {booking.confirmedStartAt && booking.status !== 'CANCELLED' && <> <AddToCalendar
@@ -184,7 +203,7 @@ export default function ManageBookingPage() {
         </>}
         {booking.status === 'PENDING' && <p><strong>الميعاد المطلوب:</strong> {date(booking.preferredStartAt)}</p>}
         {booking.cancellationReason && <p><strong>سبب الإلغاء:</strong> {booking.cancellationReason}</p>}
-        {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${booking.service.doctorName}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
+        {booking.service && <p><strong>العيادة:</strong> {booking.service.clinicName} · {booking.service.name}{booking.service.doctorName ? ` · د. ${doctorName(booking.service.doctorName)}` : ''}<br />{booking.service.address}{booking.service.clinicPhone && <> · <a href={`tel:${booking.service.clinicPhone}`}>{booking.service.clinicPhone}</a></>}</p>}
         {booking.history && booking.history.length > 0 && <div className="booking-history">
           <h3>سجل الحجز</h3>
           <ol>{booking.history.map((h, i) => <li key={`${h.kind}-${h.at}-${i}`}>
@@ -199,6 +218,22 @@ export default function ManageBookingPage() {
         {moving && <div className="chips" role="group" aria-label="مواعيد متاحة">{slots.map((s) => <button type="button" className="chip" key={s.id} disabled={busy} onClick={() => moveTo(s.id)}>{date(s.startsAt)}</button>)}</div>}
         {cancellable && !confirmCancel && <button className="danger-button" type="button" disabled={busy} onClick={() => setConfirmCancel(true)}>إلغاء الحجز</button>}
         {cancellable && confirmCancel && <div role="group" aria-label="تأكيد إلغاء الحجز" className="booking-summary"><p>هل أنت متأكد من إلغاء الحجز؟ لا يمكن التراجع عن الإلغاء.</p><div className="inline-actions"><button type="button" className="danger-button" disabled={busy} onClick={cancel}>نعم، ألغِ الحجز</button><button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setConfirmCancel(false)}>لا، احتفظ بالحجز</button></div></div>}
+        {booking.canReview && <div className="booking-summary" aria-label="تقييم الزيارة">
+          <h3>كيف كانت الزيارة؟</h3>
+          <p className="note">تقييمك بيوصل للعيادة وللدكتور، وبيساعد اللي بعده.</p>
+          <div className="inline-actions" role="group" aria-label="النجوم">
+            {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" className={n <= rating ? 'chip on' : 'chip'} aria-pressed={n <= rating} aria-label={`${n} من 5`} onClick={() => setRating(n)}>★</button>)}
+          </div>
+          <label htmlFor="review-comment">كلمة عن الزيارة (اختياري)</label>
+          <textarea id="review-comment" className="field-area" rows={3} maxLength={600} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
+          <button type="button" className="btn btn-brand" disabled={busy || !rating} onClick={() => void sendReview()}>أرسل التقييم</button>
+        </div>}
+        {booking.review && <div className="booking-summary">
+          <h3>تقييمك</h3>
+          <p>{'★'.repeat(booking.review.rating)}{'☆'.repeat(5 - booking.review.rating)}</p>
+          {booking.review.comment && <p>{booking.review.comment}</p>}
+          {booking.review.replyText && <p className="note"><strong>رد العيادة:</strong> {booking.review.replyText}</p>}
+        </div>}
         <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
       </section>}
     </section>

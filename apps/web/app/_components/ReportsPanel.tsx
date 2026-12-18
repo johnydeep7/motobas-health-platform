@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
 import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
+import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 import DateField from './DateField';
 
 type Day = { date: string; hours: Array<{ hour: number; bookings: number }>; totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; byBranch: Array<{ branchId: string; branch: string; clinic: string; bookings: number }>; truncated: boolean;
@@ -107,7 +108,7 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
         <p>{b.confirmedStartAt ? fmt.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''} · {b.service}{b.doctor ? ` · ${b.doctor}` : ''}</p>
         <p>{b.clinic.name} / {b.branch.name}</p>
         <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
-        <p>{b.paymentMethod === 'ONLINE' ? `دفع أونلاين: ${b.payment ? b.payment.status : 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${arabicDigits(b.price)}${b.priceVerified === false ? ' (غير مؤكد)' : ''}` : ''} · اتحجز {fmt.format(new Date(b.createdAt))}</p>
+        <p>{b.paymentMethod === 'ONLINE' ? `دفع أونلاين: ${b.payment ? b.payment.status : 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${formatPrice(b.price, b.payment?.currency ?? 'EGP')}${b.priceVerified === false ? ` · ${PRICE_UNVERIFIED_TAG_AR}` : ''}` : ''} · اتحجز {fmt.format(new Date(b.createdAt))}</p>
         {b.operationalNote && <p>ملاحظة: {b.operationalNote}</p>}{b.cancellationReason && <p>سبب الإلغاء: {b.cancellationReason}</p>}
       </article>)}</div>
     </>}

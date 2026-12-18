@@ -1,3 +1,4 @@
+import { compareVillages } from './village-order';
 // The matching rules the directory's filters share. One implementation, so the browser-side filter on /directory and
 // the in-place filter on a village page can never drift apart: the same word matches the same places in both.
 
@@ -143,6 +144,6 @@ export function optionsFor(
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts.entries()]
-    .sort((a, b) => (dimension === 'kind' ? b[1] - a[1] : a[0].localeCompare(b[0], 'ar')))
+    .sort((a, b) => (dimension === 'kind' ? b[1] - a[1] : dimension === 'village' ? compareVillages(a[0], b[0]) : a[0].localeCompare(b[0], 'ar')))
     .map(([v, count]) => ({ value: v, label: label(v), count }));
 }

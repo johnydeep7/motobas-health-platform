@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
 import { BookingAbuseGuard, BookingTier } from './booking-abuse.guard';
 import { issueChallenge } from './booking-challenge';
@@ -10,6 +11,19 @@ import { OrganizationMembershipGuard } from '../auth/guards/organization-members
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
 import { ReportsService } from '../reports/reports.service';
+
+/** What a patient says about a visit, from their own tracking page. */
+class ReviewBookingDto {
+  @IsString() @MaxLength(20) publicReference!: string;
+  @IsString() @MaxLength(100) manageToken!: string;
+  @IsInt() @Min(1) @Max(5) rating!: number;
+  @IsOptional() @IsString() @MaxLength(600) comment?: string;
+}
+
+/** Reception hands a booking to another doctor of the same branch. An empty value leaves it with no doctor. */
+class ReassignDoctorDto {
+  @IsOptional() @IsUUID() doctorId?: string | null;
+}
 
 @Controller('bookings')
 export class BookingController {
@@ -79,6 +93,16 @@ export class BookingController {
     return this.bookings.erasePublic(body.publicReference, body.manageToken);
   }
 
+  /**
+   * The patient rates the visit from the same page that shows the booking, with the same management token. No account,
+   * no app, and only after the visit has happened.
+   */
+  @Post('manage/review')
+  @Header('Cache-Control', 'no-store')
+  manageReview(@Body() body: ReviewBookingDto) {
+    return this.bookings.submitReview(body.publicReference, body.manageToken, body.rating, body.comment);
+  }
+
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/phone-booking')
@@ -146,6 +170,17 @@ export class BookingController {
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/reissue-token')
   reissueToken(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
     return this.bookings.reissueManageToken(organizationId, branchId, bookingId, req.authUser!.id);
+  }
+
+  /**
+   * Reception moves the visit to another doctor of the branch, from the same booking row. The appointment and its slot
+   * do not move; only who sees the patient.
+   */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
+  @Patch('organizations/:organizationId/branches/:branchId/:bookingId/doctor')
+  reassignDoctor(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('bookingId', new ParseUUIDPipe()) bookingId: string, @Body() body: ReassignDoctorDto) {
+    return this.bookings.reassignDoctor(organizationId, branchId, bookingId, body?.doctorId ?? null, req.authUser!.id);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
