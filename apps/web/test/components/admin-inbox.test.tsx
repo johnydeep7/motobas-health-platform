@@ -35,15 +35,20 @@ describe('the admin inbox', () => {
     expect(screen.getByText(/رقم المتابعة/)).toBeInTheDocument();
   });
 
-  it('opens on what is waiting, and can show every message of one kind', async () => {
+  it('opens on every message, and can narrow to what is waiting or to one kind', async () => {
+    // Opening on «جديد» showed an empty list above four real messages: once a message is read it leaves that filter, so
+    // the inbox looked empty whenever the owner had already looked at everything.
     const { call, calls } = panel((path) => (path.includes('/manage/inbox')
       ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1, ANSWERED: 2 }, byKind: { PARTNER: 1, CONTACT: 2 }, new: 1 } } }
       : { ok: true, status: 200, data: {} }));
     render(<AdminInboxPanel call={call} />);
 
     await waitFor(() => expect(calls.length).toBeGreaterThan(0));
-    expect(calls[0].path).toBe('/manage/inbox?status=NEW');
+    expect(calls[0].path).toBe('/manage/inbox');
     expect(screen.getByText(/3 رسالة، منهم 1 لسه جديد/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('الحالة'), { target: { value: 'NEW' } });
+    await waitFor(() => expect(calls.some((c) => c.path === '/manage/inbox?status=NEW')).toBe(true));
 
     fireEvent.change(screen.getByLabelText('النوع'), { target: { value: 'CONTACT' } });
     await waitFor(() => expect(calls.some((c) => c.path === '/manage/inbox?kind=CONTACT&status=NEW')).toBe(true));

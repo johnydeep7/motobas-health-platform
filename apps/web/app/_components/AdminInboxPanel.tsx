@@ -32,7 +32,8 @@ export default function AdminInboxPanel({ call }: { call: Call }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [counts, setCounts] = useState<Counts>({ byStatus: {}, byKind: {}, new: 0 });
   const [kind, setKind] = useState('');
-  const [status, setStatus] = useState('NEW');
+  // Opening on «جديد» hid every message the moment it was read, so the inbox looked empty above four real messages.
+  const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(true);
   const [msg, setMsg] = useState('');
