@@ -198,7 +198,10 @@ export default function FacilityPagePanel({ call, branchId, organizationId, admi
         </label>
         <button type="button" disabled={busy} onClick={() => void saveSeo()}>حفظ بيانات جوجل</button>
       </div>
-      <p className="hint">المواعيد بتتسجل من شاشة «مواعيد العمل»، والخدمات والأسعار من تحت في نفس الصفحة أو من «الخدمات والأسعار».</p>
+      {/* Two screens, two different things, and the checklist reads the one this panel does not write. The hours a
+          patient reads on the page are the weekly hours typed in «بيانات العيادة»; «مواعيد العمل» publishes the
+          bookable slots of each service. Naming the wrong screen sent owners round a loop that never completed. */}
+      <p className="hint">المواعيد اللي المرضى بيشوفوها على صفحة المكان بتتسجل من شاشة «بيانات العيادة». شاشة «مواعيد العمل» بتعمل مواعيد الكشف اللي المرضى بيحجزوا فيها. والخدمات والأسعار من تحت في نفس الصفحة أو من «الخدمات والأسعار».</p>
       {seo.ready && <p className="hint">كل حاجة جوجل محتاجها موجودة على الصفحة دلوقتي.</p>}
     </section>}
 
