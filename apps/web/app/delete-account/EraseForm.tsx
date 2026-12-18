@@ -48,7 +48,7 @@ export default function EraseForm() {
 
   return <form className="manage-form" onSubmit={submit}>
     <label htmlFor="ref">رقم الحجز</label>
-    <input id="ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="مثال: MB-4F7K2Q" dir="ltr" autoComplete="off" required />
+    <input id="ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="مثال: MTB-4F7K2Q9XZ1" dir="ltr" autoComplete="off" required />
     <label htmlFor="tok">رمز الإدارة</label>
     <input id="tok" value={token} onChange={(e) => setToken(e.target.value)} placeholder="الرمز اللي جه مع الحجز" dir="ltr" autoComplete="off" required />
     <button type="submit" className="danger-button" disabled={busy || !reference.trim() || !token.trim()}>
