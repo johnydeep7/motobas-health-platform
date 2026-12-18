@@ -72,10 +72,21 @@ before(async () => {
   await prisma.availabilitySlot.create({ data: {
     branchServiceId: offering.id, slotKey: `${tag}-taken`, startsAt: taken, endsAt: new Date(taken.getTime() + 1_200_000), capacity: 1, bookedCount: 1, status: 'OPEN',
   } });
+
+  // Six confirmed bookings this month, so the booking figure is above its minimum and the only thing that can keep it
+  // off the page is the switch itself.
+  for (let i = 0; i < 6; i += 1) {
+    await prisma.booking.create({ data: {
+      publicReference: `${tag}-${i}`, patientNameSnapshot: 'اختبار', patientPhoneSnapshot: '01000000000',
+      branchId: branch.id, branchServiceId: offering.id, status: 'CONFIRMED', mode: 'DIRECT',
+      idempotencyKey: `${tag}-key-${i}`, manageTokenHash: 'test-hash', manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
+    } });
+  }
 });
 
 after(async () => {
   await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
+  await prisma.booking.deleteMany({ where: { idempotencyKey: { startsWith: tag } } });
   await prisma.facilityOffer.deleteMany({ where: { titleAr: { contains: tag } } });
   await prisma.directoryListing.deleteMany({ where: { key: { startsWith: tag } } });
   // The service is referenced by the branch service seeded above, so the offering goes first and its slots cascade.
@@ -112,10 +123,46 @@ test('every figure is counted from the data, and the town is not counted as a vi
   assert.ok(body.stats.villages < body.stats.places || onlyTown === 0);
 });
 
-test('a booking figure below the minimum is not shown at all', async () => {
+test('the booking line is off by default, with bookings well above the minimum behind it', async () => {
+  await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
+  const now = new Date();
+  // A day of slack at the start of the month, so this window always contains the one the API counts with.
+  const counted = await prisma.booking.count({ where: {
+    createdAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000) },
+    status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
+  } });
+  assert.ok(counted >= 6, 'the seeded bookings are above the minimum');
   const body = await page();
   assert.equal(body.stats.minBookings, 5);
-  if (body.stats.bookingsThisMonth !== null) assert.ok(body.stats.bookingsThisMonth >= 5);
+  assert.equal(body.settings.sections.find((s) => s.key === 'stats').showBookings, false);
+  assert.equal(body.stats.bookingsThisMonth, null, 'off is the shipped default, so no booking figure reaches a visitor');
+  // The switch is the booking line's alone: the four directory figures are counted and drawn exactly as before.
+  assert.ok(body.stats.places >= 2, 'the places are still counted');
+  assert.ok(body.stats.villages >= 1, 'the villages are still counted');
+  assert.ok(body.stats.publishedHours >= 1, 'the published hours are still counted');
+  assert.ok(body.stats.bookableClinics >= 1, 'the bookable clinics are still counted');
+  assert.ok(body.stats.tiles.some((tile) => tile.key === 'places'), 'and the strip still carries them');
+});
+
+test('the booking line comes back when he turns it on, and the minimum still applies on top', async () => {
+  const on = await save({ sections: [{ key: 'stats', enabled: true, limit: 4, showBookings: true, minBookings: 5 }] });
+  assert.equal(on.status, 200, JSON.stringify(on.body));
+  const body = await page();
+  assert.equal(body.settings.sections.find((s) => s.key === 'stats').showBookings, true);
+  assert.equal(typeof body.stats.bookingsThisMonth, 'number', 'the figure is back once he asks for it');
+  assert.ok(body.stats.bookingsThisMonth >= 6, 'and it counts the bookings that are really there');
+
+  // The minimum he set still sits on top of the switch: above it, the line stays absent rather than reading zero.
+  await save({ sections: [{ key: 'stats', enabled: true, limit: 4, showBookings: true, minBookings: 1000 }] });
+  assert.equal((await page()).stats.bookingsThisMonth, null);
+
+  // And switching it back off hides it again whatever the count is.
+  await save({ sections: [{ key: 'stats', enabled: true, limit: 4, showBookings: false, minBookings: 0 }] });
+  assert.equal((await page()).stats.bookingsThisMonth, null);
+
+  // A save that never mentions the switch leaves it off, which is the default a fresh database gets.
+  await save({ sections: [{ key: 'stats', enabled: true, limit: 4, minBookings: 5 }] });
+  assert.equal((await page()).stats.bookingsThisMonth, null);
 });
 
 test('«مفتوح الآن» shows the closing time of a place that published hours', async () => {

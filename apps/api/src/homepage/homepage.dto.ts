@@ -35,6 +35,7 @@ export class HomepageSectionDto {
   @IsOptional() @IsInt() @Min(0) @Max(50) limit?: number;
   @IsOptional() @IsInt() @Min(0) @Max(20) minCards?: number;
   @IsOptional() @IsInt() @Min(0) @Max(1000) minBookings?: number;
+  @IsOptional() @IsBoolean() showBookings?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(24) laterHours?: number;
   @IsOptional() @IsInt() @Min(1) @Max(336) horizonHours?: number;
   @IsOptional() @IsArray() @ArrayMaxSize(12) @IsIn(PLACE_KINDS as unknown as string[], { each: true }) kinds?: string[];

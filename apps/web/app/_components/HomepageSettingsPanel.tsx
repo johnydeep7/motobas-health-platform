@@ -18,7 +18,7 @@ type Tile = { key: string; enabled: boolean; labelAr?: string };
 type Faq = { q: string; a: string };
 type Section = {
   key: string; enabled: boolean; limit: number;
-  minCards?: number; minBookings?: number; laterHours?: number; horizonHours?: number; kinds?: string[];
+  minCards?: number; minBookings?: number; showBookings?: boolean; laterHours?: number; horizonHours?: number; kinds?: string[];
   tiles?: Tile[]; faqs?: Faq[];
   steps?: string[]; titleAr?: string; sublineAr?: string; hintAr?: string; buttonAr?: string; href?: string;
 };
@@ -114,6 +114,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           minCards: Number(s.minCards ?? 1), laterHours: Number(s.laterHours ?? 6), kinds: s.kinds ?? [],
         } : {}),
         ...(s.key === 'stats' ? {
+          showBookings: s.showBookings === true,
           minBookings: Number(s.minBookings ?? 5),
           tiles: (s.tiles ?? []).map((tile) => ({
             key: tile.key, enabled: tile.enabled !== false,
@@ -185,6 +186,10 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
         </div>
 
         {section.key === 'stats' && <div className="hp-group">
+          <label className="hp-check">
+            <input type="checkbox" checked={section.showBookings === true} onChange={(e) => setSection(i, { showBookings: e.target.checked })} /> إظهار سطر عدد الحجوزات المؤكدة هذا الشهر
+          </label>
+          <p className="hint">مقفول دلوقتي: الرقم بيعدّ كل الحجوزات المؤكدة، وحجوزات الاختبار اللي عاملاها فريق المراجعة داخلة في العدّ. افتحه لما يبقى وراه حجوزات حقيقية، والزائر مش هيشوف السطر طول ما هو مقفول.</p>
           <label>أقل عدد حجوزات قبل ظهور رقم الحجوزات</label>
           <input type="number" min={0} max={1000} value={section.minBookings ?? 5} onChange={(e) => setSection(i, { minBookings: Number(e.target.value) })} className="hp-num" />
           <p className="hint">أقل من الرقم ده الرقم مش بيظهر خالص، مش بيظهر صفر.</p>

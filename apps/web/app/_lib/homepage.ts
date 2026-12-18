@@ -13,6 +13,8 @@ export type HomepageSection = {
   limit: number;
   minCards?: number;
   minBookings?: number;
+  /** «الأرقام الحقيقية»: whether the confirmed-bookings line shows. Off until the owner turns it on from the panel. */
+  showBookings?: boolean;
   laterHours?: number;
   horizonHours?: number;
   kinds?: string[];
@@ -113,7 +115,7 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
       { key: 'openNow', enabled: true, limit: 4, minCards: 1, laterHours: 6 },
       { key: 'banner', enabled: true, limit: 1 },
       { key: 'offers', enabled: true, limit: 3 },
-      { key: 'stats', enabled: true, limit: 4, minBookings: 5 },
+      { key: 'stats', enabled: true, limit: 4, minBookings: 5, showBookings: false },
       { key: 'steps', enabled: true, limit: 3 },
       { key: 'partner', enabled: true, limit: 1 },
       { key: 'faq', enabled: true, limit: 6 },
