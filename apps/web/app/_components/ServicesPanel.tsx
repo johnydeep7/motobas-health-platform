@@ -7,10 +7,17 @@ import { doctorName } from '../_lib/names';
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null; isActive: boolean; price: number | null };
 
-/** Clinic manager: add services and edit price, visit length and booking mode. New services wait for the platform admin to switch them on. */
+/**
+ * Clinic manager: add services and edit price, visit length and booking mode. New services wait for the platform admin
+ * to switch them on.
+ *
+ * A new service starts as «طلب يحتاج تأكيد» and not as an instant booking: a clinic the platform has not verified yet
+ * must not take confirmed appointments from its first minute. The manager can still choose «حجز مباشر» for the service,
+ * and the admin can flip the whole facility with «قبول الحجز» in the admin panel.
+ */
 export default function ServicesPanel({ call, organizationId, branchId }: { call: Call; organizationId: string; branchId: string }) {
   const [list, setList] = useState<Svc[]>([]); const [msg, setMsg] = useState('');
-  const [f, setF] = useState({ name: '', mode: 'DIRECT', duration: '30', price: '' });
+  const [f, setF] = useState({ name: '', mode: 'REQUEST', duration: '30', price: '' });
   const [edit, setEdit] = useState<Record<string, { duration: string; price: string; mode: string }>>({});
   const base = `/organizations/${organizationId}/branches/${branchId}/services`;
   const load = useCallback(async () => { const r = await call(base); if (r.ok) setList(r.data as Svc[]); else setMsg('مقدرناش نحمّل الخدمات.'); }, [call, base]);
@@ -22,7 +29,7 @@ export default function ServicesPanel({ call, organizationId, branchId }: { call
     if (!Number.isInteger(dur) || dur < 5 || dur > 480) { setMsg('مدة الكشف بالدقايق من 5 لـ 480.'); return; }
     if (price !== undefined && (!Number.isFinite(price) || price < 0)) { setMsg('السعر غير صحيح.'); return; }
     const r = await call(base, 'POST', { serviceName: f.name.trim(), bookingMode: f.mode, durationMinutes: dur, ...(price === undefined ? {} : { price }) });
-    if (r.ok) { setF({ name: '', mode: 'DIRECT', duration: '30', price: '' }); setMsg('اتضافت. هتظهر للناس بعد ما الإدارة تفعّلها.'); void load(); } else setMsg('مقدرناش نضيف.');
+    if (r.ok) { setF({ name: '', mode: 'REQUEST', duration: '30', price: '' }); setMsg('اتضافت. هتظهر للناس بعد ما الإدارة تفعّلها.'); void load(); } else setMsg('مقدرناش نضيف.');
   }
   async function save(s: Svc) {
     const e = edit[s.id]; if (!e) return; setMsg('');

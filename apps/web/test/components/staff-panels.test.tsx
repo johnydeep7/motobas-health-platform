@@ -268,6 +268,23 @@ describe('services panel', () => {
     expect(post?.body).toMatchObject({ serviceName: 'كشف أطفال', bookingMode: 'REQUEST', durationMinutes: 20 });
   });
 
+  it('opens a new service on «طلب يحتاج تأكيد», so a clinic nobody has reviewed cannot confirm on its own', async () => {
+    const { call, calls } = fakeCall({ [`GET ${base}`]: { data: [] }, [`POST ${base}`]: { data: {} } });
+    render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
+    await screen.findByText('إضافة خدمة');
+
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
+
+    fireEvent.change(screen.getByLabelText('اسم الخدمة'), { target: { value: 'كشف أطفال' } });
+    fireEvent.change(screen.getByLabelText('مدة الكشف بالدقايق'), { target: { value: '20' } });
+    fireEvent.click(screen.getByText('إضافة'));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ bookingMode: 'REQUEST' });
+    // And the form comes back to the same default, so the next service is not silently an instant booking.
+    expect((screen.getByLabelText('نوع الحجز') as HTMLSelectElement).value).toBe('REQUEST');
+  });
+
   it('saves an edited price after checking it', async () => {
     const { call, calls } = fakeCall({ [`GET ${base}`]: { data: list }, [`PATCH ${base}/s1`]: { data: {} } });
     render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);

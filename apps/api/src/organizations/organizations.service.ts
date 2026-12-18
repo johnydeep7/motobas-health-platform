@@ -15,7 +15,9 @@ export class OrganizationsService {
 
   async createOrganization(userId: string, dto: CreateOrganizationDto) {
     return this.prisma.$transaction(async tx => {
-      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type } });
+      // Same default as the public sign-up: a facility created here has not been verified, so it starts on
+      // «يحتاج تأكيد من العيادة» and its services inherit that policy.
+      const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'CONFIRM' } });
       await tx.organizationMembership.create({ data: {
         userId, organizationId: organization.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE,
       } });
@@ -268,7 +270,7 @@ export class OrganizationsService {
   }
 
   async createBranchService(userId: string, organizationId: string, branchId: string, dto: CreateBranchServiceDto) {
-    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
+    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true, organization: { select: { bookingAcceptance: true } } } });
     if (!branch) throw new NotFoundException('Branch not found in this organization');
     let medicalServiceId = dto.medicalServiceId;
     if (!medicalServiceId) {
@@ -288,7 +290,10 @@ export class OrganizationsService {
     const created = await this.prisma.$transaction(async tx => {
       const offering = await tx.branchService.create({ data: {
         branchId, medicalServiceId, doctorId: dto.doctorId,
-        bookingMode: dto.bookingMode, durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
+        // No mode sent means the facility's own policy, the same rule the admin panel applies when it adds a service:
+        // «تلقائي» confirms instantly, and anything else (including a facility that never stated one) waits for the clinic.
+        bookingMode: dto.bookingMode ?? (branch.organization.bookingAcceptance === 'AUTO' ? 'DIRECT' : 'REQUEST'),
+        durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
         capacity: dto.capacity ?? 1, homeCollectionAvailable: dto.homeCollectionAvailable ?? false,
         preparationInstructions: dto.preparationInstructions?.trim(),
         price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),

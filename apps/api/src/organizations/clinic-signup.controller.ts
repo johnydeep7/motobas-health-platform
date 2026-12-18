@@ -99,7 +99,10 @@ export class ClinicSignupController {
     try {
       const result = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({ data: { email, phone, passwordHash, displayName: dto.ownerName.trim(), status: 'ACTIVE' } });
-        const org = await tx.organization.create({ data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING', specialtyAr } });
+        // A place that registers itself opens on «يحتاج تأكيد من العيادة»: nobody at the platform has looked at it yet,
+        // so a booking is a request the clinic confirms rather than an appointment confirmed on its behalf. The owner
+        // can choose otherwise per service, and the platform admin can flip the whole facility with «قبول الحجز».
+        const org = await tx.organization.create({ data: { name: dto.clinicName.trim(), type: dto.type, verificationStatus: 'PENDING', specialtyAr, bookingAcceptance: 'CONFIRM' } });
         await tx.branch.create({ data: { organizationId: org.id, villageId: dto.villageId, name: dto.clinicName.trim(), addressLine: dto.addressLine.trim(), phone: dto.phone } });
         await tx.organizationMembership.create({ data: { userId: user.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
         await tx.auditLog.create({ data: { actorUserId: user.id, actorType: AuditActorType.USER, action: 'CLINIC_SELF_SIGNUP', entityType: 'Organization', entityId: org.id, reason: dto.note?.trim() || null } });
