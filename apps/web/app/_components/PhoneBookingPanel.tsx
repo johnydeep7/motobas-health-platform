@@ -52,6 +52,6 @@ export default function PhoneBookingPanel({ call, organizationId, branchId, onDo
       <button type="button" disabled={!attested} onClick={() => void submit()}>تأكيد الحجز</button>
     </div>}
     {msg && <p>{msg}</p>}
-    {done && <p>الحجز اتأكد. رقم الحجز: <strong dir="ltr">{done.ref}</strong>{done.token && <> · رمز المتابعة للمريض: <strong dir="ltr">{done.token}</strong> (يظهر مرة واحدة)</>}</p>}
+    {done && <p>الحجز اتأكد. رقم الحجز: <strong dir="ltr">{done.ref}</strong>{done.token && <> · رمز الإدارة للمريض: <strong dir="ltr">{done.token}</strong> (يظهر مرة واحدة)</>}</p>}
   </div>;
 }

@@ -39,8 +39,9 @@ describe('the «اعرف دورك» card', () => {
     expect(hint).toHaveTextContent('صفحة تأكيد الحجز');
     expect(hint).toHaveTextContent('MTB-');
     // The code is what proves the booking is the patient's own; the number alone opens nothing.
-    expect(hint).toHaveTextContent('رمز المتابعة');
     expect(hint).toHaveTextContent('رمز الإدارة');
+    // One name for the code across the whole site: the receipt, the card and the FAQ all say «رمز الإدارة».
+    expect(hint).not.toHaveTextContent('رمز المتابعة');
     expect(hint).toHaveTextContent('فلا يكفي الرقم وحده');
   });
 
@@ -49,6 +50,6 @@ describe('the «اعرف دورك» card', () => {
     render(await HomePage());
 
     expect(screen.getByLabelText('رقم الحجز')).toHaveAttribute('placeholder', 'MTB-XXXXXXXXXX');
-    expect(screen.getByLabelText('رمز المتابعة')).toHaveAttribute('placeholder', 'الرمز من صفحة التأكيد');
+    expect(screen.getByLabelText('رمز الإدارة')).toHaveAttribute('placeholder', 'الرمز من صفحة التأكيد');
   });
 });
