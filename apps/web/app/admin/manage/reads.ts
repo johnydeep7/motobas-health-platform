@@ -50,6 +50,16 @@ export function forgetReads() {
  */
 const isRead = (method: string, path: string) => method === 'GET' && path !== '/health';
 
+/**
+ * Keep an answer under the path it answers. A write bumps the generation, so an answer that was already on its way
+ * when it happened is dropped rather than kept as if it came after.
+ */
+function keep(path: string, result: PanelResult, started: number) {
+  if (started !== generation) return;
+  if (kept.size >= KEPT_LIMIT) kept.clear();
+  kept.set(path, { at: Date.now(), result });
+}
+
 export const api: PanelCall = async (path, method = 'GET', body) => {
   if (method !== 'GET') {
     // A write changes what the next read should say, so nothing kept survives it. The login and logout are writes
@@ -66,10 +76,7 @@ export const api: PanelCall = async (path, method = 'GET', body) => {
   const started = generation;
   const promise = raw(path, method, body).then((result) => {
     running.delete(path);
-    if (result.ok && started === generation) {
-      if (kept.size >= KEPT_LIMIT) kept.clear();
-      kept.set(path, { at: Date.now(), result });
-    }
+    if (result.ok) keep(path, result, started);
     return result;
   }, (error: unknown) => {
     running.delete(path);
@@ -85,4 +92,41 @@ export const api: PanelCall = async (path, method = 'GET', body) => {
  */
 export function prefetchReads(paths: string[]) {
   for (const path of paths) void api(path).catch(() => undefined);
+}
+
+/** Which block of the opening answer belongs under which path, per page. */
+const OPENING_BLOCKS = {
+  manage: { organizations: '/manage/organizations', places: '/manage/places', medicalServices: '/manage/medical-services', doctors: '/manage/doctors' },
+  review: { dashboard: '/dashboard', queues: '/review-queues', branches: '/branches' },
+} as const;
+
+/** The shape of `GET /platform-admin/opening`, which the API composes out of the answers its other endpoints give. */
+export type PanelOpening = {
+  health?: { authenticated?: boolean; admin?: { id: string; email: string; displayName: string }; csrfToken?: string | null };
+  alerts?: { security?: unknown; inbox?: unknown };
+  manage?: Record<string, unknown>;
+  review?: Record<string, unknown>;
+};
+
+/**
+ * The panel's opening state: one request carrying the session, the two banners, and the rows the page opens on.
+ *
+ * On the free instance seven requests cost most of a second more than one that carries the same answers, so this is
+ * the whole of the opening. Each block is put into the cache under the path the section would have asked for, which
+ * is what lets the section mount unchanged and find its rows already there. Anything the answer does not carry is
+ * still read by the section that needs it, exactly as before, and a failed opening keeps nothing so the pages can
+ * fall back to the session check and the per-section reads.
+ */
+export async function openPanel(view: 'manage' | 'review') {
+  const started = generation;
+  const result = await raw(`/opening?view=${view}`);
+  if (!result.ok) return { ok: false, status: result.status, data: null };
+  const body = result.data as PanelOpening;
+  for (const [block, path] of Object.entries(OPENING_BLOCKS[view])) {
+    const value = body[view]?.[block];
+    if (value !== undefined) keep(path, { ok: true, status: 200, data: value }, started);
+  }
+  if (body.alerts?.security !== undefined) keep('/security/status', { ok: true, status: 200, data: body.alerts.security }, started);
+  if (body.alerts?.inbox !== undefined) keep('/manage/inbox/unread', { ok: true, status: 200, data: body.alerts.inbox }, started);
+  return { ok: true, status: result.status, data: body };
 }
