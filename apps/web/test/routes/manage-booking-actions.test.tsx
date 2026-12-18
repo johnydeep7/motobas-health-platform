@@ -115,6 +115,18 @@ describe('manage booking: moving and cancelling', () => {
     expect(api.calls.some((c) => c.url.includes('/lookup'))).toBe(true);
   });
 
+  it('says where the two fields come from, in the same words as the home card', () => {
+    window.history.replaceState(null, '', '/manage-booking');
+    mockFetch(() => undefined);
+    render(<ManageBookingPage />);
+
+    const intro = screen.getByText(/صفحة تأكيد الحجز/);
+    expect(intro).toHaveTextContent('رقم الحجز يبدأ بـ MTB-');
+    expect(intro).toHaveTextContent('رمز المتابعة');
+    expect(intro).toHaveTextContent('فلا يكفي الرقم وحده');
+    expect(screen.getByLabelText('رمز إدارة الحجز')).toHaveAttribute('placeholder', 'الرمز من صفحة التأكيد');
+  });
+
   it('keeps the management token out of the URL it navigates to', async () => {
     openBooking();
     mockFetch((url) => (url.includes('/bookings/manage/lookup') ? { body: confirmed } : undefined));

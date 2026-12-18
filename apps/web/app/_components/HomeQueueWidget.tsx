@@ -43,7 +43,7 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
     const response = await api('/bookings/manage/lookup', 'POST', { publicReference: ref, manageToken: code });
     setBusy(false);
     if (!response.ok) {
-      setMessage('رقم الحجز أو رمز المتابعة غير صحيح. راجع الرسالة التي وصلتك بعد الحجز.');
+      setMessage('رقم الحجز أو رمز المتابعة غير صحيح. راجعهما في صفحة تأكيد الحجز التي ظهرت بعد إتمام الحجز.');
       return;
     }
     setResult(response.data as LookupResult);
@@ -58,12 +58,19 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
       <div className="turn-copy">
         <h2 id="turn-title">{titleAr}</h2>
         <p>{sublineAr}</p>
+        {/* The two fields ask for two different things and nothing said where either came from, so a visitor with a
+            booking in hand did not know what to type. This line names the page that hands both over, the shape of the
+            number, and why the number alone is not enough. */}
+        <p className="turn-hint">
+          الرقم والرمز تجدهما في صفحة تأكيد الحجز التي تظهر بعد إتمام الحجز، ورقم الحجز يبدأ بـ MTB-.
+          ورمز المتابعة هو نفسه «رمز الإدارة» المكتوب هناك، وبه يُثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.
+        </p>
       </div>
       <form onSubmit={submit} className="turn-form">
         <label className="sr-only" htmlFor="turn-ref">رقم الحجز</label>
         <input id="turn-ref" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="MTB-XXXXXXXXXX" autoComplete="off" />
         <label className="sr-only" htmlFor="turn-code">رمز المتابعة</label>
-        <input id="turn-code" dir="ltr" value={token} onChange={(event) => setToken(event.target.value)} placeholder="رمز المتابعة" autoComplete="off" />
+        <input id="turn-code" dir="ltr" value={token} onChange={(event) => setToken(event.target.value)} placeholder="الرمز من صفحة التأكيد" autoComplete="off" />
         <button type="submit" disabled={busy}>{busy ? 'بنتحقق…' : buttonAr}</button>
       </form>
     </div>

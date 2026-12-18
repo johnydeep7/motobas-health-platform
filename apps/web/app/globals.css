@@ -355,6 +355,9 @@ html{font-size:17px}
 .turn-strip{display:flex;flex-direction:column;gap:var(--sp-3);background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-4)}
 .turn-copy h2{margin:0;font-size:var(--fs-body)}
 .turn-copy p{margin:var(--sp-1) 0 0;font-size:var(--fs-micro);color:var(--c-muted);line-height:1.6}
+/* The line that says where the booking number and the follow-up code come from. Same hint box the card already uses
+   for the queue answer, so it reads as a note on the same card rather than a second paragraph. */
+.turn-copy .turn-hint{margin:var(--sp-2) 0 0;padding:8px 10px;border-radius:var(--r-field);background:var(--c-brand-50);color:var(--c-brand-900)}
 .turn-form{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)}
 .turn-form input{min-width:0;min-height:46px;border-radius:var(--r-field);border:1px solid var(--c-line-strong);background:var(--c-surface);color:var(--c-ink);padding:10px 12px;font:inherit;font-size:var(--fs-micro)}
 .turn-form input:focus{border-color:var(--c-brand-700);outline:0;box-shadow:0 0 0 3px #0f6b6626}
