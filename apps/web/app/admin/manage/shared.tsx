@@ -7,9 +7,11 @@ import { useState } from 'react';
 import { WEEKDAYS } from './labels';
 
 import type { Json, Listing, EField } from './types';
-import { apiClient } from '../../_lib/api-client';
+import { api } from './reads';
 
-export const api = apiClient('/platform-admin');
+// Every section's reads go through the shared cache in ./reads: one answer per question, joined while it is on its
+// way, dropped by any write. That file says why.
+export { api, forgetReads, prefetchReads } from './reads';
 
 /** The API's own Arabic message when it sent one, otherwise a plain failure line. */
 export const errOf = (data: Json) => (typeof data.message === 'string' ? data.message : Array.isArray(data.message) ? String(data.message[0]) : '') || 'العملية فشلت.';
