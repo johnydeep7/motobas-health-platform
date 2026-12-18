@@ -21,6 +21,10 @@ const api = apiClient('');
 export default function TeamPage() {
   const [checking, setChecking] = useState(true);
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
+  // Signed in, but not as an owner or manager of this place: the screen is closed to them, and it has to look closed.
+  // An empty list of places to manage used to fall through to the management section, leaving the add-member form on
+  // screen for a doctor and inviting an action the server refuses.
+  const [denied, setDenied] = useState(false);
   const [orgId, setOrgId] = useState('');
   const [orgName, setOrgName] = useState('');
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -38,7 +42,7 @@ export default function TeamPage() {
   const enter = useCallback(async (user: { memberships: Membership[] }) => {
     const managed = user.memberships.filter((m) => !m.branchId && ['OWNER', 'MANAGER'].includes(m.role));
     setMemberships(managed);
-    if (!managed.length) { setMsg('الشاشة دي لصاحب المنشأة أو المدير بس.'); return; }
+    if (!managed.length) { setDenied(true); setMsg('الشاشة دي لصاحب المنشأة أو المدير بس.'); return; }
     const first = managed[0];
     setOrgId(first.organizationId); setOrgName(first.organization.name);
     const org = await api(`/organizations/${first.organizationId}`);
@@ -109,7 +113,12 @@ export default function TeamPage() {
 
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/staff', label: 'لوحة الاستقبال' }]} nav="none" cta={false} />
-    {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
+    {denied ? <section className="results-head page-head">
+      <h1>فريق العمل</h1>
+      <p className="manage-message">{msg}</p>
+      <a href="/staff" className="btn btn-ghost btn-sm">رجوع للحجوزات</a>
+    </section>
+    : !memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="فريق العمل متاح لصاحب المنشأة أو المدير."
       footer={<>{msg && <p className="manage-message">{msg}</p>}</>} />
     : <section className="results-head page-head">
