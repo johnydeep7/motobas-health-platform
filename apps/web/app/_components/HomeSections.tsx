@@ -230,11 +230,19 @@ export function HomeSteps({ steps }: { steps: string[] }) {
   </section>;
 }
 
+/**
+ * «عندك حجز؟»: the line under the subline. The owner words it in the panel, and this is the approved wording it falls
+ * back to when he clears the field or the settings cannot be read. Same text as the API's default for the section.
+ */
+export const DEFAULT_TURN_HINT =
+  'الرقم والرمز تجدهما في صفحة تأكيد الحجز التي تظهر بعد إتمام الحجز، ورقم الحجز يبدأ بـ MTB-. ورمز الإدارة يثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.';
+
 /** «عندك حجز؟»: the strip itself is a client component because it asks the API for the queue position. */
 export function HomeWidget({ section }: { section: HomepageSection }) {
   return <HomeQueueWidget
     titleAr={section.titleAr ?? 'عندك حجز؟'}
     sublineAr={section.sublineAr ?? 'اكتب رقم الحجز ورمز الإدارة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.'}
+    hintAr={section.hintAr ?? DEFAULT_TURN_HINT}
     buttonAr={section.buttonAr ?? 'اعرض الدور'}
   />;
 }

@@ -28,6 +28,9 @@ const payload = {
   faqs: [],
 };
 
+const payloadWith = (section: Record<string, unknown>) =>
+  ({ ...payload, settings: { ...payload.settings, sections: [section] } });
+
 const home = () => mockFetch((url) => (url.includes('/public/homepage') ? { body: payload } : undefined));
 
 describe('the «اعرف دورك» card', () => {
@@ -43,6 +46,16 @@ describe('the «اعرف دورك» card', () => {
     // One name for the code across the whole site: the receipt, the card and the FAQ all say «رمز الإدارة».
     expect(hint).not.toHaveTextContent('رمز المتابعة');
     expect(hint).toHaveTextContent('فلا يكفي الرقم وحده');
+  });
+
+  it('shows the line the owner wrote in the panel instead of the approved one', async () => {
+    mockFetch((url) => (url.includes('/public/homepage')
+      ? { body: payloadWith({ key: 'widget', enabled: true, limit: 1, hintAr: 'سطر كتبه صاحب الموقع بنفسه.' }) }
+      : undefined));
+    render(await HomePage());
+
+    expect(screen.getByText('سطر كتبه صاحب الموقع بنفسه.')).toBeInTheDocument();
+    expect(screen.queryByText(/الرقم والرمز تجدهما في صفحة تأكيد الحجز/)).not.toBeInTheDocument();
   });
 
   it('shows the shape of the booking number in the first field and names the code in the second', async () => {

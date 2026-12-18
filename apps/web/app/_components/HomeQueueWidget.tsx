@@ -26,7 +26,7 @@ const arabicNumber = (value: number) => value.toLocaleString('ar-EG');
  * earlier today. When the booking is not confirmed yet there is no position to show, and the card says so instead of
  * inventing a number.
  */
-export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titleAr: string; sublineAr: string; buttonAr: string }) {
+export default function HomeQueueWidget({ titleAr, sublineAr, hintAr, buttonAr }: { titleAr: string; sublineAr: string; hintAr: string; buttonAr: string }) {
   const [reference, setReference] = useState('');
   const [token, setToken] = useState('');
   const [result, setResult] = useState<LookupResult | null>(null);
@@ -60,11 +60,9 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
         <p>{sublineAr}</p>
         {/* The two fields ask for two different things and nothing said where either came from, so a visitor with a
             booking in hand did not know what to type. This line names the page that hands both over, the shape of the
-            number, and why the number alone is not enough. */}
-        <p className="turn-hint">
-          الرقم والرمز تجدهما في صفحة تأكيد الحجز التي تظهر بعد إتمام الحجز، ورقم الحجز يبدأ بـ MTB-.
-          ورمز الإدارة يثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.
-        </p>
+            number, and why the number alone is not enough. The owner words it in the panel; the page passes the
+            approved line when he has not. */}
+        <p className="turn-hint">{hintAr}</p>
       </div>
       <form onSubmit={submit} className="turn-form">
         <label className="sr-only" htmlFor="turn-ref">رقم الحجز</label>

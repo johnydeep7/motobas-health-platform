@@ -21,6 +21,8 @@ export type HomepageSection = {
   steps?: string[];
   titleAr?: string;
   sublineAr?: string;
+  /** «عندك حجز؟»: the line under the subline that says where the booking number and the code come from. */
+  hintAr?: string;
   buttonAr?: string;
   href?: string;
 };

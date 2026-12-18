@@ -227,7 +227,7 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
     if (Array.isArray(row.steps)) section.steps = row.steps.map(String).filter(Boolean);
     if (key === 'stats') section.tiles = readTiles(row.tiles);
     if (key === 'faq') section.faqs = readFaqs(row.faqs);
-    for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
+    for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (typeof row[field] === 'string' && (row[field] as string).trim()) section[field] = (row[field] as string).trim();
     }
     merged.push(section);
@@ -412,7 +412,7 @@ export class HomepageService {
       else delete out.faqs;
     }
     if (section.steps !== undefined && section.key === 'steps') out.steps = section.steps.map((s) => s.trim()).filter(Boolean);
-    for (const field of ['titleAr', 'sublineAr', 'buttonAr', 'href'] as const) {
+    for (const field of ['titleAr', 'sublineAr', 'hintAr', 'buttonAr', 'href'] as const) {
       if (section[field] === undefined) continue;
       const value = (section[field] ?? '').trim();
       if (field === 'href' && value && !isSafeHref(value)) {

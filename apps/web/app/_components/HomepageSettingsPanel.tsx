@@ -20,7 +20,7 @@ type Section = {
   key: string; enabled: boolean; limit: number;
   minCards?: number; minBookings?: number; laterHours?: number; horizonHours?: number; kinds?: string[];
   tiles?: Tile[]; faqs?: Faq[];
-  steps?: string[]; titleAr?: string; sublineAr?: string; buttonAr?: string; href?: string;
+  steps?: string[]; titleAr?: string; sublineAr?: string; hintAr?: string; buttonAr?: string; href?: string;
 };
 /** What he asks for a paid placement. Null is a real value: no price is set, and the panel says so. */
 type Pricing = {
@@ -125,6 +125,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
         ...(s.key === 'steps' ? { steps: (s.steps ?? []).map((t) => t.trim()).filter(Boolean) } : {}),
         ...(s.titleAr !== undefined ? { titleAr: s.titleAr.trim() } : {}),
         ...(s.sublineAr !== undefined ? { sublineAr: s.sublineAr.trim() } : {}),
+        ...(s.hintAr !== undefined ? { hintAr: s.hintAr.trim() } : {}),
         ...(s.buttonAr !== undefined ? { buttonAr: s.buttonAr.trim() } : {}),
         ...(s.href !== undefined ? { href: s.href.trim() } : {}),
       })),
@@ -254,6 +255,11 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           <input value={section.titleAr ?? ''} onChange={(e) => setSection(i, { titleAr: e.target.value })} />
           <label>السطر</label>
           <textarea rows={2} value={section.sublineAr ?? ''} onChange={(e) => setSection(i, { sublineAr: e.target.value })} />
+          {section.key === 'widget' && <>
+            <label htmlFor="home-widget-hint">السطر التوضيحي تحت العنوان</label>
+            <textarea id="home-widget-hint" rows={3} value={section.hintAr ?? ''} onChange={(e) => setSection(i, { hintAr: e.target.value })} />
+            <p className="hint">سطر صغير بيقول للمريض من فين يجيب رقم الحجز ورمز الإدارة، وإن الرقم لوحده مش كفاية. سيب الخانة فاضية يرجع للنص المعتمد.</p>
+          </>}
           <label>نص الزر</label>
           <input value={section.buttonAr ?? ''} onChange={(e) => setSection(i, { buttonAr: e.target.value })} />
           <label>رابط الزر</label>
