@@ -37,13 +37,15 @@ export default function AdminPage() {
   const loadExtra = useCallback((path: string, method = 'GET', body?: unknown) => api(path, method, body), []);
   const [reasons, setReasons] = useState<Record<string, string>>({});
 
-  const load = useCallback(async () => {
+  /** Returns true when the rows refused the session, which is the one case worth saying out loud. */
+  const load = useCallback(async (quiet = false) => {
     try {
       const [d, q, bq] = await Promise.all([api('/dashboard'), api('/review-queues'), api('/branches')]);
       if (bq.ok) setBranches((bq.data as { branches: Branch[] }).branches);
-      if (d.status === 401 || q.status === 401) { setAuthed(false); setMsg('انتهت الجلسة. سجل دخول تاني.'); return; }
+      if (d.status === 401 || q.status === 401) { setAuthed(false); if (!quiet) setMsg('انتهت الجلسة. سجل دخول تاني.'); return true; }
       if (d.ok) setDash(d.data as Dash);
       if (q.ok) { setOrgs((q.data as { organizations: Org[] }).organizations); setDoctors((q.data as { doctors: Doctor[] }).doctors); }
+      return false;
     } finally {
       // Whatever came back, stop saying «loading»: a request that failed is not a queue still on its way.
       setLoaded(true);
@@ -51,14 +53,30 @@ export default function AdminPage() {
   }, []);
 
   // Reload or reopen the page: pick the session up again instead of asking for the password.
+  //
+  // The three queues start in the same tick as the session check instead of after it. They used to wait for /health to
+  // say who is asking, so every open paid one round trip for the check and only then asked for the rows; on the free
+  // instance that round trip is most of what made the page feel broken. The page opens once both have answered, so it
+  // arrives with its queues instead of arriving empty and filling in.
+  //
+  // Which of the two refused decides what he is told. Health refusing is simply nobody signed in, and the login form
+  // says that on its own. Health accepting while the rows refuse is a session that ended under him, and that is worth
+  // a line, so it is still said, at the point where both answers are in hand.
   useEffect(() => {
     let alive = true;
     void (async () => {
+      const rows = load(true);
+      let ok = false;
       try {
         const r = await api('/health');
-        if (alive && r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); void load(); }
+        ok = r.ok;
+        if (ok) setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
       } catch { /* not signed in */ }
-      if (alive) setChecking(false);
+      const rowsRefused = await rows;
+      if (!alive) return;
+      if (ok && rowsRefused) setMsg('انتهت الجلسة. سجل دخول تاني.');
+      else if (ok) setAuthed(true);
+      setChecking(false);
     })();
     return () => { alive = false; };
   }, [load]);

@@ -18,7 +18,7 @@ import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
-import { api } from './shared';
+import { api, prefetchReads } from './shared';
 import { PagesTab } from './tabs/PagesTab';
 import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
@@ -40,6 +40,32 @@ import { AccountTab } from './tabs/AccountTab';
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
 const TAB_KEYS = ['orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
   'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
+
+/**
+ * The reads each section opens with, as its own component asks for them.
+ *
+ * Opening the panel used to wait for the session check and only then let the section mount and fetch, so every open
+ * paid two waits one after the other. These start in the same tick as the session check, which makes the open one
+ * wait, and makes a section opened from a link (#bookings) as quick to fill as the default one. A path a section does
+ * not actually read costs nothing but is worth keeping exact: the section's own fetch joins the request in flight.
+ */
+const SECTION_READS: Record<string, string[]> = {
+  orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
+  pages: ['/manage/organizations'],
+  services: ['/manage/medical-services'],
+  doctors: ['/manage/doctors', '/manage/organizations', '/manage/specialties'],
+  specialties: ['/manage/specialties'],
+  blocks: ['/manage/home-blocks'],
+  featured: ['/manage/directory-listings'],
+  listings: ['/manage/directory-listings', '/manage/organizations'],
+  claims: ['/manage/directory-claims?status=PENDING'],
+  places: ['/manage/places'],
+  bookings: ['/manage/bookings?', '/manage/organizations'],
+  users: ['/manage/users'],
+  payments: ['/manage/payments?days=30'],
+  analytics: ['/manage/analytics?days=30'],
+  audit: ['/audit-log?limit=25&page=1'],
+};
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
@@ -100,33 +126,36 @@ export default function ManagePage() {
     window.addEventListener('hashchange', fromHash);
     return () => window.removeEventListener('hashchange', fromHash);
   }, []);
-  useEffect(() => { if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account'); void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })(); }, []);
-  // One look at the security log when the panel opens, so a running alert is visible without hunting for the tab.
-  useEffect(() => {
-    if (!authed) return;
-    void (async () => {
-      const r = await api('/security/status');
-      if (!r.ok) return;
-      const tripped = (r.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
+  // The two banners above the panel: a security alert that is running, and messages that came in through /contact or
+  // /partner and have to be answered. Both are asked beside the session check rather than after it, and then every
+  // minute the panel stays open: no email, no push service, nothing to buy. Neither is ever why the panel waits.
+  const loadAlerts = useCallback(async () => {
+    const [s, i] = await Promise.all([api('/security/status'), api('/manage/inbox/unread')]);
+    if (s.ok) {
+      const tripped = (s.data as { tripped?: Array<{ title: string }> }).tripped ?? [];
       setSecAlert(tripped.length ? { count: tripped.length, first: tripped[0].title } : null);
-    })();
-  }, [authed]);
-
-  // A message that came in through /contact or /partner is something he has to answer, so the panel says so on open
-  // and then every minute it stays open: no email, no push service, nothing to buy.
+    }
+    if (i.ok) {
+      const data = i.data as { new?: number; latest?: { name?: string; kind?: string } | null };
+      setInboxAlert(data.new ? { count: data.new, who: data.latest?.name ?? '' } : null);
+    }
+  }, []);
   useEffect(() => {
     if (!authed) return;
-    let stopped = false;
-    const check = async () => {
-      const r = await api('/manage/inbox/unread');
-      if (stopped || !r.ok) return;
-      const data = r.data as { new?: number; latest?: { name?: string; kind?: string } | null };
-      setInboxAlert(data.new ? { count: data.new, who: data.latest?.name ?? '' } : null);
-    };
-    void check();
-    const timer = setInterval(() => { void check(); }, 60_000);
-    return () => { stopped = true; clearInterval(timer); };
-  }, [authed]);
+    void loadAlerts();
+    const timer = setInterval(() => { void loadAlerts(); }, 60_000);
+    return () => clearInterval(timer);
+  }, [authed, loadAlerts]);
+
+  // Opening the panel: the section the address names starts its reads in the same tick as the session check, so the
+  // wait is for the slowest read instead of for the check and then for the read. The section then mounts and finds
+  // its answers already on their way, and /health answers with the CSRF token the next write needs.
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#password') setTab('account');
+    prefetchReads(SECTION_READS[window.location.hash.replace(/^#/, '')] ?? SECTION_READS.orgs);
+    void loadAlerts();
+    void (async () => { const r = await api('/health'); if (r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); } setChecking(false); })();
+  }, [loadAlerts]);
 
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
