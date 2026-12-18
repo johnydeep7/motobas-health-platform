@@ -38,12 +38,12 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
     setMessage(''); setResult(null);
     const ref = normalizeDigits(reference).trim().toUpperCase();
     const code = normalizeDigits(token).trim();
-    if (!ref || !code) { setMessage('اكتب رقم الحجز ورمز المتابعة.'); return; }
+    if (!ref || !code) { setMessage('اكتب رقم الحجز ورمز الإدارة.'); return; }
     setBusy(true);
     const response = await api('/bookings/manage/lookup', 'POST', { publicReference: ref, manageToken: code });
     setBusy(false);
     if (!response.ok) {
-      setMessage('رقم الحجز أو رمز المتابعة غير صحيح. راجعهما في صفحة تأكيد الحجز التي ظهرت بعد إتمام الحجز.');
+      setMessage('رقم الحجز أو رمز الإدارة غير صحيح. راجعهما في صفحة تأكيد الحجز التي ظهرت بعد إتمام الحجز.');
       return;
     }
     setResult(response.data as LookupResult);
@@ -63,13 +63,13 @@ export default function HomeQueueWidget({ titleAr, sublineAr, buttonAr }: { titl
             number, and why the number alone is not enough. */}
         <p className="turn-hint">
           الرقم والرمز تجدهما في صفحة تأكيد الحجز التي تظهر بعد إتمام الحجز، ورقم الحجز يبدأ بـ MTB-.
-          ورمز المتابعة هو نفسه «رمز الإدارة» المكتوب هناك، وبه يُثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.
+          ورمز الإدارة يثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.
         </p>
       </div>
       <form onSubmit={submit} className="turn-form">
         <label className="sr-only" htmlFor="turn-ref">رقم الحجز</label>
         <input id="turn-ref" dir="ltr" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="MTB-XXXXXXXXXX" autoComplete="off" />
-        <label className="sr-only" htmlFor="turn-code">رمز المتابعة</label>
+        <label className="sr-only" htmlFor="turn-code">رمز الإدارة</label>
         <input id="turn-code" dir="ltr" value={token} onChange={(event) => setToken(event.target.value)} placeholder="الرمز من صفحة التأكيد" autoComplete="off" />
         <button type="submit" disabled={busy}>{busy ? 'بنتحقق…' : buttonAr}</button>
       </form>

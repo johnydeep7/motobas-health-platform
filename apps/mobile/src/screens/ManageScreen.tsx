@@ -71,7 +71,7 @@ export function PhoneBooking({ organizationId, branchId }: { organizationId: str
     setBusy(true);
     const r = await staffCall(`/bookings${base}/phone-booking`, 'POST', { branchServiceId: cur.id, slotId: slot, patientName: name.trim(), patientPhone: p, consentAttested: attested }); // the API issues the idempotency key
     setBusy(false);
-    if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone(`الحجز اتأكد. رقم الحجز: ${d.publicReference}${d.manageToken ? ` · رمز المتابعة للمريض: ${d.manageToken} (يظهر مرة واحدة)` : ''}`); setName(''); setPhone(''); setSlot(''); }
+    if (r.ok) { const d = r.data as { publicReference: string; manageToken?: string }; setDone(`الحجز اتأكد. رقم الحجز: ${d.publicReference}${d.manageToken ? ` · رمز الإدارة للمريض: ${d.manageToken} (يظهر مرة واحدة)` : ''}`); setName(''); setPhone(''); setSlot(''); }
     else setMsg(r.status === 409 ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.' : r.status === 429 ? 'محاولات كتير. استنى شوية.' : 'مقدرناش الحجز. راجع البيانات.');
   }
   return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>

@@ -234,7 +234,7 @@ export function HomeSteps({ steps }: { steps: string[] }) {
 export function HomeWidget({ section }: { section: HomepageSection }) {
   return <HomeQueueWidget
     titleAr={section.titleAr ?? 'عندك حجز؟'}
-    sublineAr={section.sublineAr ?? 'اكتب رقم الحجز ورمز المتابعة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.'}
+    sublineAr={section.sublineAr ?? 'اكتب رقم الحجز ورمز الإدارة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.'}
     buttonAr={section.buttonAr ?? 'اعرض الدور'}
   />;
 }

@@ -122,7 +122,8 @@ describe('manage booking: moving and cancelling', () => {
 
     const intro = screen.getByText(/صفحة تأكيد الحجز/);
     expect(intro).toHaveTextContent('رقم الحجز يبدأ بـ MTB-');
-    expect(intro).toHaveTextContent('رمز المتابعة');
+    expect(intro).toHaveTextContent('رمز الإدارة');
+    expect(intro).not.toHaveTextContent('رمز المتابعة');
     expect(intro).toHaveTextContent('فلا يكفي الرقم وحده');
     expect(screen.getByLabelText('رمز إدارة الحجز')).toHaveAttribute('placeholder', 'الرمز من صفحة التأكيد');
   });

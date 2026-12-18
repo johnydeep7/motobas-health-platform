@@ -171,7 +171,7 @@ export default function ManageBookingPage() {
           <button type="button" className="btn btn-ghost" onClick={forget}>احذف الحجز المحفوظ من الجهاز</button>
         </span>
       </div>}
-      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك في صفحة تأكيد الحجز بعد إتمام الحجز. رقم الحجز يبدأ بـ MTB-، ورمز الإدارة هو نفسه «رمز المتابعة» في الصفحة الرئيسية، وبه يُثبت أن الحجز لك فلا يكفي الرقم وحده. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
+      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك في صفحة تأكيد الحجز بعد إتمام الحجز. رقم الحجز يبدأ بـ MTB-، ورمز الإدارة يثبت أن الحجز لك فلا يكفي الرقم وحده. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
       {showForm && <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
         <input id="reference" value={reference} onChange={e => setReference(normalizeDigits(e.target.value))} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" {...arValidity(arMsg.reference)} />
