@@ -114,7 +114,7 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
       placeholder={kind === 'contact' ? 'اكتب المشكلة بالتفصيل، وإذا كان فيها رقم حجز فاكتبه.' : 'اسم المكان، والتخصص أو الخدمات، ومواعيد العمل إن أردت.'} />
 
     {/* The honeypot: off-screen, hidden from assistive tech, and never announced as a field. */}
-    <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', width: 1, height: 1, overflow: 'hidden' }}>
+    <div aria-hidden="true" style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>
       <label htmlFor={`${kind}-website`}>الموقع</label>
       <input id={`${kind}-website`} name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
     </div>

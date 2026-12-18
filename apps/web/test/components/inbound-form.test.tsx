@@ -18,6 +18,19 @@ const fill = (name = 'أحمد', phone = '01012345678', message = 'الحجز م
 
 const sent = (calls: Array<{ url: string; init?: RequestInit }>) => calls.find((c) => c.init?.method === 'POST');
 
+describe('the spam trap on the public forms', () => {
+  it('keeps the hidden trap field from widening the page, so a phone cannot swipe into blank space', () => {
+    const { container } = render(<InboundForm {...contact} />);
+    const trap = container.querySelector('input[name="website"]')!.parentElement as HTMLElement;
+    // A negative left offset inside a static parent stretches the document: the visitor can scroll sideways onto
+    // nothing. The trap is clipped in place instead.
+    expect(trap.style.left).toBe('');
+    expect(trap.style.clipPath || trap.style.clip).toBeTruthy();
+    expect(trap.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('input[name="website"]')).toHaveAttribute('tabindex', '-1');
+  });
+});
+
 describe('the contact form', () => {
   it('sends what the person typed to the contact endpoint and shows the confirmation with a reference', async () => {
     const { calls } = mockFetch((url) => (url.includes('/public/contact') ? { status: 201, body: { reference: 'TB-1A2B3C4D', receivedAt: '2026-12-10T16:00:00.000Z' } } : undefined));
