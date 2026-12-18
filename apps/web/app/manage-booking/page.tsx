@@ -171,12 +171,12 @@ export default function ManageBookingPage() {
           <button type="button" className="btn btn-ghost" onClick={forget}>احذف الحجز المحفوظ من الجهاز</button>
         </span>
       </div>}
-      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك وقت الحجز. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
+      {showForm && <p className="intro">اكتب رقم الحجز ورمز الإدارة اللذين ظهرا لك في صفحة تأكيد الحجز بعد إتمام الحجز. رقم الحجز يبدأ بـ MTB-، ورمز الإدارة هو نفسه «رمز المتابعة» في الصفحة الرئيسية، وبه يُثبت أن الحجز لك فلا يكفي الرقم وحده. لا ترسل الرمز لأحد، ولا تضعه في رسالة أو رابط عام.</p>}
       {showForm && <form className="manage-form" onSubmit={submit}>
         <label htmlFor="reference">رقم الحجز</label>
         <input id="reference" value={reference} onChange={e => setReference(normalizeDigits(e.target.value))} required minLength={10} maxLength={20} autoComplete="off" placeholder="MTB-XXXXXXXXXX" {...arValidity(arMsg.reference)} />
         <label htmlFor="token">رمز إدارة الحجز</label>
-        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" {...arValidity(arMsg.token)} />
+        <input id="token" type="password" value={token} onChange={e => setToken(e.target.value)} required minLength={32} maxLength={100} autoComplete="off" dir="ltr" placeholder="الرمز من صفحة التأكيد" {...arValidity(arMsg.token)} />
         <button type="submit" disabled={busy}>{busy ? 'جارٍ التحقق...' : 'عرض حالة الحجز'}</button>
       </form>}
       {message && <p className="manage-message" role="status">{message}</p>}
