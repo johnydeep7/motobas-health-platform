@@ -74,7 +74,8 @@ test('a price the clinic saves reaches patients, and the Google checklist stops 
 
   const page = await publicService(svc.id);
   assert.equal(page.price, 100, 'the patient reads the clinic’s own number');
-  assert.equal(page.priceVerified, true);
+  // The clinic page carries the stamp itself; the place page carries the yes/no it adds up to.
+  assert.ok(page.priceVerifiedAt, 'the clinic page marks the price as confirmed');
 });
 
 test('the clinic changing its price confirms the new number too', async () => {
@@ -93,14 +94,14 @@ test('the platform admin can take the confirmation away and give it back', async
   assert.equal(off.status, 200);
   const hidden = await publicService(ctx.serviceId);
   assert.equal(hidden.price, null, 'no page hands out a price the platform took back');
-  assert.equal(hidden.priceVerified, false);
+  assert.equal(hidden.priceVerifiedAt, null);
   assert.equal((await seoField(s, 'prices')).done, false);
 
   const on = await admin('PATCH', `/platform-admin/manage/branches/${ctx.branch.id}/services/${ctx.serviceId}`, { priceVerified: true });
   assert.equal(on.status, 200);
   const shown = await publicService(ctx.serviceId);
   assert.equal(shown.price, 120);
-  assert.equal(shown.priceVerified, true);
+  assert.ok(shown.priceVerifiedAt, 'the price is confirmed again');
 });
 
 test('a price the platform admin types is confirmed without a second step', async () => {
