@@ -37,7 +37,9 @@ export default function SiteVisibilityPanel({ call }: { call: Call }) {
     ]);
     setBusy(false);
     if (!l.ok || !d.ok || !s.ok || !v.ok) { setErr('مقدرتش أجيب القوايم. جرّب تحديث الصفحة.'); return; }
-    const listings = (l.data as { listings?: Listing[] }).listings ?? (l.data as Listing[]);
+    // The places endpoint answers { items }, the other three answer an array: read both rather than guess.
+    const raw = l.data as { items?: Listing[]; listings?: Listing[] } | Listing[];
+    const listings = Array.isArray(raw) ? raw : raw.items ?? raw.listings ?? [];
     setRows({
       places: (Array.isArray(listings) ? listings : []).map((row) => ({ id: row.id, name: row.nameAr, note: row.villageNameAr ?? '', on: row.isPublished !== false, toggleable: true })),
       doctors: (d.data as Doctor[]).map((row) => ({
