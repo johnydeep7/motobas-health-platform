@@ -9,6 +9,7 @@ import { KIND_AR, openNowLabel } from '../_lib/kinds';
 import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import { PlaceName } from '../_lib/place-name';
 import { formatDistance } from '../_lib/distance';
+import FavoriteButton from './FavoriteButton';
 
 /**
  * The place's card in the search results and the directory: a photo, the name, the kind and speciality, the area,
@@ -137,6 +138,7 @@ export default function FacilityCard({ place, showPhoto, bookSheet, day, distanc
           : <a className="cta cta-brand" href={action.href}>{action.label}</a>}
         {place.phone && phoneIsMobile(place.phone) && <TrackLink href={phoneWa(place.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: place.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
         {action.label !== 'التفاصيل' && <a href={href}>التفاصيل</a>}
+        <FavoriteButton place={{ id: place.id, nameAr: place.nameAr, kind: place.kind, specialtyAr: place.specialtyAr, villageNameAr: place.villageNameAr }} />
       </div>
     </div>
   </article>;

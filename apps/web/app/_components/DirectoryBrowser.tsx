@@ -9,6 +9,7 @@ import ResultCard from './ResultCard';
 import { arabicDigits } from '../_lib/digits';
 import { compareVillages } from '../_lib/village-order';
 import { distanceMeters, formatDistance, sortByDistance, type VisitorPoint } from '../_lib/distance';
+import { FAVORITES_EVENT, readFavorites } from '../_lib/favorites';
 import DirectoryFilterBar from './DirectoryFilterBar';
 
 // The map library loads only when a visitor asks for the map, so the list stays as light as it was.
@@ -113,6 +114,15 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   // «الأقرب ليك»: the visitor's own point, asked for only when they tap, and never asked again once they refuse.
   const [near, setNear] = useState<VisitorPoint | null>(null);
   const [nearState, setNearState] = useState<'idle' | 'asking' | 'denied'>('idle');
+  // How many places the visitor saved on this device: the link carries the count, and it follows every heart.
+  const [savedCount, setSavedCount] = useState(0);
+  useEffect(() => {
+    const sync = () => setSavedCount(readFavorites().length);
+    sync();
+    window.addEventListener(FAVORITES_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => { window.removeEventListener(FAVORITES_EVENT, sync); window.removeEventListener('storage', sync); };
+  }, []);
   useEffect(() => {
     try { if (window.localStorage.getItem(NEAR_DENIED_KEY) === '1') setNearState('denied'); } catch { /* private mode: nothing stored, nothing remembered */ }
   }, []);
@@ -204,6 +214,9 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
       kinds={kinds} specialties={specialties} villages={villages} days={days} dayLabel={dayLabel} suggestions={suggest}
       openCount={openCount} hideSpecialty={hideSpecialty} hideKind={hideKind}
       shown={shown.length} total={places.length} />
+    <div className="dir-near" role="group" aria-label="الأقرب ليك والمفضلة">
+      <a className="dir-filter-tab" href="/favorites" data-favorites-link>المفضلة{savedCount > 0 && <span className="n">{arabicDigits(savedCount)}</span>}</a>
+    </div>
     {nearState !== 'denied' && <div className="dir-near" role="group" aria-label="الأقرب ليك">
       {near
         ? <p className="note" data-near-note>مرتب حسب الأقرب ليك، والأماكن اللي إحداثياتها مش متسجلة في آخر القايمة.</p>
