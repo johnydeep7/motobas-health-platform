@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DeleteBtn, ReasonBtn, EditBtn, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Org, Doctor, Specialty } from '../types';
+import { DoctorProfileEditor } from './DoctorProfileEditor';
 import { doctorName } from '../../../_lib/names';
 
 export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
@@ -57,6 +58,7 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
         }} />
         <EditBtn fields={[{ key: 'fullName', label: 'الاسم', value: d.fullName }, { key: 'professionalBio', label: 'نبذة', value: d.professionalBio }, { key: 'credentialRef', label: 'رقم الترخيص/المرجع', value: d.credentialRef }, { key: 'photoUrl', label: 'رابط الصورة', value: d.photoUrl }]} onSave={async (c, reason) => { const r = await api(`/manage/doctors/${d.id}`, 'PATCH', c); if (!r.ok) return errOf(r.data as Json); setMsg('اتحفظ التعديل.'); void load(); return ''; }} /> <DeleteBtn name={d.fullName} onDelete={async (reason) => { const r = await api(`/manage/doctors/${d.id}`, 'DELETE', { reason, confirmName: d.fullName }); if (!r.ok) return errOf(r.data as Json); setMsg('اتحذف الطبيب.'); void load(); return ''; }} />
       </div>
+      <DoctorProfileEditor doctor={d} specialties={specialties} onSaved={() => void load()} />
     </article>)}</div>
   </>;
 }

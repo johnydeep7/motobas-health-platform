@@ -27,7 +27,7 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
   directions: string | null;
   photoUrls: string[];
   village: SeoClinic['village'] & { district: { nameAr: string; governorate: { nameAr: string } } };
-  doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[] }>;
+  doctors: Array<{ id: string; fullName: string; professionalBio: string | null; specialties: string[]; publicProfileEnabled?: boolean }>;
   organization: SeoClinic['organization'] & { verifiedAt: string | null };
   services: ClinicServiceRow[];
   facility?: {

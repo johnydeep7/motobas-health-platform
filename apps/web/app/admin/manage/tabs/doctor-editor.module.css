@@ -1,0 +1,24 @@
+.editor,.fields,.subgroup{min-inline-size:0;display:grid;gap:var(--sp-3)}
+.editor{margin-block-start:var(--sp-3);background:var(--c-surface-2);padding:var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-card)}
+.fields,.subgroup{border:1px solid var(--c-line);border-radius:var(--r-field);padding:var(--sp-3);margin:0;justify-items:start;width:100%}
+.lead h3,.lead p{margin-block:0 var(--sp-1)}
+.legend{font-weight:var(--fw-bold);padding-inline:var(--sp-2)}
+.columns{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-2);align-items:start}
+.field{display:grid;gap:var(--sp-1);width:100%;min-width:0}
+.field :is(input,textarea,select){display:block;width:100%;min-height:var(--tap-min);min-width:0;border:1px solid var(--c-line-strong);border-radius:var(--r-field);padding:var(--sp-2);background:var(--c-surface);color:var(--c-ink);font:inherit}
+.field textarea{resize:vertical}
+.upload{position:relative;cursor:pointer;overflow:hidden}
+.upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.upload:focus-within{outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset)}
+.check{min-height:var(--tap-min);display:flex;align-items:center;gap:var(--sp-2);cursor:pointer}
+.check input{width:1.2rem;height:1.2rem;accent-color:var(--c-brand-700);flex:none}
+.pickList{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4)}
+.photoRow{display:flex;align-items:start;flex-wrap:wrap;gap:var(--sp-3);width:100%}
+.photoRow>div{max-width:100%;min-width:0;display:grid;gap:var(--sp-2);justify-items:start}
+.portrait{border-radius:var(--r-card);object-fit:cover}
+.actions,.launch{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.error{color:var(--c-danger)}
+.editor button:disabled{opacity:.55;cursor:not-allowed}
+@media(min-width:780px){.columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.specialtyPicker{width:100%;min-width:0;overflow-wrap:anywhere}
+.specialtyPicker summary{cursor:pointer;min-height:var(--tap-min);align-content:center;color:var(--c-brand-700);font-weight:var(--fw-bold)}
