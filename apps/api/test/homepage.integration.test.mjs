@@ -111,6 +111,8 @@ test('with no settings row the page still renders the approved wording', async (
   const body = await page();
   assert.equal(body.settings.headlineAr, 'من البيت للعيادة على ميعاد');
   assert.equal(body.settings.sublineAr, 'وقتك محفوظ ودورك معروف');
+  assert.equal(body.settings.greetingAr, 'كن حامدا فقد سمع الله لمن حمده');
+  assert.equal(body.settings.kickerAr, 'دليل مطوبس الطبي');
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، معمل تحاليل، صيدلية');
   assert.deepEqual(body.settings.sections.map((s) => s.key), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq']);
 });
@@ -199,6 +201,7 @@ test('writing the settings needs the owner session', async () => {
 test('what he saves is what the page shows, and the order he sends is the order the page draws', async () => {
   const res = await save({
     headlineAr: 'عنوان تجريبي للرئيسية',
+    kickerAr: 'سطر الدليل التجريبي',
     searchPlaceholderAr: 'أسنان، أشعة',
     quickChips: [{ label: 'أشعة', href: '/search?q=أشعة' }],
     sections: [
@@ -210,6 +213,7 @@ test('what he saves is what the page shows, and the order he sends is the order 
   assert.equal(res.status, 200, JSON.stringify(res.body));
   const body = await page();
   assert.equal(body.settings.headlineAr, 'عنوان تجريبي للرئيسية');
+  assert.equal(body.settings.kickerAr, 'سطر الدليل التجريبي');
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، أشعة');
   assert.deepEqual(body.settings.quickChips, [{ label: 'أشعة', href: '/search?q=أشعة' }]);
   // The three he sent lead, in his order; the rest keep the approved order behind them so no section disappears from

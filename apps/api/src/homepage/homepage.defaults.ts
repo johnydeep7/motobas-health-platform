@@ -92,20 +92,21 @@ export type HomepageSection = {
 };
 
 /**
- * The heading is the slogan and the line under it is the promise it makes: «من البيت للعيادة على ميعاد» over «وقتك
- * محفوظ ودورك معروف». The city is not in the heading, and it does not need to be: it is in the kicker above it, the
- * note under the search box, the page title, the description and the structured data.
+ * The four lines above the search field, in the order he set on 20 December 2026: the slogan first and biggest, because
+ * it is the one thing a visitor should read, then the promise it makes, then the greeting the app opens with, then the
+ * directory line as the smallest of the four. The city is not in the slogan and does not need to be: it is in the
+ * directory line, the note under the search box, the page title, the description and the structured data.
  */
-/** The line above the headline: the greeting the owner chose for the app, mirrored here word for word. */
-export const DEFAULT_GREETING = 'كن حامدا فقد سمع الله لمن حمده';
-
 export const DEFAULT_HEADLINE = 'من البيت للعيادة على ميعاد';
 
-/**
- * The line under the heading. The heading is his sentence about the appointment, and the brand tagline lives in the
- * header instead, so the two are separate things and this line says what the page itself offers.
- */
+/** The promise under the slogan. The brand tagline lives in the header, so this line says what the page itself offers. */
 export const DEFAULT_SUBLINE = 'وقتك محفوظ ودورك معروف';
+
+/** The greeting he chose for the app, mirrored here word for word. Clearing it in the panel removes it from the page. */
+export const DEFAULT_GREETING = 'كن حامدا فقد سمع الله لمن حمده';
+
+/** The directory line, the smallest of the four: it says what the page is before the field asks for a search. */
+export const DEFAULT_KICKER = 'دليل مطوبس الطبي';
 
 /** Three examples of what a visitor can type, which is what the box is for. Not a sentence about the site. */
 export const DEFAULT_SEARCH_PLACEHOLDER = 'أسنان، معمل تحاليل، صيدلية';

@@ -10,9 +10,9 @@ import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.servic
 import { publicListingWhere } from '../directory/listing-visibility';
 import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
-  DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS, DEFAULT_SEARCH_PLACEHOLDER,
-  DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, SECTION_KEYS, STAT_TILE_KEYS, STAT_TILE_LABELS,
-  isSafeHref, type HomepageSection, type SectionKey, type StatTileKey,
+  DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_KICKER, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS,
+  DEFAULT_SEARCH_PLACEHOLDER, DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, SECTION_KEYS, STAT_TILE_KEYS,
+  STAT_TILE_LABELS, isSafeHref, type HomepageSection, type SectionKey, type StatTileKey,
 } from './homepage.defaults';
 import type { HomepageSectionDto, UpdateHomepageDto } from './homepage.dto';
 
@@ -35,6 +35,8 @@ export type HomepageSettingsView = {
   greetingAr: string;
   headlineAr: string;
   sublineAr: string;
+  /** The directory line «دليل مطوبس الطبي»: the fourth and smallest of the four lines above the field. */
+  kickerAr: string;
   searchPlaceholderAr: string;
   quickChips: Array<{ label: string; href: string }>;
   sections: HomepageSection[];
@@ -286,6 +288,7 @@ export class HomepageService {
       greetingAr: text(row?.greetingAr, DEFAULT_GREETING),
       headlineAr: text(row?.headlineAr, DEFAULT_HEADLINE),
       sublineAr: text(row?.sublineAr, DEFAULT_SUBLINE),
+      kickerAr: text(row?.kickerAr, DEFAULT_KICKER),
       searchPlaceholderAr: text(row?.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
       quickChips: readChips(row?.quickChips),
       sections: readSections(row?.sections),
@@ -330,7 +333,7 @@ export class HomepageService {
     const data: Prisma.HomepageSettingsUpdateInput = { updatedBy: adminId };
 
     if (dto.greetingAr !== undefined) data.greetingAr = dto.greetingAr.trim();
-    for (const field of ['headlineAr', 'sublineAr', 'searchPlaceholderAr', 'trustLineAr', 'rankingNoteAr'] as const) {
+    for (const field of ['headlineAr', 'sublineAr', 'kickerAr', 'searchPlaceholderAr', 'trustLineAr', 'rankingNoteAr'] as const) {
       if (dto[field] !== undefined) data[field] = (dto[field] ?? '').trim() || null;
     }
     for (const field of ['featuredSlotPriceEgp', 'bannerPriceEgp', 'bookingFeeEgp', 'bookingFeeCapEgp', 'freeBookingUntilClinics'] as const) {
@@ -363,6 +366,7 @@ export class HomepageService {
           greetingAr: (data.greetingAr as string | null) ?? null,
           headlineAr: (data.headlineAr as string | null) ?? null,
           sublineAr: (data.sublineAr as string | null) ?? null,
+          kickerAr: (data.kickerAr as string | null) ?? null,
           searchPlaceholderAr: (data.searchPlaceholderAr as string | null) ?? null,
           quickChips: (data.quickChips as Prisma.InputJsonValue) ?? Prisma.DbNull,
           sections: (data.sections as Prisma.InputJsonValue) ?? Prisma.DbNull,
@@ -425,7 +429,7 @@ export class HomepageService {
     return out;
   }
 
-  private view(row: { greetingAr?: string | null; headlineAr: string | null; sublineAr: string | null; searchPlaceholderAr: string | null; quickChips: Prisma.JsonValue; sections: Prisma.JsonValue; trustLineAr: string | null; rankingNoteAr: string | null }): HomepageSettingsView {
+  private view(row: { greetingAr?: string | null; headlineAr: string | null; sublineAr: string | null; kickerAr?: string | null; searchPlaceholderAr: string | null; quickChips: Prisma.JsonValue; sections: Prisma.JsonValue; trustLineAr: string | null; rankingNoteAr: string | null }): HomepageSettingsView {
     const text = (value: string | null, fallback: string) => (value ?? '').trim() || fallback;
     return {
       // Unset (a row written before this line existed) reads as the approved greeting; an empty string means he cleared
@@ -433,6 +437,7 @@ export class HomepageService {
       greetingAr: row.greetingAr === null || row.greetingAr === undefined ? DEFAULT_GREETING : row.greetingAr.trim(),
       headlineAr: text(row.headlineAr, DEFAULT_HEADLINE),
       sublineAr: text(row.sublineAr, DEFAULT_SUBLINE),
+      kickerAr: text(row.kickerAr ?? null, DEFAULT_KICKER),
       searchPlaceholderAr: text(row.searchPlaceholderAr, DEFAULT_SEARCH_PLACEHOLDER),
       quickChips: readChips(row.quickChips),
       sections: readSections(row.sections),

@@ -59,6 +59,8 @@ export class UpdateHomepageDto {
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) greetingAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(200) headlineAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) sublineAr?: string;
+  /** The directory line «دليل مطوبس الطبي»: the fourth and smallest of the four lines above the field. */
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) kickerAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) searchPlaceholderAr?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => QuickChipDto) quickChips?: QuickChipDto[];
   @IsOptional() @IsArray() @ArrayMaxSize(SECTION_KEYS.length) @ValidateNested({ each: true }) @Type(() => HomepageSectionDto) sections?: HomepageSectionDto[];

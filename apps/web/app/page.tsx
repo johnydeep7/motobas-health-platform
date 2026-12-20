@@ -76,11 +76,15 @@ export default async function HomePage() {
       </header>
 
       <section className="home-hero">
-        {/* The greeting the owner chose for the app, word for word: the site opens the same way the app does. */}
-        {settings.greetingAr && <p className="home-greeting">{settings.greetingAr}</p>}
-        <p className="home-kicker">دليل مطوبس الطبي</p>
-        <h1>{settings.headlineAr}</h1>
-        <p className="intro">{settings.sublineAr}</p>
+        {/*
+          His four lines, in the order he set on 20 December: the slogan first and biggest, because it is the one thing a
+          visitor should read, then the promise it makes, then the greeting, then the directory line as the smallest of
+          them. They come from the settings row he edits, so their words are his and their order is the page's.
+        */}
+        <h1 className="hero-line hero-slogan">{settings.headlineAr}</h1>
+        <p className="hero-line hero-promise">{settings.sublineAr}</p>
+        {settings.greetingAr && <p className="hero-line home-greeting">{settings.greetingAr}</p>}
+        <p className="hero-line home-kicker">{settings.kickerAr}</p>
         <form className="search" action="/search" method="get" role="search">
           <label className="sr-only" htmlFor="home-search">ابحث في الدليل</label>
           <input id="home-search" name="q" type="search" placeholder={settings.searchPlaceholderAr} autoComplete="off" />

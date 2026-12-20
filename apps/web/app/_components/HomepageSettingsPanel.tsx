@@ -28,7 +28,7 @@ type Pricing = {
   bookingFeeCapEgp: number | null; freeBookingUntilClinics: number | null;
 };
 type Settings = {
-  greetingAr: string; headlineAr: string; sublineAr: string; searchPlaceholderAr: string; quickChips: Chip[];
+  greetingAr: string; headlineAr: string; sublineAr: string; kickerAr: string; searchPlaceholderAr: string; quickChips: Chip[];
   sections: Section[]; trustLineAr: string; rankingNoteAr: string; updatedAt?: string | null; pricing?: Pricing;
 };
 
@@ -62,7 +62,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 const EMPTY: Settings = {
-  greetingAr: '', headlineAr: '', sublineAr: '', searchPlaceholderAr: '', quickChips: [], sections: [],
+  greetingAr: '', headlineAr: '', sublineAr: '', kickerAr: '', searchPlaceholderAr: '', quickChips: [], sections: [],
   trustLineAr: '', rankingNoteAr: '', updatedAt: null, pricing: EMPTY_PRICING,
 };
 
@@ -99,9 +99,10 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
   async function save() {
     setMsg(''); setErr(''); setSaving(true);
     const r = await call('/manage/homepage', 'PATCH', {
-      greetingAr: form.greetingAr.trim(),
       headlineAr: form.headlineAr.trim(),
       sublineAr: form.sublineAr.trim(),
+      greetingAr: form.greetingAr.trim(),
+      kickerAr: form.kickerAr.trim(),
       searchPlaceholderAr: form.searchPlaceholderAr.trim(),
       trustLineAr: form.trustLineAr.trim(),
       rankingNoteAr: form.rankingNoteAr.trim(),
@@ -148,14 +149,20 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
     {err && <p className="error">{err}</p>}
     {msg && <p className="ok">{msg}</p>}
     {busy ? <p>بنحمّل…</p> : <div className="manage-form">
-      <label htmlFor="home-headline">العنوان الرئيسي</label>
-      <label htmlFor="home-greeting">سطر الترحيب فوق العنوان</label>
-      <input id="home-greeting" value={form.greetingAr} onChange={(e) => set({ greetingAr: e.target.value })} />
+      <label htmlFor="home-headline">العنوان الرئيسي (السطر الأول والأكبر)</label>
       <input id="home-headline" value={form.headlineAr} onChange={(e) => set({ headlineAr: e.target.value })} />
       <p className="hint">سيبه فاضي ليرجع للعنوان المعتمد. اسم المدينة مش لازم يكون هنا، هو في عنوان الصفحة ووصفها والبيانات المنظمة.</p>
 
-      <label htmlFor="home-subline">السطر تحت العنوان</label>
+      <label htmlFor="home-subline">السطر الثاني، تحت العنوان</label>
       <textarea id="home-subline" rows={2} value={form.sublineAr} onChange={(e) => set({ sublineAr: e.target.value })} />
+
+      <label htmlFor="home-greeting">السطر الثالث، سطر الترحيب</label>
+      <input id="home-greeting" value={form.greetingAr} onChange={(e) => set({ greetingAr: e.target.value })} />
+      <p className="hint">سيبه فاضي لو مش عايزه يظهر. الترتيب فوق البحث: العنوان، ثم السطر اللي تحته، ثم الترحيب، ثم سطر الدليل.</p>
+
+      <label htmlFor="home-kicker">السطر الرابع، أصغرهم</label>
+      <input id="home-kicker" value={form.kickerAr} onChange={(e) => set({ kickerAr: e.target.value })} />
+      <p className="hint">سطر الدليل تحت الترحيب، زي «دليل مطوبس الطبي». سيبه فاضي ليرجع للمعتمد.</p>
 
       <label htmlFor="home-placeholder">نص مربع البحث</label>
       <input id="home-placeholder" value={form.searchPlaceholderAr} onChange={(e) => set({ searchPlaceholderAr: e.target.value })} />
