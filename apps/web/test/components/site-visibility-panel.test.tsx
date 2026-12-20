@@ -9,7 +9,8 @@ import SiteVisibilityPanel from '../../app/_components/SiteVisibilityPanel';
 afterEach(() => { vi.clearAllMocks(); });
 
 const DATA: Record<string, unknown> = {
-  '/manage/directory-listings': [{ id: 'p1', nameAr: 'عيادة النور', kind: 'CLINIC', isPublished: true, villageNameAr: 'مطوبس' }],
+  // The real endpoint wraps the rows in { items } while the other three answer an array; the panel reads both.
+  '/manage/directory-listings': { items: [{ id: 'p1', nameAr: 'عيادة النور', kind: 'CLINIC', isPublished: true, villageNameAr: 'مطوبس' }] },
   '/manage/doctors': [{ id: 'd1', fullName: 'د. منى', verification: 'VERIFIED', publicProfileEnabled: false, specialties: [{ specialty: { nameAr: 'أطفال' } }] }],
   '/manage/specialties': [{ id: 's1', nameAr: 'أسنان', isActive: true }],
   '/manage/medical-services': [{ id: 'v1', nameAr: 'كشف', isActive: true }],
