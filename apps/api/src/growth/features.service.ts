@@ -12,6 +12,7 @@ export const FEATURE_KEYS = [
   'FACILITY_CARD_PHOTO',
   'ADS_SEARCH_TOP',
   'ADS_HOME_BANNER',
+  'ADS_HOME_CHIPS_BANNER',
   'FEATURED_PLACEMENT',
   'FACILITY_REVIEW',
   'SPECIALTY_BROWSE',
@@ -39,8 +40,12 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
     descriptionAr: 'مساحة واحدة فوق النتائج. مش بتظهر غير لما يكون فيه إعلان شغال في تواريخه، وبيتكتب عليها «إعلان». مفيش بيع ولا فاتورة، المساحة بس.',
   },
   ADS_HOME_BANNER: {
-    labelAr: 'بانر إعلان في الصفحة الرئيسية',
-    descriptionAr: 'بانر في الرئيسية تحت البحث. نفس الشرط: إعلان شغال في تواريخه، ومكتوب عليه «إعلان».',
+    labelAr: 'بانر إعلان داخل أقسام الصفحة الرئيسية',
+    descriptionAr: 'بانر في الرئيسية داخل ترتيب الأقسام. نفس الشرط: إعلان شغال في تواريخه، ومكتوب عليه «إعلان».',
+  },
+  ADS_HOME_CHIPS_BANNER: {
+    labelAr: 'بانر تحت الكلمات السريعة في الرئيسية',
+    descriptionAr: 'المساحة اللي تحت الكلمات السريعة تحت مربع البحث مباشرة: صورة جاهزة بتفتح على لينك، وليها تاريخ بداية ونهاية اختياريين، ومكتوب عليها «إعلان». بيتظبط من «الرئيسية» أو من هنا. لو مقفول، مكانه بيفضل فاضي.',
   },
   FEATURED_PLACEMENT: {
     labelAr: 'تثبيت منشأة في أول النتائج',
@@ -136,13 +141,16 @@ export class FeaturesService {
   }
 
   /** Only the placements that are actually switched on, so a page can skip the ad request entirely. */
-  async placementOn(placement: 'SEARCH_TOP' | 'HOME_BANNER'): Promise<boolean> {
-    const key: FeatureKey = placement === 'SEARCH_TOP' ? 'ADS_SEARCH_TOP' : 'ADS_HOME_BANNER';
+  async placementOn(placement: 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER'): Promise<boolean> {
+    const key: FeatureKey = placement === 'SEARCH_TOP' ? 'ADS_SEARCH_TOP'
+      : placement === 'HOME_BANNER' ? 'ADS_HOME_BANNER' : 'ADS_HOME_CHIPS_BANNER';
     return this.isOn(key);
   }
 
-  assertPlacement(value: string): 'SEARCH_TOP' | 'HOME_BANNER' {
-    if (value !== 'SEARCH_TOP' && value !== 'HOME_BANNER') throw new BadRequestException('placement must be SEARCH_TOP or HOME_BANNER');
+  assertPlacement(value: string): 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER' {
+    if (value !== 'SEARCH_TOP' && value !== 'HOME_BANNER' && value !== 'HOME_CHIPS_BANNER') {
+      throw new BadRequestException('placement must be SEARCH_TOP, HOME_BANNER or HOME_CHIPS_BANNER');
+    }
     return value;
   }
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CHIP_SECTIONS, MAX_CHIPS, type QuickChipKind } from '../_lib/homepage';
+import { AdForm, AdRowView, PLACEMENT_SWITCH, type AdRow } from './GrowthPanel';
 
 /**
  * The home page, edited here instead of in the code.
@@ -226,6 +227,15 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
       </div>)}
       {form.quickChips.length < MAX_CHIPS && <button type="button" onClick={() => set({ quickChips: [...form.quickChips, { label: '', kind: 'search', target: '', enabled: true }] })}>+ كلمة</button>}
 
+      <h3 style={{ marginTop: 24 }}>البانر تحت الكلمات</h3>
+      <p className="hint">
+        صورة جاهزة بتتحط تحت الكلمات السريعة مباشرة، وبتفتح على لينك، وليها تاريخ بداية وتاريخ نهاية اختياريين، وبيتكتب
+        عليها «إعلان». دي نفس مساحة الإعلانات اللي في تبويب «المفاتيح والمساحات»، وبتتظبط من هنا كمان: صورة واحدة في
+        المساحة، وبتظهر بس لو المساحة مفتوحة والنهاردة جوه تواريخها. الكلمات لوحدها بتفضل زي ما هي، والبانر مش بياخد
+        مكانها.
+      </p>
+      <ChipsBanner call={call} />
+
       <label>ترتيب الأقسام</label>
       <p className="hint">الترتيب من فوق لتحت هو ترتيب الصفحة. اقفل أي قسم يختفي، وعدد البطاقات بيتحكم في طوله.</p>
       {form.sections.map((section, i) => <div key={section.key} className="manage-panel hp-section">
@@ -362,5 +372,49 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
       <button type="button" disabled={saving} onClick={() => void save()}>{saving ? 'بيتحفظ…' : 'احفظ الرئيسية'}</button>
       {form.updatedAt && <p className="hint">آخر تعديل: {new Date(form.updatedAt).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}</p>}
     </div>}
+  </div>;
+}
+
+/**
+ * The banner under the quick words, edited where the words are.
+ *
+ * It is the same ad the «المفاتيح والمساحات» tab manages, with the same picture upload, link and dates — one mechanism,
+ * two doors — because the owner asked for the block in this area. Its switch is shown here too: a banner nobody can see
+ * is not finished, and hiding which switch controls it would send him looking.
+ */
+function ChipsBanner({ call }: { call: Call }) {
+  const [switches, setSwitches] = useState<Array<{ key: string; isEnabled: boolean }>>([]);
+  const [ads, setAds] = useState<AdRow[]>([]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const [s, a] = await Promise.all([call('/manage/features'), call('/manage/ads')]);
+    if (s.ok) setSwitches(Array.isArray(s.data) ? (s.data as Array<{ key: string; isEnabled: boolean }>) : []);
+    if (a.ok) setAds(((a.data as { items?: AdRow[] }).items ?? []));
+  }, [call]);
+  useEffect(() => { void load(); }, [load]);
+
+  const open = switches.find((row) => row.key === PLACEMENT_SWITCH.HOME_CHIPS_BANNER)?.isEnabled === true;
+
+  async function flip() {
+    setBusy(true); setMsg('');
+    const r = await call(`/manage/features/${PLACEMENT_SWITCH.HOME_CHIPS_BANNER}`, 'PATCH', { enabled: !open });
+    await load();
+    setBusy(false);
+    setMsg(r.ok ? (open ? 'المساحة اتقفلت. البانر مش بيظهر للزائر.' : 'المساحة اتفتحت. البانر بيظهر في تواريخه.') : 'مقدرناش نغيّر المفتاح.');
+  }
+
+  const mine = ads.filter((ad) => ad.placement === 'HOME_CHIPS_BANNER');
+
+  return <div className="manage-panel">
+    <div className="hp-row hp-row-center">
+      <span className={`switch-state ${open ? 'on' : 'off'}`}>{open ? 'المساحة مفتوحة' : 'المساحة مقفولة'}</span>
+      <button type="button" disabled={busy} onClick={() => void flip()}>{busy ? '...' : open ? 'اقفل المساحة' : 'افتح المساحة'}</button>
+      <span className="hint">مقفولة يعني البانر مش بيظهر للزائر، والصورة تفضل محفوظة.</span>
+    </div>
+    {msg && <p className="manage-message" role="status">{msg}</p>}
+    {mine.map((ad) => <AdRowView key={ad.id} ad={ad} call={call} onChanged={load} setMsg={setMsg} />)}
+    <AdForm placement="HOME_CHIPS_BANNER" call={call} onSaved={load} setMsg={setMsg} />
   </div>;
 }

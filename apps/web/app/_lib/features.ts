@@ -12,6 +12,7 @@ export type FeatureSwitches = {
   FACILITY_CARD_PHOTO: boolean;
   ADS_SEARCH_TOP: boolean;
   ADS_HOME_BANNER: boolean;
+  ADS_HOME_CHIPS_BANNER: boolean;
   FEATURED_PLACEMENT: boolean;
   SPECIALTY_BROWSE: boolean;
   DIRECTORY_FILTER_DAY: boolean;
@@ -24,6 +25,7 @@ export const FEATURES_OFF: FeatureSwitches = {
   FACILITY_CARD_PHOTO: false,
   ADS_SEARCH_TOP: false,
   ADS_HOME_BANNER: false,
+  ADS_HOME_CHIPS_BANNER: false,
   FEATURED_PLACEMENT: false,
   SPECIALTY_BROWSE: false,
   DIRECTORY_FILTER_DAY: false,

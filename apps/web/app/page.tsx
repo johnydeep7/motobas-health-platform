@@ -6,6 +6,7 @@ import { getSiteContact } from './_lib/site-contact';
 import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
 import { CHIP_SECTION_KEYS, getHomepage, sectionOf } from './_lib/homepage';
+import AdBanner from './_components/AdBanner';
 import {
   HomeBanner, HomeBest, HomeFaq, HomeFeatured, HomeOffers, HomeOpenNow, HomePartner, HomeSlots, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
 } from './_components/HomeSections';
@@ -28,6 +29,9 @@ export default async function HomePage() {
   const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
   // The banner is only asked for when the owner's switch is on, so with it off this page makes no extra request.
   const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
+  // The block under the quick words: a banner in its own space, asked for only when its own switch is on, so a page
+  // with nothing in that space makes no extra request.
+  const chipsAd = features.ADS_HOME_CHIPS_BANNER ? await getAd('HOME_CHIPS_BANNER') : null;
   const { settings, stats, specialities, openNow, slots, offers, faqs } = page;
 
   /**
@@ -102,6 +106,8 @@ export default async function HomePage() {
         {chips.length > 0 && <div className="chips">
           {chips.map((chip) => <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>{chip.label}</a>)}
         </div>}
+        {/* The block under the words: one ready-made picture, with its own dates and its own switch. */}
+        {chipsAd && <div className="home-chips-banner"><AdBanner ad={chipsAd} space="home" /></div>}
       </section>
 
       {settings.sections.map((section) => <div key={section.key}>{draw(section.key)}</div>)}

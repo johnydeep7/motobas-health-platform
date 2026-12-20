@@ -6,7 +6,12 @@ import { AdCreateDto, AdImageDto, AdUpdateDto } from './ads.dto';
 import { FeaturesService } from './features.service';
 import { cairoDayKey } from '@motobas/contracts';
 
-export type AdPlacement = 'SEARCH_TOP' | 'HOME_BANNER';
+/**
+ * The spaces the platform can carry an ad in. HOME_CHIPS_BANNER is the block under the quick words at the top of the
+ * home page, added when the owner asked to put a ready-made banner there; HOME_BANNER is the same kind of banner inside
+ * the page's own section order, which is where it was before.
+ */
+export type AdPlacement = 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER';
 
 /** Today in Cairo as YYYY-MM-DD: an ad's dates follow the town's day, not the server's. */
 /** A date-only column read at UTC midnight, the same way the offers read theirs. */

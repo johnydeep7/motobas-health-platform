@@ -14,7 +14,10 @@ export type PublicAd = {
   smallHeight: number | null;
 };
 
-export type AdPlacement = 'SEARCH_TOP' | 'HOME_BANNER';
+/**
+ * The spaces a public page can ask for. HOME_CHIPS_BANNER is the block under the quick words at the top of the home page.
+ */
+export type AdPlacement = 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER';
 
 /**
  * The ad for one space today, or null. The API decides: its switch is on, the ad is on, and today is inside its dates.

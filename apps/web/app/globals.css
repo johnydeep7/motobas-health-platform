@@ -32,6 +32,9 @@ html{font-size:17px}
 .manage-form button,.danger-button,.result-meta a,.result-meta button,.cta,.search button{min-height:52px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}
 .manage-form button[type=button]:not(.chip),.result-meta a{padding-inline:20px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+/* The block under the quick words: the banner the owner uploads in «الرئيسية». It reserves its space from the picture's
+   own width and height (see .ad-link img), so it never pushes the page around while it loads. */
+.home-chips-banner{margin-top:18px}
 .chip{min-height:46px;min-width:56px;padding:8px 16px;border:1px solid var(--line);border-radius:23px;background:#fff;color:var(--ink);font:inherit;font-size:16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .manage-form button.chip{background:#fff;color:var(--ink);margin-top:0;font-weight:400;padding:8px 16px}
 .chip.on,.manage-form button.chip.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:700}

@@ -7,14 +7,28 @@ import DatePicker from './DatePicker';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
+/** The ad spaces, in the order the panel shows them. */
+export type Placement = 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER';
+export const PLACEMENTS: Placement[] = ['SEARCH_TOP', 'HOME_BANNER', 'HOME_CHIPS_BANNER'];
+/** The switch that has to be on before a space draws anything at all. */
+export const PLACEMENT_SWITCH: Record<Placement, string> = {
+  SEARCH_TOP: 'ADS_SEARCH_TOP',
+  HOME_BANNER: 'ADS_HOME_BANNER',
+  HOME_CHIPS_BANNER: 'ADS_HOME_CHIPS_BANNER',
+};
+
 type SwitchRow = { key: string; labelAr: string; descriptionAr: string; isEnabled: boolean; updatedAt: string | null };
-type AdRow = {
-  id: string; placement: 'SEARCH_TOP' | 'HOME_BANNER'; titleAr: string; linkUrl: string; imageUrl: string;
+export type AdRow = {
+  id: string; placement: Placement; titleAr: string; linkUrl: string; imageUrl: string;
   width: number; height: number; smallUrl: string | null; startsOn: string | null; endsOn: string | null;
   isActive: boolean; position: number; byteSize: number;
 };
 
-const PLACEMENT_AR: Record<string, string> = { SEARCH_TOP: 'فوق نتائج البحث', HOME_BANNER: 'بانر الصفحة الرئيسية' };
+export const PLACEMENT_AR: Record<Placement, string> = {
+  SEARCH_TOP: 'فوق نتائج البحث',
+  HOME_BANNER: 'بانر داخل أقسام الصفحة الرئيسية',
+  HOME_CHIPS_BANNER: 'بانر تحت الكلمات السريعة',
+};
 const WIDE_EDGE = 1400;
 const SMALL_EDGE = 640;
 
@@ -75,8 +89,8 @@ export default function GrowthPanel({ call }: { call: Call }) {
     <section aria-label="مساحات الإعلانات">
       <h3>مساحات الإعلانات</h3>
       <p className="hint">الإعلان بيظهر بس لو مفتاح مساحته مفتوح، والإعلان نفسه شغال، والنهاردة جوه تواريخه. مفيش بيع ولا فاتورة هنا: المساحة واللافتة «إعلان» بس.</p>
-      {(['SEARCH_TOP', 'HOME_BANNER'] as const).map((placement) => <div key={placement} className="ad-placement">
-        <h4>{PLACEMENT_AR[placement]} {on(placement === 'SEARCH_TOP' ? 'ADS_SEARCH_TOP' : 'ADS_HOME_BANNER') ? <span className="switch-state on">المفتاح مفتوح</span> : <span className="switch-state off">المفتاح مقفول</span>}</h4>
+      {PLACEMENTS.map((placement) => <div key={placement} className="ad-placement">
+        <h4>{PLACEMENT_AR[placement]} {on(PLACEMENT_SWITCH[placement]) ? <span className="switch-state on">المفتاح مفتوح</span> : <span className="switch-state off">المفتاح مقفول</span>}</h4>
         {ads.filter((a) => a.placement === placement).map((ad) => <AdRowView key={ad.id} ad={ad} call={call} onChanged={load} setMsg={setMsg} />)}
         <AdForm placement={placement} call={call} onSaved={load} setMsg={setMsg} />
       </div>)}
@@ -84,7 +98,7 @@ export default function GrowthPanel({ call }: { call: Call }) {
   </div>;
 }
 
-function AdRowView({ ad, call, onChanged, setMsg }: { ad: AdRow; call: Call; onChanged: () => Promise<void>; setMsg: (m: string) => void }) {
+export function AdRowView({ ad, call, onChanged, setMsg }: { ad: AdRow; call: Call; onChanged: () => Promise<void>; setMsg: (m: string) => void }) {
   const [edit, setEdit] = useState(false);
   const [form, setForm] = useState({ titleAr: ad.titleAr, linkUrl: ad.linkUrl, startsOn: ad.startsOn ?? '', endsOn: ad.endsOn ?? '' });
   const [reason, setReason] = useState('');
@@ -135,7 +149,7 @@ function AdRowView({ ad, call, onChanged, setMsg }: { ad: AdRow; call: Call; onC
 }
 
 /** A new ad: a picture (shrunk here), a link, an optional date range, and the space it belongs to. */
-function AdForm({ placement, call, onSaved, setMsg }: { placement: 'SEARCH_TOP' | 'HOME_BANNER'; call: Call; onSaved: () => Promise<void>; setMsg: (m: string) => void }) {
+export function AdForm({ placement, call, onSaved, setMsg }: { placement: Placement; call: Call; onSaved: () => Promise<void>; setMsg: (m: string) => void }) {
   const [open, setOpen] = useState(false);
   const [titleAr, setTitleAr] = useState('');
   const [linkUrl, setLinkUrl] = useState('');

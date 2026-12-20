@@ -17,8 +17,8 @@ const saved = (chips: Array<Record<string, unknown>>) => ({
 
 const panel = (chips: Array<Record<string, unknown>>) => {
   // The API answers a save with the settings as it now holds them, and the panel redraws from that answer.
-  const call = vi.fn(async (path: string, method?: string, body?: Record<string, unknown>) => {
-    if (method === 'PATCH') return { ok: true, status: 200, data: { ...saved(chips), ...(body ?? {}) } };
+  const call = vi.fn(async (path: string, method?: string, body?: unknown) => {
+    if (method === 'PATCH') return { ok: true, status: 200, data: { ...saved(chips), ...((body ?? {}) as Record<string, unknown>) } };
     return { ok: true, status: 200, data: path === '/manage/homepage' ? saved(chips) : {} };
   });
   render(<HomepageSettingsPanel call={call} />);

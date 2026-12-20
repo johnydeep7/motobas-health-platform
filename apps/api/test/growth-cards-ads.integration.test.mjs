@@ -184,6 +184,43 @@ test('an ad shows only inside its dates and only while its space is switched on'
   await call(ctx.H, 'PATCH', `/platform-admin/manage/ads/${ad.id}`, { isActive: true });
 });
 
+test('the banner under the quick words is a space of its own: its own switch, its own dates, one picture', async () => {
+  const created = await call(ctx.H, 'POST', '/platform-admin/manage/ads', {
+    placement: 'HOME_CHIPS_BANNER', titleAr: `بانر الكلمات ${tag}`, linkUrl: 'https://example.test/chips',
+    image: { data: JPEG_B64, mimeType: 'image/jpeg', width: 1200, height: 300 },
+    small: { data: JPEG_B64, mimeType: 'image/jpeg', width: 640, height: 160 },
+  });
+  assert.ok(created.ok, 'ad create ' + created.status);
+  const ad = await created.json();
+  assert.equal(ad.placement, 'HOME_CHIPS_BANNER');
+
+  // Off until he opens the space: a new block never appears on the live home page by itself.
+  assert.deepEqual((await (await fetch(`${API}/public/ads?placement=HOME_CHIPS_BANNER`)).json()).items, []);
+
+  await call(ctx.H, 'PATCH', '/platform-admin/manage/features/ADS_HOME_CHIPS_BANNER', { enabled: true });
+  const shown = await (await fetch(`${API}/public/ads?placement=HOME_CHIPS_BANNER`)).json();
+  assert.equal(shown.items.length, 1);
+  assert.equal(shown.items[0].titleAr, `بانر الكلمات ${tag}`);
+  assert.equal(shown.items[0].linkUrl, 'https://example.test/chips');
+  assert.ok(shown.items[0].smallUrl, 'a phone-sized copy comes with it');
+
+  // Its dates are the offers' dates: outside them it is not served.
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await call(ctx.H, 'PATCH', `/platform-admin/manage/ads/${ad.id}`, { startsOn: yesterday, endsOn: yesterday });
+  assert.deepEqual((await (await fetch(`${API}/public/ads?placement=HOME_CHIPS_BANNER`)).json()).items, [], 'an expired banner is not served');
+  await call(ctx.H, 'PATCH', `/platform-admin/manage/ads/${ad.id}`, { startsOn: yesterday, endsOn: tomorrow });
+  assert.equal((await (await fetch(`${API}/public/ads?placement=HOME_CHIPS_BANNER`)).json()).items.length, 1, 'and it comes back inside its dates');
+
+  // One space, one banner: the two home spaces never draw each other's picture.
+  assert.deepEqual((await (await fetch(`${API}/public/ads?placement=HOME_BANNER`)).json()).items, []);
+
+  // Closing the space stops it, and leaves the picture saved.
+  await call(ctx.H, 'PATCH', '/platform-admin/manage/features/ADS_HOME_CHIPS_BANNER', { enabled: false });
+  assert.deepEqual((await (await fetch(`${API}/public/ads?placement=HOME_CHIPS_BANNER`)).json()).items, []);
+  await call(ctx.H, 'DELETE', `/platform-admin/manage/ads/${ad.id}`, { reason: 'حذف بانر الكلمات بعد الاختبار' });
+});
+
 test('a stranger cannot flip a switch, add an ad, or reach a hidden photo', async () => {
   assert.equal((await fetch(`${API}/platform-admin/manage/features`)).status, 401);
   assert.equal((await call(J, 'PATCH', '/platform-admin/manage/features/FACILITY_CARD', { enabled: true })).status, 401);
