@@ -79,3 +79,79 @@ test('clearing the list brings every report back', async () => {
   assert.deepEqual(await (await res.json()).hidden, []);
   assert.deepEqual(await (await call(live, J, 'GET', '/public/report-switches')).json(), { hidden: [] });
 });
+
+// ---- Per clinic: the owner's list is the ceiling, and a clinic hides what he left available. ----
+
+async function fixtureOrg(suffix) {
+  const password = 'Example-Test-Correct-Password-77';
+  const gov = await prisma.governorate.create({ data: { nameAr: `محافظة ${tag}${suffix}` } });
+  const district = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
+  const village = await prisma.village.create({ data: { districtId: district.id, nameAr: 'مطوبس' } });
+  const org = await prisma.organization.create({ data: { name: `عيادة ${tag}${suffix}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' } });
+  const owner = await prisma.user.create({ data: { email: `owner-${tag}-${suffix}@test.invalid`, displayName: 'مالك', passwordHash: await argon2.hash(password), status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' } });
+  const reception = await prisma.user.create({ data: { email: `rec-${tag}-${suffix}@test.invalid`, displayName: 'استقبال', passwordHash: await argon2.hash(password), status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
+  const token = async (email) => (await successLogin(email, password));
+  return { org, owner, reception, ownerToken: await token(owner.email), receptionToken: await token(reception.email) };
+}
+
+async function successLogin(email, password) {
+  const res = await fetch(live + '/auth/login', { method: 'POST', headers: J, body: JSON.stringify({ identifier: email, password }) });
+  assert.ok(res.ok, 'login ' + res.status);
+  return (await res.json()).accessToken;
+}
+
+test('each clinic hides reports for itself, and the owner\'s list stays the ceiling', async () => {
+  const a = await fixtureOrg('a');
+  const b = await fixtureOrg('b');
+  const staff = (token) => ({ ...J, authorization: 'Bearer ' + token });
+  const read = async (token, orgId) => (await fetch(`${live}/bookings/organizations/${orgId}/report-switches`, { headers: staff(token) })).json();
+  const save = (token, orgId, hidden) => fetch(`${live}/bookings/organizations/${orgId}/report-switches`, { method: 'PATCH', headers: staff(token), body: JSON.stringify({ hidden }) });
+
+  // Nothing saved anywhere: every clinic sees everything the owner allows.
+  assert.deepEqual(await read(a.ownerToken, a.org.id), { hidden: [], locked: [], own: [] });
+
+  // Clinic A hides the forecast. It is gone for A, untouched for B.
+  const saved = await save(a.ownerToken, a.org.id, ['forecast']);
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await saved.json()).hidden, ['forecast']);
+  assert.deepEqual((await read(a.ownerToken, a.org.id)).hidden, ['forecast']);
+  assert.deepEqual((await read(b.ownerToken, b.org.id)).hidden, [], 'the other clinic still sees it');
+
+  // The owner closes «أوقات الزحمة» from above: it is locked for both, and A keeps its own forecast hidden.
+  await adminCall('PATCH', '/platform-admin/manage/report-switches', { hidden: ['peak'] });
+  const aAfter = await read(a.ownerToken, a.org.id);
+  assert.deepEqual(aAfter.locked, ['peak']);
+  assert.deepEqual([...aAfter.hidden].sort(), ['forecast', 'peak']);
+  assert.deepEqual((await read(b.ownerToken, b.org.id)).hidden, ['peak'], 'B sees only what the owner closed');
+
+  // A clinic cannot open a report the owner closed.
+  const refused = await save(b.ownerToken, b.org.id, ['peak']);
+  assert.equal(refused.status, 400);
+  assert.match(JSON.stringify(await refused.json()), /مقفول/);
+
+  // Reception can read the clinic's list but not change it.
+  assert.equal((await fetch(`${live}/bookings/organizations/${a.org.id}/report-switches`, { headers: staff(a.receptionToken) })).status, 200);
+  assert.equal((await save(a.receptionToken, a.org.id, ['stats'])).status, 403);
+
+  // A clinic that saves an empty list is back to exactly what the owner allows.
+  const cleared = await save(a.ownerToken, a.org.id, []);
+  assert.deepEqual((await cleared.json()).hidden, ['peak']);
+  await adminCall('PATCH', '/platform-admin/manage/report-switches', { hidden: [] });
+  assert.deepEqual((await read(a.ownerToken, a.org.id)).hidden, []);
+
+  // The owner aims the same switch at one clinic from «يطبّق على: منشأة معينة»: it closes for A alone.
+  const aimed = await adminCall('PATCH', `/platform-admin/manage/report-switches/organization/${a.org.id}`, { hidden: ['rates'] });
+  assert.equal(aimed.status, 200);
+  assert.deepEqual((await aimed.json()).hidden, ['rates']);
+  const aAimed = await read(a.ownerToken, a.org.id);
+  assert.deepEqual(aAimed.locked, ['rates']);
+  assert.deepEqual((await read(b.ownerToken, b.org.id)).locked, [], 'the other clinic is untouched by a per-clinic lock');
+  assert.equal((await save(a.ownerToken, a.org.id, ['rates'])).status, 400, 'a clinic cannot open what the owner closed for it');
+
+  await prisma.organization.deleteMany({ where: { id: { in: [a.org.id, b.org.id] } } });
+  await prisma.user.deleteMany({ where: { email: { startsWith: `owner-${tag}` } } });
+  await prisma.user.deleteMany({ where: { email: { startsWith: `rec-${tag}` } } });
+});

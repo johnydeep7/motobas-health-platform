@@ -55,16 +55,33 @@ describe('a clinic\'s reports follow the owner\'s switches', () => {
 });
 
 describe('the panel that sets the switches', () => {
-  it('lists every report with its switch on, and saves the ones he turned off', async () => {
-    const call = vi.fn(async (_p: string, method?: string, body?: unknown) => (method === 'PATCH'
-      ? { ok: true, status: 200, data: { hidden: (body as { hidden: string[] }).hidden } }
-      : { ok: true, status: 200, data: { hidden: [], keys: [{ key: 'today', label: 'تقرير اليوم' }, { key: 'forecast', label: 'توقع الأيام الجاية' }] } }));
+  const keys = [{ key: 'today', label: 'تقرير اليوم' }, { key: 'forecast', label: 'توقع الأيام الجاية' }];
+  const makeCall = (orgHidden: string[] = []) => vi.fn(async (p: string, method?: string, body?: unknown) => {
+    if (p === '/manage/organizations') return { ok: true, status: 200, data: [{ id: 'org-1', name: 'عيادة النور' }, { id: 'org-2', name: 'معمل الحياة' }] };
+    if (method === 'PATCH') return { ok: true, status: 200, data: { hidden: (body as { hidden: string[] }).hidden } };
+    return { ok: true, status: 200, data: { hidden: p.includes('organization/') ? orgHidden : [], keys } };
+  });
+
+  it('lists every report with its switch on, and saves the ones he turned off for every clinic', async () => {
+    const call = makeCall();
     render(<ReportSwitchesPanel call={call} />);
     const box = await screen.findByLabelText('توقع الأيام الجاية ظاهر');
     expect((box as HTMLInputElement).checked).toBe(true);
     fireEvent.click(box);
     fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));
     await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/report-switches', 'PATCH', { hidden: ['forecast'] }));
-    expect(await screen.findByText(/اتحفظ/)).toBeInTheDocument();
+    expect(await screen.findByText(/مقفولة على كل المؤسسات/)).toBeInTheDocument();
+  });
+
+  it('aims the same switches at one clinic when he picks it', async () => {
+    const call = makeCall(['peak']);
+    render(<ReportSwitchesPanel call={call} />);
+    await screen.findByLabelText('توقع الأيام الجاية ظاهر');
+    fireEvent.change(screen.getByLabelText('يطبّق على'), { target: { value: 'org-1' } });
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/report-switches/organization/org-1'));
+    expect(await screen.findByText(/بتظبط تقارير «عيادة النور»/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/report-switches/organization/org-1', 'PATCH', { hidden: ['peak'] }));
+    expect(await screen.findByText(/مقفولة على المكان ده بس/)).toBeInTheDocument();
   });
 });

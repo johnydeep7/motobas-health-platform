@@ -5,6 +5,8 @@ import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
 import { BookingAbuseGuard, BookingTier } from './booking-abuse.guard';
 import { issueChallenge } from './booking-challenge';
 import { BookingService } from './booking.service';
+import { ReportSettingsService } from '../report-settings/report-settings.service';
+import { UpdateReportSwitchesDto } from '../report-settings/report-settings.dto';
 import { CancelBookingDto, ConfirmBookingDto, PublicCancelBookingDto, PublicManageBookingDto, PublicRescheduleBookingDto, RescheduleBookingDto } from './booking-lifecycle.dto';
 import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
@@ -27,7 +29,7 @@ class ReassignDoctorDto {
 
 @Controller('bookings')
 export class BookingController {
-  constructor(private readonly bookings: BookingService, private readonly reports: ReportsService) {}
+  constructor(private readonly bookings: BookingService, private readonly reports: ReportsService, private readonly reportSettings: ReportSettingsService) {}
 
   /**
    * The booking page's silent challenge: signed, short lived, single use, checked with one HMAC and one hash.
@@ -215,6 +217,27 @@ export class BookingController {
   }
 
   /** The whole clinic (all branches). Needs a clinic-wide OWNER or MANAGER membership. */
+  /**
+   * The reports this clinic's screen shows: the owner's list is the ceiling, the clinic's own list is what it hid on
+   * top, and `locked` names the ones closed from above. Any member who can see the reports may read it.
+   */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/report-switches')
+  reportSwitches(@Param('organizationId', new ParseUUIDPipe()) organizationId: string) {
+    return this.reportSettings.readForOrganization(organizationId);
+  }
+
+  /** The clinic hiding reports from its own screen. It can only hide what the owner left available. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Header('Cache-Control', 'no-store')
+  @Patch('organizations/:organizationId/report-switches')
+  saveReportSwitches(@Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Body() body: UpdateReportSwitchesDto) {
+    return this.reportSettings.updateForOrganization(organizationId, body.hidden);
+  }
+
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER')
   @Header('Cache-Control', 'no-store')
