@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsOptional, IsString, Length, Matches, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, Length, Matches, ValidateIf, ValidateNested } from 'class-validator';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -17,6 +17,18 @@ export class ContactLineDto {
 }
 
 /**
+ * One way to reach him, as the panel sends it. The format of the value depends on the type, so it is checked in the
+ * service, where the message can name the field in his words; here only the shape is checked.
+ */
+export class ContactChannelDto {
+  @IsOptional() @Transform(trimmed) @IsString() @Length(0, 40) id?: string;
+  @Transform(trimmed) @IsString() @Length(1, 20) type!: string;
+  @Transform(trimmed) @IsString() @Length(1, 40) label!: string;
+  @Transform(trimmed) @IsString() @Length(1, 200) value!: string;
+  @IsOptional() @IsBoolean() enabled?: boolean;
+}
+
+/**
  * Everything the owner can change about how visitors reach him, in one save.
  *
  * A field he sends as an empty string or null is cleared and stops rendering; a field he leaves out of the request is
@@ -28,4 +40,6 @@ export class UpdateSiteContactDto {
   @IsOptional() @Transform(trimmed) @IsString() @Length(0, 30) @ValidateIf((_, v) => v !== '' && v != null) @Matches(DIALABLE, { message: 'رقم التليفون مش صحيح. اكتبه زي 01012345678.' }) publicPhone?: string | null;
   @IsOptional() @Transform(trimmed) @IsString() @Length(0, 30) publicWhatsapp?: string | null;
   @IsOptional() @IsArray() @ArrayMaxSize(6) @ValidateNested({ each: true }) @Type(() => ContactLineDto) extraLines?: ContactLineDto[];
+  /** The whole list, in order. A channel he switches off stays in the list so he can switch it back on. */
+  @IsOptional() @IsArray() @ArrayMaxSize(8) @ValidateNested({ each: true }) @Type(() => ContactChannelDto) channels?: ContactChannelDto[];
 }

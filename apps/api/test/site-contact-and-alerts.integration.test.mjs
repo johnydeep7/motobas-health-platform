@@ -7,7 +7,7 @@ import { startApi } from './helpers/server.mjs';
 import http from 'node:http';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../dist/generated/prisma/client.js';
+import { Prisma, PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -49,9 +49,13 @@ before(async () => {
 
 after(async () => {
   // Put the one shared row back the way the migration left it.
-  if (ctx.original) await prisma.siteContactSettings.update({ where: { id: 'site' }, data: { publicEmail: ctx.original.publicEmail, publicPhone: ctx.original.publicPhone, whatsappNumber: ctx.original.whatsappNumber, extraLines: ctx.original.extraLines ?? [] } });
+  if (ctx.original) await prisma.siteContactSettings.update({ where: { id: 'site' }, data: { publicEmail: ctx.original.publicEmail, publicPhone: ctx.original.publicPhone, whatsappNumber: ctx.original.whatsappNumber, extraLines: ctx.original.extraLines ?? [], channels: Prisma.DbNull } });
+  await prisma.siteNavSettings.deleteMany({ where: { id: 'nav' } });
   await prisma.inboundMessage.deleteMany({ where: { name: { startsWith: tag } } });
-  await prisma.auditLog.deleteMany({ where: { OR: [{ entityType: 'SiteContactSettings', metadata: { path: ['platformAdminId'], equals: ctx.admin?.id } }] } });
+  await prisma.auditLog.deleteMany({ where: { OR: [
+    { entityType: 'SiteContactSettings', metadata: { path: ['platformAdminId'], equals: ctx.admin?.id } },
+    { entityType: 'SiteNavSettings', metadata: { path: ['platformAdminId'], equals: ctx.admin?.id } },
+  ] } });
   await prisma.platformAdmin.deleteMany({ where: { email: `${tag}@s.test` } });
   ctx.expo?.close();
   await prisma.$disconnect();
@@ -70,7 +74,7 @@ test('visitors can read the details without signing in, and the answer says how 
   assert.equal(res.status, 200);
   assert.match(res.headers.get('cache-control') ?? '', /max-age=\d+/);
   const data = await res.json();
-  assert.deepEqual(Object.keys(data).sort(), ['extraLines', 'publicEmail', 'publicPhone', 'publicWhatsapp']);
+  assert.deepEqual(Object.keys(data).sort(), ['channels', 'extraLines', 'publicEmail', 'publicPhone', 'publicWhatsapp']);
 });
 
 test('only an administrator can read the panel copy or change anything', async () => {
@@ -121,6 +125,88 @@ test('values that are not an email, a phone or a WhatsApp number are refused and
   const open = await (await call(live, J, 'GET', '/public/site-contact')).json();
   assert.equal(open.publicEmail, 'johanydeep779@gmail.com');
   assert.equal(open.publicPhone, null);
+});
+
+test('the header ships the four links he asked for, in his order, and «الدليل» is not one of them', async () => {
+  const res = await call(live, J, 'GET', '/public/site-nav');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('cache-control') ?? '', /max-age=\d+/);
+  const data = await res.json();
+  assert.deepEqual(data.items.map((i) => i.label), ['اعرف دورك', 'سجل منشاتك', 'دخول الموظفين', 'تواصل']);
+  assert.deepEqual(data.items.map((i) => i.href), ['/#know-your-turn', '/register-clinic', '/staff', '#contact']);
+  assert.ok(!data.items.some((i) => i.href === '/directory'), 'the home page is the directory');
+});
+
+test('only an administrator can read or reorder the header', async () => {
+  assert.equal((await call(live, J, 'GET', '/platform-admin/manage/site-nav')).status, 401);
+  assert.equal((await call(live, J, 'PATCH', '/platform-admin/manage/site-nav', { items: [{ id: 'staff', label: 'دخول', enabled: true }] })).status, 401);
+  const open = await (await call(live, J, 'GET', '/public/site-nav')).json();
+  assert.equal(open.items.length, 4, 'a refused write changed nothing');
+});
+
+test('he reorders the header, renames an item and switches one off; visitors get the new row at once', async () => {
+  const res = await adminCall('PATCH', '/platform-admin/manage/site-nav', { items: [
+    { id: 'contact', label: 'كلمنا', enabled: true },
+    { id: 'know-your-turn', label: 'دورك', enabled: true },
+    { id: 'staff', label: 'دخول الموظفين', enabled: false },
+    { id: 'register-clinic', label: 'سجل منشاتك', enabled: true },
+  ] });
+  assert.equal(res.status, 200);
+  const open = await (await call(live, J, 'GET', '/public/site-nav')).json();
+  assert.deepEqual(open.items.map((i) => i.label), ['كلمنا', 'دورك', 'سجل منشاتك']);
+  assert.equal(open.items[0].href, '#contact');
+  const panel = await (await adminCall('GET', '/platform-admin/manage/site-nav')).json();
+  assert.equal(panel.items.length, 4, 'a switched-off item stays in the panel, word and all');
+  assert.equal(panel.items.find((i) => i.id === 'staff').enabled, false);
+  const audit = await prisma.auditLog.findFirst({ where: { action: 'SITE_NAV_UPDATED', entityType: 'SiteNavSettings' }, orderBy: { createdAt: 'desc' } });
+  assert.ok(audit, 'the reorder was audited');
+});
+
+test('a duplicate item, an unknown item, an empty word and a row with everything switched off are refused', async () => {
+  for (const items of [
+    [{ id: 'staff', label: 'أ', enabled: true }, { id: 'staff', label: 'ب', enabled: true }],
+    [{ id: 'nowhere', label: 'أ', enabled: true }],
+    [{ id: 'staff', label: '', enabled: true }],
+    [{ id: 'staff', label: 'أ', enabled: false }],
+  ]) {
+    const res = await adminCall('PATCH', '/platform-admin/manage/site-nav', { items });
+    assert.equal(res.status, 400, JSON.stringify(items));
+  }
+  const open = await (await call(live, J, 'GET', '/public/site-nav')).json();
+  assert.deepEqual(open.items.map((i) => i.label), ['كلمنا', 'دورك', 'سجل منشاتك'], 'a refused save changed nothing');
+});
+
+test('he keeps a WhatsApp number, a Telegram account and an email as one ordered list; visitors read only the ones left on', async () => {
+  const res = await adminCall('PATCH', '/platform-admin/manage/site-contact', { channels: [
+    { id: 'wa', type: 'whatsapp', label: 'واتساب', value: '+20 101 234 5678', enabled: true },
+    { id: 'tg', type: 'telegram', label: 'تليجرام', value: '@motobas', enabled: true },
+    { id: 'tel', type: 'phone', label: 'اتصال', value: '01012345678', enabled: false },
+    { id: 'mail', type: 'email', label: 'البريد', value: 'johanydeep779@gmail.com', enabled: true },
+  ] });
+  assert.equal(res.status, 200);
+  const open = await (await call(live, J, 'GET', '/public/site-contact')).json();
+  assert.deepEqual(open.channels.map((c) => c.id), ['wa', 'tg', 'mail'], 'the order he set, without the one he switched off');
+  assert.equal(open.channels[0].value, '201012345678', 'the WhatsApp number is stored as the digits wa.me needs');
+  assert.equal(open.publicWhatsapp, '201012345678', 'the older column follows the list');
+  assert.equal(open.publicPhone, null, 'a switched-off channel is not mirrored into the older column');
+  const panel = await (await adminCall('GET', '/platform-admin/manage/site-contact')).json();
+  assert.equal(panel.channels.length, 4, 'a switched-off channel stays in the panel so he can switch it back on');
+});
+
+test('a channel whose value cannot be opened is refused by name, and nothing is saved', async () => {
+  for (const channels of [
+    [{ id: 'wa', type: 'whatsapp', label: 'واتساب', value: '123', enabled: true }],
+    [{ id: 'tg', type: 'telegram', label: 'تليجرام', value: 'motobas', enabled: true }],
+    [{ id: 'tel', type: 'phone', label: 'اتصال', value: 'call me', enabled: true }],
+    [{ id: 'mail', type: 'email', label: 'بريد', value: 'nope', enabled: true }],
+    [{ id: 'l', type: 'link', label: 'رابط', value: 'ftp://x', enabled: true }],
+    [{ id: 'x', type: 'myspace', label: 'x', value: 'y', enabled: true }],
+  ]) {
+    const res = await adminCall('PATCH', '/platform-admin/manage/site-contact', { channels });
+    assert.equal(res.status, 400, JSON.stringify(channels));
+  }
+  const open = await (await call(live, J, 'GET', '/public/site-contact')).json();
+  assert.deepEqual(open.channels.map((c) => c.id), ['wa', 'tg', 'mail'], 'a refused save changed nothing');
 });
 
 test('with no phone registered, a message is stored and no push is attempted', async () => {

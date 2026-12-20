@@ -3,7 +3,7 @@ import InboundForm from '../_components/InboundForm';
 import SiteFooter from '../_components/SiteFooter';
 import { absoluteUrl } from '../_lib/site';
 import { shareCard } from '../_lib/seo';
-import { getSiteContact, lineHref, telHref, whatsappHref } from '../_lib/site-contact';
+import { channelHref, lineHref, getSiteContact, type ChannelType } from '../_lib/site-contact';
 import SiteHeader from '../_components/SiteHeader';
 
 const TITLE = 'تواصل ودعم';
@@ -21,11 +21,20 @@ type Route = { title: string; text?: string; href?: string; link: string; ltr?: 
 
 /**
  * The ways to reach him that are not the form. The first two are pages on this site and are always here; the rest come
- * from the panel, so a phone, a WhatsApp number or a line he writes himself appears as soon as he saves it, and a line
- * he clears stops showing. A form that is the only door is not support.
+ * from the panel as one ordered list of channels, so a phone, a WhatsApp number, a Telegram account or a link he adds
+ * appears as soon as he saves it, and a channel he switches off stops showing. A form that is the only door is not
+ * support.
  */
+const CHANNEL_TEXT: Record<ChannelType, string> = {
+  whatsapp: 'الرقم نفسه على واتساب. أرسل رسالتك ومعه رقم المتابعة إن وُجد.',
+  telegram: 'راسلنا على تليجرام، واكتب رقم المتابعة إن كان لديك واحد.',
+  phone: 'اتصل بنا في مواعيد العمل. وإذا لم يرد أحد، أرسل رسالة من النموذج وسنتصل بك على الرقم الذي تكتبه.',
+  email: 'لأي شكوى أو موضوع لا يندرج تحت الخيارات أعلاه. اكتب فيه رقم المتابعة إذا كنت قد أرسلت رسالة من هنا من قبل.',
+  link: 'صفحة أو حساب رسمي تابع لميعاد.',
+};
 export default async function ContactPage() {
   const contact = await getSiteContact();
+  const channels = contact.channels.filter((channel) => channel.enabled && channelHref(channel).href);
   const direct: Route[] = [
     {
       title: 'إدارة الحجز',
@@ -39,26 +48,18 @@ export default async function ContactPage() {
       href: '/staff',
       link: 'دخول الموظفين',
     },
-    ...(contact.publicEmail ? [{
-      title: 'البريد الإلكتروني',
-      text: 'لأي شكوى أو موضوع لا يندرج تحت الخيارات أعلاه. اكتب فيه رقم المتابعة إذا كنت قد أرسلت رسالة من هنا من قبل.',
-      href: `mailto:${contact.publicEmail}`,
-      link: contact.publicEmail,
-      ltr: true,
-    }] : []),
-    ...(contact.publicPhone ? [{
-      title: 'التليفون',
-      text: 'اتصل بنا في مواعيد العمل. وإذا لم يرد أحد، أرسل رسالة من النموذج وسنتصل بك على الرقم الذي تكتبه.',
-      href: telHref(contact.publicPhone),
-      link: contact.publicPhone,
-      ltr: true,
-    }] : []),
-    ...(contact.publicWhatsapp ? [{
-      title: 'واتساب',
-      text: 'الرقم نفسه على واتساب. أرسل رسالتك ومعه رقم المتابعة إن وُجد.',
-      href: whatsappHref(contact.publicWhatsapp),
-      link: 'افتح واتساب',
-    }] : []),
+    ...channels.map((channel) => {
+      const { href, ltr } = channelHref(channel);
+      return {
+        title: channel.label,
+        text: CHANNEL_TEXT[channel.type],
+        href,
+        link: channel.type === 'whatsapp' ? 'افتح واتساب' : channel.type === 'phone' || channel.type === 'email' ? channel.value : channel.label,
+        ltr,
+      };
+    }),
+    // The lines he wrote before there was a list of channels: kept, and shown as they were, so nothing he wrote is
+    // lost by the new editor. A line that is a link still opens.
     ...contact.extraLines.map((line) => ({ title: line.label, href: lineHref(line.value), link: line.value, ltr: !lineHref(line.value) || lineHref(line.value)!.startsWith('mailto:') })),
   ];
 

@@ -16,10 +16,11 @@ import { SchedulingModule } from './scheduling/scheduling.module';
 import { StaffInboxModule } from './inbox/staff-inbox.module';
 import { InboundModule } from './inbound/inbound.module';
 import { SiteContactModule } from './site-contact/site-contact.module';
+import { SiteNavModule } from './site-nav/site-nav.module';
 import { HomepageModule } from './homepage/homepage.module';
 import { PatientPushModule } from './patient-push/patient-push.module';
 import { GrowthModule } from './growth/growth.module';
 import { SubmissionsModule } from './submissions/submissions.module';
 
-@Module({ imports: [JobHeartbeatModule, PrismaModule, AnnouncementsModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule, StaffInboxModule, InboundModule, SiteContactModule, HomepageModule, PatientPushModule, GrowthModule, SubmissionsModule] })
+@Module({ imports: [JobHeartbeatModule, PrismaModule, AnnouncementsModule, PaymentsModule, AnalyticsModule, MessagingModule, AuthModule, HealthModule, DirectoryModule, BookingModule, OrganizationsModule, PlatformAdminModule, SchedulingModule, AutomationModule, StaffInboxModule, InboundModule, SiteContactModule, SiteNavModule, HomepageModule, PatientPushModule, GrowthModule, SubmissionsModule] })
 export class AppModule {}

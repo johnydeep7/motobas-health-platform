@@ -9,8 +9,11 @@ import InstallPrompt from './_components/InstallPrompt';
 import PublicAnalytics from './_components/PublicAnalytics';
 import ErrorReporter from './_components/ErrorReporter';
 import PwaRegister from './_components/PwaRegister';
+import { SiteChromeProvider } from './_components/SiteChrome';
 import { SHARE_IMAGE, SITE_NAME } from './_lib/seo';
 import { siteUrl } from './_lib/site';
+import { getSiteNav } from './_lib/site-nav';
+import { getSiteContact } from './_lib/site-contact';
 
 /**
  * Cairo, self-hosted as four static weights instead of the Google CSS build.
@@ -54,13 +57,19 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#0f6b66' };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+/**
+ * The links the header carries and the ways to reach the owner are read once here, on the server, and handed to the
+ * header through a provider: the same four links on every page, drawn in the first paint, and a change he saves in the
+ * panel shows up on the next visit rather than after the page becomes interactive.
+ */
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [nav, contact] = await Promise.all([getSiteNav(), getSiteContact()]);
   return <html lang="ar" dir="rtl" className={cairo.variable}>
     <body>
       {/* All three render nothing until the page is interactive: an announcement, an install offer or a service worker
           must never delay or block the first paint. */}
       <Announcements />
-      {children}
+      <SiteChromeProvider nav={nav} channels={contact.channels}>{children}</SiteChromeProvider>
       <InstallPrompt />
       <PublicAnalytics />
       <ErrorReporter />

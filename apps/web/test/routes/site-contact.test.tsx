@@ -50,32 +50,57 @@ describe('the contact page reads his details from the panel', () => {
 });
 
 describe('the settings tab in the panel', () => {
-  it('loads what is saved, sends one save, and says how many phones get the alert', async () => {
+  const CHANNELS = [
+    { id: 'email', type: 'email', label: 'البريد الإلكتروني', value: 'a@b.co', enabled: true },
+    { id: 'phone', type: 'phone', label: 'اتصال', value: '01012345678', enabled: true },
+  ];
+
+  it('loads the channels he saved, sends them back in one save, and says how many phones get the alert', async () => {
     const calls: Array<{ path: string; method?: string; body?: unknown }> = [];
     const call = vi.fn(async (path: string, method?: string, body?: unknown) => {
       calls.push({ path, method, body });
-      if (method === 'PATCH') return { ok: true, status: 200, data: { ...EMPTY, publicEmail: 'a@b.co', publicPhone: '01012345678' } };
-      return { ok: true, status: 200, data: { ...EMPTY, publicEmail: 'a@b.co', devices: 0 } };
+      if (method === 'PATCH') return { ok: true, status: 200, data: { ...EMPTY, channels: CHANNELS, extraLines: [] } };
+      return { ok: true, status: 200, data: { ...EMPTY, channels: CHANNELS, extraLines: [], devices: 0 } };
     });
     render(<SiteContactSettingsPanel call={call} />);
     expect(await screen.findByDisplayValue('a@b.co')).toBeInTheDocument();
     expect(screen.getByText(/مفيش موبايل مسجل للتنبيهات/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('رقم التليفون'), { target: { value: '01012345678' } });
-    fireEvent.click(screen.getByRole('button', { name: 'احفظ البيانات' }));
+    fireEvent.change(screen.getByLabelText('قيمة القناة 1'), { target: { value: 'hello@motobas.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'احفظ القنوات' }));
     expect(await screen.findByText(/اتحفظ/)).toBeInTheDocument();
     const save = calls.find((c) => c.method === 'PATCH')!;
     expect(save.path).toBe('/manage/site-contact');
-    expect(save.body).toMatchObject({ publicEmail: 'a@b.co', publicPhone: '01012345678', publicWhatsapp: '' });
+    expect((save.body as { channels: Array<{ value: string }> }).channels[0].value).toBe('hello@motobas.test');
   });
 
-  it('shows that alerts are on when a phone is registered, and a plain error when the save is refused', async () => {
-    const call = vi.fn(async (_p: string, method?: string) => (method === 'PATCH'
-      ? { ok: false, status: 400, data: {} }
-      : { ok: true, status: 200, data: { ...EMPTY, devices: 2 } }));
+  it('adds a channel, and sends a switched-off one with the switch kept', async () => {
+    const call = vi.fn(async (_p: string, method?: string, _b?: unknown) => (method === 'PATCH'
+      ? { ok: true, status: 200, data: { ...EMPTY, channels: [] } }
+      : { ok: true, status: 200, data: { ...EMPTY, channels: [{ id: 'w', type: 'whatsapp', label: 'واتساب', value: '201012345678', enabled: true }], devices: 2 } }));
     render(<SiteContactSettingsPanel call={call} />);
     expect(await screen.findByText(/التنبيهات شغالة على 2 موبايل/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'احفظ البيانات' }));
-    expect(await screen.findByText(/فيه خانة مش مظبوطة/)).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('ظاهرة'));
+    fireEvent.click(screen.getByRole('button', { name: '+ قناة جديدة' }));
+    expect(screen.getByLabelText('قيمة القناة 2')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('اسم القناة 2'), { target: { value: 'تليجرام' } });
+    fireEvent.change(screen.getByLabelText('قيمة القناة 2'), { target: { value: '@motobas' } });
+    fireEvent.click(screen.getByRole('button', { name: 'احفظ القنوات' }));
+    const save = call.mock.calls.find((c) => c[1] === 'PATCH')!;
+    const sent = (save[2] as { channels: Array<{ label: string; enabled: boolean; type: string }> }).channels;
+    expect(sent.map((c) => c.label)).toEqual(['واتساب', 'تليجرام']);
+    expect(sent[0].enabled).toBe(false);
+    expect(sent[1].type).toBe('whatsapp');
+  });
+
+  it('shows the reason the API refused a channel instead of a plain failure', async () => {
+    const call = vi.fn(async (_p: string, method?: string, _b?: unknown) => (method === 'PATCH'
+      ? { ok: false, status: 400, data: { message: 'رقم الواتساب لازم يكون بالكود الدولي، أرقام بس (مثال: 201012345678).' } }
+      : { ok: true, status: 200, data: { ...EMPTY, channels: [{ id: 'w', type: 'whatsapp', label: 'واتساب', value: '', enabled: true }], devices: 0 } }));
+    render(<SiteContactSettingsPanel call={call} />);
+    await screen.findByLabelText('قيمة القناة 1');
+    fireEvent.change(screen.getByLabelText('قيمة القناة 1'), { target: { value: '010' } });
+    fireEvent.click(screen.getByRole('button', { name: 'احفظ القنوات' }));
+    expect(await screen.findByText(/رقم الواتساب لازم يكون بالكود الدولي/)).toBeInTheDocument();
   });
 });

@@ -15,6 +15,7 @@ import ReviewQueuePanel from '../../_components/ReviewQueuePanel';
 import PasswordAction from '../../_components/PasswordAction';
 import AdminInboxPanel from '../../_components/AdminInboxPanel';
 import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel';
+import SiteNavSettingsPanel from '../../_components/SiteNavSettingsPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
@@ -199,7 +200,7 @@ export default function ManagePage() {
     { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
     { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['reviews', 'تقييمات المرضى'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['payments', 'المدفوعات']] },
-    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['audit', 'سجل الإدارة'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'بيانات التواصل'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
+    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['audit', 'سجل الإدارة'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'التواصل والناف بار'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
   ];
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} />
@@ -235,7 +236,7 @@ export default function ManagePage() {
       {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'contact' && <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+      {tab === 'contact' && <><SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} /><SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} /></>}
       {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'account' && <AccountTab setMsg={setMsg} />}
