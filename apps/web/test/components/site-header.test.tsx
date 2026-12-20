@@ -53,6 +53,15 @@ describe('the header', () => {
     expect([...row.children].map((child) => child.textContent)).toEqual(['دخول الفريق', 'دورك']);
   });
 
+  it('draws his own logo when he set one in «تحكم الموقع», and the built-in mark when he did not', () => {
+    const withLogo = render(<SiteChromeProvider nav={DEFAULT_NAV} channels={CHANNELS} logoUrl="https://example.test/logo.png"><SiteHeader /></SiteChromeProvider>);
+    expect(withLogo.container.querySelector('img.brand-logo')?.getAttribute('src')).toBe('https://example.test/logo.png');
+    withLogo.unmount();
+    const { container } = draw();
+    expect(container.querySelector('img.brand-logo')).toBeNull();
+    expect(container.querySelector('.brand-lockup')).not.toBeNull();
+  });
+
   it('draws no staff door or action inside the staff and admin panels', () => {
     const { container } = draw({ cta: false, nav: 'none' });
     expect(container.querySelector('a[href="/staff"]')).toBeNull();

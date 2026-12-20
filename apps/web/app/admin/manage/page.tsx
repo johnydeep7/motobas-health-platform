@@ -16,6 +16,7 @@ import PasswordAction from '../../_components/PasswordAction';
 import AdminInboxPanel from '../../_components/AdminInboxPanel';
 import SiteContactSettingsPanel from '../../_components/SiteContactSettingsPanel';
 import SiteNavSettingsPanel from '../../_components/SiteNavSettingsPanel';
+import SiteAppearancePanel from '../../_components/SiteAppearancePanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
@@ -39,7 +40,7 @@ import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
-const TAB_KEYS = ['orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
+const TAB_KEYS = ['site', 'orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
   'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
 
 /**
@@ -70,7 +71,7 @@ const SECTION_READS: Record<string, string[]> = {
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [tab, setTab] = useState<'site' | 'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -196,6 +197,7 @@ export default function ManagePage() {
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
   if (!authed) return <main className="shell manage-page"><SiteHeader nav="none" cta={false} /><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string][] }[] = [
+    { title: 'تحكم الموقع', tabs: [['site', 'الشكل والهوية']] },
     { title: 'الصفحة الرئيسية', tabs: [['home', 'الرئيسية'], ['blocks', 'الأفضل وآراء العملاء'], ['featured', 'المتميزين']] },
     { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
@@ -236,6 +238,7 @@ export default function ManagePage() {
       {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
+      {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'contact' && <><SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} /><SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} /></>}
       {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}

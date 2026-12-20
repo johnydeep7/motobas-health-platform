@@ -14,6 +14,7 @@ import { SHARE_IMAGE, SITE_NAME } from './_lib/seo';
 import { siteUrl } from './_lib/site';
 import { getSiteNav } from './_lib/site-nav';
 import { getSiteContact } from './_lib/site-contact';
+import { appearanceCss, getSiteAppearance } from './_lib/site-appearance';
 
 /**
  * Cairo, self-hosted as four static weights instead of the Google CSS build.
@@ -63,13 +64,16 @@ export const viewport: Viewport = { themeColor: '#0f6b66' };
  * panel shows up on the next visit rather than after the page becomes interactive.
  */
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [nav, contact] = await Promise.all([getSiteNav(), getSiteContact()]);
+  const [nav, contact, look] = await Promise.all([getSiteNav(), getSiteContact(), getSiteAppearance()]);
   return <html lang="ar" dir="rtl" className={cairo.variable}>
     <body>
+      {/* His colours, from «تحكم الموقع», as the variables every surface already reads. They come after the
+          stylesheets, so they win, and nothing in the CSS has to know they changed. */}
+      <style id="site-appearance" dangerouslySetInnerHTML={{ __html: appearanceCss(look) }} />
       {/* All three render nothing until the page is interactive: an announcement, an install offer or a service worker
           must never delay or block the first paint. */}
       <Announcements />
-      <SiteChromeProvider nav={nav} channels={contact.channels}>{children}</SiteChromeProvider>
+      <SiteChromeProvider nav={nav} channels={contact.channels} logoUrl={look.logoUrl}>{children}</SiteChromeProvider>
       <InstallPrompt />
       <PublicAnalytics />
       <ErrorReporter />
