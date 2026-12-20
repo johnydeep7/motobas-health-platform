@@ -139,6 +139,6 @@ jobs:
       # Runs even if a suite failed, so the coverage that did exist is still published.
       - name: SonarQube Cloud scan
         if: always()
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
