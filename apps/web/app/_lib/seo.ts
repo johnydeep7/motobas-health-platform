@@ -1,3 +1,4 @@
+import type { DoctorSummary } from './doctor-profile-model';
 // What Google reads about a place: the page title, the description, the canonical link, the social
 // preview and the structured data. Everything is built from what the facility itself filled in, and
 // every link points at the facility's own page on this site.
@@ -62,6 +63,7 @@ export type SeoPlace = {
 
 export type PlaceBooking = {
   linked: boolean;
+  doctors?: DoctorSummary[];
   organization?: { id: string; name: string; verification: string };
   /** The linked clinic's active branches: the place's own page lives on a branch, so a linked place points at them. */
   branches?: Array<{ id: string; name: string }>;

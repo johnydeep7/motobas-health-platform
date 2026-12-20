@@ -30,3 +30,7 @@ export const isPhotoUploadPath = (path: string): boolean => {
   const normalized = normalizePath(path);
   return PHOTO_UPLOAD_PATHS.some((pattern) => pattern.test(normalized));
 };
+
+/** The portrait editor sends one small image and the text it is saved with, not the larger ad/facility payload. */
+export const isDoctorProfileUploadPath = (path: string): boolean =>
+  /^\/api\/v1\/platform-admin\/manage\/doctors\/[0-9a-f-]{36}\/public-profile$/.test(normalizePath(path));

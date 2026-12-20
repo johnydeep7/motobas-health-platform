@@ -11,6 +11,11 @@ import { KIND_AR, openNowLabel, placeMapsHref } from '../_lib/kinds';
 import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import SiteHeader from '../_components/SiteHeader';
 
+import DoctorProfileLinks from '../_components/DoctorProfileLinks';
+import { findDoctors } from '../_lib/doctor-profile';
+import { doctorProfileHref } from '../_lib/doctor-profile-model';
+import { doctorName } from '../_lib/names';
+
 type SearchParams = Promise<{ q?: string; villageId?: string; category?: string }>;
 type DirectoryItem = {
   id: string;
@@ -21,7 +26,7 @@ type DirectoryItem = {
   isFeatured?: boolean; nextSlots?: { startsAt: string; serviceId?: string }[] | null;
   medicalService: { nameAr: string; category: string; description: string | null };
   branch: { id: string; name: string; addressLine: string; phone: string | null; organizationId: string; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
-  doctor: { fullName: string; specialties: { specialty: { nameAr: string } }[] } | null;
+  doctor: { id: string; fullName: string; publicProfileEnabled?: boolean; specialties: { specialty: { nameAr: string } }[] } | null;
 };
 
 /** A place the directory holds, whether or not anyone can book it online yet. */
@@ -80,7 +85,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const params = await searchParams;
   // Read per request, like the directory page, so the server's setting applies without a rebuild.
   const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
-  const [results, villages] = await Promise.all([getResults(params), getVillages()]);
+  const [results, villages, matchingDoctors] = await Promise.all([getResults(params), getVillages(), params.category ? [] : findDoctors(params.q, params.villageId)]);
+  const doctorsWithResults = new Set(results.filter((item) => item.doctor?.publicProfileEnabled).map((item) => item.doctor?.id));
+  const doctors = matchingDoctors.filter((doctor) => !doctorsWithResults.has(doctor.id));
   const villageNameAr = params.villageId ? villages.find((v) => v.id === params.villageId)?.nameAr : undefined;
   const places = directoryOn ? await getPlaces({ q: params.q, villageNameAr }) : { items: [] as PlaceItem[], count: 0 };
   const [features, searchAd] = await Promise.all([getFeatures(), getAd('SEARCH_TOP')]);
@@ -100,13 +107,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   return <main className="shell search-page">
     <SearchTracker query={params.q ?? ''} />
     <SiteHeader />
-    <section className="results-head page-head"><p className="eyebrow">مطوبس وقراها</p><h1 className="page-title">نتائج البحث</h1><p className="page-head-sub">{params.q?.trim() ? `البحث عن «${params.q.trim()}»` : 'كل الخدمات المتاحة'}{results.length + places.count > 0 && ` · ${results.length + places.count} نتيجة`}</p>
+    <section className="results-head page-head"><p className="eyebrow">مطوبس وقراها</p><h1 className="page-title">نتائج البحث</h1><p className="page-head-sub">{params.q?.trim() ? `البحث عن «${params.q.trim()}»` : 'كل الخدمات المتاحة'}{results.length + places.count + doctors.length > 0 && ` · ${results.length + places.count + doctors.length} نتيجة`}</p>
       <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
       <p className="chip-row-label">التخصص</p>
       <nav className="chips" aria-label="تخصصات سريعة">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((k) => <a key={k} className={`chip${params.q === k ? ' on' : ''}`} href={keep({ q: params.q === k ? '' : k })}>{k}</a>)}</nav>
       {villages.length > 0 && <><p className="chip-row-label">القرية أو المدينة</p><nav className="chips" aria-label="القرية أو المدينة"><a className={`chip${!params.villageId ? ' on' : ''}`} href={keep({ villageId: '' })}>كل مطوبس وقُراها</a>{villages.map((v) => <a key={v.id} className={`chip${params.villageId === v.id ? ' on' : ''}`} href={keep({ villageId: v.id })}>{v.nameAr}</a>)}</nav></>}
       {searchAd && <AdBanner ad={searchAd} space="search" />}
     </section>
+    <DoctorProfileLinks doctors={doctors} label="أطباء مطابقون للبحث" />
     <section className="results-list" aria-live="polite">
       {results.length ? results.map((item) => {
         // A result is a booking link only when the API would accept that booking: a direct service with no published
@@ -117,7 +125,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         {features.FACILITY_CARD_PHOTO && item.photoThumbUrl && <a className="result-card-media" href={`/clinic/${item.branch.id}`} tabIndex={-1} aria-hidden="true">
           <img src={`${apiBase}${item.photoThumbUrl}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
         </a>}
-        <div>{features.FEATURED_PLACEMENT && item.isFeatured && <span className="ad-mark">إعلان</span>}<span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>د. {item.doctor.fullName} · {item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
+        <div>{features.FEATURED_PLACEMENT && item.isFeatured && <span className="ad-mark">إعلان</span>}<span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>{item.doctor.publicProfileEnabled ? <a className="result-link" href={doctorProfileHref(item.doctor.id)}>د. {doctorName(item.doctor.fullName)}</a> : `د. ${doctorName(item.doctor.fullName)}`}{item.doctor.specialties.length > 0 && ` · ${item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}`}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
         <div className="result-meta"><span>{state === 'BOOKABLE' ? 'حجز مباشر على المواعيد المتاحة' : state === 'REQUEST' ? 'طلب حجز تؤكده المنشأة' : state === 'NO_SLOTS' ? 'لا توجد مواعيد متاحة للحجز الآن' : 'اتصل بالمكان'}</span>{state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب موعد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}</div>
         <div className="result-actions">{cta.href && <a className="btn btn-accent" href={cta.href}>{cta.label}</a>}{item.branch.phone && <TrackLink className="result-link" href={`tel:${item.branch.phone}`} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', organizationId: item.branch.organizationId }}>اتصال</TrackLink>}<a className="result-link" href={`/provider?id=${item.id}`}>التفاصيل</a><a className="result-link" href={`/clinic/${item.branch.id}`}>صفحة المكان</a></div>
       </article>; }) : null}
@@ -151,7 +159,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         {places.count > PLACES_SHOWN && <p className="note"><a href={directoryHref}>اعرض كل الأماكن ({places.count})</a></p>}
       </section>}
 
-      {!results.length && !places.items.length && <div className="empty-state"><h2>لا توجد نتائج لهذا البحث</h2><p>جرّب كلمة أخرى، أو اعرض كل الأماكن في الدليل.</p>{directoryOn && <p><a className="btn btn-brand" href="/directory">اعرض دليل الأماكن</a></p>}</div>}
+      {!results.length && !places.items.length && !doctors.length && <div className="empty-state"><h2>لا توجد نتائج لهذا البحث</h2><p>جرّب كلمة أخرى، أو اعرض كل الأماكن في الدليل.</p>{directoryOn && <p><a className="btn btn-brand" href="/directory">اعرض دليل الأماكن</a></p>}</div>}
     </section>
   </main>;
 }

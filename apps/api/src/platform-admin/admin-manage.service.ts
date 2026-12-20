@@ -8,6 +8,8 @@ import { settleDirectoryClaim } from './directory-claim-outcome';
 import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
 import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
+import { decodeImagePayload } from '../common/image-payload';
+import { DoctorPublicProfileDto, MAX_DOCTOR_PHOTO_BYTES } from '../doctor-profiles/doctor-profile.dto';
 import { invalidatePublicCache } from '../common/public-cache';
 import type {
   AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
@@ -483,6 +485,65 @@ export class AdminManageService {
       await this.audit(tx, adminId, 'DOCTOR_UPDATED', 'DoctorProfile', id, undefined, { changes: { ...data, ...(dto.specialtyIds ? { specialtyIds: dto.specialtyIds } : {}) } });
       return { id, updated: true };
     });
+  }
+
+  async readDoctorPublicProfile(id: string) {
+    const record = await this.prisma.doctorProfile.findUnique({ where: { id }, select: {
+      verification: true, publicBio: true, publicProfileEnabled: true, yearsExperience: true,
+      publicCredentials: true, publicSections: true, publicPhoto: { select: { updatedAt: true } },
+      specialties: { select: { specialtyId: true } },
+    } });
+    if (!record) throw new NotFoundException('الطبيب غير موجود.');
+    return {
+      verification: record.verification,
+      published: record.publicProfileEnabled, publicBio: record.publicBio ?? '', yearsExperience: record.yearsExperience,
+      credentials: record.publicCredentials, sections: record.publicSections,
+      specialtyIds: record.specialties.map((row) => row.specialtyId),
+      photoVersion: record.publicPhoto?.updatedAt.getTime() ?? null,
+    };
+  }
+
+  async updateDoctorPublicProfile(adminId: string, id: string, dto: DoctorPublicProfileDto) {
+    let photo: ReturnType<typeof decodeImagePayload> | undefined;
+    if (dto.photo) {
+      try { photo = decodeImagePayload(dto.photo, { maxBytes: MAX_DOCTOR_PHOTO_BYTES }); }
+      catch { throw new BadRequestException('الصورة لازم تكون JPEG أو PNG أو WebP وبحجم أقل من ١٥٠ كيلوبايت بعد التصغير.'); }
+    }
+    const specialtyIds = [...new Set(dto.specialtyIds)];
+    await this.prisma.$transaction(async (tx) => {
+      const record = await tx.doctorProfile.findUnique({ where: { id }, select: { verification: true } });
+      if (!record) throw new NotFoundException('الطبيب غير موجود.');
+      if (dto.published && record.verification !== 'VERIFIED') throw new BadRequestException('وثّق الطبيب قبل نشر صفحته للمرضى.');
+      if (specialtyIds.length && await tx.specialty.count({ where: { id: { in: specialtyIds } } }) !== specialtyIds.length) {
+        throw new BadRequestException('أحد التخصصات غير موجود. افتح المحرر من جديد.');
+      }
+      await tx.doctorProfile.update({ where: { id }, data: {
+        publicProfileEnabled: dto.published, publicBio: dto.publicBio || null, yearsExperience: dto.yearsExperience,
+        publicCredentials: dto.credentials.map((x) => ({ kind: x.kind, title: x.title, issuer: x.issuer, year: x.year, isVisible: x.isVisible })),
+        publicSections: dto.sections.map((x) => ({ heading: x.heading, body: x.body, isVisible: x.isVisible })),
+        specialties: { deleteMany: { specialtyId: { notIn: specialtyIds } }, createMany: {
+          data: specialtyIds.map((specialtyId) => ({ specialtyId })), skipDuplicates: true,
+        } },
+      } });
+      if (photo) {
+        const data = { imageData: new Uint8Array(photo.buffer), mimeType: photo.mimeType };
+        await tx.doctorProfilePhoto.upsert({ where: { doctorId: id }, create: { doctorId: id, ...data }, update: data });
+      } else if (dto.photo === null) {
+        await tx.doctorProfilePhoto.deleteMany({ where: { doctorId: id } });
+      }
+      await this.audit(tx, adminId, 'DOCTOR_PUBLIC_PROFILE_UPDATED', 'DoctorProfile', id, undefined, {
+        published: dto.published, credentials: dto.credentials.length, sections: dto.sections.length,
+        photo: photo ? 'replaced' : dto.photo === null ? 'removed' : 'unchanged',
+      });
+    });
+    invalidatePublicCache();
+    return this.readDoctorPublicProfile(id);
+  }
+
+  async readDoctorPortrait(id: string) {
+    const photo = await this.prisma.doctorProfilePhoto.findUnique({ where: { doctorId: id }, select: { mimeType: true, imageData: true } });
+    if (!photo) throw new NotFoundException('لا توجد صورة للطبيب.');
+    return photo;
   }
 
   async linkDoctor(adminId: string, doctorId: string, branchId: string) {

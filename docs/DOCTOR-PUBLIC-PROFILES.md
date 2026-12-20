@@ -1,0 +1,13 @@
+# Public doctor profiles
+
+Platform admin: **لوحة التحكم الكاملة → الأطباء → إدارة صفحة الطبيب**. Add the doctor through the existing controls first. Use the new editor to save a draft, select specialties, enter public bio and years of experience, upload or remove a portrait, and add, edit, reorder, hide or remove credentials and custom text sections. The editor saves all changes together. The existing **تعديل** control still edits the doctor record and the legacy staff bio, portrait URL and private credential reference. The public page's bio and uploaded portrait are independent of the staff account. The specialty taxonomy is shared.
+
+A doctor profile must be both verified and explicitly published to appear at `/doctor/:id`, in doctor search and in place links. Existing doctors start with no public profile. Unpublishing removes the page and the portrait from public reads, but retains the draft for admin editing and leaves the clinic and booking service untouched. Hidden credentials and sections are filtered out in the API. A private credential reference, user account and income settings are never copied to the public profile. A doctor linked only to a verified clinic with no online service can still be found. Only public, active affiliations appear on the page.
+
+## Persistence and resource use
+
+Portraits use the existing PostgreSQL database, matching the existing storage for venue photos and ad images. No Render filesystem, new bucket, dependency or paid service is used. The browser re-encodes the image as JPEG at a maximum edge of 640 px and the API enforces a 150,000-byte cap. One row per doctor, replaced in place, cascades on account-profile deletion. A thousand maximum-size portraits would use about 150 MB before database overhead. Image bytes are fetched separately, not in any list, doctor summary, booking or staff query. The upload route has a 384 KiB body limit; admin writes are transactional and audited. Verify free database storage if portrait count grows. Portrait responses are not cached so removal or unpublishing takes effect on new reads.
+
+## Verification before release
+
+Use the local throwaway database for a fictional doctor. From admin save a draft with a portrait, credential and two sections; publish after verification; reorder; hide one section; remove the credential or portrait; unpublish. Check the public page and portrait return 404 after unpublishing, and the existing assigned service still books. Open the public doctor page from search and from the linked directory and clinic pages. Exercise `/staff/me` under a doctor account and a facility account. Check the public page and the admin editor on a 390 px phone and at 1280 px. Never add a fictional doctor to the production directory for a screenshot.

@@ -11,6 +11,7 @@ import { openStateNow } from './open-now';
 import { hoursToShow } from '@motobas/contracts';
 import { serviceIsBookable } from '../common/bookable-service';
 import { sqlTable } from '../common/db-schema';
+import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
 import { priceForPatient } from '../common/patient-price';
 
 /**
@@ -24,6 +25,7 @@ export class DirectoryServicesService {
     private readonly payments: PaymentsService,
     private readonly facility: FacilityPageService,
     private readonly features: FeaturesService,
+    private readonly doctorProfiles: PublicDoctorProfilesService,
   ) {}
 
   async listPublicServices(filters: { query?: string; villageId?: string; category?: string }) {
@@ -66,7 +68,7 @@ export class DirectoryServicesService {
           organization: { select: { name: true, type: true, isFeatured: true } },
           photos: { orderBy: [{ isCover: 'desc' as const }, { position: 'asc' as const }], take: 1, select: { id: true, thumbByteSize: true } },
         } },
-        doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+        doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, publicProfileEnabled: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
       },
     });
     const nextSlots = await this.nextSlotMap(rows.map((r) => r.id));
@@ -147,6 +149,7 @@ export class DirectoryServicesService {
       linked: true,
       organization: { id: org.id, name: org.name, verification: org.verificationStatus },
       branches: branches.map((b) => ({ id: b.id, name: b.name })),
+      doctors: await this.doctorProfiles.atOrganization(org.id),
       ...(await this.placeHours(listing, branches, now)),
       services: rows.map((r) => ({
         id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name, branchId: r.branch.id,
@@ -277,12 +280,12 @@ export class DirectoryServicesService {
             id: true, isActive: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true, acceptsOnlinePayment: true,
             medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
             branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } },
-            doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+            doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, publicProfileEnabled: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
           },
         },
         doctorLinks: {
           where: { isActive: true, doctor: { verification: VerificationStatus.VERIFIED } },
-          select: { doctor: { select: { id: true, fullName: true, professionalBio: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } } },
+          select: { doctor: { select: { id: true, fullName: true, professionalBio: true, publicProfileEnabled: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } } },
         },
       },
     });
@@ -307,9 +310,9 @@ export class DirectoryServicesService {
       };
     });
     // A doctor can be linked to the branch without a bookable service yet; list each verified doctor once.
-    const doctors = new Map<string, { id: string; fullName: string; professionalBio: string | null; specialties: string[] }>();
-    const addDoctor = (d: { id: string; fullName: string; professionalBio: string | null; specialties: { specialty: { nameAr: string } }[] } | null) => {
-      if (d && !doctors.has(d.id)) doctors.set(d.id, { id: d.id, fullName: d.fullName, professionalBio: d.professionalBio, specialties: d.specialties.map((x) => x.specialty.nameAr) });
+    const doctors = new Map<string, { id: string; fullName: string; professionalBio: string | null; specialties: string[]; publicProfileEnabled: boolean }>();
+    const addDoctor = (d: { id: string; fullName: string; professionalBio: string | null; publicProfileEnabled: boolean; specialties: { specialty: { nameAr: string } }[] } | null) => {
+      if (d && !doctors.has(d.id)) doctors.set(d.id, { id: d.id, fullName: d.fullName, professionalBio: d.professionalBio, publicProfileEnabled: d.publicProfileEnabled, specialties: d.specialties.map((x) => x.specialty.nameAr) });
     };
     branch.doctorLinks.forEach((l) => addDoctor(l.doctor));
     bookable.forEach((sv) => addDoctor(sv.doctor));

@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
-import type { Request } from 'express';
+import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { DoctorPublicProfileDto } from '../doctor-profiles/doctor-profile.dto';
+import { sendDoctorPortrait } from '../doctor-profiles/doctor-profile-portrait';
 import { AdminManageService } from './admin-manage.service';
 import { FacilityPageService } from '../facility/facility.service';
 import {
@@ -184,6 +186,20 @@ export class AdminManageController {
   }
   @Patch('doctors/:id') updateDoctor(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DoctorUpdateDto) {
     return this.manage.updateDoctor(req.platformAdmin!.id, id, body);
+  }
+  @Get('doctors/:id/public-profile')
+  @Header('Cache-Control', 'no-store')
+  getDoctorPublicProfile(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.manage.readDoctorPublicProfile(id);
+  }
+  @Patch('doctors/:id/public-profile')
+  @Header('Cache-Control', 'no-store')
+  editDoctorPublicProfile(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DoctorPublicProfileDto) {
+    return this.manage.updateDoctorPublicProfile(req.platformAdmin!.id, id, body);
+  }
+  @Get('doctors/:id/portrait')
+  async doctorPortrait(@Param('id', new ParseUUIDPipe()) id: string, @Res() res: Response) {
+    sendDoctorPortrait(res, await this.manage.readDoctorPortrait(id));
   }
   @Post('doctors/:id/link') linkDoctor(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DoctorLinkDto) {
     return this.manage.linkDoctor(req.platformAdmin!.id, id, body.branchId);

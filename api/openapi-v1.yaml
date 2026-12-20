@@ -28,6 +28,34 @@ paths:
                   database: { const: reachable }
                   timestamp: { type: string, format: date-time }
         '503': { description: Database is unavailable }
+  /directory/doctors:
+    get:
+      tags: [Directory]
+      summary: Find verified doctors whose profiles are published
+      parameters:
+        - { in: query, name: q, schema: { type: string, maxLength: 160 } }
+        - { in: query, name: villageId, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Up to 16 matching doctors with id, fullName and specialties. Empty without a query.
+  /directory/doctors/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Directory]
+      summary: Read a doctor profile for patients
+      responses:
+        '200': { description: Public doctor details, visible credentials and sections, portrait path and active places }
+        '404': { description: Doctor page is not published or verified }
+  /directory/doctors/{id}/portrait:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Directory]
+      summary: Read the portrait of a published and verified doctor
+      responses:
+        '200': { description: JPEG, PNG or WebP bytes, with Cache-Control no-store }
+        '404': { description: No publicly accessible portrait }
   /directory/services:
     get:
       tags: [Directory]

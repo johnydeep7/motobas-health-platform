@@ -10,7 +10,7 @@ import express from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { AppModule } from './app.module';
 import { clientIp } from './common/client-ip';
-import { isPhotoUploadPath, normalizePath } from './common/request-path';
+import { isDoctorProfileUploadPath, isPhotoUploadPath, normalizePath } from './common/request-path';
 import { getRateStore } from './common/rate-limit';
 import { recordSecurityEvent } from './common/security-events';
 import { startErrorTracking } from './common/sentry';
@@ -39,10 +39,11 @@ async function bootstrap() {
   // parser answers an oversized body with a bare 500, which tells the caller nothing and writes a stack trace for
   // every oversized request a stranger sends. A body that is already parsed is skipped by the framework's parser.
   const photoBody = express.json({ limit: '3mb' });
+  const portraitBody = express.json({ limit: '384kb' });
   const smallBody = express.json({ limit: '100kb' });
   app.use((req: any, res: any, next: (error?: unknown) => void) => {
     const path = String(req.path ?? '');
-    const parse = isPhotoUploadPath(path) ? photoBody : smallBody;
+    const parse = req.method === 'PATCH' && isDoctorProfileUploadPath(path) ? portraitBody : isPhotoUploadPath(path) ? photoBody : smallBody;
     parse(req, res, (error?: { type?: string }) => {
       if (!error) return next();
       if (error.type === 'entity.too.large') {

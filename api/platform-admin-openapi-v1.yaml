@@ -25,6 +25,88 @@ paths:
       responses:
         '201': { description: Session cookie set; administrator profile returned }
         '401': { description: Invalid credentials }
+  /platform-admin/manage/doctors/{id}/public-profile:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [PlatformAdmin]
+      security:
+        - adminCookie: []
+      summary: Read the public-page editor, including saved drafts and hidden entries
+      responses:
+        '200': { description: Editor state and draft photo version; no image bytes }
+        '401': { description: Administrator session required }
+        '404': { description: Doctor does not exist }
+    patch:
+      tags: [PlatformAdmin]
+      security:
+        - adminCookie: []
+      summary: Save the entire doctor page, including order, visibility and an optional portrait change
+      parameters:
+        - { in: header, name: x-csrf-token, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [published, publicBio, yearsExperience, specialtyIds, credentials, sections]
+              properties:
+                published: { type: boolean }
+                publicBio: { type: string, maxLength: 1500 }
+                yearsExperience: { type: [integer, 'null'], minimum: 0, maximum: 80 }
+                specialtyIds:
+                  type: array
+                  maxItems: 10
+                  items: { type: string, format: uuid }
+                credentials:
+                  type: array
+                  maxItems: 15
+                  items:
+                    type: object
+                    required: [kind, title, issuer, year, isVisible]
+                    properties:
+                      kind: { type: string, enum: [CERTIFICATE, LICENSE] }
+                      title: { type: string, minLength: 1, maxLength: 160 }
+                      issuer: { type: string, minLength: 1, maxLength: 160 }
+                      year: { type: integer, minimum: 1900, description: No later than the current year }
+                      isVisible: { type: boolean }
+                sections:
+                  type: array
+                  maxItems: 12
+                  items:
+                    type: object
+                    required: [heading, body, isVisible]
+                    properties:
+                      heading: { type: string, minLength: 1, maxLength: 120 }
+                      body: { type: string, minLength: 1, maxLength: 1500 }
+                      isVisible: { type: boolean }
+                photo:
+                  type: [object, 'null']
+                  description: Omit to keep the existing portrait, null to remove it, or supply a replacement.
+                  required: [data, mimeType]
+                  properties:
+                    data: { type: string, contentEncoding: base64, maxLength: 200000 }
+                    mimeType: { type: string, enum: [image/jpeg, image/png, image/webp] }
+      responses:
+        '200': { description: Saved editor state }
+        '400': { description: Invalid data or tried to publish an unverified doctor }
+        '401': { description: Administrator session required }
+        '403': { description: Invalid origin or CSRF token }
+        '404': { description: Doctor does not exist }
+        '413': { description: Request exceeds 384 KiB }
+  /platform-admin/manage/doctors/{id}/portrait:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [PlatformAdmin]
+      security:
+        - adminCookie: []
+      summary: Inspect a saved portrait even before publication
+      responses:
+        '200': { description: JPEG, PNG or WebP bytes, with Cache-Control no-store }
+        '401': { description: Administrator session required }
+        '404': { description: No saved portrait }
   /platform-admin/system/memory:
     get:
       tags: [PlatformAdmin]

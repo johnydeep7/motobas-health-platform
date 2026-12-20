@@ -46,6 +46,7 @@ const ACTION_AR: Record<string, string> = {
   BRANCH_SERVICE_UPDATED: 'تعديل خدمة في فرع', BRANCH_SERVICE_DELETED: 'حذف خدمة من فرع',
   BRANCH_SERVICE_ACTIVATED: 'تفعيل خدمة', BRANCH_SERVICE_DEACTIVATED: 'إيقاف خدمة',
   DOCTOR_CREATED: 'إضافة طبيب', DOCTOR_PROFILE_CREATED: 'إضافة طبيب', DOCTOR_UPDATED: 'تعديل طبيب',
+  DOCTOR_PUBLIC_PROFILE_UPDATED: 'تعديل صفحة الطبيب للمرضى',
   DOCTOR_BIO_UPDATED: 'تعديل نبذة طبيب', DOCTOR_DELETED: 'حذف طبيب', DOCTOR_VERIFIED: 'توثيق طبيب',
   DOCTOR_REJECTED: 'رفض طبيب', DOCTOR_SUSPENDED: 'إيقاف طبيب', DOCTOR_LINKED: 'ربط طبيب بفرع', DOCTOR_UNLINKED: 'فك ربط طبيب',
   SPECIALTY_CREATED: 'إضافة تخصص', SPECIALTY_UPDATED: 'تعديل تخصص', SPECIALTY_DELETED: 'حذف تخصص', SPECIALTY_REORDERED: 'ترتيب التخصصات',

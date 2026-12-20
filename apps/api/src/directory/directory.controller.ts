@@ -4,6 +4,8 @@ import { DirectoryServicesService } from './directory-services.service';
 import { DirectoryListingsService } from './directory-listings.service';
 import { DirectoryClaimsService } from './directory-claims.service';
 import { FacilityPageService } from '../facility/facility.service';
+import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
+import { sendDoctorPortrait } from '../doctor-profiles/doctor-profile-portrait';
 import { clientIp } from '../common/client-ip';
 import { getPublicCache, PUBLIC_READ_CACHE_CONTROL } from '../common/public-cache';
 
@@ -14,6 +16,7 @@ export class DirectoryController {
     private readonly placeListings: DirectoryListingsService,
     private readonly facility: FacilityPageService,
     private readonly claims: DirectoryClaimsService,
+    private readonly doctorProfiles: PublicDoctorProfilesService,
   ) {}
 
   /**
@@ -77,6 +80,21 @@ export class DirectoryController {
 
   @Get('areas')
   areas(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'areas', () => this.placeListings.listAreas()); }
+
+  @Get('doctors')
+  @Header('Cache-Control', 'no-store')
+  searchDoctors(@Query('q') q?: string, @Query('villageId', new ParseUUIDPipe({ optional: true })) villageId?: string) {
+    return this.doctorProfiles.search(q, villageId);
+  }
+
+  @Get('doctors/:id')
+  @Header('Cache-Control', 'no-store')
+  doctorProfile(@Param('id', new ParseUUIDPipe()) id: string) { return this.doctorProfiles.detail(id); }
+
+  @Get('doctors/:id/portrait')
+  async doctorPortrait(@Param('id', new ParseUUIDPipe()) id: string, @Res() res: Response) {
+    sendDoctorPortrait(res, await this.doctorProfiles.portrait(id));
+  }
 
   /** Public page of one clinic: what the clinic publishes, its doctors and its bookable services. */
   @Get('clinics/:branchId')

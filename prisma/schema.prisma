@@ -528,6 +528,12 @@ model DoctorProfile {
    */
   incomeBasis               String                   @default("PER_VISIT") @map("income_basis") @db.VarChar(20)
   incomeSharePercent        Int?                     @map("income_share_percent")
+  publicProfileEnabled      Boolean                  @default(false) @map("public_profile_enabled")
+  publicBio                 String?                  @map("public_bio") @db.VarChar(1500)
+  yearsExperience           Int?                     @map("years_experience")
+  publicCredentials         Json                     @default("[]") @map("public_credentials")
+  publicSections            Json                     @default("[]") @map("public_sections")
+  publicPhoto               DoctorProfilePhoto?
   user                      User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   specialties               DoctorSpecialty[]
   organizationLinks         DoctorOrganizationLink[]
@@ -538,6 +544,17 @@ model DoctorProfile {
 
   @@index([fullName])
   @@map("doctor_profiles")
+}
+
+/// One bounded portrait per doctor, looked up separately so ordinary staff/booking reads never load image bytes.
+model DoctorProfilePhoto {
+  doctorId  String        @id @map("doctor_id") @db.Uuid
+  imageData Bytes         @map("image_data") @db.ByteA
+  mimeType  String        @map("mime_type") @db.VarChar(32)
+  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at")
+  doctor    DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("doctor_profile_photos")
 }
 
 /// A section of the town's medical ground: a speciality a doctor practises, or a kind of place a patient goes to.

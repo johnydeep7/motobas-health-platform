@@ -1,5 +1,7 @@
 'use client';
 
+import DoctorProfileLinks from './DoctorProfileLinks';
+
 import { useEffect, useState } from 'react';
 import ClaimOwnerForm from './ClaimOwnerForm';
 import { track } from '../_lib/track';
@@ -132,6 +134,8 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
             : 'هذه المواعيد سجّلها المكان نفسه. وإذا تغيّر الموعد في يوم عطلة أو عيد، فاتصل به قبل الذهاب.'}</p>}
       </> : <p className="note">مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.</p>}
     </section>
+
+    <DoctorProfileLinks doctors={booking?.doctors ?? []} label="الأطباء في المكان" />
 
     {booking?.linked && booking.services.length > 0 && <section className="result-card stack-card">
       <h2>الخدمات المتاحة للحجز</h2>
