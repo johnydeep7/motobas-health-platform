@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { CHIP_SECTIONS, MAX_CHIPS, type QuickChipKind } from '../_lib/homepage';
 
 /**
  * The home page, edited here instead of in the code.
@@ -13,7 +14,12 @@ import { useCallback, useEffect, useState } from 'react';
  * A field he clears falls back to the approved wording rather than emptying the page, and the section list saves in the
  * order it is on screen, which is the order the page draws.
  */
-type Chip = { label: string; href: string };
+/**
+ * One quick word under the search box. The kind is the part that was missing: it is what tells a word that jumps to a
+ * section of this page from a word that runs a search, and it is why the panel can offer real choices instead of asking
+ * him to remember an address.
+ */
+type Chip = { label: string; kind: QuickChipKind; target: string; enabled: boolean };
 type Tile = { key: string; enabled: boolean; labelAr?: string };
 type Faq = { q: string; a: string };
 type Section = {
@@ -95,6 +101,17 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
     [next[index], next[target]] = [next[target], next[index]];
     return { ...current, sections: next };
   });
+  const setChip = (index: number, patch: Partial<Chip>) => setForm((current) => ({
+    ...current,
+    quickChips: current.quickChips.map((chip, i) => (i === index ? { ...chip, ...patch } : chip)),
+  }));
+  const moveChip = (index: number, delta: number) => setForm((current) => {
+    const next = [...current.quickChips];
+    const target = index + delta;
+    if (target < 0 || target >= next.length) return current;
+    [next[index], next[target]] = [next[target], next[index]];
+    return { ...current, quickChips: next };
+  });
 
   async function save() {
     setMsg(''); setErr(''); setSaving(true);
@@ -108,7 +125,10 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
       rankingNoteAr: form.rankingNoteAr.trim(),
       // A price he cleared is sent as null, so the panel shows «غير محدد» again instead of the old figure.
       ...(form.pricing ?? EMPTY_PRICING),
-      quickChips: form.quickChips.map((c) => ({ label: c.label.trim(), href: c.href.trim() })).filter((c) => c.label && c.href),
+      // A row he emptied is not sent at all; a row he filled but pointed nowhere is sent, and the API tells him why.
+      quickChips: form.quickChips
+        .map((c) => ({ label: c.label.trim(), kind: c.kind, target: c.target.trim(), enabled: c.enabled }))
+        .filter((c) => c.label && c.target),
       sections: form.sections.map((s) => ({
         key: s.key, enabled: s.enabled, limit: Number(s.limit) || 0,
         ...(s.key === 'openNow' ? {
@@ -168,13 +188,43 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
       <input id="home-placeholder" value={form.searchPlaceholderAr} onChange={(e) => set({ searchPlaceholderAr: e.target.value })} />
       <p className="hint">أمثلة على اللي الزائر يكتبه، مش جملة تعريفية.</p>
 
-      <label>الكلمات السريعة تحت البحث</label>
+      <label>الكلمات السريعة تحت مربع البحث</label>
+      <p className="hint">
+        الكلمة اللي الزائر بيشوفها تحت البحث. كل كلمة بتقول بتودي على إيه: قسم من الصفحة نفسها، أو بحث بكلمة، أو رابط.
+        الترتيب من فوق لتحت هو ترتيب ظهورها، والكلمة اللي تقفلها بتفضل محفوظة ومش بتظهر للزائر. ولو الكلمة بتشاور على
+        قسم مقفول من «ترتيب الأقسام» تحت، مش هتظهر على الصفحة.
+      </p>
       {form.quickChips.map((chip, i) => <div key={i} className="hp-row">
-        <input aria-label={`كلمة ${i + 1}`} value={chip.label} onChange={(e) => set({ quickChips: form.quickChips.map((c, idx) => idx === i ? { ...c, label: e.target.value } : c) })} placeholder="الكلمة" className="hp-flex-120" />
-        <input aria-label={`رابط الكلمة ${i + 1}`} dir="ltr" value={chip.href} onChange={(e) => set({ quickChips: form.quickChips.map((c, idx) => idx === i ? { ...c, href: e.target.value } : c) })} placeholder="/search?q=…" className="hp-flex-wide" />
-        <button type="button" onClick={() => set({ quickChips: form.quickChips.filter((_, idx) => idx !== i) })}>امسح</button>
+        <input aria-label={`كلمة ${i + 1}`} value={chip.label} onChange={(e) => setChip(i, { label: e.target.value })} placeholder="الكلمة" className="hp-flex-120" />
+        <select aria-label={`نوع الكلمة ${i + 1}`} value={chip.kind} onChange={(e) => {
+          const kind = e.target.value as QuickChipKind;
+          // The target belongs to the kind, so switching it starts from a value that makes sense for the new one.
+          setChip(i, { kind, target: kind === 'section' ? (CHIP_SECTIONS[0]?.key ?? '') : kind === 'link' ? '/' : '' });
+        }} className="hp-flex-120">
+          <option value="section">قسم في الرئيسية</option>
+          <option value="search">بحث</option>
+          <option value="link">رابط</option>
+        </select>
+        {chip.kind === 'section'
+          ? <select aria-label={`قسم الكلمة ${i + 1}`} value={chip.target} onChange={(e) => setChip(i, { target: e.target.value })} className="hp-flex-wide">
+            {CHIP_SECTIONS.map((section) => <option key={section.key} value={section.key}>{section.label}</option>)}
+          </select>
+          : <input
+            aria-label={chip.kind === 'search' ? `بحث الكلمة ${i + 1}` : `رابط الكلمة ${i + 1}`}
+            dir={chip.kind === 'link' ? 'ltr' : undefined}
+            value={chip.target}
+            onChange={(e) => setChip(i, { target: e.target.value })}
+            placeholder={chip.kind === 'search' ? 'أسنان' : '/contact'}
+            className="hp-flex-wide"
+          />}
+        <label className="hp-check">
+          <input type="checkbox" aria-label={`إظهار الكلمة ${i + 1}`} checked={chip.enabled} onChange={(e) => setChip(i, { enabled: e.target.checked })} /> ظاهر
+        </label>
+        <button type="button" onClick={() => moveChip(i, -1)} aria-label={`اطلع الكلمة ${i + 1}`}>↑</button>
+        <button type="button" onClick={() => moveChip(i, 1)} aria-label={`انزل الكلمة ${i + 1}`}>↓</button>
+        <button type="button" onClick={() => set({ quickChips: form.quickChips.filter((_, idx) => idx !== i) })} aria-label={`امسح الكلمة ${i + 1}`}>امسح</button>
       </div>)}
-      {form.quickChips.length < 4 && <button type="button" onClick={() => set({ quickChips: [...form.quickChips, { label: '', href: '' }] })}>+ كلمة</button>}
+      {form.quickChips.length < MAX_CHIPS && <button type="button" onClick={() => set({ quickChips: [...form.quickChips, { label: '', kind: 'search', target: '', enabled: true }] })}>+ كلمة</button>}
 
       <label>ترتيب الأقسام</label>
       <p className="hint">الترتيب من فوق لتحت هو ترتيب الصفحة. اقفل أي قسم يختفي، وعدد البطاقات بيتحكم في طوله.</p>

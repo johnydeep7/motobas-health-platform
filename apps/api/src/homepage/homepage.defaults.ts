@@ -118,12 +118,97 @@ export const DEFAULT_TRUST_LINE = 'الأرقام محسوبة من بيانات
 export const DEFAULT_RANKING_NOTE =
   'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز». الترتيب بعد المواضع المعلَّمة يعتمد على اكتمال البيانات ونشاط الحجز، لا على الدفع.';
 
-/** The quick words under the box: the answer for right now first, then the two commonest searches. */
-export const DEFAULT_CHIPS: Array<{ label: string; href: string }> = [
-  { label: 'مواعيد النهاردة', href: '#today-slots' },
-  { label: 'مفتوح الآن', href: '#open-now' },
-  { label: 'أسنان', href: '/search?q=أسنان' },
-  { label: 'معامل التحاليل', href: '/search?q=معامل التحاليل' },
+/**
+ * A quick word under the search box.
+ *
+ * It used to be a label and a ready-made address, which is why nobody could say what the four words belonged to: two of
+ * them were anchors into this page and two were searches, and the panel could not tell them apart. The words now say
+ * what they are, so the panel offers real choices and the page knows where each one lands.
+ */
+export type QuickChipKind = 'section' | 'search' | 'link';
+
+export type QuickChip = {
+  label: string;
+  kind: QuickChipKind;
+  /** The section's own anchor, the words to search for, or the address a plain link opens. */
+  target: string;
+  /** Off keeps the word in the panel without drawing it on the page, so hiding one is not the same as losing it. */
+  enabled: boolean;
+};
+
+/**
+ * The parts of the home page a quick word may jump to: the `id` each section already carries. A chip lands on the
+ * section itself, and the panel offers this list instead of asking the owner to remember an anchor.
+ */
+export const CHIP_SECTIONS = ['today-slots', 'open-now', 'specialties', 'featured', 'home-best', 'offers', 'steps', 'partner', 'faq'] as const;
+export type ChipSection = (typeof CHIP_SECTIONS)[number];
+
+/** How many quick words the panel may hold. Four was the old ceiling and it was the reason a word had to be deleted to try another. */
+export const MAX_CHIPS = 8;
+
+/** The address a chip opens. One function decides, so the page, the panel and the API cannot disagree. */
+export function chipHref(chip: Pick<QuickChip, 'kind' | 'target'>): string {
+  if (chip.kind === 'section') return `#${chip.target}`;
+  if (chip.kind === 'search') return `/search?q=${encodeURIComponent(chip.target)}`;
+  return chip.target;
+}
+
+const chipLabel = (value: unknown): string => String(value ?? '').trim().slice(0, 40);
+
+/**
+ * One stored chip, read back in the current shape.
+ *
+ * Rows written before the panel knew the difference carry a label and an address: an anchor becomes a section, a search
+ * address becomes the words it searched for, and anything else stays a plain link. So the four words that were live
+ * before this change read exactly as they did, and the page draws the same links until he edits them.
+ */
+export function normalizeChip(value: unknown): QuickChip | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const label = chipLabel(row.label);
+  if (!label) return null;
+  const enabled = row.enabled !== false;
+  const kind = typeof row.kind === 'string' ? row.kind : '';
+  const target = String(row.target ?? '').trim();
+  if (kind === 'section') {
+    return (CHIP_SECTIONS as readonly string[]).includes(target) ? { label, kind: 'section', target, enabled } : null;
+  }
+  if (kind === 'search') return target ? { label, kind: 'search', target: target.slice(0, 60), enabled } : null;
+  if (kind === 'link') return isSafeHref(target) ? { label, kind: 'link', target, enabled } : null;
+  return chipFromHref(label, String(row.href ?? '').trim(), enabled);
+}
+
+/** A row from the older panel: the address it stored is turned back into a section, a search or a link. */
+function chipFromHref(label: string, href: string, enabled: boolean): QuickChip | null {
+  if (!isSafeHref(href)) return null;
+  if (href.startsWith('#')) {
+    const anchor = href.slice(1);
+    if ((CHIP_SECTIONS as readonly string[]).includes(anchor)) return { label, kind: 'section', target: anchor, enabled };
+    return { label, kind: 'link', target: href, enabled };
+  }
+  const search = /^\/search\?(?:[^#]*&)?q=([^&#]*)/.exec(href);
+  if (search) {
+    try {
+      const words = decodeURIComponent(search[1]).trim();
+      if (words) return { label, kind: 'search', target: words, enabled };
+    } catch {
+      // A malformed escape is not a search anybody can read, so the address is kept as the link it is.
+    }
+  }
+  return { label, kind: 'link', target: href, enabled };
+}
+
+/**
+ * The quick words the page opens with: the answer for right now first, then the two commonest searches.
+ *
+ * These are the four that were live before he could arrange them, in the same order and pointing at the same places, so
+ * the page is unchanged until he edits it in the panel.
+ */
+export const DEFAULT_CHIPS: QuickChip[] = [
+  { label: 'مواعيد النهاردة', kind: 'section', target: 'today-slots', enabled: true },
+  { label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true },
+  { label: 'أسنان', kind: 'search', target: 'أسنان', enabled: true },
+  { label: 'معامل التحاليل', kind: 'search', target: 'معامل التحاليل', enabled: true },
 ];
 
 export const DEFAULT_SECTIONS: HomepageSection[] = [

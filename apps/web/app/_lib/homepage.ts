@@ -29,6 +29,114 @@ export type HomepageSection = {
   href?: string;
 };
 
+/**
+ * A quick word under the search box: what it says, what kind of place it leads to, and the target.
+ *
+ * The words used to be a label and a ready-made address, so nobody could tell which of them jumped to a section of this
+ * page and which ran a search. The kind is what makes that answerable, in the panel and on the page.
+ */
+export type QuickChipKind = 'section' | 'search' | 'link';
+
+export type QuickChip = {
+  label: string;
+  kind: QuickChipKind;
+  /** The section's anchor, the words to search for, or the address of a plain link. */
+  target: string;
+  enabled: boolean;
+  /** Worked out from the kind and the target, so the page never builds an address of its own. */
+  href: string;
+};
+
+/** The sections of this page a quick word may jump to, in the order the panel offers them. */
+export const CHIP_SECTIONS: Array<{ key: string; label: string }> = [
+  { key: 'today-slots', label: 'مواعيد النهاردة' },
+  { key: 'open-now', label: 'مفتوح الآن' },
+  { key: 'specialties', label: 'التخصصات' },
+  { key: 'featured', label: 'المتميزين' },
+  { key: 'home-best', label: 'الأفضل عندنا' },
+  { key: 'offers', label: 'العروض السارية' },
+  { key: 'steps', label: 'الحجز في ثلاث خطوات' },
+  { key: 'partner', label: 'للعيادات والمعامل' },
+  { key: 'faq', label: 'الأسئلة الشائعة' },
+];
+
+/** Which section a chip's anchor belongs to, so a word never points at a section the owner switched off. */
+export const CHIP_SECTION_KEYS: Record<string, string> = {
+  'today-slots': 'slots',
+  'open-now': 'openNow',
+  specialties: 'specialties',
+  featured: 'featured',
+  'home-best': 'blocks',
+  offers: 'offers',
+  steps: 'steps',
+  partner: 'partner',
+  faq: 'faq',
+};
+
+export const MAX_CHIPS = 8;
+
+/** The address a chip opens, from the same rule the API applies. */
+export function chipHref(chip: Pick<QuickChip, 'kind' | 'target'>): string {
+  if (chip.kind === 'section') return `#${chip.target}`;
+  if (chip.kind === 'search') return `/search?q=${encodeURIComponent(chip.target)}`;
+  return chip.target;
+}
+
+const safeHref = (value: string): boolean => {
+  if (!value) return false;
+  if (value.startsWith('#')) return true;
+  if (value.startsWith('/') && !value.startsWith('//')) return true;
+  return /^https:\/\/[^\s]+$/i.test(value);
+};
+
+/**
+ * One chip from the API or from the approved fallback, in the shape the page draws.
+ *
+ * The stored rows from before the panel knew the difference carry a label and an address; they are read back into the
+ * same shape, so the four words that were live keep working untouched. A row the API could not understand is dropped
+ * rather than drawn as a dead link.
+ */
+export function readChip(value: unknown): QuickChip | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const label = String(row.label ?? '').trim();
+  if (!label) return null;
+  const enabled = row.enabled !== false;
+  const kind = typeof row.kind === 'string' ? row.kind : '';
+  const target = String(row.target ?? '').trim();
+  if (kind === 'section' && CHIP_SECTIONS.some((section) => section.key === target)) {
+    return { label, kind, target, enabled, href: chipHref({ kind: 'section', target }) };
+  }
+  if (kind === 'search' && target) {
+    return { label, kind, target, enabled, href: chipHref({ kind: 'search', target }) };
+  }
+  if (kind === 'link' && safeHref(target)) {
+    return { label, kind, target, enabled, href: target };
+  }
+  const href = String(row.href ?? '').trim();
+  if (!safeHref(href)) return null;
+  if (href.startsWith('#')) {
+    const anchor = href.slice(1);
+    return CHIP_SECTIONS.some((section) => section.key === anchor)
+      ? { label, kind: 'section', target: anchor, enabled, href }
+      : { label, kind: 'link', target: href, enabled, href };
+  }
+  const search = /^\/search\?(?:[^#]*&)?q=([^&#]*)/.exec(href);
+  if (search) {
+    try {
+      const words = decodeURIComponent(search[1]).trim();
+      if (words) return { label, kind: 'search', target: words, enabled, href };
+    } catch {
+      // A malformed escape is not a search anybody can read, so the address stays the link it is.
+    }
+  }
+  return { label, kind: 'link', target: href, enabled, href };
+}
+
+const readChips = (value: unknown): QuickChip[] => (Array.isArray(value)
+  ? value.map(readChip).filter((chip): chip is QuickChip => chip !== null).slice(0, MAX_CHIPS)
+  : FALLBACK_HOMEPAGE.settings.quickChips);
+
 export type HomepageSettings = {
   greetingAr: string;
   headlineAr: string;
@@ -36,7 +144,7 @@ export type HomepageSettings = {
   /** The directory line «دليل مطوبس الطبي»: the fourth and smallest of the four lines above the field. */
   kickerAr: string;
   searchPlaceholderAr: string;
-  quickChips: Array<{ label: string; href: string }>;
+  quickChips: QuickChip[];
   sections: HomepageSection[];
   trustLineAr: string;
   rankingNoteAr: string;
@@ -103,11 +211,12 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
     sublineAr: 'وقتك محفوظ ودورك معروف',
     kickerAr: 'دليل مطوبس الطبي',
     searchPlaceholderAr: 'أسنان، معمل تحاليل، صيدلية',
+    // The four words that were live before he could arrange them, in the same order and pointing at the same places.
     quickChips: [
-      { label: 'مواعيد النهاردة', href: '#today-slots' },
-      { label: 'مفتوح الآن', href: '#open-now' },
-      { label: 'أسنان', href: '/search?q=أسنان' },
-      { label: 'معامل التحاليل', href: '/search?q=معامل التحاليل' },
+      { label: 'مواعيد النهاردة', kind: 'section', target: 'today-slots', enabled: true, href: '#today-slots' },
+      { label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true, href: '#open-now' },
+      { label: 'أسنان', kind: 'search', target: 'أسنان', enabled: true, href: '/search?q=%D8%A3%D8%B3%D9%86%D8%A7%D9%86' },
+      { label: 'معامل التحاليل', kind: 'search', target: 'معامل التحاليل', enabled: true, href: '/search?q=%D9%85%D8%B9%D8%A7%D9%85%D9%84%20%D8%A7%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84' },
     ],
     sections: [
       { key: 'blocks', enabled: true, limit: 0 },
@@ -165,7 +274,7 @@ export async function getHomepage(): Promise<HomepagePayload> {
         sublineAr: str(settings.sublineAr, FALLBACK_HOMEPAGE.settings.sublineAr),
         kickerAr: str(settings.kickerAr, FALLBACK_HOMEPAGE.settings.kickerAr),
         searchPlaceholderAr: str(settings.searchPlaceholderAr, FALLBACK_HOMEPAGE.settings.searchPlaceholderAr),
-        quickChips: Array.isArray(settings.quickChips) && settings.quickChips.length ? settings.quickChips : FALLBACK_HOMEPAGE.settings.quickChips,
+        quickChips: readChips(settings.quickChips),
         sections,
         trustLineAr: str(settings.trustLineAr, FALLBACK_HOMEPAGE.settings.trustLineAr),
         rankingNoteAr: str(settings.rankingNoteAr, FALLBACK_HOMEPAGE.settings.rankingNoteAr),

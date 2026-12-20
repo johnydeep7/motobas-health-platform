@@ -2,14 +2,23 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
-import { PLACE_KINDS, SECTION_KEYS, STAT_TILE_KEYS } from './homepage.defaults';
+import { MAX_CHIPS, PLACE_KINDS, SECTION_KEYS, STAT_TILE_KEYS } from './homepage.defaults';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
-/** One quick word under the search box: the words the owner writes and where they lead. */
+/**
+ * One quick word under the search box: the words the owner writes, what kind of place they lead to, and the target.
+ *
+ * A section is one of the anchors the home page already carries, a search is the words to search for, and a link is an
+ * address. `href` stays accepted so a panel that still sends a ready-made address keeps working, and the API reads it
+ * back into a section or a search the same way it reads an older stored row.
+ */
 export class QuickChipDto {
   @Transform(trimmed) @IsString() @Length(1, 40) label!: string;
-  @Transform(trimmed) @IsString() @Length(1, 200) href!: string;
+  @IsOptional() @IsIn(['section', 'search', 'link']) kind?: string;
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(200) target?: string;
+  @IsOptional() @IsBoolean() enabled?: boolean;
+  @IsOptional() @Transform(trimmed) @IsString() @MaxLength(200) href?: string;
 }
 
 /** One figure in the strip: whether it shows, and the words under it. The figure itself is never stored. */
@@ -62,7 +71,7 @@ export class UpdateHomepageDto {
   /** The directory line «دليل مطوبس الطبي»: the fourth and smallest of the four lines above the field. */
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) kickerAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) searchPlaceholderAr?: string;
-  @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => QuickChipDto) quickChips?: QuickChipDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_CHIPS) @ValidateNested({ each: true }) @Type(() => QuickChipDto) quickChips?: QuickChipDto[];
   @IsOptional() @IsArray() @ArrayMaxSize(SECTION_KEYS.length) @ValidateNested({ each: true }) @Type(() => HomepageSectionDto) sections?: HomepageSectionDto[];
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(300) trustLineAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) rankingNoteAr?: string;

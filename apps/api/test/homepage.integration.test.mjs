@@ -330,3 +330,58 @@ test('a horizon that leaves the free appointment out hides the section instead o
   assert.equal((await page()).slots.mode, 'NONE');
   await save({ sections: [{ key: 'slots', enabled: true, limit: 3, horizonHours: 72 }] });
 });
+
+test('the quick words are his: what each says, what it does, its order, and whether it shows', async () => {
+  await save({ quickChips: [
+    { label: 'عروض', kind: 'section', target: 'offers', enabled: true },
+    { label: 'صيدلية', kind: 'search', target: 'صيدلية', enabled: true },
+    { label: 'تواصل', kind: 'link', target: '/contact', enabled: true },
+    { label: 'مخفي', kind: 'search', target: 'مخفي', enabled: false },
+  ] });
+  const chips = (await page()).settings.quickChips;
+  assert.deepEqual(chips.map((chip) => [chip.label, chip.kind, chip.target, chip.enabled, chip.href]), [
+    ['عروض', 'section', 'offers', true, '#offers'],
+    ['صيدلية', 'search', 'صيدلية', true, `/search?q=${encodeURIComponent('صيدلية')}`],
+    ['تواصل', 'link', '/contact', true, '/contact'],
+    ['مخفي', 'search', 'مخفي', false, `/search?q=${encodeURIComponent('مخفي')}`],
+  ]);
+});
+
+test('a word that points nowhere is refused, and the words he had stay as they were', async () => {
+  const before = (await page()).settings.quickChips;
+  const res = await save({ quickChips: [{ label: 'مجهول', kind: 'section', target: 'not-a-section' }] });
+  assert.equal(res.status, 400);
+  assert.match(JSON.stringify(res.body), /مش موجود في الرئيسية/);
+  assert.deepEqual((await page()).settings.quickChips, before);
+});
+
+test('emptying the list means no words at all, not the approved four back again', async () => {
+  await save({ quickChips: [] });
+  assert.deepEqual((await page()).settings.quickChips, []);
+});
+
+test('the four words stored by the older panel read back as the same four links', async () => {
+  // Exactly what the previous panel wrote: a label and a ready-made address, with no kind.
+  await prisma.homepageSettings.upsert({
+    where: { id: 'home' },
+    create: { id: 'home', quickChips: [
+      { label: 'مواعيد النهاردة', href: '#today-slots' },
+      { label: 'مفتوح الآن', href: '#open-now' },
+      { label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` },
+      { label: 'معامل التحاليل', href: `/search?q=${encodeURIComponent('معامل التحاليل')}` },
+    ] },
+    update: { quickChips: [
+      { label: 'مواعيد النهاردة', href: '#today-slots' },
+      { label: 'مفتوح الآن', href: '#open-now' },
+      { label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` },
+      { label: 'معامل التحاليل', href: `/search?q=${encodeURIComponent('معامل التحاليل')}` },
+    ] },
+  });
+  const chips = (await page()).settings.quickChips;
+  assert.deepEqual(chips.map((chip) => [chip.label, chip.kind, chip.href]), [
+    ['مواعيد النهاردة', 'section', '#today-slots'],
+    ['مفتوح الآن', 'section', '#open-now'],
+    ['أسنان', 'search', `/search?q=${encodeURIComponent('أسنان')}`],
+    ['معامل التحاليل', 'search', `/search?q=${encodeURIComponent('معامل التحاليل')}`],
+  ]);
+});
