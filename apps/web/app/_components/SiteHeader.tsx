@@ -38,11 +38,14 @@ export default function SiteHeader({
   /** A slot at the header's edge, such as the staff notification bell. */
   children?: React.ReactNode;
 }) {
-  const { nav: items, channels } = useSiteChrome();
+  const { nav: items, channels, logoUrl } = useSiteChrome();
   const links = nav === 'public' ? items : [];
   return <>
     <header className="topbar site-header">
-      <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
+      <a href="/" className="brand-home" aria-label="ميعاد">
+        {/* His own logo when he has uploaded one in «تحكم الموقع»; the mark drawn in the code otherwise. */}
+        {logoUrl ? <img className="brand-logo" src={logoUrl} alt="ميعاد" height={34} /> : <BrandLockup compact />}
+      </a>
       <nav className="top-links" aria-label="روابط الموقع">
         {links.map((item) => item.id === CONTACT_ITEM_ID
           ? <ContactMenu key={item.id} label={item.label} channels={channels} />

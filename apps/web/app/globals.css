@@ -593,6 +593,8 @@ html{font-size:var(--fs-body)}
    320 up. Written with the extra class because theme.css loads after this file. */
 .topbar.site-header{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:var(--sp-2);row-gap:6px;height:auto;padding-block:10px}
 .topbar.site-header .brand-home{grid-column:1;grid-row:1;justify-self:start;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+/* His own logo, when he set one in «تحكم الموقع»: the same height as the mark it replaces, never wider than a phone. */
+.topbar.site-header .brand-logo{display:block;height:34px;width:auto;max-width:min(180px,42vw);object-fit:contain}
 .topbar.site-header .header-cta{grid-column:3;grid-row:1;justify-self:end;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:8px 18px;font-size:var(--fs-small);line-height:1.2}
 /* «تواصل»: a menu in the links row, drawn as one of the pills so the row still reads as one row. It opens under the
    word, inside the screen, and each channel is a 44px target of its own. */

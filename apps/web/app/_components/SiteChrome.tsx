@@ -11,12 +11,12 @@ import type { ContactChannel } from '../_lib/site-contact';
  * instead of filling in after the page is interactive. Until then, and on any page rendered outside the layout, the
  * defaults are the same four links, so the header is never empty.
  */
-type Chrome = { nav: NavItem[]; channels: ContactChannel[] };
+type Chrome = { nav: NavItem[]; channels: ContactChannel[]; logoUrl: string | null };
 
-const ChromeContext = createContext<Chrome>({ nav: DEFAULT_NAV, channels: [] });
+const ChromeContext = createContext<Chrome>({ nav: DEFAULT_NAV, channels: [], logoUrl: null });
 
-export function SiteChromeProvider({ nav, channels, children }: { nav: NavItem[]; channels: ContactChannel[]; children: React.ReactNode }) {
-  return <ChromeContext.Provider value={{ nav, channels }}>{children}</ChromeContext.Provider>;
+export function SiteChromeProvider({ nav, channels, logoUrl = null, children }: { nav: NavItem[]; channels: ContactChannel[]; logoUrl?: string | null; children: React.ReactNode }) {
+  return <ChromeContext.Provider value={{ nav, channels, logoUrl }}>{children}</ChromeContext.Provider>;
 }
 
 export const useSiteChrome = () => useContext(ChromeContext);
