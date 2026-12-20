@@ -1318,11 +1318,29 @@ model SiteContactSettings {
   whatsappNumber String?  @map("whatsapp_number") @db.VarChar(30)
   /// Lines he adds himself: [{ label, value }]. A value that starts with http is shown as a link.
   extraLines     Json?    @map("extra_lines")
+  /// The ways to reach him as one ordered list: [{ id, type, label, value, enabled }], type being whatsapp, telegram,
+  /// phone, email or link. Null on a row that was never saved in the new editor: the three columns above are read
+  /// instead, so the list is never empty on the day this ships.
+  channels       Json?
   updatedAt      DateTime @updatedAt @map("updated_at")
   /// The administrator whose last save this was, kept for the audit trail beside the log row.
   updatedBy      String?  @map("updated_by") @db.Uuid
 
   @@map("site_contact_settings")
+}
+
+/// The header's links, written by the owner in the panel instead of in the code: [{ id, label, enabled }] in the order
+/// they appear. One row with a fixed id. A missing row reads as the defaults in the code, which are the four links and
+/// the order he asked for, so the header renders on a fresh database and after a rollback.
+model SiteNavSettings {
+  id        String   @id @default("nav") @db.VarChar(20)
+  /// The links in his order. The id names a page of this site, which stays in the code.
+  items     Json?
+  updatedAt DateTime @updatedAt @map("updated_at")
+  /// The administrator whose last save this was, kept for the audit trail beside the log row.
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("site_nav_settings")
 }
 
 /**

@@ -594,32 +594,29 @@ html{font-size:var(--fs-body)}
 .topbar.site-header{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:var(--sp-2);row-gap:6px;height:auto;padding-block:10px}
 .topbar.site-header .brand-home{grid-column:1;grid-row:1;justify-self:start;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
 .topbar.site-header .header-cta{grid-column:3;grid-row:1;justify-self:end;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:8px 18px;font-size:var(--fs-small);line-height:1.2}
-/* «دخول الموظفين»: the staff door, a quiet word beside the action. It keeps a 44px tap target without drawing a pill,
-   so the first row still reads as one action and one word. */
-.topbar.site-header .header-staff{grid-column:2;grid-row:1;justify-self:end;flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px;font-weight:600;line-height:1.2;color:var(--c-muted);text-decoration:none;white-space:nowrap;border-radius:var(--r-field)}
-.topbar.site-header .header-staff:hover{color:var(--c-brand-900);text-decoration:underline;text-underline-offset:3px}
-.topbar.site-header .header-staff:focus-visible{outline:2px solid var(--c-brand-700);outline-offset:2px}
-/* The strip variant, drawn only where the first row is too narrow for all three. */
-.topbar.site-header .header-utility{display:none}
+/* «تواصل»: a menu in the links row, drawn as one of the pills so the row still reads as one row. It opens under the
+   word, inside the screen, and each channel is a 44px target of its own. */
+.topbar.site-header .top-links .nav-contact{position:relative;flex:0 0 auto;margin:0}
+.topbar.site-header .top-links .nav-contact>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;font-size:var(--fs-small);font-weight:700;line-height:1.2;color:var(--c-ink);background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-pill);white-space:nowrap}
+.topbar.site-header .top-links .nav-contact>summary::-webkit-details-marker{display:none}
+.topbar.site-header .top-links .nav-contact>summary::after{content:'▾';font-size:10px;line-height:1;margin-inline-start:6px;opacity:.65}
+.topbar.site-header .top-links .nav-contact>summary:hover,.topbar.site-header .top-links .nav-contact[open]>summary{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
+.topbar.site-header .top-links .nav-contact>summary:focus-visible{outline:2px solid var(--c-brand-700);outline-offset:2px}
+.topbar.site-header .nav-contact-menu{position:absolute;top:calc(100% + 6px);inset-inline-start:0;z-index:40;display:flex;flex-direction:column;min-width:220px;max-width:min(300px,calc(100vw - 32px));padding:6px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--shadow-card)}
+.topbar.site-header .nav-contact-menu a{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:var(--r-field);color:var(--c-ink);text-decoration:none;font-size:var(--fs-small);font-weight:700;white-space:normal}
+.topbar.site-header .nav-contact-menu a:hover{background:var(--c-brand-50);color:var(--c-brand-900)}
+.topbar.site-header .nav-contact-menu .nav-contact-page{margin-block-end:4px;border-block-end:1px solid var(--c-line);border-end-start-radius:0;border-end-end-radius:0;color:var(--c-brand-700)}
 .topbar.site-header .notif{grid-column:2;grid-row:1;justify-self:end;margin-inline-start:0}
 .topbar.site-header .top-links{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;margin:0;padding:0;overflow:visible;white-space:normal}
 .topbar.site-header .top-links a{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;font-size:var(--fs-small);font-weight:700;line-height:1.2;color:var(--c-ink);background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-pill);text-decoration:none;white-space:nowrap}
 .topbar.site-header .top-links a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
 .topbar.site-header .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border-color:var(--c-line);padding-inline:12px}
 .topbar.site-header .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
-/* Below 375px the first row is measured, not guessed: the mark and the name take 90px, «دخول الموظفين» 103px at 14px,
-   and «احجز موعدًا» 108px with its padding, which is 317px of content before the two gaps. A 320px phone has 284px of
-   content, so one of them would clip. The word moves up into a thin strip at the reading edge and the row keeps the
-   action at its full 44px. From 375px up all three fit with room to spare. */
+/* Below 375px the first row holds two things, not three: the mark and the action. The staff door is one of the links
+   now, on the row below, so the first row never has to choose between clipping and shrinking the action. */
 @media(max-width:374px){
   .topbar.site-header{grid-template-columns:1fr auto}
-  .topbar.site-header .header-utility{display:flex;grid-column:1/-1;grid-row:1;justify-content:flex-start;align-items:center;min-height:32px;margin-block-end:2px}
-  .topbar.site-header .header-utility a{display:inline-flex;align-items:center;min-height:32px;font-size:var(--fs-micro);font-weight:600;color:var(--c-muted);text-decoration:none;white-space:nowrap}
-  .topbar.site-header .header-utility a:hover{color:var(--c-brand-900);text-decoration:underline;text-underline-offset:3px}
-  .topbar.site-header .brand-home{grid-row:2}
-  .topbar.site-header .header-staff{display:none}
-  .topbar.site-header .header-cta{grid-column:2;grid-row:2}
-  .topbar.site-header .top-links{grid-row:3}
+  .topbar.site-header .header-cta{grid-column:2;grid-row:1}
 }
 
 @media(max-width:700px){

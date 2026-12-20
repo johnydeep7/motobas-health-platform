@@ -1,4 +1,4 @@
-import { lineHref, telHref, whatsappHref, type SiteContact } from '../_lib/site-contact';
+import { channelHref, type SiteContact } from '../_lib/site-contact';
 import { ANDROID_APK_URL } from '../_lib/site';
 
 /**
@@ -6,15 +6,15 @@ import { ANDROID_APK_URL } from '../_lib/site';
  * might need to reach: who runs the directory, how to reach a person, the policies, and the line that keeps the site
  * honest about the information it shows.
  *
- * The ways to reach him come from the panel, so a phone or a WhatsApp number he adds later appears here without a
- * deploy, and a line he clears disappears.
+ * The ways to reach him come from the panel as one ordered list of channels, so a phone, a WhatsApp number, a Telegram
+ * account or a link he adds later appears here without a deploy, and a channel he switches off disappears.
  */
 /**
  * rankingNote is the owner's own line about paid positions, written in the panel: it is the promise the page makes
  * about why anything appears where it appears, so it sits with the other standing statements rather than in the body.
  */
 export default function SiteFooter({ contact, rankingNote }: { contact: SiteContact; rankingNote?: string }) {
-  const extra = contact.extraLines.filter((line) => line.label && line.value);
+  const channels = contact.channels.filter((channel) => channel.enabled && channelHref(channel).href).slice(0, 5);
   return <footer>
     {/* Two short lines instead of one run-on line of eight links and an address: the site's own pages, then the
         policies and the ways to reach him. Each link is its own 44px target, which a line of text never was. */}
@@ -29,10 +29,10 @@ export default function SiteFooter({ contact, rankingNote }: { contact: SiteCont
       <a href="/privacy">الخصوصية وبياناتك</a>
       <a href="/terms">شروط الاستخدام</a>
       <a href="/trust">التوثيق والتقييمات</a>
-      {contact.publicEmail && <a href={`mailto:${contact.publicEmail}`} dir="ltr">{contact.publicEmail}</a>}
-      {contact.publicPhone && <a href={telHref(contact.publicPhone)} dir="ltr">{contact.publicPhone}</a>}
-      {contact.publicWhatsapp && <a href={whatsappHref(contact.publicWhatsapp)}>واتساب</a>}
-      {extra.map((line) => <a key={`${line.label}-${line.value}`} href={lineHref(line.value)} dir={lineHref(line.value)?.startsWith('mailto:') || !lineHref(line.value) ? 'ltr' : undefined}>{line.label}</a>)}
+      {channels.map((channel) => {
+        const { href, ltr } = channelHref(channel);
+        return <a key={channel.id} href={href} dir={ltr ? 'ltr' : undefined}>{channel.type === 'phone' || channel.type === 'email' ? channel.value : channel.label}</a>;
+      })}
     </nav>
     {rankingNote && <p className="footer-line">{rankingNote}</p>}
     <p className="footer-line">في الحالات الطارئة اتصل بالرقم ١٢٣.</p>
