@@ -1329,6 +1329,19 @@ model SiteContactSettings {
   @@map("site_contact_settings")
 }
 
+/// Which reports a clinic's own screen shows, written by the owner in «تحكم الموقع». One row: the list holds the keys
+/// that are switched off, so a fresh database, a rollback and a row nobody saved all read as "everything shows" —
+/// exactly what every clinic sees today.
+model ReportSettings {
+  id        String   @id @default("reports") @db.VarChar(20)
+  /// The keys that are hidden: ["forecast", "peak"]. Empty or null means every report shows.
+  hidden    Json?
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("report_settings")
+}
+
 /// The site's colours and logo, written by the owner in «تحكم الموقع» instead of in the code. One row with a fixed id.
 /// Every column is nullable and a null reads as the value the site ships with, so a fresh database and a rollback
 /// render the same site. The values become CSS custom properties on every page, so nothing that reads a token has to
