@@ -4,6 +4,7 @@ import { absoluteUrl } from '../_lib/site';
 import { openNowLabel } from '../_lib/kinds';
 import { formatDistance } from '../_lib/distance';
 import { PlaceName } from '../_lib/place-name';
+import FavoriteButton from './FavoriteButton';
 
 /** «١٠:٠٠ ص» in Cairo's clock: a card shows a time a patient can take, not a date they have to work out. */
 const cardTime = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' });
@@ -55,6 +56,7 @@ export default function ResultCard({ place: l, kindLabel, search, distanceMeters
         <a href={`/directory/place/${l.id}`}>التفاصيل</a>
         <a href={mapsHref(l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">الخريطة</a>
         <a href={shareHref(l.id, l.nameAr, l.villageNameAr)} rel="nofollow noopener" target="_blank">شارك</a>
+        <FavoriteButton place={{ id: l.id, nameAr: l.nameAr, kind: l.kind, specialtyAr: l.specialtyAr, villageNameAr: l.villageNameAr }} />
       </span>
     </div>
   </article>;
