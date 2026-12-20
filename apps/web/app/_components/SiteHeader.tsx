@@ -1,4 +1,5 @@
 import BrandLockup from './BrandLockup';
+import BackButton from './BackButton';
 
 /**
  * The one header every page outside the home page draws.
@@ -9,6 +10,10 @@ import BrandLockup from './BrandLockup';
  *
  * A page that really needs its own link passes it in `extra` instead of writing a second header. The current page is a
  * `label`, drawn as text rather than a link, which is what the hand-rolled headers did with a `<span>`.
+ *
+ * Under it comes the way back. Every page outside the home page draws this header, so the one place that adds the back
+ * control is the one place every inner page already shares, and the home page — which keeps its own header — is the one
+ * page that does not get it.
  */
 export type NavLink = { href: string; label: string };
 
@@ -40,14 +45,17 @@ export default function SiteHeader({
   children?: React.ReactNode;
 }) {
   const links = [...(nav === 'public' ? PUBLIC_NAV : []), ...extra];
-  return <header className="topbar site-header">
-    <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
-    <nav className="top-links" aria-label="روابط الموقع">
-      {/* The page you are on comes first: on a phone the row scrolls, and a label parked at the end scrolls out of sight. */}
-      {label && <span className="top-current">{label}</span>}
-      {links.map((link) => <a key={`${link.href}-${link.label}`} href={link.href}>{link.label}</a>)}
-    </nav>
-    {cta && <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>}
-    {children}
-  </header>;
+  return <>
+    <header className="topbar site-header">
+      <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
+      <nav className="top-links" aria-label="روابط الموقع">
+        {/* The page you are on comes first: on a phone the row scrolls, and a label parked at the end scrolls out of sight. */}
+        {label && <span className="top-current">{label}</span>}
+        {links.map((link) => <a key={`${link.href}-${link.label}`} href={link.href}>{link.label}</a>)}
+      </nav>
+      {cta && <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>}
+      {children}
+    </header>
+    <BackButton />
+  </>;
 }
