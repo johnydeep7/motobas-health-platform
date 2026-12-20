@@ -8,6 +8,7 @@ import { apiBase } from '../_lib/api-base';
 import { KIND_AR, openNowLabel } from '../_lib/kinds';
 import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import { PlaceName } from '../_lib/place-name';
+import { formatDistance } from '../_lib/distance';
 
 /**
  * The place's card in the search results and the directory: a photo, the name, the kind and speciality, the area,
@@ -63,9 +64,11 @@ function primaryAction(place: FacilityCardPlace): { label: string; href: string;
   return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false };
 }
 
-export default function FacilityCard({ place, showPhoto, bookSheet, day }: {
+export default function FacilityCard({ place, showPhoto, bookSheet, day, distanceMeters }: {
   place: FacilityCardPlace;
   showPhoto: boolean;
+  /** How far the place is from the visitor, once they allowed their location; absent means the page did not ask. */
+  distanceMeters?: number | null;
   /** The owner's switch: on, a time opens the sheet that shows the place and the price before the booking starts. */
   bookSheet?: boolean;
   /** The day the visitor filtered to, so the card offers that day's times rather than its first three. */
@@ -101,6 +104,7 @@ export default function FacilityCard({ place, showPhoto, bookSheet, day }: {
         {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
         {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
         {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
+        {typeof distanceMeters === 'number' && <span className="open-now" data-distance>{formatDistance(distanceMeters)}</span>}
         {unverified && <span className="badge-unverified">قيد التوثيق</span>}
       </div>
       <h2><a href={href}><PlaceName name={place.nameAr} /></a></h2>

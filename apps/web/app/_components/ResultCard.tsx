@@ -2,6 +2,7 @@ import TrackLink from './TrackLink';
 import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import { absoluteUrl } from '../_lib/site';
 import { openNowLabel } from '../_lib/kinds';
+import { formatDistance } from '../_lib/distance';
 import { PlaceName } from '../_lib/place-name';
 
 /** «١٠:٠٠ ص» in Cairo's clock: a card shows a time a patient can take, not a date they have to work out. */
@@ -28,13 +29,14 @@ export const shareHref = (id: string, name: string, village: string) =>
  * One place in a directory list: the plain card the directory has always drawn. It keeps the hooks the in-browser
  * filters read (`data-dir-card`, `data-dir-id`, `data-search`), so the same card works on every page that lists places.
  */
-export default function ResultCard({ place: l, kindLabel, search }: { place: ResultCardPlace; kindLabel: string; search: string }) {
+export default function ResultCard({ place: l, kindLabel, search, distanceMeters }: { place: ResultCardPlace; kindLabel: string; search: string; distanceMeters?: number | null }) {
   const open = openNowLabel(l.openNow);
   return <article className="result-card" data-dir-card data-dir-id={l.id} data-kind={l.kind} data-specialty={l.specialtyAr} data-village={l.villageNameAr} data-search={search}>
     <div>
       <span className="result-type">{kindLabel}</span>
       {open && <span className={`open-now ${open.tone}`} data-open-now={l.openNow}>{open.text}</span>}
       {l.verification !== 'VERIFIED' && <span className="badge-unverified">قيد التوثيق</span>}
+      {typeof distanceMeters === 'number' && <span className="open-now" data-distance>{formatDistance(distanceMeters)}</span>}
       <h2><a href={`/directory/place/${l.id}`} style={{ color: 'inherit' }}><PlaceName name={l.nameAr} /></a></h2>
       <p>{l.villageNameAr}{l.addressText ? ` · ${l.addressText}` : ''}</p>
       {l.verification !== 'VERIFIED' && <p className="note">بيانات من مصدر عام، اتصل وأكد قبل ما تروح.</p>}
