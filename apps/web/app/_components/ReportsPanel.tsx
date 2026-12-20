@@ -71,6 +71,19 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
         : preset === 'month' ? { from: `${today.slice(0, 7)}-01`, to: today }
           : preset === 'custom' ? { from, to } : { from: addDaysKey(today, -29), to: today };
   const [day, setDay] = useState<Day | null>(null); const [stats, setStats] = useState<Stats | null>(null); const [err, setErr] = useState('');
+  // Which blocks the owner switched off in «تحكم الموقع». Empty until the answer arrives, so a slow call shows the
+  // reports the clinic is used to rather than a screen that flickers as blocks disappear.
+  const [hidden, setHidden] = useState<string[]>([]);
+  const show = (key: string) => !hidden.includes(key);
+  useEffect(() => {
+    let alive = true;
+    if (typeof fetch !== 'function') return;
+    void fetch('/api/v1/public/report-switches', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { hidden: [] }))
+      .then((data: { hidden?: unknown }) => { if (alive && Array.isArray(data.hidden)) setHidden(data.hidden.filter((k): k is string => typeof k === 'string')); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
   const q = (o: string) => `${base}/${o}${extra ? (o.includes('?') ? '&' : '?') + extra : ''}`;
   const run = useCallback(async () => {
     setErr('');
@@ -82,13 +95,13 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
   useEffect(() => { void run(); }, [run]);
 
   return <section aria-label="التقارير" className="report">
-    <h2>تقرير اليوم</h2>
+    {show('today') && <h2>تقرير اليوم</h2>}
     <div className="report-toolbar">
       <label htmlFor="rep-date">اليوم</label><DateField id="rep-date" label="اليوم" value={date} onChange={setDate} />
       <button type="button" onClick={() => setDate(cairoDayKey())}>النهارده</button>
     </div>
     {err && <p className="manage-message">{err}</p>}
-    {day && <>
+    {day && show('today') && <>
       <div className="report-cards">
         <div className="report-card report-tile"><p className="report-big"><Big value={day.totals.distinctPatients} /></p><p>مريض (بدون إلغاءات)</p></div>
         <div className="report-card report-tile"><p className="report-big"><Big value={day.totals.activeBookings} /></p><p>حجز فعّال</p></div>
@@ -103,14 +116,14 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
       {day.byBranch.length > 1 && <p>{day.byBranch.map((b) => `${b.clinic} / ${b.branch}: ${arabicDigits(b.bookings)}`).join(' · ')}</p>}
       {day.bookings.length > 0 && <button type="button" onClick={() => exportCsv(day)}>تنزيل كملف Excel (CSV)</button>}
       {day.truncated && <p className="manage-message">النتائج كتير، ظاهر أول 1000 حجز بس.</p>}
-      <div className="results-list">{day.bookings.map((b) => <article className="result-card" key={b.id}>
+      {show('todayList') && <div className="results-list">{day.bookings.map((b) => <article className="result-card" key={b.id}>
         <h2>{b.patientNameSnapshot} <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span></h2>
         <p>{b.confirmedStartAt ? fmt.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? `الوقت المفضل: ${fmt.format(new Date(b.preferredStartAt))}` : ''} · {b.service}{b.doctor ? ` · ${b.doctor}` : ''}</p>
         <p>{b.clinic.name} / {b.branch.name}</p>
         <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
         <p>{b.paymentMethod === 'ONLINE' ? `دفع أونلاين: ${b.payment ? b.payment.status : 'لسه'}` : 'كاش في العيادة'}{b.price !== null ? ` · السعر ${formatPrice(b.price, b.payment?.currency ?? 'EGP')}${b.priceVerified === false ? ` · ${PRICE_UNVERIFIED_TAG_AR}` : ''}` : ''} · اتحجز {fmt.format(new Date(b.createdAt))}</p>
         {b.operationalNote && <p>ملاحظة: {b.operationalNote}</p>}{b.cancellationReason && <p>سبب الإلغاء: {b.cancellationReason}</p>}
-      </article>)}</div>
+      </article>)}</div>}
     </>}
 
     <h2>إحصائيات وتوقعات</h2>
@@ -130,24 +143,25 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
       <strong>مفيش حجوزات في الفترة من {arabicDate(stats.from)} إلى {arabicDate(stats.to)}</strong>
       <p className="report-note">الفترة دي مفيهاش أي حجز مسجل، فمفيش أرقام تتعرض. جرّب فترة تانية، أو اختار «فترة مخصصة» وحدد الأيام اللي فيها شغل.</p>
     </div>}
-    {stats && stats.totals.bookings > 0 && <>
+    {stats && show('stats') && stats.totals.bookings > 0 && <>
       <div className="report-card"><strong>ملاحظات</strong><ul>{stats.insights.map((t) => <li key={t}>{arabicDigits(t)}</li>)}</ul></div>
       <div className="report-cards">
         <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.activeBookings} /></p><p>حجز في الفترة</p></div>
         <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.distinctPatients} /></p><p>مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)</p></div>
-        <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p></div>
-        <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p></div>
+        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p></div>}
+        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p></div>}
         {stats.trendPct !== null && <div className="report-card report-tile"><p className="report-big">{stats.trendPct > 0 ? '+' : ''}{arabicDigits(stats.trendPct)}٪</p><p>الاتجاه عن الفترة اللي قبلها</p></div>}
       </div>
       <div className="report-card"><Bars label="الحجوزات كل يوم" highlight={date} data={stats.daily.map((d) => ({ k: d.date, v: d.bookings }))} /></div>
       <div className="report-card"><Bars label="متوسط الحجوزات حسب يوم الأسبوع" tone="soft" data={stats.weekdays.map((d) => ({ k: d.name, v: d.avgBookings }))} />
         <p className="report-note">{stats.weekdays.map((d) => `${d.name} ${arabicDigits(d.avgBookings)}`).join(' · ')}</p></div>
       <div className="report-card"><Bars label="الحجوزات حسب الساعة (توقيت القاهرة)" tone="deep" data={stats.hours.map((h) => ({ k: `${String(h.hour).padStart(2, '0')}:00`, v: h.bookings }))} /></div>
-      <div className="report-card"><strong>أوقات الزحمة: يوم الأسبوع × الساعة</strong><PeakGrid peak={stats.peak} /></div>
-      <div className="report-card"><strong>الخدمات الأكثر حجزا</strong>{stats.services.map((s) => <div key={s.name} className="service-bar-row"><span>{s.name}: {arabicDigits(s.bookings)} ({s.pct === null ? '-' : `${arabicDigits(s.pct)}٪`})</span><div className="service-bar-track"><div className="service-bar-fill" style={{ width: `${s.pct ?? 0}%` }} /></div></div>)}</div>
-      <div className="report-card"><strong>توقع الأيام الجاية</strong>
+      {show('peak') && <div className="report-card"><strong>أوقات الزحمة: يوم الأسبوع × الساعة</strong><PeakGrid peak={stats.peak} /></div>}
+      {show('services') && <div className="report-card"><strong>الخدمات الأكثر حجزا</strong>{stats.services.map((s) => <div key={s.name} className="service-bar-row"><span>{s.name}: {arabicDigits(s.bookings)} ({s.pct === null ? '-' : `${arabicDigits(s.pct)}٪`})</span><div className="service-bar-track"><div className="service-bar-fill" style={{ width: `${s.pct ?? 0}%` }} /></div></div>)}</div>}
+      {show('forecast') && <div className="report-card"><strong>توقع الأيام الجاية</strong>
         <p className="report-note">{arabicDigits(stats.forecast.method)}. {stats.forecast.confidence === 'insufficient' ? 'البيانات قليلة، فمفيش توقع دلوقتي.' : stats.forecast.confidence === 'low' ? 'ثقة منخفضة: بيانات قليلة.' : 'ثقة متوسطة. ده تقدير مش ضمان.'}</p>
-        <table className="report-table"><thead><tr><th>اليوم</th><th>محجوز</th><th>متوقع</th><th>المدى</th></tr></thead><tbody>{stats.forecast.items.map((f) => <tr key={f.date}><td>{f.weekday} {arabicDate(f.date)}</td><td>{arabicDigits(f.alreadyBooked)}</td><td>{f.expected === null ? '-' : arabicDigits(f.expected)}</td><td>{f.expected === null ? '-' : `${arabicDigits(f.low)}-${arabicDigits(f.high)}`}</td></tr>)}</tbody></table></div>
+        <table className="report-table"><thead><tr><th>اليوم</th><th>محجوز</th><th>متوقع</th><th>المدى</th></tr></thead><tbody>{stats.forecast.items.map((f) => <tr key={f.date}><td>{f.weekday} {arabicDate(f.date)}</td><td>{arabicDigits(f.alreadyBooked)}</td><td>{f.expected === null ? '-' : arabicDigits(f.expected)}</td><td>{f.expected === null ? '-' : `${arabicDigits(f.low)}-${arabicDigits(f.high)}`}</td></tr>)}</tbody></table></div>}
     </>}
+    {!show('today') && !show('stats') && <p className="manage-message">التقارير متقفلة من إدارة الموقع دلوقتي. كلّم إدارة ميعاد لو محتاج تشوفها.</p>}
   </section>;
 }
