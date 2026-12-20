@@ -9,7 +9,12 @@ import BackButton from './BackButton';
  * they never share a line with the brand or the action and never leave the screen behind a sideways swipe.
  *
  * Three links, each a different journey: the directory to browse, the queue lookup for a patient who already booked, and
- * the facility sign-up. Contact, the trust page, the legal pages and the staff door live in the footer every page draws.
+ * the facility sign-up. Contact, the trust page and the legal pages live in the footer every page draws.
+ *
+ * The staff door is the one exception: it sits in the header, a quiet word beside «احجز موعدًا», because the person who
+ * needs it is the one who works here and opens the site every morning. It is a word, not a button, so it never competes
+ * with the action next to it. On a 320px phone the first row cannot hold the mark, that word and a 44px button without
+ * one of them clipping, so below 375px it moves to a thin strip above the brand row instead of shrinking either.
  *
  * The home page used to hand-write its own header with its own five links, two of them the same destination and one an
  * anchor that meant something else on every other page. It draws this one now, so the site reads as one place.
@@ -46,10 +51,13 @@ export default function SiteHeader({
   const links = [...(nav === 'public' ? publicLinks : []), ...extra];
   return <>
     <header className="topbar site-header">
+      {/* Narrow phones only: the same door, above the brand row, where the first row has no width to spare. */}
+      {cta && <div className="header-utility"><a href="/staff">دخول الموظفين</a></div>}
       <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
       <nav className="top-links" aria-label="روابط الموقع">
         {links.map((link) => <a key={`${link.href}-${link.label}`} href={link.href}>{link.label}</a>)}
       </nav>
+      {cta && <a className="header-staff" href="/staff">دخول الموظفين</a>}
       {cta && <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>}
       {children}
     </header>
