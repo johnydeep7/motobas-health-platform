@@ -63,6 +63,28 @@ async function getResults(params: { q?: string; villageId?: string; category?: s
  * not only the clinics that happen to have a bookable service. Asked for only when the visitor has actually searched
  * or picked a village, so the plain search page stays the short list of what can be booked now.
  */
+/** An item a pharmacy or a lab lists in its own catalog: the medicine or the test, and where it is. */
+type CatalogHit = {
+  id: string; nameAr: string; categoryAr: string | null; price: number | null; currency: string; isAvailable: boolean;
+  place: { listingId: string; nameAr: string; kind: string; villageNameAr: string; href: string };
+};
+
+/**
+ * The catalog behind the places: «عند مين الدوا ده؟». Asked for only when the visitor typed something, because a
+ * one-letter query matches half the catalog and the API answers nothing below two letters.
+ */
+async function getCatalog(q?: string) {
+  const query = (q ?? '').trim();
+  if (query.length < 2) return { items: [] as CatalogHit[], count: 0 };
+  const base = apiBase;
+  try {
+    const response = await fetch(`${base}/directory/catalog?q=${encodeURIComponent(query)}`, { cache: 'no-store' });
+    if (!response.ok) return { items: [] as CatalogHit[], count: 0 };
+    const data = (await response.json()) as { items?: CatalogHit[]; count?: number };
+    return { items: data.items ?? [], count: data.count ?? (data.items?.length ?? 0) };
+  } catch { return { items: [] as CatalogHit[], count: 0 }; }
+}
+
 async function getPlaces(params: { q?: string; villageNameAr?: string }) {
   if (!params.q && !params.villageNameAr) return { items: [] as PlaceItem[], count: 0 };
   const base = apiBase;
@@ -89,7 +111,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const doctorsWithResults = new Set(results.filter((item) => item.doctor?.publicProfileEnabled).map((item) => item.doctor?.id));
   const doctors = matchingDoctors.filter((doctor) => !doctorsWithResults.has(doctor.id));
   const villageNameAr = params.villageId ? villages.find((v) => v.id === params.villageId)?.nameAr : undefined;
-  const places = directoryOn ? await getPlaces({ q: params.q, villageNameAr }) : { items: [] as PlaceItem[], count: 0 };
+  const [places, catalog] = directoryOn
+    ? await Promise.all([getPlaces({ q: params.q, villageNameAr }), getCatalog(params.q)])
+    : [{ items: [] as PlaceItem[], count: 0 }, { items: [] as CatalogHit[], count: 0 }];
   const [features, searchAd] = await Promise.all([getFeatures(), getAd('SEARCH_TOP')]);
   const cards = features.FACILITY_CARD;
   // A pinned place leads the list, the same way it leads the directory, and only while the owner's switch is on.
@@ -159,7 +183,24 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         {places.count > PLACES_SHOWN && <p className="note"><a href={directoryHref}>اعرض كل الأماكن ({places.count})</a></p>}
       </section>}
 
-      {!results.length && !places.items.length && !doctors.length && <div className="empty-state"><h2>لا توجد نتائج لهذا البحث</h2><p>جرّب كلمة أخرى، أو اعرض كل الأماكن في الدليل.</p>{directoryOn && <p><a className="btn btn-brand" href="/directory">اعرض دليل الأماكن</a></p>}</div>}
+      {/* «عند مين الدوا ده؟»: the pharmacy and lab catalogs, so a patient looking for a medicine or a test sees the
+          places that actually list it instead of only the places whose name happens to match. */}
+      {catalog.items.length > 0 && <section data-catalog-section aria-label="دوا أو تحليل">
+        <div className="section-heading"><h2>دوا أو تحليل عند مين</h2><span>{catalog.count} نتيجة</span></div>
+        <div className="results-list">
+          {catalog.items.map((item) => <article className="result-card" key={item.id} data-catalog-card>
+            <div>
+              <span className="result-type">{KIND_AR[item.place.kind] ?? item.place.kind}{item.categoryAr ? ` · ${item.categoryAr}` : ''}</span>
+              <h2><a className="card-title-link" href={item.place.href}>{item.nameAr}</a></h2>
+              <p>{item.place.nameAr} · {item.place.villageNameAr}</p>
+              <p className="note">{item.price === null ? 'السعر مش منشور' : `${item.price} ${item.currency === 'EGP' ? 'جنيه' : item.currency}`} · {item.isAvailable ? 'متوفر دلوقتي' : 'غير متوفر دلوقتي'}</p>
+            </div>
+            <div className="result-actions"><a className="btn btn-brand" href={item.place.href}>صفحة المكان</a></div>
+          </article>)}
+        </div>
+      </section>}
+
+      {!results.length && !places.items.length && !doctors.length && !catalog.items.length && <div className="empty-state"><h2>لا توجد نتائج لهذا البحث</h2><p>جرّب كلمة أخرى، أو اعرض كل الأماكن في الدليل.</p>{directoryOn && <p><a className="btn btn-brand" href="/directory">اعرض دليل الأماكن</a></p>}</div>}
     </section>
   </main>;
 }

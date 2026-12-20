@@ -8,6 +8,7 @@ import { DirectoryListingsService } from './directory-listings.service';
 import { DirectoryClaimsService } from './directory-claims.service';
 import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
 import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
+import { CatalogSearchService } from './catalog-search.service';
 
-@Module({ imports: [PaymentsModule, FacilityModule, GrowthModule], controllers: [DirectoryController], providers: [PublicDoctorProfilesService, DirectoryServicesService, DirectoryListingsService, DirectoryClaimsService, SpecialtyTaxonomyService], exports: [DirectoryClaimsService, SpecialtyTaxonomyService] })
+@Module({ imports: [PaymentsModule, FacilityModule, GrowthModule], controllers: [DirectoryController], providers: [PublicDoctorProfilesService, DirectoryServicesService, DirectoryListingsService, DirectoryClaimsService, SpecialtyTaxonomyService, CatalogSearchService], exports: [DirectoryClaimsService, SpecialtyTaxonomyService, CatalogSearchService] })
 export class DirectoryModule {}
