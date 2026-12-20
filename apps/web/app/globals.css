@@ -591,15 +591,37 @@ html{font-size:var(--fs-body)}
    row, and the three public links alone on a full-width row under them. The links never share a line with the brand or
    the action, so they cannot be pushed off the screen or behind a sideways swipe, and three of them fit on one line from
    320 up. Written with the extra class because theme.css loads after this file. */
-.topbar.site-header{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--sp-2);row-gap:6px;height:auto;padding-block:10px}
+.topbar.site-header{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:var(--sp-2);row-gap:6px;height:auto;padding-block:10px}
 .topbar.site-header .brand-home{grid-column:1;grid-row:1;justify-self:start;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
-.topbar.site-header .header-cta{grid-column:2;grid-row:1;justify-self:end;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:8px 18px;font-size:var(--fs-small);line-height:1.2}
+.topbar.site-header .header-cta{grid-column:3;grid-row:1;justify-self:end;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:8px 18px;font-size:var(--fs-small);line-height:1.2}
+/* «دخول الموظفين»: the staff door, a quiet word beside the action. It keeps a 44px tap target without drawing a pill,
+   so the first row still reads as one action and one word. */
+.topbar.site-header .header-staff{grid-column:2;grid-row:1;justify-self:end;flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:14px;font-weight:600;line-height:1.2;color:var(--c-muted);text-decoration:none;white-space:nowrap;border-radius:var(--r-field)}
+.topbar.site-header .header-staff:hover{color:var(--c-brand-900);text-decoration:underline;text-underline-offset:3px}
+.topbar.site-header .header-staff:focus-visible{outline:2px solid var(--c-brand-700);outline-offset:2px}
+/* The strip variant, drawn only where the first row is too narrow for all three. */
+.topbar.site-header .header-utility{display:none}
 .topbar.site-header .notif{grid-column:2;grid-row:1;justify-self:end;margin-inline-start:0}
 .topbar.site-header .top-links{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;margin:0;padding:0;overflow:visible;white-space:normal}
 .topbar.site-header .top-links a{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;font-size:var(--fs-small);font-weight:700;line-height:1.2;color:var(--c-ink);background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-pill);text-decoration:none;white-space:nowrap}
 .topbar.site-header .top-links a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
 .topbar.site-header .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border-color:var(--c-line);padding-inline:12px}
 .topbar.site-header .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
+/* Below 375px the first row is measured, not guessed: the mark and the name take 90px, «دخول الموظفين» 103px at 14px,
+   and «احجز موعدًا» 108px with its padding, which is 317px of content before the two gaps. A 320px phone has 284px of
+   content, so one of them would clip. The word moves up into a thin strip at the reading edge and the row keeps the
+   action at its full 44px. From 375px up all three fit with room to spare. */
+@media(max-width:374px){
+  .topbar.site-header{grid-template-columns:1fr auto}
+  .topbar.site-header .header-utility{display:flex;grid-column:1/-1;grid-row:1;justify-content:flex-start;align-items:center;min-height:32px;margin-block-end:2px}
+  .topbar.site-header .header-utility a{display:inline-flex;align-items:center;min-height:32px;font-size:var(--fs-micro);font-weight:600;color:var(--c-muted);text-decoration:none;white-space:nowrap}
+  .topbar.site-header .header-utility a:hover{color:var(--c-brand-900);text-decoration:underline;text-underline-offset:3px}
+  .topbar.site-header .brand-home{grid-row:2}
+  .topbar.site-header .header-staff{display:none}
+  .topbar.site-header .header-cta{grid-column:2;grid-row:2}
+  .topbar.site-header .top-links{grid-row:3}
+}
+
 @media(max-width:700px){
   /* A phone gets the same two rows, a notch tighter: three links at 14px and 7px of padding fit 320 with room to spare. */
   .topbar.site-header .top-links{gap:8px}
