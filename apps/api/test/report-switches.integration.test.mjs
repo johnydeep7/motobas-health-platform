@@ -92,7 +92,7 @@ async function fixtureOrg(suffix) {
   const owner = await prisma.user.create({ data: { email: `owner-${tag}-${suffix}@test.invalid`, displayName: 'مالك', passwordHash: await argon2.hash(password), status: 'ACTIVE' } });
   await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' } });
   const reception = await prisma.user.create({ data: { email: `rec-${tag}-${suffix}@test.invalid`, displayName: 'استقبال', passwordHash: await argon2.hash(password), status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: org.id, branchId: null, role: 'RECEPTION', status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
   const token = async (email) => (await successLogin(email, password));
   return { org, owner, reception, ownerToken: await token(owner.email), receptionToken: await token(reception.email) };
 }
@@ -132,7 +132,7 @@ test('each clinic hides reports for itself, and the owner\'s list stays the ceil
   assert.equal(refused.status, 400);
   assert.match(JSON.stringify(await refused.json()), /مقفول/);
 
-  // Reception can read the clinic's list but not change it.
+  // A branch member reads the clinic's list but does not change it: the list is the clinic's, not one branch's.
   assert.equal((await fetch(`${live}/bookings/organizations/${a.org.id}/report-switches`, { headers: staff(a.receptionToken) })).status, 200);
   assert.equal((await save(a.receptionToken, a.org.id, ['stats'])).status, 403);
 

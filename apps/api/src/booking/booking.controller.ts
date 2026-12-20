@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Body, Controller, Get, Header, Headers, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Header, Headers, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
 import { BookingAbuseGuard, BookingTier } from './booking-abuse.guard';
@@ -216,26 +216,32 @@ export class BookingController {
     return this.bookings.dayReport({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, date, { type: 'USER', id: req.authUser!.id });
   }
 
-  /** The whole clinic (all branches). Needs a clinic-wide OWNER or MANAGER membership. */
   /**
    * The reports this clinic's screen shows: the owner's list is the ceiling, the clinic's own list is what it hid on
-   * top, and `locked` names the ones closed from above. Any member who can see the reports may read it.
+   * top, and `locked` names the ones closed from above. The list belongs to the clinic, not to one branch, so a
+   * member attached to a branch uses it too: most clinic owners sit on the main branch.
    */
-  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
-  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @UseGuards(SessionAuthGuard)
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/report-switches')
-  reportSwitches(@Param('organizationId', new ParseUUIDPipe()) organizationId: string) {
+  reportSwitches(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string) {
+    this.requireClinicRole(req, organizationId, ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION']);
     return this.reportSettings.readForOrganization(organizationId);
   }
 
   /** The clinic hiding reports from its own screen. It can only hide what the owner left available. */
-  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
-  @OrganizationRoles('OWNER', 'MANAGER')
+  @UseGuards(SessionAuthGuard)
   @Header('Cache-Control', 'no-store')
   @Patch('organizations/:organizationId/report-switches')
-  saveReportSwitches(@Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Body() body: UpdateReportSwitchesDto) {
+  saveReportSwitches(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Body() body: UpdateReportSwitchesDto) {
+    this.requireClinicRole(req, organizationId, ['OWNER', 'MANAGER']);
     return this.reportSettings.updateForOrganization(organizationId, body.hidden);
+  }
+
+  /** A role in this clinic at any branch: the report list is the clinic's, so a branch member is not shut out of it. */
+  private requireClinicRole(req: AuthenticatedRequest, organizationId: string, roles: string[]) {
+    const allowed = (req.authUser?.memberships ?? []).some((m) => m.organizationId === organizationId && roles.includes(m.role));
+    if (!allowed) throw new ForbiddenException('مش من حقك تشوف أو تعدّل تقارير العيادة دي.');
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
