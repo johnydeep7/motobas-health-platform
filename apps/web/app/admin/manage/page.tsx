@@ -42,7 +42,7 @@ import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
-const TAB_KEYS = ['site', 'visibility', 'reports', 'orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
+const TAB_KEYS = ['site', 'sitehome', 'visibility', 'reports', 'orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
   'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
 
 /**
@@ -73,7 +73,7 @@ const SECTION_READS: Record<string, string[]> = {
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'site' | 'visibility' | 'reports' | 'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [tab, setTab] = useState<'site' | 'sitehome' | 'visibility' | 'reports' | 'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -199,7 +199,7 @@ export default function ManagePage() {
   if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
   if (!authed) return <main className="shell manage-page"><SiteHeader nav="none" cta={false} /><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
   const GROUPS: { title: string; tabs: [typeof tab, string][] }[] = [
-    { title: 'تحكم الموقع', tabs: [['site', 'الشكل والهوية'], ['visibility', 'الظهور'], ['reports', 'تقارير المؤسسة']] },
+    { title: 'تحكم الموقع', tabs: [['site', 'الشكل والهوية'], ['sitehome', 'النصوص والأقسام'], ['visibility', 'الظهور'], ['reports', 'تقارير المؤسسة']] },
     { title: 'الصفحة الرئيسية', tabs: [['home', 'الرئيسية'], ['blocks', 'الأفضل وآراء العملاء'], ['featured', 'المتميزين']] },
     { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
@@ -243,6 +243,9 @@ export default function ManagePage() {
       {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
+      {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
+          «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
+      {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'contact' && <><SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} /><SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} /></>}
       {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
       {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
