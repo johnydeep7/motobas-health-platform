@@ -255,7 +255,7 @@ html{font-size:var(--fs-body)}
    The pills are gone. A pill is a button's shape, and twenty of them in a row read as a wall; a row of a quiet table
    reads as an index, which is what this is. The count sits at the end of the row in small muted type instead of in a
    filled badge, so the name is what the eye lands on. */
-.specialty-index{background:#fff;border:1px solid var(--line);border-radius:var(--r-pill);padding:14px;margin:0 0 14px;box-shadow:var(--shadow-card)}
+.specialty-index{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:14px;margin:0 0 14px;box-shadow:var(--shadow-card)}
 /* «كل التخصصات» is a link in the line above the index, not a row of its own. */
 .index-all{font-size:var(--fs-micro);font-weight:700;color:var(--brand);text-decoration:none}
 .index-all:hover{text-decoration:underline;text-underline-offset:3px}
