@@ -212,8 +212,8 @@ describe('place page: hours, booking and contact taps', () => {
     });
     render(await placePage('l1'));
 
-    expect(screen.getByText('9:00 ص إلى 1:00 م')).toBeInTheDocument();
-    expect(screen.queryByText('10:00 ص إلى 2:00 م')).not.toBeInTheDocument();
+    expect(screen.getByText('٩:٠٠ ص إلى ١:٠٠ م')).toBeInTheDocument();
+    expect(screen.queryByText('١٠:٠٠ ص إلى ٢:٠٠ م')).not.toBeInTheDocument();
     expect(screen.getByText('هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.')).toBeInTheDocument();
     expect(screen.queryByText(/منشورة في مصدر عام/)).not.toBeInTheDocument();
   });

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import ClaimOwnerForm from './ClaimOwnerForm';
 import { track } from '../_lib/track';
 import { arabicDigits, bookingCta, bookingState, servicePrice } from '../_lib/facility';
-import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, osmEmbedUrl, phoneDisplay, phoneIsMobile, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
@@ -18,7 +18,7 @@ const telHref = phoneTel;
 const isMobile = phoneIsMobile;
 const waHref = phoneWa;
 /** Egyptian numbers are shown in the local 01xxxxxxxxx form people actually dial. */
-const shownPhone = phoneLocal;
+const shownPhone = phoneDisplay;
 const slotFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** A period that closes after midnight (a pharmacy open 08:00-01:00) is said out loud, so nobody reads it as a typo. */
 const hoursLabel = (w: HoursWindow) => `${formatClock(w.opensAt)} إلى ${formatClock(w.closesAt)}${w.endsNextDay ? ' (بعد نص الليل)' : ''}`;

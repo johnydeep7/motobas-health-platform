@@ -6,7 +6,7 @@ import type { PublicAd } from '../_lib/ads';
 import { PlaceName } from '../_lib/place-name';
 import type { HomepagePayload, HomepageSection, OfferCard, OpenNowCard, SlotCard, StatTile } from '../_lib/homepage';
 import { KIND_AR } from '../_lib/kinds';
-import { phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { phoneDisplay, phoneTel, phoneWa } from '../_lib/clinic';
 
 /**
  * The home page's sections, one component each, drawn in the order the owner arranged in the panel.
@@ -167,7 +167,7 @@ function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LA
     <p className="place-meta">{meta}</p>
     <p className="clock-chip">{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</p>
     <div className="card-actions">
-      {card.phone && <a className="btn btn-brand" href={phoneTel(card.phone)} dir="ltr">{phoneLocal(card.phone)}</a>}
+      {card.phone && <a className="btn btn-brand" href={phoneTel(card.phone)} dir="ltr">{phoneDisplay(card.phone)}</a>}
       <a className="btn btn-ghost" href={`/directory/place/${card.id}`}>التفاصيل</a>
     </div>
   </article>;

@@ -6,7 +6,7 @@ import BookingSheet, { type BookingSheetSlot } from './BookingSheet';
 import { cairoDayKey } from '../_lib/cairo';
 import { apiBase } from '../_lib/api-base';
 import { KIND_AR, openNowLabel } from '../_lib/kinds';
-import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import { PlaceName } from '../_lib/place-name';
 
 /**
@@ -126,7 +126,7 @@ export default function FacilityCard({ place, showPhoto, bookSheet, day }: {
       {sheet && <BookingSheet placeNameAr={place.nameAr} villageNameAr={place.villageNameAr} slot={sheet.slot}
         whenLabel={slotLabel(sheet.slot.startsAt)} mode={sheet.mode} day={day || cairoDayKey(new Date(sheet.slot.startsAt))}
         onClose={() => setSheet(null)} />}
-      {place.phone && <p className="facility-card-phone">تليفون: <span dir="ltr">{phoneLocal(place.phone)}</span></p>}
+      {place.phone && <p className="facility-card-phone">تليفون: <span dir="ltr">{phoneDisplay(place.phone)}</span></p>}
       <div className="facility-card-actions">
         {action.tracked
           ? <TrackLink className="cta cta-brand" href={action.href} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: place.id }}>{action.label}</TrackLink>

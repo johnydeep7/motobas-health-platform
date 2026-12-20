@@ -113,9 +113,29 @@
 .report-tile{min-width:0;margin:0}
 
 /* The place head's main block carries a 320px flex basis so it wraps nicely beside the actions on a wide screen.
-   On a phone the head stacks into a column, and that basis becomes 320px of height: an empty gap between the address
-   and the buttons. The basis is a width there, so on a phone it goes back to its content. */
-@media(max-width:700px){.place-head-main{flex:0 0 auto}}
+   On a phone the head stacks into a column. Handing the block back to its content there was not enough: a long Arabic
+   place name has a min-content width of its own (461px measured on a real clinic), and with no basis and no maximum
+   the flex item grew to it, so the head card pushed the whole page about 100px past a 390px screen and the visitor
+   could pan the page sideways. The block now takes the full row and the name wraps inside it. */
+@media(max-width:700px){
+  .clinic-head.place-head{flex-direction:column;align-items:stretch}
+  .place-head-main{flex:1 1 auto;width:100%;max-width:100%;min-width:0}
+  .place-head h1,.place-head p,.place-head address{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+  .place-actions{width:100%}
+}
+
+/* Tap targets. Every control a thumb lands on is at least 44px tall, including the quiet text links that used to be
+   22 to 29px tall. Prose links inside a sentence keep their line height: padding those to 44px would pull the
+   paragraph apart, and they are read, not aimed at. */
+.turn-link,.index-all,.section-heading a,.back-button,.faq summary,footer a,.category p a{
+  display:inline-flex;align-items:center;min-height:44px;
+}
+.index-list a{min-height:44px}
+.faq summary{min-height:48px}
+
+/* An ad space with no ad in it (no picture, no link, or a picture that failed) draws nothing, and its wrapper must
+   not keep a margin for a frame that is not there. */
+.home-chips-banner:empty{display:none}
 
 /* The install banner is pinned to the bottom of the viewport. While it is on screen the page keeps a matching strip of
    space, so the banner can never sit on top of a live control at the bottom of a card. */
@@ -181,3 +201,33 @@ input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
 .result-meta .danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger);min-height:40px;font-size:var(--fs-small);padding:6px 12px}
 .result-meta .danger-button:hover{background:var(--c-danger-soft)}
 @media(max-width:700px){.result-meta{flex-direction:row;flex-wrap:wrap;align-items:center}.result-meta>span{flex:1 1 100%}}
+
+/* ---------------------------------------------------------------------------
+   The owner's decisions of 20 December 2026, from the presentation review.
+   --------------------------------------------------------------------------- */
+
+/* The footer is two short lines of links, not one run-on line of eight and an address. Each link is a 44px target,
+   so a thumb finds it on a phone, and the two lines group the site's pages apart from the policies and the ways to
+   reach him. */
+footer{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2)}
+.footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-1) var(--sp-2);max-width:640px}
+.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:600;text-decoration:none}
+.footer-links a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.footer-line,.footer-note{margin:0;max-width:640px;text-align:center;color:var(--c-muted);font-size:var(--fs-micro);line-height:1.7}
+.footer-note{margin-top:var(--sp-1)}
+
+/* The stats strip: four wide single-line bars read as unfinished on a wide screen. The number now sits above its
+   label in a compact box, centred, and a phone keeps the 2x2 grid it already had. */
+@media(min-width:701px){
+  .home-stats .stat-strip{grid-template-columns:repeat(4,minmax(0,180px));justify-content:center;gap:var(--sp-3)}
+  .home-stats .stat-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:var(--sp-4) var(--sp-3)}
+  .home-stats .stat-tile strong{font-size:var(--fs-h1);line-height:1.1}
+  .home-stats .stat-tile span{font-size:var(--fs-micro)}
+}
+
+/* A search result is a place, so it carries the same one-action shape as a directory card: the booking is the button,
+   and the call, the details and the place's page are quiet links beside it instead of four equal full-width buttons. */
+.result-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4)}
+.result-actions .btn{min-height:44px}
+.result-link{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--c-brand-700);font-weight:700;font-size:var(--fs-small);text-decoration:underline;text-underline-offset:4px}
+.result-link:hover{color:var(--c-brand-900)}

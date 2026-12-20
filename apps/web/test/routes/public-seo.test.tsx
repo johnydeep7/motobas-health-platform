@@ -49,7 +49,7 @@ describe('a facility page is complete before JavaScript runs', () => {
 
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.getAllByText(/شارع الجمهورية/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/01004419520/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/0100 441 9520/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/كشف باطنة/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/جهاز قياس ضغط/).length).toBeGreaterThan(0);
   });

@@ -1,3 +1,6 @@
+'use client';
+
+import { useState } from 'react';
 import { PAID_LABEL_AD } from '../_lib/paid-labels';
 import type { PublicAd } from '../_lib/ads';
 
@@ -14,8 +17,14 @@ import type { PublicAd } from '../_lib/ads';
  * from the visitor's own machine: on 20 December 2026 a banner uploaded in the panel reached the page with
  * `http://127.0.0.1:4000/...` and drew nothing. Every other browser call on the site already goes through this same
  * same-origin path, which is what keeps the cookie first-party.
+ *
+ * A space with nothing in it draws nothing. A record with no picture or no link, and a picture that fails to load,
+ * used to leave a grey frame with a broken image and a default blue link on the page; the frame now disappears
+ * instead, so an empty paid space costs the page no space at all.
  */
 export default function AdBanner({ ad, space }: { ad: PublicAd; space: 'search' | 'home' }) {
+  const [broken, setBroken] = useState(false);
+  if (broken || !ad.imageUrl || !ad.linkUrl) return null;
   const wide = ad.width > 0 && ad.height > 0 ? { width: ad.width, height: ad.height } : { width: 1200, height: 300 };
   const imageUrl = `/api/v1${ad.imageUrl}`;
   const srcSet = ad.smallUrl
@@ -32,6 +41,7 @@ export default function AdBanner({ ad, space }: { ad: PublicAd; space: 'search' 
         alt={ad.titleAr}
         loading="lazy"
         decoding="async"
+        onError={() => setBroken(true)}
       />
       <span className="ad-mark ad-mark-on-image">{PAID_LABEL_AD}</span>
     </a>

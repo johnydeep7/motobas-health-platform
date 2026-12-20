@@ -5,21 +5,21 @@ import {
 } from '../../app/_lib/clinic';
 
 describe('formatClock', () => {
-  it('shows a morning time with the Arabic morning marker', () => {
-    expect(formatClock('09:05')).toBe('9:05 ص');
+  it('shows a morning time in Arabic-Indic digits, the way the rest of the site prints a number', () => {
+    expect(formatClock('09:05')).toBe('٩:٠٥ ص');
   });
 
   it('shows an afternoon time with the evening marker', () => {
-    expect(formatClock('14:30')).toBe('2:30 م');
+    expect(formatClock('14:30')).toBe('٢:٣٠ م');
   });
 
   it('treats midnight as 12 and noon as 12', () => {
-    expect(formatClock('00:15')).toBe('12:15 ص');
-    expect(formatClock('12:00')).toBe('12:00 م');
+    expect(formatClock('00:15')).toBe('١٢:١٥ ص');
+    expect(formatClock('12:00')).toBe('١٢:٠٠ م');
   });
 
   it('pads the minutes to two digits', () => {
-    expect(formatClock('13:5')).toBe('1:05 م');
+    expect(formatClock('13:5')).toBe('١:٠٥ م');
   });
 
   it('hands back anything it cannot read unchanged', () => {
@@ -30,7 +30,7 @@ describe('formatClock', () => {
 
 describe('blockLabel', () => {
   it('puts a word between the two times so right-to-left text keeps the order', () => {
-    expect(blockLabel({ opensAt: '10:00', closesAt: '14:00' })).toBe('10:00 ص إلى 2:00 م');
+    expect(blockLabel({ opensAt: '10:00', closesAt: '14:00' })).toBe('١٠:٠٠ ص إلى ٢:٠٠ م');
   });
 });
 

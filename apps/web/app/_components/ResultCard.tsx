@@ -1,5 +1,5 @@
 import TrackLink from './TrackLink';
-import { phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
+import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import { absoluteUrl } from '../_lib/site';
 import { openNowLabel } from '../_lib/kinds';
 import { PlaceName } from '../_lib/place-name';
@@ -46,7 +46,7 @@ export default function ResultCard({ place: l, kindLabel, search }: { place: Res
       </div>}
     </div>
     <div className="result-meta">
-      <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneLocal(l.phone)}</span></> : 'لا يوجد رقم هاتف منشور'}</span>
+      <span>{l.phone ? <>تليفون: <span dir="ltr">{phoneDisplay(l.phone)}</span></> : 'لا يوجد رقم هاتف منشور'}</span>
       <span className="result-links">
         {l.phone && <TrackLink href={phoneTel(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id }}>اتصال</TrackLink>}
         {l.phone && phoneIsMobile(l.phone) && <TrackLink href={phoneWa(l.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
