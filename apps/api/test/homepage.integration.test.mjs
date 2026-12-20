@@ -215,7 +215,11 @@ test('what he saves is what the page shows, and the order he sends is the order 
   assert.equal(body.settings.headlineAr, 'عنوان تجريبي للرئيسية');
   assert.equal(body.settings.kickerAr, 'سطر الدليل التجريبي');
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، أشعة');
-  assert.deepEqual(body.settings.quickChips, [{ label: 'أشعة', href: '/search?q=أشعة' }]);
+  // The word he saved the old way — a label and a ready-made address — comes back in the shape the page draws now: a
+  // search, with the words it searches for and the same destination written safely.
+  assert.deepEqual(body.settings.quickChips, [
+    { label: 'أشعة', kind: 'search', target: 'أشعة', enabled: true, href: `/search?q=${encodeURIComponent('أشعة')}` },
+  ]);
   // The three he sent lead, in his order; the rest keep the approved order behind them so no section disappears from
   // the page because a save did not mention it.
   const keys = body.settings.sections.map((s) => s.key);
