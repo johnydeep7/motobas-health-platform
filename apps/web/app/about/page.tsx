@@ -47,7 +47,7 @@ export default async function AboutPage() {
   ].filter((item): item is { value: number; label: string } => item !== null);
 
   return <main className="shell">
-    <SiteHeader extra={[{ href: '/partner', label: 'كن شريك نجاح' }]} />
+    <SiteHeader />
 
     {/* The page opens the way every other page on the site opens: the kicker, the page's name at the display size, and
         the line under it. It used to open on a teal panel of its own, which nothing else on the site had. */}

@@ -3,7 +3,7 @@ import SiteHeader from './_components/SiteHeader';
 export default function NotFound() {
   return (
     <main className="shell">
-      <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
+      <SiteHeader />
       <section className="manage-panel">
         <p className="eyebrow">404</p>
         <h1>هذه الصفحة غير موجودة</h1>

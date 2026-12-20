@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import BrandLockup from './_components/BrandLockup';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { getSiteContact } from './_lib/site-contact';
@@ -7,6 +6,7 @@ import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
 import { CHIP_SECTION_KEYS, getHomepage, sectionOf } from './_lib/homepage';
 import AdBanner from './_components/AdBanner';
+import SiteHeader from './_components/SiteHeader';
 import {
   HomeBanner, HomeBest, HomeFaq, HomeFeatured, HomeOffers, HomeOpenNow, HomePartner, HomeSlots, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
 } from './_components/HomeSections';
@@ -20,7 +20,6 @@ import {
  */
 export const dynamic = 'force-dynamic';
 
-const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 
 /** The page carries the site's own name, description, canonical link and share card. The city lives here, not in the H1. */
 export function generateMetadata(): Metadata { return homeMetadata(); }
@@ -75,17 +74,7 @@ export default async function HomePage() {
   return (
     <main className="shell">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(siteJsonLd()) }} />
-      <header className="topbar home-topbar">
-        <a href="/" className="brand-home" aria-label="ميعاد"><BrandLockup compact /></a>
-        <nav className="top-links" aria-label="روابط الموقع">
-          <a href="/directory">التخصصات</a>
-          {directoryOn && <a href="/directory">الدليل</a>}
-          <a href="#know-your-turn">اعرف دورك</a>
-          <a href="/register-clinic">سجّل مكانك</a>
-          <a href="/contact">تواصل</a>
-        </nav>
-        <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>
-      </header>
+      <SiteHeader />
 
       <section className="home-hero">
         {/*

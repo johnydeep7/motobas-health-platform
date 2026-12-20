@@ -62,7 +62,7 @@ export default async function ContactPage() {
   ];
 
   return <main className="shell manage-page form-page">
-    <SiteHeader extra={[{ href: '/about', label: 'عن مطوبس' }, { href: '/partner', label: 'كن شريك نجاح' }]} />
+    <SiteHeader />
 
     <section className="results-head page-head">
       <p className="eyebrow">تواصل ودعم</p>

@@ -162,7 +162,7 @@ export default function ManageBookingPage() {
   }
 
   return <main className="shell manage-page">
-    <SiteHeader label="إدارة الحجز" />
+    <SiteHeader />
     <section className="manage-panel">
       <h1 className="page-title">متابعة الحجز</h1>
       {fromSaved && <div className="manage-message" role="status">فتحنا الحجز الذي أجريته من هذا الجهاز. لا حاجة لكتابة الرمز مرة أخرى.

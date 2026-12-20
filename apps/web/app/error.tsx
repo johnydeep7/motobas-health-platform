@@ -10,7 +10,7 @@ import SiteHeader from './_components/SiteHeader';
 export default function PageError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <main className="shell">
-      <SiteHeader extra={[{ href: '/staff', label: 'دخول الموظفين' }]} />
+      <SiteHeader />
       <section className="manage-panel">
         <p className="eyebrow">مشكلة مؤقتة</p>
         <h1>تعذّر فتح الصفحة الآن</h1>

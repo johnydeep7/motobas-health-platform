@@ -299,8 +299,6 @@ html{font-size:17px}
 }
 
 /* ---- home page (0.55): the owner's headline, then his sections in his order ---- */
-.home-topbar{flex-wrap:wrap;gap:10px;height:auto;padding:12px 0}
-.home-topbar .top-links{flex-wrap:wrap;gap:14px}
 /* The four lines above the field, in the order he set on 20 December: the slogan, then the promise it makes, then the
    greeting, then the directory line as the smallest of them. They are one centred column, so the slogan reads as the
    headline on a 320px phone and on a desktop alike, while the field, the note and the quick words under them keep their
@@ -433,17 +431,7 @@ html{font-size:17px}
 /* The header every page outside the home page now shares: the brand lockup, the same five links, one action. */
 .topbar.site-header{gap:var(--sp-3)}
 .site-header .brand-home{flex:0 0 auto}
-.site-header .top-links .top-current{color:var(--c-muted);font-size:var(--fs-small);font-weight:700;padding:var(--sp-2) 12px;min-height:44px;display:inline-flex;align-items:center}
 .site-header .header-cta{flex:0 0 auto}
-/* On a phone the brand and the action share the first row and the links take the second, so the header never eats the
-   first screen. theme.css turns every .topbar into a one-column grid on a phone; this keeps the action beside the brand. */
-@media(max-width:700px){
-  .topbar.site-header{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--sp-2);row-gap:var(--sp-2);padding-block:10px}
-  .topbar.site-header .brand-home{grid-column:1;grid-row:1;justify-self:start}
-  .topbar.site-header .header-cta{grid-column:2;grid-row:1;justify-self:end}
-  .topbar.site-header .notif{grid-column:2;grid-row:1;justify-self:end;margin-inline-start:0}
-  .topbar.site-header .top-links{grid-column:1/-1;grid-row:2;width:100%}
-}
 
 /* The page head: one rhythm for the kicker, the page's name and the line under it. */
 /* The measure belongs to the words, not to the block: a page head also holds the search box, the chip rows and the
@@ -598,23 +586,26 @@ html{font-size:17px}
 .topbar.site-header .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-line)}
 .topbar.site-header .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
 
-/* ---- The phone header, both of them ----
-   One row for the brand and the action, one scrolling row for the links, and exactly one filled pill: the page you are
-   on. Before this, the links wrapped to two rows under the brand and the action sat on a row of its own, so the header
-   took three rows and the first real content started below the fold. A wrapped link row also pushed the last link out of
-   sight; a scrolling row keeps every link reachable in one line. */
+/* ---- The header: one component, two rows, at every width ----
+   His layout, set 20 December: the mark and the name at the reading edge with «احجز موعدًا» at the far end of the first
+   row, and the three public links alone on a full-width row under them. The links never share a line with the brand or
+   the action, so they cannot be pushed off the screen or behind a sideways swipe, and three of them fit on one line from
+   320 up. Written with the extra class because theme.css loads after this file. */
+.topbar.site-header{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--sp-2);row-gap:6px;height:auto;padding-block:10px}
+.topbar.site-header .brand-home{grid-column:1;grid-row:1;justify-self:start;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.topbar.site-header .header-cta{grid-column:2;grid-row:1;justify-self:end;flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:8px 18px;font-size:var(--fs-small);line-height:1.2}
+.topbar.site-header .notif{grid-column:2;grid-row:1;justify-self:end;margin-inline-start:0}
+.topbar.site-header .top-links{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-width:0;margin:0;padding:0;overflow:visible;white-space:normal}
+.topbar.site-header .top-links a{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;font-size:var(--fs-small);font-weight:700;line-height:1.2;color:var(--c-ink);background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-pill);text-decoration:none;white-space:nowrap}
+.topbar.site-header .top-links a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
+.topbar.site-header .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border-color:var(--c-line);padding-inline:12px}
+.topbar.site-header .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
 @media(max-width:700px){
-  .topbar.site-header,.topbar.home-topbar{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--sp-2);row-gap:var(--sp-2);padding-block:8px}
-  .topbar.site-header .brand-home,.topbar.home-topbar .brand-home{grid-column:1;grid-row:1;justify-self:start}
-  .topbar.site-header .header-cta,.topbar.home-topbar .header-cta{grid-column:2;grid-row:1;justify-self:end;width:auto;flex:0 0 auto}
-  .topbar.site-header .top-links,.topbar.home-topbar .top-links{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;margin:0}
-  .topbar.site-header .top-links::-webkit-scrollbar,.topbar.home-topbar .top-links::-webkit-scrollbar{display:none}
-  .topbar.site-header .top-links a,.topbar.home-topbar .top-links a{flex:0 0 auto;border:1px solid var(--c-line);background:var(--c-surface)}
-  .topbar.site-header .top-links a[href="/register-clinic"],.topbar.home-topbar .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border-color:var(--c-line)}
-  .topbar.site-header .top-links a[href="/register-clinic"]:hover,.topbar.home-topbar .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
-  /* The one filled pill is the page the patient is on. */
-  .topbar.site-header .top-links .top-current{flex:0 0 auto;background:var(--c-brand-700);border:1px solid var(--c-brand-700);color:#fff;border-radius:var(--r-pill);padding:var(--sp-2) 12px;min-height:44px;display:inline-flex;align-items:center}
-  /* The head keeps its air on a phone, but not its full desktop padding: the first content has to be on the first screen. */
+  /* A phone gets the same two rows, a notch tighter: three links at 14px and 7px of padding fit 320 with room to spare. */
+  .topbar.site-header .top-links{gap:8px}
+  .topbar.site-header .top-links a{font-size:14px;padding:8px 7px}
+  .topbar.site-header .top-links a[href="/register-clinic"]{padding-inline:7px}
+}
   .page-head{padding:var(--sp-4) 0 var(--sp-3)}
 }
 

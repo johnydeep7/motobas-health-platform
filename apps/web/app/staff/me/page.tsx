@@ -162,7 +162,7 @@ export default function DoctorMePage() {
   };
 
   return <main className="shell search-page">
-    <SiteHeader label="صفحتي" extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
+    <SiteHeader extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
     {checking && <p className="manage-message">جاري التحقق...</p>}
     {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المكان عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
     {!checking && signedIn && <>

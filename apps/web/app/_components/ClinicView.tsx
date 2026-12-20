@@ -86,7 +86,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   </section>;
 
   return <main className="shell search-page">
-    <SiteHeader extra={[{ href: '/trust', label: 'التوثيق والتقييمات' }]} />
+    <SiteHeader />
     <section className="clinic-head">
       {c.organization.logoUrl
         ? <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />

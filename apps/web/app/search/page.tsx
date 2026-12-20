@@ -99,7 +99,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   })();
   return <main className="shell search-page">
     <SearchTracker query={params.q ?? ''} />
-    <SiteHeader label="نتائج البحث" extra={[{ href: '/trust', label: 'التوثيق والتقييمات' }]} />
+    <SiteHeader />
     <section className="results-head page-head"><p className="eyebrow">مطوبس وقراها</p><h1 className="page-title">نتائج البحث</h1><p className="page-head-sub">{params.q?.trim() ? `البحث عن «${params.q.trim()}»` : 'كل الخدمات المتاحة'}{results.length + places.count > 0 && ` · ${results.length + places.count} نتيجة`}</p>
       <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
       <p className="chip-row-label">التخصص</p>

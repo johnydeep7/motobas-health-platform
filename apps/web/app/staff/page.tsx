@@ -301,7 +301,7 @@ export default function StaffPage() {
   async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); setPwPrompt(false); setUnlinked(false); pwPromptRef.current = false; }
 
   return <main className="shell manage-page">
-    <SiteHeader label="لوحة الاستقبال" nav="none" cta={false}>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</SiteHeader>
+    <SiteHeader nav="none" cta={false}>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</SiteHeader>
     {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
       intro="للعيادات والمعامل والصيدليات: ادخل بالحساب اللي المدير عملهولك."
       footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المكان يعيد ضبطها لك.</p><p className="security-note">مكان جديد؟ <a href="/register-clinic">سجّل عيادتك أو معملك أو صيدليتك</a>.</p>
