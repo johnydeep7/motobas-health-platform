@@ -50,7 +50,7 @@ describe('the visibility screen', () => {
 
     fireEvent.click(screen.getByText(/التخصصات/));
     fireEvent.click(await screen.findByLabelText('أسنان ظاهر'));
-    await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/specialties/s1', 'PATCH', { isActive: false }));
+    await waitFor(() => expect(call).toHaveBeenCalledWith('/manage/specialties/s1', 'PATCH', { nameAr: 'أسنان', isActive: false }));
   });
 
   it('the search box narrows every list at once', async () => {

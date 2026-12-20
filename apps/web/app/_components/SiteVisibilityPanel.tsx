@@ -62,7 +62,8 @@ export default function SiteVisibilityPanel({ call }: { call: Call }) {
       : kind === 'doctors'
         ? await call(`/manage/doctors/${row.id}/visibility`, 'POST', { published: next })
         : kind === 'specialties'
-          ? await call(`/manage/specialties/${row.id}`, 'PATCH', { isActive: next })
+          // The specialty endpoint takes the whole row: the name it already has goes back with the switch.
+          ? await call(`/manage/specialties/${row.id}`, 'PATCH', { nameAr: row.name, isActive: next })
           : await call(`/manage/medical-services/${row.id}`, 'PATCH', { isActive: next });
     if (!r.ok) {
       const detail = (r.data as { message?: string | string[] })?.message;
