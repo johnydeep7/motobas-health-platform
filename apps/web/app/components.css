@@ -290,3 +290,20 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 @media(min-width:760px){
   .home-hero{padding-block:56px 36px}
 }
+
+/* خط زمني لحالة الحجز: نقطة لكل خطوة، وخط بينها، والأخيرة واضحة إن الحجز وقف عندها. */
+.booking-timeline { margin: 18px 0; }
+.booking-timeline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.booking-timeline li { display: grid; grid-template-columns: 22px 1fr; align-items: start; gap: 10px; padding: 8px 0; position: relative; }
+.booking-timeline .timeline-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c-line, #cbd5d4); margin-top: 5px; background: #fff; }
+.booking-timeline li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 6px; top: 26px; bottom: -4px; width: 2px; background: var(--c-line, #cbd5d4); }
+.booking-timeline .timeline-done .timeline-dot { background: var(--c-brand, #0f766e); border-color: var(--c-brand, #0f766e); }
+.booking-timeline .timeline-current .timeline-dot { border-color: var(--c-brand, #0f766e); box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.15); }
+.booking-timeline .timeline-stopped .timeline-dot { background: var(--c-danger, #b91c1c); border-color: var(--c-danger, #b91c1c); }
+.booking-timeline .timeline-todo strong, .booking-timeline .timeline-todo .timeline-detail { opacity: 0.55; }
+.booking-timeline .timeline-detail { display: block; font-size: var(--fs-small, 0.85rem); color: var(--c-muted, #52616b); margin-top: 2px; }
+.booking-timeline .timeline-stopped strong { color: var(--c-danger, #b91c1c); }
+/* زرار المفضلة على الكارت: هدف لمس ٤٤ بكسل، وحالة واضحة لما المكان محفوظ. */
+.fav-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--c-line, #cbd5d4); background: #fff; color: var(--c-ink, #1f2933); cursor: pointer; font: inherit; }
+.fav-button[aria-pressed='true'] { border-color: var(--c-brand, #0f766e); color: var(--c-brand, #0f766e); }
+.fav-button-text { font-size: var(--fs-small, 0.85rem); }
