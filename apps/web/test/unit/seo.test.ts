@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   SCHEMA_TYPE_BY_KIND, SCHEMA_TYPE_BY_ORG, clip, facilityDescription, facilityJsonLd, facilityMetadata,
   facilityTitle, jsonLdScript, placeDescription, placeJsonLd, placeMetadata, placeTitle, siteJsonLd, typeLabelOf,
+  SHARE_IMAGE,
 } from '../../app/_lib/seo';
 import { siteUrl } from '../../app/_lib/site';
 
@@ -68,10 +69,27 @@ describe('facility page metadata', () => {
     expect(meta.robots).toEqual({ index: true, follow: true });
   });
 
+  it('falls back to the site card when the facility has no photo of its own', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
+    const bare = { ...clinic, organization: { ...clinic.organization, logoUrl: null }, facility: { ...clinic.facility, photos: [] } };
+    const meta = facilityMetadata(bare);
+    expect(meta.openGraph?.images).toEqual([SHARE_IMAGE]);
+    expect(meta.twitter).toMatchObject({ card: 'summary_large_image', images: ['/og.png'] });
+  });
+
   it('shows the facility photo in the share card, made absolute', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
     const meta = facilityMetadata(clinic);
     expect(meta.openGraph?.images).toEqual([{ url: 'https://motobas-web.onrender.com/api/v1/directory/branches/b1/photos/p1', alt: 'عيادة النور' }]);
+  });
+});
+
+describe('every page shares with the site picture', () => {
+  it('gives a place page the picture and the large card', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
+    const meta = placeMetadata(place);
+    expect(meta.openGraph?.images).toEqual([SHARE_IMAGE]);
+    expect(meta.twitter).toMatchObject({ card: 'summary_large_image', images: ['/og.png'] });
   });
 });
 

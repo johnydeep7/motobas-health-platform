@@ -4,6 +4,7 @@ import SiteFooter from '../_components/SiteFooter';
 import { PARTNER_TYPES } from '../_lib/inbound';
 import { getSiteContact } from '../_lib/site-contact';
 import { absoluteUrl } from '../_lib/site';
+import { shareCard } from '../_lib/seo';
 import SiteHeader from '../_components/SiteHeader';
 
 const TITLE = 'كن شريك نجاح';
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl('/partner') },
   robots: { index: true, follow: true },
-  openGraph: { type: 'website', locale: 'ar_EG', siteName: 'ميعاد', url: absoluteUrl('/partner'), title: TITLE, description: DESCRIPTION },
+  ...shareCard({ title: TITLE, description: DESCRIPTION, url: absoluteUrl('/partner') }),
 };
 
 const offers = [

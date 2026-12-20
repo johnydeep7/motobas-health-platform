@@ -176,27 +176,17 @@ export function facilityMetadata(c: SeoClinic): Metadata {
   const url = absoluteUrl(`/clinic/${c.id}`);
   const title = facilityTitle(c);
   const description = facilityDescription(c);
+  // A place with no photo of its own still shares as the site card, never as a card with no picture: a blank card is
+  // what a shared link looks like when the clinic has not uploaded anything yet.
   const image = facilityImage(c);
+  const card = image ? { url: image, alt: c.organization.name } : SHARE_IMAGE;
   return {
     title,
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true },
-    openGraph: {
-      type: 'website',
-      locale: 'ar_EG',
-      siteName: SITE_NAME,
-      url,
-      title,
-      description,
-      ...(image ? { images: [{ url: image, alt: c.organization.name }] } : {}),
-    },
-    twitter: {
-      card: image ? 'summary_large_image' : 'summary',
-      title,
-      description,
-      ...(image ? { images: [image] } : {}),
-    },
+    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url, title, description, images: [card] },
+    twitter: { card: 'summary_large_image', title, description, images: [card.url] },
   };
 }
 
@@ -299,6 +289,30 @@ export function placeDescription(p: SeoPlace, booking?: PlaceBooking | null): st
   return clip(parts.join(' '), 200);
 }
 
+// ---------------------------------------------------------------- the shared link card
+
+/**
+ * The picture a shared link shows.
+ *
+ * Every page that builds its own `openGraph` object replaces the layout's wholesale — Next does not merge them — so a
+ * page that forgets `images` shares as a card with no picture at all. The home page did exactly that until 20 December
+ * 2026, which is the page he shares with clinics. One constant, used by every builder here and by the pages that write
+ * their own metadata, so a new page cannot quietly lose the picture.
+ */
+export const SHARE_IMAGE = { url: '/og.png', width: 1200, height: 630, alt: 'ميعاد — دليل مطوبس الطبي' };
+
+/**
+ * The share card for one page: its title, its description, its address, and the site's picture.
+ *
+ * `twitter.card` is the large card because the picture is the point: a small card drops it entirely.
+ */
+export function shareCard({ title, description, url }: { title: string; description: string; url: string }) {
+  return {
+    openGraph: { type: 'website' as const, locale: 'ar_EG', siteName: SITE_NAME, url, title, description, images: [SHARE_IMAGE] },
+    twitter: { card: 'summary_large_image' as const, title, description, images: [SHARE_IMAGE.url] },
+  };
+}
+
 export function placeMetadata(p: SeoPlace, booking?: PlaceBooking | null): Metadata {
   const url = absoluteUrl(`/directory/place/${p.id}`);
   const title = placeTitle(p);
@@ -308,8 +322,7 @@ export function placeMetadata(p: SeoPlace, booking?: PlaceBooking | null): Metad
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true },
-    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url, title, description },
-    twitter: { card: 'summary', title, description },
+    ...shareCard({ title, description, url }),
   };
 }
 
@@ -378,8 +391,7 @@ export function homeMetadata(): Metadata {
     description: SITE_DESCRIPTION,
     alternates: { canonical: absoluteUrl('/') },
     robots: { index: true, follow: true },
-    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url: absoluteUrl('/'), title, description: SITE_DESCRIPTION },
-    twitter: { card: 'summary', title, description: SITE_DESCRIPTION },
+    ...shareCard({ title, description: SITE_DESCRIPTION, url: absoluteUrl('/') }),
   };
 }
 
@@ -423,8 +435,7 @@ export function directoryMetadata(): Metadata {
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true },
-    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url, title, description },
-    twitter: { card: 'summary', title, description },
+    ...shareCard({ title, description, url }),
   };
 }
 
@@ -438,8 +449,7 @@ export function directoryPageMetadata(page: number): Metadata {
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true },
-    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url, title, description },
-    twitter: { card: 'summary', title, description },
+    ...shareCard({ title, description, url }),
   };
 }
 
@@ -455,8 +465,7 @@ export function villageMetadata(nameAr: string, count: number): Metadata {
     description,
     alternates: { canonical: url },
     robots: { index: true, follow: true },
-    openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url, title, description },
-    twitter: { card: 'summary', title, description },
+    ...shareCard({ title, description, url }),
   };
 }
 

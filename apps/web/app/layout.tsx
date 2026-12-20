@@ -9,8 +9,7 @@ import InstallPrompt from './_components/InstallPrompt';
 import PublicAnalytics from './_components/PublicAnalytics';
 import ErrorReporter from './_components/ErrorReporter';
 import PwaRegister from './_components/PwaRegister';
-import { SITE_NAME } from './_lib/seo';
-import { BRAND_LINE } from './_components/BrandLockup';
+import { SHARE_IMAGE, SITE_NAME } from './_lib/seo';
 import { siteUrl } from './_lib/site';
 
 /**
@@ -45,7 +44,7 @@ export const metadata: Metadata = {
   verification: { google: 'sef0s_TXUUc5OkJBquDst-LWaqy1bNXgGsEjTWP8D4w' },
   // The share card is what most people see first in a WhatsApp or Facebook link, so it carries the brand line at a size
   // that still reads on a phone.
-  openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url: '/', images: [{ url: '/og.png', width: 1200, height: 630, alt: `${SITE_NAME} - ${BRAND_LINE}` }] },
+  openGraph: { type: 'website', locale: 'ar_EG', siteName: SITE_NAME, url: '/', images: [SHARE_IMAGE] },
   twitter: { card: 'summary_large_image', images: ['/og.png'] },
   // Installable to the home screen, which is how a patient gets an app icon with no store and no fee.
   manifest: '/manifest.webmanifest',

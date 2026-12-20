@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import InboundForm from '../_components/InboundForm';
 import SiteFooter from '../_components/SiteFooter';
 import { absoluteUrl } from '../_lib/site';
+import { shareCard } from '../_lib/seo';
 import { getSiteContact, lineHref, telHref, whatsappHref } from '../_lib/site-contact';
 import SiteHeader from '../_components/SiteHeader';
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: absoluteUrl('/contact') },
   robots: { index: true, follow: true },
-  openGraph: { type: 'website', locale: 'ar_EG', siteName: 'ميعاد', url: absoluteUrl('/contact'), title: TITLE, description: DESCRIPTION },
+  ...shareCard({ title: TITLE, description: DESCRIPTION, url: absoluteUrl('/contact') }),
 };
 
 type Route = { title: string; text?: string; href?: string; link: string; ltr?: boolean };
