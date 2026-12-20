@@ -8,6 +8,7 @@ import FacilityCard from './FacilityCard';
 import ResultCard from './ResultCard';
 import { arabicDigits } from '../_lib/digits';
 import { compareVillages } from '../_lib/village-order';
+import { distanceMeters, formatDistance, sortByDistance, type VisitorPoint } from '../_lib/distance';
 import DirectoryFilterBar from './DirectoryFilterBar';
 
 // The map library loads only when a visitor asks for the map, so the list stays as light as it was.
@@ -59,6 +60,9 @@ export type BrowserPlace = {
   coordinateBasisAr?: string | null;
 };
 
+/** What a refusal is remembered under: the visitor said no once, so the page does not ask again. */
+const NEAR_DENIED_KEY = 'motobas.near.denied';
+
 /** How far a day key sits from today in Cairo: 0 today, 1 tomorrow. */
 export function dayOffset(day: string, now: Date = new Date()): number {
   return Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${cairoDayKey(now)}T12:00:00Z`)) / 86_400_000);
@@ -106,6 +110,29 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   // List or map: the same places, two ways to read them. The list is always the page; the map never replaces it, so a
   // village with no coordinate keeps its places in the list below.
   const [view, setView] = useState<'list' | 'map'>('list');
+  // «الأقرب ليك»: the visitor's own point, asked for only when they tap, and never asked again once they refuse.
+  const [near, setNear] = useState<VisitorPoint | null>(null);
+  const [nearState, setNearState] = useState<'idle' | 'asking' | 'denied'>('idle');
+  useEffect(() => {
+    try { if (window.localStorage.getItem(NEAR_DENIED_KEY) === '1') setNearState('denied'); } catch { /* private mode: nothing stored, nothing remembered */ }
+  }, []);
+  const askForLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) { setNearState('denied'); return; }
+    setNearState('asking');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setNear({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        setNearState('idle');
+        try { window.localStorage.removeItem(NEAR_DENIED_KEY); } catch { /* ignore */ }
+      },
+      () => {
+        // A refusal is an answer: the button goes away and nothing else on the page changes.
+        setNearState('denied');
+        try { window.localStorage.setItem(NEAR_DENIED_KEY, '1'); } catch { /* ignore */ }
+      },
+      { timeout: 8000, maximumAge: 60_000 },
+    );
+  };
   const showMap = Boolean(mapEnabled);
   // His order, applied to the directory itself: the centre's places come before a small village's when nothing is
   // filtered. The sort is stable, so places in the same village keep the API's order (featured first, then by name).
@@ -129,9 +156,17 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
     .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number, coordinatePrecision: p.coordinatePrecision, coordinateBasisAr: p.coordinateBasisAr })), [filtering, shown, hay]);
 
+  // The distance of every shown place, and the list reordered by it: a place with no coordinate keeps its own order
+  // at the end of its section instead of being dropped.
+  const meters = useMemo(() => {
+    const map = new Map<string, number | null>();
+    for (const p of shown) map.set(p.id, near ? distanceMeters(near, p) : null);
+    return map;
+  }, [shown, near]);
+  const ordered = useMemo(() => (near ? sortByDistance(shown, near) : shown), [shown, near]);
   const sections = useMemo(() => {
     const groups = new Map<string, typeof shown>();
-    for (const p of shown) {
+    for (const p of ordered) {
       const list = groups.get(p.sectionAr) ?? [];
       list.push(p);
       groups.set(p.sectionAr, list);
@@ -141,7 +176,7 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
       return i === -1 ? sectionOrder.length : i;
     };
     return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
-  }, [shown, sectionOrder]);
+  }, [ordered, sectionOrder]);
 
   // The address follows the filters, so a filtered view can be shared or reloaded as it was — and it keeps the
   // speciality it arrived with. A visitor who lands on «أسنان», picks a village and copies the address must get
@@ -169,6 +204,13 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
       kinds={kinds} specialties={specialties} villages={villages} days={days} dayLabel={dayLabel} suggestions={suggest}
       openCount={openCount} hideSpecialty={hideSpecialty} hideKind={hideKind}
       shown={shown.length} total={places.length} />
+    {nearState !== 'denied' && <div className="dir-near" role="group" aria-label="الأقرب ليك">
+      {near
+        ? <p className="note" data-near-note>مرتب حسب الأقرب ليك، والأماكن اللي إحداثياتها مش متسجلة في آخر القايمة.</p>
+        : <button type="button" className="dir-filter-tab" data-near-me disabled={nearState === 'asking'} onClick={askForLocation}>
+          {nearState === 'asking' ? 'بنجيب موقعك…' : 'الأقرب ليك'}
+        </button>}
+    </div>}
     {showMap && <div className="dir-view" role="group" aria-label="شكل العرض">
       <button type="button" className="dir-filter-tab" aria-pressed={view === 'list'} onClick={() => setView('list')} data-dir-view-list>قائمة</button>
       <button type="button" className="dir-filter-tab" aria-pressed={view === 'map'} onClick={() => setView('map')} data-dir-view-map>
@@ -185,8 +227,8 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
       {sections.map(([section, list]) => <section key={section} data-dir-group>
         <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>
         <div className="directory-grid">{list.map((p) => facilityCards
-          ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} bookSheet={bookSheet} day={value.day} />
-          : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} />)}</div>
+          ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} bookSheet={bookSheet} day={value.day} distanceMeters={meters.get(p.id) ?? null} />
+          : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} distanceMeters={meters.get(p.id) ?? null} />)}</div>
       </section>)}
       <div className="empty-state dir-empty" data-dir-empty hidden={!(filtering && shown.length === 0)}>
         <h2>مفيش مكان مطابق للفلاتر دي</h2>
