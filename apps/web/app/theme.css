@@ -6,7 +6,7 @@ a{color:var(--c-brand-700)}
 a:visited{color:var(--c-brand-700)}
 a:hover{color:var(--c-brand-900)}
 html,body{font-family:var(--font-cairo),Tahoma,Arial,sans-serif}
-body{background:radial-gradient(1100px 520px at 85% -120px,#d5efe9 0,#f1f7f7 60%) no-repeat,var(--wash);background-attachment:scroll}
+body{background:var(--c-page)}
 h1,h2,h3{font-family:inherit;letter-spacing:0}
 .shell{max-width:1120px}
 /* header */
@@ -391,8 +391,8 @@ a.brand-home{text-decoration:none;min-height:44px;display:inline-flex;align-item
 /* ===== 0.47 (continued): page chrome, fields, states =====
    These rules restyle what the pages already render, so no page has to change markup to get the new look. */
 
-/* The page itself: one soft off-white, no decorative wash competing with the content. */
-body{background:var(--c-page);background-image:linear-gradient(180deg,#EAF3F1 0,rgba(244,247,246,0) 420px)}
+/* The page itself: one warm cream, no decorative wash competing with the content. */
+body{background:var(--c-page)}
 
 /* Header: brand on the reading edge, links that never wrap into a second sentence on a phone. */
 .topbar{background:rgba(255,255,255,.94);border-bottom:1px solid var(--c-line)}

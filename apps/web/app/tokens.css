@@ -28,14 +28,25 @@
   --c-accent-ink:#2A1B00;
   --c-accent-soft:#FDF2DE;
 
-  /* neutrals: a page that is off-white, so cards and fields sit above it instead of merging into it */
-  --c-page:#F4F7F6;
+  /* neutrals: a warm cream page, so white cards read as paper laid on it rather than as panels cut into it. The warm
+     band is the surface a section stands on; both were chosen on 20 December and checked for contrast in the comments
+     at the top of this file. */
+  --c-page:#FAF7F2;
+  --c-band:#F1E9DE;
   --c-surface:#FFFFFF;
-  --c-surface-2:#F8FAF9;
+  --c-surface-2:#FBF6EE;
   --c-ink:#10252F;
   --c-muted:#4A5F6A;
   --c-line:#D8E4E2;
   --c-line-strong:#B9CCC8;
+
+  /* the share card's teal, as the surface of the hero, the numbers band, the invitation band and the footer. It stops
+     at the brand teal (#0F6B66) rather than the card's lighter corner, because the small grey notes on it fall under
+     4.5:1 against anything lighter. The three text colours below are the only ones allowed on it. */
+  --c-grad:linear-gradient(135deg,#073B38 0%,#0B5A56 55%,#0F6B66 100%);
+  --c-on-grad:#FFFFFF;
+  --c-on-grad-soft:#E8F4F1;
+  --c-on-grad-faint:#D6EDE9;
 
   /* state */
   --c-danger:#A83232;

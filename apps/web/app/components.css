@@ -231,3 +231,62 @@ footer{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2)}
 .result-actions .btn{min-height:44px}
 .result-link{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--c-brand-700);font-weight:700;font-size:var(--fs-small);text-decoration:underline;text-underline-offset:4px}
 .result-link:hover{color:var(--c-brand-900)}
+
+/* ===== The warm theme, set 20 December =====
+   He picked «دفء مصري»: the share card's teal gradient on the surfaces that carry the brand, and a warm cream page for
+   everything a patient reads and books on. The rule throughout: a gradient surface never holds a form or a long
+   sentence. Where one does (the queue lookup), the form keeps a white card of its own and floats on the band.
+   Every colour here is a token from tokens.css, so this block names no hex of its own. */
+
+/* 1. the page itself */
+body{background:var(--c-page);overflow-x:hidden}
+
+/* A band that runs the full width of the window while its content keeps the page's measure. */
+.home-hero,.home-stats,#partner,footer,.page-head,#know-your-turn{position:relative}
+.home-hero::before,.home-stats::before,#partner::before,footer::before,.page-head::before,#know-your-turn::before{
+  content:'';position:absolute;inset-block:0;left:50%;transform:translateX(-50%);width:100vw;z-index:0}
+.home-hero>*,.home-stats>*,#partner>*,.page-head>*,#know-your-turn>*{position:relative;z-index:1}
+footer>*{position:relative;z-index:1}
+
+/* 2. the hero: the card's gradient, and the one place the brand is stated in full */
+.home-hero{padding-block:40px 28px;max-width:820px}
+.home-hero::before{background:var(--c-grad)}
+.home-hero .hero-slogan{color:var(--c-on-grad)}
+.home-hero .hero-promise{color:var(--c-on-grad-soft)}
+.home-hero .home-greeting,.home-hero .home-kicker{color:var(--c-on-grad-faint)}
+.home-hero .note{color:var(--c-on-grad-soft)}
+.home-hero .chip{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.30);color:var(--c-on-grad)}
+.home-hero .chip:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.55);color:var(--c-on-grad)}
+
+/* 3. the numbers band: the same gradient, the numbers lifted out of it rather than printed on it */
+.home-stats{padding-block:26px}
+.home-stats::before{background:var(--c-grad)}
+.home-stats .stat-tile{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.18);color:var(--c-on-grad)}
+.home-stats .stat-tile strong{color:var(--c-on-grad)}
+.home-stats .stat-tile span{color:var(--c-on-grad-soft)}
+.home-stats .note{color:var(--c-on-grad-faint)}
+
+/* 4. «أضف منشأتك إلى الدليل»: the invitation, words on the gradient, the gold action unchanged */
+#partner{padding-block:26px}
+#partner::before{background:var(--c-grad)}
+#partner .partner-strip{background:transparent;border:0;padding:0}
+#partner h2{color:var(--c-on-grad)}
+#partner p{color:var(--c-on-grad-soft)}
+
+/* 5. the warm band: the page head every inner page opens with, and the queue lookup on the home page */
+.page-head::before,#know-your-turn::before{background:var(--c-band)}
+#know-your-turn{padding-block:26px}
+
+/* 6. the footer, on every page: the gradient closes the page the way the hero opens it */
+footer{padding-block:30px 38px;margin-top:0;border-top:0}
+footer::before{background:var(--c-grad)}
+footer,footer .note,footer p,footer span{color:var(--c-on-grad-soft)}
+footer a{color:var(--c-on-grad)}
+footer a:hover,footer a:focus-visible{color:var(--c-on-grad);border-bottom-color:rgba(255,255,255,.55)}
+footer .footer-links a{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:var(--c-on-grad)}
+footer .footer-links a:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55)}
+footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
+
+@media(min-width:760px){
+  .home-hero{padding-block:56px 36px}
+}
