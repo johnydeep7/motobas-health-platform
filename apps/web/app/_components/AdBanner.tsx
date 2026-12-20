@@ -1,4 +1,3 @@
-import { apiBase } from '../_lib/api-base';
 import { PAID_LABEL_AD } from '../_lib/paid-labels';
 import type { PublicAd } from '../_lib/ads';
 
@@ -9,16 +8,23 @@ import type { PublicAd } from '../_lib/ads';
  * The picture is one element with its own width and height and a fixed aspect ratio in CSS, so it reserves its space
  * before it loads and never pushes the page around. It loads lazily, because it is never the thing a visitor came for,
  * and it carries the phone-sized copy first so a phone does not download the wide banner.
+ *
+ * The address is the site's own `/api/v1`, which next.config.ts forwards to the API. This component is drawn on the
+ * server, where the API's base is its loopback port, and a picture addressed that way is fetched by the visitor's phone
+ * from the visitor's own machine: on 20 December 2026 a banner uploaded in the panel reached the page with
+ * `http://127.0.0.1:4000/...` and drew nothing. Every other browser call on the site already goes through this same
+ * same-origin path, which is what keeps the cookie first-party.
  */
 export default function AdBanner({ ad, space }: { ad: PublicAd; space: 'search' | 'home' }) {
   const wide = ad.width > 0 && ad.height > 0 ? { width: ad.width, height: ad.height } : { width: 1200, height: 300 };
+  const imageUrl = `/api/v1${ad.imageUrl}`;
   const srcSet = ad.smallUrl
-    ? `${apiBase}${ad.smallUrl} ${ad.smallWidth ?? 640}w, ${apiBase}${ad.imageUrl} ${wide.width}w`
+    ? `/api/v1${ad.smallUrl} ${ad.smallWidth ?? 640}w, ${imageUrl} ${wide.width}w`
     : undefined;
   return <aside className={`ad-space ad-space-${space}`} aria-label={PAID_LABEL_AD}>
     <a className="ad-link" href={ad.linkUrl} rel="nofollow sponsored noopener" target="_blank">
       <img
-        src={`${apiBase}${ad.imageUrl}`}
+        src={imageUrl}
         srcSet={srcSet}
         sizes="(max-width: 700px) 100vw, 1040px"
         width={wide.width}
