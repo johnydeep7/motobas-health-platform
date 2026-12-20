@@ -16,14 +16,26 @@ import { ANDROID_APK_URL } from '../_lib/site';
 export default function SiteFooter({ contact, rankingNote }: { contact: SiteContact; rankingNote?: string }) {
   const extra = contact.extraLines.filter((line) => line.label && line.value);
   return <footer>
-    <a href={ANDROID_APK_URL} rel="nofollow">تطبيق أندرويد</a> · <a href="/about">عن مطوبس</a> · <a href="/contact">تواصل ودعم</a> · <a href="/partner">كن شريك نجاح</a> · <a href="/privacy">الخصوصية وبياناتك</a> · <a href="/terms">شروط الاستخدام</a> · <a href="/trust">التوثيق والتقييمات</a> · <a href="/staff">دخول الموظفين</a>
-    {contact.publicEmail && <> · <a href={`mailto:${contact.publicEmail}`} dir="ltr">{contact.publicEmail}</a></>}
-    {contact.publicPhone && <> · <a href={telHref(contact.publicPhone)} dir="ltr">{contact.publicPhone}</a></>}
-    {contact.publicWhatsapp && <> · <a href={whatsappHref(contact.publicWhatsapp)}>واتساب</a></>}
-    {extra.map((line) => <span key={`${line.label}-${line.value}`}> · <a href={lineHref(line.value)} dir={lineHref(line.value)?.startsWith('mailto:') || !lineHref(line.value) ? 'ltr' : undefined}>{line.label}</a></span>)}
+    {/* Two short lines instead of one run-on line of eight links and an address: the site's own pages, then the
+        policies and the ways to reach him. Each link is its own 44px target, which a line of text never was. */}
+    <nav className="footer-links" aria-label="صفحات الموقع">
+      <a href={ANDROID_APK_URL} rel="nofollow">تطبيق أندرويد</a>
+      <a href="/about">عن مطوبس</a>
+      <a href="/contact">تواصل ودعم</a>
+      <a href="/partner">كن شريك نجاح</a>
+      <a href="/staff">دخول الموظفين</a>
+    </nav>
+    <nav className="footer-links" aria-label="السياسات والتواصل">
+      <a href="/privacy">الخصوصية وبياناتك</a>
+      <a href="/terms">شروط الاستخدام</a>
+      <a href="/trust">التوثيق والتقييمات</a>
+      {contact.publicEmail && <a href={`mailto:${contact.publicEmail}`} dir="ltr">{contact.publicEmail}</a>}
+      {contact.publicPhone && <a href={telHref(contact.publicPhone)} dir="ltr">{contact.publicPhone}</a>}
+      {contact.publicWhatsapp && <a href={whatsappHref(contact.publicWhatsapp)}>واتساب</a>}
+      {extra.map((line) => <a key={`${line.label}-${line.value}`} href={lineHref(line.value)} dir={lineHref(line.value)?.startsWith('mailto:') || !lineHref(line.value) ? 'ltr' : undefined}>{line.label}</a>)}
+    </nav>
     {rankingNote && <p className="footer-line">{rankingNote}</p>}
     <p className="footer-line">في الحالات الطارئة اتصل بالرقم ١٢٣.</p>
-    <br />
-    المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.
+    <p className="footer-note">المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</p>
   </footer>;
 }

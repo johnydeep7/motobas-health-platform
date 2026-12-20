@@ -8,7 +8,7 @@ import { getFeatures } from '../_lib/features';
 import { getAd } from '../_lib/ads';
 import { bookingCta, bookingState } from '../_lib/facility';
 import { KIND_AR, openNowLabel, placeMapsHref } from '../_lib/kinds';
-import { phoneIsMobile, phoneLocal, phoneTel, phoneWa } from '../_lib/clinic';
+import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import SiteHeader from '../_components/SiteHeader';
 
 type SearchParams = Promise<{ q?: string; villageId?: string; category?: string }>;
@@ -119,7 +119,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         </a>}
         <div>{features.FEATURED_PLACEMENT && item.isFeatured && <span className="ad-mark">إعلان</span>}<span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>د. {item.doctor.fullName} · {item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
         <div className="result-meta"><span>{state === 'BOOKABLE' ? 'حجز مباشر على المواعيد المتاحة' : state === 'REQUEST' ? 'طلب حجز تؤكده المنشأة' : state === 'NO_SLOTS' ? 'لا توجد مواعيد متاحة للحجز الآن' : 'اتصل بالمكان'}</span>{state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب موعد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}</div>
-        <div className="result-actions">{cta.href && <a className="btn btn-accent" href={cta.href}>{cta.label}</a>}{item.branch.phone && <TrackLink className="btn btn-ghost" href={`tel:${item.branch.phone}`} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', organizationId: item.branch.organizationId }}>اتصال</TrackLink>}<a className="btn btn-ghost" href={`/provider?id=${item.id}`}>التفاصيل</a><a className="btn btn-ghost" href={`/clinic/${item.branch.id}`}>صفحة المكان</a></div>
+        <div className="result-actions">{cta.href && <a className="btn btn-accent" href={cta.href}>{cta.label}</a>}{item.branch.phone && <TrackLink className="result-link" href={`tel:${item.branch.phone}`} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', organizationId: item.branch.organizationId }}>اتصال</TrackLink>}<a className="result-link" href={`/provider?id=${item.id}`}>التفاصيل</a><a className="result-link" href={`/clinic/${item.branch.id}`}>صفحة المكان</a></div>
       </article>; }) : null}
 
       {/* The directory's own places: a pharmacy or a lab with no online booking is still an answer, and the visitor
@@ -137,7 +137,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                 {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
                 <h2><a className="card-title-link" href={`/directory/place/${p.id}`}>{p.nameAr}</a></h2>
                 <p>{p.villageNameAr}{p.addressText ? ` · ${p.addressText}` : ''}</p>
-                <p className="note">{p.phone ? <>تليفون: <span dir="ltr">{phoneLocal(p.phone)}</span></> : 'لا يوجد رقم هاتف منشور'}</p>
+                <p className="note">{p.phone ? <>تليفون: <span dir="ltr">{phoneDisplay(p.phone)}</span></> : 'لا يوجد رقم هاتف منشور'}</p>
               </div>
               <div className="result-actions">
                 <a className="btn btn-brand" href={`/directory/place/${p.id}`}>التفاصيل</a>

@@ -44,6 +44,17 @@ export function phoneLocal(phone: string): string {
   if (d.startsWith('20') && d.length === 12) return '0' + d.slice(2);
   return d;
 }
+/**
+ * The same local number in one shape everywhere: «0100 441 9520» for a mobile and «047 272 1221» for a landline.
+ * A number that does not match a known length is printed as it is stored rather than regrouped into a wrong one.
+ */
+export function phoneDisplay(phone: string): string {
+  const local = phoneLocal(phone);
+  if (local.length === 11 && local.startsWith('01')) return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;
+  if (local.length === 10 && local.startsWith('0')) return `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
+  if (local.length === 9 && local.startsWith('0')) return `${local.slice(0, 2)} ${local.slice(2, 5)} ${local.slice(5)}`;
+  return local;
+}
 export const phoneTel = (phone: string) => 'tel:+20' + phoneLocal(phone).replace(/^0/, '');
 export const phoneIsMobile = (phone: string) => /^01[0125]\d{8}$/.test(phoneLocal(phone));
 export const phoneWa = (phone: string) => 'https://wa.me/20' + phoneLocal(phone).replace(/^0/, '');

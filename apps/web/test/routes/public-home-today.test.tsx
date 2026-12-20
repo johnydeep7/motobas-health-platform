@@ -51,7 +51,7 @@ describe('the open-now section', () => {
     expect(screen.getByText(/٢٦ مكانًا في الدليل مواعيد عملها منشورة/)).toBeInTheDocument();
     // The promise the owner rejected: a named time a clinic is supposedly free.
     expect(screen.queryByText(/أقرب موعد/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '01004419520' })).toHaveAttribute('href', 'tel:+201004419520');
+    expect(screen.getByRole('link', { name: '0100 441 9520' })).toHaveAttribute('href', 'tel:+201004419520');
   });
 
   it('turns into «تفتح لاحقًا اليوم» when nothing is open right now', async () => {

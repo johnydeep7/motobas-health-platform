@@ -24,16 +24,19 @@ export const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 
 
 export type HourRow = { weekday: number; opensAt: string; closesAt: string };
 
-/** "14:30" -> "2:30 م". Latin digits, because that is how the clinic data reads. */
+/**
+ * "14:30" -> "٢:٣٠ م". Arabic-Indic digits, because the site and the app print every other number that way, and one
+ * page showing «١٠:٠٠ ص» while the next shows «10:00 ص» is the same time written twice.
+ */
 export function formatClock(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
   const suffix = h < 12 ? 'ص' : 'م';
   const hour12 = h % 12 === 0 ? 12 : h % 12;
-  return `${hour12}:${String(m).padStart(2, '0')} ${suffix}`;
+  return `${arabicDigits(`${hour12}:${String(m).padStart(2, '0')}`)} ${suffix}`;
 }
 
-/** "10:00 ص إلى 2:00 م": a word between the two times, so right-to-left text never swaps them. */
+/** "١٠:٠٠ ص إلى ٢:٠٠ م": a word between the two times, so right-to-left text never swaps them. */
 export function blockLabel(h: { opensAt: string; closesAt: string }): string {
   return `${formatClock(h.opensAt)} إلى ${formatClock(h.closesAt)}`;
 }
@@ -73,8 +76,8 @@ export function servicesHeading(shape: FacilityShape): { title: string; hint: st
 const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
 /**
- * Every digit a patient reads is Arabic-Indic (٠-٩). One numeral system for prices, so a price is never «100» on one
- * page and «١٠٠» on the next; the clock stays Latin, because that is how the clinic's own hours read.
+ * Every digit a patient reads is Arabic-Indic (٠-٩). One numeral system for prices and one for the clock, so a price is
+ * never «100» on one page and «١٠٠» on the next, and a time is never «10:00 ص» beside «١٠:٠٠ ص».
  */
 export function arabicDigits(value: string | number): string {
   return String(value).replace(/\d/g, (d) => ARABIC_INDIC_DIGITS[Number(d)]);

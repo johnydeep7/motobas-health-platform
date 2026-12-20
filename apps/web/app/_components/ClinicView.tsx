@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiBase } from '../_lib/api-base';
 import { doctorName } from '../_lib/names';
 import { track } from '../_lib/track';
-import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapLink, osmEmbedUrl, whatsappShareLink } from '../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapLink, osmEmbedUrl, phoneDisplay, whatsappShareLink } from '../_lib/clinic';
 import { FACILITY_TYPE_AR, arabicDigits, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicePrice, servicesHeading } from '../_lib/facility';
 import type { ClinicPageData } from '../_lib/facility-data';
 import { BOOKING_MODE_AR } from '../_lib/labels';
@@ -132,7 +132,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
           : <p className="note">لم يكتب المكان تعريفًا بنفسه بعد. والبيانات أعلاه مسجّلة من الإدارة.</p>}
         <p><strong>العنوان:</strong> {joinAddress([c.addressLine, c.village.nameAr, `مركز ${c.village.district.nameAr}`, c.village.district.governorate.nameAr])}</p>
         {c.directions && <p><strong>كيف تصل:</strong> {c.directions}</p>}
-        {c.phone && <p className="ltr-inline" dir="ltr"><strong>التليفون:</strong> {c.phone}</p>}
+        {c.phone && <p className="ltr-inline"><strong>التليفون:</strong> <span dir="ltr">{phoneDisplay(c.phone)}</span></p>}
       </section>
 
       <section className="result-card">

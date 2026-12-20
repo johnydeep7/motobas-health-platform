@@ -15,7 +15,7 @@ export const placeWebUrl = (id: string) => `https://motobas-web.onrender.com/dir
 
 export const WEEKDAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
-/** "14:30" -> "2:30 م", the same reading the web place page uses. */
+/** "14:30" -> "2:30 م". The web place page prints Arabic-Indic digits (٢:٣٠ م); the app keeps Latin digits for now. */
 export function formatClock(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;

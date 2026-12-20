@@ -113,7 +113,7 @@ describe('place page', () => {
 
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.getByText('البيانات')).toBeInTheDocument();
-    expect(screen.getAllByText('01004419520').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0100 441 9520').length).toBeGreaterThan(0);
     expect(screen.getByTitle('خريطة عيادة النور')).toBeInTheDocument();
   });
 
