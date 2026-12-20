@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import SiteFooter from '../_components/SiteFooter';
 import { absoluteUrl } from '../_lib/site';
+import { shareCard } from '../_lib/seo';
 import { getSiteContact } from '../_lib/site-contact';
 import { getSiteStats } from '../_lib/site-stats';
 import SiteHeader from '../_components/SiteHeader';
@@ -19,7 +20,7 @@ export function generateMetadata(): Metadata {
     description: DESCRIPTION,
     alternates: { canonical: absoluteUrl('/about') },
     robots: { index: true, follow: true },
-    openGraph: { type: 'website', locale: 'ar_EG', siteName: 'ميعاد', url: absoluteUrl('/about'), title: TITLE, description: DESCRIPTION },
+    ...shareCard({ title: TITLE, description: DESCRIPTION, url: absoluteUrl('/about') }),
   };
 }
 
