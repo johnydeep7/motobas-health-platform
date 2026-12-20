@@ -605,7 +605,7 @@ html{font-size:17px}
   .topbar.site-header .top-links{gap:8px}
   .topbar.site-header .top-links a{font-size:14px;padding:8px 7px}
   .topbar.site-header .top-links a[href="/register-clinic"]{padding-inline:7px}
-}
+  /* The head keeps its air on a phone, but not its full desktop padding: the first content has to be on the first screen. */
   .page-head{padding:var(--sp-4) 0 var(--sp-3)}
 }
 
