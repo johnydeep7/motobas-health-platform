@@ -61,7 +61,7 @@ function exportCsv(day: Day) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bookings-${day.date}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-export default function ReportsPanel({ load, base, extra }: { load: Loader; base: string; extra?: string }) {
+export default function ReportsPanel({ load, base, extra, switchesPath }: { load: Loader; base: string; extra?: string; switchesPath?: string }) {
   const today = cairoDayKey();
   const [date, setDate] = useState(today);
   const [preset, setPreset] = useState<Preset>('30'); const [from, setFrom] = useState(addDaysKey(today, -29)); const [to, setTo] = useState(today);
@@ -78,12 +78,14 @@ export default function ReportsPanel({ load, base, extra }: { load: Loader; base
   useEffect(() => {
     let alive = true;
     if (typeof fetch !== 'function') return;
-    void fetch('/api/v1/public/report-switches', { cache: 'no-store' })
+    // The clinic's own list when the caller knows which clinic this is (the owner's list is the ceiling inside it),
+    // and the owner's list alone for a screen that is not tied to one clinic.
+    void fetch(switchesPath ?? '/api/v1/public/report-switches', { credentials: 'include', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { hidden: [] }))
       .then((data: { hidden?: unknown }) => { if (alive && Array.isArray(data.hidden)) setHidden(data.hidden.filter((k): k is string => typeof k === 'string')); })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, []);
+  }, [switchesPath]);
   const q = (o: string) => `${base}/${o}${extra ? (o.includes('?') ? '&' : '?') + extra : ''}`;
   const run = useCallback(async () => {
     setErr('');

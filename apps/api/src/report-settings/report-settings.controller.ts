@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Patch, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, ParseUUIDPipe, Patch, Req, UseGuards } from '@nestjs/common';
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
 import { UpdateReportSwitchesDto } from './report-settings.dto';
 import { REPORT_SWITCHES_CACHE_SECONDS, ReportSettingsService } from './report-settings.service';
@@ -30,5 +30,18 @@ export class ReportSwitchesAdminController {
   @Header('Cache-Control', 'no-store')
   update(@Req() req: PlatformAdminRequest, @Body() body: UpdateReportSwitchesDto) {
     return this.settings.update(req.platformAdmin!.id, body);
+  }
+
+  /** «يطبّق على: منشأة معينة» — the same list, closed for one clinic instead of every clinic. */
+  @Get('organization/:organizationId')
+  @Header('Cache-Control', 'no-store')
+  readForOrganization(@Param('organizationId', new ParseUUIDPipe()) organizationId: string) {
+    return this.settings.readLockedForOrganization(organizationId);
+  }
+
+  @Patch('organization/:organizationId')
+  @Header('Cache-Control', 'no-store')
+  updateForOrganization(@Req() req: PlatformAdminRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Body() body: UpdateReportSwitchesDto) {
+    return this.settings.updateLockedForOrganization(req.platformAdmin!.id, organizationId, body.hidden);
   }
 }

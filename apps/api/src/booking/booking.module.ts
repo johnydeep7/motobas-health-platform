@@ -8,7 +8,8 @@ import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { ReportsModule } from '../reports/reports.module';
+import { ReportSettingsModule } from '../report-settings/report-settings.module';
 import { AdminAlertsModule } from '../admin-alerts/admin-alerts.module';
 
-@Module({ imports: [MessagingModule, PaymentsModule, ReportsModule, AdminAlertsModule], controllers: [BookingController], providers: [BookingService, BookingExpiryJob, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard], exports: [BookingService] })
+@Module({ imports: [MessagingModule, PaymentsModule, ReportsModule, AdminAlertsModule, ReportSettingsModule], controllers: [BookingController], providers: [BookingService, BookingExpiryJob, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard], exports: [BookingService] })
 export class BookingModule {}

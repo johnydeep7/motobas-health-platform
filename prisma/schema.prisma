@@ -347,6 +347,13 @@ model Organization {
   logoUrl            String?                  @map("logo_url") @db.VarChar(500)
   /// The owner pinned this facility to the top of the results. Only shows as «إعلان» while the FEATURED_PLACEMENT switch is on.
   isFeatured         Boolean                  @default(false) @map("is_featured")
+  /// The reports this clinic switched off on its own screen: ["forecast", "peak"]. The owner's list is the ceiling — a
+  /// report he switched off is off for everyone — and a clinic can only hide what he left available. Null means the
+  /// clinic hid nothing, which is how every clinic starts.
+  reportHidden       Json?                    @map("report_hidden")
+  /// The reports the owner closed for this clinic alone, from «تحكم الموقع» with «يطبّق على: منشأة معينة». The global
+  /// list is the floor for everyone; this one is the same idea aimed at one clinic. Null means none closed for it.
+  reportLocked       Json?                    @map("report_locked")
   /// The owner's booking policy for the whole facility: AUTO (instant confirmation) or CONFIRM (a request the clinic
   /// confirms). Null means no policy was ever stated, and the services themselves say what happens; a policy is a
   /// default for new services and a record of what the organisation switch was last set to, never a second truth about
