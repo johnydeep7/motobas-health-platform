@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { DirectoryServicesService } from './directory-services.service';
 import { DirectoryListingsService } from './directory-listings.service';
 import { DirectoryClaimsService } from './directory-claims.service';
+import { CatalogSearchService } from './catalog-search.service';
 import { FacilityPageService } from '../facility/facility.service';
 import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
 import { sendDoctorPortrait } from '../doctor-profiles/doctor-profile-portrait';
@@ -16,6 +17,7 @@ export class DirectoryController {
     private readonly placeListings: DirectoryListingsService,
     private readonly facility: FacilityPageService,
     private readonly claims: DirectoryClaimsService,
+    private readonly catalog: CatalogSearchService,
     private readonly doctorProfiles: PublicDoctorProfilesService,
   ) {}
 
@@ -34,6 +36,15 @@ export class DirectoryController {
   listPublicSlots(@Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Query('date') date?: string) {
     if (!date) throw new BadRequestException('date query parameter is required (YYYY-MM-DD)');
     return this.directory.listPublicSlots(serviceId, date);
+  }
+
+  /**
+   * «عند مين الدوا أو التحليل ده؟»: a search inside the pharmacies' and labs' own catalogs. Same folding as the
+   * place search, so «اسنان» and «أسنان» reach the same item, and a typed phrase is never held in the cache.
+   */
+  @Get('catalog')
+  catalogSearch(@Res({ passthrough: true }) res: Response, @Query('q') q?: string) {
+    return this.readThrough(res, `catalog:${(q ?? '').trim()}`, () => this.catalog.search(q ?? ''), { cacheable: false });
   }
 
   @Get('listings')
