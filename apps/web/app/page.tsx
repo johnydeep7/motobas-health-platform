@@ -5,7 +5,8 @@ import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
 import { getSiteContact } from './_lib/site-contact';
 import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
-import { getHomepage, sectionOf } from './_lib/homepage';
+import { CHIP_SECTION_KEYS, getHomepage, sectionOf } from './_lib/homepage';
+import AdBanner from './_components/AdBanner';
 import {
   HomeBanner, HomeBest, HomeFaq, HomeFeatured, HomeOffers, HomeOpenNow, HomePartner, HomeSlots, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
 } from './_components/HomeSections';
@@ -28,15 +29,26 @@ export default async function HomePage() {
   const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
   // The banner is only asked for when the owner's switch is on, so with it off this page makes no extra request.
   const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
+  // The block under the quick words: a banner in its own space, asked for only when its own switch is on, so a page
+  // with nothing in that space makes no extra request.
+  const chipsAd = features.ADS_HOME_CHIPS_BANNER ? await getAd('HOME_CHIPS_BANNER') : null;
   const { settings, stats, specialities, openNow, slots, offers, faqs } = page;
 
   /**
-   * The quick words as they will be drawn. «مواعيد النهاردة» points at the appointments section, and on a day when no
-   * clinic has a free appointment that section is not on the page, so the chip would scroll nowhere. It falls back to
-   * the search page instead, which always lists the places that take bookings.
+   * The quick words as they will be drawn: the ones he left on, in his order.
+   *
+   * «مواعيد النهاردة» points at the appointments section, and on a day when no clinic has a free appointment that
+   * section is not on the page, so the chip would scroll nowhere. It falls back to the search page instead, which always
+   * lists the places that take bookings. A word that jumps to any other section he switched off is not drawn at all,
+   * for the same reason: a chip that lands on nothing is worse than one that is not there.
    */
   const slotsDrawn = slots.mode === 'OPEN' && slots.items.length > 0 && sectionOf(page, 'slots').enabled;
-  const chips = settings.quickChips.map((chip) => (chip.href === '#today-slots' && !slotsDrawn ? { ...chip, href: '/search' } : chip));
+  const chips = settings.quickChips.filter((chip) => chip.enabled).flatMap((chip) => {
+    if (chip.kind !== 'section') return [chip];
+    if (chip.target === 'today-slots') return [slotsDrawn ? chip : { ...chip, href: '/search' }];
+    const sectionKey = CHIP_SECTION_KEYS[chip.target];
+    return !sectionKey || sectionOf(page, sectionKey).enabled ? [chip] : [];
+  });
 
   const draw = (key: string) => {
     const section = sectionOf(page, key);
@@ -94,6 +106,8 @@ export default async function HomePage() {
         {chips.length > 0 && <div className="chips">
           {chips.map((chip) => <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>{chip.label}</a>)}
         </div>}
+        {/* The block under the words: one ready-made picture, with its own dates and its own switch. */}
+        {chipsAd && <div className="home-chips-banner"><AdBanner ad={chipsAd} space="home" /></div>}
       </section>
 
       {settings.sections.map((section) => <div key={section.key}>{draw(section.key)}</div>)}

@@ -21,7 +21,7 @@ export class PublicGrowthController {
 
   @Get('ads')
   async adsForPlacement(@Query('placement') placement?: string) {
-    if (!placement) throw new BadRequestException('placement query parameter is required (SEARCH_TOP or HOME_BANNER)');
+    if (!placement) throw new BadRequestException('placement query parameter is required (SEARCH_TOP, HOME_BANNER or HOME_CHIPS_BANNER)');
     return this.ads.listPublic(this.features.assertPlacement(placement));
   }
 

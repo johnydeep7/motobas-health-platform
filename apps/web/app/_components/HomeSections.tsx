@@ -225,7 +225,7 @@ export function HomeOffers({ offers }: { offers: OfferCard[] }) {
 export function HomeSteps({ steps }: { steps: string[] }) {
   const items = steps.filter(Boolean);
   if (!items.length) return null;
-  return <section className="landing" aria-labelledby="steps-title">
+  return <section className="landing" id="steps" aria-labelledby="steps-title">
     <div className="section-heading"><h2 id="steps-title">الحجز في ثلاث خطوات</h2></div>
     <ol className="step-list">
       {items.map((step, index) => <li key={step}>
@@ -254,7 +254,7 @@ export function HomeWidget({ section }: { section: HomepageSection }) {
 }
 
 export function HomePartner({ section }: { section: HomepageSection }) {
-  return <section className="landing" aria-labelledby="partner-title">
+  return <section className="landing" id="partner" aria-labelledby="partner-title">
     <div className="partner-strip">
       <h2 id="partner-title">{section.titleAr ?? 'أضف منشأتك إلى الدليل'}</h2>
       <p>{section.sublineAr ?? 'التسجيل مجاني. تراجع الإدارة كل طلب قبل النشر، وتُدار المواعيد والحجوزات من شاشة موظفين واحدة.'}</p>
@@ -266,7 +266,7 @@ export function HomePartner({ section }: { section: HomepageSection }) {
 export function HomeFaq({ faqs, limit }: { faqs: HomepagePayload['faqs']; limit: number }) {
   const items = faqs.slice(0, Math.max(1, limit));
   if (!items.length) return null;
-  return <section className="landing" aria-labelledby="faq-title">
+  return <section className="landing" id="faq" aria-labelledby="faq-title">
     <div className="section-heading"><h2 id="faq-title">أسئلة شائعة</h2></div>
     <div className="faq">{items.map((item) => <details key={item.q}>
       <summary>{item.q}</summary>

@@ -21,7 +21,7 @@ export class AdImageDto {
 }
 
 export class AdCreateDto {
-  @IsIn(['SEARCH_TOP', 'HOME_BANNER']) placement!: 'SEARCH_TOP' | 'HOME_BANNER';
+  @IsIn(['SEARCH_TOP', 'HOME_BANNER', 'HOME_CHIPS_BANNER']) placement!: 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER';
   @IsString() @Length(2, 120) titleAr!: string;
   @Matches(LINK, { message: 'linkUrl must be an http or https address' }) @MaxLength(600) linkUrl!: string;
   @IsOptional() @Matches(YMD, { message: 'startsOn must be YYYY-MM-DD' }) startsOn?: string | null;

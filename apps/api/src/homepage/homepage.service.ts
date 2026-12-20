@@ -11,8 +11,9 @@ import { publicListingWhere } from '../directory/listing-visibility';
 import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
   DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_KICKER, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS,
-  DEFAULT_SEARCH_PLACEHOLDER, DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, SECTION_KEYS, STAT_TILE_KEYS,
-  STAT_TILE_LABELS, isSafeHref, type HomepageSection, type SectionKey, type StatTileKey,
+  DEFAULT_SEARCH_PLACEHOLDER, DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, MAX_CHIPS, SECTION_KEYS,
+  STAT_TILE_KEYS, STAT_TILE_LABELS, chipHref, isSafeHref, normalizeChip, type HomepageSection, type QuickChip, type SectionKey,
+  type StatTileKey,
 } from './homepage.defaults';
 import type { HomepageSectionDto, UpdateHomepageDto } from './homepage.dto';
 
@@ -38,7 +39,8 @@ export type HomepageSettingsView = {
   /** The directory line «دليل مطوبس الطبي»: the fourth and smallest of the four lines above the field. */
   kickerAr: string;
   searchPlaceholderAr: string;
-  quickChips: Array<{ label: string; href: string }>;
+  /** The quick words under the box, in his order, each with the address it opens already worked out. */
+  quickChips: Array<QuickChip & { href: string }>;
   sections: HomepageSection[];
   trustLineAr: string;
   rankingNoteAr: string;
@@ -241,14 +243,32 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
   return merged;
 }
 
-function readChips(value: Prisma.JsonValue | null | undefined): Array<{ label: string; href: string }> {
-  if (!Array.isArray(value)) return DEFAULT_CHIPS.map((c) => ({ ...c }));
-  const chips = value
-    .filter((row): row is Prisma.JsonObject => !!row && typeof row === 'object' && !Array.isArray(row))
-    .map((row) => ({ label: String(row.label ?? '').trim(), href: String(row.href ?? '').trim() }))
-    .filter((chip) => chip.label && isSafeHref(chip.href))
-    .slice(0, 4);
-  return chips.length ? chips : DEFAULT_CHIPS.map((c) => ({ ...c }));
+/**
+ * The quick words as the page draws them.
+ *
+ * A row that was never saved comes back as the four approved words, and so does every row written by the older panel:
+ * they are read into the current shape instead of being thrown away. A list he emptied stays empty, because hiding or
+ * deleting every word is a decision, not a missing setting.
+ */
+function readChips(value: Prisma.JsonValue | null | undefined): Array<QuickChip & { href: string }> {
+  const rows = Array.isArray(value) ? value : DEFAULT_CHIPS;
+  const chips = rows
+    .map((row) => normalizeChip(row))
+    .filter((chip): chip is QuickChip => chip !== null)
+    .slice(0, MAX_CHIPS);
+  return chips.map((chip) => ({ ...chip, href: chipHref(chip) }));
+}
+
+/** Why a quick word could not be saved, in the words the panel shows him. */
+function chipProblem(label: string, kind: string | undefined, target: string): string {
+  const name = label ? `«${label}»` : 'الكلمة السريعة';
+  if (kind === 'section') {
+    return `${name}: القسم «${target}» مش موجود في الرئيسية. اختر قسمًا من القائمة.`;
+  }
+  if (kind === 'search') return `${name}: اكتب كلمة البحث.`;
+  if (kind === 'link') return `${name}: الرابط لازم يبدأ بـ / أو https.`;
+  if (target && !isSafeHref(target)) return `${name}: الرابط لازم يبدأ بـ / أو https، أو يكون قسمًا من الصفحة.`;
+  return `${name}: ناقصة. اكتب الكلمة وحدد بتودي على إيه.`;
 }
 
 /** One free slot as the query returns it, before it is grouped into a clinic card. */
@@ -340,13 +360,18 @@ export class HomepageService {
       if (dto[field] !== undefined) data[field] = dto[field] ?? null;
     }
     if (dto.quickChips !== undefined) {
-      const chips = dto.quickChips.map((c) => ({ label: c.label.trim(), href: c.href.trim() })).filter((c) => c.label && c.href);
-      for (const chip of chips) {
-        if (!isSafeHref(chip.href)) {
-          throw new BadRequestException('رابط الكلمة السريعة لازم يبدأ بـ / أو https، أو يكون # لجزء من الصفحة.');
-        }
+      // A row he left blank is not a word: it is dropped, which is what an empty row on the panel means. A row he filled
+      // but that points nowhere is an error he has to see, not something the API quietly discards.
+      const chips: QuickChip[] = [];
+      for (const row of dto.quickChips.slice(0, MAX_CHIPS)) {
+        const label = (row.label ?? '').trim();
+        const target = (row.target ?? row.href ?? '').trim();
+        if (!label && !target) continue;
+        const chip = normalizeChip({ label, kind: row.kind, target, enabled: row.enabled, href: row.href });
+        if (!chip) throw new BadRequestException(chipProblem(label, row.kind, target));
+        chips.push(chip);
       }
-      data.quickChips = chips.length ? (chips as unknown as Prisma.InputJsonValue) : Prisma.DbNull;
+      data.quickChips = chips as unknown as Prisma.InputJsonValue;
     }
     if (dto.sections !== undefined) {
       const seen = new Set<string>();
