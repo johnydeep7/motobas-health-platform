@@ -134,3 +134,30 @@ test('the admin can stage, publish, order, hide and remove profile content witho
   assert.equal(staff.services[0].id, ctx.offering.id);
   assert.equal((await prisma.auditLog.count({ where: { action: 'DOCTOR_PUBLIC_PROFILE_UPDATED', entityId: ctx.doctor.id } })), 4);
 });
+
+test('the visibility switch in «الظهور» publishes and hides the page, and refuses to publish an unverified doctor', async () => {
+  const path = `${admin()}/visibility`;
+  assert.equal((await call(path, 'POST', { published: true })).status, 401, 'no session, no switch');
+  assert.equal((await call(path, 'POST', { published: true }, ctx.staffToken)).status, 401, 'a doctor cannot publish himself from the panel');
+
+  await prisma.doctorProfile.update({ where: { id: ctx.doctor.id }, data: { verification: 'UNVERIFIED', publicProfileEnabled: false } });
+  const refused = await call(path, 'POST', { published: true }, ctx.token);
+  assert.equal(refused.status, 400);
+  assert.match(JSON.stringify(await refused.json()), /توثّق|وثّق/);
+  assert.equal((await prisma.doctorProfile.findUnique({ where: { id: ctx.doctor.id } })).publicProfileEnabled, false, 'a refused switch changed nothing');
+
+  await prisma.doctorProfile.update({ where: { id: ctx.doctor.id }, data: { verification: 'VERIFIED' } });
+  assert.equal((await call(patient())).status, 404, 'his page is closed until he is published');
+  const published = await success(await call(path, 'POST', { published: true }, ctx.token));
+  assert.equal(published.published, true);
+  assert.equal((await call(patient())).status, 200, 'the public page is open');
+
+  const hidden = await success(await call(path, 'POST', { published: false }, ctx.token));
+  assert.equal(hidden.published, false);
+  assert.equal((await call(patient())).status, 404, 'and closed again');
+  assert.ok(await prisma.auditLog.count({ where: { action: 'DOCTOR_UPDATED', entityId: ctx.doctor.id } }) >= 2, 'both switches are audited');
+  // Nothing else about him moved: the account, the bio and the service he is assigned to are untouched.
+  const row = await prisma.doctorProfile.findUnique({ where: { id: ctx.doctor.id } });
+  assert.equal(row.professionalBio, 'نبذة الحساب الأصلية');
+  assert.equal((await prisma.branchService.findUnique({ where: { id: ctx.offering.id } })).doctorId, ctx.doctor.id);
+});

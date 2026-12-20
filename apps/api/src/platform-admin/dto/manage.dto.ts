@@ -146,6 +146,14 @@ export class DoctorCreateDto {
   /** A link to a picture of the doctor. */
   @IsOptional() @IsString() @MaxLength(500) photoUrl?: string;
 }
+/**
+ * One switch in «الظهور»: whether the doctor's own page is open to patients. It is the same field the public profile
+ * editor writes, exposed on its own so a list of every doctor can be turned on and off without opening an editor.
+ */
+export class DoctorVisibilityDto {
+  @IsBoolean() published!: boolean;
+}
+
 export class DoctorUpdateDto {
   @IsOptional() @IsString() @Length(2, 160) fullName?: string;
   @IsOptional() @IsString() @MaxLength(1500) professionalBio?: string;
