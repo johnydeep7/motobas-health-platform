@@ -90,7 +90,7 @@ export function directoryPageHrefs(totalPlaces: number, groupKey = ''): string[]
 }
 
 export default async function directoryScreen(params: SearchParams, page: number) {
-  const header = <SiteHeader label="ميعادك" />;
+  const header = <SiteHeader />;
 
   if (!isEnabled()) {
     return <main className="shell search-page">

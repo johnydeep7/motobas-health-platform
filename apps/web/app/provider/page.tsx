@@ -37,7 +37,7 @@ export default function ProviderPage() {
   }, []);
   const todayHours = d ? hoursForDay(d.branch.hours, today) : [];
   return <main className="shell manage-page">
-    <SiteHeader extra={[{ href: '/trust', label: 'التوثيق والتقييمات' }]} />
+    <SiteHeader />
     {state === 'loading' && <p className="loading-note">لحظة، بنجيب بيانات الخدمة...</p>}
     {state === 'missing' && <div className="empty-state" role="status">
       <h2>الخدمة دي مش موجودة أو مش متاحة دلوقتي</h2>

@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function VillagePage({ params }: { params: Params }) {
   const nameAr = villageName((await params).name);
-  const header = <SiteHeader label="ميعادك" />;
+  const header = <SiteHeader />;
 
   if (!isEnabled() || !nameAr) notFound();
   const [places, villages, features] = await Promise.all([getVillagePlaces(nameAr), listVillagePages(), getFeatures()]);

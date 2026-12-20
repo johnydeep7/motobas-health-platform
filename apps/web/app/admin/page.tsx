@@ -132,7 +132,7 @@ export default function AdminPage() {
   async function logout() { await api('/logout', 'DELETE'); setCsrfToken(''); setAuthed(false); setDash(null); setOrgs([]); setDoctors([]); setBranches([]); }
 
   return <main className="shell manage-page">
-    <SiteHeader label="لوحة الإدارة" extra={[{ href: '/admin/manage', label: 'لوحة التحكم الكاملة' }]} nav="none" cta={false} />
+    <SiteHeader extra={[{ href: '/admin/manage', label: 'لوحة التحكم الكاملة' }]} nav="none" cta={false} />
     {!authed ? <LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking}
       footer={msg ? <p className="manage-message">{msg}</p> : undefined} />
     : <section className="results-head page-head">

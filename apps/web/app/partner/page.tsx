@@ -26,7 +26,7 @@ const offers = [
 export default async function PartnerPage() {
   const contact = await getSiteContact();
   return <main className="shell manage-page form-page">
-    <SiteHeader extra={[{ href: '/about', label: 'عن مطوبس' }]} />
+    <SiteHeader />
 
     <section className="results-head page-head">
       <p className="eyebrow">شراكة</p>

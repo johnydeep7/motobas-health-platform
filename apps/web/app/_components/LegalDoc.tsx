@@ -22,7 +22,7 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other, notice
   notice?: ReactNode;
 }) {
   return <main className="shell manage-page">
-    <SiteHeader extra={[{ href: '/trust', label: 'التوثيق' }]} />
+    <SiteHeader />
     <article className="policy legal">
       <p className="eyebrow">{eyebrow}</p>
       <h1 className="page-title">{title}</h1>

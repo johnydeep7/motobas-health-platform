@@ -202,7 +202,7 @@ export default function ManagePage() {
     { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['audit', 'سجل الإدارة'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'بيانات التواصل'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
   ];
   return <main className="shell manage-page">
-    <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} label="لوحة التحكم الكاملة" nav="none" cta={false} />
+    <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} />
     <section className="results-head page-head">
       <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <a key={k} href={`#${k}`} className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} data-admin-tab={k} onClick={(e) => { e.preventDefault(); window.history.replaceState(null, '', `#${k}`); selectTab(k); }}>{l}</a>)}</div></div>)}</nav>
       {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
