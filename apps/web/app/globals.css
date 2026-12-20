@@ -331,18 +331,23 @@ html{font-size:17px}
 /* The sections, three to a row: the name on top in bold, the count under it at the size the app draws it, so the two
    surfaces read the same. A section with nothing in it yet keeps its tile and simply carries no number. */
 .specialty-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-2)}
-.specialty-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-1);text-align:center;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:12px var(--sp-2);text-decoration:none;color:var(--c-ink);min-height:104px}
-/* The mark sits above the name and never behind it. 22px is enough to read a tooth at arm's length and small enough that
-   the words still lead; the teal is the same token the count uses, so the tile stays one colour and two weights. */
+.specialty-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:12px var(--sp-2);text-decoration:none;color:var(--c-ink);min-height:104px}
+/* The mark sits above the name and never behind it, and it carries its own plate: a 48px square with 9px of padding,
+   so the drawing inside is 30px, white on the solid brand teal. At arm's length a patient finds the dentist by the shape
+   of the tile, not by reading thirteen pixels of name. A section with nothing in it yet keeps the pale neutral plate and
+   the grey line drawing: it still says «مفيش دلوقتي» first and never looks like a button that has been switched off.
+   The plate is a background on the same inline SVG, so the grid adds no image, no request and no dependency. */
 .specialty-icon{flex:0 0 auto;color:var(--c-brand-700)}
 .specialty-icon.is-quiet{color:var(--c-muted)}
+.specialty-tile .specialty-icon{width:48px;height:48px;padding:9px;box-sizing:border-box;border-radius:15px;background:var(--c-brand-700);color:#FFFFFF}
+.specialty-tile .specialty-icon.is-quiet{background:var(--c-surface-2);color:var(--c-muted)}
 /* One height for every tile and two lines for every label, so a name that wraps cannot stretch its row: the grid reads
    as a grid, not as a row of different sizes. The height is a floor rather than a fixed number because a two-line name
    («أنف وأذن وحنجرة») plus its count is taller than a one-line name at 320px, and a fixed height cut the second line
    in half instead of making room for it. Grid rows still come out even, since every tile in a row shares the tallest. */
 .specialty-name{font-weight:700;font-size:var(--fs-micro);line-height:var(--lh-micro);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .specialty-name{font-weight:700;font-size:var(--fs-micro);line-height:1.35}
-.specialty-count{color:var(--c-brand-700);font-weight:800;font-size:var(--fs-h2);line-height:1.15}
+.specialty-count{color:var(--c-brand-700);font-weight:800;font-size:var(--fs-h2);line-height:1.15;white-space:nowrap}
 .specialty-count.is-empty{font-size:12px;font-weight:400;color:var(--c-muted);white-space:nowrap}
 .specialty-unit{font-size:var(--fs-micro);font-weight:600;color:var(--c-muted)}
 /* «مواعيد متاحة النهاردة»: a real appointment on the card, from the clinic's own published slots. */
@@ -590,13 +595,17 @@ html{font-size:17px}
 .topbar.site-header .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-line)}
 .topbar.site-header .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
 
-/* On a phone, the brand and action share the first row. The complete navigation stays visible below them; wrapping
-   keeps every destination readable without a clipped edge or a horizontal scroll track. */
+/* ---- The phone header, both of them ----
+   One row for the brand and the action, one scrolling row for the links, and exactly one filled pill: the page you are
+   on. Before this, the links wrapped to two rows under the brand and the action sat on a row of its own, so the header
+   took three rows and the first real content started below the fold. A wrapped link row also pushed the last link out of
+   sight; a scrolling row keeps every link reachable in one line. */
 @media(max-width:700px){
   .topbar.site-header,.topbar.home-topbar{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--sp-2);row-gap:var(--sp-2);padding-block:8px}
   .topbar.site-header .brand-home,.topbar.home-topbar .brand-home{grid-column:1;grid-row:1;justify-self:start}
   .topbar.site-header .header-cta,.topbar.home-topbar .header-cta{grid-column:2;grid-row:1;justify-self:end;width:auto;flex:0 0 auto}
-  .topbar.site-header .top-links,.topbar.home-topbar .top-links{grid-column:1/-1;grid-row:2;width:100%;min-width:0;flex-wrap:wrap;overflow:visible;gap:8px;padding-bottom:2px;margin:0}
+  .topbar.site-header .top-links,.topbar.home-topbar .top-links{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;margin:0}
+  .topbar.site-header .top-links::-webkit-scrollbar,.topbar.home-topbar .top-links::-webkit-scrollbar{display:none}
   .topbar.site-header .top-links a,.topbar.home-topbar .top-links a{flex:0 0 auto;border:1px solid var(--c-line);background:var(--c-surface)}
   .topbar.site-header .top-links a[href="/register-clinic"],.topbar.home-topbar .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border-color:var(--c-line)}
   .topbar.site-header .top-links a[href="/register-clinic"]:hover,.topbar.home-topbar .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
