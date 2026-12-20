@@ -98,7 +98,7 @@ async function fixtureOrg(suffix) {
 }
 
 async function successLogin(email, password) {
-  const res = await fetch(live + '/auth/login', { method: 'POST', headers: J, body: JSON.stringify({ identifier: email, password }) });
+  const res = await fetch(live + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: email, password }) });
   assert.ok(res.ok, 'login ' + res.status);
   return (await res.json()).accessToken;
 }
@@ -111,7 +111,7 @@ test('each clinic hides reports for itself, and the owner\'s list stays the ceil
   const save = (token, orgId, hidden) => fetch(`${live}/bookings/organizations/${orgId}/report-switches`, { method: 'PATCH', headers: staff(token), body: JSON.stringify({ hidden }) });
 
   // Nothing saved anywhere: every clinic sees everything the owner allows.
-  assert.deepEqual(await read(a.ownerToken, a.org.id), { hidden: [], locked: [], own: [] });
+  assert.deepEqual(await read(a.ownerToken, a.org.id), { hidden: [], locked: [], own: [], aimed: [] });
 
   // Clinic A hides the forecast. It is gone for A, untouched for B.
   const saved = await save(a.ownerToken, a.org.id, ['forecast']);
