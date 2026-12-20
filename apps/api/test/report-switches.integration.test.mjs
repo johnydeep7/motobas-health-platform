@@ -151,7 +151,10 @@ test('each clinic hides reports for itself, and the owner\'s list stays the ceil
   assert.deepEqual((await read(b.ownerToken, b.org.id)).locked, [], 'the other clinic is untouched by a per-clinic lock');
   assert.equal((await save(a.ownerToken, a.org.id, ['rates'])).status, 400, 'a clinic cannot open what the owner closed for it');
 
-  await prisma.organization.deleteMany({ where: { id: { in: [a.org.id, b.org.id] } } });
+  const orgIds = [a.org.id, b.org.id];
+  await prisma.organizationMembership.deleteMany({ where: { organizationId: { in: orgIds } } });
+  await prisma.branch.deleteMany({ where: { organizationId: { in: orgIds } } });
+  await prisma.organization.deleteMany({ where: { id: { in: orgIds } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: `owner-${tag}` } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: `rec-${tag}` } } });
 });
