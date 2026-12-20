@@ -1,6 +1,7 @@
 import AdBanner from './AdBanner';
 import { PAID_LABEL_FEATURED } from '../_lib/paid-labels';
 import HomeQueueWidget from './HomeQueueWidget';
+import SpecialtyIcon from './SpecialtyIcon';
 import type { PublicAd } from '../_lib/ads';
 import { PlaceName } from '../_lib/place-name';
 import type { HomepagePayload, HomepageSection, OfferCard, OpenNowCard, SlotCard, StatTile } from '../_lib/homepage';
@@ -140,6 +141,11 @@ export function HomeSpecialties({ specialities }: { specialities: HomepagePayloa
     <div className="specialty-grid">
       {specialities.map((speciality) => <a className="specialty-tile" key={speciality.key} href={speciality.href}
         data-specialty-tile={speciality.key}>
+        {/* The mark above the name, in the brand teal: a tooth for «أسنان», a heart for «قلب وأوعية دموية». It is what
+            makes the tile readable at a glance, and it is drawn above the words rather than behind them, because a mark
+            under a thirteen-pixel label is a smudge, not a picture. A section with nothing in it yet keeps its mark in
+            the muted grey, so the eye still lands first on the sections that have places today. */}
+        <SpecialtyIcon name={speciality.key} className={speciality.count > 0 ? 'specialty-icon' : 'specialty-icon is-quiet'} />
         <span className="specialty-name">{speciality.nameAr}</span>
         {/* A section with nothing in it yet says so in the same small type the count uses: «مفيش دلوقتي». A patient who
             needs an eye doctor learns the truth in one glance, and the tile never disappears without teaching him

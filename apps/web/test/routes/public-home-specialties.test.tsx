@@ -64,6 +64,20 @@ describe('the sections on the home page', () => {
     expect(empty.textContent).toContain('مفيش دلوقتي');
   });
 
+  it('draws a mark on every tile, and a quieter one where the section is empty', async () => {
+    home(base);
+    const { container } = render(await HomePage());
+
+    for (const speciality of specialities) {
+      const tile = container.querySelector(`[data-specialty-tile="${speciality.key}"]`) as HTMLElement;
+      expect(tile.querySelector(`[data-specialty-icon="${speciality.key}"]`), speciality.key).not.toBeNull();
+    }
+    // The mark carries the recognition, so it is on the empty tile too, in the muted grey: the sections that have places
+    // today keep the teal and the eye lands on them first.
+    expect(container.querySelector('[data-specialty-tile="physio"] .specialty-icon')).toHaveClass('is-quiet');
+    expect(container.querySelector('[data-specialty-tile="dental"] .specialty-icon')).not.toHaveClass('is-quiet');
+  });
+
   it('opens with the greeting the owner chose for the app, word for word', async () => {
     home(base);
     render(await HomePage());
