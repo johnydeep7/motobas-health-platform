@@ -298,16 +298,30 @@ html{font-size:17px}
 /* ---- home page (0.55): the owner's headline, then his sections in his order ---- */
 .home-topbar{flex-wrap:wrap;gap:10px;height:auto;padding:12px 0}
 .home-topbar .top-links{flex-wrap:wrap;gap:14px}
-.home-greeting{margin:0 0 6px;color:var(--c-brand-700);font-weight:700;font-size:var(--fs-micro)}
-.home-kicker{margin:0 0 6px;font-size:var(--fs-micro);font-weight:700;color:var(--c-brand-700)}
-.home-hero{padding:34px 0 6px;max-width:760px}
-.home-hero h1{font-size:clamp(27px,7vw,44px);line-height:1.28;letter-spacing:-.4px;margin:6px 0 10px;color:var(--c-ink)}
-.home-hero .intro{font-size:var(--fs-small);color:var(--c-muted);margin:0}
+/* The four lines above the field, in the order he set on 20 December: the slogan, then the promise it makes, then the
+   greeting, then the directory line as the smallest of them. They are one centred column, so the slogan reads as the
+   headline on a 320px phone and on a desktop alike, while the field, the note and the quick words under them keep their
+   own layout and their own place. */
+.home-hero{padding:34px 0 6px;max-width:760px;margin:0 auto;text-align:center}
+.home-hero .hero-slogan{font-size:clamp(30px,8.2vw,46px);line-height:1.24;letter-spacing:-.4px;margin:0 0 10px;color:var(--c-ink);font-weight:800}
+.home-hero .hero-promise{margin:0 0 8px;font-size:var(--fs-h3);line-height:1.5;color:var(--c-muted)}
+.home-greeting{margin:0 0 4px;color:var(--c-brand-700);font-weight:700;font-size:var(--fs-small)}
+.home-kicker{margin:0;font-size:12px;font-weight:600;letter-spacing:.2px;color:var(--c-muted)}
+/* One gentle pass on load: each line fades and rises a little, a beat apart, and then nothing moves again. Nothing loops,
+   so the field below is never competing with motion. Reduced motion turns the whole thing off and leaves the lines in
+   their finished state, because the animation carries the look and not the visibility. */
+@keyframes home-line-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.home-hero .hero-line{animation:home-line-in .55s cubic-bezier(.22,.61,.36,1) both}
+.home-hero .hero-slogan{animation-delay:0s}
+.home-hero .hero-promise{animation-delay:.07s}
+.home-hero .home-greeting{animation-delay:.14s}
+.home-hero .home-kicker{animation-delay:.2s}
+@media(prefers-reduced-motion:reduce){.home-hero .hero-line{animation:none}}
 .home-hero .search{display:flex;gap:var(--sp-2);background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-2);margin-top:18px}
 .home-hero .search input{flex:1;min-width:0;border:0;outline:0;padding:var(--sp-3);font:inherit;background:transparent}
 .home-hero .search button{border:0;border-radius:var(--r-field);background:var(--c-brand-700);color:#fff;padding:0 22px;font:inherit;font-weight:700;cursor:pointer;min-height:48px}
 .home-hero .note{margin:var(--sp-2) 0 0;font-size:var(--fs-micro);color:var(--c-muted)}
-.home-hero .chips{margin-top:10px}
+.home-hero .chips{margin-top:10px;justify-content:center}
 .stat-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-2);list-style:none;margin:0;padding:0}
 .stat-tile{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-field);padding:10px}
 .stat-tile strong{display:block;font-size:var(--fs-h3);color:var(--c-brand-700);line-height:1.25}

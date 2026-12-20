@@ -1318,10 +1318,13 @@ model SiteContactSettings {
  */
 model HomepageSettings {
   id                  String  @id @default("home") @db.VarChar(20)
-  /// The line above the headline: the greeting the owner chose, the same one the app opens with.
+  /// The greeting the owner chose, the same one the app opens with. On the site it is the third of the four lines above
+  /// the search field: under the slogan and the promise it makes.
   greetingAr          String? @map("greeting_ar") @db.VarChar(160)
   headlineAr          String? @map("headline_ar") @db.VarChar(200)
   sublineAr           String? @map("subline_ar") @db.VarChar(400)
+  /// The directory line «دليل مطوبس الطبي»: the fourth and smallest of the four lines above the search field.
+  kickerAr            String? @map("kicker_ar") @db.VarChar(160)
   searchPlaceholderAr String? @map("search_placeholder_ar") @db.VarChar(160)
   /// [{ label, href }]: the three quick words under the search box, in the order he put them.
   quickChips          Json?   @map("quick_chips")

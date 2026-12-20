@@ -33,6 +33,8 @@ export type HomepageSettings = {
   greetingAr: string;
   headlineAr: string;
   sublineAr: string;
+  /** The directory line «دليل مطوبس الطبي»: the fourth and smallest of the four lines above the field. */
+  kickerAr: string;
   searchPlaceholderAr: string;
   quickChips: Array<{ label: string; href: string }>;
   sections: HomepageSection[];
@@ -99,6 +101,7 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
     greetingAr: 'كن حامدا فقد سمع الله لمن حمده',
     headlineAr: 'من البيت للعيادة على ميعاد',
     sublineAr: 'وقتك محفوظ ودورك معروف',
+    kickerAr: 'دليل مطوبس الطبي',
     searchPlaceholderAr: 'أسنان، معمل تحاليل، صيدلية',
     quickChips: [
       { label: 'مواعيد النهاردة', href: '#today-slots' },
@@ -160,6 +163,7 @@ export async function getHomepage(): Promise<HomepagePayload> {
         greetingAr: typeof settings.greetingAr === 'string' ? settings.greetingAr : FALLBACK_HOMEPAGE.settings.greetingAr,
         headlineAr: str(settings.headlineAr, FALLBACK_HOMEPAGE.settings.headlineAr),
         sublineAr: str(settings.sublineAr, FALLBACK_HOMEPAGE.settings.sublineAr),
+        kickerAr: str(settings.kickerAr, FALLBACK_HOMEPAGE.settings.kickerAr),
         searchPlaceholderAr: str(settings.searchPlaceholderAr, FALLBACK_HOMEPAGE.settings.searchPlaceholderAr),
         quickChips: Array.isArray(settings.quickChips) && settings.quickChips.length ? settings.quickChips : FALLBACK_HOMEPAGE.settings.quickChips,
         sections,
