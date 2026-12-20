@@ -598,17 +598,13 @@ html{font-size:17px}
 .topbar.site-header .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-line)}
 .topbar.site-header .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
 
-/* ---- The phone header, both of them ----
-   One row for the brand and the action, one scrolling row for the links, and exactly one filled pill: the page you are
-   on. Before this, the links wrapped to two rows under the brand and the action sat on a row of its own, so the header
-   took three rows and the first real content started below the fold. A wrapped link row also pushed the last link out of
-   sight; a scrolling row keeps every link reachable in one line. */
+/* On a phone, the brand and action share the first row. The complete navigation stays visible below them; wrapping
+   keeps every destination readable without a clipped edge or a horizontal scroll track. */
 @media(max-width:700px){
   .topbar.site-header,.topbar.home-topbar{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--sp-2);row-gap:var(--sp-2);padding-block:8px}
   .topbar.site-header .brand-home,.topbar.home-topbar .brand-home{grid-column:1;grid-row:1;justify-self:start}
   .topbar.site-header .header-cta,.topbar.home-topbar .header-cta{grid-column:2;grid-row:1;justify-self:end;width:auto;flex:0 0 auto}
-  .topbar.site-header .top-links,.topbar.home-topbar .top-links{grid-column:1/-1;grid-row:2;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;margin:0}
-  .topbar.site-header .top-links::-webkit-scrollbar,.topbar.home-topbar .top-links::-webkit-scrollbar{display:none}
+  .topbar.site-header .top-links,.topbar.home-topbar .top-links{grid-column:1/-1;grid-row:2;width:100%;min-width:0;flex-wrap:wrap;overflow:visible;gap:8px;padding-bottom:2px;margin:0}
   .topbar.site-header .top-links a,.topbar.home-topbar .top-links a{flex:0 0 auto;border:1px solid var(--c-line);background:var(--c-surface)}
   .topbar.site-header .top-links a[href="/register-clinic"],.topbar.home-topbar .top-links a[href="/register-clinic"]{background:var(--c-surface);color:var(--c-ink);border-color:var(--c-line)}
   .topbar.site-header .top-links a[href="/register-clinic"]:hover,.topbar.home-topbar .top-links a[href="/register-clinic"]:hover{background:var(--c-brand-50);border-color:var(--c-brand-700);color:var(--c-brand-900)}
