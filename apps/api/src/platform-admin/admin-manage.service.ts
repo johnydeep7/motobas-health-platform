@@ -409,7 +409,7 @@ export class AdminManageService {
   listDoctors() {
     return this.prisma.doctorProfile.findMany({ orderBy: { fullName: 'asc' }, take: 500, select: {
       id: true, fullName: true, professionalBio: true, credentialRef: true, verification: true, userId: true,
-      photoUrl: true, incomeBasis: true, incomeSharePercent: true,
+      photoUrl: true, incomeBasis: true, incomeSharePercent: true, publicProfileEnabled: true,
       user: { select: { id: true, email: true, displayName: true, status: true } },
       specialties: { select: { specialty: { select: { id: true, nameAr: true } } } },
       organizationLinks: { select: { isActive: true, branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } } },
@@ -485,6 +485,22 @@ export class AdminManageService {
       await this.audit(tx, adminId, 'DOCTOR_UPDATED', 'DoctorProfile', id, undefined, { changes: { ...data, ...(dto.specialtyIds ? { specialtyIds: dto.specialtyIds } : {}) } });
       return { id, updated: true };
     });
+  }
+
+  /**
+   * The one switch in «الظهور»: whether this doctor's page is open to patients. It writes the same field the public
+   * profile editor writes, with the same rule — a doctor is not published before he is verified — so the two screens can
+   * never disagree about what is live.
+   */
+  async setDoctorVisibility(adminId: string, id: string, published: boolean) {
+    const record = await this.prisma.doctorProfile.findUnique({ where: { id }, select: { verification: true } });
+    if (!record) throw new NotFoundException('الطبيب غير موجود.');
+    if (published && record.verification !== 'VERIFIED') throw new BadRequestException('وثّق الطبيب قبل نشر صفحته للمرضى.');
+    await this.prisma.$transaction(async (tx) => {
+      await tx.doctorProfile.update({ where: { id }, data: { publicProfileEnabled: published } });
+      await this.audit(tx, adminId, 'DOCTOR_UPDATED', 'DoctorProfile', id, undefined, { changes: { publicProfileEnabled: published } });
+    });
+    return { id, published };
   }
 
   async readDoctorPublicProfile(id: string) {

@@ -13,7 +13,7 @@ import { BookingService } from '../booking/booking.service';
 import { PlatformAdminGuard, PlatformAdminRequest, PLATFORM_ADMIN_COOKIE } from './platform-admin.guard';
 import {
   AdminPasswordDto, AdminProfileDto, BookingAcceptanceDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
-  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto,
+  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorLinkDto, DoctorUpdateDto, DoctorVisibilityDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto,
   ListingVisibilityDto, MedicalServiceDto, MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto,
   OrganizationUpdateDto, ReasonDto, SpecialtyDto, SpecialtyReorderDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
 } from './dto/manage.dto';
@@ -186,6 +186,12 @@ export class AdminManageController {
   }
   @Patch('doctors/:id') updateDoctor(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DoctorUpdateDto) {
     return this.manage.updateDoctor(req.platformAdmin!.id, id, body);
+  }
+  /** One switch in «الظهور»: whether his page is public. The rest of the profile is edited in its own editor. */
+  @Post('doctors/:id/visibility')
+  @Header('Cache-Control', 'no-store')
+  setDoctorVisibility(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DoctorVisibilityDto) {
+    return this.manage.setDoctorVisibility(req.platformAdmin!.id, id, body.published);
   }
   @Get('doctors/:id/public-profile')
   @Header('Cache-Control', 'no-store')
