@@ -590,6 +590,21 @@ html{font-size:17px}
   .page-head{padding:var(--sp-4) 0 var(--sp-3)}
 }
 
+/* ---- «رجوع»: the way back inside the site ----
+   A patient who installs the site to their home screen gets no browser chrome, so it carried no way back out of a page
+   except tapping the brand. The control sits at the top of the content, at the reading edge (the right in Arabic), under
+   the header rather than inside it: the header is one row of brand and action on a phone and a second scrolling row of
+   links, and a third control in it would push both out of the first screen. Small pill, one label, same on every page. */
+.back-row{display:flex;justify-content:flex-start;padding-top:var(--sp-3)}
+.back-button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:700;line-height:1;text-decoration:none}
+.back-button:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
+.back-button:focus-visible{outline:2px solid var(--c-brand-700);outline-offset:2px}
+.back-button svg{flex:0 0 auto}
+@media(max-width:700px){
+  /* The header already takes two rows on a phone, so the way back keeps a tighter line above the title. */
+  .back-row{padding-top:var(--sp-2)}
+}
+
 /* «المتميزين»: his chosen places, in his order, each carrying «مميز» because he marked it. */
 .featured-strip{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-2)}
 .featured-card{position:relative;display:flex;flex-direction:column;gap:2px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-3);text-decoration:none;color:var(--c-ink)}
