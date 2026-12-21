@@ -48,14 +48,14 @@ before(async () => {
 });
 
 after(async () => {
-  const all = [ctx.teeth, ctx.pharmacy, ctx.hidden, ctx.otherVillage].filter(Boolean);
+  const all = [ctx.teeth, ctx.pharmacy, ctx.hidden, ctx.otherVillage].filter((row) => row && row.org);
   const orgIds = all.map((row) => row.org.id);
   await prisma.branchService.deleteMany({ where: { branchId: { in: all.map((row) => row.branch.id) } } });
   await prisma.branch.deleteMany({ where: { organizationId: { in: orgIds } } });
   await prisma.organization.deleteMany({ where: { id: { in: orgIds } } });
   await prisma.medicalService.deleteMany({ where: { id: { in: all.map((row) => row.service.id) } } });
   await prisma.village.deleteMany({ where: { id: { in: all.map((row) => row.village.id) } } });
-  await prisma.district.deleteMany({ where: { id: { in: all.map((row) => row.district.id) } } });
+  await prisma.district.deleteMany({ where: { id: { in: all.map((row) => row.dist.id) } } });
   await prisma.governorate.deleteMany({ where: { id: { in: all.map((row) => row.gov.id) } } });
   await prisma.$disconnect();
 });

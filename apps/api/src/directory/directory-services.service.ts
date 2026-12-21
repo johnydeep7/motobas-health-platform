@@ -212,7 +212,7 @@ export class DirectoryServicesService {
     // The same folding on the stored side, done by the database: lower case, no diacritics or tatweel, one spelling of
     // alef/ya/ta marbuta. Written as an expression rather than a column so nothing has to be added to the schema yet.
     const folded = (column: string) => Prisma.raw(
-      `translate(lower(regexp_replace(coalesce(${column}, ''), '[ً-ٰ]', '', 'g')), 'أإآٱىة', 'ااااهي')`,
+      `translate(lower(regexp_replace(coalesce(${column}, ''), '[ً-ٰ]', '', 'g')), 'أإآٱىة', 'اااايه')`,
     );
     const fields = [
       folded('ms.name_ar'), folded('b.name'), folded('v.name_ar'),
