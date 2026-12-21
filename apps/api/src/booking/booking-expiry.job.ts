@@ -16,7 +16,11 @@ export class BookingExpiryJob implements OnModuleInit, OnModuleDestroy {
           if (n) this.logger.log(`expired ${n} pending bookings`);
           const u = await this.bookings.expireUnpaidOnline();
           if (u) this.logger.log(`cancelled ${u} unpaid online bookings`);
-          this.heartbeat.beat('booking-expiry', true, `expired ${n}, unpaid ${u}`);
+          // Kept times whose window ran out are marked as released here. The slot was already free the second the window
+          // ended (every query compares the deadline with the clock), so this only keeps the record straight.
+          const h = await this.bookings.releaseExpiredSlotHolds();
+          if (h) this.logger.log(`released ${h} expired slot holds`);
+          this.heartbeat.beat('booking-expiry', true, `expired ${n}, unpaid ${u}, holds ${h}`);
         } catch (e) {
           this.heartbeat.beat('booking-expiry', false, (e as Error).message);
           this.logger.error(e);

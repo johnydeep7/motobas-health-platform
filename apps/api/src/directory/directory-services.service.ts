@@ -13,6 +13,7 @@ import { serviceIsBookable } from '../common/bookable-service';
 import { sqlTable } from '../common/db-schema';
 import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
 import { priceForPatient } from '../common/patient-price';
+import { liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
 
 /**
  * The bookable side of the directory: the services a patient can search, one service or one clinic as a page,
@@ -141,10 +142,10 @@ export class DirectoryServicesService {
     const slots = rows.length ? await this.prisma.availabilitySlot.findMany({
       where: { branchServiceId: { in: rows.map((r) => r.id) }, status: 'OPEN', startsAt: { gt: now, lt: until } },
       orderBy: { startsAt: 'asc' }, take: 400,
-      select: { id: true, branchServiceId: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true },
+      select: { id: true, branchServiceId: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(now) },
     }) : [];
     const byService = new Map<string, typeof slots>();
-    for (const slot of slots) { if (slot.bookedCount >= slot.capacity) continue; const list = byService.get(slot.branchServiceId) ?? []; if (list.length < 8) list.push(slot); byService.set(slot.branchServiceId, list); }
+    for (const slot of slots) { if (!slotHasRoom(slot)) continue; const list = byService.get(slot.branchServiceId) ?? []; if (list.length < 8) list.push(slot); byService.set(slot.branchServiceId, list); }
     return {
       linked: true,
       organization: { id: org.id, name: org.name, verification: org.verificationStatus },
@@ -159,7 +160,7 @@ export class DirectoryServicesService {
         // clinic page, the service page and the booking-tracking page show.
         price: priceForPatient(r),
         priceVerified: r.price !== null && Boolean(r.priceVerifiedAt),
-        slots: (byService.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount })),
+        slots: (byService.get(r.id) ?? []).map((slot) => ({ id: slot.id, startsAt: slot.startsAt, remaining: slotSeatsLeft(slot) })),
         bookingState: publicBookingState(r.bookingMode, byService.get(r.id)?.[0]?.startsAt ?? null),
       })),
     };
@@ -206,11 +207,14 @@ export class DirectoryServicesService {
     for (const r of rows) {
       const slot = await this.prisma.availabilitySlot.findFirst({
         where: { branchServiceId: r.branchServiceId, status: 'OPEN', startsAt: { gte: r._min.startsAt!, gt: new Date() } },
-        orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true, capacity: true, bookedCount: true },
+        orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(new Date()) },
       });
-      if (slot && slot.bookedCount < slot.capacity) { out.set(r.branchServiceId, slot.startsAt); continue; }
+      if (slot && slotHasRoom(slot)) { out.set(r.branchServiceId, slot.startsAt); continue; }
       const open = await this.prisma.$queryRaw<Array<{ starts_at: Date }>>(Prisma.sql`
-        SELECT starts_at FROM ${Prisma.raw(sqlTable('availability_slots'))} WHERE branch_service_id = ${r.branchServiceId}::uuid AND status = 'OPEN' AND starts_at > NOW() AND booked_count < capacity ORDER BY starts_at LIMIT 1`);
+        SELECT s.starts_at FROM ${Prisma.raw(sqlTable('availability_slots'))} s
+        WHERE s.branch_service_id = ${r.branchServiceId}::uuid AND s.status = 'OPEN' AND s.starts_at > NOW()
+          AND s.booked_count + (SELECT count(*) FROM ${Prisma.raw(sqlTable('slot_holds'))} h WHERE h.slot_id = s.id AND h.released_at IS NULL AND h.expires_at > NOW()) < s.capacity
+        ORDER BY s.starts_at LIMIT 1`);
       if (open[0]) out.set(r.branchServiceId, open[0].starts_at);
     }
     return out;
@@ -352,13 +356,15 @@ export class DirectoryServicesService {
         branchServiceId: serviceId, status: 'OPEN', startsAt: { gte: startUtc, lt: endUtc, gt: new Date() },
       },
       orderBy: { startsAt: 'asc' },
-      select: { id: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true },
+      select: { id: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(new Date()) },
     });
+    // A time kept for the person at the front of that day's waiting list is not offered here, so a patient never picks a
+    // time the booking endpoint would then refuse. It comes back on its own when the keep ends.
     return {
       serviceId, date: dateText,
-      items: slots.filter(slot => slot.bookedCount < slot.capacity).map(slot => ({
+      items: slots.filter(slot => slotHasRoom(slot)).map(slot => ({
         id: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt,
-        remainingCapacity: slot.capacity - slot.bookedCount,
+        remainingCapacity: slotSeatsLeft(slot),
       })),
     };
   }

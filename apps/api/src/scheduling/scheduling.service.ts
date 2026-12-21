@@ -5,6 +5,7 @@ import { CreateScheduleRuleDto } from './dto/create-schedule-rule.dto';
 import { CreateScheduleExceptionDto } from './dto/create-schedule-exception.dto';
 import { GenerateSlotsDto } from './dto/generate-slots.dto';
 import { addDays, localDateTimeToUtc, minutesOfDay, parseLocalDate, weekdayOf } from './scheduling.time';
+import { liveHold } from '../common/slot-holds';
 
 @Injectable()
 export class SchedulingService {
@@ -236,10 +237,17 @@ export class SchedulingService {
     if (dayCount < 1 || dayCount > 31) throw new BadRequestException('Slot query range must be between 1 and 31 days');
     const startUtc = localDateTimeToUtc(fromText, '00:00');
     const endUtc = localDateTimeToUtc(addDays(to, 1).toISOString().slice(0, 10), '00:00');
-    return this.prisma.availabilitySlot.findMany({
+    const now = new Date();
+    const rows = await this.prisma.availabilitySlot.findMany({
       where: { branchServiceId: serviceId, startsAt: { gte: startUtc, lt: endUtc } },
       orderBy: { startsAt: 'asc' },
-      select: { id: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true, status: true },
+      select: {
+        id: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true, status: true,
+        // A time kept for the person at the front of that day's waiting list. The desk still sees it, because the desk is
+        // the one who confirms that person into it; heldUntil and holdBookingId say whose it is and until when.
+        holds: { where: liveHold(now), take: 1, select: { bookingId: true, expiresAt: true } },
+      },
     });
+    return rows.map(({ holds, ...slot }) => ({ ...slot, heldUntil: holds[0]?.expiresAt ?? null, holdBookingId: holds[0]?.bookingId ?? null }));
   }
 }

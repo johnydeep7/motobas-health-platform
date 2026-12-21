@@ -162,7 +162,7 @@ export type Membership = { organizationId: string; branchId: string | null; role
 export type OrgBranches = { organizationId: string; role: string; clinicWide: boolean; branches: Array<{ id: string; name: string; addressLine: string; phone: string | null; isActive: boolean; villageNameAr: string }> };
 export const orgBranches = (organizationId: string) => authed<OrgBranches>(`/organizations/${organizationId}/branches`);
 export type StaffBooking = { paymentMethod?: string; payment?: { status: string; amountCents: number } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; branchServiceId: string };
-export type StaffSlot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
+export type StaffSlot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string; heldUntil?: string | null; holdBookingId?: string | null };
 export type Tokens = { access: string; refresh?: string };
 let tokens: Tokens | null = null;
 let onRotate: ((t: Tokens) => void) | null = null;

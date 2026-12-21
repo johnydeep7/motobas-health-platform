@@ -35,7 +35,7 @@ type DayReport = {
   totals?: { bookings?: number; activeBookings?: number; distinctPatients?: number; byStatus?: Record<string, number> };
   bookings?: DayBooking[];
 };
-type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
+type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string; heldUntil?: string | null; holdBookingId?: string | null };
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
@@ -108,8 +108,11 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     if (!date) { setPicker({ booking: b, date: '', slots: [], loading: false }); return; }
     setPicker({ booking: b, date, slots: [], loading: true });
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/services/${b.branchServiceId}/schedule/slots?from=${date}&to=${date}`);
+    // A time kept for the person at the front of that day's waiting list is not free for anyone else, but it is free for
+    // the booking it is kept for: this is the screen that confirms them into it.
     const items = r.ok
-      ? (r.data as unknown as Slot[]).filter((s) => s.status === 'OPEN' && s.bookedCount < s.capacity && new Date(s.startsAt) > new Date())
+      ? (r.data as unknown as Slot[]).filter((s) => s.status === 'OPEN' && new Date(s.startsAt) > new Date()
+        && (s.bookedCount < s.capacity || (!!s.holdBookingId && s.holdBookingId === b.id)))
       : [];
     setPicker({ booking: b, date, slots: items, loading: false });
     if (!r.ok) setMsg('مقدرناش نحمّل مواعيد الخدمة.');
@@ -157,7 +160,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
       {picker.loading
         ? <p>جاري تحميل المواعيد...</p>
         : picker.slots.length
-          ? <div className="chips today-picker-slots">{picker.slots.map((s) => <button key={s.id} type="button" className="chip" disabled={busyId === picker.booking.id} onClick={() => void confirmBooking(picker.booking, s.id)}>{timeOnly.format(new Date(s.startsAt))}</button>)}</div>
+          ? <div className="chips today-picker-slots">{picker.slots.map((s) => <button key={s.id} type="button" className="chip" disabled={busyId === picker.booking.id} onClick={() => void confirmBooking(picker.booking, s.id)}>{timeOnly.format(new Date(s.startsAt))}{s.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا' : ''}</button>)}</div>
           : <p>مفيش مواعيد فاضية في اليوم ده.</p>}
       <button type="button" className="field-inline" onClick={() => setPicker(null)}>إغلاق</button>
     </div>}

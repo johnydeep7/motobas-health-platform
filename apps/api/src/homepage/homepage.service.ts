@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 // The price a slot may show a patient is the booking rule itself: common/patient-price decides it, once.
 import { priceForPatient } from '../common/patient-price';
 import { serviceIsBookable } from '../common/bookable-service';
+import { liveHoldCount, slotHasRoom } from '../common/slot-holds';
 import { cairoClock, cairoDate, cairoDayStart, openStateNow } from '../directory/open-now';
 import { bookableWindows, toPublicHours, type DayHours } from '../directory/listing-hours';
 import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.service';
@@ -595,6 +596,8 @@ export class HomepageService {
       take: 500,
       select: {
         id: true, startsAt: true, capacity: true, bookedCount: true,
+        // Seats a hold is keeping for the person at the front of that day's waiting list are not free seats.
+        _count: liveHoldCount(now),
         branchService: {
           select: {
             id: true, isActive: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true,
@@ -612,7 +615,7 @@ export class HomepageService {
     });
     const free: FreeSlot[] = [];
     for (const row of rows) {
-      if (row.bookedCount >= row.capacity) continue;
+      if (!slotHasRoom(row)) continue;
       const service = row.branchService;
       if (!serviceIsBookable(service)) continue;
       free.push({
