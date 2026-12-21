@@ -32,6 +32,13 @@ type ManagedBooking = {
   canReview?: boolean;
 };
 type Slot = { id: string; startsAt: string };
+/** One visit in the patient's own log: the booking as it was, and the doctor's short note once he wrote one. */
+type VisitLogEntry = {
+  publicReference: string; status: string; mode: string; at: string;
+  clinicName: string; serviceName: string; doctorName: string | null;
+  price: number | null; priceUnverified?: boolean; currency?: string;
+  note: { body: string; updatedAt: string } | null;
+};
 const payLabels: Record<string, string> = { PENDING: 'في انتظار الدفع', PAID: 'مدفوع إلكترونيًا', FAILED: 'فشل الدفع', EXPIRED: 'انتهت مهلة الدفع', REFUND_DUE: 'مستحق رد المبلغ (ستتواصل معك العيادة)', REFUNDED: 'تم رد المبلغ' };
 
 /** The tone of a status: the same three colours the site uses for open, waiting and closed. */
@@ -70,6 +77,8 @@ export default function ManageBookingPage() {
   // What the patient says about the visit, once it has happened.
   const [rating, setRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
+  /** «سجل الزيارات»: every visit made with this phone, once the same reference and code opened the booking. */
+  const [visits, setVisits] = useState<VisitLogEntry[]>([]);
 
   const lookup = useCallback(async (ref: string, tok: string) => {
     setBusy(true); setMessage(''); setBooking(null);
@@ -77,6 +86,11 @@ export default function ManageBookingPage() {
       const res = await api('/bookings/manage/lookup', 'POST', { publicReference: ref.trim(), manageToken: tok.trim() });
       if (!res.ok) throw new Error('لم نتمكن من العثور على الحجز. راجع رقم الحجز ورمز الإدارة.');
       setBooking(res.data as ManagedBooking);
+      // The log is a second, optional read: with the owner's switch off the API answers 404 and nothing is drawn.
+      try {
+        const log = await api('/bookings/manage/visits', 'POST', { publicReference: ref.trim(), manageToken: tok.trim() });
+        setVisits(log.ok ? ((log.data as { visits?: VisitLogEntry[] }).visits ?? []) : []);
+      } catch { setVisits([]); }
     } catch (error) { setMessage(error instanceof Error ? error.message : 'حدثت مشكلة في الاتصال. حاول مرة أخرى.'); }
     finally { setBusy(false); }
   }, []);
@@ -236,6 +250,16 @@ export default function ManageBookingPage() {
           <p>{'★'.repeat(booking.review.rating)}{'☆'.repeat(5 - booking.review.rating)}</p>
           {booking.review.comment && <p>{booking.review.comment}</p>}
           {booking.review.replyText && <p className="note"><strong>رد العيادة:</strong> {booking.review.replyText}</p>}
+        </div>}
+        {visits.length > 0 && <div className="booking-summary" aria-label="سجل الزيارات">
+          <h3>سجل زياراتك</h3>
+          <p className="note">كل حجز اتعمل بنفس رقم الموبايل بتاعك، وملاحظة الدكتور على كل زيارة خلصت. السجل بيتجمع لوحده من حجوزاتك، ومش بيتفتح غير برقم الحجز ورمز الإدارة.</p>
+          <ol>{visits.map((v) => <li key={v.publicReference}>
+            <strong>{v.clinicName}</strong> · {v.serviceName}{v.doctorName ? ` · د. ${doctorName(v.doctorName)}` : ''}
+            <br />{date(v.at)} · {statusLabels[v.status] ?? v.status}
+            {' · '}{v.price != null ? money(v.price, v.currency) : v.priceUnverified ? PRICE_UNVERIFIED_AR : 'يُحدد في العيادة'}
+            {v.note && <div className="note"><strong>ملاحظة الدكتور:</strong> {v.note.body}</div>}
+          </li>)}</ol>
         </div>}
         <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
       </section>}

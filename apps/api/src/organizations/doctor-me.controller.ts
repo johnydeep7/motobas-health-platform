@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { DoctorDashboardService } from './doctor-dashboard.service';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
@@ -34,6 +34,18 @@ export class DoctorMeController {
   @Get('bookings')
   bookings(@Req() req: AuthenticatedRequest, @Query('filter') filter?: string, @Query('date') date?: string) {
     return this.dashboard.bookings(req.authUser!.id, filter === 'past' ? 'past' : 'upcoming', this.cairoDate(date));
+  }
+
+  /** His short note on one visit of his own: his words, the condition, the advice, in a few lines. */
+  @Put('bookings/:bookingId/note')
+  saveNote(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string, @Body() body: { text?: string }) {
+    return this.dashboard.saveVisitNote(req.authUser!.id, bookingId, body?.text ?? '');
+  }
+
+  /** Taking his own note back off a visit. */
+  @Delete('bookings/:bookingId/note')
+  clearNote(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+    return this.dashboard.clearVisitNote(req.authUser!.id, bookingId);
   }
 
   /** The doctor answers a review about himself. */
