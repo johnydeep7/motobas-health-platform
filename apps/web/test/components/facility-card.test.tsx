@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import FacilityCard from '../../app/_components/FacilityCard';
 import AdBanner from '../../app/_components/AdBanner';
+import { clearMemo } from '../../app/_lib/ttl-cache';
 import { getFeatures, FEATURES_OFF } from '../../app/_lib/features';
-import { mockFetch } from '../helpers/fetch';
+import { mockFetch, urls } from '../helpers/fetch';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
@@ -125,9 +126,20 @@ describe('the switches', () => {
     // A key the page does not know cannot switch anything on.
     expect(Object.keys(on).sort()).toEqual(Object.keys(FEATURES_OFF).sort());
 
+    // The switches are kept for a minute, so the two failures below are read after that minute is over. Within it the
+    // page is answered from what it already has, which is the point of keeping them.
+    clearMemo();
     mockFetch(() => ({ status: 500, body: {} }));
     expect(await getFeatures()).toEqual(FEATURES_OFF);
+    clearMemo();
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
     expect(await getFeatures()).toEqual(FEATURES_OFF);
+  });
+
+  it('asks the API once for two pages drawn in the same minute', async () => {
+    const { calls } = mockFetch((url) => (url.includes('/public/features') ? { body: { switches: { FACILITY_CARD: true } } } : undefined));
+    await getFeatures();
+    await getFeatures();
+    expect(urls(calls).filter((url) => url.includes('/public/features'))).toHaveLength(1);
   });
 });

@@ -26,11 +26,12 @@ export function generateMetadata(): Metadata { return homeMetadata(); }
 
 export default async function HomePage() {
   const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
-  // The banner is only asked for when the owner's switch is on, so with it off this page makes no extra request.
-  const homeAd = features.ADS_HOME_BANNER ? await getAd('HOME_BANNER') : null;
-  // The block under the quick words: a banner in its own space, asked for only when its own switch is on, so a page
-  // with nothing in that space makes no extra request.
-  const chipsAd = features.ADS_HOME_CHIPS_BANNER ? await getAd('HOME_CHIPS_BANNER') : null;
+  // The two ad spaces are asked for together, and each one only when its own switch is on, so a page with nothing in
+  // that space makes no extra request and a page with both does not wait for one and then the other.
+  const [homeAd, chipsAd] = await Promise.all([
+    features.ADS_HOME_BANNER ? getAd('HOME_BANNER') : null,
+    features.ADS_HOME_CHIPS_BANNER ? getAd('HOME_CHIPS_BANNER') : null,
+  ]);
   const { settings, stats, specialities, openNow, slots, offers, faqs } = page;
 
   /**
