@@ -104,21 +104,26 @@ export class PatientPushService {
         branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { name: true } } } } } },
       },
     });
-    if (!booking || booking.status !== 'CONFIRMED' || !booking.confirmedStartAt) return 0;
+    const allowed = kind === 'QUEUE_SOON' ? ['CONFIRMED', 'CHECKED_IN'] : ['CONFIRMED'];
+    if (!booking || !allowed.includes(booking.status) || !booking.confirmedStartAt) return 0;
     const start = booking.confirmedStartAt;
     // `not` alone would also drop the rows that were never reminded (NULL is not "not equal"), so the never-sent case
     // is spelled out: a new subscription and a moved appointment both get the reminder, the same one never twice.
-    const pending = kind === 'EVENING'
-      ? await this.prisma.patientPushSubscription.findMany({ where: { bookingId, OR: [{ eveningRemindedFor: null }, { eveningRemindedFor: { not: start } }] }, select: { id: true, endpoint: true, p256dh: true, auth: true } })
-      : await this.prisma.patientPushSubscription.findMany({ where: { bookingId, OR: [{ hourRemindedFor: null }, { hourRemindedFor: { not: start } }] }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
+    const marker = kind === 'EVENING' ? 'eveningRemindedFor' : kind === 'HOUR' ? 'hourRemindedFor' : 'queueRemindedFor';
+    const pending = await this.prisma.patientPushSubscription.findMany({
+      where: { bookingId, OR: [{ [marker]: null }, { [marker]: { not: start } }] },
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+    });
     if (!pending.length) return 0;
 
     const clinic = booking.branchService.branch.organization.name;
     const service = booking.branchService.medicalService.nameAr;
     const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(start);
     const payload = JSON.stringify({
-      title: kind === 'EVENING' ? 'ميعادك قرب' : 'ميعادك بعد شوية',
-      body: `${service} · ${clinic}\n${when} · رقم الحجز ${booking.publicReference}`,
+      title: kind === 'EVENING' ? 'ميعادك قرب' : kind === 'HOUR' ? 'ميعادك بعد شوية' : 'فاضل ٣ على دورك',
+      body: kind === 'QUEUE_SOON'
+        ? `دورك قرب في ${clinic}\n${service} · رقم الحجز ${booking.publicReference}`
+        : `${service} · ${clinic}\n${when} · رقم الحجز ${booking.publicReference}`,
       tag: `booking-${booking.publicReference}-${kind}`,
       url: REMINDER_URL,
     });
@@ -130,11 +135,11 @@ export class PatientPushService {
         await webPush.sendNotification(
           { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
           payload,
-          { TTL: kind === 'HOUR' ? 3_600 : 12 * 3_600, urgency: 'high' },
+          { TTL: kind === 'EVENING' ? 12 * 3_600 : 3_600, urgency: 'high' },
         );
         await this.prisma.patientPushSubscription.update({
           where: { id: row.id },
-          data: { ...(kind === 'EVENING' ? { eveningRemindedFor: start } : { hourRemindedFor: start }), lastSeenAt: new Date() },
+          data: { [marker]: start, lastSeenAt: new Date() },
         });
         sent += 1;
       } catch (e) {
