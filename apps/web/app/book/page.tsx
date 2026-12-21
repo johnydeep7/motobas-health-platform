@@ -280,7 +280,7 @@ function BookForm() {
     {mode === 'REQUEST' && receiptAt && <p className="security-note">الميعاد النهائي بتأكده العيادة على رقمك.</p>}
     <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
     <p>رمز الإدارة: <strong className="token-value" dir="ltr">{result.manageToken}</strong></p>
-    <BookingPass reference={result.publicReference} token={result.manageToken} clinicName={detail?.branch.organization.name} when={mode === 'DIRECT' ? visitDate(receiptWhen) : null} />
+    <BookingPass reference={result.publicReference} token={result.manageToken} patientName={name} clinicName={detail?.branch.organization.name} when={mode === 'DIRECT' ? visitDate(receiptWhen) : null} />
     <div className="receipt-actions">
       <a className="btn btn-brand" href="/manage-booking">حجوزاتي · افتح الحجز دون رمز</a>
       {mode === 'DIRECT' && receiptWhen && <AddToCalendar
