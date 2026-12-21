@@ -11,6 +11,7 @@ import { buildSpecialtyMatcher } from '../common/specialty-groups';
 import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 import { isReadablePlaceName } from '../common/place-name';
 import { publicListingWhere } from './listing-visibility';
+import { liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
 
 /**
  * The places side of the directory: pharmacies, labs and clinics as places, browsed by speciality, area, village
@@ -239,6 +240,7 @@ export class DirectoryListingsService {
       take: 200,
       select: {
         id: true, startsAt: true, capacity: true, bookedCount: true,
+        _count: liveHoldCount(now),
         branchService: { select: {
           id: true, bookingMode: true,
           medicalService: { select: { nameAr: true } },
@@ -250,14 +252,14 @@ export class DirectoryListingsService {
     const seen = new Set<string>();
     const items = [];
     for (const slot of slots) {
-      if (slot.bookedCount >= slot.capacity) continue;
+      if (!slotHasRoom(slot)) continue;
       const service = slot.branchService;
       // A doctor the admin has not verified is not offered to patients anywhere else, so not here either.
       if (service.doctor && service.doctor.verification !== VerificationStatus.VERIFIED) continue;
       if (seen.has(service.id)) continue;
       seen.add(service.id);
       items.push({
-        slotId: slot.id, startsAt: slot.startsAt, remaining: slot.capacity - slot.bookedCount,
+        slotId: slot.id, startsAt: slot.startsAt, remaining: slotSeatsLeft(slot),
         serviceId: service.id, serviceName: service.medicalService.nameAr, doctor: service.doctor?.fullName ?? null,
         bookingMode: service.bookingMode, branchId: service.branch.id, branchName: service.branch.name,
         organizationName: service.branch.organization.name, villageNameAr: service.branch.village.nameAr,
@@ -347,7 +349,7 @@ export class DirectoryListingsService {
       ? await this.prisma.availabilitySlot.findMany({
         where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now, lt: horizon } },
         orderBy: { startsAt: 'asc' }, take: 3000,
-        select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true },
+        select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(now) },
       })
       : [];
     // A price reaches a patient only after the clinic's own price was verified. An unverified price is not a promise,
@@ -364,7 +366,7 @@ export class DirectoryListingsService {
     const nextThree = new Map<string, CardSlot[]>();
     const days = new Map<string, Set<string>>();
     for (const slot of slots) {
-      if (slot.bookedCount >= slot.capacity) continue;
+      if (!slotHasRoom(slot)) continue;
       const service = serviceById.get(slot.branchServiceId);
       if (!service) continue;
       const organizationId = service.branch.organizationId;

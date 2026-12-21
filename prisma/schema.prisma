@@ -701,6 +701,7 @@ model AvailabilitySlot {
   branchService   BranchService  @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
   doctor          DoctorProfile? @relation(fields: [doctorId], references: [id], onDelete: SetNull)
   bookings        Booking[]
+  holds           SlotHold[]
 
   @@unique([id, branchServiceId])
   @@index([branchServiceId, startsAt, status])
@@ -754,6 +755,7 @@ model Booking {
   @@index([branchServiceId, status, createdAt])
   @@index([patientPhoneSnapshot, createdAt])
   @@index([doctorId, confirmedStartAt])
+  holds                SlotHold[]
   @@map("bookings")
 }
 
@@ -782,6 +784,34 @@ model SlotWaitlistEntry {
 
   @@index([branchServiceId, dayKey, status, createdAt])
   @@map("slot_waitlist_entries")
+}
+
+/// «الميعاد محجوز مؤقتًا»: a slot that came free and is being kept, for a short fixed window, for the person at the front
+/// of that day's waiting list, so nobody else takes it before the clinic reaches them. The row is the reservation: every
+/// query that offers a slot or takes one counts a live hold against the slot's capacity, and the hold's own deadline is
+/// what ends it, so a hold can never outlive its window even if nothing ever sweeps the table. It belongs to the booking
+/// the freed slot became, never to the slot: the booking stays a normal pending request, and the hold is only the time it
+/// is kept. One live hold per slot, enforced by a unique index, so a slot kept for one patient cannot also be kept for
+/// another.
+model SlotHold {
+  id              String          @id @default(uuid()) @db.Uuid
+  slotId          String          @map("slot_id") @db.Uuid
+  /// The request the freed slot became. Null once that booking is gone, and null on a hold placed by hand.
+  bookingId       String?         @map("booking_id") @db.Uuid
+  /// The waiting-list entry whose turn this was, kept for the audit trail.
+  waitlistEntryId String?         @map("waitlist_entry_id") @db.Uuid
+  /// When the slot goes back to everyone. The database refuses a window longer than the one the product promises.
+  expiresAt       DateTime        @map("expires_at") @db.Timestamptz(3)
+  releasedAt      DateTime?       @map("released_at") @db.Timestamptz(3)
+  /// Why it ended early: CONFIRMED, CANCELLED, EXPIRED, REPLACED. A released hold keeps its row as evidence.
+  releaseReason   String?         @map("release_reason") @db.VarChar(20)
+  createdAt       DateTime        @default(now()) @map("created_at")
+  slot            AvailabilitySlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  booking         Booking?        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([slotId, releasedAt, expiresAt])
+  @@index([bookingId])
+  @@map("slot_holds")
 }
 
 /// What one patient said about one visit: a rating from 1 to 5, an optional word, and the doctor's own answer. Written

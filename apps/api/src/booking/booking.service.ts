@@ -2,7 +2,7 @@ import { buildAnalytics } from './booking-analytics';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { AuditActorType, BookingMode, BookingSource, BookingStatus, Prisma } from '../generated/prisma/client';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto, PublicBookingMode, PublicPaymentMethod } from './create-booking.dto';
 import { isDeliverablePhone, normalizePhone } from './phone';
@@ -17,12 +17,19 @@ import { BOOKING_CONSENT_SHA256, BOOKING_CONSENT_TEXT, BOOKING_CONSENT_VERSION, 
 import { AdminBookingPushService } from '../admin-alerts/admin-booking-push.service';
 import { cairoDayStart } from '../directory/open-now';
 import { cairoDayKey } from '../directory/directory.constants';
+import { liveHoldSeatsSql } from '../common/slot-holds';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
 // How far ahead a patient may ask for a date. The slot generator only offers the coming weeks, so a request further
 // out than this is either a typo or someone parking a date in the clinic's lists.
 const MAX_PREFERRED_DAYS = 60;
+/**
+ * How long a freed slot is kept for the person at the front of that day's waiting list. Long enough for the clinic to
+ * reach them and for them to say yes, short enough that a patient who asked for the day is not kept waiting all
+ * afternoon: after this the time goes back to everyone, and their request stays in the clinic's list like any other.
+ */
+export const WAITLIST_HOLD_MS = 15 * 60_000;
 const CANCELLABLE: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED];
 /** Statuses that still hold the appointment time, so the booking cannot be deleted before it is cancelled. */
 const HOLDING_SLOT: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN];
@@ -160,11 +167,15 @@ export class BookingService {
         if (wantsOnline && !this.payments.canPayOnline(service, (await this.payments.organizationsWithOnline([service.branch.organizationId])).has(service.branch.organizationId))) throw new BadRequestException({ code: 'ONLINE_PAYMENT_UNAVAILABLE', message: 'Online payment is not available for this service. Choose cash at the clinic.' });
         let slot: { id: string; startsAt: Date; endsAt: Date } | null = null;
         if (input.mode === PublicBookingMode.DIRECT) {
+          // A seat a live hold is keeping for someone else is not this patient's to take, so the count the guard
+          // compares is bookings plus holds. The hold's own deadline is part of the test, which is why a hold that ran
+          // out stops keeping its seat even if nothing has swept it yet.
           const allocated = await tx.$queryRaw<Array<{ id: string; starts_at: Date; ends_at: Date }>>(Prisma.sql`
-            UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count + 1
-            WHERE id = ${input.slotId}::uuid AND branch_service_id = ${input.branchServiceId}::uuid
-              AND status = 'OPEN' AND starts_at > NOW() AND booked_count < capacity
-            RETURNING id, starts_at, ends_at`);
+            UPDATE ${Prisma.raw(sqlTable('availability_slots'))} s SET booked_count = booked_count + 1
+            WHERE s.id = ${input.slotId}::uuid AND s.branch_service_id = ${input.branchServiceId}::uuid
+              AND s.status = 'OPEN' AND s.starts_at > NOW()
+              AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
+            RETURNING s.id, s.starts_at, s.ends_at`);
           if (allocated.length !== 1) throw new ConflictException('Selected time is no longer available');
           slot = { id: allocated[0].id, startsAt: allocated[0].starts_at, endsAt: allocated[0].ends_at };
           manageTokenExpiresAt = computeManageTokenExpiry(now, slot.startsAt);
@@ -228,6 +239,9 @@ export class BookingService {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
       if (current.status !== BookingStatus.PENDING || current.mode !== BookingMode.REQUEST) throw new ConflictException('Only pending request bookings can be confirmed');
+      // A booking that was handed a freed slot has that slot kept for it. Confirming it is the patient taking the offer,
+      // so the kept time becomes the booking's own seat in the same transaction: the hold goes, the booking takes it.
+      await this.releaseHolds(tx, bookingId, 'CONFIRMED');
       const slot = await this.allocateSlot(tx, current.branchServiceId, slotId);
       const changed = await tx.booking.updateMany({ where: { id: bookingId, status: BookingStatus.PENDING, slotId: null }, data: { status: BookingStatus.CONFIRMED, slotId: slot.id, confirmedStartAt: slot.startsAt, confirmedEndAt: slot.endsAt, expiresAt: null, manageTokenExpiresAt: computeManageTokenExpiry(new Date(), slot.startsAt) } });
       if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
@@ -478,6 +492,8 @@ export class BookingService {
         await this.prisma.$transaction(async (tx) => {
           const changed = await tx.booking.updateMany({ where: { id, status: BookingStatus.PENDING, expiresAt: { lte: now } }, data: { status: BookingStatus.EXPIRED } });
           if (changed.count !== 1) return;
+          // An expired request keeps nothing: the time it was holding goes back to everyone with it.
+          await this.releaseHolds(tx, id, 'EXPIRED');
           await this.recordTransition(tx, id, null, 'BOOKING_EXPIRED', BookingStatus.PENDING, BookingStatus.EXPIRED, 'Request not handled in time');
           await this.enqueue(tx, id, 'BOOKING_EXPIRED');
           n += 1;
@@ -731,13 +747,17 @@ export class BookingService {
       const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status, slotId: current.slotId }, data: { status: BookingStatus.CANCELLED, cancellationReason: reason?.trim() || 'Cancelled' } });
       if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
       if (current.slotId) await this.releaseSlot(tx, current.slotId);
+      // A request that was keeping a time for this patient gives it up with them: the kept time is the offer, and the
+      // offer ends when the appointment does. Released before the hand-over below, so a slot this booking was keeping
+      // can go straight to the next person in line.
+      await this.releaseHolds(tx, bookingId, 'CANCELLED');
       // A slot that just came free goes to the first person waiting for that day, in the same transaction: the slot is
       // never briefly bookable by a stranger while the waiting list still has someone at the front of the line.
       const handedOver = current.slotId ? await this.handOverFreedSlot(tx, current) : null;
       await this.payments.onBookingCancelled(tx, bookingId);
       await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CANCELLED', current.status, BookingStatus.CANCELLED, reason, { releasedSlotId: current.slotId }, adminId);
       await this.enqueue(tx, bookingId, 'BOOKING_CANCELLED');
-      return { id: bookingId, status: BookingStatus.CANCELLED, handedOverTo: handedOver?.publicReference ?? null };
+      return { id: bookingId, status: BookingStatus.CANCELLED, handedOverTo: handedOver?.publicReference ?? null, heldUntil: handedOver?.heldUntil ?? null };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
     // The freed slot and the cancelled appointment are both news the clinic wants at once, not on the next 30s tick.
     this.outbox.kick();
@@ -772,8 +792,9 @@ export class BookingService {
   }
 
   /**
-   * The freed slot, handed to the first person waiting for that day. Runs inside the cancel transaction: either the
-   * cancellation and the hand-over both happen, or neither does. A day with nobody waiting changes nothing at all.
+   * The freed slot, handed to the first person waiting for that day, and kept for them for a short window. Runs inside
+   * the cancel transaction: either the cancellation, the request and the hold all happen, or none of them does. A day
+   * with nobody waiting changes nothing at all.
    */
   private async handOverFreedSlot(tx: Prisma.TransactionClient, cancelled: { id: string; branchServiceId: string; branchId: string; doctorId: string | null; slotId: string | null; confirmedStartAt: Date | null }) {
     if (!cancelled.slotId || !cancelled.confirmedStartAt) return null;
@@ -797,8 +818,9 @@ export class BookingService {
         branchServiceId: cancelled.branchServiceId,
         doctorId: cancelled.doctorId,
         // A request, not a confirmed visit: the clinic still decides, and it has the phone number to call. It names the
-        // time that just opened, and holds no slot: a request never reserves one (the database refuses it), and holding
-        // it here would keep the slot away from the very patient the clinic is about to call.
+        // time that just opened and does not own a slot: a request never reserves one (the database refuses it), and
+        // owning it here would keep the slot away from the very patient the clinic is about to call. What keeps the
+        // time instead is the hold below: a separate, time-boxed reservation that everyone else's booking has to count.
         status: BookingStatus.PENDING,
         mode: BookingMode.REQUEST,
         preferredStartAt: slot.startsAt,
@@ -811,11 +833,22 @@ export class BookingService {
       select: { id: true, publicReference: true },
     });
     await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: BookingStatus.PENDING, metadata: { source: 'WAITLIST', fromCancelledBookingId: cancelled.id } } });
+    // The kept time. One live hold per slot is a unique index, so a slot another hold is already keeping answers with no
+    // row instead of failing the whole cancellation: the request is still made, it just is not the one holding the time.
+    const heldUntil = new Date(now.getTime() + WAITLIST_HOLD_MS);
+    const hold = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      INSERT INTO ${Prisma.raw(sqlTable('slot_holds'))} (id, slot_id, booking_id, waitlist_entry_id, expires_at)
+      VALUES (${randomUUID()}::uuid, ${cancelled.slotId}::uuid, ${booking.id}::uuid, ${entry.id}::uuid, ${heldUntil})
+      ON CONFLICT DO NOTHING
+      RETURNING id`);
+    if (hold.length === 1) {
+      await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'WAITLIST_SLOT_HELD', newStatus: BookingStatus.PENDING, metadata: { slotId: cancelled.slotId, holdId: hold[0].id, heldUntil: heldUntil.toISOString() } } });
+    }
     await tx.bookingConsent.create({ data: { bookingId: booking.id, version: BOOKING_CONSENT_VERSION, textAr: BOOKING_CONSENT_TEXT, textSha256: BOOKING_CONSENT_SHA256, channel: 'WEBSITE' } });
     await tx.slotWaitlistEntry.update({ where: { id: entry.id }, data: { status: 'CLAIMED', claimedAt: now, bookingId: booking.id } });
-    await tx.auditLog.create({ data: { action: 'WAITLIST_SLOT_HANDED_OVER', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { waitlistEntryId: entry.id, cancelledBookingId: cancelled.id } } });
+    await tx.auditLog.create({ data: { action: 'WAITLIST_SLOT_HANDED_OVER', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { waitlistEntryId: entry.id, cancelledBookingId: cancelled.id, slotId: cancelled.slotId, heldUntil: hold.length === 1 ? heldUntil.toISOString() : null } } });
     await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
-    return booking;
+    return { ...booking, heldUntil: hold.length === 1 ? heldUntil : null };
   }
 
   /**
@@ -840,12 +873,47 @@ export class BookingService {
 
   private async allocateSlot(tx: Prisma.TransactionClient, branchServiceId: string, slotId: string) {
     const rows = await tx.$queryRaw<Array<{ id: string; starts_at: Date; ends_at: Date }>>(Prisma.sql`
-      UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count + 1
-      WHERE id = ${slotId}::uuid AND branch_service_id = ${branchServiceId}::uuid
-        AND status = 'OPEN' AND starts_at > NOW() AND booked_count < capacity
-      RETURNING id, starts_at, ends_at`);
+      UPDATE ${Prisma.raw(sqlTable('availability_slots'))} s SET booked_count = booked_count + 1
+      WHERE s.id = ${slotId}::uuid AND s.branch_service_id = ${branchServiceId}::uuid
+        AND s.status = 'OPEN' AND s.starts_at > NOW()
+        AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
+      RETURNING s.id, s.starts_at, s.ends_at`);
     if (rows.length !== 1) throw new ConflictException('Selected time is no longer available');
     return { id: rows[0].id, startsAt: rows[0].starts_at, endsAt: rows[0].ends_at };
+  }
+
+  /**
+   * Ends the times this booking is keeping, so the seats go back to everyone. Called when the booking takes a seat of its
+   * own (the hold becomes that seat), when it is cancelled, and by the sweeper once a window has run out.
+   */
+  private async releaseHolds(tx: Prisma.TransactionClient, bookingId: string, reason: 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | 'REPLACED') {
+    const released = await tx.slotHold.updateMany({ where: { bookingId, releasedAt: null }, data: { releasedAt: new Date(), releaseReason: reason } });
+    if (released.count) await tx.auditLog.create({ data: { action: 'WAITLIST_HOLD_RELEASED', entityType: 'BOOKING', entityId: bookingId, actorType: 'SYSTEM', metadata: { reason, holds: released.count } } });
+    return released.count;
+  }
+
+  /**
+   * Times whose window has run out are marked released, so the clinic's lists can say the kept time went back and the
+   * audit trail shows it. Nothing depends on this running: every query that offers or takes a seat compares the hold's
+   * own deadline with the clock, so a slot is free the second its hold expires even if this never runs again.
+   */
+  async releaseExpiredSlotHolds(now = new Date()): Promise<number> {
+    const due = await this.prisma.slotHold.findMany({ where: { releasedAt: null, expiresAt: { lte: now } }, select: { id: true, bookingId: true, slotId: true }, take: 200 });
+    let n = 0;
+    for (const hold of due) {
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          const changed = await tx.slotHold.updateMany({ where: { id: hold.id, releasedAt: null }, data: { releasedAt: now, releaseReason: 'EXPIRED' } });
+          if (changed.count !== 1) return;
+          if (hold.bookingId) {
+            await tx.bookingEvent.create({ data: { bookingId: hold.bookingId, eventType: 'WAITLIST_HOLD_RELEASED', metadata: { slotId: hold.slotId, reason: 'EXPIRED' } } });
+          }
+          await tx.auditLog.create({ data: { action: 'WAITLIST_HOLD_RELEASED', entityType: 'SLOT_HOLD', entityId: hold.id, actorType: 'SYSTEM', metadata: { slotId: hold.slotId, bookingId: hold.bookingId, reason: 'EXPIRED' } } });
+          n += 1;
+        });
+      } catch (e) { this.logger.warn(`hold release failed for ${hold.id}: ${(e as Error).message}`); }
+    }
+    return n;
   }
 
   private async releaseSlot(tx: Prisma.TransactionClient, slotId: string) {
