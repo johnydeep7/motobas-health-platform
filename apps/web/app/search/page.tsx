@@ -16,7 +16,7 @@ import { findDoctors } from '../_lib/doctor-profile';
 import { doctorProfileHref } from '../_lib/doctor-profile-model';
 import { doctorName } from '../_lib/names';
 
-type SearchParams = Promise<{ q?: string; villageId?: string; category?: string }>;
+type SearchParams = Promise<{ q?: string; villageId?: string; category?: string; price?: string }>;
 type DirectoryItem = {
   id: string;
   nextSlotAt?: string | null;
@@ -25,6 +25,9 @@ type DirectoryItem = {
   photoThumbUrl?: string | null;
   isFeatured?: boolean; nextSlots?: { startsAt: string; serviceId?: string }[] | null;
   medicalService: { nameAr: string; category: string; description: string | null };
+  /** The clinic's own price, sent only once the clinic confirmed it. Null means the price is not published. */
+  price?: number | null;
+  currency?: string;
   branch: { id: string; name: string; addressLine: string; phone: string | null; organizationId: string; village: { nameAr: string; district: { nameAr: string } }; organization: { name: string; type: string } };
   doctor: { id: string; fullName: string; publicProfileEnabled?: boolean; specialties: { specialty: { nameAr: string } }[] } | null;
 };
@@ -100,6 +103,14 @@ async function getPlaces(params: { q?: string; villageNameAr?: string }) {
   } catch { return { items: [] as PlaceItem[], count: 0 }; }
 }
 
+/** The price bands a patient can pick: the same ones the chips show, and nothing the page has to compute. */
+const PRICE_BANDS: Array<{ key: string; label: string; test: (price: number) => boolean }> = [
+  { key: '0-100', label: 'حتى ١٠٠ جنيه', test: (p) => p <= 100 },
+  { key: '100-200', label: '١٠٠ – ٢٠٠ جنيه', test: (p) => p > 100 && p <= 200 },
+  { key: '200+', label: 'أكثر من ٢٠٠ جنيه', test: (p) => p > 200 },
+];
+const bandOf = (key?: string) => PRICE_BANDS.find((band) => band.key === key) ?? null;
+
 /** How many places the search page shows before it hands over to the directory with the same words. */
 const PLACES_SHOWN = 12;
 
@@ -107,7 +118,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const params = await searchParams;
   // Read per request, like the directory page, so the server's setting applies without a rebuild.
   const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
-  const [results, villages, matchingDoctors] = await Promise.all([getResults(params), getVillages(), params.category ? [] : findDoctors(params.q, params.villageId)]);
+  const [allResults, villages, matchingDoctors] = await Promise.all([getResults(params), getVillages(), params.category ? [] : findDoctors(params.q, params.villageId)]);
+  // A price band keeps only the services whose clinic published a price inside it: a service with no published price is
+  // not «cheap», it is unknown, and showing it under «حتى ١٠٠ جنيه» would be a claim the clinic never made.
+  const band = bandOf(params.price);
+  const results = band ? allResults.filter((item) => typeof item.price === 'number' && band.test(item.price)) : allResults;
   const doctorsWithResults = new Set(results.filter((item) => item.doctor?.publicProfileEnabled).map((item) => item.doctor?.id));
   const doctors = matchingDoctors.filter((doctor) => !doctorsWithResults.has(doctor.id));
   const villageNameAr = params.villageId ? villages.find((v) => v.id === params.villageId)?.nameAr : undefined;
@@ -120,7 +135,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const shownPlaces = features.FEATURED_PLACEMENT
     ? [...places.items].sort((a, b) => Number(b.isFeatured ?? false) - Number(a.isFeatured ?? false))
     : places.items;
-  const keep = (extra: Record<string, string>) => { const u = new URLSearchParams(); if (params.q) u.set('q', params.q); if (params.villageId) u.set('villageId', params.villageId); for (const [k, v] of Object.entries(extra)) { if (v) u.set(k, v); else u.delete(k); } const s = u.toString(); return s ? `/search?${s}` : '/search'; };
+  const keep = (extra: Record<string, string>) => { const u = new URLSearchParams(); if (params.q) u.set('q', params.q); if (params.villageId) u.set('villageId', params.villageId); if (params.price) u.set('price', params.price); for (const [k, v] of Object.entries(extra)) { if (v) u.set(k, v); else u.delete(k); } const s = u.toString(); return s ? `/search?${s}` : '/search'; };
   const directoryHref = (() => {
     const u = new URLSearchParams();
     if (params.q) u.set('q', params.q);
@@ -135,6 +150,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
       <LiveSearchBox initial={params.q ?? ''} villageId={params.villageId} />
       <p className="chip-row-label">التخصص</p>
       <nav className="chips" aria-label="تخصصات سريعة">{['باطنة', 'أطفال', 'نساء وتوليد', 'أسنان', 'عيون', 'تحاليل', 'أشعة'].map((k) => <a key={k} className={`chip${params.q === k ? ' on' : ''}`} href={keep({ q: params.q === k ? '' : k })}>{k}</a>)}</nav>
+      <p className="chip-row-label">السعر</p>
+      <nav className="chips" aria-label="فلتر السعر">
+        <a className={`chip${!band ? ' on' : ''}`} href={keep({ price: '' })}>أي سعر</a>
+        {PRICE_BANDS.map((row) => <a key={row.key} className={`chip${band?.key === row.key ? ' on' : ''}`} href={keep({ price: band?.key === row.key ? '' : row.key })}>{row.label}</a>)}
+      </nav>
       {villages.length > 0 && <><p className="chip-row-label">القرية أو المدينة</p><nav className="chips" aria-label="القرية أو المدينة"><a className={`chip${!params.villageId ? ' on' : ''}`} href={keep({ villageId: '' })}>كل مطوبس وقُراها</a>{villages.map((v) => <a key={v.id} className={`chip${params.villageId === v.id ? ' on' : ''}`} href={keep({ villageId: v.id })}>{v.nameAr}</a>)}</nav></>}
       {searchAd && <AdBanner ad={searchAd} space="search" />}
     </section>
@@ -150,7 +170,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
           <img src={`${apiBase}${item.photoThumbUrl}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
         </a>}
         <div>{features.FEATURED_PLACEMENT && item.isFeatured && <span className="ad-mark">إعلان</span>}<span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>{item.doctor.publicProfileEnabled ? <a className="result-link" href={doctorProfileHref(item.doctor.id)}>د. {doctorName(item.doctor.fullName)}</a> : `د. ${doctorName(item.doctor.fullName)}`}{item.doctor.specialties.length > 0 && ` · ${item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}`}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
-        <div className="result-meta"><span>{state === 'BOOKABLE' ? 'حجز مباشر على المواعيد المتاحة' : state === 'REQUEST' ? 'طلب حجز تؤكده المنشأة' : state === 'NO_SLOTS' ? 'لا توجد مواعيد متاحة للحجز الآن' : 'اتصل بالمكان'}</span>{state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب موعد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}</div>
+        <div className="result-meta">{typeof item.price === 'number' && <span data-result-price>{`${item.price} ${item.currency === 'EGP' || !item.currency ? 'جنيه' : item.currency}`}</span>}<span>{state === 'BOOKABLE' ? 'حجز مباشر على المواعيد المتاحة' : state === 'REQUEST' ? 'طلب حجز تؤكده المنشأة' : state === 'NO_SLOTS' ? 'لا توجد مواعيد متاحة للحجز الآن' : 'اتصل بالمكان'}</span>{state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب موعد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}</div>
         <div className="result-actions">{cta.href && <a className="btn btn-accent" href={cta.href}>{cta.label}</a>}{item.branch.phone && <TrackLink className="result-link" href={`tel:${item.branch.phone}`} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', organizationId: item.branch.organizationId }}>اتصال</TrackLink>}<a className="result-link" href={`/provider?id=${item.id}`}>التفاصيل</a><a className="result-link" href={`/clinic/${item.branch.id}`}>صفحة المكان</a></div>
       </article>; }) : null}
 
@@ -200,7 +220,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         </div>
       </section>}
 
-      {!results.length && !places.items.length && !doctors.length && !catalog.items.length && <div className="empty-state"><h2>لا توجد نتائج لهذا البحث</h2><p>جرّب كلمة أخرى، أو اعرض كل الأماكن في الدليل.</p>{directoryOn && <p><a className="btn btn-brand" href="/directory">اعرض دليل الأماكن</a></p>}</div>}
+      {!results.length && !places.items.length && !doctors.length && !catalog.items.length && <div className="empty-state"><h2>لا توجد نتائج لهذا البحث</h2><p>{band ? 'مفيش خدمة بسعر في الفئة دي. جرّب «أي سعر» أو فئة تانية.' : 'جرّب كلمة أخرى، أو اعرض كل الأماكن في الدليل.'}</p>{directoryOn && <p><a className="btn btn-brand" href="/directory">اعرض دليل الأماكن</a></p>}</div>}
     </section>
   </main>;
 }
