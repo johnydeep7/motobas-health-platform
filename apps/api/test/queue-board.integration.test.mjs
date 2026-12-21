@@ -13,6 +13,9 @@ const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connection
 const tag = `q${randomUUID().slice(0, 8)}`;
 const ctx = {};
 
+/** Today in Cairo. The fixture used to carry a typed-in date, so it failed the morning after that date passed. */
+const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+
 /** A booking at the fixture branch, at a given Cairo hour today. */
 async function booking({ hour, status, name }) {
   return prisma.booking.create({ data: {
@@ -26,8 +29,8 @@ async function booking({ hour, status, name }) {
     idempotencyKey: randomUUID(),
     manageTokenHash: createHash('sha256').update(randomUUID()).digest('hex'),
     manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
-    confirmedStartAt: new Date(`2026-12-21T${String(hour).padStart(2, '0')}:00:00.000Z`),
-    confirmedEndAt: new Date(`2026-12-21T${String(hour + 1).padStart(2, '0')}:00:00.000Z`),
+    confirmedStartAt: new Date(`${cairoToday()}T${String(hour).padStart(2, '0')}:00:00.000Z`),
+    confirmedEndAt: new Date(`${cairoToday()}T${String(hour + 1).padStart(2, '0')}:00:00.000Z`),
   } });
 }
 

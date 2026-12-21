@@ -98,7 +98,7 @@ test('the log lists this phone\'s visits and nothing from another phone', async 
   const second = await book(mine);
   const other = await book(phone(), 'مريض تاني');
   const r = await post('/bookings/manage/visits', { publicReference: first.publicReference, manageToken: first.manageToken });
-  assert.equal(r.status, 200);
+  assert.equal(r.status, 201);
   const body = await r.json();
   const refs = body.visits.map((v) => v.publicReference);
   assert.ok(refs.includes(first.publicReference) && refs.includes(second.publicReference), 'both of this phone\'s bookings are in the log');
