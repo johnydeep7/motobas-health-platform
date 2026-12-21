@@ -307,3 +307,32 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 .fav-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--c-line, #cbd5d4); background: #fff; color: var(--c-ink, #1f2933); cursor: pointer; font: inherit; }
 .fav-button[aria-pressed='true'] { border-color: var(--c-brand, #0f766e); color: var(--c-brand, #0f766e); }
 .fav-button-text { font-size: var(--fs-small, 0.85rem); }
+
+/* شاشة الانتظار: قايمة العيادة على التلفزيون وعلى موبايل المريض بعد مسح الكود. */
+.queue-shell { min-height: 100vh; background: var(--c-surface, #f7f4ee); padding: 24px; }
+.queue-board { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid var(--c-line, #e5e1d8); border-radius: 20px; padding: 22px; }
+.queue-head { text-align: center; margin-bottom: 16px; }
+.queue-head h2 { margin: 0; font-size: 1.4rem; }
+.queue-head p { margin: 4px 0 0; color: var(--c-muted, #52616b); }
+.queue-now { text-align: center; border-radius: 16px; background: var(--c-brand-soft, #e8f2f0); padding: 18px; }
+.queue-now-label { margin: 0; color: var(--c-muted, #52616b); }
+.queue-now-number { margin: 4px 0; font-size: 4rem; font-weight: 800; line-height: 1; color: var(--c-brand, #0f766e); }
+.queue-now-name { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.queue-now-time { margin: 4px 0 0; color: var(--c-muted, #52616b); }
+.queue-now-empty { margin: 8px 0 0; color: var(--c-muted, #52616b); }
+.queue-own { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff6e5; border: 1px solid #f0d9a8; font-weight: 700; }
+.queue-list { margin-top: 18px; }
+.queue-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.queue-list li { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--c-line, #e5e1d8); border-radius: 12px; }
+.queue-list li.is-own { border-color: var(--c-brand, #0f766e); background: var(--c-brand-soft, #e8f2f0); }
+.queue-pos { font-weight: 800; font-size: 1.3rem; color: var(--c-brand, #0f766e); text-align: center; }
+.queue-name { font-weight: 600; }
+.queue-time { color: var(--c-muted, #52616b); }
+.queue-foot { margin-top: 14px; text-align: center; }
+.queue-qr { display: flex; justify-content: center; padding: 12px; background: #fff; border: 1px dashed var(--c-line, #cbd5d4); border-radius: 14px; }
+/* The wall screen: bigger type and no card frame, so it reads from across the room. */
+.queue-screen { max-width: 1100px; border: 0; border-radius: 0; }
+.queue-screen .queue-now-number { font-size: 7rem; }
+.queue-screen .queue-now-name { font-size: 2.4rem; }
+.queue-screen .queue-list li { padding: 16px 18px; font-size: 1.5rem; }
+.queue-screen .queue-pos { font-size: 2rem; }

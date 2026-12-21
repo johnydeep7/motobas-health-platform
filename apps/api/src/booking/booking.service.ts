@@ -813,6 +813,53 @@ export class BookingService {
   }
 
   /**
+   * The clinic's waiting screen: today's list at one branch, in the order the clinic will see people, with the patient
+   * reduced to a first name and a letter. It is a public read because the screen hangs on a wall and the patient's own
+   * phone reads the same list after scanning the code at the door — and it carries nothing but that short label, the
+   * time, and the position, so a name on a shared screen is never the whole name.
+   */
+  async publicQueue(branchId: string) {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { id: true, name: true, isActive: true, organization: { select: { name: true, type: true, verificationStatus: true } } },
+    });
+    if (!branch || !branch.isActive) throw new NotFoundException('Branch not found');
+    const now = new Date();
+    const dayStart = cairoDayStart(now);
+    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const rows = await this.prisma.booking.findMany({
+      where: {
+        branchId,
+        status: { in: [BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
+        confirmedStartAt: { gte: dayStart, lt: dayEnd },
+      },
+      select: { id: true, publicReference: true, patientNameSnapshot: true, status: true, confirmedStartAt: true },
+      orderBy: [{ confirmedStartAt: 'asc' }, { createdAt: 'asc' }],
+      take: 200,
+    });
+    // The person being seen now is the last one the clinic checked in; with nobody checked in, the earliest time that
+    // has already come is the one the clinic is on. Anything else would be a guess about a room we cannot see.
+    const checkedIn = rows.filter((row) => row.status === BookingStatus.CHECKED_IN);
+    const current = checkedIn.length
+      ? checkedIn[checkedIn.length - 1]
+      : rows.filter((row) => row.confirmedStartAt && row.confirmedStartAt.getTime() <= now.getTime()).pop() ?? null;
+    const list = rows.map((row, index) => ({
+      position: index + 1,
+      label: reviewLabel(row.patientNameSnapshot),
+      startsAt: row.confirmedStartAt,
+      state: current && row.id === current.id ? 'NOW' as const : row.status === BookingStatus.CHECKED_IN ? 'DONE' as const : 'WAITING' as const,
+    }));
+    const onScreen = list.find((row) => row.state === 'NOW') ?? null;
+    return {
+      branch: { id: branch.id, name: branch.name, organizationName: branch.organization.name },
+      now: current && onScreen ? { position: onScreen.position, label: onScreen.label, startsAt: current.confirmedStartAt } : null,
+      waiting: list.filter((row) => row.state === 'WAITING').length,
+      list,
+      updatedAt: now.toISOString(),
+    };
+  }
+
+  /**
    * What the patient said about the visit, written from their own tracking page with the same management token that
    * lets them see or cancel the booking. One per booking, and only once the visit has happened: the clinic closes it,
    * or its time has passed. The name is cut to a first name and a letter before it is stored, because a review is read
