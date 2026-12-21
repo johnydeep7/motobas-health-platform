@@ -97,6 +97,6 @@ test('when the slot is cancelled the first in line gets it, as a request the cli
   assert.match(handed.operationalNote ?? '', /قايمة الانتظار/);
 
   // The second in line is untouched: one slot, one patient.
-  const second = await prisma.slotWaitlistEntry.findFirst({ where: { branchServiceId: ctx.service.id, patientPhone: '01000000003' } });
+  const second = await prisma.slotWaitlistEntry.findFirst({ where: { branchServiceId: ctx.service.id, patientPhone: '+201000000003' } });
   assert.equal(second.status, 'WAITING');
 });
