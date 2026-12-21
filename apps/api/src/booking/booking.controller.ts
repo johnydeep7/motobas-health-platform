@@ -51,6 +51,16 @@ export class BookingController {
     return this.bookings.consentNotice();
   }
 
+  /**
+   * The clinic's waiting screen and the QR at its door: today's list at one branch, masked to a first name and a
+   * letter. Public because a wall screen has no account, and read-only because nothing on it is a change.
+   */
+  @Get('queue/:branchId')
+  @Header('Cache-Control', 'no-store')
+  publicQueue(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
+    return this.bookings.publicQueue(branchId);
+  }
+
   @Post()
   @UseGuards(BookingAbuseGuard)
   @Header('Cache-Control', 'no-store')
