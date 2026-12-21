@@ -160,3 +160,26 @@ test('the doctor can take his own note back off', async () => {
   assert.equal(cleared.status, 200);
   assert.equal(await prisma.visitNote.count({ where: { bookingId: booking.id } }), 0);
 });
+
+test('a note with nothing in it clears the note instead of saving an empty one', async () => {
+  await setSwitch(true);
+  const booking = await book(phone());
+  await complete(booking.id);
+  await call(ctx.aSession, 'PUT', `/me/doctor/bookings/${booking.id}/note`, { text: 'ملاحظة أولى' });
+  assert.equal(await prisma.visitNote.count({ where: { bookingId: booking.id } }), 1);
+  const empty = await call(ctx.aSession, 'PUT', `/me/doctor/bookings/${booking.id}/note`, { text: '   ' });
+  assert.equal(empty.status, 200);
+  assert.equal(await prisma.visitNote.count({ where: { bookingId: booking.id } }), 0, 'a blank note is a cleared note, never an empty row');
+});
+
+test('a booking that does not exist, and another doctor\'s visit on the clear path, are both refused', async () => {
+  await setSwitch(true);
+  const missing = await call(ctx.aSession, 'PUT', `/me/doctor/bookings/${randomUUID()}/note`, { text: 'ملاحظة' });
+  assert.equal(missing.status, 404);
+  const booking = await book(phone());
+  await complete(booking.id);
+  await call(ctx.aSession, 'PUT', `/me/doctor/bookings/${booking.id}/note`, { text: 'ملاحظة' });
+  const otherDoctor = await call(ctx.bSession, 'DELETE', `/me/doctor/bookings/${booking.id}/note`);
+  assert.equal(otherDoctor.status, 403);
+  assert.equal(await prisma.visitNote.count({ where: { bookingId: booking.id } }), 1, 'his note survives another doctor\'s attempt');
+});
