@@ -54,10 +54,11 @@ after(async () => {
 test('a patient can join the waiting list for a full day, and is told their place', async () => {
   const r = await fetch(`${API}/bookings/waitlist`, { method: 'POST', headers: J, body: JSON.stringify({
     branchServiceId: ctx.service.id, dayKey: dayKey(ctx.startsAt), patientName: 'والدة أحمد', patientPhone: '01000000002',
-    consentAccepted: true, consentVersion: 'v1',
+    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION,
   }) });
-  assert.equal(r.status, 201);
-  const body = await r.json();
+  const raw = await r.text();
+  assert.equal(r.status, 201, `waitlist join answered ${r.status}: ${raw.slice(0, 400)}`);
+  const body = JSON.parse(raw);
   assert.equal(body.position, 1);
   const entry = await prisma.slotWaitlistEntry.findUnique({ where: { id: body.id } });
   assert.equal(entry.status, 'WAITING');
@@ -67,11 +68,11 @@ test('a patient can join the waiting list for a full day, and is told their plac
 test('a second patient queues behind the first, and a day key that is not a day is refused', async () => {
   const r = await fetch(`${API}/bookings/waitlist`, { method: 'POST', headers: J, body: JSON.stringify({
     branchServiceId: ctx.service.id, dayKey: dayKey(ctx.startsAt), patientName: 'أب تاني', patientPhone: '01000000003',
-    consentAccepted: true, consentVersion: 'v1',
+    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION,
   }) });
   assert.equal((await r.json()).position, 2);
   const bad = await fetch(`${API}/bookings/waitlist`, { method: 'POST', headers: J, body: JSON.stringify({
-    branchServiceId: ctx.service.id, dayKey: 'بكرة', patientName: 'اسم', patientPhone: '01000000004', consentAccepted: true, consentVersion: 'v1',
+    branchServiceId: ctx.service.id, dayKey: 'بكرة', patientName: 'اسم', patientPhone: '01000000004', consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION,
   }) });
   assert.equal(bad.status, 400);
 });
