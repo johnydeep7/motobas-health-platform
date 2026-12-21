@@ -81,7 +81,9 @@ describe('book page, after submit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'تم تأكيد الحجز' })).toBeInTheDocument();
-    expect(screen.getByText('MTB-1234567890')).toBeInTheDocument();
+    // The reference appears twice on purpose: on the receipt line and on the pass the patient shows at the desk.
+    expect(screen.getByText('MTB-1234567890', { selector: 'strong' })).toBeInTheDocument();
+    expect(within(screen.getByLabelText('كارت التأكيد')).getByText('MTB-1234567890')).toBeInTheDocument();
     expect(screen.getByText('tok-abcdef')).toBeInTheDocument();
     expect(screen.getByText('الدفع نقدًا في العيادة.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'انسخ بيانات الحجز' })).toBeInTheDocument();
@@ -111,7 +113,7 @@ describe('book page, after submit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'أرسل طلب الحجز' }));
 
     expect(await screen.findByRole('heading', { name: 'استلمنا طلب الحجز' })).toBeInTheDocument();
-    expect(screen.getByText('MTB-9999999999')).toBeInTheDocument();
+    expect(screen.getByText('MTB-9999999999', { selector: 'strong' })).toBeInTheDocument();
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
     const body = JSON.parse(String(sent?.init?.body)) as { mode: string; preferredStartAt: string; slotId?: string };
     expect(body.mode).toBe('REQUEST');

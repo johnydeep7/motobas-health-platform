@@ -648,6 +648,7 @@ model BranchService {
   exceptions              ScheduleException[]
   slots                   AvailabilitySlot[]
   bookings                Booking[]
+  waitlist                SlotWaitlistEntry[]
 
   @@unique([id, branchId])
   @@index([branchId, isActive])
@@ -754,6 +755,33 @@ model Booking {
   @@index([patientPhoneSnapshot, createdAt])
   @@index([doctorId, confirmedStartAt])
   @@map("bookings")
+}
+
+enum WaitlistStatus {
+  WAITING
+  CLAIMED
+  CANCELLED
+}
+
+/// «قايمة الانتظار»: a patient who wants a day that is full leaves a name and a phone, and takes the first slot that
+/// frees up on that day. No account: the clinic has the phone it needs to call, and the booking it gets is a normal
+/// pending request the clinic confirms like any other.
+model SlotWaitlistEntry {
+  id              String        @id @default(uuid()) @db.Uuid
+  branchServiceId String        @map("branch_service_id") @db.Uuid
+  /// The Cairo day the patient is waiting for, as YYYY-MM-DD, so a slot freed on another day does not go to them.
+  dayKey          String        @map("day_key") @db.VarChar(10)
+  patientName     String        @map("patient_name") @db.VarChar(120)
+  patientPhone    String        @map("patient_phone") @db.VarChar(20)
+  status          WaitlistStatus @default(WAITING)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  claimedAt       DateTime?     @map("claimed_at")
+  /// The booking the freed slot became, once it was handed over.
+  bookingId       String?       @map("booking_id") @db.Uuid
+  branchService   BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Cascade)
+
+  @@index([branchServiceId, dayKey, status, createdAt])
+  @@map("slot_waitlist_entries")
 }
 
 /// What one patient said about one visit: a rating from 1 to 5, an optional word, and the doctor's own answer. Written
