@@ -5,11 +5,12 @@ import { apiBase } from '../_lib/api-base';
 import { doctorProfileHref } from '../_lib/doctor-profile-model';
 import { doctorName } from '../_lib/names';
 import { track } from '../_lib/track';
-import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapLink, osmEmbedUrl, phoneDisplay, whatsappShareLink } from '../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, blockLabel, hoursForDay, joinAddress, mapLink, phoneDisplay, whatsappShareLink } from '../_lib/clinic';
 import { FACILITY_TYPE_AR, arabicDigits, bookingCta, bookingState, catalogHeading, cairoWeekdayToday, facilityShape, formatPrice, groupItems, hoursToShow, offerValidity, servicePrice, servicesHeading } from '../_lib/facility';
 import type { ClinicPageData } from '../_lib/facility-data';
 import { BOOKING_MODE_AR } from '../_lib/labels';
 import SiteHeader from './SiteHeader';
+import MapOnTap from './MapOnTap';
 import { PlaceName } from '../_lib/place-name';
 
 const CATEGORY_AR: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
@@ -160,7 +161,8 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
     <section className="result-card stack-card">
       <h2>مكان {typeLabel === 'عيادة' || typeLabel === 'عيادة فردية' ? 'العيادة' : 'المكان'}</h2>
       {c.latitude !== null && c.longitude !== null ? <>
-        <iframe className="clinic-map" title={`خريطة ${c.organization.name}`} src={osmEmbedUrl(c.latitude, c.longitude)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        <MapOnTap latitude={c.latitude} longitude={c.longitude} name={c.organization.name}
+          address={[c.addressLine, c.village.nameAr].filter(Boolean).join('، ')} />
         <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(c.latitude, c.longitude)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرائط</a></p>
       </> : <>
         <p className="note">لم يحدد المكان موقعه على الخريطة بدقة بعد.</p>
