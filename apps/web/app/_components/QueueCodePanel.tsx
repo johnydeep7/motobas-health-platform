@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { absoluteUrl } from '../_lib/site';
 
-/** The QR as an SVG data URL: no canvas, so the same code renders in the browser and in a test. */
+/**
+ * The QR as a PNG data URL. PNG rather than an inline SVG string on purpose: the code is built from a value the page
+ * holds, and handing a markup string to an <img> is the kind of thing a scanner rightly flags. A base64 PNG carries no
+ * markup at all, and prints the same.
+ */
 async function qrDataUrl(text: string): Promise<string> {
-  const svg = await QRCode.toString(text, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  return QRCode.toDataURL(text, { margin: 1, errorCorrectionLevel: 'M', width: 440 });
 }
 
 /**
