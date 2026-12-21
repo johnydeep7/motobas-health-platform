@@ -16,6 +16,7 @@ import { SERVICE_HOUR_WINDOW_MS, serviceHourKey } from './booking-abuse.guard';
 import { BOOKING_CONSENT_SHA256, BOOKING_CONSENT_TEXT, BOOKING_CONSENT_VERSION, bookingNotice } from './booking-consent';
 import { AdminBookingPushService } from '../admin-alerts/admin-booking-push.service';
 import { cairoDayStart } from '../directory/open-now';
+import { cairoDayKey } from '../directory/directory.constants';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -730,14 +731,91 @@ export class BookingService {
       const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status, slotId: current.slotId }, data: { status: BookingStatus.CANCELLED, cancellationReason: reason?.trim() || 'Cancelled' } });
       if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
       if (current.slotId) await this.releaseSlot(tx, current.slotId);
+      // A slot that just came free goes to the first person waiting for that day, in the same transaction: the slot is
+      // never briefly bookable by a stranger while the waiting list still has someone at the front of the line.
+      const handedOver = current.slotId ? await this.handOverFreedSlot(tx, current) : null;
       await this.payments.onBookingCancelled(tx, bookingId);
       await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CANCELLED', current.status, BookingStatus.CANCELLED, reason, { releasedSlotId: current.slotId }, adminId);
       await this.enqueue(tx, bookingId, 'BOOKING_CANCELLED');
-      return { id: bookingId, status: BookingStatus.CANCELLED };
+      return { id: bookingId, status: BookingStatus.CANCELLED, handedOverTo: handedOver?.publicReference ?? null };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
     // The freed slot and the cancelled appointment are both news the clinic wants at once, not on the next 30s tick.
     this.outbox.kick();
     return cancelled;
+  }
+
+  /**
+   * «قايمة الانتظار»: a name and a phone for a day that is already full, so the first slot that frees up on that day
+   * goes to the first person who asked for it. No account and no message credit: the clinic gets a normal pending
+   * request with the phone number on it, and confirms it the way it confirms any other request.
+   */
+  async joinWaitlist(input: { branchServiceId: string; dayKey: string; patientName: string; patientPhone: string; consentAccepted?: boolean; consentVersion?: string }) {
+    assertBookingConsent(input.consentAccepted, input.consentVersion);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey ?? '')) throw new BadRequestException('dayKey must be YYYY-MM-DD');
+    const phone = normalizePhone(input.patientPhone);
+    if (!phone) throw new BadRequestException('A phone number is required');
+    const name = (input.patientName ?? '').trim();
+    if (name.length < 2) throw new BadRequestException('A name is required');
+    const service = await this.prisma.branchService.findUnique({
+      where: { id: input.branchServiceId },
+      select: { id: true, isActive: true, branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } } },
+    });
+    if (!service || !service.isActive || !service.branch.isActive) throw new NotFoundException('Service is not available');
+    const entry = await this.prisma.slotWaitlistEntry.create({
+      data: { branchServiceId: service.id, dayKey: input.dayKey, patientName: name, patientPhone: phone },
+      select: { id: true, createdAt: true },
+    });
+    const ahead = await this.prisma.slotWaitlistEntry.count({
+      where: { branchServiceId: service.id, dayKey: input.dayKey, status: 'WAITING', createdAt: { lt: entry.createdAt } },
+    });
+    return { id: entry.id, position: ahead + 1 };
+  }
+
+  /**
+   * The freed slot, handed to the first person waiting for that day. Runs inside the cancel transaction: either the
+   * cancellation and the hand-over both happen, or neither does. A day with nobody waiting changes nothing at all.
+   */
+  private async handOverFreedSlot(tx: Prisma.TransactionClient, cancelled: { id: string; branchServiceId: string; branchId: string; doctorId: string | null; slotId: string | null; confirmedStartAt: Date | null }) {
+    if (!cancelled.slotId || !cancelled.confirmedStartAt) return null;
+    const dayKey = cairoDayKey(cancelled.confirmedStartAt);
+    const entry = await tx.slotWaitlistEntry.findFirst({
+      where: { branchServiceId: cancelled.branchServiceId, dayKey, status: 'WAITING' },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, patientName: true, patientPhone: true },
+    });
+    if (!entry) return null;
+    const slot = await tx.availabilitySlot.findUnique({ where: { id: cancelled.slotId }, select: { startsAt: true, endsAt: true } });
+    if (!slot) return null;
+    const now = new Date();
+    const booking = await tx.booking.create({
+      data: {
+        publicReference: `MTB-${randomBytes(5).toString('hex').toUpperCase()}`,
+        patientProfileId: await this.patientProfileFor(tx, entry.patientPhone, entry.patientName),
+        patientNameSnapshot: entry.patientName,
+        patientPhoneSnapshot: entry.patientPhone,
+        branchId: cancelled.branchId,
+        branchServiceId: cancelled.branchServiceId,
+        doctorId: cancelled.doctorId,
+        // A request, not a confirmed visit: the clinic still decides, and it has the phone number to call. It names the
+        // time that just opened, and holds no slot: a request never reserves one (the database refuses it), and holding
+        // it here would keep the slot away from the very patient the clinic is about to call.
+        status: BookingStatus.PENDING,
+        mode: BookingMode.REQUEST,
+        preferredStartAt: slot.startsAt,
+        operationalNote: 'من قايمة الانتظار: الميعاد اتفتح بعد إلغاء حجز قبله',
+        idempotencyKey: `waitlist-${entry.id}`,
+        manageTokenHash: hash(randomBytes(32).toString('base64url')),
+        manageTokenExpiresAt: computeManageTokenExpiry(now, slot.startsAt),
+        expiresAt: computePendingExpiry(now, slot.startsAt),
+      },
+      select: { id: true, publicReference: true },
+    });
+    await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: BookingStatus.PENDING, metadata: { source: 'WAITLIST', fromCancelledBookingId: cancelled.id } } });
+    await tx.bookingConsent.create({ data: { bookingId: booking.id, version: BOOKING_CONSENT_VERSION, textAr: BOOKING_CONSENT_TEXT, textSha256: BOOKING_CONSENT_SHA256, channel: 'WEBSITE' } });
+    await tx.slotWaitlistEntry.update({ where: { id: entry.id }, data: { status: 'CLAIMED', claimedAt: now, bookingId: booking.id } });
+    await tx.auditLog.create({ data: { action: 'WAITLIST_SLOT_HANDED_OVER', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { waitlistEntryId: entry.id, cancelledBookingId: cancelled.id } } });
+    await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
+    return booking;
   }
 
   /**

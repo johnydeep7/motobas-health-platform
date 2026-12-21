@@ -25,6 +25,7 @@ import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
 import SiteHeader from '../_components/SiteHeader';
 import { PlaceName } from '../_lib/place-name';
 import BookingPass from '../_components/BookingPass';
+import WaitlistForm from '../_components/WaitlistForm';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
@@ -321,7 +322,7 @@ function BookForm() {
     {mode === 'REQUEST' && requestAt && <p className="hint" role="status">الوقت المطلوب: <strong>{timeFmt.format(new Date(requestAt))}</strong> · العيادة بتأكد الميعاد النهائي على رقمك.</p>}
     {mode === 'DIRECT' && <>
       <span className="field-label" id="slots-l">المواعيد المتاحة</span>
-      {slotsLoading ? <p className="loading-note">جارٍ تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <p className="manage-message">لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر{detail?.branch.phone ? <>, أو تواصل مع المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>}
+      {slotsLoading ? <p className="loading-note">جارٍ تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <div><p className="manage-message">لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر{detail?.branch.phone ? <>, أو تواصل مع المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>{detail && date ? <WaitlistForm branchServiceId={serviceId} dayKey={date} dayLabel={dayLabel(date)} consentVersion={consent?.version} /> : null}</div>}
       {chosenSlot && <p className="hint" role="status">الميعاد المختار: <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}</p>}
     </>}
     <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}</span>

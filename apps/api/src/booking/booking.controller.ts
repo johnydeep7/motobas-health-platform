@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Header, Headers, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
 import { BookingAbuseGuard, BookingTier } from './booking-abuse.guard';
 import { issueChallenge } from './booking-challenge';
@@ -20,6 +20,16 @@ class ReviewBookingDto {
   @IsString() @MaxLength(100) manageToken!: string;
   @IsInt() @Min(1) @Max(5) rating!: number;
   @IsOptional() @IsString() @MaxLength(600) comment?: string;
+}
+
+/** A name and a phone for a day that is full: the first slot that frees up on that day goes to them. */
+class WaitlistJoinDto {
+  @IsUUID() branchServiceId!: string;
+  @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) dayKey!: string;
+  @IsString() @MinLength(2) @MaxLength(120) patientName!: string;
+  @IsString() @MinLength(8) @MaxLength(20) patientPhone!: string;
+  @IsOptional() consentAccepted?: boolean;
+  @IsOptional() @IsString() consentVersion?: string;
 }
 
 /** Reception hands a booking to another doctor of the same branch. An empty value leaves it with no doctor. */
@@ -59,6 +69,16 @@ export class BookingController {
   @Header('Cache-Control', 'no-store')
   publicQueue(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
     return this.bookings.publicQueue(branchId);
+  }
+
+  /**
+   * «قايمة الانتظار»: a patient asks for a day that is full. Free and accountless, like the booking itself: the clinic
+   * gets a name and a phone, and the first slot that frees up on that day becomes their request.
+   */
+  @Post('waitlist')
+  @Header('Cache-Control', 'no-store')
+  joinWaitlist(@Body() body: WaitlistJoinDto) {
+    return this.bookings.joinWaitlist(body);
   }
 
   @Post()

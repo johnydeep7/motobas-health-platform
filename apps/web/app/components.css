@@ -345,3 +345,9 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 .pass-when { margin: 2px 0 0; color: var(--c-muted, #52616b); }
 .pass-qr { margin: 12px auto 4px; display: block; width: 180px; height: 180px; }
 .pass-name { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; }
+
+/* قايمة الانتظار: بديل واضح لما اليوم يبقى كامل، بنفس حقول الحجز. */
+.waitlist-form { margin: 14px 0; padding: 16px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 14px; background: #fff; display: grid; gap: 8px; }
+.waitlist-form h3 { margin: 0; font-size: 1.05rem; }
+.waitlist-form label { font-weight: 600; }
+.waitlist-form input[type='text'], .waitlist-form input:not([type]) { min-height: 44px; padding: 8px 12px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 10px; font: inherit; }
