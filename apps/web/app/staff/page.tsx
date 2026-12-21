@@ -32,7 +32,7 @@ import QueueCodePanel from '../_components/QueueCodePanel';
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string; type?: string }; branchName?: string };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string; doctorId?: string | null; doctorName?: string | null };
 type BranchDoctor = { id: string; fullName: string; specialties: string[] };
-type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string };
+type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string; heldUntil?: string | null; holdBookingId?: string | null };
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const csrf = getCsrfToken;
@@ -247,7 +247,10 @@ export default function StaffPage() {
     setPicker({ booking: b, date, slots: [] });
     if (!date) return;
     const r = await api(`/organizations/${org}/branches/${branch}/services/${b.branchServiceId}/schedule/slots?from=${date}&to=${date}`);
-    if (r.ok) setPicker({ booking: b, date, slots: (r.data as Slot[]).filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) });
+    // A time kept for the person at the front of that day's waiting list is not free for anyone else, but it is free for
+    // the booking it is kept for: that is the whole point of keeping it, and this is the screen that confirms them into it.
+    if (r.ok) setPicker({ booking: b, date, slots: (r.data as Slot[]).filter((x) => x.status === 'OPEN' && new Date(x.startsAt) > new Date()
+      && (x.bookedCount < x.capacity || (!!x.holdBookingId && x.holdBookingId === b.id))) });
     else setMsg('مقدرناش نحمّل المواعيد.');
   }
   async function assign(slotId: string) {
@@ -339,7 +342,7 @@ export default function StaffPage() {
       {msg && <p className="manage-message">{msg}</p>}
       {pwPrompt && <p className="manage-message"><strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى الحساب ليك لوحدك.</p>}
       {picker && <div className="manage-message"><strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong><br /><DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
-        {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" className="field-inline" onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
+        {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" className="field-inline" onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}{sl.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا لصاحب قايمة الانتظار' : ''}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
         <button type="button" className="field-inline" onClick={() => setPicker(null)}>إغلاق</button></div>}
       {issued && <p className="manage-message">رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).</p>}
       {clinicWide && branchPanel && (orgBranches.length

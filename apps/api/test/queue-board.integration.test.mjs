@@ -13,11 +13,13 @@ const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connection
 const tag = `q${randomUUID().slice(0, 8)}`;
 const ctx = {};
 
-/** Today in Cairo. The fixture used to carry a typed-in date, so it failed the morning after that date passed. */
-const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+/** Today, in Cairo, as YYYY-MM-DD. The board answers for the Cairo day it is asked on, so a fixture pinned to a
+ *  fixed date starts failing the moment that date is yesterday. */
+const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 /** A booking at the fixture branch, at a given Cairo hour today. */
 async function booking({ hour, status, name }) {
+  const day = cairoToday();
   return prisma.booking.create({ data: {
     publicReference: `${tag}${hour}${Math.random().toString(36).slice(2, 6)}`.slice(0, 20),
     patientNameSnapshot: name,
@@ -29,8 +31,9 @@ async function booking({ hour, status, name }) {
     idempotencyKey: randomUUID(),
     manageTokenHash: createHash('sha256').update(randomUUID()).digest('hex'),
     manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
-    confirmedStartAt: new Date(`${cairoToday()}T${String(hour).padStart(2, '0')}:00:00.000Z`),
-    confirmedEndAt: new Date(`${cairoToday()}T${String(hour + 1).padStart(2, '0')}:00:00.000Z`),
+    // Cairo is UTC+2, so a 10:00 Cairo turn is 08:00Z on the same day: the board's own day boundary, not a fixed date.
+    confirmedStartAt: new Date(`${day}T${String(hour).padStart(2, '0')}:00:00.000+02:00`),
+    confirmedEndAt: new Date(`${day}T${String(hour + 1).padStart(2, '0')}:00:00.000+02:00`),
   } });
 }
 

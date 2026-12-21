@@ -218,7 +218,9 @@ function Bookings({ session, focus, onLogout, onExpired }: { session: StaffSessi
   async function openPicker(b: StaffBooking, date: string) {
     setPicker({ b, date, slots: [] });
     const r = await staffSlots(session.token, org, branch, b.branchServiceId, date);
-    if (r.ok) setPicker({ b, date, slots: r.data.filter((x) => x.status === 'OPEN' && x.bookedCount < x.capacity && new Date(x.startsAt) > new Date()) });
+    // A time kept for the person at the front of that day's waiting list is free only for the booking it is kept for.
+    if (r.ok) setPicker({ b, date, slots: r.data.filter((x) => x.status === 'OPEN' && new Date(x.startsAt) > new Date()
+      && (x.bookedCount < x.capacity || (!!x.holdBookingId && x.holdBookingId === b.id))) });
     else setMsg('مقدرناش نحمّل المواعيد.');
   }
   async function assign(slotId: string) {
