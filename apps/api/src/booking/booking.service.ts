@@ -795,9 +795,10 @@ export class BookingService {
         patientPhoneSnapshot: entry.patientPhone,
         branchId: cancelled.branchId,
         branchServiceId: cancelled.branchServiceId,
-        slotId: cancelled.slotId,
         doctorId: cancelled.doctorId,
-        // A request, not a confirmed visit: the clinic still decides, and it has the phone number to call.
+        // A request, not a confirmed visit: the clinic still decides, and it has the phone number to call. It names the
+        // time that just opened, and holds no slot: a request never reserves one (the database refuses it), and holding
+        // it here would keep the slot away from the very patient the clinic is about to call.
         status: BookingStatus.PENDING,
         mode: BookingMode.REQUEST,
         preferredStartAt: slot.startsAt,

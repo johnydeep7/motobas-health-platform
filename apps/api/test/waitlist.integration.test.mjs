@@ -62,7 +62,7 @@ test('a patient can join the waiting list for a full day, and is told their plac
   assert.equal(body.position, 1);
   const entry = await prisma.slotWaitlistEntry.findUnique({ where: { id: body.id } });
   assert.equal(entry.status, 'WAITING');
-  assert.equal(entry.patientPhone, '01000000002');
+  assert.equal(entry.patientPhone, '+201000000002');
 });
 
 test('a second patient queues behind the first, and a day key that is not a day is refused', async () => {
@@ -89,9 +89,11 @@ test('when the slot is cancelled the first in line gets it, as a request the cli
 
   const handed = await prisma.booking.findUnique({ where: { id: first.bookingId } });
   assert.equal(handed.patientNameSnapshot, 'والدة أحمد');
-  assert.equal(handed.patientPhoneSnapshot, '01000000002');
+  assert.equal(handed.patientPhoneSnapshot, '+201000000002');
   assert.equal(handed.status, 'PENDING', 'the clinic still confirms it, exactly like any other request');
-  assert.equal(handed.slotId, ctx.slot.id, 'it is the freed slot itself');
+  // The freed time is what it asks for; it holds no slot, because a request never reserves one.
+  assert.equal(handed.slotId, null);
+  assert.equal(handed.preferredStartAt.getTime(), ctx.slot.startsAt.getTime());
   assert.match(handed.operationalNote ?? '', /قايمة الانتظار/);
 
   // The second in line is untouched: one slot, one patient.
