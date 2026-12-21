@@ -18,7 +18,7 @@
  * A reminder that has become too close to be useful (inside MIN_LEAD_MINUTES, or already started) is never sent: the
  * caller records a skip with its reason and logs it, so a reminder missed to the sleep window is visible, not silent.
  */
-export type ReminderKind = 'EVENING' | 'HOUR';
+export type ReminderKind = 'EVENING' | 'HOUR' | 'QUEUE_SOON';
 
 /** The keep-alive warm window, in Cairo minutes from midnight: monitors Up at 09:05, Paused at 20:00. */
 export const WARM_FROM_MINUTE = 9 * 60 + 5;
@@ -63,3 +63,18 @@ export function cairoMinuteOfDay(now: Date): number {
 
 /** The hour of the day in Cairo (0–23), from the one Cairo clock in packages/contracts/src/cairo.ts. */
 export { cairoHour } from '@motobas/contracts';
+
+/**
+ * Which turns are close enough to be told «فاضل ٣ على دورك»: the first `limit` of each branch's remaining list, in the
+ * order the clinic will see them. Kept here, away from the job, so the rule can be read and tested on its own.
+ */
+export function queueSoonTargets<T extends { branchId: string }>(rows: T[], limit = 3): T[] {
+  const seen = new Map<string, number>();
+  const out: T[] = [];
+  for (const row of rows) {
+    const count = seen.get(row.branchId) ?? 0;
+    if (count < limit) out.push(row);
+    seen.set(row.branchId, count + 1);
+  }
+  return out;
+}

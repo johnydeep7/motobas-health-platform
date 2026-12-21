@@ -2,7 +2,8 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { JobHeartbeatService } from '../common/job-heartbeat';
 import { PrismaService } from '../prisma/prisma.service';
 import { PatientPushService } from './patient-push.service';
-import { cairoMinuteOfDay, reminderDecision } from './reminder-window';
+import { cairoMinuteOfDay, queueSoonTargets, reminderDecision } from './reminder-window';
+import { cairoDayStart } from '../directory/open-now';
 
 /**
  * The free patient reminders, on a short cadence rather than at fixed clock times.
@@ -77,7 +78,9 @@ export class PatientReminderJobs implements OnModuleInit, OnModuleDestroy {
           this.logger.log(`patient-reminder sent kind=${decision.kind} booking=${b.publicReference} devices=${pushed} trigger=${trigger}`);
         }
       }
-      const summary = `trigger=${trigger} checked ${due.length}, sent ${sent}, too-close ${tooClose}, quiet ${quiet}`;
+      // «فاضل ٣ على دورك»: the first three of the day's remaining turns at each branch are told once, on the same pass.
+      const soon = await this.queueSoonPass(now, trigger);
+      const summary = `trigger=${trigger} checked ${due.length}, sent ${sent}, too-close ${tooClose}, quiet ${quiet}, queue-soon ${soon.sent}/${soon.checked}`;
       this.logger.log(`patient-reminder pass ${summary} warmMinute=${cairoMinute}`);
       this.heartbeat.beat('patient-reminders', true, summary);
     } catch (e) {
@@ -86,6 +89,34 @@ export class PatientReminderJobs implements OnModuleInit, OnModuleDestroy {
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * «فاضل ٣ على دورك»: at each branch, the next three turns of the day are told once that their turn is close.
+   *
+   * The order is the clinic's own list — the same order the waiting screen draws — so the count a patient is told is the
+   * count the clinic sees. Only bookings still ahead are counted, only devices that have not been told for this visit
+   * are sent to, and a branch with nothing left costs one query and sends nothing.
+   */
+  private async queueSoonPass(now: Date, trigger: 'boot' | 'cadence'): Promise<{ checked: number; sent: number }> {
+    const dayStart = cairoDayStart(now);
+    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+    const rows = await this.prisma.booking.findMany({
+      where: { status: { in: ['CONFIRMED', 'CHECKED_IN'] }, confirmedStartAt: { gte: now, lt: dayEnd } },
+      select: { id: true, branchId: true, publicReference: true, confirmedStartAt: true },
+      orderBy: [{ branchId: 'asc' }, { confirmedStartAt: 'asc' }],
+      take: 500,
+    });
+    const targets = queueSoonTargets(rows);
+    let sent = 0;
+    for (const row of targets) {
+      const pushed = await this.push.send(row.id, 'QUEUE_SOON');
+      if (pushed > 0) {
+        sent += pushed;
+        this.logger.log(`queue-soon sent booking=${row.publicReference} devices=${pushed} trigger=${trigger}`);
+      }
+    }
+    return { checked: targets.length, sent };
   }
 
   /** One line per booking that lost its reminder to the sleep window, so the skip can be read and explained later. */

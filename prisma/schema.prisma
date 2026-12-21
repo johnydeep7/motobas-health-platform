@@ -819,6 +819,8 @@ model PatientPushSubscription {
   /// The appointment instant this device was last reminded for: a reschedule reminds again, a repeat never does.
   eveningRemindedFor DateTime? @map("evening_reminded_for") @db.Timestamptz(3)
   hourRemindedFor    DateTime? @map("hour_reminded_for") @db.Timestamptz(3)
+  /// «فاضل ٣ على دورك»: the appointment instant this device was told it is nearly its turn for. Once per visit.
+  queueRemindedFor   DateTime? @map("queue_reminded_for") @db.Timestamptz(3)
   booking            Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([bookingId])
