@@ -24,6 +24,7 @@ import { track } from '../_lib/track';
 import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
 import SiteHeader from '../_components/SiteHeader';
 import { PlaceName } from '../_lib/place-name';
+import BookingPass from '../_components/BookingPass';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
 type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
@@ -96,6 +97,8 @@ function BookForm() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
+  // «بتحجز لحد تاني؟»: نفس الحجز، بس الاسم والرقم بتاع اللي هيروح العيادة، والتأكيد بيفضل مع اللي حجز.
+  const [forSomeoneElse, setForSomeoneElse] = useState(false);
   const [phone, setPhone] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [code, setCode] = useState('');
@@ -277,6 +280,7 @@ function BookForm() {
     {mode === 'REQUEST' && receiptAt && <p className="security-note">الميعاد النهائي بتأكده العيادة على رقمك.</p>}
     <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
     <p>رمز الإدارة: <strong className="token-value" dir="ltr">{result.manageToken}</strong></p>
+    <BookingPass reference={result.publicReference} token={result.manageToken} clinicName={detail?.branch.organization.name} when={mode === 'DIRECT' ? visitDate(receiptWhen) : null} />
     <div className="receipt-actions">
       <a className="btn btn-brand" href="/manage-booking">حجوزاتي · افتح الحجز دون رمز</a>
       {mode === 'DIRECT' && receiptWhen && <AddToCalendar
@@ -325,8 +329,13 @@ function BookForm() {
       <button type="button" role="radio" aria-checked={payMethod === 'CASH_AT_CLINIC' || !canOnline} className={`chip${payMethod === 'CASH_AT_CLINIC' || !canOnline ? ' on' : ''}`} onClick={() => setPayMethod('CASH_AT_CLINIC')}>نقدًا في العيادة</button>
       {canOnline && <button type="button" role="radio" aria-checked={payMethod === 'ONLINE'} className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`} onClick={() => setPayMethod('ONLINE')}>دفع أونلاين</button>}
     </div>
-    <label htmlFor="name">الاسم</label><input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required {...arValidity(arMsg.name)} />
-    <label htmlFor="phone">رقم الموبايل</label>
+    <label className="consent-agree" htmlFor="for-someone">
+      <input id="for-someone" type="checkbox" checked={forSomeoneElse} onChange={(e) => setForSomeoneElse(e.target.checked)} data-for-someone />
+      بحجز لحد تاني (والدي، والدتي، ابني…)
+    </label>
+    {forSomeoneElse && <p className="hint" data-for-someone-hint>اكتب اسم ورقم اللي هيروح العيادة. التأكيد وكارت الحجز هيفضلوا معاك إنت، وتعرضهم هناك.</p>}
+    <label htmlFor="name">{forSomeoneElse ? 'اسم اللي هيحضر' : 'الاسم'}</label><input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required {...arValidity(arMsg.name)} />
+    <label htmlFor="phone">{forSomeoneElse ? 'رقم موبايل اللي هيحضر' : 'رقم الموبايل'}</label>
     <input id="phone" autoComplete="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(normalizeDigits(e.target.value)); setVtoken(''); setCodeSent(false); setPhoneTouched(true); }} pattern="\+?[0-9]{8,15}" required aria-invalid={phoneTouched && !!phoneProblem(phone)} aria-describedby={phoneTouched && phoneProblem(phone) ? 'phone-error' : undefined} className={phoneTouched && phoneProblem(phone) ? 'field-invalid' : undefined} {...arValidity(arMsg.phone)} />
     {phoneTouched && phoneProblem(phone) ? <p className="field-error" id="phone-error" role="alert">{phoneProblem(phone)}</p> : null}
     {needsCode && <>
