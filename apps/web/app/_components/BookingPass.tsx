@@ -9,7 +9,7 @@ import { absoluteUrl } from '../_lib/site';
  * رسالة أو يفتح صفحة. الكود بيوصل لصفحة إدارة الحجز، فاللي بيقراه بيقدر يشوف الحجز — عشان كده الكارت بيقول ده صراحةً
  * ومكتوب جنبه إنه ما يتصورش ولا يتبعت لحد غريب.
  */
-export default function BookingPass({ reference, token, clinicName, when }: { reference: string; token: string; clinicName?: string; when?: string | null }) {
+export default function BookingPass({ reference, token, patientName, clinicName, when }: { reference: string; token: string; patientName?: string; clinicName?: string; when?: string | null }) {
   const [qr, setQr] = useState('');
 
   useEffect(() => {
@@ -20,6 +20,7 @@ export default function BookingPass({ reference, token, clinicName, when }: { re
 
   return <section className="booking-pass" data-booking-pass aria-label="كارت التأكيد">
     <p className="pass-eyebrow">كارت التأكيد · اعرضه في العيادة</p>
+    {patientName && <p className="pass-name" data-pass-name>{patientName}</p>}
     <p className="pass-ref" dir="ltr">{reference}</p>
     {clinicName && <p className="pass-clinic">{clinicName}</p>}
     {when && <p className="pass-when">{when}</p>}

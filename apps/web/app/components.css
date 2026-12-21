@@ -344,3 +344,4 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 .pass-clinic { margin: 0; font-weight: 700; }
 .pass-when { margin: 2px 0 0; color: var(--c-muted, #52616b); }
 .pass-qr { margin: 12px auto 4px; display: block; width: 180px; height: 180px; }
+.pass-name { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; }
