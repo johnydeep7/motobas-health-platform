@@ -18,6 +18,7 @@ import { AdminBookingPushService } from '../admin-alerts/admin-booking-push.serv
 import { cairoDayStart } from '../directory/open-now';
 import { cairoDayKey } from '../directory/directory.constants';
 import { liveHoldSeatsSql } from '../common/slot-holds';
+import { FeaturesService } from '../growth/features.service';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -112,7 +113,7 @@ export function computePendingExpiry(now: Date, preferredStartAt?: Date | null):
 @Injectable()
 export class BookingService {
   private readonly logger = new Logger(BookingService.name);
-  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher, private readonly bookingPush: AdminBookingPushService) {}
+  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher, private readonly bookingPush: AdminBookingPushService, private readonly features: FeaturesService) {}
 
   async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string; clientApp?: string }, staff = false, staffActorUserId?: string) {
     // Which client took the booking. The app says so itself, the site says so itself, and a client that says nothing is
@@ -402,6 +403,46 @@ export class BookingService {
     return { bookingId: booking.id, publicReference: booking.publicReference, bookedAt: booking.createdAt, consent: booking.consent };
   }
 
+  /**
+   * «سجل الزيارات»: everything this phone number booked, built from the bookings themselves, plus the doctor's own
+   * short note on each visit that happened. It opens with the pair the patient already holds - a booking reference and
+   * that booking's management code - and never with a phone number alone: the phone comes from the booking the code
+   * proves, never from anything the caller sends. One phone's log is never readable from another phone's booking.
+   */
+  async visitLog(reference: string, token: string) {
+    if (!(await this.features.isOn('VISIT_LOG'))) throw new NotFoundException('Visit log is not enabled');
+    const booking = await this.findPublicManaged(reference, token);
+    const phone = booking.patientPhoneSnapshot;
+    const rows = await this.prisma.booking.findMany({
+      where: { patientPhoneSnapshot: phone, patientNameSnapshot: { not: ERASED_NAME } },
+      orderBy: [{ confirmedStartAt: 'desc' }, { preferredStartAt: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
+      select: {
+        id: true, publicReference: true, status: true, mode: true, createdAt: true, confirmedStartAt: true, preferredStartAt: true,
+        branchService: { select: { price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
+        doctor: { select: { fullName: true } },
+        visitNote: { select: { bodyAr: true, updatedAt: true } },
+      },
+    });
+    return {
+      count: rows.length,
+      visits: rows.map((row) => ({
+        publicReference: row.publicReference,
+        status: row.status,
+        mode: row.mode,
+        at: row.confirmedStartAt ?? row.preferredStartAt ?? row.createdAt,
+        clinicName: row.branchService.branch.name,
+        serviceName: row.branchService.medicalService.nameAr,
+        doctorName: row.doctor?.fullName ?? null,
+        price: priceForPatient(row.branchService),
+        priceUnverified: priceIsUnverified(row.branchService),
+        currency: row.branchService.currency,
+        // The doctor's note is written only about a visit that happened; a booking still ahead has none.
+        note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt } : null,
+      })),
+    };
+  }
+
   async lookupPublic(reference: string, token: string) {
     const booking = await this.findPublicManaged(reference, token);
     const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { id: true, price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, phone: true, addressLine: true } }, doctor: { select: { fullName: true } } } });
@@ -446,6 +487,8 @@ export class BookingService {
         await tx.staffNotification.update({ where: { id: note.id }, data: { data: { ...data, patientName: ERASED_NAME } as Prisma.InputJsonValue } });
       }
       await tx.notificationLog.updateMany({ where: { bookingId: current.id }, data: { destinationMasked: '—' } });
+      // The doctor's note is health information about this person: it goes with the rest of their details.
+      await tx.visitNote.deleteMany({ where: { bookingId: current.id } });
       // A reminder queued for tomorrow must not go out at all once the number is gone.
       await tx.notificationOutbox.deleteMany({ where: { aggregateType: 'BOOKING', aggregateId: current.id, processedAt: null } });
       await tx.phoneVerification.deleteMany({ where: { phone } });

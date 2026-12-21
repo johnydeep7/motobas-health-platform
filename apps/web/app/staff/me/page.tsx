@@ -17,6 +17,8 @@ type Service = { id: string; isActive: boolean; bookingMode: string; durationMin
 type Me = { id: string; fullName: string; professionalBio: string | null; photoUrl: string | null; defaultAppointmentMinutes: number; verification: string; specialties: Array<{ specialty: { nameAr: string } }>; services: Service[]; upcomingSlots: Slot[] };
 type DayItem = { id: string; publicReference: string; patientName: string; phoneTail: string; time: string | null; status: string; mode: string; checkedIn: boolean; service: string; branch: string; branchId: string; organizationId: string };
 type Patient = { name: string; phoneTail: string; visits: number; lastVisit: string | null };
+/** One of his own past visits, with the short note he writes on it. */
+type PastVisit = { id: string; publicReference: string; patientName: string; phoneTail: string; status: string; mode: string; time: string | null; checkedIn: boolean; service: string; branch: string; note: string | null; noteUpdatedAt: string | null };
 type Review = { id: string; rating: number; comment: string | null; patientLabel: string; createdAt: string; replyText: string | null; repliedAt: string | null };
 type Summary = {
   date: string;
@@ -56,12 +58,19 @@ export default function DoctorMePage() {
   const [busy, setBusy] = useState(false);
   const [replyFor, setReplyFor] = useState('');
   const [replyText, setReplyText] = useState('');
+  /** His own completed visits and the note draft on each: the patient reads the saved note on their visit log. */
+  const [past, setPast] = useState<PastVisit[]>([]);
+  const [noteFor, setNoteFor] = useState('');
+  const [noteText, setNoteText] = useState('');
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
     if (r.ok) { const d = r.data as Me; setMe(d); setBio(d.professionalBio ?? ''); setPhoto(d.photoUrl ?? ''); setMinutes(String(d.defaultAppointmentMinutes ?? 20)); setMsg(''); }
     else setMsg(r.status === 404 ? 'الحساب ده مش مربوط بملف طبيب. اطلب من إدارة ميعاد تربطه بملفك.' : 'مقدرناش نحمّل بياناتك. جرّب تحديث الصفحة.');
     if (s.ok && (s.data as Summary)?.today) setSummary(s.data as Summary);
+    // «سجل الزيارات»: only what the owner switched on is drawn; with the switch off the API answers 404 and the list stays empty.
+    const p = await api('/me/doctor/bookings?filter=past');
+    setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
   }, []);
 
   useEffect(() => {
@@ -151,6 +160,23 @@ export default function DoctorMePage() {
     setReplyFor(''); setReplyText(''); await load();
   }
 
+  async function saveNote(bookingId: string) {
+    setBusy(true); setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/note`, 'PUT', { text: noteText });
+    setBusy(false);
+    if (!r.ok) { setMsg('مقدرناش نحفظ الملاحظة. جرّب تاني.'); return; }
+    setNoteFor(''); setNoteText(''); setMsg('اتحفظت الملاحظة، وهتظهر للمريض في سجل زياراته.');
+    await load();
+  }
+
+  async function clearNote(bookingId: string) {
+    setBusy(true); setMsg('');
+    const r = await api(`/me/doctor/bookings/${bookingId}/note`, 'DELETE');
+    setBusy(false);
+    setMsg(r.ok ? 'اتشالت الملاحظة.' : 'مش اتحذفت. جرّب تاني.');
+    if (r.ok) await load();
+  }
+
   const n = summary?.numbers;
   /** The figure as arithmetic he can check, not only the name of the rule: visits, price, result. */
   const incomeLine = (income: Summary['numbers']['income']) => {
@@ -226,6 +252,28 @@ export default function DoctorMePage() {
                 <p className="note">{p.visits >= 2 ? `آخر زيارة: ${p.lastVisit ? arabicDateTime(p.lastVisit) : '—'}` : 'أول زيارة'} · آخر ٣ أرقام {arabicDigits(p.phoneTail)}</p>
               </div>)}</div>}
           </section>
+
+          {past.length > 0 && <section className="card panel-card">
+            <h2>ملاحظات الزيارات</h2>
+            <p className="note">اكتب على كل زيارة خلصت كلمتك: الحالة والكلام والوصية، في سطرين. المريض بيشوفها في سجل زياراته هو بس، ومحدش تاني.</p>
+            <div className="results-list">{past.map((v) => <div className="member-card" key={v.id}>
+              <div className="member-top"><strong>{v.patientName}</strong><span className="member-tag">{v.time ? timeOnly.format(new Date(v.time)) : '—'}</span></div>
+              <p className="note">{v.service} · {v.branch} · رقم الحجز {v.publicReference} · آخر ٣ أرقام {arabicDigits(v.phoneTail)}</p>
+              {v.note
+                ? <p className="note"><strong>ملاحظتك:</strong> {v.note}</p>
+                : <p className="note">لسه مفيش ملاحظة على الزيارة دي.</p>}
+              {noteFor === v.id
+                ? <div>
+                    <textarea className="field-area" aria-label="ملاحظتك على الزيارة" rows={3} maxLength={1200} value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="الحالة، الكلام، والوصية في سطرين" />
+                    <div className="inline-actions">
+                      <button type="button" className="btn btn-brand btn-sm" disabled={busy} onClick={() => void saveNote(v.id)}>حفظ الملاحظة</button>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setNoteFor(''); setNoteText(''); }}>إلغاء</button>
+                      {v.note && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void clearNote(v.id)}>امسح الملاحظة</button>}
+                    </div>
+                  </div>
+                : <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setNoteFor(v.id); setNoteText(v.note ?? ''); }}>{v.note ? 'عدّل الملاحظة' : 'اكتب ملاحظة'}</button>}
+            </div>)}</div>
+          </section>}
 
           <section className="card panel-card">
             <h2>تقييمات المرضى</h2>

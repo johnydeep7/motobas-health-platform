@@ -1,6 +1,7 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
+import { FeaturesService } from '../growth/features.service';
 
 /** A booking's money, as one number, from one place: the basis the doctor's profile carries. */
 export type IncomeBasis = 'PER_VISIT' | 'SHARE';
@@ -47,7 +48,7 @@ const WINDOW_DAYS = 30;
  */
 @Injectable()
 export class DoctorDashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly features: FeaturesService) {}
 
   private async profile(userId: string) {
     const doctor = await this.prisma.doctorProfile.findUnique({
@@ -189,6 +190,7 @@ export class DoctorDashboardService {
         id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true,
         confirmedStartAt: true, preferredStartAt: true,
         branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
+        visitNote: { select: { bodyAr: true, updatedAt: true } },
       },
     });
     return {
@@ -197,9 +199,51 @@ export class DoctorDashboardService {
         id: r.id, publicReference: r.publicReference, patientName: r.patientNameSnapshot, phoneTail: r.patientPhoneSnapshot.slice(-3),
         status: r.status, mode: r.mode, time: r.confirmedStartAt ?? r.preferredStartAt, checkedIn: r.status === 'CHECKED_IN',
         service: r.branchService.medicalService.nameAr, branch: r.branchService.branch.name,
+        note: r.visitNote?.bodyAr ?? null, noteUpdatedAt: r.visitNote?.updatedAt ?? null,
       })),
       dayEnd: dayEnd.toISOString(),
     };
+  }
+
+  /**
+   * The doctor's short note on one visit that happened: his words, the condition, the advice, in a few lines. Only a
+   * visit that is his own, only after it was completed, and only while the owner has the visit log switched on: a note
+   * nobody can read back is not a note, and health information is not collected for nothing.
+   */
+  async saveVisitNote(userId: string, bookingId: string, text: string) {
+    if (!(await this.features.isOn('VISIT_LOG'))) throw new NotFoundException('Visit log is not enabled');
+    const doctor = await this.profile(userId);
+    const booking = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, doctorId: true, branchId: true, status: true } });
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
+    if (booking.status !== 'COMPLETED') throw new ConflictException('A note is written after the visit is completed');
+    const body = text.trim().slice(0, 1200);
+    if (!body) return this.clearVisitNote(userId, bookingId);
+    const saved = await this.prisma.visitNote.upsert({
+      where: { bookingId: booking.id },
+      create: { bookingId: booking.id, doctorId: doctor.id, branchId: booking.branchId, bodyAr: body },
+      update: { bodyAr: body, doctorId: doctor.id, branchId: booking.branchId },
+      select: { id: true, bookingId: true, bodyAr: true, updatedAt: true },
+    });
+    await this.prisma.auditLog.create({ data: {
+      actorUserId: userId, action: 'VISIT_NOTE_SAVED', entityType: 'VisitNote', entityId: saved.id, metadata: { bookingId: booking.id },
+    } });
+    return saved;
+  }
+
+  /** The doctor takes his own note back off a visit. The row goes, so the patient's log shows no note at all. */
+  async clearVisitNote(userId: string, bookingId: string) {
+    const doctor = await this.profile(userId);
+    const booking = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, doctorId: true } });
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
+    const removed = await this.prisma.visitNote.deleteMany({ where: { bookingId: booking.id, doctorId: doctor.id } });
+    if (removed.count) {
+      await this.prisma.auditLog.create({ data: {
+        actorUserId: userId, action: 'VISIT_NOTE_CLEARED', entityType: 'VisitNote', entityId: booking.id, metadata: { bookingId: booking.id },
+      } });
+    }
+    return { cleared: removed.count > 0 };
   }
 
   /** The doctor answers one review of his own. Never someone else's. */

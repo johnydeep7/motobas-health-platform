@@ -9,9 +9,10 @@ import { OrganizationMembershipGuard } from '../auth/guards/organization-members
 import { SchedulingModule } from '../scheduling/scheduling.module';
 import { FacilityModule } from '../facility/facility.module';
 import { SubmissionsModule } from '../submissions/submissions.module';
+import { GrowthModule } from '../growth/growth.module';
 
 @Module({
-  imports: [SchedulingModule, FacilityModule, SubmissionsModule],
+  imports: [SchedulingModule, FacilityModule, SubmissionsModule, GrowthModule],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
   providers: [OrganizationsService, DoctorDashboardService, SessionAuthGuard, OrganizationMembershipGuard],
 })

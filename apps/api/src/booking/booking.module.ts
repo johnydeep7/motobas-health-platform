@@ -10,6 +10,7 @@ import { OrganizationMembershipGuard } from '../auth/guards/organization-members
 import { ReportsModule } from '../reports/reports.module';
 import { ReportSettingsModule } from '../report-settings/report-settings.module';
 import { AdminAlertsModule } from '../admin-alerts/admin-alerts.module';
+import { GrowthModule } from '../growth/growth.module';
 
-@Module({ imports: [MessagingModule, PaymentsModule, ReportsModule, AdminAlertsModule, ReportSettingsModule], controllers: [BookingController], providers: [BookingService, BookingExpiryJob, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard], exports: [BookingService] })
+@Module({ imports: [MessagingModule, PaymentsModule, ReportsModule, AdminAlertsModule, ReportSettingsModule, GrowthModule], controllers: [BookingController], providers: [BookingService, BookingExpiryJob, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard], exports: [BookingService] })
 export class BookingModule {}

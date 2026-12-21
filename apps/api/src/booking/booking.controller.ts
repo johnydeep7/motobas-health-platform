@@ -103,6 +103,16 @@ export class BookingController {
     return this.bookings.setOnlinePayment(organizationId, branchId, serviceId, body?.enabled === true, req.authUser!.id);
   }
 
+  /**
+   * «سجل الزيارات»: the patient's own visits, built from the bookings made with their phone. Opened with the pair they
+   * already hold - this booking's reference and its management code - never with a phone number on its own.
+   */
+  @Post('manage/visits')
+  @Header('Cache-Control', 'no-store')
+  manageVisits(@Body() body: PublicManageBookingDto) {
+    return this.bookings.visitLog(body.publicReference, body.manageToken);
+  }
+
   @Post('manage/reschedule')
   @Header('Cache-Control', 'no-store')
   manageReschedule(@Body() body: PublicRescheduleBookingDto) {
