@@ -6,7 +6,8 @@ import { startApi } from './helpers/server.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { BOOKING_CONSENT_VERSION } from '../dist/booking/booking-consent.js';
 
 let API = '';
 const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
@@ -34,7 +35,7 @@ before(async () => {
   // The appointment that holds the slot, booked the way a patient books it, so the test holds its management token.
   const made = await fetch(`${API}/bookings`, { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() }, body: JSON.stringify({
     branchServiceId: ctx.service.id, mode: 'DIRECT', slotId: ctx.slot.id, patientName: 'صاحب الميعاد', patientPhone: '01000000001',
-    consentAccepted: true, consentVersion: 'v1', paymentMethod: 'CASH_AT_CLINIC',
+    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION, paymentMethod: 'CASH_AT_CLINIC',
   }) });
   assert.ok(made.ok, 'the booking was created: ' + made.status);
   ctx.booking = await made.json();

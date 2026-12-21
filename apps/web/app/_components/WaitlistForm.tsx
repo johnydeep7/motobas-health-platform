@@ -10,7 +10,7 @@ const api = apiClient();
  * «قايمة الانتظار»: a day is full, so the patient leaves a name and a phone and takes the first slot that frees up on
  * that day. No account: the clinic calls the number, and the freed slot becomes a normal request the clinic confirms.
  */
-export default function WaitlistForm({ branchServiceId, dayKey, dayLabel }: { branchServiceId: string; dayKey: string; dayLabel: string }) {
+export default function WaitlistForm({ branchServiceId, dayKey, dayLabel, consentVersion }: { branchServiceId: string; dayKey: string; dayLabel: string; consentVersion?: string }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [agreed, setAgreed] = useState(false);
@@ -23,10 +23,12 @@ export default function WaitlistForm({ branchServiceId, dayKey, dayLabel }: { br
     if (name.trim().length < 2) { setError('اكتب الاسم.'); return; }
     if (normalizeDigits(phone).trim().length < 8) { setError('اكتب رقم موبايل صحيح.'); return; }
     if (!agreed) { setError('لازم توافق على شروط الحجز الأول.'); return; }
+    // The version the page actually showed: the API refuses an agreement to words nobody was shown.
+    if (!consentVersion) { setError('نص الموافقة مش محمّل. حدّث الصفحة.'); return; }
     setBusy(true);
     const response = await api('/bookings/waitlist', 'POST', {
       branchServiceId, dayKey, patientName: name.trim(), patientPhone: normalizeDigits(phone).trim(),
-      consentAccepted: true, consentVersion: 'v1',
+      consentAccepted: true, consentVersion,
     });
     setBusy(false);
     if (!response.ok) { setError('مقدرناش نسجلك في القايمة. جرّب تاني.'); return; }
@@ -49,6 +51,6 @@ export default function WaitlistForm({ branchServiceId, dayKey, dayLabel }: { br
       موافق على شروط الحجز، ومستعد إن العيادة تتصل بي على الرقم ده.
     </label>
     {error && <p className="field-error" role="alert">{error}</p>}
-    <button type="button" className="btn btn-brand" disabled={busy} onClick={() => void submit()} data-waitlist-join>{busy ? 'بنسجل…' : 'سجّلني في قايمة الانتظار'}</button>
+    <button type="button" className="btn btn-brand" disabled={busy || !consentVersion} onClick={() => void submit()} data-waitlist-join>{busy ? 'بنسجل…' : 'سجّلني في قايمة الانتظار'}</button>
   </section>;
 }
