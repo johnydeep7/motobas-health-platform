@@ -87,12 +87,25 @@ test('organization full lifecycle: create with branch and owner, update, status,
   ctx.membershipId = mm.id; ctx.staffEmail = `staff-${tag}@s.test`;
   const ms = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members/${mm.id}/status`, { status: 'REVOKED', reason: 'إنهاء التعاقد مع الموظف' });
   assert.ok(ms.ok);
+  // A place that belongs to the facility stops being public when the facility goes. The relation is onDelete: SetNull,
+  // so before this the listing outlived its owner and stayed published: a clinic that no longer existed was still in
+  // /directory.
+  const place = await prisma.directoryListing.create({
+    data: {
+      key: `del-${tag}`, kind: 'CLINIC', nameAr: `Place ${tag}`, specialtyAr: 'أطفال', villageNameAr: `V-${tag}`,
+      organizationId: ctx.org.id, verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: 'admin:test',
+    },
+  });
   // Delete guard: wrong confirm name
   const del = await call(H, 'DELETE', `/platform-admin/manage/organizations/${ctx.org.id}`, { reason: 'حذف تجريبي', confirmName: 'wrong' });
   assert.equal(del.status, 400);
   // Delete guard: member still has non-revoked owner membership but org has no bookings -> allowed
   const del2 = await call(H, 'DELETE', `/platform-admin/manage/organizations/${ctx.org.id}`, { reason: 'حذف تجريبي', confirmName: `Org ${tag} جديد` });
   assert.ok(del2.ok, 'delete org ' + del2.status);
+  assert.equal((await del2.json()).listingsHidden, 1, 'the delete says how many places it took with it');
+  const placeAfter = await prisma.directoryListing.findUnique({ where: { id: place.id } });
+  assert.equal(placeAfter.verificationStatus, 'SUSPENDED', 'the deleted facility\'s place leaves the directory');
+  assert.equal(placeAfter.organizationId, null, 'and no longer points at an organization that is gone');
   assert.equal(await prisma.organization.count({ where: { id: ctx.org.id } }), 0);
   assert.equal(await prisma.branch.count({ where: { id: ctx.branch.id } }), 0);
   const audit = await prisma.auditLog.count({ where: { entityType: 'Organization', entityId: ctx.org.id, actorType: 'ADMIN' } });
