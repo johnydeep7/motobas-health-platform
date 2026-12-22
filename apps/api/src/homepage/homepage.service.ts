@@ -17,6 +17,7 @@ import {
   type StatTileKey,
 } from './homepage.defaults';
 import type { HomepageSectionDto, UpdateHomepageDto } from './homepage.dto';
+import { invalidatePublicCache } from '../common/public-cache';
 
 /** The town the directory is named after. It is not one of the villages, so the villages figure never counts it. */
 const TOWN = 'مطوبس';
@@ -419,6 +420,8 @@ export class HomepageService {
       });
       return saved;
     });
+    // The home page renders this from a cached read, so the copy it holds is dropped with the write that changed it.
+    invalidatePublicCache();
     return this.view(after);
   }
 

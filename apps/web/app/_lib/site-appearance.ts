@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { apiBase } from './api-base';
+import { SITE_SETTINGS_TAG } from './site-settings-tag';
 
 /**
  * The site's colours and logo, as he set them in «تحكم الموقع».
@@ -36,7 +37,7 @@ const colour = (value: unknown, fallback: string) =>
 
 export const getSiteAppearance = cache(async (): Promise<SiteAppearance> => {
   try {
-    const response = await fetch(`${apiBase}/public/site-appearance`, { next: { revalidate: 60 } });
+    const response = await fetch(`${apiBase}/public/site-appearance`, { next: { revalidate: 60, tags: [SITE_SETTINGS_TAG] } });
     if (!response.ok) return DEFAULT_APPEARANCE;
     const data = (await response.json()) as Partial<SiteAppearance>;
     return {

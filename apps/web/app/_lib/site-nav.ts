@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { apiBase } from './api-base';
+import { SITE_SETTINGS_TAG } from './site-settings-tag';
 
 /**
  * The header's links, as the owner set them in the panel.
@@ -27,7 +28,7 @@ export const getSiteNav = cache(async (): Promise<NavItem[]> => {
   try {
     // A minute: long enough that the free instance is not asked on every page view, short enough that a word he
     // changes shows up while he is still looking at the header.
-    const response = await fetch(`${apiBase}/public/site-nav`, { next: { revalidate: 60 } });
+    const response = await fetch(`${apiBase}/public/site-nav`, { next: { revalidate: 60, tags: [SITE_SETTINGS_TAG] } });
     if (!response.ok) return DEFAULT_NAV;
     const data = (await response.json()) as { items?: unknown };
     if (!Array.isArray(data.items)) return DEFAULT_NAV;

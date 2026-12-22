@@ -1,4 +1,5 @@
 import { apiBase } from './api-base';
+import { SITE_SETTINGS_TAG } from './site-settings-tag';
 
 /**
  * The home page's copy, layout and numbers, as the owner set them in the panel and the API composed them.
@@ -261,7 +262,7 @@ const str = (value: unknown, fallback: string) => (typeof value === 'string' && 
 export async function getHomepage(): Promise<HomepagePayload> {
   try {
     // A minute: short enough that a place he adds shows up while he is still looking, long enough to spare the API.
-    const response = await fetch(`${apiBase}/public/homepage`, { next: { revalidate: 60 } });
+    const response = await fetch(`${apiBase}/public/homepage`, { next: { revalidate: 60, tags: [SITE_SETTINGS_TAG] } });
     if (!response.ok) return FALLBACK_HOMEPAGE;
     const data = (await response.json()) as Partial<HomepagePayload>;
     const settings = (data.settings ?? {}) as Partial<HomepageSettings>;
