@@ -44,15 +44,20 @@ before(async () => {
 after(async () => { await prisma.$disconnect(); });
 
 test('a switch write drops the cached public answer in the same moment', async () => {
-  // Warm the cache with the switch off: no row carries the flag.
-  assert.deepEqual(await listingFlags(), [false], 'with the switch off the answer carries no isFeatured field');
+  // Warm the cache with the switch off: no row carries the flag. Other files in the shard share this database, so the
+  // test reads whatever places are there and checks the field on every one of them rather than a fixed count.
+  const cold = await listingFlags();
+  assert.ok(cold.length >= 1, 'the answer has at least the place this test made');
+  assert.ok(cold.every((carries) => carries === false), 'with the switch off the answer carries no isFeatured field');
 
   const on = await switchTo(true);
   assert.ok(on.ok, 'switch on ' + on.status);
   // The very next read must be the new one. A cached answer would still be the one without the field.
-  assert.deepEqual(await listingFlags(), [true], 'the answer after the write carries the flag, so the cache was dropped');
+  const warm = await listingFlags();
+  assert.ok(warm.length >= 1 && warm.every((carries) => carries === true), 'the answer after the write carries the flag, so the cache was dropped');
 
   const off = await switchTo(false);
   assert.ok(off.ok, 'switch off ' + off.status);
-  assert.deepEqual(await listingFlags(), [false], 'turning it back off drops the cache again');
+  const back = await listingFlags();
+  assert.ok(back.length >= 1 && back.every((carries) => carries === false), 'turning it back off drops the cache again');
 });
