@@ -21,7 +21,10 @@ export function buildAnalytics(rows: AnalyticsRow[], daysIn: number, now = new D
   const daily = Array.from({ length: days }, (_, i) => { const date = addDaysKey(start, i); return { date, bookings: perDay.get(date) ?? 0 }; });
   const byStatus: Record<string, number> = {}; for (const r of inRange) byStatus[r.status] = (byStatus[r.status] ?? 0) + 1;
   const attendedBase = (byStatus.COMPLETED ?? 0) + (byStatus.CHECKED_IN ?? 0) + (byStatus.NO_SHOW ?? 0);
-  const rates = { cancelPct: pct(byStatus.CANCELLED ?? 0, inRange.length), noShowPct: pct(byStatus.NO_SHOW ?? 0, attendedBase), expiredPct: pct(byStatus.EXPIRED ?? 0, inRange.length) };
+  const rates = { cancelPct: pct(byStatus.CANCELLED ?? 0, inRange.length), noShowPct: pct(byStatus.NO_SHOW ?? 0, attendedBase), expiredPct: pct(byStatus.EXPIRED ?? 0, inRange.length),
+    // The base each percentage is divided by, so the screen can show it under the figure instead of leaving a reader to
+    // guess. A percentage whose base is not shown reads as a percentage of whatever number happens to sit next to it.
+    bases: { cancel: inRange.length, noShow: attendedBase, expired: inRange.length } };
 
   const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, bookings: 0 })); for (const r of active) hours[cairoHour(r.at)].bookings++;
   // Peak grid: which weekday/hour actually fills up. Only cells with traffic are sent, so the payload stays small.
