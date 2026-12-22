@@ -21,8 +21,10 @@ const phone = () => '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 
 before(async () => {
-  // This file drives the outbox itself (dispatcher.dispatchBatch below), so the API must not drain it.
-  ({ api: API } = await startApi({ env: { DISABLE_OUTBOX_DISPATCHER: undefined } }));
+  // This file drives the outbox itself (dispatcher.dispatchBatch below), so the API must not drain it. It used to be
+  // left on: a booking kicks a pass 250ms later, so the server sometimes sent the confirmation before the test looked
+  // and the test read zero messages (a 22ms failure that passed on the next run).
+  ({ api: API } = await startApi({ env: { DISABLE_OUTBOX_DISPATCHER: 'true' } }));
   const gov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });

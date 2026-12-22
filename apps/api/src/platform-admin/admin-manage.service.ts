@@ -199,10 +199,15 @@ export class AdminManageService {
     const bookings = await this.prisma.booking.count({ where: { branchService: { branch: { organizationId: id } } } });
     if (bookings > 0) throw new ConflictException(`Cannot delete: ${bookings} bookings reference this organization. Suspend it instead.`);
     return this.prisma.$transaction(async (tx) => {
+      // The place leaves the directory with the facility. The relation is onDelete: SetNull, so without this the
+      // listing survived the delete detached from its owner and stayed published in /directory: a clinic that no
+      // longer exists was still shown to patients, and nothing in the panel said so. Hiding rather than deleting keeps
+      // a place that came from the public sources and was later linked, which the admin can still re-link or remove.
+      const listingsHidden = await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason);
       await tx.branch.deleteMany({ where: { organizationId: id } });
       await tx.organization.delete({ where: { id } });
-      await this.audit(tx, adminId, 'ORGANIZATION_DELETED', 'Organization', id, dto.reason, { name: org.name, branchesRemoved: org.branches.length });
-      return { deleted: true };
+      await this.audit(tx, adminId, 'ORGANIZATION_DELETED', 'Organization', id, dto.reason, { name: org.name, branchesRemoved: org.branches.length, listingsHidden });
+      return { deleted: true, listingsHidden };
     });
   }
 
