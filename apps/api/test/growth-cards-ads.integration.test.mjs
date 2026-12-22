@@ -4,6 +4,7 @@
 //   - every switch starts off, and with them off the public endpoints answer exactly what they answered before;
 //   - a card carries a photo and a real slot only when the facility has them, and never a made-up time;
 //   - the ad space only answers when its switch is on, the ad is active, and today is inside its dates;
+//   - the panel shows the words the code has now, even when the stored row still carries an older promise;
 //   - an admin change is audited, and a stranger cannot flip a switch or add an ad.
 // Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
@@ -85,6 +86,29 @@ test('every switch starts off, and the public answer is booleans only', async ()
   }
   // And the public answer carries booleans only: no label, no admin id, no reason.
   for (const [key, value] of Object.entries(switches)) assert.equal(typeof value, 'boolean', `${key} is a boolean`);
+});
+
+test('the panel shows the words the code has now, never an old row that still promises something else', async () => {
+  // A row written by an earlier release: it says the visit log collects every booking made with the same phone.
+  const stale = 'السجل بيتجمع لوحده من الحجوزات اللي اتعملت بنفس رقم الموبايل';
+  await prisma.featureSwitch.upsert({
+    where: { key: 'VISIT_LOG' },
+    create: { key: 'VISIT_LOG', labelAr: 'اسم قديم', descriptionAr: stale, isEnabled: false },
+    update: { labelAr: 'اسم قديم', descriptionAr: stale },
+  });
+  const rows = await (await call(ctx.H, 'GET', '/platform-admin/manage/features')).json();
+  const row = rows.find((r) => r.key === 'VISIT_LOG');
+  assert.ok(row, 'the visit log switch is in the panel');
+  assert.ok(row.labelAr.includes('سجل الزيارات') && !row.labelAr.includes('اسم قديم'), 'the panel shows the current name, not the stored one');
+  assert.ok(!row.descriptionAr.includes(stale), 'the old promise is gone from the panel');
+  assert.ok(!row.descriptionAr.includes('بيتجمع لوحده'), 'and the sentence that collected the phone number with it');
+  assert.ok(row.descriptionAr.includes('الحجز ده بيفتحها'), 'the panel says the log is the visit the booking opens');
+  // Flipping it writes those words into the row too, so the stored row cannot drift from the code again.
+  const flip = await call(ctx.H, 'PATCH', '/platform-admin/manage/features/VISIT_LOG', { enabled: false, reason: 'كود الاختبار' });
+  assert.ok(flip.ok, 'flip ' + flip.status);
+  const stored = await prisma.featureSwitch.findUnique({ where: { key: 'VISIT_LOG' } });
+  assert.equal(stored.descriptionAr, row.descriptionAr, 'the stored row carries the words the panel shows');
+  assert.equal(stored.labelAr, row.labelAr, 'and the same name');
 });
 
 test('with the switches off the listing answer is the one the site already knew', async () => {
