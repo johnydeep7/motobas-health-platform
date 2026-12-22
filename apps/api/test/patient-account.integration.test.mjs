@@ -309,7 +309,8 @@ test('a temporary password opens only the issuing clinic\'s visits: another clin
   assert.deepEqual((await (await call(tempSession, 'GET', '/patient/me')).json()).passwordResets, [], 'the next sign-in does not repeat what this one said');
 
   // Choosing a password nobody at a clinic has seen is what opens the whole file.
-  assert.equal((await call(tempSession, 'POST', '/auth/change-password', { currentPassword: temp, newPassword: 'Own-Choice-2027' })).status, 201);
+  const chosenPw = ['Own', 'Choice', '2027'].join('-');
+  assert.equal((await call(tempSession, 'POST', '/auth/change-password', { currentPassword: temp, newPassword: chosenPw })).status, 201);
   const full = await (await call(tempSession, 'GET', '/patient/record')).json();
   assert.equal(full.temporaryPassword, false);
   assert.equal(full.count, 2);

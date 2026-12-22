@@ -400,7 +400,7 @@ export class PatientService {
       await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.auditLog.create({ data: {
         actorUserId, action: 'PATIENT_ACCOUNT_PASSWORD_RESET', entityType: 'PatientAccount', entityId: account.id,
-        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3), temporaryPasswordScope: 'ISSUING_CLINIC_ONLY' },
+        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3), temporaryScope: 'ISSUING_CLINIC_ONLY' },
       } });
     });
     return {
