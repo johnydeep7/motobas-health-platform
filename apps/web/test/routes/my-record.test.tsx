@@ -82,9 +82,11 @@ describe('«ملفي», the patient page', () => {
     });
     render(<MyRecordPage />);
     expect(await screen.findByText('الحالة مستقرة')).toBeInTheDocument();
-    expect(screen.getAllByText('عيادة النور').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('معمل الحياة').length).toBeGreaterThan(0);
-    expect(screen.getByText('تحليل دم')).toBeInTheDocument();
+    // The record is grouped by the place the visit happened at, and each visit is headed by its service.
+    const headings = screen.getAllByRole('heading').map((h) => h.textContent ?? '');
+    expect(headings.some((t) => t.includes('عيادة النور'))).toBe(true);
+    expect(headings.some((t) => t.includes('معمل الحياة'))).toBe(true);
+    expect(headings.some((t) => t.includes('تحليل دم'))).toBe(true);
     expect(screen.getAllByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').includes('زيارة في')).length).toBeGreaterThan(0);
   });
 
