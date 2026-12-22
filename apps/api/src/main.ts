@@ -71,6 +71,10 @@ async function bootstrap() {
       : path === '/api/v1/bookings/otp/request' ? { limit: 6, window: 15 * 60_000 }
       : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
       : path === '/api/v1/public/clinic-signup' ? { limit: 4, window: 60 * 60_000 }
+      // «حساب المريض»: opening an account is a password and a number, so it is counted like the other sign-ups; signing
+      // in is counted like the staff login. Both are free and need no message channel, which is why they are cheap.
+      : path === '/api/v1/patient/register' ? { limit: 6, window: 60 * 60_000 }
+      : path === '/api/v1/patient/login' ? { limit: 10, window: 15 * 60_000 }
       // The two public forms. A person writes one message; five an hour from one address is already generous, and
       // a script that ignores that is stored as spam by the service rather than being refused here.
       : path === '/api/v1/public/contact' ? { limit: 5, window: 60 * 60_000 }
@@ -107,8 +111,8 @@ async function bootstrap() {
     }
     const hasSession = Boolean(req.cookies?.motobas_session);
     const hasAdminSession = Boolean(req.cookies?.motobas_admin_session);
-    // Login endpoints carry the password in the body and set fresh cookies, so a stale session cookie (for example a staff session while opening the admin page) must not block them.
-    const isLogin = path === '/api/v1/auth/login' || path === '/api/v1/platform-admin/login';
+    // Login endpoints carry the password in the body and set fresh cookies, so a stale session cookie (for example a staff session while opening the admin page) must not block them. A patient's own register/login set the same cookies and carry a password too, so they belong to the same group.
+    const isLogin = path === '/api/v1/auth/login' || path === '/api/v1/platform-admin/login' || path === '/api/v1/patient/login' || path === '/api/v1/patient/register';
     // Public endpoints never read the session cookie, so a staff/admin cookie left in the same browser must not block a patient booking.
     // A claim is a public write like a booking: no session, no cookie read, rate limited by address. A patient who
     // happens to be signed in, or the owner checking his own site as admin, must not be turned away by CSRF.

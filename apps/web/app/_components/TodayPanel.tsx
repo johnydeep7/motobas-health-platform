@@ -29,6 +29,8 @@ type DayBooking = {
   branchServiceId: string;
   service: string;
   doctor: string | null;
+  /** «حساب المريض»: whether this number has an account, and whether a clinic has confirmed it. */
+  account?: { exists: boolean; verified: boolean };
 };
 type DayReport = {
   date?: string;
@@ -134,6 +136,24 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     return `تذكير بميعادك في ${clinicName}. رقم الحجز: ${b.publicReference}.${when ? ` الميعاد: ${when}.` : ''}`;
   };
 
+  /**
+   * «حساب المريض»: the desk confirms that the number on this visit belongs to the person in front of it. The visit is
+   * the proof: the server reads the number off this booking, so a confirmation cannot land on somebody else by a typo.
+   */
+  const verifyAccount = async (b: DayBooking) => {
+    if (!window.confirm(`تأكيد إن رقم ${b.patientNameSnapshot} بتاع حساب المريض ده؟ المريض لازم يكون قدامك.`)) return;
+    setBusyId(b.id); setMsg('');
+    const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/verify`, 'POST', { bookingId: b.id });
+    setBusyId('');
+    if (!r.ok) {
+      setMsg(r.status === 404 ? 'الرقم ده مفيش عليه حساب مريض. لو المريض عمل حساب، اتأكد إنه كتب نفس الرقم.' : 'مقدرناش نأكد الحساب دلوقتي.');
+      return;
+    }
+    setMsg(`اتأكد حساب ${b.patientNameSnapshot}. هتلاقي كل زياراته في ملفه.`);
+    await load(selected.key);
+    onChanged?.();
+  };
+
   const day = report?.bookings ?? [];
   const byStatus = report?.totals?.byStatus ?? {};
   const now = Date.now();
@@ -147,6 +167,8 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>لم يحضر</button>}
     <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>اتصل</a>
     {phoneIsMobile(b.patientPhoneSnapshot) && (primary || ['PENDING', 'CONFIRMED'].includes(b.status)) && <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">تذكير</a>}
+    {canConfirm && b.account?.exists && !b.account.verified && <button type="button" disabled={busyId === b.id} onClick={() => void verifyAccount(b)}>تأكيد حساب المريض</button>}
+    {b.account?.verified && <span className="chip">حساب موثّق</span>}
   </div>;
 
   return <div className="today-screen">

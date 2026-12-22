@@ -207,11 +207,13 @@ export class DoctorDashboardService {
 
   /**
    * The doctor's short note on one visit that happened: his words, the condition, the advice, in a few lines. Only a
-   * visit that is his own, only after it was completed, and only while the owner has the visit log switched on: a note
-   * nobody can read back is not a note, and health information is not collected for nothing.
+   * visit that is his own, only after it was completed, and only while there is somebody allowed to read it back: the
+   * visit log opened by a booking's own code, or the patient's own confirmed account. Health information is not
+   * collected for nothing, so a note nobody could read is refused instead of stored.
    */
   async saveVisitNote(userId: string, bookingId: string, text: string) {
-    if (!(await this.features.isOn('VISIT_LOG'))) throw new NotFoundException('Visit log is not enabled');
+    const readable = (await this.features.isOn('VISIT_LOG')) || (await this.features.isOn('PATIENT_ACCOUNT'));
+    if (!readable) throw new NotFoundException('Visit log is not enabled');
     const doctor = await this.profile(userId);
     const booking = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, doctorId: true, branchId: true, status: true } });
     if (!booking) throw new NotFoundException('Booking not found');

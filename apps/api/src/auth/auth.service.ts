@@ -57,10 +57,43 @@ export class AuthService {
       const issued = await this.issueMobileSession(user.id, randomUUID());
       return { ...issued, user: safeUser };
     }
+    const { token, expiresAt } = await this.issueBrowserSession(user.id);
+    return { token, expiresAt, user: safeUser };
+  }
+
+  /**
+   * One browser session, issued the same way everywhere: a login, and a patient who just opened an account. The token
+   * is the only thing that differs between the two, so a second copy of the expiry or the hashing would be a second
+   * thing to keep right.
+   */
+  private async issueBrowserSession(userId: string) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
-    await this.prisma.authSession.create({ data: { userId: user.id, tokenHash: hashToken(token), expiresAt } });
-    return { token, expiresAt, user: safeUser };
+    await this.prisma.authSession.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
+    return { token, expiresAt };
+  }
+
+  /**
+   * The session a person holds after opening their own account, with the same user shape a login answers: the patient
+   * page signs them in on the spot instead of asking for the password they just typed.
+   */
+  async sessionForUser(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, phone: true, displayName: true, passwordChangeRequired: true,
+        memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, branch: { select: { name: true } } } } },
+    });
+    if (!user) throw new UnauthorizedException('Account not found');
+    const { memberships, ...rest } = user;
+    return { ...(await this.issueBrowserSession(userId)), user: { ...rest, memberships: memberships.map(({ branch, ...m }) => ({ ...m, branchName: branch?.name ?? null })) } };
+  }
+
+  /**
+   * Ends one browser session by its token. Used where a login was correct but the account is not the kind that page
+   * serves: a staff account at the patient page, for instance, must not be left holding a session it did not get in by.
+   */
+  async revokeSession(token: string) {
+    await this.prisma.authSession.updateMany({ where: { tokenHash: hashToken(token), revokedAt: null }, data: { revokedAt: new Date() } });
   }
 
   /** Short-lived access session plus a rotating refresh token, both tied to one family. */

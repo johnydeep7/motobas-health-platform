@@ -302,6 +302,25 @@ export class AdminManageController {
 
   // ---------- Users ----------
   @Get('users') listUsers() { return this.manage.listUsers(); }
+
+  // ---------- «حساب المريض» ----------
+  // The accounts patients opened for themselves, and the owner's control over them. No visit and no note is read here.
+  @Get('patient-accounts') listPatientAccounts(@Query('q') q?: string) { return this.manage.listPatientAccounts(q); }
+
+  @Post('patient-accounts/:id/verify')
+  verifyPatientAccount(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.manage.verifyPatientAccountAsAdmin(req.platformAdmin!.id, id);
+  }
+
+  @Post('patient-accounts/:id/unverify')
+  unverifyPatientAccount(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReasonDto) {
+    return this.manage.unverifyPatientAccountAsAdmin(req.platformAdmin!.id, id, body.reason);
+  }
+
+  @Delete('patient-accounts/:id')
+  deletePatientAccount(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReasonDto) {
+    return this.manage.deletePatientAccount(req.platformAdmin!.id, id, body.reason);
+  }
   @Patch('users/:id') updateUser(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: UserUpdateDto) {
     return this.manage.updateUser(req.platformAdmin!.id, id, body);
   }

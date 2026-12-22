@@ -34,6 +34,7 @@ import { ListingsTab } from './tabs/ListingsTab';
 import { ClaimsTab } from './tabs/ClaimsTab';
 import { PlacesTab } from './tabs/PlacesTab';
 import { UsersTab } from './tabs/UsersTab';
+import { PatientsTab } from './tabs/PatientsTab';
 import { PaymentsTab } from './tabs/PaymentsTab';
 import { BookingsTab } from './tabs/BookingsTab';
 import { AnalyticsTab } from './tabs/AnalyticsTab';
@@ -43,7 +44,7 @@ import { AccountTab } from './tabs/AccountTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
 const TAB_KEYS = ['site', 'sitehome', 'visibility', 'reports', 'orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
-  'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review'] as const;
+  'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review', 'patients'] as const;
 
 /**
  * The reads each section opens with, as its own component asks for them.
@@ -66,6 +67,7 @@ const SECTION_READS: Record<string, string[]> = {
   places: ['/manage/places'],
   bookings: ['/manage/bookings?', '/manage/organizations'],
   users: ['/manage/users'],
+  patients: ['/manage/patient-accounts'],
   payments: ['/manage/payments?days=30'],
   analytics: ['/manage/analytics?days=30'],
   audit: ['/audit-log?limit=25&page=1'],
@@ -73,7 +75,7 @@ const SECTION_READS: Record<string, string[]> = {
 
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'site' | 'sitehome' | 'visibility' | 'reports' | 'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [tab, setTab] = useState<'site' | 'sitehome' | 'visibility' | 'reports' | 'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'patients' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
@@ -203,7 +205,7 @@ export default function ManagePage() {
     { title: 'الصفحة الرئيسية', tabs: [['home', 'الرئيسية'], ['blocks', 'الأفضل وآراء العملاء'], ['featured', 'المتميزين']] },
     { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
     { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
-    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['reviews', 'تقييمات المرضى'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['payments', 'المدفوعات']] },
+    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['reviews', 'تقييمات المرضى'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['patients', 'حسابات المرضى'], ['payments', 'المدفوعات']] },
     { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['audit', 'سجل الإدارة'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'التواصل والناف بار'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
   ];
   return <main className="shell manage-page">
@@ -232,6 +234,7 @@ export default function ManagePage() {
       {tab === 'places' && <PlacesTab setMsg={setMsg} />}
       {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
       {tab === 'users' && <UsersTab setMsg={setMsg} />}
+      {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
       {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
       {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
       {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
