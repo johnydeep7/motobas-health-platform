@@ -262,3 +262,55 @@ test('a forgotten password is recovered at the desk: a temporary one, forced cha
   assert.equal(changed.status, 201);
   assert.equal((await (await call(session, 'GET', '/patient/me')).json()).passwordChangeRequired, false);
 });
+
+// ---------- the owner's side of the same feature ----------
+
+/** A platform administrator, signed in the way the panel signs in. */
+async function platformAdmin() {
+  const email = `pa-${randomUUID().slice(0, 8)}@s.test`;
+  const pw = 'Admin-Correct-Horse-17';
+  await prisma.platformAdmin.create({ data: { email, displayName: 'Admin', passwordHash: await argon2.hash(pw), status: 'ACTIVE' } });
+  const r = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-client-type': 'mobile' }, body: JSON.stringify({ email, password: pw }) });
+  assert.ok(r.ok, 'admin login ' + r.status);
+  const token = (await r.json()).accessToken;
+  return (method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', 'x-client-type': 'mobile', authorization: 'Bearer ' + token }, body: body ? JSON.stringify(body) : undefined });
+}
+
+test('the owner sees the accounts, confirms, resets and deletes one from the panel — and reads no visit', async () => {
+  const p = phone();
+  const atA = await book(ctx.a, p, 'منى حسن');
+  await complete(atA.id);
+  await register(p);
+  const admin = await platformAdmin();
+  // A clinic session is not an administrator.
+  assert.equal((await call(ctx.a.ownerSession, 'GET', '/platform-admin/manage/patient-accounts')).status, 401);
+
+  const list = await (await admin('GET', '/platform-admin/manage/patient-accounts')).json();
+  const row = list.accounts.find((a) => a.phoneTail === p.slice(-3) && a.fullName === 'منى حسن');
+  assert.ok(row, 'the account is listed');
+  assert.ok(!row.phoneMasked.includes(p.slice(3, -3)), 'the number is masked, not printed');
+  assert.equal(row.visits, 1);
+  assert.equal(row.verified, false);
+  assert.ok(!('visitsDetail' in row) && !('notes' in row), 'the panel row carries no visit and no note');
+
+  assert.equal((await admin('POST', `/platform-admin/manage/patient-accounts/${row.id}/verify`)).status, 201);
+  const afterVerify = await (await admin('GET', '/platform-admin/manage/patient-accounts?q=' + encodeURIComponent('منى'))).json();
+  assert.equal(afterVerify.accounts.find((a) => a.id === row.id).verified, true);
+
+  const reset = await admin('POST', `/platform-admin/manage/patient-accounts/${row.id}/reset-password`, { reason: 'نسيت كلمة المرور' });
+  assert.equal(reset.status, 201);
+  const temp = (await reset.json()).password;
+  assert.equal((await post('/patient/login', { phone: p, password: temp })).status, 201);
+
+  const undo = await admin('POST', `/platform-admin/manage/patient-accounts/${row.id}/unverify`, { reason: 'اتأكد بالغلط' });
+  assert.equal(undo.status, 201);
+
+  const gone = await admin('DELETE', `/platform-admin/manage/patient-accounts/${row.id}`, { reason: 'حساب مكرر' });
+  assert.equal(gone.status, 200);
+  assert.equal(await prisma.patientAccount.count({ where: { id: row.id } }), 0);
+  // The clinic's record of the visit stays: deleting an account removes the way in, not the appointment.
+  assert.equal(await prisma.booking.count({ where: { patientPhoneSnapshot: p } }), 1);
+  // And it is in the audit log, with the reason the owner typed.
+  const audit = await prisma.auditLog.findFirst({ where: { action: 'PATIENT_ACCOUNT_DELETED' }, orderBy: { createdAt: 'desc' } });
+  assert.ok(audit && audit.reason === 'حساب مكرر');
+});
