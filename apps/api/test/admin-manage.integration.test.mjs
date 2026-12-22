@@ -97,13 +97,16 @@ test('organization full lifecycle: create with branch and owner, update, status,
       organizationId: ctx.org.id, verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: 'admin:test',
     },
   });
+  // Approving the organisation already listed it, so count what is actually there rather than assuming the one above.
+  const listedBefore = await prisma.directoryListing.count({ where: { organizationId: ctx.org.id, verificationStatus: 'VERIFIED' } });
+  assert.ok(listedBefore >= 1);
   // Delete guard: wrong confirm name
   const del = await call(H, 'DELETE', `/platform-admin/manage/organizations/${ctx.org.id}`, { reason: 'حذف تجريبي', confirmName: 'wrong' });
   assert.equal(del.status, 400);
   // Delete guard: member still has non-revoked owner membership but org has no bookings -> allowed
   const del2 = await call(H, 'DELETE', `/platform-admin/manage/organizations/${ctx.org.id}`, { reason: 'حذف تجريبي', confirmName: `Org ${tag} جديد` });
   assert.ok(del2.ok, 'delete org ' + del2.status);
-  assert.equal((await del2.json()).listingsHidden, 1, 'the delete says how many places it took with it');
+  assert.equal((await del2.json()).listingsHidden, listedBefore, 'the delete says how many places it took with it');
   const placeAfter = await prisma.directoryListing.findUnique({ where: { id: place.id } });
   assert.equal(placeAfter.verificationStatus, 'SUSPENDED', 'the deleted facility\'s place leaves the directory');
   assert.equal(placeAfter.organizationId, null, 'and no longer points at an organization that is gone');
