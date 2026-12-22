@@ -85,6 +85,12 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
     setMsg('اتحفظ. القنوات ظاهرة في قائمة «تواصل» وفي فوتر الموقع وفي صفحة التواصل.');
   }
 
+  // Narrowed once, so the dialog below never reads a row that is no longer there.
+  const target = removing;
+  const targetName = target ? (target.kind === 'channel'
+    ? (channels[target.index]?.label || channels[target.index]?.value || 'قناة بدون اسم')
+    : (lines[target.index]?.label || 'سطر بدون اسم')) : '';
+
   return <div>
     <div className="section-heading">
       <h2>قنوات التواصل</h2>
@@ -139,15 +145,17 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
       {lines.length < 6 && <button type="button" onClick={() => setLines((rows) => [...rows, { label: '', value: '' }])}>+ سطر جديد</button>}
 
       <button type="button" disabled={saving} onClick={() => void save()}>{saving ? 'بيتحفظ…' : 'احفظ القنوات'}</button>
-      <ConfirmDialog open={removing !== null} danger
-        title={removing?.kind === 'channel' ? 'تحذف القناة دي؟' : 'تحذف السطر ده؟'}
-        description={removing?.kind === 'channel'
-          ? `«${channels[removing.index]?.label || channels[removing.index]?.value || 'قناة بدون اسم'}» هتتشال من قائمة «تواصل» ومن الفوتر ومن صفحة التواصل بعد ما تحفظ.`
-          : `«${lines[removing.index]?.label || 'سطر بدون اسم'}» هيتشال من صفحة التواصل بعد ما تحفظ.`}
+      <ConfirmDialog open={target !== null} danger
+        title={target?.kind === 'channel' ? 'تحذف القناة دي؟' : 'تحذف السطر ده؟'}
+        description={targetName
+          ? `«${targetName}» ${target?.kind === 'channel' ? 'هتتشال من قائمة «تواصل» ومن الفوتر ومن صفحة التواصل' : 'هيتشال من صفحة التواصل'} بعد ما تحفظ.`
+          : undefined}
         confirmLabel="امسح" cancelLabel="سيبها"
         onConfirm={() => {
-          if (removing?.kind === 'channel') setChannels((rows) => rows.filter((_, idx) => idx !== removing.index));
-          else if (removing?.kind === 'line') setLines((rows) => rows.filter((_, idx) => idx !== removing.index));
+          if (!target) return;
+          const at = target.index;
+          if (target.kind === 'channel') setChannels((rows) => rows.filter((_, idx) => idx !== at));
+          else setLines((rows) => rows.filter((_, idx) => idx !== at));
           setRemoving(null);
         }}
         onCancel={() => setRemoving(null)} />
