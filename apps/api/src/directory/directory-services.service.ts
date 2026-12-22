@@ -13,6 +13,7 @@ import { serviceIsBookable } from '../common/bookable-service';
 import { sqlTable } from '../common/db-schema';
 import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
 import { priceForPatient } from '../common/patient-price';
+import { foldArabic } from '../common/arabic-search';
 import { liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
 
 /**
@@ -33,18 +34,14 @@ export class DirectoryServicesService {
     const q = filters.query?.trim();
     const category = filters.category && Object.values(ServiceCategory).includes(filters.category as ServiceCategory)
       ? filters.category as ServiceCategory : undefined;
+    // The words are matched after folding both sides (see idsMatchingText), so the row filter is by id rather than by
+    // a `contains` that compares one spelling of the letters.
+    const matching = q ? await this.idsMatchingText(q, filters.villageId, category) : null;
     const where: Prisma.BranchServiceWhereInput = {
       isActive: true,
       AND: [
         { OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }] },
-        ...(q ? [{ OR: [
-          { medicalService: { nameAr: { contains: q, mode: 'insensitive' as const } } },
-          { branch: { name: { contains: q, mode: 'insensitive' as const } } },
-          { branch: { village: { nameAr: { contains: q, mode: 'insensitive' as const } } } },
-          { branch: { village: { district: { nameAr: { contains: q, mode: 'insensitive' as const } } } } },
-          { branch: { organization: { name: { contains: q, mode: 'insensitive' as const } } } },
-          { doctor: { fullName: { contains: q, mode: 'insensitive' as const } } },
-        ] }] : []),
+        ...(matching ? [{ id: { in: matching } }] : []),
       ],
       branch: {
         isActive: true,
@@ -195,6 +192,52 @@ export class DirectoryServicesService {
 
   /** Every village in the platform's districts. Used by forms (clinic sign-up) that must offer a place even before it has a bookable service. */
   /** Public filter values. Rows whose stored name is a generated code are left out: a patient must never see one. */
+
+  /**
+   * The services whose own words match what the visitor typed, whatever spelling of the letters he used.
+   *
+   * A patient writes «اسنان» and the directory holds «أسنان»: two spellings, different bytes, and a `contains` in SQL
+   * compares bytes, so the search answered nothing. The comparison here folds both sides the same way the directory
+   * listings already fold them (`foldArabic` from the shared contracts): hamza forms, ta marbuta, ya/alef maqsura,
+   * diacritics and tatweel are dropped, so «اسنان» reaches «أسنان» and «صيدليه» reaches «صيدلية». Every word of the
+   * query has to appear in one of the six fields a patient searches by, which is what the old OR of six `contains`
+   * did per word.
+   *
+   * Only the ids come back. The rows themselves are still read through Prisma, so the shape of a card, the price
+   * rules and who may be shown to a patient stay in the one place they already live.
+   */
+  private async idsMatchingText(q: string, villageId?: string, category?: ServiceCategory): Promise<string[]> {
+    const words = foldArabic(q).split(' ').filter(Boolean).slice(0, 4);
+    if (!words.length) return [];
+    // The same folding on the stored side, done by the database: lower case, no diacritics or tatweel, one spelling of
+    // alef/ya/ta marbuta. Written as an expression rather than a column so nothing has to be added to the schema yet.
+    const folded = (column: string) => Prisma.raw(
+      `translate(lower(regexp_replace(coalesce(${column}, ''), '[ً-ٰ]', '', 'g')), 'أإآٱىة', 'اااايه')`,
+    );
+    const fields = [
+      folded('ms.name_ar'), folded('b.name'), folded('v.name_ar'),
+      folded('d.name_ar'), folded('o.name'), folded('doc.full_name'),
+    ];
+    const anyFieldHas = (word: string) => Prisma.sql`(${Prisma.join(fields.map((field) => Prisma.sql`${field} LIKE ${`%${word}%`}`), ' OR ')})`;
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT bs.id::text AS id
+      FROM ${Prisma.raw(sqlTable('branch_services'))} bs
+      JOIN ${Prisma.raw(sqlTable('branches'))} b ON b.id = bs.branch_id
+      JOIN ${Prisma.raw(sqlTable('organizations'))} o ON o.id = b.organization_id
+      JOIN ${Prisma.raw(sqlTable('medical_services'))} ms ON ms.id = bs.medical_service_id
+      LEFT JOIN ${Prisma.raw(sqlTable('villages'))} v ON v.id = b.village_id
+      LEFT JOIN ${Prisma.raw(sqlTable('districts'))} d ON d.id = v.district_id
+      LEFT JOIN ${Prisma.raw(sqlTable('doctor_profiles'))} doc ON doc.id = bs.doctor_id
+      WHERE bs.is_active = true AND b.is_active = true AND ms.is_active = true
+        AND o.verification_status::text = 'VERIFIED'
+        AND (bs.doctor_id IS NULL OR doc.verification::text = 'VERIFIED')
+        ${villageId ? Prisma.sql`AND b.village_id = ${villageId}::uuid` : Prisma.empty}
+        ${category ? Prisma.sql`AND ms.category::text = ${category}` : Prisma.empty}
+        AND ${Prisma.join(words.map(anyFieldHas), ' AND ')}
+      LIMIT 200
+    `);
+    return rows.map((row) => row.id);
+  }
 
   private async nextSlotMap(ids: string[]): Promise<Map<string, Date>> {
     if (!ids.length) return new Map();
