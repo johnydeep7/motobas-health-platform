@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DIALABLE, EMAIL, UpdateSiteContactDto, WA_DIGITS, type ContactLineDto } from './site-contact.dto';
+import { invalidatePublicCache } from '../common/public-cache';
 
 /** The one row. A fixed id means there is never a second set of details to wonder about. */
 const SETTINGS_ID = 'site';
@@ -204,6 +205,7 @@ export class SiteContactService {
       } });
       return saved;
     });
+    invalidatePublicCache();
     return {
       publicEmail: after.publicEmail ?? null,
       publicPhone: after.publicPhone ?? null,

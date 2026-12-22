@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { invalidatePublicCache } from '../common/public-cache';
 
 /**
  * The switches the owner flips in the admin panel. Every piece the platform grew beyond what is live ships behind one
@@ -27,7 +28,7 @@ export const FEATURE_KEYS = [
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type FeatureMap = Record<FeatureKey, boolean>;
 
-/** What each switch is called and does, in the owner's language. The row in the database carries the same words. */
+/** What each switch is called and does, in the owner's language. These are the words the panel shows, always. */
 export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: string }> = {
   FACILITY_CARD: {
     labelAr: 'البطاقة الكبيرة للمنشأة',
@@ -75,7 +76,7 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
   },
   VISIT_LOG: {
     labelAr: 'سجل الزيارات وملاحظة الدكتور',
-    descriptionAr: 'المريض بيفتح سجل زياراته من صفحة متابعة الحجز: رقم الحجز ورمز الإدارة بس، من غير حساب. السجل بيعرض زيارة الحجز اللي اتحقق برقمه ورمزه بس، ومعاها ملاحظة الدكتور القصيرة على الزيارة دي لو الزيارة خلصت. مش ملف طبي كامل، ومش بيعرض تاريخ الرقم كله. لو مقفول، السجل والملاحظة ما بيظهروش خالص.',
+    descriptionAr: 'المريض بيفتح زيارة الحجز اللي معاه من صفحة متابعة الحجز: رقم الحجز ورمز الإدارة بس، من غير حساب. السجل بيعرض الزيارة اللي الحجز ده بيفتحها لوحدها (التاريخ والعيادة والدكتور والخدمة والسعر وحالة الزيارة) وملاحظة الدكتور عليها بعد ما الزيارة تخلص، ومش بيعرض حجوزات تانية اتعملت بنفس رقم الموبايل. مش ملف طبي كامل. لو مقفول، السجل والملاحظة ما بيظهروش.',
   },
   PATIENT_ACCOUNT: {
     labelAr: 'حساب المريض وملف زياراته',
@@ -106,24 +107,25 @@ export class FeaturesService {
     return row?.isEnabled === true;
   }
 
-  /** The admin panel's list: the five switches in a fixed order, with the words that explain each one. */
+  /**
+   * The admin panel's list: every switch in a fixed order, with the words that explain it. The words come from
+   * FEATURE_COPY every time, never from the stored row: a row written by an earlier release would otherwise keep its
+   * old promise in the panel, and that sentence is what the owner reads before deciding to open the feature.
+   */
   async list() {
-    const rows = await this.prisma.featureSwitch.findMany();
+    const rows = await this.prisma.featureSwitch.findMany({ select: { key: true, isEnabled: true, updatedAt: true } });
     const byKey = new Map(rows.map((row) => [row.key, row]));
     return FEATURE_KEYS.map((key) => {
       const row = byKey.get(key);
       const copy = FEATURE_COPY[key];
-      return {
-        key,
-        labelAr: row?.labelAr ?? copy.labelAr,
-        descriptionAr: row?.descriptionAr ?? copy.descriptionAr,
-        isEnabled: row?.isEnabled === true,
-        updatedAt: row?.updatedAt ?? null,
-      };
+      return { key, labelAr: copy.labelAr, descriptionAr: copy.descriptionAr, isEnabled: row?.isEnabled === true, updatedAt: row?.updatedAt ?? null };
     });
   }
 
-  /** Flip one switch. The audit log keeps who did it and why, like every other admin change. */
+  /**
+   * Flip one switch. The row is rewritten with the current words as well as the new state, so a stored row can never
+   * hold an explanation the code no longer says. The audit log keeps who did it and why, like every other admin change.
+   */
   async set(adminId: string, key: string, enabled: boolean, reason?: string | null) {
     if (!isKey(key)) throw new NotFoundException('Unknown switch');
     const copy = FEATURE_COPY[key];
@@ -131,7 +133,7 @@ export class FeaturesService {
     const saved = await this.prisma.featureSwitch.upsert({
       where: { key },
       create: { key, labelAr: copy.labelAr, descriptionAr: copy.descriptionAr, isEnabled: enabled },
-      update: { isEnabled: enabled },
+      update: { isEnabled: enabled, labelAr: copy.labelAr, descriptionAr: copy.descriptionAr },
       select: { key: true, labelAr: true, descriptionAr: true, isEnabled: true, updatedAt: true },
     });
     await this.prisma.auditLog.create({ data: {
@@ -142,6 +144,9 @@ export class FeaturesService {
       reason: reason?.slice(0, 500) ?? null,
       metadata: { platformAdminId: adminId, from: previous?.isEnabled === true, to: enabled },
     } });
+    // The directory's public reads embed the switches (a pin leads only while its switch is on), so the cached copies
+    // of those answers are stale the moment a switch moves.
+    invalidatePublicCache();
     return saved;
   }
 

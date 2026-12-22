@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { apiBase } from './api-base';
+import { SITE_SETTINGS_TAG } from './site-settings-tag';
 import { memoRead } from './ttl-cache';
 import { SUPPORT_EMAIL } from './support';
 
@@ -70,7 +71,7 @@ function deriveChannels(data: Partial<SiteContact>): ContactChannel[] {
 
 /** The read itself. It throws rather than answering the fallback, so a failure is not what the memo keeps. */
 async function readSiteContact(): Promise<SiteContact> {
-  const response = await fetch(`${apiBase}/public/site-contact`, { next: { revalidate: 60 } });
+  const response = await fetch(`${apiBase}/public/site-contact`, { next: { revalidate: 60, tags: [SITE_SETTINGS_TAG] } });
   if (!response.ok) throw new Error(`site-contact ${response.status}`);
   const data = (await response.json()) as Partial<SiteContact>;
   const extraLines = Array.isArray(data.extraLines)

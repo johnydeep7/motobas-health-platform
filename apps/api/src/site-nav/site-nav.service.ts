@@ -3,6 +3,7 @@ import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_NAV, NAV_ITEM_IDS, NAV_ITEM_LABELS, NAV_TARGETS, SITE_NAV_ID, isNavItemId, type NavItem, type NavItemId } from './site-nav.defaults';
 import type { UpdateSiteNavDto } from './site-nav.dto';
+import { invalidatePublicCache } from '../common/public-cache';
 
 /** How long a visitor's browser may keep the header: short, so a word he changes shows up on the next visit. */
 export const SITE_NAV_CACHE_SECONDS = 60;
@@ -82,6 +83,7 @@ export class SiteNavService {
       } });
       return row;
     });
+    invalidatePublicCache();
     return { items: readItems(saved.items).map((item) => ({ ...item, href: NAV_TARGETS[item.id], title: NAV_ITEM_LABELS[item.id] })) };
   }
 }

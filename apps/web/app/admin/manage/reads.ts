@@ -1,6 +1,7 @@
 'use client';
 
 import { apiClient } from '../../_lib/api-client';
+import { revalidateSiteSettings } from '../../_actions/revalidate-site';
 
 /**
  * The panel's reads, asked once and shared.
@@ -66,6 +67,9 @@ export const api: PanelCall = async (path, method = 'GET', body) => {
     // for the same reason: they change who is asking.
     const result = await raw(path, method, body);
     forgetReads();
+    // The same rule for the public site: a write here is the owner changing something a visitor sees, so the pages drop
+    // their copy at once instead of a minute later. Best effort - a failed revalidation must never fail his save.
+    if (result.ok) await revalidateSiteSettings().catch(() => undefined);
     return result;
   }
   if (!isRead(method, path)) return raw(path, method, body);
