@@ -16,24 +16,20 @@ const booking = {
 
 const openBooking = () => window.history.replaceState(null, '', `/manage-booking#r=MTB-1234567890&t=${token}`);
 
+/** The log answers with the one visit the opened booking is: another booking on the same phone is never in it. */
 const visits = {
-  count: 2,
+  count: 1,
   visits: [
     {
       publicReference: 'MTB-1234567890', status: 'COMPLETED', mode: 'DIRECT', at: '2026-12-07T08:00:00Z',
       clinicName: 'عيادة النور', serviceName: 'كشف باطنة', doctorName: 'سارة أحمد', price: 150, currency: 'EGP',
       note: { body: 'التهاب بسيط في الحلق، مضاد حيوي ٥ أيام.', updatedAt: '2026-12-07T09:00:00Z' },
     },
-    {
-      publicReference: 'MTB-0987654321', status: 'CANCELLED', mode: 'REQUEST', at: '2026-11-20T10:00:00Z',
-      clinicName: 'عيادة النور', serviceName: 'كشف أطفال', doctorName: null, price: null, priceUnverified: false, currency: 'EGP',
-      note: null,
-    },
   ],
 };
 
 describe('the patient\'s visit log on the tracking page', () => {
-  it('lists the visits and the doctor\'s note once the booking is open', async () => {
+  it('shows the one visit the booking opened, with its doctor\'s note', async () => {
     openBooking();
     mockFetch((url) => {
       if (url.includes('/bookings/manage/lookup')) return { body: booking };
@@ -42,11 +38,13 @@ describe('the patient\'s visit log on the tracking page', () => {
     });
     render(<ManageBookingPage />);
 
-    expect(await screen.findByRole('heading', { name: 'سجل زياراتك' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'زيارتك' })).toBeInTheDocument();
     expect((await screen.findAllByText(/مضاد حيوي/)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/ملاحظة الدكتور/).length).toBeGreaterThan(0);
-    // The log carries the visit's own facts, not only the note.
-    expect(screen.getAllByText(/كشف أطفال/).length).toBeGreaterThan(0);
+    // The section carries the visit's own facts, not only the note.
+    expect(screen.getAllByText(/كشف باطنة/).length).toBeGreaterThan(0);
+    // And it promises nothing wider: the page says it shows this visit, not the phone number's bookings.
+    expect(screen.getByText(/بتعرض الزيارة دي بس/)).toBeInTheDocument();
   });
 
   it('draws no log at all when the owner has the switch off', async () => {
@@ -60,7 +58,7 @@ describe('the patient\'s visit log on the tracking page', () => {
     render(<ManageBookingPage />);
 
     await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
-    expect(screen.queryByRole('heading', { name: 'سجل زياراتك' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'زيارتك' })).toBeNull();
   });
 });
 

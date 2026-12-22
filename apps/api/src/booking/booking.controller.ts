@@ -104,8 +104,8 @@ export class BookingController {
   }
 
   /**
-   * «سجل الزيارات»: the patient's own visits, built from the bookings made with their phone. Opened with the pair they
-   * already hold - this booking's reference and its management code - never with a phone number on its own.
+   * «سجل الزيارات»: the one visit the caller proved, and the doctor's note on it. Opened with the pair they already
+   * hold - this booking's reference and its management code - never with a phone number on its own.
    */
   @Post('manage/visits')
   @Header('Cache-Control', 'no-store')

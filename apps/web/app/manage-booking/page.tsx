@@ -32,7 +32,7 @@ type ManagedBooking = {
   canReview?: boolean;
 };
 type Slot = { id: string; startsAt: string };
-/** One visit in the patient's own log: the booking as it was, and the doctor's short note once he wrote one. */
+/** One visit in the patient's own log: this booking as it was, and the doctor's short note once he wrote one. */
 type VisitLogEntry = {
   publicReference: string; status: string; mode: string; at: string;
   clinicName: string; serviceName: string; doctorName: string | null;
@@ -77,7 +77,7 @@ export default function ManageBookingPage() {
   // What the patient says about the visit, once it has happened.
   const [rating, setRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
-  /** «سجل الزيارات»: every visit made with this phone, once the same reference and code opened the booking. */
+  /** «سجل الزيارات»: the one visit this booking opened, once the same reference and code proved the booking. */
   const [visits, setVisits] = useState<VisitLogEntry[]>([]);
 
   const lookup = useCallback(async (ref: string, tok: string) => {
@@ -252,8 +252,8 @@ export default function ManageBookingPage() {
           {booking.review.replyText && <p className="note"><strong>رد العيادة:</strong> {booking.review.replyText}</p>}
         </div>}
         {visits.length > 0 && <div className="booking-summary" aria-label="سجل الزيارات">
-          <h3>سجل زياراتك</h3>
-          <p className="note">كل حجز اتعمل بنفس رقم الموبايل بتاعك، وملاحظة الدكتور على كل زيارة خلصت. السجل بيتجمع لوحده من حجوزاتك، ومش بيتفتح غير برقم الحجز ورمز الإدارة.</p>
+          <h3>زيارتك</h3>
+          <p className="note">دي الزيارة اللي رقم الحجز ده بيفتحها، وملاحظة الدكتور عليها بعد ما الزيارة تخلص. الصفحة بتعرض الزيارة دي بس، مش كل الحجوزات اللي اتعملت بنفس رقم الموبايل.</p>
           <ol>{visits.map((v) => <li key={v.publicReference}>
             <strong>{v.clinicName}</strong> · {v.serviceName}{v.doctorName ? ` · د. ${doctorName(v.doctorName)}` : ''}
             <br />{date(v.at)} · {statusLabels[v.status] ?? v.status}
