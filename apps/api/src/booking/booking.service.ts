@@ -628,11 +628,24 @@ export class BookingService {
     await this.prisma.auditLog.create({ data: { action: 'BOOKINGS_DAY_VIEWED', entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM', entityId: scope.branchId ?? scope.organizationId ?? 'all', actorType: actor.type, actorUserId: actor.type === 'USER' ? actor.id : null, metadata: { date, bookings: rows.length, ...(actor.type === 'ADMIN' ? { adminId: actor.id } : {}) } } });
     const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, bookings: 0 }));
     for (const r of rows) { if (!ACTIVE.includes(r.status)) continue; const at = (r.confirmedStartAt ?? r.preferredStartAt) as Date | null; if (at) hours[Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(at))].bookings++; }
+    // «حساب المريض»: whether each patient on the day has an account, and whether a clinic has confirmed the number.
+    // The desk is the only place that can confirm it, and the patient is standing in front of it, so the day screen is
+    // where the question belongs. One indexed read for the whole day, and nothing at all when the feature is closed.
+    const accountByPhone = new Map<string, boolean>();
+    if (rows.length && await this.features.isOn('PATIENT_ACCOUNT')) {
+      const accounts = await this.prisma.patientAccount.findMany({
+        where: { phone: { in: [...new Set(rows.map((r) => r.patientPhoneSnapshot))] } },
+        select: { phone: true, verifiedAt: true },
+      });
+      for (const account of accounts) accountByPhone.set(account.phone, !!account.verifiedAt);
+    }
     return {
       date, timeZone: 'Africa/Cairo', truncated: rows.length === 1000, hours,
       totals: { bookings: rows.length, activeBookings: ACTIVE.reduce((n, k) => n + (byStatus[k] ?? 0), 0), distinctPatients: patients.size, byStatus },
       byBranch: [...byBranch.values()],
-      bookings: rows.map(({ payments, branchService, ...b }) => ({ ...b, branch: { id: branchService.branch.id, name: branchService.branch.name }, clinic: branchService.branch.organization, service: branchService.medicalService.nameAr, doctor: branchService.doctor?.fullName ?? null, price: branchService.price, priceVerified: !!branchService.priceVerifiedAt, currency: branchService.currency, payment: payments[0] ?? null })),
+      bookings: rows.map(({ payments, branchService, ...b }) => ({ ...b, branch: { id: branchService.branch.id, name: branchService.branch.name }, clinic: branchService.branch.organization, service: branchService.medicalService.nameAr, doctor: branchService.doctor?.fullName ?? null, price: branchService.price, priceVerified: !!branchService.priceVerifiedAt, currency: branchService.currency, payment: payments[0] ?? null,
+        // The account is named only by what the desk may act on: exists, and confirmed.
+        account: accountByPhone.has(b.patientPhoneSnapshot) ? { exists: true, verified: accountByPhone.get(b.patientPhoneSnapshot) === true } : { exists: false, verified: false } })),
     };
   }
 

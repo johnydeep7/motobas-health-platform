@@ -259,6 +259,7 @@ model User {
   memberships             OrganizationMembership[]
   doctorProfile           DoctorProfile?
   patientProfile          PatientProfile?
+  patientAccount          PatientAccount?
   sessions                AuthSession[]
   refreshTokens           RefreshToken[]
   deviceTokens            DeviceToken[]
@@ -297,6 +298,38 @@ model PatientProfile {
 
   @@index([phone])
   @@map("patient_profiles")
+}
+
+/// A patient's own account: the optional way to read every visit made with one phone number, at every clinic.
+///
+/// It is a separate row from the staff account (User) on purpose. A staff account carries memberships and a password
+/// the platform admin hands out; a patient account carries the one thing that makes a record safe to show: proof that
+/// this person holds the number the visits are filed under. That proof is a clinic's, given in person at its desk, and
+/// it is what unlocks the record. Until it exists the account is real and the record is empty, so registering with
+/// somebody else's number reveals nothing about them.
+///
+/// The number is stored in the same normalized form a booking stores (`normalizePhone`), so reading a record is an
+/// equality on one indexed column and never a fuzzy match on how somebody typed their number.
+model PatientAccount {
+  id        String @id @default(uuid()) @db.Uuid
+  userId    String @unique @map("user_id") @db.Uuid
+  phone     String @unique @db.VarChar(20)
+  fullName  String @map("full_name") @db.VarChar(120)
+  /// The notice the person agreed to when they opened the account, kept with its own text so it can be produced later
+  /// even after the wording changes. Health information is not collected on a silent checkbox.
+  consentVersion String   @map("consent_version") @db.VarChar(40)
+  consentTextAr  String   @map("consent_text_ar") @db.VarChar(2000)
+  consentedAt    DateTime @map("consented_at") @db.Timestamptz(3)
+  /// When a clinic confirmed, with the patient in front of it, that this number is theirs. Null until then, and the
+  /// record stays empty while it is null. Who confirmed it and where is kept beside the time.
+  verifiedAt       DateTime? @map("verified_at") @db.Timestamptz(3)
+  verifiedByUserId String?   @map("verified_by_user_id") @db.Uuid
+  verifiedBranchId String?   @map("verified_branch_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("patient_accounts")
 }
 
 model Governorate {

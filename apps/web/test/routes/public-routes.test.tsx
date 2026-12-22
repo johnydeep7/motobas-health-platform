@@ -220,7 +220,7 @@ describe('metadata routes', () => {
   it('keeps the staff and admin screens out of search engines', () => {
     const out = robots();
     const rules = Array.isArray(out.rules) ? out.rules[0] : out.rules;
-    expect(rules.disallow).toEqual(['/admin', '/staff', '/provider', '/manage-booking', '/book', '/api', '/healthz']);
+    expect(rules.disallow).toEqual(['/admin', '/staff', '/provider', '/manage-booking', '/my-record', '/book', '/api', '/healthz']);
   });
 
   it('falls back to the deployed address while the site has no domain of its own', async () => {

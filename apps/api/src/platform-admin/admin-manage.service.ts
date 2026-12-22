@@ -961,6 +961,99 @@ export class AdminManageService {
     } });
   }
 
+  // ---------- Patient accounts ----------
+  /**
+   * «حساب المريض» in the panel: who opened an account, on which number (masked to its last three digits like every
+   * other list here), whether a clinic confirmed it and which one, and how many visits the number holds. It reads no
+   * visit and no note: the owner manages the account, not the medical content behind it.
+   */
+  async listPatientAccounts(query?: string) {
+    const q = (query ?? '').trim();
+    const rows = await this.prisma.patientAccount.findMany({
+      where: q ? { OR: [{ fullName: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }] } : {},
+      orderBy: { createdAt: 'desc' }, take: 300,
+      select: { id: true, fullName: true, phone: true, verifiedAt: true, verifiedBranchId: true, createdAt: true, user: { select: { id: true, status: true } } },
+    });
+    if (!rows.length) return { count: 0, accounts: [] };
+    const branchIds = [...new Set(rows.map((r) => r.verifiedBranchId).filter((id): id is string => !!id))];
+    const branches = branchIds.length
+      ? await this.prisma.branch.findMany({ where: { id: { in: branchIds } }, select: { id: true, name: true, organization: { select: { name: true } } } })
+      : [];
+    const branchById = new Map(branches.map((b) => [b.id, b]));
+    const counts = await this.prisma.booking.groupBy({ by: ['patientPhoneSnapshot'], where: { patientPhoneSnapshot: { in: rows.map((r) => r.phone) } }, _count: { _all: true } });
+    const visitsByPhone = new Map(counts.map((c) => [c.patientPhoneSnapshot, c._count._all]));
+    return {
+      count: rows.length,
+      accounts: rows.map((r) => ({
+        id: r.id, fullName: r.fullName, phoneTail: r.phone.slice(-3), phoneMasked: `${'•'.repeat(Math.max(0, r.phone.length - 3))}${r.phone.slice(-3)}`,
+        verified: !!r.verifiedAt, verifiedAt: r.verifiedAt,
+        verifiedBy: r.verifiedAt ? (r.verifiedBranchId ? (branchById.get(r.verifiedBranchId)?.name ?? null) : 'لوحة الإدارة') : null,
+        verifiedFacility: r.verifiedBranchId ? (branchById.get(r.verifiedBranchId)?.organization.name ?? null) : null,
+        visits: visitsByPhone.get(r.phone) ?? 0, accountStatus: r.user.status, userId: r.user.id, createdAt: r.createdAt,
+      })),
+    };
+  }
+
+  /** The owner confirms a number himself, for a patient he knows. Audited with the source, so it reads as his act. */
+  async verifyPatientAccountAsAdmin(adminId: string, id: string) {
+    const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, verifiedAt: true } });
+    if (!account) throw new NotFoundException('Patient account not found');
+    if (account.verifiedAt) return { verified: true, alreadyVerified: true };
+    return this.prisma.$transaction(async (tx) => {
+      await tx.patientAccount.update({ where: { id }, data: { verifiedAt: new Date(), verifiedByUserId: adminId, verifiedBranchId: null } });
+      await this.audit(tx, adminId, 'PATIENT_ACCOUNT_VERIFIED', 'PatientAccount', id, undefined, { source: 'ADMIN' });
+      return { verified: true, alreadyVerified: false };
+    });
+  }
+
+  /**
+   * «نسيت كلمة المرور» from the panel: a temporary password the patient must change on their next sign-in. The panel is
+   * the way back in when no clinic is at hand; the clinic's own screen does the same thing with a served visit as proof.
+   */
+  async resetPatientAccountPassword(adminId: string, id: string, reason: string) {
+    const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, userId: true, fullName: true, phone: true } });
+    if (!account) throw new NotFoundException('Patient account not found');
+    const password = generateStrongPassword();
+    const passwordHash = await argon2.hash(password);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: account.userId }, data: { passwordHash, passwordChangeRequired: true } });
+      const now = new Date();
+      await tx.authSession.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
+      await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
+      await this.audit(tx, adminId, 'PATIENT_ACCOUNT_PASSWORD_RESET', 'PatientAccount', id, reason, { source: 'ADMIN', phoneTail: account.phone.slice(-3) });
+    });
+    return { name: account.fullName, password, passwordChangeRequired: true };
+  }
+
+  /** Taking a confirmation back, whoever gave it: the panel is the last resort when a desk confirms the wrong person. */
+  async unverifyPatientAccountAsAdmin(adminId: string, id: string, reason: string) {
+    const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, verifiedAt: true } });
+    if (!account) throw new NotFoundException('Patient account not found');
+    if (!account.verifiedAt) return { verified: false, alreadyUnverified: true };
+    return this.prisma.$transaction(async (tx) => {
+      await tx.patientAccount.update({ where: { id }, data: { verifiedAt: null, verifiedByUserId: null, verifiedBranchId: null } });
+      await this.audit(tx, adminId, 'PATIENT_ACCOUNT_UNVERIFIED', 'PatientAccount', id, reason);
+      return { verified: false, alreadyUnverified: false };
+    });
+  }
+
+  /**
+   * Deleting an account removes the person's way in and nothing else: the visits stay with the clinics that recorded
+   * them, exactly as deleting a staff account leaves a clinic's bookings alone.
+   */
+  async deletePatientAccount(adminId: string, id: string, reason: string) {
+    const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, userId: true, fullName: true, phone: true } });
+    if (!account) throw new NotFoundException('Patient account not found');
+    return this.prisma.$transaction(async (tx) => {
+      await tx.authSession.deleteMany({ where: { userId: account.userId } });
+      await tx.refreshToken.deleteMany({ where: { userId: account.userId } });
+      await tx.patientAccount.delete({ where: { id } });
+      await tx.user.delete({ where: { id: account.userId } });
+      await this.audit(tx, adminId, 'PATIENT_ACCOUNT_DELETED', 'PatientAccount', id, reason, { phoneTail: account.phone.slice(-3) });
+      return { deleted: true };
+    });
+  }
+
   async setUserStatus(adminId: string, id: string, dto: UserStatusDto) {
     const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true, status: true } });
     if (!user) throw new NotFoundException('User not found');

@@ -156,7 +156,10 @@ test('he reorders the header, renames an item and switches one off; visitors get
   assert.deepEqual(open.items.map((i) => i.label), ['كلمنا', 'دورك', 'سجل منشاتك']);
   assert.equal(open.items[0].href, '#contact');
   const panel = await (await adminCall('GET', '/platform-admin/manage/site-nav')).json();
-  assert.equal(panel.items.length, 4, 'a switched-off item stays in the panel, word and all');
+  // Five, not four: the panel lists every item the code knows, including «ملفي», which ships switched off so the
+  // header a visitor sees is unchanged until the owner turns it on.
+  assert.equal(panel.items.length, 5, 'a switched-off item stays in the panel, word and all');
+  assert.equal(panel.items.find((i) => i.id === 'my-record').enabled, false);
   assert.equal(panel.items.find((i) => i.id === 'staff').enabled, false);
   const audit = await prisma.auditLog.findFirst({ where: { action: 'SITE_NAV_UPDATED', entityType: 'SiteNavSettings' }, orderBy: { createdAt: 'desc' } });
   assert.ok(audit, 'the reorder was audited');

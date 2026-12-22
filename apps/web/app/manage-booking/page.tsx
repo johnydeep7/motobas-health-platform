@@ -262,6 +262,7 @@ export default function ManageBookingPage() {
           </li>)}</ol>
         </div>}
         <p className="security-note">هذه الصفحة لا تعرض اسم المريض أو رقم هاتفه. لا تحفظ رمز الإدارة على جهاز مشترك.</p>
+        <p className="note">عايز تشوف كل زياراتك في كل العيادات في مكان واحد؟ <a href="/my-record">اعمل حساب المريض</a> وخلي العيادة تأكد رقمك أول زيارة.</p>
       </section>}
     </section>
     <p className="note page-note">طلب الحجز المعلّق لا يعني تأكيد الميعاد. لا تتأكد الزيارة إلا بظهور حالة «الحجز مؤكد».</p>
