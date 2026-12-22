@@ -314,3 +314,22 @@ test('the owner sees the accounts, confirms, resets and deletes one from the pan
   const audit = await prisma.auditLog.findFirst({ where: { action: 'PATIENT_ACCOUNT_DELETED' }, orderBy: { createdAt: 'desc' } });
   assert.ok(audit && audit.reason === 'حساب مكرر');
 });
+
+test('opening an account refuses the shapes that would make one unsafe', async () => {
+  const p = phone();
+  const base = { fullName: 'منى حسن', phone: p, password: PATIENT_PW, consentAccepted: true };
+  // No agreement, no account: health information is not collected on a silent checkbox.
+  assert.equal((await post('/patient/register', { ...base, consentAccepted: false })).status, 400);
+  // A number that is not a number, a name that is not a name, and the platform's own password rule.
+  assert.equal((await post('/patient/register', { ...base, phone: 'abc' })).status, 400);
+  assert.equal((await post('/patient/register', { ...base, fullName: 'م' })).status, 400);
+  const weak = await post('/patient/register', { ...base, password: 'short' });
+  assert.equal(weak.status, 400);
+  assert.match((await weak.json()).message, /12/);
+  // The same number as a staff account is refused here, because one number is one way in.
+  const staffPhone = phone();
+  await prisma.user.create({ data: { phone: staffPhone, displayName: 'موظف', passwordHash: await argon2.hash(PW), status: 'ACTIVE' } });
+  assert.equal((await post('/patient/register', { ...base, phone: staffPhone })).status, 409);
+  // And an account with no number at all is not a shape this endpoint accepts.
+  assert.equal((await post('/patient/register', { ...base, phone: '' })).status, 400);
+});

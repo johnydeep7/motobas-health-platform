@@ -119,4 +119,45 @@ describe('«ملفي», the patient page', () => {
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     await waitFor(() => expect(calls.some((c) => c.url.endsWith('/patient/account') && c.init?.method === 'DELETE')).toBe(true));
   });
+
+  it('signs an existing patient in, and signs them out again', async () => {
+    const { calls } = api({
+      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
+      '/patient/me': { status: 401, body: {} },
+      '/patient/login': { status: 201, body: { csrfToken: 'y'.repeat(40) } },
+    });
+    render(<MyRecordPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'عندي حساب' }));
+    fireEvent.change(screen.getByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'A-Strong-Pass-2027' } });
+    fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/patient/login') && c.init?.method === 'POST')).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.url.endsWith('/patient/login'))?.init?.body))).toMatchObject({ phone: '01004419520' });
+  });
+
+  it('says what went wrong instead of pretending a wrong password worked', async () => {
+    api({
+      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
+      '/patient/me': { status: 401, body: {} },
+      '/patient/login': { status: 401, body: {} },
+    });
+    render(<MyRecordPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'عندي حساب' }));
+    fireEvent.change(screen.getByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
+    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'A-Strong-Pass-2027' } });
+    fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
+    expect(await screen.findByText('الرقم أو كلمة المرور مش مظبوطين.')).toBeInTheDocument();
+  });
+
+  it('signs out from the record', async () => {
+    const { calls } = api({
+      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
+      '/patient/me': { body: me({ verified: true, verifiedAt: '2026-12-19T10:00:00.000Z' }) },
+      '/patient/record': { body: { verified: true, visits: [], count: 0, clinics: 0 } },
+      '/auth/logout': { body: {} },
+    });
+    render(<MyRecordPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'خروج' }));
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/auth/logout') && c.init?.method === 'POST')).toBe(true));
+  });
 });
