@@ -119,8 +119,11 @@ export class DirectoryListingsService {
       const slotRank = (l: { organizationId?: string | null }) => (extras.get(l.organizationId ?? '')?.nextSlotAt ? 1 : 0);
       const verifiedRank = (l: { verification?: string }) => (l.verification === VerificationStatus.VERIFIED ? 1 : 0);
       // The pinned places keep the order the owner gave them: 1 first, and the unnumbered ones after the numbered.
+      // Only while the owner's switch is on. With FEATURED_PLACEMENT off a pin must not reorder anything and the flag
+      // must not reach the pages: a paid pin that still leads the list, and still says «إعلان», is a switch that lies.
+      const pinned = features.FEATURED_PLACEMENT;
       const rank = (l: { isFeatured?: boolean; featuredRank?: number | null }) =>
-        (l.isFeatured ? 0 : 1_000) + (l.featuredRank ?? 500);
+        pinned && l.isFeatured ? (l.featuredRank ?? 500) : 1_500;
       for (const key of Object.keys(bySpecialty)) {
         bySpecialty[key].sort((a, b) =>
           rank(a) - rank(b)
@@ -128,6 +131,12 @@ export class DirectoryListingsService {
           || openRank(b) - openRank(a)
           || verifiedRank(b) - verifiedRank(a)
           || a.nameAr.localeCompare(b.nameAr, 'ar'));
+      }
+      // Off, the flag never leaves this method, exactly as it already did without the browse layer.
+      if (!pinned) {
+        for (const key of Object.keys(bySpecialty)) {
+          for (const row of bySpecialty[key]) delete (row as { isFeatured?: boolean }).isFeatured;
+        }
       }
     } else if (features.FEATURED_PLACEMENT) {
       for (const key of Object.keys(bySpecialty)) {

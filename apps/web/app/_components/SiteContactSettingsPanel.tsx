@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ConfirmDialog from './ConfirmDialog';
 
 /**
  * How visitors reach him, written by him.
@@ -34,6 +35,10 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
   const [devices, setDevices] = useState<number | null>(null);
   const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Which row a delete is waiting on. Both lists used to carry a bare «امسح» and they sit next to each other, so a press
+  // meant for a text line could remove the email channel instead. The button now says what it removes, and the removal
+  // waits for a confirmation that names the row.
+  const [removing, setRemoving] = useState<{ kind: 'channel' | 'line'; index: number } | null>(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -118,7 +123,7 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
           </label>
           <button type="button" aria-label={`قدّم القناة ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
           <button type="button" aria-label={`أخّر القناة ${i + 1}`} disabled={i === channels.length - 1} onClick={() => move(i, 1)}>↓</button>
-          <button type="button" onClick={() => setChannels((rows) => rows.filter((_, idx) => idx !== i))}>امسح</button>
+          <button type="button" aria-label={`امسح القناة ${i + 1}`} onClick={() => setRemoving({ kind: 'channel', index: i })}>امسح القناة</button>
           <p className="hint" style={{ flexBasis: '100%', margin: 0 }}>{meta.hint}</p>
         </div>;
       })}
@@ -129,11 +134,23 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
       {lines.map((line, i) => <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <input aria-label={`اسم السطر ${i + 1}`} value={line.label} onChange={(e) => setLines((rows) => rows.map((row, idx) => (idx === i ? { ...row, label: e.target.value } : row)))} placeholder="الاسم (مثال: مواعيد الرد)" style={{ flex: '1 1 140px' }} />
         <input aria-label={`قيمة السطر ${i + 1}`} dir="ltr" value={line.value} onChange={(e) => setLines((rows) => rows.map((row, idx) => (idx === i ? { ...row, value: e.target.value } : row)))} placeholder="نص أو رابط أو بريد" style={{ flex: '2 1 220px' }} />
-        <button type="button" onClick={() => setLines((rows) => rows.filter((_, idx) => idx !== i))}>امسح</button>
+        <button type="button" aria-label={`امسح السطر ${i + 1}`} onClick={() => setRemoving({ kind: 'line', index: i })}>امسح السطر</button>
       </div>)}
       {lines.length < 6 && <button type="button" onClick={() => setLines((rows) => [...rows, { label: '', value: '' }])}>+ سطر جديد</button>}
 
       <button type="button" disabled={saving} onClick={() => void save()}>{saving ? 'بيتحفظ…' : 'احفظ القنوات'}</button>
+      <ConfirmDialog open={removing !== null} danger
+        title={removing?.kind === 'channel' ? 'تحذف القناة دي؟' : 'تحذف السطر ده؟'}
+        description={removing?.kind === 'channel'
+          ? `«${channels[removing.index]?.label || channels[removing.index]?.value || 'قناة بدون اسم'}» هتتشال من قائمة «تواصل» ومن الفوتر ومن صفحة التواصل بعد ما تحفظ.`
+          : `«${lines[removing.index]?.label || 'سطر بدون اسم'}» هيتشال من صفحة التواصل بعد ما تحفظ.`}
+        confirmLabel="امسح" cancelLabel="سيبها"
+        onConfirm={() => {
+          if (removing?.kind === 'channel') setChannels((rows) => rows.filter((_, idx) => idx !== removing.index));
+          else if (removing?.kind === 'line') setLines((rows) => rows.filter((_, idx) => idx !== removing.index));
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)} />
     </div>}
   </div>;
 }
