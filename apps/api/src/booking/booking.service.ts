@@ -404,29 +404,30 @@ export class BookingService {
   }
 
   /**
-   * «سجل الزيارات»: everything this phone number booked, built from the bookings themselves, plus the doctor's own
-   * short note on each visit that happened. It opens with the pair the patient already holds - a booking reference and
-   * that booking's management code - and never with a phone number alone: the phone comes from the booking the code
-   * proves, never from anything the caller sends. One phone's log is never readable from another phone's booking.
+   * «سجل الزيارات»: the one visit this booking is, plus the doctor's own short note on it once the visit happened. It
+   * opens with the pair the patient already holds - this booking's reference and its management code - and answers
+   * with that booking alone. The other bookings made with the same phone number stay out, because the phone may belong
+   * to a relative the patient booked for: proving one booking must never open another one's visit or note. The wider
+   * history waits for the legal review.
    */
   async visitLog(reference: string, token: string) {
     if (!(await this.features.isOn('VISIT_LOG'))) throw new NotFoundException('Visit log is not enabled');
-    const booking = await this.findPublicManaged(reference, token);
-    const phone = booking.patientPhoneSnapshot;
-    const rows = await this.prisma.booking.findMany({
-      where: { patientPhoneSnapshot: phone, patientNameSnapshot: { not: ERASED_NAME } },
-      orderBy: [{ confirmedStartAt: 'desc' }, { preferredStartAt: 'desc' }, { createdAt: 'desc' }],
-      take: 100,
+    const proven = await this.findPublicManaged(reference, token);
+    // Erasing a patient wipes their details off the booking and deletes the note; nothing is left to read back.
+    if (proven.patientNameSnapshot === ERASED_NAME) return { count: 0, visits: [] };
+    const row = await this.prisma.booking.findUnique({
+      where: { id: proven.id },
       select: {
-        id: true, publicReference: true, status: true, mode: true, createdAt: true, confirmedStartAt: true, preferredStartAt: true,
+        publicReference: true, status: true, mode: true, createdAt: true, confirmedStartAt: true, preferredStartAt: true,
         branchService: { select: { price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
         doctor: { select: { fullName: true } },
         visitNote: { select: { bodyAr: true, updatedAt: true } },
       },
     });
+    if (!row) return { count: 0, visits: [] };
     return {
-      count: rows.length,
-      visits: rows.map((row) => ({
+      count: 1,
+      visits: [{
         publicReference: row.publicReference,
         status: row.status,
         mode: row.mode,
@@ -439,7 +440,7 @@ export class BookingService {
         currency: row.branchService.currency,
         // The doctor's note is written only about a visit that happened; a booking still ahead has none.
         note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt } : null,
-      })),
+      }],
     };
   }
 

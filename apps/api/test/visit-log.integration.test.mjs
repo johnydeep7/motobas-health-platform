@@ -1,6 +1,7 @@
-// «سجل الزيارات»: a patient's own visits, built from the bookings made with their phone, plus the doctor's short note
-// on each visit that happened. The log never opens from a phone number: it needs a booking reference and that booking's
-// management code, which is the pair the patient already holds. Needs PostgreSQL + `npm run build:api`.
+// «سجل الزيارات»: the one visit a proven booking is, plus the doctor's short note on it once the visit happened. The
+// log never opens from a phone number: it needs a booking reference and that booking's management code, the pair the
+// patient already holds. It answers with that booking alone, so a patient who booked for a relative with the relative's
+// phone never reads the relative's other visits or notes. Needs PostgreSQL + `npm run build:api`.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startApi } from './helpers/server.mjs';
@@ -91,23 +92,44 @@ test('the log never opens from a phone number: it needs the booking reference an
   assert.equal(bare.status, 400);
 });
 
-test('the log lists this phone\'s visits and nothing from another phone', async () => {
+test('one booking\'s code answers with that booking\'s visit alone, never the phone number\'s history', async () => {
   await setSwitch(true);
   const mine = phone();
   const first = await book(mine);
-  const second = await book(mine);
-  const other = await book(phone(), 'مريض تاني');
+  const second = await book(mine, 'والدة منى');
+  // The second booking on the same phone is a real visit with its own note; the first must still not show it.
+  await complete(second.id);
+  await call(ctx.aSession, 'PUT', `/me/doctor/bookings/${second.id}/note`, { text: 'ملاحظة على الزيارة التانية' });
   const r = await post('/bookings/manage/visits', { publicReference: first.publicReference, manageToken: first.manageToken });
   assert.equal(r.status, 201);
   const body = await r.json();
-  const refs = body.visits.map((v) => v.publicReference);
-  assert.ok(refs.includes(first.publicReference) && refs.includes(second.publicReference), 'both of this phone\'s bookings are in the log');
-  assert.ok(!refs.includes(other.publicReference), 'another patient\'s booking is never in this log');
-  const row = body.visits.find((v) => v.publicReference === first.publicReference);
+  assert.equal(body.count, 1, 'the log holds one visit, not the phone number\'s bookings');
+  assert.deepEqual(body.visits.map((v) => v.publicReference), [first.publicReference], 'the proven booking is the only visit in the answer');
+  const row = body.visits[0];
   assert.equal(row.clinicName, 'الفرع الرئيسي');
   assert.equal(row.price, 150);
   assert.equal(row.doctorName, 'سارة أحمد');
   assert.equal(row.note, null, 'a visit still ahead has no note');
+  // Nothing of the other booking on the same phone travels with the answer: no reference, no note, no facts.
+  const raw = JSON.stringify(body);
+  assert.ok(!raw.includes(second.publicReference), 'the other booking on the same phone is never named');
+  assert.ok(!raw.includes('ملاحظة على الزيارة التانية'), 'the other booking\'s doctor note never comes back');
+});
+
+test('two bookings on one phone each answer with themselves alone', async () => {
+  await setSwitch(true);
+  const mine = phone();
+  const first = await book(mine);
+  const second = await book(mine, 'والدة منى');
+  const open = async (b) => (await post('/bookings/manage/visits', { publicReference: b.publicReference, manageToken: b.manageToken })).json();
+  const one = await open(first);
+  const two = await open(second);
+  assert.deepEqual(one.visits.map((v) => v.publicReference), [first.publicReference], 'the first booking opens itself alone');
+  assert.deepEqual(two.visits.map((v) => v.publicReference), [second.publicReference], 'the second booking opens itself alone');
+  // A booking on another phone stays out of both, as before.
+  const other = await book(phone(), 'مريض تاني');
+  const otherLog = await open(other);
+  assert.deepEqual(otherLog.visits.map((v) => v.publicReference), [other.publicReference], 'another patient\'s booking is only ever itself');
 });
 
 test('the doctor writes on his own completed visit, and the patient reads it back', async () => {
@@ -149,6 +171,9 @@ test('erasing the patient takes the note with them', async () => {
   const erased = await post('/bookings/manage/erase', { publicReference: booking.publicReference, manageToken: booking.manageToken });
   assert.equal(erased.status, 201, `erase answered ${erased.status}`);
   assert.equal(await prisma.visitNote.count({ where: { bookingId: booking.id } }), 0, 'the note goes with the rest of the patient\'s details');
+  // And the erased booking reads back as no visit at all, not as a visit without a name.
+  const afterErase = await (await post('/bookings/manage/visits', { publicReference: booking.publicReference, manageToken: booking.manageToken })).json();
+  assert.deepEqual(afterErase, { count: 0, visits: [] }, 'an erased booking has no visit to read back');
 });
 
 test('the doctor can take his own note back off', async () => {
