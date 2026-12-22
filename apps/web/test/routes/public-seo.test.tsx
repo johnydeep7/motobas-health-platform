@@ -170,7 +170,7 @@ describe('robots and the sitemap', () => {
     const out = robots();
     expect(out.sitemap).toBe(`${SITE}/sitemap.xml`);
     const rules = Array.isArray(out.rules) ? out.rules[0] : out.rules;
-    expect(rules.disallow).toEqual(['/admin', '/staff', '/provider', '/manage-booking', '/book', '/api', '/healthz']);
+    expect(rules.disallow).toEqual(['/admin', '/staff', '/provider', '/manage-booking', '/my-record', '/book', '/api', '/healthz']);
     expect(rules.allow).toBe('/');
   });
 
