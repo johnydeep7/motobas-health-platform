@@ -100,7 +100,8 @@ test('the panel shows the words the code has now, never an old row that still pr
   const row = rows.find((r) => r.key === 'VISIT_LOG');
   assert.ok(row, 'the visit log switch is in the panel');
   assert.ok(row.labelAr.includes('سجل الزيارات') && !row.labelAr.includes('اسم قديم'), 'the panel shows the current name, not the stored one');
-  assert.ok(!row.descriptionAr.includes('بنفس رقم الموبايل'), 'the old promise is gone from the panel');
+  assert.ok(!row.descriptionAr.includes(stale), 'the old promise is gone from the panel');
+  assert.ok(!row.descriptionAr.includes('بيتجمع لوحده'), 'and the sentence that collected the phone number with it');
   assert.ok(row.descriptionAr.includes('الحجز ده بيفتحها'), 'the panel says the log is the visit the booking opens');
   // Flipping it writes those words into the row too, so the stored row cannot drift from the code again.
   const flip = await call(ctx.H, 'PATCH', '/platform-admin/manage/features/VISIT_LOG', { enabled: false, reason: 'كود الاختبار' });
