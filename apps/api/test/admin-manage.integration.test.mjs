@@ -93,6 +93,7 @@ test('organization full lifecycle: create with branch and owner, update, status,
   const place = await prisma.directoryListing.create({
     data: {
       key: `del-${tag}`, kind: 'CLINIC', nameAr: `Place ${tag}`, specialtyAr: 'أطفال', villageNameAr: `V-${tag}`,
+      sources: [{ tier: 'OWNER_SIGNUP', label: 'تسجيل صاحب المكان على ميعاد', retrievedAt: new Date().toISOString() }],
       organizationId: ctx.org.id, verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: 'admin:test',
     },
   });
