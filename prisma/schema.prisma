@@ -1170,6 +1170,10 @@ model DirectoryListing {
 
   @@index([verificationStatus, specialtyAr])
   @@index([isPublished, verificationStatus, specialtyAr])
+  // The two filters the public directory offers that had no index: a village, and the kind of place. Both are read
+  // together with the same two columns the speciality index leads with, so they are shaped the same way.
+  @@index([isPublished, verificationStatus, villageNameAr])
+  @@index([isPublished, verificationStatus, kind])
   @@index([organizationId])
   @@map("directory_listings")
 }
