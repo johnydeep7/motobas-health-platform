@@ -22,15 +22,24 @@ import { appearanceCss, getSiteAppearance } from './_lib/site-appearance';
  * The CSS build Google serves gives every Arabic-Indic digit the same advance, so «١٠:٠٠» renders as «١ ٠ : ٠ ٠» with
  * the colon floating between wide gaps. These four files are instanced from Cairo's variable font and subset to Arabic
  * and Latin, the same four the app ships, so a time on the site and a time in the app are drawn the same way.
+ *
+ * Served as WOFF2, which is the same font in a smaller file: measured on the live site, the four weights arrived as
+ * 140 KB of brotli-compressed TTF on every page, and the same four as WOFF2 are 100 KB.
+ *
+ * Not preloaded. Next preloads every file it is given, so the four weights (the largest thing on the page after the
+ * JavaScript) were being pulled before the render-blocking stylesheet and the text that was waiting on it. With
+ * `display: 'swap'` the text paints in the fallback at once and swaps when the font lands, and `adjustFontFallback`
+ * keeps the box the same size, so nothing jumps.
  */
 const cairo = localFont({
   src: [
-    { path: './fonts/Cairo-Regular.ttf', weight: '400', style: 'normal' },
-    { path: './fonts/Cairo-SemiBold.ttf', weight: '600', style: 'normal' },
-    { path: './fonts/Cairo-Bold.ttf', weight: '700', style: 'normal' },
-    { path: './fonts/Cairo-ExtraBold.ttf', weight: '800', style: 'normal' },
+    { path: './fonts/Cairo-Regular.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/Cairo-SemiBold.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/Cairo-Bold.woff2', weight: '700', style: 'normal' },
+    { path: './fonts/Cairo-ExtraBold.woff2', weight: '800', style: 'normal' },
   ],
   display: 'swap',
+  preload: false,
   variable: '--font-cairo',
   fallback: ['Tahoma', 'Arial', 'sans-serif'],
 });
