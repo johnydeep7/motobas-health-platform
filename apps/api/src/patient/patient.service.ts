@@ -100,14 +100,24 @@ export class PatientService {
     return session;
   }
 
-  /** The signed-in patient's own account: who they are, and whether a clinic has confirmed the number yet. */
+  /**
+   * The signed-in patient's own account: who they are, whether a clinic has confirmed the number yet, and what has been
+   * done to the account since they last looked. Every reset a clinic did is reported here on the next sign-in — which
+   * clinic, and when — because a reset the patient never hears about is exactly how a takeover stays quiet.
+   */
   async me(userId: string) {
     await this.requireEnabled();
     const account = await this.prisma.patientAccount.findUnique({
       where: { userId },
-      select: { id: true, fullName: true, phone: true, verifiedAt: true, verifiedBranchId: true, createdAt: true, consentVersion: true, user: { select: { passwordChangeRequired: true } } },
+      select: {
+        id: true, fullName: true, phone: true, verifiedAt: true, verifiedBranchId: true, createdAt: true, consentVersion: true,
+        tempPasswordIssuedAt: true, tempPasswordIssuedBranchId: true, tempPasswordIssuedOrganizationId: true, resetsSeenAt: true,
+        user: { select: { passwordChangeRequired: true } },
+      },
     });
     if (!account) throw new NotFoundException('Patient account not found');
+    const temporary = account.user.passwordChangeRequired;
+    const passwordResets = await this.unseenResets(account.id, account.resetsSeenAt);
     return {
       fullName: account.fullName,
       phone: account.phone,
@@ -117,7 +127,49 @@ export class PatientService {
       createdAt: account.createdAt,
       consentVersion: account.consentVersion,
       // True while the account runs on a temporary password a clinic handed over: the page asks for its own first.
-      passwordChangeRequired: account.user.passwordChangeRequired,
+      passwordChangeRequired: temporary,
+      temporaryPassword: temporary,
+      temporaryIssuedBy: temporary ? await this.temporaryIssuer(account) : null,
+      passwordResets,
+    };
+  }
+
+  /**
+   * The resets done since the patient last signed in, newest first, each naming the clinic and the time. They are shown
+   * once: reading them marks them seen, so the next sign-in does not repeat what this one already said.
+   */
+  private async unseenResets(accountId: string, seenAt: Date | null) {
+    const rows = await this.prisma.auditLog.findMany({
+      where: { action: 'PATIENT_ACCOUNT_PASSWORD_RESET', entityId: accountId, ...(seenAt ? { createdAt: { gt: seenAt } } : {}) },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: { createdAt: true, metadata: true },
+    });
+    if (rows.length === 0) return [];
+    const resets = await Promise.all(rows.map(async (row) => {
+      const meta = (row.metadata ?? {}) as { branchId?: string | null; organizationId?: string | null };
+      const clinic = meta.branchId ? await this.clinicName(meta.branchId) : null;
+      return {
+        at: row.createdAt.toISOString(),
+        clinicName: clinic?.branchName ?? null,
+        // A reset the panel did carries no clinic: it is the platform's own way back in, and it says so.
+        facilityName: clinic?.facilityName ?? null,
+      };
+    }));
+    await this.prisma.patientAccount.update({ where: { id: accountId }, data: { resetsSeenAt: new Date() } });
+    return resets;
+  }
+
+  /** The clinic whose temporary password the account is running on, for the patient to read on the page. */
+  private async temporaryIssuer(account: { tempPasswordIssuedAt: Date | null; tempPasswordIssuedBranchId: string | null; tempPasswordIssuedOrganizationId: string | null }) {
+    if (!account.tempPasswordIssuedAt) return null;
+    const branch = account.tempPasswordIssuedBranchId
+      ? await this.prisma.branch.findUnique({ where: { id: account.tempPasswordIssuedBranchId }, select: { name: true, organization: { select: { name: true } } } })
+      : null;
+    return {
+      facilityName: branch?.organization.name ?? null,
+      branchName: branch?.name ?? null,
+      issuedAt: account.tempPasswordIssuedAt.toISOString(),
     };
   }
 
@@ -131,14 +183,33 @@ export class PatientService {
     await this.requireEnabled();
     const account = await this.prisma.patientAccount.findUnique({
       where: { userId },
-      select: { phone: true, verifiedAt: true, verifiedBranchId: true },
+      select: {
+        phone: true, verifiedAt: true, verifiedBranchId: true,
+        tempPasswordIssuedAt: true, tempPasswordIssuedBranchId: true, tempPasswordIssuedOrganizationId: true,
+        user: { select: { passwordChangeRequired: true } },
+      },
     });
     if (!account) throw new NotFoundException('Patient account not found');
     if (!account.verifiedAt) {
-      return { verified: false, verifiedAt: null, verifiedClinic: null, count: 0, clinics: 0, firstVisitAt: null, lastVisitAt: null, visits: [] };
+      return { verified: false, verifiedAt: null, verifiedClinic: null, temporaryPassword: false, temporaryIssuedBy: null, count: 0, clinics: 0, firstVisitAt: null, lastVisitAt: null, visits: [] };
+    }
+    // A temporary password the desk handed over is a password the desk knows. While the account runs on it, the record
+    // is the visits of the clinic that issued it and nothing else — which is exactly what that clinic already sees. The
+    // cross-clinic file opens when the patient chooses a password of their own, and only then.
+    const temporary = account.user.passwordChangeRequired;
+    const issuingOrganizationId = temporary ? account.tempPasswordIssuedOrganizationId : null;
+    if (temporary && !issuingOrganizationId) {
+      return {
+        verified: true, verifiedAt: account.verifiedAt, verifiedClinic: await this.clinicName(account.verifiedBranchId),
+        temporaryPassword: true, temporaryIssuedBy: await this.temporaryIssuer(account),
+        count: 0, clinics: 0, firstVisitAt: null, lastVisitAt: null, visits: [],
+      };
     }
     const rows = await this.prisma.booking.findMany({
-      where: { patientPhoneSnapshot: account.phone, patientNameSnapshot: { not: ERASED_NAME } },
+      where: {
+        patientPhoneSnapshot: account.phone, patientNameSnapshot: { not: ERASED_NAME },
+        ...(issuingOrganizationId ? { branchService: { branch: { organizationId: issuingOrganizationId } } } : {}),
+      },
       take: 300,
       select: {
         publicReference: true, patientNameSnapshot: true, status: true, mode: true, createdAt: true,
@@ -171,6 +242,9 @@ export class PatientService {
       verified: true,
       verifiedAt: account.verifiedAt,
       verifiedClinic: await this.clinicName(account.verifiedBranchId),
+      // True while this file is the issuing clinic's alone, so the page can say so instead of looking like the whole one.
+      temporaryPassword: temporary,
+      temporaryIssuedBy: temporary ? await this.temporaryIssuer(account) : null,
       count: visits.length,
       clinics: facilities.size,
       firstVisitAt: visits.length ? visits[visits.length - 1].at : null,
@@ -312,18 +386,29 @@ export class PatientService {
     if (served === 0) throw new ForbiddenException('الرقم ده مالوش زيارة في الفرع ده، فمينفعش يتعمل من هنا.');
     const password = generateStrongPassword();
     const passwordHash = await argon2.hash(password);
+    const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: account.userId }, data: { passwordHash, passwordChangeRequired: true } });
+      // The account remembers which clinic handed this password over. It is the desk's password as much as the
+      // patient's, so it opens this clinic's visits only, until the patient replaces it with one of their own.
+      await tx.patientAccount.update({ where: { id: account.id }, data: {
+        tempPasswordIssuedAt: now, tempPasswordIssuedByUserId: actorUserId,
+        tempPasswordIssuedBranchId: target.branchId, tempPasswordIssuedOrganizationId: target.organizationId,
+      } });
       // A reset is also the answer to "somebody else is in my account": every open session ends with it.
-      const now = new Date();
       await tx.authSession.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.auditLog.create({ data: {
         actorUserId, action: 'PATIENT_ACCOUNT_PASSWORD_RESET', entityType: 'PatientAccount', entityId: account.id,
-        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3) },
+        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3), temporaryPasswordScope: 'ISSUING_CLINIC_ONLY' },
       } });
     });
-    return { name: account.fullName, password, passwordChangeRequired: true };
+    return {
+      name: account.fullName, password, passwordChangeRequired: true,
+      // What the desk may tell the patient: this password opens their visits at this clinic, and their own password
+      // opens the rest.
+      temporaryScope: await this.clinicName(target.branchId),
+    };
   }
 
   /** «الفرع الرئيسي - عيادة د. مني»: the clinic a confirmation came from, for the patient to read. */

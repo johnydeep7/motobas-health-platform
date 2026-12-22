@@ -46,6 +46,13 @@ Instead:
   temporary password on the patient's own visit («كلمة مرور مؤقتة»), the patient must choose their own on the next
   sign-in, the old password stops working immediately and every open session ends. The owner can do the same from the
   panel. Both are audited; the temporary password is answered once and never stored.
+- A temporary password is scoped to the clinic that issued it. Reception knows the password it handed over, so with it
+  the record is that clinic's visits and nothing else — which is exactly what that clinic already sees. The
+  cross-clinic file opens only when the patient chooses a password of their own, one nobody at a clinic has seen: that
+  is the moment `patient_accounts.temp_password_issued_*` is cleared. A reset the owner does from the panel has no
+  clinic behind it, so it opens nothing until the patient chooses their own password.
+- Every reset is reported to the patient on their next sign-in — which clinic, and when — from the audit rows the
+  owner's log keeps, and it is said once (`patient_accounts.resets_seen_at`).
 - The doctor's note is written only when somebody may read it back: the visit log switch (`VISIT_LOG`), or this one.
 
 ## Tests
@@ -54,5 +61,7 @@ Instead:
 closes everything; an unconfirmed account reads nothing; one number is one account; only a clinic that served the
 number can confirm it; a clinic cannot revoke another clinic's confirmation; a confirmed patient reads visits and notes
 from every clinic and nothing from another number; a clinic's day screen names the account but never the other clinic's
-visit; erasing a booking removes it from the record; closing the account leaves the visits; and booking without an
+visit; erasing a booking removes it from the record; closing the account leaves the visits; a temporary password
+issued by one clinic reads that clinic's visits and cannot read another clinic's note until the patient chooses their
+own password, with the reset reported to the patient once and kept in the owner's audit; and booking without an
 account still works.

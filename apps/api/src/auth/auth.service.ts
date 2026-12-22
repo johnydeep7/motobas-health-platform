@@ -148,6 +148,11 @@ export class AuthService {
     const now = new Date();
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await argon2.hash(newPassword), passwordChangeRequired: false } }),
+      // A password the patient chose themselves ends the temporary one's reach: nobody at a clinic has seen this one,
+      // so the account stops being scoped to the clinic that issued the old password and reads the whole file again.
+      this.prisma.patientAccount.updateMany({ where: { userId: user.id }, data: {
+        tempPasswordIssuedAt: null, tempPasswordIssuedByUserId: null, tempPasswordIssuedBranchId: null, tempPasswordIssuedOrganizationId: null,
+      } }),
       // Revoke every other browser session and all mobile refresh tokens; the session that changed the password stays.
       this.prisma.authSession.updateMany({ where: { userId: user.id, revokedAt: null, ...(currentToken ? { tokenHash: { not: hashToken(currentToken) } } : {}) }, data: { revokedAt: now } }),
       this.prisma.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } }),

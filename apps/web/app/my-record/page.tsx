@@ -30,13 +30,20 @@ type Visit = {
 };
 type RecordData = {
   verified: boolean; verifiedAt: string | null; verifiedClinic: { branchName: string; facilityName: string } | null;
+  /** True while the file is the issuing clinic's alone, because the account runs on that clinic's temporary password. */
+  temporaryPassword?: boolean;
+  temporaryIssuedBy?: { facilityName: string | null; branchName: string | null; issuedAt: string } | null;
   count: number; clinics: number; firstVisitAt: string | null; lastVisitAt: string | null; visits: Visit[];
 };
+type ResetNotice = { at: string; clinicName: string | null; facilityName: string | null };
 type Me = {
   fullName: string; phone: string; verified: boolean; verifiedAt: string | null;
   verifiedClinic: { branchName: string; facilityName: string } | null; createdAt: string;
   /** True while the account runs on a temporary password a clinic handed over: choose your own before anything else. */
   passwordChangeRequired?: boolean;
+  temporaryIssuedBy?: { facilityName: string | null; branchName: string | null; issuedAt: string } | null;
+  /** Resets done to the account since the last sign-in: which clinic, and when. Shown once. */
+  passwordResets?: ResetNotice[];
 };
 
 const STATUS_AR: Record<string, string> = {
@@ -204,20 +211,25 @@ export default function MyRecordPage() {
     </main>;
   }
 
-  if (me.passwordChangeRequired) {
+  /** The same form in the two places it belongs: before the record loads, and above the scoped record once it does. */
+  const passwordForm = (
+    <form onSubmit={changePassword}>
+      <input className="field-inline" aria-label="كلمة المرور المؤقتة" type="password" placeholder="كلمة المرور المؤقتة اللي خدتها من العيادة" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" /><br />
+      <input className="field-inline" aria-label="كلمة المرور الجديدة" type="password" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" /><br />
+      <input className="field-inline" aria-label="تأكيد كلمة المرور" type="password" placeholder="تأكيد كلمة المرور الجديدة" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" /><br />
+      <button type="submit" disabled={busy}>{busy ? 'لحظة...' : 'احفظ كلمة المرور'}</button>
+      {msg && <p role="status">{msg}</p>}
+    </form>
+  );
+
+  if (me.passwordChangeRequired && !record) {
     return <main className="shell">
       <SiteHeader nav="none" />
       <section className="results-head page-head"><h1>اختار كلمة مرور</h1></section>
       <p className="manage-message">
         العيادة ادتك كلمة مرور مؤقتة. اختار واحدة بتاعتك دلوقتي، وبعدها هتشوف ملفك.
       </p>
-      <form onSubmit={changePassword} className="manage-message">
-        <input className="field-inline" aria-label="كلمة المرور المؤقتة" type="password" placeholder="كلمة المرور المؤقتة اللي خدتها من العيادة" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" /><br />
-        <input className="field-inline" aria-label="كلمة المرور الجديدة" type="password" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" /><br />
-        <input className="field-inline" aria-label="تأكيد كلمة المرور" type="password" placeholder="تأكيد كلمة المرور الجديدة" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" /><br />
-        <button type="submit" disabled={busy}>{busy ? 'لحظة...' : 'احفظ كلمة المرور'}</button>
-        {msg && <p role="status">{msg}</p>}
-      </form>
+      <div className="manage-message">{passwordForm}</div>
     </main>;
   }
 
@@ -227,6 +239,8 @@ export default function MyRecordPage() {
     (groups[key] ??= []).push(visit);
     return groups;
   }, {});
+  const resets = me.passwordResets ?? [];
+  const issuingClinic = me.temporaryIssuedBy?.facilityName ?? record?.temporaryIssuedBy?.facilityName ?? null;
 
   return <main className="shell">
     <SiteHeader nav="none" />
@@ -235,6 +249,26 @@ export default function MyRecordPage() {
       <p>{me.fullName} · <span dir="ltr">{phoneDisplay(me.phone)}</span></p>
     </section>
     {msg && <p className="manage-message" role="status">{msg}</p>}
+
+    {resets.length > 0 && <section className="manage-message" aria-label="آخر تغييرات كلمة المرور">
+      <h2>حصل إيه على كلمة مرورك</h2>
+      <ul>
+        {resets.map((reset) => <li key={reset.at}>
+          كلمة مرور مؤقتة من {reset.facilityName ?? 'إدارة «ميعاد»'} في {arabicDateTime(reset.at)}
+        </li>)}
+      </ul>
+    </section>}
+
+    {me.passwordChangeRequired && <section className="manage-message" aria-label="كلمة مرور مؤقتة">
+      <h2>اختار كلمة مرور بتاعتك</h2>
+      <p>
+        {issuingClinic
+          ? `كلمة المرور اللي معاك مؤقتة، وهي من ${issuingClinic}. اللي هناك شافوا الكلمة دي، فهي بتفتح زيارات المكان ده بس.`
+          : 'كلمة المرور اللي معاك مؤقتة، وحد تاني شافها.'}
+        {' '}اختار واحدة بتاعتك، وبعدها ملفك كله — كل الأماكن — يتفتح.
+      </p>
+      {passwordForm}
+    </section>}
 
     {!record?.verified
       ? <div className="empty-state">
@@ -248,6 +282,9 @@ export default function MyRecordPage() {
           {record.lastVisitAt ? ` · آخر زيارة ${arabicDate(record.lastVisitAt)}` : ''}
           {record.verifiedClinic ? ` · الرقم متأكد من ${record.verifiedClinic.facilityName}` : ''}
         </p>
+        {record.temporaryPassword && <p className="manage-message">
+          الملف ده بيعرض زيارات {record.temporaryIssuedBy?.facilityName ?? 'المكان اللي ادتك كلمة المرور'} بس، لأن كلمة المرور اللي معاك مؤقتة ومن هناك. باقي زياراتك في الأماكن التانية بتظهر أول ما تحط كلمة مرور بتاعتك.
+        </p>}
         {visits.length === 0 && <div className="empty-state"><h2>مفيش زيارات على الرقم ده</h2><p>أول ما تحجز وتزور، الزيارة هتظهر هنا لوحدها.</p></div>}
         {Object.entries(byFacility).map(([key, list]) => {
           const [facilityName, clinicName] = key.split('|');

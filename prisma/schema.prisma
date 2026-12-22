@@ -325,6 +325,16 @@ model PatientAccount {
   verifiedAt       DateTime? @map("verified_at") @db.Timestamptz(3)
   verifiedByUserId String?   @map("verified_by_user_id") @db.Uuid
   verifiedBranchId String?   @map("verified_branch_id") @db.Uuid
+  /// The temporary password a clinic handed over at its desk, and the clinic it came from. While the account still runs
+  /// on it, the record shows that clinic's visits and nothing else: the desk knows this password, so it must not open
+  /// the cross-clinic file. Cleared the moment the patient chooses a password nobody at a clinic has seen.
+  tempPasswordIssuedAt             DateTime? @map("temp_password_issued_at") @db.Timestamptz(3)
+  tempPasswordIssuedByUserId       String?   @map("temp_password_issued_by_user_id") @db.Uuid
+  tempPasswordIssuedBranchId       String?   @map("temp_password_issued_branch_id") @db.Uuid
+  tempPasswordIssuedOrganizationId String?   @map("temp_password_issued_organization_id") @db.Uuid
+  /// The last time the patient was shown the resets done to their account, so the next sign-in reports the new ones:
+  /// which clinic, and when. A reset the patient never hears about is a reset that hides a takeover.
+  resetsSeenAt DateTime? @map("resets_seen_at") @db.Timestamptz(3)
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
