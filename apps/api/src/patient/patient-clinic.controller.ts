@@ -44,6 +44,22 @@ export class PatientClinicController {
     return this.patients.verifyForClinic(req.authUser!.id, { organizationId, branchId }, body ?? {});
   }
 
+  /**
+   * «نسيت كلمة المرور»: the desk hands the patient a fresh temporary password. Same rule as the confirmation — a number
+   * this branch actually served, with the patient in front of it — and the password is answered once, never stored.
+   */
+  @Post(':organizationId/branches/:branchId/patient-account/reset-password')
+  @UseGuards(OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
+  resetPassword(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Body() body: { bookingId?: string; phone?: string },
+  ) {
+    return this.patients.resetPasswordForClinic(req.authUser!.id, { organizationId, branchId }, body ?? {});
+  }
+
   /** Taking a confirmation back: the desk confirmed the wrong person, or the number changed hands. */
   @Delete(':organizationId/branches/:branchId/patient-account/verify')
   @UseGuards(OrganizationMembershipGuard)

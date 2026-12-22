@@ -236,3 +236,29 @@ test('booking without an account is untouched by all of this', async () => {
   const track = await post('/bookings/manage/lookup', { publicReference: plain.publicReference, manageToken: plain.manageToken });
   assert.equal(track.status, 201);
 });
+
+test('a forgotten password is recovered at the desk: a temporary one, forced change, and the old one dead', async () => {
+  const p = phone();
+  const atA = await book(ctx.a, p, 'منى حسن');
+  await complete(atA.id);
+  const account = await register(p);
+  // A clinic that never served the number cannot reset it.
+  const foreign = await call(ctx.b.ownerSession, 'POST', `/organizations/${ctx.b.org.id}/branches/${ctx.b.branch.id}/patient-account/reset-password`, { phone: p });
+  assert.equal(foreign.status, 403);
+  const issued = await call(ctx.a.ownerSession, 'POST', `/organizations/${ctx.a.org.id}/branches/${ctx.a.branch.id}/patient-account/reset-password`, { bookingId: atA.id });
+  assert.equal(issued.status, 201);
+  const temp = (await issued.json()).password;
+  assert.ok(temp && temp.length >= 12, 'a real temporary password comes back once');
+  // The old password stops working and every open session ends: a reset is also the answer to a stolen account.
+  assert.equal((await post('/patient/login', { phone: p, password: PATIENT_PW })).status, 401);
+  assert.equal((await call(account, 'GET', '/patient/me')).status, 401);
+  // The temporary one signs in, and the page is told to choose a real one before anything else.
+  const signed = await post('/patient/login', { phone: p, password: temp });
+  assert.equal(signed.status, 201);
+  const cookies = signed.headers.getSetCookie().map((c) => c.split(';')[0]);
+  const session = { cookie: cookies.join('; '), csrf: cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1] };
+  assert.equal((await (await call(session, 'GET', '/patient/me')).json()).passwordChangeRequired, true);
+  const changed = await call(session, 'POST', '/auth/change-password', { currentPassword: temp, newPassword: 'A-Better-Pass-2027' });
+  assert.equal(changed.status, 201);
+  assert.equal((await (await call(session, 'GET', '/patient/me')).json()).passwordChangeRequired, false);
+});

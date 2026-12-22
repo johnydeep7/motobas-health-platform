@@ -65,6 +65,13 @@ export function PatientsTab({ setMsg }: { setMsg: (m: string) => void }) {
           if (!r.ok) return errOf(r.data as Json);
           setMsg('اتلغى التأكيد، والملف رجع فاضي.'); void load(q.trim()); return '';
         }} />}
+        <ReasonBtn label="كلمة مرور مؤقتة" onRun={async (reason) => {
+          const r = await api(`/manage/patient-accounts/${a.id}/reset-password`, 'POST', { reason });
+          if (!r.ok) return errOf(r.data as Json);
+          const password = (r.data as { password?: string }).password ?? '';
+          setMsg(`كلمة مرور مؤقتة لـ ${a.fullName}: ${password} — مش هتظهر تاني، والمريض لازم يغيّرها أول دخول.`);
+          void load(q.trim()); return '';
+        }} />
         <DeleteBtn name={a.fullName} accepts={[a.fullName]} onDelete={async (reason) => {
           const r = await api(`/manage/patient-accounts/${a.id}`, 'DELETE', { reason });
           if (!r.ok) return errOf(r.data as Json);

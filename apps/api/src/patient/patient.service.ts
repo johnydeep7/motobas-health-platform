@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from '../auth/auth.service';
 import { FeaturesService } from '../growth/features.service';
 import { normalizePhone } from '../booking/phone';
-import { passwordProblem } from '../auth/password-policy';
+import { passwordProblem, generateStrongPassword } from '../auth/password-policy';
 import { priceForPatient, priceIsUnverified } from '../common/patient-price';
 import { ERASED_NAME } from '../booking/booking.service';
 
@@ -105,7 +105,7 @@ export class PatientService {
     await this.requireEnabled();
     const account = await this.prisma.patientAccount.findUnique({
       where: { userId },
-      select: { id: true, fullName: true, phone: true, verifiedAt: true, verifiedBranchId: true, createdAt: true, consentVersion: true },
+      select: { id: true, fullName: true, phone: true, verifiedAt: true, verifiedBranchId: true, createdAt: true, consentVersion: true, user: { select: { passwordChangeRequired: true } } },
     });
     if (!account) throw new NotFoundException('Patient account not found');
     return {
@@ -116,6 +116,8 @@ export class PatientService {
       verifiedClinic: account.verifiedAt ? await this.clinicName(account.verifiedBranchId) : null,
       createdAt: account.createdAt,
       consentVersion: account.consentVersion,
+      // True while the account runs on a temporary password a clinic handed over: the page asks for its own first.
+      passwordChangeRequired: account.user.passwordChangeRequired,
     };
   }
 
@@ -277,6 +279,51 @@ export class PatientService {
       } });
     });
     return { verified: false, alreadyUnverified: false };
+  }
+
+  /**
+   * «الرقم اتأكد» + «نسيت كلمة المرور»: the desk hands the patient a fresh temporary password, because there is no SMS or
+   * email channel on this stack and an account nobody can recover is a support burden on the clinic.
+   *
+   * The same rule as the confirmation applies: the desk can only do this for a number this branch actually served, and
+   * the patient is standing in front of it. The temporary password is generated here, returned once for the desk to hand
+   * over, and never stored or shown again. The patient must choose their own on the next sign-in, which is also what
+   * makes a takeover visible: their old password stops working immediately and every open session ends.
+   */
+  async resetPasswordForClinic(actorUserId: string, target: VerifyTarget, input: { bookingId?: string; phone?: string }) {
+    await this.requireEnabled();
+    let phone: string | null = null;
+    if (input.bookingId) {
+      const booking = await this.prisma.booking.findFirst({
+        where: { id: input.bookingId, branchId: target.branchId, branchService: { branch: { organizationId: target.organizationId } } },
+        select: { patientPhoneSnapshot: true, patientNameSnapshot: true },
+      });
+      if (!booking) throw new NotFoundException('الحجز ده مش في الفرع ده.');
+      if (booking.patientNameSnapshot === ERASED_NAME) throw new ConflictException('الحجز ده اتمسحت منه بيانات المريض.');
+      phone = booking.patientPhoneSnapshot;
+    } else if (input.phone) {
+      try { phone = normalizePhone(input.phone.trim()); } catch { throw new BadRequestException('اكتب رقم موبايل صحيح.'); }
+    } else {
+      throw new BadRequestException('اختار الحجز اللي المريض واقف عليه.');
+    }
+    const account = await this.prisma.patientAccount.findUnique({ where: { phone }, select: { id: true, userId: true, fullName: true } });
+    if (!account) throw new NotFoundException('الرقم ده مفيش عليه حساب مريض.');
+    const served = await this.prisma.booking.count({ where: { patientPhoneSnapshot: phone, branchId: target.branchId, patientNameSnapshot: { not: ERASED_NAME } } });
+    if (served === 0) throw new ForbiddenException('الرقم ده مالوش زيارة في الفرع ده، فمينفعش يتعمل من هنا.');
+    const password = generateStrongPassword();
+    const passwordHash = await argon2.hash(password);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: account.userId }, data: { passwordHash, passwordChangeRequired: true } });
+      // A reset is also the answer to "somebody else is in my account": every open session ends with it.
+      const now = new Date();
+      await tx.authSession.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
+      await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
+      await tx.auditLog.create({ data: {
+        actorUserId, action: 'PATIENT_ACCOUNT_PASSWORD_RESET', entityType: 'PatientAccount', entityId: account.id,
+        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3) },
+      } });
+    });
+    return { name: account.fullName, password, passwordChangeRequired: true };
   }
 
   /** «الفرع الرئيسي - عيادة د. مني»: the clinic a confirmation came from, for the patient to read. */

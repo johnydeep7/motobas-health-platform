@@ -68,6 +68,9 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
+  // The temporary password the desk just issued for a patient who forgot theirs. Shown once, here, for it to be read
+  // out or written down: the server keeps only its hash.
+  const [issued, setIssued] = useState<{ name: string; password: string } | null>(null);
 
   const selected = days.find((d) => d.offset === offset) ?? days[1];
 
@@ -154,6 +157,21 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     onChanged?.();
   };
 
+  /**
+   * «نسيت كلمة المرور»: a temporary password the patient must change on their next sign-in. The desk can only do this
+   * for a number its own branch served, and the patient has to be in front of it.
+   */
+  const resetPassword = async (b: DayBooking) => {
+    if (!window.confirm(`تصدر كلمة مرور مؤقتة لحساب ${b.patientNameSnapshot}؟ كلمة المرور القديمة هتبطل، وكل الأجهزة المفتوحة هتخرج.`)) return;
+    setBusyId(b.id); setMsg(''); setIssued(null);
+    const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/reset-password`, 'POST', { bookingId: b.id });
+    setBusyId('');
+    if (!r.ok) { setMsg(r.status === 404 ? 'الرقم ده مفيش عليه حساب مريض.' : 'مقدرناش نصدر كلمة مرور مؤقتة دلوقتي.'); return; }
+    const data = r.data as { name?: string; password?: string };
+    setIssued({ name: data.name ?? b.patientNameSnapshot, password: data.password ?? '' });
+    setMsg('اصدرت كلمة مرور مؤقتة. المريض لازم يغيّرها أول ما يدخل.');
+  };
+
   const day = report?.bookings ?? [];
   const byStatus = report?.totals?.byStatus ?? {};
   const now = Date.now();
@@ -168,6 +186,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
     <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>اتصل</a>
     {phoneIsMobile(b.patientPhoneSnapshot) && (primary || ['PENDING', 'CONFIRMED'].includes(b.status)) && <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">تذكير</a>}
     {canConfirm && b.account?.exists && !b.account.verified && <button type="button" disabled={busyId === b.id} onClick={() => void verifyAccount(b)}>تأكيد حساب المريض</button>}
+    {canConfirm && b.account?.exists && <button type="button" disabled={busyId === b.id} onClick={() => void resetPassword(b)}>كلمة مرور مؤقتة</button>}
     {b.account?.verified && <span className="chip">حساب موثّق</span>}
   </div>;
 
@@ -176,6 +195,12 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
       {days.map((d) => <button key={d.key} type="button" className={`chip${d.offset === offset ? ' on' : ''}`} aria-pressed={d.offset === offset} onClick={() => { setOffset(d.offset); setMsg(''); setPicker(null); }}>{dayLabel(d.key, d.offset)}</button>)}
     </div>
     {msg && <p className="manage-message" role="status">{msg}</p>}
+    {issued && <div className="manage-message today-picker">
+      <strong>كلمة مرور مؤقتة لـ {issued.name}</strong>
+      <p className="ltr-inline" dir="ltr" style={{ fontSize: 18, fontWeight: 700 }}>{issued.password}</p>
+      <p>اقراها للمريض أو اكتبها له. مش هتظهر تاني، ولازم يغيّرها أول ما يدخل.</p>
+      <button type="button" className="field-inline" onClick={() => setIssued(null)}>تمام، قفلها</button>
+    </div>}
     {picker && <div className="manage-message today-picker">
       <strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong>
       <DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />

@@ -35,16 +35,17 @@ Instead:
 | Patient page | `apps/web/app/my-record/page.tsx` |
 | Desk screen | the confirm button on each row of `apps/web/app/_components/TodayPanel.tsx` |
 | Admin panel | «حسابات المرضى» tab (`apps/web/app/admin/manage/tabs/PatientsTab.tsx`) |
-| Switch | `PATIENT_ACCOUNT` in «المفاتيح والمساحات»; shipped on, and it turns the whole feature off |
+| Switch | `PATIENT_ACCOUNT` in «المفاتيح والمساحات»; shipped **off** — the feature is his click, and until then the site is unchanged |
 
 ## What it does not do
 
 - It does not merge identities. The record is the bookings already filed under the number; nothing is copied.
 - It does not let a doctor at one clinic read another clinic's note. That stays a legal question (see the open decision
   on identity and consent), and this feature deliberately does not answer it.
-- It has no password recovery: there is no SMS or email channel on the free stack. A patient who forgets the password
-  is told to ask their clinic to reach the owner, who can reset it from the panel (delete and re-open is the crude way;
-  a reset endpoint is the next step).
+- Password recovery is the desk's, because there is no SMS or email channel on the free stack. Reception issues a
+  temporary password on the patient's own visit («كلمة مرور مؤقتة»), the patient must choose their own on the next
+  sign-in, the old password stops working immediately and every open session ends. The owner can do the same from the
+  panel. Both are audited; the temporary password is answered once and never stored.
 - The doctor's note is written only when somebody may read it back: the visit log switch (`VISIT_LOG`), or this one.
 
 ## Tests

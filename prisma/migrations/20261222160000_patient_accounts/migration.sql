@@ -30,15 +30,15 @@ CREATE UNIQUE INDEX "patient_accounts_phone_key" ON "patient_accounts"("phone");
 ALTER TABLE "patient_accounts" ADD CONSTRAINT "patient_accounts_user_id_fkey"
     FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- The switch ships on: the owner asked for the feature and it is safe by construction (an unconfirmed account reads
--- nothing), and he can turn it off from «المفاتيح والمساحات» without a deploy. Nothing here is enabled for a feature
--- that is still being built.
+-- The switch ships OFF, the way every feature on this platform ships: the row exists so the panel lists it, and it is
+-- his click that opens the feature on the live site. Nothing on the site changes until he turns it on, and nothing here
+-- enables a feature that is still being built.
 INSERT INTO "feature_switches" ("key", "label_ar", "description_ar", "is_enabled", "updated_at")
 VALUES (
     'PATIENT_ACCOUNT',
     'حساب المريض وملف زياراته',
     'المريض يعمل حساب اختياري برقمه وكلمة مرور، والعيادة تأكد الرقم وهو قدامها أول زيارة. بعد التأكيد يشوف ملف واحد فيه كل زياراته في كل العيادات: التاريخ والعيادة والدكتور والخدمة والسعر وملاحظة الدكتور. قبل التأكيد الحساب موجود والملف فاضي، فمفيش حد يقدر يشوف زيارات رقم مش بتاعه. كل عيادة تفضل شايفة زياراتها هي بس. لو مقفول، الحجز من غير حساب زي ما هو بالظبط.',
-    true,
+    false,
     CURRENT_TIMESTAMP
 )
 ON CONFLICT ("key") DO NOTHING;

@@ -32,7 +32,12 @@ type RecordData = {
   verified: boolean; verifiedAt: string | null; verifiedClinic: { branchName: string; facilityName: string } | null;
   count: number; clinics: number; firstVisitAt: string | null; lastVisitAt: string | null; visits: Visit[];
 };
-type Me = { fullName: string; phone: string; verified: boolean; verifiedAt: string | null; verifiedClinic: { branchName: string; facilityName: string } | null; createdAt: string };
+type Me = {
+  fullName: string; phone: string; verified: boolean; verifiedAt: string | null;
+  verifiedClinic: { branchName: string; facilityName: string } | null; createdAt: string;
+  /** True while the account runs on a temporary password a clinic handed over: choose your own before anything else. */
+  passwordChangeRequired?: boolean;
+};
 
 const STATUS_AR: Record<string, string> = {
   PENDING: 'طلب لسه بيتأكد', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'خلصت',
@@ -59,6 +64,9 @@ export default function MyRecordPage() {
   const [agreed, setAgreed] = useState(false);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const loadRecord = useCallback(async () => {
     const r = await api('/patient/record');
@@ -77,7 +85,14 @@ export default function MyRecordPage() {
       }
       if (open) {
         const who = await api('/patient/me');
-        if (who.ok) { setMe(who.data as Me); await loadRecord(); }
+        if (who.ok) {
+          // The session is already in the browser, so the CSRF token the writes need comes from the health read, the
+          // same way the staff and admin panels get theirs after a reload.
+          const health = await api('/health');
+          if (health.ok) setCsrfToken((health.data as { csrfToken?: string | null }).csrfToken ?? '');
+          setMe(who.data as Me);
+          await loadRecord();
+        }
       }
       setChecking(false);
     })();
@@ -109,6 +124,28 @@ export default function MyRecordPage() {
     setPassword('');
     const who = await api('/patient/me');
     if (who.ok) { setMe(who.data as Me); await loadRecord(); }
+  }
+
+  /** A temporary password from the clinic becomes the patient's own before the record opens. */
+  async function changePassword(event: FormEvent) {
+    event.preventDefault();
+    setMsg('');
+    const problem = typedPasswordProblem(newPassword);
+    if (problem) { setMsg(problem); return; }
+    if (newPassword !== confirmPassword) { setMsg('تأكيد كلمة المرور مش مطابق.'); return; }
+    setBusy(true);
+    const r = await api('/auth/change-password', 'POST', { currentPassword, newPassword });
+    setBusy(false);
+    if (!r.ok) {
+      const data = r.data as { messageAr?: string; message?: string };
+      setMsg(data?.messageAr ?? 'مقدرناش نغيّر كلمة المرور. اتأكد من الكلمة المؤقتة.');
+      return;
+    }
+    setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
+    const who = await api('/patient/me');
+    if (who.ok) setMe(who.data as Me);
+    setMsg('اتغيرت كلمة المرور.');
+    await loadRecord();
   }
 
   async function signOut() {
@@ -162,8 +199,25 @@ export default function MyRecordPage() {
         {msg && <p role="status">{msg}</p>}
       </form>
       <p className="manage-message">
-        نسيت كلمة المرور؟ مفيش رسايل بتوصل مننا على الموبايل، فمفيش استرجاع أوتوماتيك. كلّم العيادة اللي بتتعامل معاها وهي هتوصلنا.
+        نسيت كلمة المرور؟ مفيش رسايل بتوصل مننا على الموبايل، فمفيش استرجاع أوتوماتيك. روح لأي عيادة زورتها، وهناك يدوك كلمة مرور مؤقتة تغيّرها بنفسك.
       </p>
+    </main>;
+  }
+
+  if (me.passwordChangeRequired) {
+    return <main className="shell">
+      <SiteHeader nav="none" />
+      <section className="results-head page-head"><h1>اختار كلمة مرور</h1></section>
+      <p className="manage-message">
+        العيادة ادتك كلمة مرور مؤقتة. اختار واحدة بتاعتك دلوقتي، وبعدها هتشوف ملفك.
+      </p>
+      <form onSubmit={changePassword} className="manage-message">
+        <input className="field-inline" aria-label="كلمة المرور المؤقتة" type="password" placeholder="كلمة المرور المؤقتة اللي خدتها من العيادة" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" /><br />
+        <input className="field-inline" aria-label="كلمة المرور الجديدة" type="password" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" /><br />
+        <input className="field-inline" aria-label="تأكيد كلمة المرور" type="password" placeholder="تأكيد كلمة المرور الجديدة" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" /><br />
+        <button type="submit" disabled={busy}>{busy ? 'لحظة...' : 'احفظ كلمة المرور'}</button>
+        {msg && <p role="status">{msg}</p>}
+      </form>
     </main>;
   }
 

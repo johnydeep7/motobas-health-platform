@@ -312,6 +312,11 @@ export class AdminManageController {
     return this.manage.verifyPatientAccountAsAdmin(req.platformAdmin!.id, id);
   }
 
+  @Post('patient-accounts/:id/reset-password')
+  resetPatientAccountPassword(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReasonDto) {
+    return this.manage.resetPatientAccountPassword(req.platformAdmin!.id, id, body.reason);
+  }
+
   @Post('patient-accounts/:id/unverify')
   unverifyPatientAccount(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: ReasonDto) {
     return this.manage.unverifyPatientAccountAsAdmin(req.platformAdmin!.id, id, body.reason);

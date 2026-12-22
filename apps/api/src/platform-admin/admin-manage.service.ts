@@ -1006,6 +1006,25 @@ export class AdminManageService {
     });
   }
 
+  /**
+   * «نسيت كلمة المرور» from the panel: a temporary password the patient must change on their next sign-in. The panel is
+   * the way back in when no clinic is at hand; the clinic's own screen does the same thing with a served visit as proof.
+   */
+  async resetPatientAccountPassword(adminId: string, id: string, reason: string) {
+    const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, userId: true, fullName: true, phone: true } });
+    if (!account) throw new NotFoundException('Patient account not found');
+    const password = generateStrongPassword();
+    const passwordHash = await argon2.hash(password);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: account.userId }, data: { passwordHash, passwordChangeRequired: true } });
+      const now = new Date();
+      await tx.authSession.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
+      await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
+      await this.audit(tx, adminId, 'PATIENT_ACCOUNT_PASSWORD_RESET', 'PatientAccount', id, reason, { source: 'ADMIN', phoneTail: account.phone.slice(-3) });
+    });
+    return { name: account.fullName, password, passwordChangeRequired: true };
+  }
+
   /** Taking a confirmation back, whoever gave it: the panel is the last resort when a desk confirms the wrong person. */
   async unverifyPatientAccountAsAdmin(adminId: string, id: string, reason: string) {
     const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, verifiedAt: true } });
