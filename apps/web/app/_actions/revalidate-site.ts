@@ -12,6 +12,8 @@ import { SITE_SETTINGS_TAG } from '../_lib/site-settings-tag';
  * search results), which carry no tag of their own.
  */
 export async function revalidateSiteSettings(): Promise<void> {
-  revalidateTag(SITE_SETTINGS_TAG);
+  // `expire: 0` and not the default: the next request must block for the new settings instead of being served the
+  // stale copy while a refresh runs in the background. He is looking at the page right after pressing save.
+  revalidateTag(SITE_SETTINGS_TAG, { expire: 0 });
   for (const path of ['/', '/directory', '/search', '/contact']) revalidatePath(path);
 }
