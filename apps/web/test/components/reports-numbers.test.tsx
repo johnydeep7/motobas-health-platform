@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import ReportsPanel from '../../app/_components/ReportsPanel';
 
 /**
@@ -29,6 +29,12 @@ const statsWith = (bookings: number, activeBookings: number, cancelPct: number |
   forecast: { method: 'متوسط', confidence: 'low', items: [] }, insights: [],
 });
 
+const tile = (label: string) => {
+  const t = screen.getByText(label).closest('.report-tile');
+  if (!t) throw new Error(`no tile labelled ${label}`);
+  return t as HTMLElement;
+};
+
 const renderWith = async (stats: ReturnType<typeof statsWith>) => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hidden: [] }) })));
   const load = async (path: string) => ({ ok: true, status: 200, data: path.includes('day') ? DAY : stats });
@@ -57,7 +63,9 @@ describe('the period report adds up', () => {
 
     expect(await screen.findByText('٩')).toBeInTheDocument();
     expect(screen.getByText('منهم ٩ فعّال')).toBeInTheDocument();
-    expect(screen.getByText('٠٪')).toBeInTheDocument();
+    // Zero cancellations and zero no-shows both read «٠٪», so each is read inside its own tile.
+    expect(within(tile('إلغاء')).getByText('٠٪')).toBeInTheDocument();
+    expect(within(tile('عدم حضور')).getByText('٠٪')).toBeInTheDocument();
     expect(screen.getAllByText('من أصل ٩').length).toBeGreaterThanOrEqual(1);
   });
 });
