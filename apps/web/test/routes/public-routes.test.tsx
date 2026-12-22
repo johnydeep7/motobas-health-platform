@@ -114,6 +114,10 @@ describe('place page', () => {
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
     expect(screen.getByText('البيانات')).toBeInTheDocument();
     expect(screen.getAllByText('0100 441 9520').length).toBeGreaterThan(0);
+    // The map is not fetched with the page: the box shows the address and asks for the tap, and the embed (295 KB of
+    // somebody else's script) arrives only when it is asked for.
+    expect(screen.queryByTitle('خريطة عيادة النور')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /اعرض الخريطة/ }));
     expect(screen.getByTitle('خريطة عيادة النور')).toBeInTheDocument();
   });
 

@@ -111,6 +111,10 @@ body{overflow-x:clip}
 .clinic-hours tr.today{background:#eef7f5}
 .clinic-hours tr.today th,.clinic-hours tr.today td{font-weight:700;color:var(--brand-dark)}
 .clinic-map{display:block;border:0;width:100%;height:280px;border-radius:var(--r-card);background:#eef7f5}
+/* The map box before the map is asked for: the same size and shape, so nothing moves when the map replaces it. */
+.map-on-tap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;border:1px dashed var(--line);color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.map-on-tap-label{font-weight:700;color:var(--brand-dark)}
+.map-on-tap-note{font-size:var(--fs-small);opacity:.75}
 .clinic-grid{display:grid;gap:16px}
 .clinic-grid .result-card{height:100%}
 @media(min-width:900px){.clinic-grid{grid-template-columns:1.05fr .95fr}}

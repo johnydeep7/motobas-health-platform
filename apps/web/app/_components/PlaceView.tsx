@@ -4,9 +4,10 @@ import DoctorProfileLinks from './DoctorProfileLinks';
 
 import { useEffect, useState } from 'react';
 import ClaimOwnerForm from './ClaimOwnerForm';
+import MapOnTap from './MapOnTap';
 import { track } from '../_lib/track';
 import { arabicDigits, bookingCta, bookingState, servicePrice } from '../_lib/facility';
-import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, osmEmbedUrl, phoneDisplay, phoneIsMobile, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
+import { WEEKDAYS_AR, addressMapLink, cairoWeekday, formatClock, joinAddress, mapLink, phoneDisplay, phoneIsMobile, phoneTel, phoneWa, whatsappShareLink } from '../_lib/clinic';
 import type { PlaceBooking, PlaceHourWindow, SeoPlace } from '../_lib/seo';
 import { openNowLabel } from '../_lib/kinds';
 import { KIND_AR } from '../_lib/kinds';
@@ -161,7 +162,8 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
     <section className="result-card stack-card">
       <h2>المكان على الخريطة</h2>
       {hasPoint ? <>
-        <iframe className="clinic-map" title={`خريطة ${l.nameAr}`} src={osmEmbedUrl(lat as number, lng as number)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        <MapOnTap latitude={lat as number} longitude={lng as number} name={l.nameAr}
+          address={[l.addressText, l.villageNameAr].filter(Boolean).join('، ')} />
         {/* The map at the bottom says the same thing as the buttons at the top: a rough point is not the door. */}
         {approximate && <p className="note place-approx" data-map-approx>الخريطة بتوريك النقطة التقريبية: {basisAr}. مش باب المكان بالظبط.</p>}
         <p className="note">الخريطة من OpenStreetMap. <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">افتح الموقع في تطبيق الخرائط</a></p>
