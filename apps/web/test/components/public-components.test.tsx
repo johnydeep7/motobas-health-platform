@@ -74,6 +74,28 @@ describe('LiveSearchBox', () => {
     expect(url).toContain('villageId=v1');
   });
 
+  it('waits for the typing to stop, so five letters are one request and not five', async () => {
+    resetNav();
+    render(<LiveSearchBox initial="" />);
+    const box = screen.getByLabelText('عبارة البحث');
+    for (const value of ['د', 'دك', 'دكت', 'دكتو', 'دكتور']) {
+      fireEvent.change(box, { target: { value } });
+      await new Promise((resolve) => setTimeout(resolve, 120));
+    }
+    // Five letters 120 ms apart: still typing, so the server has not been asked anything yet.
+    expect(nav.replace).not.toHaveBeenCalled();
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(String(nav.replace.mock.calls.at(-1)?.[0])).toBe(`/search?q=${encodeURIComponent('دكتور')}`);
+  });
+
+  it('does not ask again for the words already on the screen', async () => {
+    resetNav();
+    render(<LiveSearchBox initial="أطفال" />);
+    fireEvent.change(screen.getByLabelText('عبارة البحث'), { target: { value: 'أطفال ' } });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+
   it('goes straight to /search when the box is emptied', async () => {
     resetNav();
     render(<LiveSearchBox initial="باطنة" />);
