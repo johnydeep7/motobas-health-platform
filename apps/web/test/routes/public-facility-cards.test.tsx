@@ -51,7 +51,7 @@ describe('the directory with the owner\'s switches', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
     expect(container.querySelectorAll('.facility-card')).toHaveLength(1);
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('http://api.test/api/v1/photo-thumb');
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/v1/photo-thumb');
     expect(container.textContent).toContain('إعلان');
     expect(container.querySelector('a[href="/book?service=svc-1&mode=DIRECT"]')).not.toBeNull();
     // The in-browser filters still find the card: it keeps the same hooks the plain card has.

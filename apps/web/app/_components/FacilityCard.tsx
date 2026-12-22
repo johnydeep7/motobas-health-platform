@@ -4,7 +4,7 @@ import { useState } from 'react';
 import TrackLink from './TrackLink';
 import BookingSheet, { type BookingSheetSlot } from './BookingSheet';
 import { cairoDayKey } from '../_lib/cairo';
-import { apiBase } from '../_lib/api-base';
+import { mediaBase } from '../_lib/media-base';
 import { KIND_AR, openNowLabel } from '../_lib/kinds';
 import { phoneDisplay, phoneIsMobile, phoneTel, phoneWa } from '../_lib/clinic';
 import { PlaceName } from '../_lib/place-name';
@@ -96,7 +96,7 @@ export default function FacilityCard({ place, showPhoto, bookSheet, day, distanc
     data-kind={place.kind} data-specialty={place.specialtyAr} data-village={place.villageNameAr} data-search={haystack}>
     {photo && <a className="facility-card-media" href={href} tabIndex={-1} aria-hidden="true">
       {/* A fixed frame and a small copy: the card never shifts the page and never downloads a full-size photo. */}
-      <img src={`${apiBase}${photo}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
+      <img src={`${mediaBase}${photo}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
     </a>}
     <div className="facility-card-body">
       <div className="facility-card-tags">

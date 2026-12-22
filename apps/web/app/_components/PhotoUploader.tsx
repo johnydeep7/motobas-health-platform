@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { apiBase } from '../_lib/api-base';
+import { mediaBase } from '../_lib/media-base';
 import { UndoToast, useDeferredDelete } from './UndoToast';
 import { shrinkImage } from '../_lib/shrink-image';
 
@@ -87,7 +87,7 @@ export default function PhotoUploader({ call, base, photos, onChanged, hint }: {
     <label className="field-label" htmlFor="photo-input">صور المكان (لحد 8 صور)</label>
     {photos.length > 0
       ? <div className="photo-strip">{photos.map((p) => <figure key={p.id} className={pending?.item === p.id ? 'is-pending' : undefined}>
-          <img src={`${apiBase}${p.thumbUrl ?? p.url}`} alt="صورة من المكان" loading="lazy" />
+          <img src={`${mediaBase}${p.thumbUrl ?? p.url}`} alt="صورة من المكان" loading="lazy" />
           {p.isCover && <figcaption className="photo-cover-badge">الصورة الرئيسية</figcaption>}
           {pending?.item === p.id && <figcaption className="photo-pending-badge">هتتشال بعد لحظات</figcaption>}
           <span className="photo-strip-actions">

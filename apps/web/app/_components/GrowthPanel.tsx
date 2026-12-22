@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { apiBase } from '../_lib/api-base';
+import { mediaBase } from '../_lib/media-base';
 import { shrinkImage } from '../_lib/shrink-image';
 import DatePicker from './DatePicker';
 
@@ -125,7 +125,7 @@ export function AdRowView({ ad, call, onChanged, setMsg }: { ad: AdRow; call: Ca
   }
 
   return <article className="ad-admin-row">
-    <img src={`${apiBase}${ad.smallUrl ?? ad.imageUrl}`} alt={ad.titleAr} width={160} height={90} loading="lazy" />
+    <img src={`${mediaBase}${ad.smallUrl ?? ad.imageUrl}`} alt={ad.titleAr} width={160} height={90} loading="lazy" />
     <div className="ad-admin-body">
       <strong>{ad.titleAr}</strong>
       <p className="hint" dir="ltr">{ad.linkUrl}</p>

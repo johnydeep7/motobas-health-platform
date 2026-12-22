@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { apiBase } from '../_lib/api-base';
+import { mediaBase } from '../_lib/media-base';
 import { doctorProfileHref } from '../_lib/doctor-profile-model';
 import { doctorName } from '../_lib/names';
 import { track } from '../_lib/track';
@@ -33,7 +33,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
   const shown = useMemo(() => hoursToShow(facility?.publishedHours, c.hours), [facility, c]);
   const todayHours = useMemo(() => hoursForDay(shown.rows, today), [shown, today]);
   const gallery = useMemo(() => {
-    const uploaded = (c.facility?.photos ?? []).map((p) => ({ key: p.id, src: `${apiBase}${p.url}` }));
+    const uploaded = (c.facility?.photos ?? []).map((p) => ({ key: p.id, src: `${mediaBase}${p.url}` }));
     const linked = c.photoUrls.map((url) => ({ key: url, src: url }));
     return [...uploaded, ...linked];
   }, [c]);
