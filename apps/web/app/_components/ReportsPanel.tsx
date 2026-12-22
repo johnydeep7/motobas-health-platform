@@ -77,7 +77,7 @@ export default function ReportsPanel({ load, base, extra, switchesPath }: { load
   const show = (key: string) => !hidden.includes(key);
   // Every percentage shows what it was divided by. «٦٤٪ إلغاء» beside a figure of 9 read as six cancellations out of nine;
   // the real base was 28 bookings.
-  const base = (key: 'cancel' | 'noShow' | 'expired') => {
+  const baseLine = (key: 'cancel' | 'noShow' | 'expired') => {
     const n = stats?.rates.bases?.[key];
     return typeof n === 'number' ? <p className="report-note">من أصل {arabicDigits(n)}</p> : null;
   };
@@ -156,8 +156,8 @@ export default function ReportsPanel({ load, base, extra, switchesPath }: { load
       <div className="report-cards">
         <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.bookings} /></p><p>حجز في الفترة</p><p className="report-note">منهم {arabicDigits(stats.totals.activeBookings)} فعّال</p></div>
         <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.distinctPatients} /></p><p>مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)</p></div>
-        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p>{base('noShow')}</div>}
-        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p>{base('cancel')}</div>}
+        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p>{baseLine('noShow')}</div>}
+        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p>{baseLine('cancel')}</div>}
         {stats.trendPct !== null && <div className="report-card report-tile"><p className="report-big">{stats.trendPct > 0 ? '+' : ''}{arabicDigits(stats.trendPct)}٪</p><p>الاتجاه عن الفترة اللي قبلها</p></div>}
       </div>
       <div className="report-card"><Bars label="الحجوزات كل يوم" highlight={date} data={stats.daily.map((d) => ({ k: d.date, v: d.bookings }))} /></div>
