@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import SiteContactSettingsPanel from '../../app/_components/SiteContactSettingsPanel';
 
 /**
@@ -44,10 +44,12 @@ describe('deleting from the contact settings', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'امسح القناة 1' }));
 
-    // The question names the channel and the places it disappears from.
+    // The question names the channel and the places it disappears from. Scoped to the dialog: the panel above it
+    // says «صفحة التواصل» too, so a page-wide query would match two elements and prove nothing.
     expect(await screen.findByText('تحذف القناة دي؟')).toBeInTheDocument();
-    expect(screen.getByText(/البريد الإلكتروني/)).toBeInTheDocument();
-    expect(screen.getByText(/صفحة التواصل/)).toBeInTheDocument();
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(/البريد الإلكتروني/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/صفحة التواصل/)).toBeInTheDocument();
 
     // Backing out leaves the channel where it was.
     fireEvent.click(screen.getByRole('button', { name: 'سيبها' }));
