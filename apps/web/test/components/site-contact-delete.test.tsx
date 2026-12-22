@@ -19,6 +19,16 @@ const call = async (_path: string, method?: string) => (method === 'PATCH'
   ? { ok: true, status: 200, data: {} }
   : { ok: true, status: 200, data: CONTACT });
 
+/** A channel nobody named: the confirmation still has to say which row is about to go. */
+const unnamed = {
+  channels: [{ id: 'wa', type: 'whatsapp', label: '', value: '', enabled: true }],
+  extraLines: [],
+  devices: 0,
+};
+const callUnnamed = async (_path: string, method?: string) => (method === 'PATCH'
+  ? { ok: true, status: 200, data: {} }
+  : { ok: true, status: 200, data: unnamed });
+
 describe('deleting from the contact settings', () => {
   it('names each delete button after what it removes', async () => {
     render(<SiteContactSettingsPanel call={call} />);
@@ -55,5 +65,23 @@ describe('deleting from the contact settings', () => {
     await waitFor(() => expect(screen.queryByLabelText('اسم السطر 1')).not.toBeInTheDocument());
     // The email channel is untouched: that was the whole point.
     expect(screen.getByLabelText('اسم القناة 1')).toHaveValue('البريد الإلكتروني');
+  });
+
+  it('removes the channel when that is the answer, and leaves the text line alone', async () => {
+    render(<SiteContactSettingsPanel call={call} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'امسح القناة 1' }));
+    expect(await screen.findByText('تحذف القناة دي؟')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'امسح' }));
+
+    await waitFor(() => expect(screen.queryByLabelText('اسم القناة 1')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('اسم السطر 1')).toHaveValue('مواعيد الرد');
+  });
+
+  it('names a row that has no name, so the question is never empty', async () => {
+    render(<SiteContactSettingsPanel call={callUnnamed} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'امسح القناة 1' }));
+    expect(await screen.findByText(/قناة بدون اسم/)).toBeInTheDocument();
   });
 });
