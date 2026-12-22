@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import ConfirmDialog from './ConfirmDialog';
 
 /**
  * How visitors reach him, written by him.
@@ -34,6 +35,10 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
   const [devices, setDevices] = useState<number | null>(null);
   const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Which row a delete is waiting on. Both lists used to carry a bare «امسح» and they sit next to each other, so a press
+  // meant for a text line could remove the email channel instead. The button now says what it removes, and the removal
+  // waits for a confirmation that names the row.
+  const [removing, setRemoving] = useState<{ kind: 'channel' | 'line'; index: number } | null>(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -80,6 +85,12 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
     setMsg('اتحفظ. القنوات ظاهرة في قائمة «تواصل» وفي فوتر الموقع وفي صفحة التواصل.');
   }
 
+  // Narrowed once, so the dialog below never reads a row that is no longer there.
+  const target = removing;
+  const targetName = target ? (target.kind === 'channel'
+    ? (channels[target.index]?.label || channels[target.index]?.value || 'قناة بدون اسم')
+    : (lines[target.index]?.label || 'سطر بدون اسم')) : '';
+
   return <div>
     <div className="section-heading">
       <h2>قنوات التواصل</h2>
@@ -118,7 +129,7 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
           </label>
           <button type="button" aria-label={`قدّم القناة ${i + 1}`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
           <button type="button" aria-label={`أخّر القناة ${i + 1}`} disabled={i === channels.length - 1} onClick={() => move(i, 1)}>↓</button>
-          <button type="button" onClick={() => setChannels((rows) => rows.filter((_, idx) => idx !== i))}>امسح</button>
+          <button type="button" aria-label={`امسح القناة ${i + 1}`} onClick={() => setRemoving({ kind: 'channel', index: i })}>امسح القناة</button>
           <p className="hint" style={{ flexBasis: '100%', margin: 0 }}>{meta.hint}</p>
         </div>;
       })}
@@ -129,11 +140,25 @@ export default function SiteContactSettingsPanel({ call }: { call: Call }) {
       {lines.map((line, i) => <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <input aria-label={`اسم السطر ${i + 1}`} value={line.label} onChange={(e) => setLines((rows) => rows.map((row, idx) => (idx === i ? { ...row, label: e.target.value } : row)))} placeholder="الاسم (مثال: مواعيد الرد)" style={{ flex: '1 1 140px' }} />
         <input aria-label={`قيمة السطر ${i + 1}`} dir="ltr" value={line.value} onChange={(e) => setLines((rows) => rows.map((row, idx) => (idx === i ? { ...row, value: e.target.value } : row)))} placeholder="نص أو رابط أو بريد" style={{ flex: '2 1 220px' }} />
-        <button type="button" onClick={() => setLines((rows) => rows.filter((_, idx) => idx !== i))}>امسح</button>
+        <button type="button" aria-label={`امسح السطر ${i + 1}`} onClick={() => setRemoving({ kind: 'line', index: i })}>امسح السطر</button>
       </div>)}
       {lines.length < 6 && <button type="button" onClick={() => setLines((rows) => [...rows, { label: '', value: '' }])}>+ سطر جديد</button>}
 
       <button type="button" disabled={saving} onClick={() => void save()}>{saving ? 'بيتحفظ…' : 'احفظ القنوات'}</button>
+      <ConfirmDialog open={target !== null} danger
+        title={target?.kind === 'channel' ? 'تحذف القناة دي؟' : 'تحذف السطر ده؟'}
+        description={targetName
+          ? `«${targetName}» ${target?.kind === 'channel' ? 'هتتشال من قائمة «تواصل» ومن الفوتر ومن صفحة التواصل' : 'هيتشال من صفحة التواصل'} بعد ما تحفظ.`
+          : undefined}
+        confirmLabel="امسح" cancelLabel="سيبها"
+        onConfirm={() => {
+          if (!target) return;
+          const at = target.index;
+          if (target.kind === 'channel') setChannels((rows) => rows.filter((_, idx) => idx !== at));
+          else setLines((rows) => rows.filter((_, idx) => idx !== at));
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)} />
     </div>}
   </div>;
 }

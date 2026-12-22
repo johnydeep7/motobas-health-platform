@@ -31,6 +31,8 @@ const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: 
 const listings = async (qs = '') => (await fetch(`${API}/directory/listings${qs}`)).json();
 const specialties = async () => (await fetch(`${API}/directory/specialties`)).json();
 const setSwitch = (on) => call(ctx.H, 'PATCH', '/platform-admin/manage/features/SPECIALTY_BROWSE', { enabled: on });
+/** The owner's pin switch. The browse layer used to surface a pin whatever this said; the switch is the contract now. */
+const setFeatured = (on) => call(ctx.H, 'PATCH', '/platform-admin/manage/features/FEATURED_PLACEMENT', { enabled: on });
 /** This test's own places, whatever else the shared test database happens to hold. */
 const mine = (items) => items.filter((p) => p.nameAr.endsWith(tag));
 const place = async (id) => {
@@ -143,20 +145,33 @@ test('the group parameter narrows the directory to that speciality, whatever wor
   assert.equal(none.count, 0);
 });
 
-test('inside a group the pinned place leads, then the place a patient can book, then the ones open now', async () => {
-  const kids = await listings('?group=children');
-  // This test's own places, in the order the answer puts them: other places in the shared database do not disturb it.
-  const order = mine(Object.values(kids.bySpecialty).flat()).map((p) => Object.keys(ctx.places).find((k) => ctx.places[k].id === p.id));
-  assert.deepEqual(order, ['kids-featured', 'kids-bookable', 'kids-hamza', 'kids-zain']);
-  // The pinned one says so, because the layer is what surfaces it.
-  const pinned = mine(Object.values(kids.bySpecialty).flat())[0];
-  assert.equal(pinned.isFeatured, true);
+test('inside a group the pin leads only while the owner pin switch is on', async () => {
+  // On: the pinned place leads, says the pin is on, then the place a patient can book, then the ones open now.
+  const on = await setFeatured(true);
+  assert.ok(on.ok, 'switch ' + on.status);
+  const pinnedRun = await listings('?group=children');
+  const orderOn = mine(Object.values(pinnedRun.bySpecialty).flat()).map((p) => Object.keys(ctx.places).find((k) => ctx.places[k].id === p.id));
+  assert.deepEqual(orderOn, ['kids-featured', 'kids-bookable', 'kids-hamza', 'kids-zain']);
+  const pinned = mine(Object.values(pinnedRun.bySpecialty).flat())[0];
+  assert.equal(pinned.isFeatured, true, 'the switch is on, so the pin is published');
   assert.equal(pinned.verification, 'UNVERIFIED', 'the pin leads on its own, not because the place is confirmed');
-  // The bookable one leads the rest because of a slot that really exists, and the card's own fields stay off the
+  // The bookable one leads the rest because of a slot that really exists, and the card own fields stay off the
   // answer while their switch is off: the layer reads the slot without publishing it.
-  const bookable = mine(Object.values(kids.bySpecialty).flat())[1];
+  const bookable = mine(Object.values(pinnedRun.bySpecialty).flat())[1];
   assert.equal(bookable.organizationId, ctx.org.id);
   assert.equal('nextSlotAt' in bookable, false, 'the card fields stay private to their own switch');
+
+  // Off: the same pin changes nothing and never reaches the page. A switch that says the site stays as it is has to keep
+  // a paid pin out of the order, or the pin advertises while the owner believes it is off.
+  const off = await setFeatured(false);
+  assert.ok(off.ok, 'switch ' + off.status);
+  const plainRun = await listings('?group=children');
+  const orderOff = mine(Object.values(plainRun.bySpecialty).flat()).map((p) => Object.keys(ctx.places).find((k) => ctx.places[k].id === p.id));
+  assert.equal(orderOff[0], 'kids-bookable', 'the bookable place leads on its own merit, not the pin');
+  assert.notEqual(orderOff[0], 'kids-featured', 'with the switch off the pin does not lead');
+  for (const p of mine(Object.values(plainRun.bySpecialty).flat())) {
+    assert.equal('isFeatured' in p, false, 'the pin flag never leaves the API while the switch is off');
+  }
 });
 
 test('off again, the directory is back to its old answer', async () => {

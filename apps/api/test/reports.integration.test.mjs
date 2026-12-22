@@ -90,6 +90,10 @@ test('analytics: numbers, forecast, privacy and honesty about thin data', async 
   const no = [7, 14, 21].length; assert.equal(a.totals.byStatus.NO_SHOW, no);
   const canc = [5, 10, 15, 20, 25].length; assert.equal(a.totals.byStatus.CANCELLED, canc);
   assert.equal(a.rates.noShowPct, Math.round((no / (54 - canc)) * 1000) / 10); assert.equal(a.rates.cancelPct, Math.round((canc / 54) * 1000) / 10);
+  // Each percentage says what it was divided by, so the screen can print the base under the figure.
+  assert.equal(a.rates.bases.cancel, a.totals.bookings);
+  assert.equal(a.rates.bases.expired, a.totals.bookings);
+  assert.equal(a.rates.bases.noShow, a.totals.bookings - canc - (a.totals.byStatus.EXPIRED ?? 0));
   assert.equal(a.totals.returningPatients + a.totals.newPatients, a.totals.distinctPatients); assert.ok(a.totals.returningPatients <= 1);
   assert.equal(a.forecast.items.length, 7); assert.equal(a.forecast.confidence, 'medium'); assert.ok(a.forecast.items.every((f) => typeof f.expected === 'number'));
   assert.ok(a.hours.some((h) => h.bookings > 0) && a.services.length >= 1 && a.insights.length >= 1);

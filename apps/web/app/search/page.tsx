@@ -1,4 +1,5 @@
 import { apiBase } from '../_lib/api-base';
+import { mediaBase } from '../_lib/media-base';
 import { memoRead } from '../_lib/ttl-cache';
 import TrackLink from '../_components/TrackLink';
 import LiveSearchBox from '../_components/LiveSearchBox';
@@ -179,7 +180,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
         const cta = bookingCta(state, item.id);
         return <article className={features.FACILITY_CARD_PHOTO && item.photoThumbUrl ? 'result-card result-card-photo' : 'result-card'} key={item.id}>
         {features.FACILITY_CARD_PHOTO && item.photoThumbUrl && <a className="result-card-media" href={`/clinic/${item.branch.id}`} tabIndex={-1} aria-hidden="true">
-          <img src={`${apiBase}${item.photoThumbUrl}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
+          <img src={`${mediaBase}${item.photoThumbUrl}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
         </a>}
         <div>{features.FEATURED_PLACEMENT && item.isFeatured && <span className="ad-mark">إعلان</span>}<span className="result-type">{({ CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' } as Record<string, string>)[item.medicalService.category] ?? 'خدمة'} · موثّق</span><h2>{item.medicalService.nameAr}</h2><p>{item.branch.organization.name} · {item.branch.name}</p><p>{item.branch.village.nameAr}، مركز {item.branch.village.district.nameAr}</p>{item.doctor && <p>{item.doctor.publicProfileEnabled ? <a className="result-link" href={doctorProfileHref(item.doctor.id)}>د. {doctorName(item.doctor.fullName)}</a> : `د. ${doctorName(item.doctor.fullName)}`}{item.doctor.specialties.length > 0 && ` · ${item.doctor.specialties.map(x => x.specialty.nameAr).join('، ')}`}</p>}{item.medicalService.description && <p>{item.medicalService.description}</p>}</div>
         <div className="result-meta">{typeof item.price === 'number' && <span data-result-price>{`${item.price} ${item.currency === 'EGP' || !item.currency ? 'جنيه' : item.currency}`}</span>}<span>{state === 'BOOKABLE' ? 'حجز مباشر على المواعيد المتاحة' : state === 'REQUEST' ? 'طلب حجز تؤكده المنشأة' : state === 'NO_SLOTS' ? 'لا توجد مواعيد متاحة للحجز الآن' : 'اتصل بالمكان'}</span>{state === 'BOOKABLE' && item.nextSlotAt && <span>{`أقرب موعد: ${nextFmt.format(new Date(item.nextSlotAt))}`}</span>}</div>

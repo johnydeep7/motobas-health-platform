@@ -9,7 +9,7 @@ import DateField from './DateField';
 
 type Day = { date: string; hours: Array<{ hour: number; bookings: number }>; totals: { bookings: number; activeBookings: number; distinctPatients: number; byStatus: Record<string, number> }; byBranch: Array<{ branchId: string; branch: string; clinic: string; bookings: number }>; truncated: boolean;
   bookings: Array<{ id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; confirmedStartAt: string | null; preferredStartAt: string | null; operationalNote: string | null; cancellationReason: string | null; createdAt: string; paymentMethod: string; service: string; doctor: string | null; clinic: { name: string }; branch: { name: string }; price: string | number | null; priceVerified?: boolean; payment: { status: string; amountCents: number; currency: string } | null }> };
-type Stats = { from: string; to: string; totals: { bookings: number; activeBookings: number; distinctPatients: number; returningPatients: number; newPatients: number; byStatus: Record<string, number> }; rates: { cancelPct: number | null; noShowPct: number | null; expiredPct: number | null };
+type Stats = { from: string; to: string; totals: { bookings: number; activeBookings: number; distinctPatients: number; returningPatients: number; newPatients: number; byStatus: Record<string, number> }; rates: { cancelPct: number | null; noShowPct: number | null; expiredPct: number | null; bases?: { cancel: number; noShow: number; expired: number } };
   daily: Array<{ date: string; bookings: number }>; weekdays: Array<{ weekday: number; name: string; avgBookings: number }>; hours: Array<{ hour: number; bookings: number }>; services: Array<{ name: string; bookings: number; pct: number | null }>; trendPct: number | null;
   peak: { cells: Array<{ weekday: number; hour: number; n: number }>; max: number; weekdays: string[] };
   forecast: { method: string; confidence: 'insufficient' | 'low' | 'medium'; items: Array<{ date: string; weekday: string; alreadyBooked: number; expected: number | null; low: number; high: number }> }; insights: string[] };
@@ -75,6 +75,12 @@ export default function ReportsPanel({ load, base, extra, switchesPath }: { load
   // reports the clinic is used to rather than a screen that flickers as blocks disappear.
   const [hidden, setHidden] = useState<string[]>([]);
   const show = (key: string) => !hidden.includes(key);
+  // Every percentage shows what it was divided by. «٦٤٪ إلغاء» beside a figure of 9 read as six cancellations out of nine;
+  // the real base was 28 bookings.
+  const baseLine = (key: 'cancel' | 'noShow' | 'expired') => {
+    const n = stats?.rates.bases?.[key];
+    return typeof n === 'number' ? <p className="report-note">من أصل {arabicDigits(n)}</p> : null;
+  };
   useEffect(() => {
     let alive = true;
     if (typeof fetch !== 'function') return;
@@ -148,10 +154,10 @@ export default function ReportsPanel({ load, base, extra, switchesPath }: { load
     {stats && show('stats') && stats.totals.bookings > 0 && <>
       <div className="report-card"><strong>ملاحظات</strong><ul>{stats.insights.map((t) => <li key={t}>{arabicDigits(t)}</li>)}</ul></div>
       <div className="report-cards">
-        <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.activeBookings} /></p><p>حجز في الفترة</p></div>
+        <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.bookings} /></p><p>حجز في الفترة</p><p className="report-note">منهم {arabicDigits(stats.totals.activeBookings)} فعّال</p></div>
         <div className="report-card report-tile"><p className="report-big"><Big value={stats.totals.distinctPatients} /></p><p>مريض ({arabicDigits(stats.totals.newPatients)} جديد، {arabicDigits(stats.totals.returningPatients)} راجع)</p></div>
-        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p></div>}
-        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p></div>}
+        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.noShowPct === null ? '-' : `${arabicDigits(stats.rates.noShowPct)}٪`}</p><p>عدم حضور</p>{baseLine('noShow')}</div>}
+        {show('rates') && <div className="report-card report-tile"><p className="report-big">{stats.rates.cancelPct === null ? '-' : `${arabicDigits(stats.rates.cancelPct)}٪`}</p><p>إلغاء</p>{baseLine('cancel')}</div>}
         {stats.trendPct !== null && <div className="report-card report-tile"><p className="report-big">{stats.trendPct > 0 ? '+' : ''}{arabicDigits(stats.trendPct)}٪</p><p>الاتجاه عن الفترة اللي قبلها</p></div>}
       </div>
       <div className="report-card"><Bars label="الحجوزات كل يوم" highlight={date} data={stats.daily.map((d) => ({ k: d.date, v: d.bookings }))} /></div>

@@ -51,7 +51,7 @@ describe('the facility card', () => {
     const { container } = render(<FacilityCard place={{ ...place, photoUrl: '/photo', photoThumbUrl: '/photo?size=thumb' }} showPhoto />);
     // The photo is a small, lazily loaded picture inside a fixed frame, so it cannot shift the page.
     const img = container.querySelector('img')!;
-    expect(img.getAttribute('src')).toBe('http://api.test/api/v1/photo?size=thumb');
+    expect(img.getAttribute('src')).toBe('/api/v1/photo?size=thumb');
     expect(img.getAttribute('loading')).toBe('lazy');
     expect(img.getAttribute('width')).toBe('480');
     // The facts that exist.
