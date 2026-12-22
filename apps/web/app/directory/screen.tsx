@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { apiBase } from '../_lib/api-base';
 import SiteFooter from '../_components/SiteFooter';
 import { getSiteContact } from '../_lib/site-contact';
+import { memoRead } from '../_lib/ttl-cache';
 import DirectoryBrowser from '../_components/DirectoryBrowser';
 import type { BrowserPlace } from '../_components/DirectoryBrowser';
 import SpecialtyIndex from '../_components/SpecialtyIndex';
@@ -59,14 +60,17 @@ async function getListings(group?: string): Promise<Listings> {
 }
 
 /** The speciality index, only while the owner's switch is on: off, the page never asks for it. */
+async function readSpecialties(): Promise<SpecialtyItem[]> {
+  const response = await fetch(`${apiBase}/directory/specialties`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`specialties ${response.status}`);
+  const data = (await response.json()) as { enabled?: boolean; items?: SpecialtyItem[] };
+  return data.enabled ? (data.items ?? []) : [];
+}
+
+/** The speciality index. A minute of memory: it changes when he edits the taxonomy, not between two visits. */
 async function getSpecialties(on: boolean): Promise<SpecialtyItem[]> {
   if (!on) return [];
-  try {
-    const response = await fetch(`${apiBase}/directory/specialties`, { cache: 'no-store' });
-    if (!response.ok) return [];
-    const data = (await response.json()) as { enabled?: boolean; items?: SpecialtyItem[] };
-    return data.enabled ? (data.items ?? []) : [];
-  } catch { return []; }
+  try { return await memoRead('specialties', readSpecialties); } catch { return []; }
 }
 
 /** One page of the directory: its own title and canonical link, so a crawler reads each page as a page. */
@@ -106,7 +110,9 @@ export default async function directoryScreen(params: SearchParams, page: number
   }
 
   // The owner's switches: with them off this page is byte for byte what it was before the cards existed.
-  const [features, searchAd] = await Promise.all([getFeatures(), getAd('SEARCH_TOP')]);
+  // The switches, the ad and the footer's contact details are independent of the places, so they are asked for in one
+  // wait instead of one after another.
+  const [features, searchAd, contact] = await Promise.all([getFeatures(), getAd('SEARCH_TOP'), getSiteContact()]);
   const cards = features.FACILITY_CARD;
   // The speciality layer: one speciality at a time, chosen from an index built from the places that really exist.
   const browse = features.SPECIALTY_BROWSE;
@@ -210,6 +216,6 @@ export default async function directoryScreen(params: SearchParams, page: number
         <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
       </div>}
     </section>}
-    <SiteFooter contact={await getSiteContact()} />
+    <SiteFooter contact={contact} />
   </main>;
 }

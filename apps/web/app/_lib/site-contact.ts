@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { apiBase } from './api-base';
+import { memoRead } from './ttl-cache';
 import { SUPPORT_EMAIL } from './support';
 
 /**
@@ -67,26 +68,35 @@ function deriveChannels(data: Partial<SiteContact>): ContactChannel[] {
   return rows;
 }
 
+/** The read itself. It throws rather than answering the fallback, so a failure is not what the memo keeps. */
+async function readSiteContact(): Promise<SiteContact> {
+  const response = await fetch(`${apiBase}/public/site-contact`, { next: { revalidate: 60 } });
+  if (!response.ok) throw new Error(`site-contact ${response.status}`);
+  const data = (await response.json()) as Partial<SiteContact>;
+  const extraLines = Array.isArray(data.extraLines)
+    ? data.extraLines
+      .map((line) => ({ label: text(line?.label) ?? '', value: text(line?.value) ?? '' }))
+      .filter((line) => line.label && line.value)
+      .slice(0, 6)
+    : [];
+  const channels = readChannels(data.channels);
+  return {
+    publicEmail: text(data.publicEmail),
+    publicPhone: text(data.publicPhone),
+    publicWhatsapp: text(data.publicWhatsapp),
+    extraLines,
+    channels: channels.length ? channels.filter((channel) => channel.enabled) : deriveChannels({ publicEmail: text(data.publicEmail), publicPhone: text(data.publicPhone), publicWhatsapp: text(data.publicWhatsapp), extraLines }),
+  };
+}
+
+/**
+ * How a visitor reaches the owner, read at most once a minute for the whole process. Every page draws the footer, so
+ * this used to be one more round trip on every page view of the site; a minute is short enough that a number he adds
+ * shows up while he is still looking at the page.
+ */
 export const getSiteContact = cache(async (): Promise<SiteContact> => {
   try {
-    // A minute is short enough that a number he adds shows up while he is still looking at the page.
-    const response = await fetch(`${apiBase}/public/site-contact`, { next: { revalidate: 60 } });
-    if (!response.ok) return FALLBACK;
-    const data = (await response.json()) as Partial<SiteContact>;
-    const extraLines = Array.isArray(data.extraLines)
-      ? data.extraLines
-        .map((line) => ({ label: text(line?.label) ?? '', value: text(line?.value) ?? '' }))
-        .filter((line) => line.label && line.value)
-        .slice(0, 6)
-      : [];
-    const channels = readChannels(data.channels);
-    return {
-      publicEmail: text(data.publicEmail),
-      publicPhone: text(data.publicPhone),
-      publicWhatsapp: text(data.publicWhatsapp),
-      extraLines,
-      channels: channels.length ? channels.filter((channel) => channel.enabled) : deriveChannels({ publicEmail: text(data.publicEmail), publicPhone: text(data.publicPhone), publicWhatsapp: text(data.publicWhatsapp), extraLines }),
-    };
+    return await memoRead('site-contact', readSiteContact);
   } catch {
     return FALLBACK;
   }

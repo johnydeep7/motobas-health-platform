@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { forgetReads } from '../app/admin/manage/reads';
+import { clearMemo } from '../app/_lib/ttl-cache';
 
 // jsdom keeps one address for the whole file, so a section opened in one test (#places) would still be in the address
 // when the next test renders the panel. A real page load starts from its own address; each test starts from a clean one.
@@ -63,6 +64,9 @@ afterEach(() => {
   // The panel keeps its reads in one place per module, and that outlives the tests in a file: a section opened in one
   // test would otherwise be served the rows another test stubbed. Every test starts with nothing kept.
   forgetReads();
+  // The public pages keep their near-static reads for a minute in the process, and a test file is one process: without
+  // this, the second test would be answered with the switches and the contact details the first one stubbed.
+  clearMemo();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });

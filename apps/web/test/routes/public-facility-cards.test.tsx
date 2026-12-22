@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import DirectoryPage from '../../app/directory/page';
 import { mockFetch } from '../helpers/fetch';
+import { clearMemo } from '../../app/_lib/ttl-cache';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
@@ -76,7 +77,9 @@ describe('the directory with the owner\'s switches', () => {
     expect(container.textContent).toContain('إعلان');
     unmount();
 
-    // Switch on but nothing running today: the space stays empty rather than showing a placeholder.
+    // Switch on but nothing running today: the space stays empty rather than showing a placeholder. The ad the first
+    // render saw is kept for a minute, so this second minute starts empty.
+    clearMemo();
     api({ items: [place('a', 'صيدلية النور')], switches: { ADS_SEARCH_TOP: true }, ads: [] });
     const second = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
     expect(second.container.querySelector('.ad-space')).toBeNull();

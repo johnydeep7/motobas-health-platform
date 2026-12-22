@@ -1,4 +1,5 @@
 import { apiBase } from '../_lib/api-base';
+import { memoRead } from '../_lib/ttl-cache';
 import TrackLink from '../_components/TrackLink';
 import LiveSearchBox from '../_components/LiveSearchBox';
 import SearchTracker from '../_components/SearchTracker';
@@ -41,9 +42,16 @@ type PlaceItem = {
 };
 
 type Village = { id: string; nameAr: string; districtNameAr: string; serviceCount: number };
-async function getVillages() {
-  const base = apiBase;
-  try { const r = await fetch(`${base}/directory/villages`, { cache: 'no-store' }); return r.ok ? ((await r.json()) as { items: Village[] }).items : []; } catch { return [] as Village[]; }
+/** The read itself, so a failure is not what the memo keeps. */
+async function readVillages(): Promise<Village[]> {
+  const r = await fetch(`${apiBase}/directory/villages`, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`villages ${r.status}`);
+  return ((await r.json()) as { items: Village[] }).items;
+}
+
+/** The villages with something bookable. A minute of memory: this changes when a place opens, not between two visits. */
+async function getVillages(): Promise<Village[]> {
+  try { return await memoRead('villages', readVillages); } catch { return []; }
 }
 const nextFmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
 
@@ -118,7 +126,12 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const params = await searchParams;
   // Read per request, like the directory page, so the server's setting applies without a rebuild.
   const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
-  const [allResults, villages, matchingDoctors] = await Promise.all([getResults(params), getVillages(), params.category ? [] : findDoctors(params.q, params.villageId)]);
+  // The owner's switches and the ad in this space do not depend on the results, so they are asked for in the same
+  // wait rather than in one of their own: this page used to make three round trips one after the other.
+  const [allResults, villages, matchingDoctors, features, searchAd] = await Promise.all([
+    getResults(params), getVillages(), params.category ? [] : findDoctors(params.q, params.villageId),
+    getFeatures(), getAd('SEARCH_TOP'),
+  ]);
   // A price band keeps only the services whose clinic published a price inside it: a service with no published price is
   // not «cheap», it is unknown, and showing it under «حتى ١٠٠ جنيه» would be a claim the clinic never made.
   const band = bandOf(params.price);
@@ -129,7 +142,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
   const [places, catalog] = directoryOn
     ? await Promise.all([getPlaces({ q: params.q, villageNameAr }), getCatalog(params.q)])
     : [{ items: [] as PlaceItem[], count: 0 }, { items: [] as CatalogHit[], count: 0 }];
-  const [features, searchAd] = await Promise.all([getFeatures(), getAd('SEARCH_TOP')]);
   const cards = features.FACILITY_CARD;
   // A pinned place leads the list, the same way it leads the directory, and only while the owner's switch is on.
   const shownPlaces = features.FEATURED_PLACEMENT

@@ -1,4 +1,5 @@
 import { apiBase } from './api-base';
+import { memoRead } from './ttl-cache';
 
 /**
  * The switches the owner flips in his admin panel. Everything this release added reads them before it draws anything,
@@ -35,14 +36,25 @@ export const FEATURES_OFF: FeatureSwitches = {
 
 export const FEATURE_KEYS = Object.keys(FEATURES_OFF) as (keyof FeatureSwitches)[];
 
+/**
+ * The read itself. It throws instead of answering "all off", so a failure is not what the memo remembers for a minute.
+ */
+async function readFeatures(): Promise<FeatureSwitches> {
+  const response = await fetch(`${apiBase}/public/features`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`features ${response.status}`);
+  const data = (await response.json()) as { switches?: Record<string, unknown> };
+  const switches = { ...FEATURES_OFF };
+  for (const key of FEATURE_KEYS) switches[key] = data.switches?.[key] === true;
+  return switches;
+}
+
+/**
+ * The switches, read at most once a minute for the whole process. He flips them in the panel a few times a week, so a
+ * minute of lag costs nothing, and every page view no longer waits for this answer before it can draw anything.
+ */
 export async function getFeatures(): Promise<FeatureSwitches> {
   try {
-    const response = await fetch(`${apiBase}/public/features`, { cache: 'no-store' });
-    if (!response.ok) return FEATURES_OFF;
-    const data = (await response.json()) as { switches?: Record<string, unknown> };
-    const switches = { ...FEATURES_OFF };
-    for (const key of FEATURE_KEYS) switches[key] = data.switches?.[key] === true;
-    return switches;
+    return await memoRead('features', readFeatures);
   } catch {
     return FEATURES_OFF;
   }
