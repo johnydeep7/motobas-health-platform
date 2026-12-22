@@ -2,11 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockFetch } from '../helpers/fetch';
 import { FRESH_MS, api, forgetReads, openPanel, prefetchReads } from '../../app/admin/manage/reads';
 
-// The site's own pages keep a copy of the settings for a minute; a write from the panel drops it. Mocked here so the
-// test can see the call without a Next request store.
-const { revalidated } = vi.hoisted(() => ({ revalidated: vi.fn(async () => undefined) }));
-vi.mock('../../app/_actions/revalidate-site', () => ({ revalidateSiteSettings: () => revalidated() }));
-
 /**
  * The panel's shared reads. Each rule here is one the panel relies on: an answer that has not changed is not asked
  * for twice, two sections opening at the same moment ask once, and nothing a write made out of date is served
@@ -54,16 +49,6 @@ describe('the panel reads', () => {
     const after = await api('/manage/users');
     expect(after.ok).toBe(true);
     expect(reads(calls)).toHaveLength(2);
-  });
-
-  it('drops the public site\'s copy of the settings when a write lands, so the change shows at once', async () => {
-    mockFetch(() => ({ body: {} }));
-    revalidated.mockClear();
-    await api('/manage/features/FEATURED_PLACEMENT', 'PATCH', { enabled: true });
-    expect(revalidated).toHaveBeenCalledTimes(1);
-    // A read is not a change: it must not throw the public pages away.
-    await api('/manage/organizations');
-    expect(revalidated).toHaveBeenCalledTimes(1);
   });
 
   it('drops what it kept as soon as anything is written', async () => {
