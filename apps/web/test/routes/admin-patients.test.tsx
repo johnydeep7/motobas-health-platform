@@ -18,7 +18,7 @@ const account = (over: Record<string, unknown> = {}) => ({
 
 function panel(accounts: Array<Record<string, unknown>>, onWrite?: (path: string, method: string) => { status?: number; body?: unknown } | undefined) {
   return mockFetch((url, init) => {
-    const path = url.replace('http://api.test/api/v1/platform-admin', '');
+    const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1\/platform-admin/, '');
     const method = init?.method ?? 'GET';
     if (method !== 'GET') return onWrite?.(path, method) ?? { body: {} };
     if (path.startsWith('/manage/patient-accounts')) return { body: { count: accounts.length, accounts } };

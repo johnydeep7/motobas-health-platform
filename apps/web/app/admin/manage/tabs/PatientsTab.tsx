@@ -29,7 +29,8 @@ export function PatientsTab({ setMsg }: { setMsg: (m: string) => void }) {
     setLoading(true);
     const r = await api(`/manage/patient-accounts${query ? `?q=${encodeURIComponent(query)}` : ''}`);
     setLoading(false);
-    if (r.ok) setItems((r.data as { accounts: AccountRow[] }).accounts);
+    const rows = (r.data as { accounts?: AccountRow[] }).accounts;
+    if (r.ok) setItems(Array.isArray(rows) ? rows : []);
     else setMsg(errOf(r.data as Json));
   }, [setMsg]);
   useEffect(() => { void load(''); }, [load]);

@@ -22,11 +22,11 @@ const me = (over: Record<string, unknown> = {}) => ({
   createdAt: '2026-12-18T10:00:00.000Z', passwordChangeRequired: false, ...over,
 });
 
-/** The API the page talks to, answered by path. */
+/** The API the page talks to, answered by path — whatever base the page happens to use. */
 function api(routes: Record<string, { status?: number; body?: unknown }>) {
   return mockFetch((url) => {
-    const path = url.replace('http://api.test/api/v1', '');
-    for (const [key, reply] of Object.entries(routes)) if (path.startsWith(key)) return reply;
+    const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1/, '');
+    for (const [key, reply] of Object.entries(routes)) if (path === key) return reply;
     return { body: {} };
   });
 }
