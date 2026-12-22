@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { contrastRatio } from './contrast';
 import { APPEARANCE_CONTRAST, APPEARANCE_LABELS, DEFAULT_APPEARANCE, SITE_APPEARANCE_ID, type AppearanceKey, type SiteAppearance } from './site-appearance.defaults';
 import type { UpdateSiteAppearanceDto } from './site-appearance.dto';
+import { invalidatePublicCache } from '../common/public-cache';
 
 /** How long a visitor's browser may keep the colours: short, so a colour he saves shows up on the next visit. */
 export const SITE_APPEARANCE_CACHE_SECONDS = 60;
@@ -86,6 +87,7 @@ export class SiteAppearanceService {
         metadata: { platformAdminId: adminId, from: before as unknown as Prisma.InputJsonValue, to: next as unknown as Prisma.InputJsonValue },
       } });
     });
+    invalidatePublicCache();
     return this.readForAdmin();
   }
 }

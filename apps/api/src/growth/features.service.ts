@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { invalidatePublicCache } from '../common/public-cache';
 
 /**
  * The switches the owner flips in the admin panel. Every piece the platform grew beyond what is live ships behind one
@@ -137,6 +138,9 @@ export class FeaturesService {
       reason: reason?.slice(0, 500) ?? null,
       metadata: { platformAdminId: adminId, from: previous?.isEnabled === true, to: enabled },
     } });
+    // The directory's public reads embed the switches (a pin leads only while its switch is on), so the cached copies
+    // of those answers are stale the moment a switch moves.
+    invalidatePublicCache();
     return saved;
   }
 

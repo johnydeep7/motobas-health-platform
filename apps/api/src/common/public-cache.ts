@@ -23,7 +23,13 @@
  *
  * Off unless the process is production (or PUBLIC_CACHE=on), so the integration tests and a local run see live data.
  */
-export const PUBLIC_READ_CACHE_CONTROL = 'public, max-age=15, s-maxage=30, stale-while-revalidate=60';
+/**
+ * No shared cache in front of these reads. The copy the process keeps is dropped the moment a write lands
+ * (invalidatePublicCache), but a CDN copy could not be dropped from here: with s-maxage a change the owner made in the
+ * panel could sit at the edge for half a minute, and he would be looking at the old site wondering whether his save
+ * worked. The process cache is the only cache, and every write clears it.
+ */
+export const PUBLIC_READ_CACHE_CONTROL = 'no-store';
 
 export const DEFAULT_PUBLIC_CACHE_TTL_MS = 30_000;
 const MAX_ENTRIES = 100;
