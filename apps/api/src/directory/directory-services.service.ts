@@ -14,7 +14,7 @@ import { sqlTable } from '../common/db-schema';
 import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-profiles.service';
 import { priceForPatient } from '../common/patient-price';
 import { foldArabic } from '../common/arabic-search';
-import { liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
+import { liveHoldCount, liveHoldSeatsSql, slotHasRoom, slotSeatsLeft } from '../common/slot-holds';
 
 /**
  * The bookable side of the directory: the services a patient can search, one service or one clinic as a page,
@@ -239,28 +239,27 @@ export class DirectoryServicesService {
     return rows.map((row) => row.id);
   }
 
+  /**
+   * The earliest time a patient can really take, per service, in one query.
+   *
+   * This used to be one query to find each service's candidate, then one more per service to check that candidate's
+   * seats, then a third per service whose candidate was full: 1 + N to 1 + 2N round trips for one page of results, and
+   * the page pays for its result count rather than for its work. `DISTINCT ON` with the same seat rule the booking
+   * statement uses answers the whole page in a single pass, so a page of fifty services costs one round trip.
+   */
   private async nextSlotMap(ids: string[]): Promise<Map<string, Date>> {
     if (!ids.length) return new Map();
-    const rows = await this.prisma.availabilitySlot.groupBy({
-      by: ['branchServiceId'], _min: { startsAt: true },
-      where: { branchServiceId: { in: ids }, status: 'OPEN', startsAt: { gt: new Date() }, bookedCount: { lt: 1_000_000 } },
-    });
-    // capacity check cannot be expressed in groupBy; verify the candidates individually (few rows).
-    const out = new Map<string, Date>();
-    for (const r of rows) {
-      const slot = await this.prisma.availabilitySlot.findFirst({
-        where: { branchServiceId: r.branchServiceId, status: 'OPEN', startsAt: { gte: r._min.startsAt!, gt: new Date() } },
-        orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(new Date()) },
-      });
-      if (slot && slotHasRoom(slot)) { out.set(r.branchServiceId, slot.startsAt); continue; }
-      const open = await this.prisma.$queryRaw<Array<{ starts_at: Date }>>(Prisma.sql`
-        SELECT s.starts_at FROM ${Prisma.raw(sqlTable('availability_slots'))} s
-        WHERE s.branch_service_id = ${r.branchServiceId}::uuid AND s.status = 'OPEN' AND s.starts_at > NOW()
-          AND s.booked_count + (SELECT count(*) FROM ${Prisma.raw(sqlTable('slot_holds'))} h WHERE h.slot_id = s.id AND h.released_at IS NULL AND h.expires_at > NOW()) < s.capacity
-        ORDER BY s.starts_at LIMIT 1`);
-      if (open[0]) out.set(r.branchServiceId, open[0].starts_at);
-    }
-    return out;
+    const holds = liveHoldSeatsSql('s', sqlTable('slot_holds'));
+    const rows = await this.prisma.$queryRaw<Array<{ branch_service_id: string; starts_at: Date }>>(Prisma.sql`
+      SELECT DISTINCT ON (s.branch_service_id) s.branch_service_id, s.starts_at
+      FROM ${Prisma.raw(sqlTable('availability_slots'))} s
+      WHERE s.branch_service_id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+        AND s.status = 'OPEN'
+        AND s.starts_at > NOW()
+        AND s.booked_count + ${Prisma.raw(holds)} < s.capacity
+      ORDER BY s.branch_service_id, s.starts_at
+    `);
+    return new Map(rows.map((row) => [row.branch_service_id, row.starts_at]));
   }
 
   /** Public profile of one active, verified service. Only fields meant for patients. */
