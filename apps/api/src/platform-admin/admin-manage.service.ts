@@ -1017,6 +1017,12 @@ export class AdminManageService {
     const passwordHash = await argon2.hash(password);
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: account.userId }, data: { passwordHash, passwordChangeRequired: true } });
+      // The panel's reset has no clinic behind it, so it names none: the account runs on a temporary password whose
+      // issuer is the platform, and its record stays closed until the patient chooses a password of their own. Nothing
+      // to widen to, so nothing to leak.
+      await tx.patientAccount.update({ where: { id: account.id }, data: {
+        tempPasswordIssuedAt: new Date(), tempPasswordIssuedByUserId: null, tempPasswordIssuedBranchId: null, tempPasswordIssuedOrganizationId: null,
+      } });
       const now = new Date();
       await tx.authSession.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });

@@ -107,6 +107,36 @@ describe('«ملفي», the patient page', () => {
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ currentPassword: 'Temp-Pass-123456', newPassword: 'A-Better-Pass-2027' });
   });
 
+  it('on a temporary password, says which clinic it came from and shows only that clinic\'s visits', async () => {
+    api({
+      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
+      '/patient/me': {
+        body: me({
+          verified: true, verifiedAt: '2026-12-19T10:00:00.000Z', passwordChangeRequired: true,
+          temporaryIssuedBy: { facilityName: 'عيادة النور', branchName: 'الفرع الرئيسي', issuedAt: '2026-12-21T09:00:00.000Z' },
+          passwordResets: [{ at: '2026-12-21T09:00:00.000Z', clinicName: 'الفرع الرئيسي', facilityName: 'عيادة النور' }],
+        }),
+      },
+      '/patient/record': {
+        body: {
+          verified: true, verifiedAt: '2026-12-19T10:00:00.000Z', temporaryPassword: true,
+          temporaryIssuedBy: { facilityName: 'عيادة النور', branchName: 'الفرع الرئيسي', issuedAt: '2026-12-21T09:00:00.000Z' },
+          count: 1, clinics: 1, firstVisitAt: '2026-12-20T10:00:00.000Z', lastVisitAt: '2026-12-20T10:00:00.000Z',
+          visits: [visit()],
+        },
+      },
+    });
+    render(<MyRecordPage />);
+    // What the password opens is said plainly, with the clinic that handed it over.
+    expect(await screen.findByText(/كلمة المرور اللي معاك مؤقتة، وهي من عيادة النور/)).toBeInTheDocument();
+    expect(screen.getByText(/بتفتح زيارات المكان ده بس/)).toBeInTheDocument();
+    // The clinic's own visit is there; the rest of the file is not claimed to be.
+    expect(await screen.findByText('الحالة مستقرة')).toBeInTheDocument();
+    expect(screen.getByText(/باقي زياراتك في الأماكن التانية بتظهر أول ما تحط كلمة مرور بتاعتك/)).toBeInTheDocument();
+    // And the reset itself is reported on the sign-in that follows it.
+    expect(screen.getByText(/كلمة مرور مؤقتة من عيادة النور في/)).toBeInTheDocument();
+  });
+
   it('closes the account only after the person confirms it', async () => {
     const confirm = vi.fn(() => true);
     vi.stubGlobal('confirm', confirm);

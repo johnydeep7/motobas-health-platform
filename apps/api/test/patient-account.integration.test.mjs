@@ -263,6 +263,70 @@ test('a forgotten password is recovered at the desk: a temporary one, forced cha
   assert.equal((await (await call(session, 'GET', '/patient/me')).json()).passwordChangeRequired, false);
 });
 
+test('a temporary password opens only the issuing clinic\'s visits: another clinic\'s note stays shut until the patient chooses their own', async () => {
+  const p = phone();
+  const atA = await book(ctx.a, p, 'منى حسن');
+  const atB = await book(ctx.b, p, 'منى حسن');
+  await complete(atA.id); await complete(atB.id);
+  assert.equal((await call(ctx.a.doctorSession, 'PUT', `/me/doctor/bookings/${atA.id}/note`, { text: 'ضغط الدم منتظم' })).status, 200);
+  assert.equal((await call(ctx.b.doctorSession, 'PUT', `/me/doctor/bookings/${atB.id}/note`, { text: 'تحليل دم سليم' })).status, 200);
+  const account = await register(p);
+  await call(ctx.a.ownerSession, 'POST', `/organizations/${ctx.a.org.id}/branches/${ctx.a.branch.id}/patient-account/verify`, { bookingId: atA.id });
+  // Confirmed and running on their own password: the whole file, both clinics, both notes.
+  const own = await (await call(account, 'GET', '/patient/record')).json();
+  assert.equal(own.count, 2);
+  assert.equal(own.temporaryPassword, false);
+
+  // Reception at clinic A issues a temporary password. Reception knows this password, so it must not open clinic B.
+  const issued = await call(ctx.a.ownerSession, 'POST', `/organizations/${ctx.a.org.id}/branches/${ctx.a.branch.id}/patient-account/reset-password`, { bookingId: atA.id });
+  assert.equal(issued.status, 201);
+  const issuedBody = await issued.json();
+  const temp = issuedBody.password;
+  assert.deepEqual(issuedBody.temporaryScope, { branchName: 'فرع عيادة أ', facilityName: 'عيادة أ' }, 'the desk is told what the temporary password opens');
+  const signed = await post('/patient/login', { phone: p, password: temp });
+  assert.equal(signed.status, 201);
+  const cookies = signed.headers.getSetCookie().map((c) => c.split(';')[0]);
+  const tempSession = { cookie: cookies.join('; '), csrf: cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1] };
+
+  // The record behind that password is clinic A's visits only, and clinic B's note is not in it.
+  const scoped = await (await call(tempSession, 'GET', '/patient/record')).json();
+  assert.equal(scoped.temporaryPassword, true);
+  assert.equal(scoped.count, 1, 'a temporary password reads the issuing clinic\'s visits and no others');
+  assert.deepEqual(scoped.visits.map((v) => v.clinicName), ['فرع عيادة أ']);
+  assert.ok(!scoped.visits.some((v) => v.note?.body === 'تحليل دم سليم'), 'another clinic\'s note is not readable with a temporary password');
+  assert.equal(scoped.temporaryIssuedBy?.facilityName, 'عيادة أ', 'the page can say which clinic the password came from');
+  // Nothing else in the API hands it over either: the clinics' own endpoints still answer only their own branch.
+  assert.equal((await call(tempSession, 'GET', `/organizations/${ctx.b.org.id}/branches/${ctx.b.branch.id}/patient-account?phone=${encodeURIComponent(p)}`)).status, 403);
+
+  // The patient is told, on this sign-in, which clinic reset the password and when. It is said once.
+  const told = await (await call(tempSession, 'GET', '/patient/me')).json();
+  assert.equal(told.passwordChangeRequired, true);
+  assert.equal(told.temporaryIssuedBy?.facilityName, 'عيادة أ');
+  assert.equal(told.passwordResets.length, 1);
+  assert.equal(told.passwordResets[0].facilityName, 'عيادة أ');
+  assert.equal(told.passwordResets[0].clinicName, 'فرع عيادة أ');
+  assert.ok(!Number.isNaN(Date.parse(told.passwordResets[0].at)), 'the notice carries the time');
+  assert.deepEqual((await (await call(tempSession, 'GET', '/patient/me')).json()).passwordResets, [], 'the next sign-in does not repeat what this one said');
+
+  // Choosing a password nobody at a clinic has seen is what opens the whole file.
+  const chosenPw = ['Own', 'Choice', '2027'].join('-');
+  assert.equal((await call(tempSession, 'POST', '/auth/change-password', { currentPassword: temp, newPassword: chosenPw })).status, 201);
+  const full = await (await call(tempSession, 'GET', '/patient/record')).json();
+  assert.equal(full.temporaryPassword, false);
+  assert.equal(full.count, 2);
+  assert.deepEqual(full.visits.map((v) => v.note?.body).sort(), ['تحليل دم سليم', 'ضغط الدم منتظم'].sort());
+
+  // The owner's audit keeps the same record of the reset, with the clinic that did it.
+  const row = await prisma.patientAccount.findUnique({ where: { phone: p }, select: { id: true, tempPasswordIssuedAt: true, tempPasswordIssuedOrganizationId: true } });
+  assert.equal(row.tempPasswordIssuedAt, null, 'choosing your own password clears the temporary one\'s scope');
+  assert.equal(row.tempPasswordIssuedOrganizationId, null);
+  const audit = await prisma.auditLog.findFirst({ where: { action: 'PATIENT_ACCOUNT_PASSWORD_RESET', entityId: row.id }, orderBy: { createdAt: 'desc' } });
+  assert.ok(audit, 'the reset is in the audit log');
+  assert.equal(audit.metadata.branchId, ctx.a.branch.id);
+  assert.equal(audit.metadata.organizationId, ctx.a.org.id);
+  assert.equal(audit.actorUserId, ctx.a.owner.id);
+});
+
 // ---------- the owner's side of the same feature ----------
 
 /** A platform administrator, signed in the way the panel signs in. */
