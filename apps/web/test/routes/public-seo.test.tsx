@@ -5,6 +5,7 @@ import ClinicByIdPage, { generateMetadata as clinicByIdMetadata } from '../../ap
 import PlacePage, { generateMetadata as placeMetadata } from '../../app/directory/place/page';
 import DirectoryPage, { generateMetadata as directoryMetadata } from '../../app/directory/page';
 import HomePage, { generateMetadata as homeMetadata } from '../../app/page';
+import { metadata as searchMetadata } from '../../app/search/page';
 import robots from '../../app/robots';
 import sitemap from '../../app/sitemap';
 import { mockFetch } from '../helpers/fetch';
@@ -209,6 +210,31 @@ describe('the home page and the directory are indexable', () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'false');
     const meta = await directoryMetadata();
     expect(meta.robots).toEqual({ index: false, follow: false });
+  });
+});
+
+describe('the home page and the directory say what each of them is', () => {
+  it('gives the two pages a title each instead of the same one', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    const home = homeMetadata();
+    const directory = await directoryMetadata();
+    const homeTitle = String((home.title as { absolute: string }).absolute);
+    const directoryTitle = String(directory.title);
+    expect(directoryTitle).toBe('دليل الأماكن الطبية في مطوبس وقراها');
+    expect(directoryTitle).not.toBe(homeTitle);
+  });
+});
+
+describe('the search results page', () => {
+  it('keeps itself out of search engines and still lets a crawler follow its links', () => {
+    // What the page holds is whatever the visitor typed: two searches are two different pages with one address.
+    expect(searchMetadata.robots).toEqual({ index: false, follow: true });
+  });
+
+  it('is not in the sitemap', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch(() => ({ body: {} }));
+    expect((await sitemap()).map((e) => e.url)).not.toContain(`${SITE}/search`);
   });
 });
 
