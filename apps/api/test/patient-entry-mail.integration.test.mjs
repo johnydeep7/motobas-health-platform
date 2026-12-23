@@ -13,7 +13,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { createServer as createTcpServer } from 'node:net';
 import { startApi } from './helpers/server.mjs';
 import { consentFor } from './helpers/consent.mjs';
-import { TEST_PASSWORD } from './helpers/auth.mjs';
+import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
@@ -216,18 +216,13 @@ async function openedNumber() {
   const row = await prisma.booking.findUnique({ where: { publicReference: booking.publicReference } });
 
   // The desk's own sign-in, for the code endpoint.
-  const loginRes = await fetch(`${API}/auth/login`, {
-    method: 'POST',
-    headers: { ...J, origin: 'http://localhost:3000' },
-    body: JSON.stringify({ email: ctx.reception.email, password: TEST_PASSWORD }),
-  });
-  const staff = await loginRes.json();
-  const staffCookie = cookiesFrom(loginRes);
+  const staff = await login(API, ctx.reception.email);
+  assert.equal(staff.status, 201, `the desk signed in: ${staff.status}`);
   const issued = await call(
     'POST',
     `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/patient-code`,
     { bookingId: row.id },
-    { cookie: staffCookie, origin: 'http://localhost:3000', 'x-csrf-token': staff.csrfToken },
+    { cookie: staff.cookie, origin: 'http://localhost:3000', 'x-csrf-token': staff.csrf },
   );
   const code = await issued.json();
   assert.equal(issued.status, 201, `issue: ${issued.status} ${JSON.stringify(code)}`);

@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthService } from '../auth/auth.service';
+import { PATIENT_CONSENT_AR, PATIENT_CONSENT_VERSION } from './patient.service';
 import { FeaturesService } from '../growth/features.service';
 import { normalizePhone } from '../booking/phone';
 import { PatientMailerService } from '../messaging/patient-mailer.service';
@@ -63,6 +64,9 @@ export class PatientEntryService {
       googleClientId: this.google.clientId,
       googleEnabled: this.google.enabled,
       emailEnabled: this.mailer.enabled,
+      // The notice the person agrees to, from the same constant the agreement is stored with.
+      consentVersion: PATIENT_CONSENT_VERSION,
+      consentTextAr: PATIENT_CONSENT_AR,
     };
   }
 
