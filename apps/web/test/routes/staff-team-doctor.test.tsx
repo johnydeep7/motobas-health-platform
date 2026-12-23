@@ -317,3 +317,160 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
     expect(JSON.parse(String(patch?.init?.body))).toEqual({ text: 'شكرًا ليك.' });
   });
 });
+
+describe('team page - adding a member, and the doors out', () => {
+  const owner = { organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } };
+  const people = [
+    {
+      id: 'm1',
+      userId: 'u1',
+      displayName: 'هالة سمير',
+      email: 'hala@example.com',
+      phone: null,
+      role: 'RECEPTION',
+      status: 'ACTIVE',
+      branchId: 'b1',
+      branchName: 'الفرع الرئيسي',
+      createdAt: '2026-11-01T00:00:00Z',
+    },
+  ];
+
+  function team(
+    onWrite?: (url: string, method: string, body: unknown) => { status?: number; body?: unknown } | undefined,
+    opts: { members?: { status?: number } } = {},
+  ) {
+    return mockFetch((url, init) => {
+      const method = init?.method ?? 'GET';
+      if (method !== 'GET') return onWrite?.(url, method, JSON.parse(String(init?.body ?? '{}'))) ?? { body: {} };
+      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [owner] } } };
+      if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }] } };
+      if (url.endsWith('/organizations/o1/specialties')) return { body: [{ id: 's1', nameAr: 'أطفال' }] };
+      if (url.endsWith('/organizations/o1/members')) {
+        if (opts.members?.status) return { status: opts.members.status, body: {} };
+        return { body: people };
+      }
+      return { body: {} };
+    });
+  }
+
+  it('asks for the branch before adding a receptionist, because without one the account sees no bookings', async () => {
+    const { calls } = team();
+    render(<TeamPage />);
+    await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' });
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'new@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+
+    expect(await screen.findByText(/اختار الفرع اللي الاستقبال بيشتغل فيه/)).toBeInTheDocument();
+    expect(calls.filter((c) => (c.init?.method ?? 'GET') === 'POST').length).toBe(0);
+  });
+
+  it('adds a doctor with the section he practises and his picture, and says a new account was made', async () => {
+    const writes: Array<{ url: string; body: Record<string, unknown> }> = [];
+    team((url, _m, body) => {
+      writes.push({ url, body: body as Record<string, unknown> });
+      return { body: { displayName: 'كريم فؤاد', createdAccount: true } };
+    });
+    render(<TeamPage />);
+    await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' });
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'karim@example.com' } });
+    fireEvent.change(screen.getByLabelText('الاسم'), { target: { value: 'كريم فؤاد' } });
+    fireEvent.change(screen.getByLabelText('الدور'), { target: { value: 'DOCTOR' } });
+    fireEvent.change(screen.getByLabelText('كلمة مرور مؤقتة'), { target: { value: 'TempPass12345' } });
+    fireEvent.change(await screen.findByLabelText('تخصص الدكتور'), { target: { value: 's1' } });
+    fireEvent.change(screen.getByLabelText('رابط صورة الدكتور'), { target: { value: 'https://cdn.example.com/k.jpg' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+
+    await waitFor(() => expect(writes.length).toBe(1));
+    expect(writes[0].body).toEqual({
+      email: 'karim@example.com',
+      displayName: 'كريم فؤاد',
+      role: 'DOCTOR',
+      temporaryPassword: 'TempPass12345',
+      specialtyIds: ['s1'],
+      photoUrl: 'https://cdn.example.com/k.jpg',
+    });
+    expect(await screen.findByText(/تم إنشاء حساب لـ كريم فؤاد/)).toBeInTheDocument();
+    expect((screen.getByLabelText('البريد الإلكتروني') as HTMLInputElement).value).toBe('');
+  });
+
+  it('adds someone who already has an account without inventing a password for them', async () => {
+    const writes: Array<{ body: Record<string, unknown> }> = [];
+    team((_url, _m, body) => {
+      writes.push({ body: body as Record<string, unknown> });
+      return { body: { displayName: 'هالة سمير', createdAccount: false } };
+    });
+    render(<TeamPage />);
+    await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' });
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'hala@example.com' } });
+    fireEvent.change(screen.getByLabelText('الدور'), { target: { value: 'STAFF' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+
+    await waitFor(() => expect(writes.length).toBe(1));
+    expect(writes[0].body).toEqual({ email: 'hala@example.com', role: 'STAFF' });
+    expect(await screen.findByText('تمت إضافة هالة سمير للفريق.')).toBeInTheDocument();
+  });
+
+  it('tells a duplicate member apart from a role the owner may not grant, and from a plain failure', async () => {
+    let status = 409;
+    team(() => ({ status, body: {} }));
+    render(<TeamPage />);
+    await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' });
+
+    fireEvent.change(screen.getByLabelText('البريد الإلكتروني'), { target: { value: 'hala@example.com' } });
+    fireEvent.change(screen.getByLabelText('الدور'), { target: { value: 'STAFF' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+    expect(await screen.findByText('الشخص ده عضو في المنشأة بالفعل.')).toBeInTheDocument();
+
+    status = 403;
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+    expect(await screen.findByText('مش مسموح لك تضيف الدور ده.')).toBeInTheDocument();
+
+    status = 500;
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة للفريق' }));
+    expect(await screen.findByText(/مقدرناش نضيف العضو/)).toBeInTheDocument();
+  });
+
+  it('asks before stopping access, and does nothing when the owner says no', async () => {
+    const writes: Array<{ url: string; body: Record<string, unknown> }> = [];
+    team((url, _m, body) => {
+      writes.push({ url, body: body as Record<string, unknown> });
+      return { body: {} };
+    });
+    render(<TeamPage />);
+    await screen.findByText(/هالة سمير/);
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(writes.length).toBe(0);
+
+    confirmSpy.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'إيقاف الوصول' }));
+
+    await waitFor(() => expect(writes.length).toBe(1));
+    expect(writes[0].url).toContain('/organizations/o1/members/m1');
+    expect(writes[0].body).toEqual({ status: 'REVOKED' });
+    expect(await screen.findByText('تم إيقاف وصول هالة سمير.')).toBeInTheDocument();
+  });
+
+  it('signs out, which takes the team off the screen', async () => {
+    const { calls } = team();
+    render(<TeamPage />);
+    await screen.findByRole('heading', { name: 'فريق العمل - عيادة النور' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'خروج' }));
+
+    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/auth/logout'))).toBe(true));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'فريق العمل - عيادة النور' })).not.toBeInTheDocument());
+  });
+
+  it('says the team could not be loaded instead of showing an empty one', async () => {
+    team(undefined, { members: { status: 500 } });
+    render(<TeamPage />);
+
+    expect(await screen.findByText('مقدرناش نحمّل الفريق. جرّب تحديث الصفحة.')).toBeInTheDocument();
+  });
+});
