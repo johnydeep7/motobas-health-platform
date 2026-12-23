@@ -118,9 +118,8 @@ describe('«ملفك عند ميعاد»', () => {
       ...signedOut,
       '/patient/entry': { body: { opened: false, methods: ['GOOGLE', 'EMAIL', 'CLINIC'] } },
       '/patient/verify/clinic/confirm': { body: { opened: true, via: 'CLINIC', csrfToken: 'c'.repeat(40) } },
-      '/patient/me': { body: me() },
-      '/patient/record': { body: record() },
     });
+    // The device has no session yet: the door is what it sees, and the code is what opens the file.
     render(<MyRecordPage />);
     fireEvent.change(await screen.findByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
     fireEvent.click(screen.getByRole('button', { name: 'كمّل' }));
