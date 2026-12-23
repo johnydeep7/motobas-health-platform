@@ -108,7 +108,7 @@ test('a new person without a name or temporary password is refused; a duplicate 
   const email = `noname-${randomUUID().slice(0, 6)}@t.test`;
   assert.equal((await call(ctx.ownerSession, 'POST', membersPath(), { email, role: 'RECEPTION' })).status, 400);
   assert.equal(
-    (await call(ctx.ownerSession, 'POST', membersPath(), { email, role: 'RECEPTION', branchId: ctx.branch.id, displayName: 'س', temporaryPassword: 'short' }))
+    (await call(ctx.ownerSession, 'POST', membersPath(), { email, role: 'RECEPTION', displayName: 'س', temporaryPassword: 'short' }))
       .status,
     400,
   );
