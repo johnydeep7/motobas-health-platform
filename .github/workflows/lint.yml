@@ -1,0 +1,54 @@
+# Lint and formatting, on every pull request into main and every push to main.
+#
+# Why this exists: the code arrived with no linter and no formatter, so unused imports, `any` and
+# inconsistent layout drifted file by file and nothing ever said so. This is the one place that states the
+# rules and holds new code to them.
+#
+# It is its own workflow rather than a step in an existing one because it needs no database, no build and no
+# secret: it installs the workspaces and runs two commands, so it answers in about a minute and never waits
+# on a Postgres service or competes with the suites for a runner.
+#
+# The violations the tree already had are recorded in eslint-suppressions.json instead of being silenced by
+# turning rules off, so this job is green on the day it lands and goes red only on something new. The rules,
+# the baseline and how to pay it down are in docs/LINTING.md.
+name: Lint and format
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: ESLint and Prettier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      # The linter and the formatter need the workspaces, not the Prisma client and not a database.
+      - name: Install the workspaces
+        run: npm ci --ignore-scripts
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier
+        run: npm run format:check

@@ -19,16 +19,25 @@ const MAX_SHOWN = 5;
 
 const isAnnouncement = (value: unknown): value is Announcement => {
   const a = value as Partial<Announcement> | null;
-  return Boolean(a && typeof a.id === 'string' && typeof a.text === 'string' && a.text.trim().length
-    && (a.style === 'BAR' || a.style === 'MODAL') && (a.trigger === 'PAGE_LOAD' || a.trigger === 'AFTER_BOOKING')
-    && typeof a.dismissible === 'boolean');
+  return Boolean(
+    a &&
+    typeof a.id === 'string' &&
+    typeof a.text === 'string' &&
+    a.text.trim().length &&
+    (a.style === 'BAR' || a.style === 'MODAL') &&
+    (a.trigger === 'PAGE_LOAD' || a.trigger === 'AFTER_BOOKING') &&
+    typeof a.dismissible === 'boolean',
+  );
 };
 
 async function loadLive(trigger: Announcement['trigger']): Promise<Announcement[]> {
   const result = await listAnnouncements();
   if (!result.ok || !Array.isArray(result.data)) return [];
   const dismissed = await loadDismissedAnnouncements();
-  return result.data.filter(isAnnouncement).filter((a) => a.trigger === trigger && !dismissed.includes(a.id)).slice(0, MAX_SHOWN);
+  return result.data
+    .filter(isAnnouncement)
+    .filter((a) => a.trigger === trigger && !dismissed.includes(a.id))
+    .slice(0, MAX_SHOWN);
 }
 
 export default function Announcements() {
@@ -42,7 +51,9 @@ export default function Announcements() {
       setItems(list);
       for (const a of list) void trackEvent({ type: 'ANNOUNCEMENT_VIEW', detail: a.id });
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, []);
 
   const close = useCallback((announcement: Announcement) => {
@@ -60,28 +71,58 @@ export default function Announcements() {
   const modal = visible.find((a) => a.style === 'MODAL');
   if (!bar && !modal) return null;
 
-  return <>
-    {bar && <View style={styles.bar} accessibilityRole="alert">
-      <T style={{ color: colors.white, flexShrink: 1 }}>{bar.text}</T>
-      <View style={styles.barActions}>
-        {bar.button ? <Pressable accessibilityRole="button" onPress={() => { void trackEvent({ type: 'ANNOUNCEMENT_CLICK', detail: bar.id }); void Linking.openURL(bar.button!.url); }}>
-          <View style={styles.barBtn}><T bold style={{ color: colors.brandDark }}>{bar.button.label}</T></View>
-        </Pressable> : null}
-        {bar.dismissible ? <Pressable accessibilityRole="button" accessibilityLabel="إغلاق الإعلان" onPress={() => close(bar)} hitSlop={8}>
-          <T size={22} style={{ color: colors.white, paddingHorizontal: 8 }}>×</T>
-        </Pressable> : null}
-      </View>
-    </View>}
-    <Modal visible={!!modal} transparent animationType="fade" onRequestClose={() => modal && close(modal)}>
-      <View style={styles.backdrop}>
-        {modal && <View style={styles.modal}>
-          <T size={17}>{modal.text}</T>
-          {modal.button ? <Btn label={modal.button.label} onPress={() => { void trackEvent({ type: 'ANNOUNCEMENT_CLICK', detail: modal.id }); void Linking.openURL(modal.button!.url); }} /> : null}
-          <Btn label={modal.dismissible ? 'إغلاق' : 'حسناً'} kind="ghost" onPress={() => close(modal)} />
-        </View>}
-      </View>
-    </Modal>
-  </>;
+  return (
+    <>
+      {bar && (
+        <View style={styles.bar} accessibilityRole="alert">
+          <T style={{ color: colors.white, flexShrink: 1 }}>{bar.text}</T>
+          <View style={styles.barActions}>
+            {bar.button ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  void trackEvent({ type: 'ANNOUNCEMENT_CLICK', detail: bar.id });
+                  void Linking.openURL(bar.button!.url);
+                }}
+              >
+                <View style={styles.barBtn}>
+                  <T bold style={{ color: colors.brandDark }}>
+                    {bar.button.label}
+                  </T>
+                </View>
+              </Pressable>
+            ) : null}
+            {bar.dismissible ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="إغلاق الإعلان" onPress={() => close(bar)} hitSlop={8}>
+                <T size={22} style={{ color: colors.white, paddingHorizontal: 8 }}>
+                  ×
+                </T>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      )}
+      <Modal visible={!!modal} transparent animationType="fade" onRequestClose={() => modal && close(modal)}>
+        <View style={styles.backdrop}>
+          {modal && (
+            <View style={styles.modal}>
+              <T size={17}>{modal.text}</T>
+              {modal.button ? (
+                <Btn
+                  label={modal.button.label}
+                  onPress={() => {
+                    void trackEvent({ type: 'ANNOUNCEMENT_CLICK', detail: modal.id });
+                    void Linking.openURL(modal.button!.url);
+                  }}
+                />
+              ) : null}
+              <Btn label={modal.dismissible ? 'إغلاق' : 'حسناً'} kind="ghost" onPress={() => close(modal)} />
+            </View>
+          )}
+        </View>
+      </Modal>
+    </>
+  );
 }
 
 /**
@@ -98,22 +139,53 @@ export function AfterBookingOffers() {
       setItems(list);
       for (const a of list) void trackEvent({ type: 'ANNOUNCEMENT_VIEW', detail: a.id });
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, []);
   const visible = items.filter((a) => !closed.includes(a.id));
   if (!visible.length) return null;
-  return <>
-    {visible.map((a) => <Card key={a.id}>
-      <T>{a.text}</T>
-      {a.button ? <Btn label={a.button.label} onPress={() => { void trackEvent({ type: 'ANNOUNCEMENT_CLICK', detail: a.id }); void Linking.openURL(a.button!.url); }} /> : null}
-      <Btn label={a.dismissible ? 'إغلاق' : 'حسناً'} kind="ghost" onPress={() => { if (a.dismissible) { void dismissAnnouncement(a.id); void trackEvent({ type: 'ANNOUNCEMENT_DISMISS', detail: a.id }); } setClosed((prev) => [...prev, a.id]); }} />
-    </Card>)}
-  </>;
+  return (
+    <>
+      {visible.map((a) => (
+        <Card key={a.id}>
+          <T>{a.text}</T>
+          {a.button ? (
+            <Btn
+              label={a.button.label}
+              onPress={() => {
+                void trackEvent({ type: 'ANNOUNCEMENT_CLICK', detail: a.id });
+                void Linking.openURL(a.button!.url);
+              }}
+            />
+          ) : null}
+          <Btn
+            label={a.dismissible ? 'إغلاق' : 'حسناً'}
+            kind="ghost"
+            onPress={() => {
+              if (a.dismissible) {
+                void dismissAnnouncement(a.id);
+                void trackEvent({ type: 'ANNOUNCEMENT_DISMISS', detail: a.id });
+              }
+              setClosed((prev) => [...prev, a.id]);
+            }}
+          />
+        </Card>
+      ))}
+    </>
+  );
 }
 
 /** Typed as view styles so a plain object cannot widen "center" to string and fail the mobile typecheck. */
 const styles: Record<string, ViewStyle> = {
-  bar: { flexDirection: 'row-reverse' as const, alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.brand },
+  bar: {
+    flexDirection: 'row-reverse' as const,
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: colors.brand,
+  },
   barActions: { flexDirection: 'row-reverse' as const, alignItems: 'center', gap: 6, flexShrink: 0 },
   barBtn: { backgroundColor: colors.white, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
   backdrop: { flex: 1, backgroundColor: '#0b2a3080', justifyContent: 'center' as const, padding: 20 },

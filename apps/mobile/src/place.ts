@@ -4,7 +4,10 @@
 export { PLACE_KIND_AR as KIND_AR } from './labels';
 
 /** Local Egyptian numbers (01xxxxxxxxx) become +201xxxxxxxxx for the dialer; the number shown stays the stored one. */
-export const telHref = (phone: string) => { const d = phone.replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('0') ? '+20' + d.slice(1) : d); };
+export const telHref = (phone: string) => {
+  const d = phone.replace(/[^\d+]/g, '');
+  return 'tel:' + (d.startsWith('0') ? '+20' + d.slice(1) : d);
+};
 /** Mobile lines (010/011/012/015) can be reached on WhatsApp; landlines cannot. */
 export const isMobile = (phone: string) => /^01[0125]\d{8}$/.test(phone.replace(/\D/g, ''));
 export const waHref = (phone: string) => 'https://wa.me/20' + phone.replace(/\D/g, '').slice(1);
@@ -36,7 +39,8 @@ export const windowLabel = (w: { opensAt: string; closesAt: string; endsNextDay?
   `${formatClock(w.opensAt)} إلى ${formatClock(w.closesAt)}${w.endsNextDay ? ' (بعد نص الليل)' : ''}`;
 
 /** "2026-12-06" -> "6 ديسمبر 2026", the day the hours were last read at their source. */
-export const readDate = (iso: string) => new Date(`${iso}T12:00:00+02:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+export const readDate = (iso: string) =>
+  new Date(`${iso}T12:00:00+02:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** What one weekday says: the published periods, "مقفول", or "مش معروف" when nobody published that day. */
 export function dayHoursText(hours: Hours, weekday: number): string {

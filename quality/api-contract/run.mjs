@@ -80,7 +80,7 @@ async function waitForHealth(timeoutMs = 90_000) {
 function run(command, args, options = {}) {
   return new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'inherit', ...options });
-    child.on('exit', (code, signal) => resolve(signal ? 1 : code ?? 1));
+    child.on('exit', (code, signal) => resolve(signal ? 1 : (code ?? 1)));
     child.on('error', (error) => {
       console.error(`${command} could not start: ${error.message}`);
       resolve(1);
@@ -115,16 +115,27 @@ try {
   const [bruBin, ...bruArgs] = bruCommand.split(' ');
   const args = [
     ...bruArgs,
-    'run', '.', '-r',
-    '--env', 'ci',
-    '--env-var', `baseUrl=${baseUrl}`,
-    '--env-var', `webOrigin=${webOrigin}`,
-    '--env-var', `slotDate=${fixtures.slotDate}`,
-    '--env-var', `nextSlotDate=${fixtures.nextSlotDate}`,
-    '--env-var', `linkedListingId=${fixtures.linkedListingId}`,
-    '--env-var', `staffPassword=${staffPassword}`,
-    '--env-var', `adminPassword=${adminPassword}`,
-    '--reporter-junit', junit,
+    'run',
+    '.',
+    '-r',
+    '--env',
+    'ci',
+    '--env-var',
+    `baseUrl=${baseUrl}`,
+    '--env-var',
+    `webOrigin=${webOrigin}`,
+    '--env-var',
+    `slotDate=${fixtures.slotDate}`,
+    '--env-var',
+    `nextSlotDate=${fixtures.nextSlotDate}`,
+    '--env-var',
+    `linkedListingId=${fixtures.linkedListingId}`,
+    '--env-var',
+    `staffPassword=${staffPassword}`,
+    '--env-var',
+    `adminPassword=${adminPassword}`,
+    '--reporter-junit',
+    junit,
   ];
   console.log(`\nRunning the collection against ${baseUrl} (slots on ${fixtures.slotDate})\n`);
   // Bruno runs a collection from its own root, so the working directory is the collection, not the repository.

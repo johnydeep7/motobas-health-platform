@@ -22,7 +22,17 @@ if (!files.length) {
 const steps = new Map(); // step -> aggregate
 
 function bucket(step) {
-  if (!steps.has(step)) steps.set(step, { requests: 0, failed: 0, refused: 0, durations: [], first: Infinity, last: -Infinity, bookings: 0, shards: new Set() });
+  if (!steps.has(step))
+    steps.set(step, {
+      requests: 0,
+      failed: 0,
+      refused: 0,
+      durations: [],
+      first: Infinity,
+      last: -Infinity,
+      bookings: 0,
+      shards: new Set(),
+    });
   return steps.get(step);
 }
 
@@ -70,19 +80,21 @@ const percentile = (values, p) => {
 };
 const round = (value, digits = 0) => Number(value.toFixed(digits));
 
-const rows = [...steps.entries()].sort((a, b) => a[0] - b[0]).map(([step, entry]) => {
-  const seconds = Math.max(0.001, (entry.last - entry.first) / 1000);
-  return {
-    step,
-    shards: entry.shards.size,
-    requests: entry.requests,
-    rps: round(entry.requests / seconds, 1),
-    p95: round(percentile(entry.durations, 95)),
-    failed: round((entry.failed / Math.max(1, entry.requests)) * 100, 1),
-    refused: entry.refused,
-    bookings: entry.bookings,
-  };
-});
+const rows = [...steps.entries()]
+  .sort((a, b) => a[0] - b[0])
+  .map(([step, entry]) => {
+    const seconds = Math.max(0.001, (entry.last - entry.first) / 1000);
+    return {
+      step,
+      shards: entry.shards.size,
+      requests: entry.requests,
+      rps: round(entry.requests / seconds, 1),
+      p95: round(percentile(entry.durations, 95)),
+      failed: round((entry.failed / Math.max(1, entry.requests)) * 100, 1),
+      refused: entry.refused,
+      bookings: entry.bookings,
+    };
+  });
 
 const lines = [
   '## Many-address capacity run',
@@ -94,7 +106,10 @@ const lines = [
   '',
   '| step | shards | requests | req/s | p95 (ms) | failed % | refused (429) | bookings |',
   '|---:|---:|---:|---:|---:|---:|---:|---:|',
-  ...rows.map((row) => `| ${row.step} | ${row.shards} | ${row.requests} | ${row.rps} | ${row.p95} | ${row.failed} | ${row.refused} | ${row.bookings} |`),
+  ...rows.map(
+    (row) =>
+      `| ${row.step} | ${row.shards} | ${row.requests} | ${row.rps} | ${row.p95} | ${row.failed} | ${row.refused} | ${row.bookings} |`,
+  ),
   '',
 ];
 

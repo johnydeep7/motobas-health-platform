@@ -45,31 +45,41 @@ export function blockLabel(h: { opensAt: string; closesAt: string }): string {
 export function facilityShape(type: string | null | undefined): FacilityShape {
   switch (type) {
     case 'LABORATORY':
-    case 'RADIOLOGY': return 'TESTS';
+    case 'RADIOLOGY':
+      return 'TESTS';
     case 'PHARMACY':
     case 'OPTICS':
-    case 'MEDICAL_SUPPLIES': return 'PRODUCTS';
+    case 'MEDICAL_SUPPLIES':
+      return 'PRODUCTS';
     case 'HOSPITAL':
-    case 'MEDICAL_COMPLEX': return 'DEPARTMENTS';
-    default: return 'SERVICES';
+    case 'MEDICAL_COMPLEX':
+      return 'DEPARTMENTS';
+    default:
+      return 'SERVICES';
   }
 }
 
 /** The heading over the place's own catalogue, in the words that fit the place. */
 export function catalogHeading(shape: FacilityShape): { title: string; hint: string } {
   switch (shape) {
-    case 'PRODUCTS': return { title: 'المنتجات والأسعار', hint: 'المنتجات اللي المكان بيوفرها، والسعر لو مسجّل.' };
-    case 'DEPARTMENTS': return { title: 'الأقسام والخدمات', hint: 'الأقسام اللي موجودة في المكان والخدمات اللي بتتقدم فيها.' };
-    default: return { title: 'خدمات إضافية', hint: 'خدمات تانية بيقدمها المكان غير الحجز.' };
+    case 'PRODUCTS':
+      return { title: 'المنتجات والأسعار', hint: 'المنتجات اللي المكان بيوفرها، والسعر لو مسجّل.' };
+    case 'DEPARTMENTS':
+      return { title: 'الأقسام والخدمات', hint: 'الأقسام اللي موجودة في المكان والخدمات اللي بتتقدم فيها.' };
+    default:
+      return { title: 'خدمات إضافية', hint: 'خدمات تانية بيقدمها المكان غير الحجز.' };
   }
 }
 
 /** The heading over the bookable services, which stay a clinic's main content. */
 export function servicesHeading(shape: FacilityShape): { title: string; hint: string } {
   switch (shape) {
-    case 'TESTS': return { title: 'التحاليل والأشعة والحجز', hint: 'اختار الخدمة وشوف أقرب ميعاد متاح.' };
-    case 'PRODUCTS': return { title: 'خدمات بمواعيد', hint: 'لو المكان بيقدم خدمة بميعاد، هتلاقيها هنا.' };
-    default: return { title: 'الخدمات والحجز', hint: 'اختار الخدمة وشوف أقرب ميعاد متاح.' };
+    case 'TESTS':
+      return { title: 'التحاليل والأشعة والحجز', hint: 'اختار الخدمة وشوف أقرب ميعاد متاح.' };
+    case 'PRODUCTS':
+      return { title: 'خدمات بمواعيد', hint: 'لو المكان بيقدم خدمة بميعاد، هتلاقيها هنا.' };
+    default:
+      return { title: 'الخدمات والحجز', hint: 'اختار الخدمة وشوف أقرب ميعاد متاح.' };
   }
 }
 
@@ -133,7 +143,9 @@ export function groupItems<T extends { categoryAr: string | null }>(items: T[]):
 
 const dayMonth = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', timeZone: 'Africa/Cairo' });
 /** A date-only string from the API, read at noon so the Cairo day never slips by one. */
-function readDay(ymd: string): Date { return new Date(`${ymd}T12:00:00Z`); }
+function readDay(ymd: string): Date {
+  return new Date(`${ymd}T12:00:00Z`);
+}
 
 /** "من 1 ديسمبر لحد 12 ديسمبر" / "لحد 12 ديسمبر" / "من 1 ديسمبر" / "" when the offer has no dates. */
 export function offerValidity(offer: { startsOn: string | null; endsOn: string | null }): string {

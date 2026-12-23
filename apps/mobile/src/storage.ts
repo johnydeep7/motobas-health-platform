@@ -7,17 +7,35 @@ export type StaffSession = { token: string; refreshToken?: string; name: string;
 
 // SecureStore is native only; the web build (used for previews) falls back to localStorage.
 const SecureStore = {
-  getItemAsync: async (k: string) => (Platform.OS === 'web' ? globalThis.localStorage?.getItem(k) ?? null : NativeStore.getItemAsync(k)),
-  setItemAsync: async (k: string, v: string) => { if (Platform.OS === 'web') globalThis.localStorage?.setItem(k, v); else await NativeStore.setItemAsync(k, v); },
-  deleteItemAsync: async (k: string) => { if (Platform.OS === 'web') globalThis.localStorage?.removeItem(k); else await NativeStore.deleteItemAsync(k); },
+  getItemAsync: async (k: string) => (Platform.OS === 'web' ? (globalThis.localStorage?.getItem(k) ?? null) : NativeStore.getItemAsync(k)),
+  setItemAsync: async (k: string, v: string) => {
+    if (Platform.OS === 'web') globalThis.localStorage?.setItem(k, v);
+    else await NativeStore.setItemAsync(k, v);
+  },
+  deleteItemAsync: async (k: string) => {
+    if (Platform.OS === 'web') globalThis.localStorage?.removeItem(k);
+    else await NativeStore.deleteItemAsync(k);
+  },
 };
 const BOOKINGS = 'motobas.bookings.v1';
 const STAFF = 'motobas.staff.v1';
-const read = async <T,>(key: string, fallback: T): Promise<T> => { try { const v = await SecureStore.getItemAsync(key); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; } };
+const read = async <T>(key: string, fallback: T): Promise<T> => {
+  try {
+    const v = await SecureStore.getItemAsync(key);
+    return v ? (JSON.parse(v) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 export const loadBookings = () => read<SavedBooking[]>(BOOKINGS, []);
-export async function saveBooking(b: SavedBooking) { const all = (await loadBookings()).filter((x) => x.ref !== b.ref); await SecureStore.setItemAsync(BOOKINGS, JSON.stringify([b, ...all].slice(0, 50))); }
-export async function removeBooking(ref: string) { await SecureStore.setItemAsync(BOOKINGS, JSON.stringify((await loadBookings()).filter((x) => x.ref !== ref))); }
+export async function saveBooking(b: SavedBooking) {
+  const all = (await loadBookings()).filter((x) => x.ref !== b.ref);
+  await SecureStore.setItemAsync(BOOKINGS, JSON.stringify([b, ...all].slice(0, 50)));
+}
+export async function removeBooking(ref: string) {
+  await SecureStore.setItemAsync(BOOKINGS, JSON.stringify((await loadBookings()).filter((x) => x.ref !== ref)));
+}
 const DISMISSED = 'motobas.dismissed-announcements.v1';
 /** The announcements this device closed for good. Kept next to the booking data, in the same secure store. */
 export const loadDismissedAnnouncements = () => read<string[]>(DISMISSED, []);

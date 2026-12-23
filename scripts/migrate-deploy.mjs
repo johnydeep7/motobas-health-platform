@@ -40,7 +40,11 @@ if (!/^postgres(ql)?:\/\//.test(url)) {
 // it fails with P1002 after 10 seconds. The migration therefore uses the direct host (no "-pooler" in the name);
 // the running API keeps the pooled URL. DIRECT_DATABASE_URL overrides this if it is ever set.
 const direct = (process.env.DIRECT_DATABASE_URL ?? '').trim() || url.replace(/(@[^/:?]*?)-pooler(\.)/, '$1$2');
-console.log(direct === url ? 'Applying pending migrations before the service starts.' : 'Applying pending migrations (direct connection) before the service starts.');
+console.log(
+  direct === url
+    ? 'Applying pending migrations before the service starts.'
+    : 'Applying pending migrations (direct connection) before the service starts.',
+);
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const result = spawnSync(npx, ['--no-install', 'prisma', 'migrate', 'deploy', '--schema', 'prisma/schema.prisma'], {
   stdio: 'inherit',

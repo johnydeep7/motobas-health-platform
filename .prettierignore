@@ -8,3 +8,6 @@ apps/web/public/
 
 # Not code: Prettier is run on TypeScript and JavaScript only (see the format script in package.json),
 # so documentation, CSS tokens, JSON data and YAML keep their hand-written layout.
+
+# Vendored Expo agent skills: documentation, not our code (ESLint ignores them for the same reason).
+.claude/

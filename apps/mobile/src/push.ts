@@ -13,13 +13,16 @@ export async function registerForPush(): Promise<void> {
     if (Platform.OS === 'web') return;
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
     if (!projectId) return;
-    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'default', importance: Notifications.AndroidImportance.DEFAULT });
+    if (Platform.OS === 'android')
+      await Notifications.setNotificationChannelAsync('default', { name: 'default', importance: Notifications.AndroidImportance.DEFAULT });
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     await registerDevice(token, Platform.OS === 'ios' ? 'ios' : 'android');
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 /**
@@ -32,11 +35,14 @@ export async function registerAdminPush(): Promise<void> {
     if (Platform.OS === 'web') return;
     const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
     if (!projectId) return;
-    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'default', importance: Notifications.AndroidImportance.DEFAULT });
+    if (Platform.OS === 'android')
+      await Notifications.setNotificationChannelAsync('default', { name: 'default', importance: Notifications.AndroidImportance.DEFAULT });
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     await registerAdminDevice(token, Platform.OS === 'ios' ? 'ios' : 'android');
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
