@@ -245,9 +245,15 @@ export default function EntryScreen({ onOpened }: { onOpened: () => void }) {
               <p>اختار طريقة نتأكد بيها إن الرقم بتاعك:</p>
               {googleClientId && <div ref={googleSlot} data-google-button />}
               <p>
-                <button type="button" className="chip" disabled={busy} onClick={() => void startEmail()} hidden={!emailOn}>
-                  كود على الإيميل
-                </button>{' '}
+                {/* Rendered only when a code can actually be sent: `hidden` loses to the chip's own `display`, so a
+                    hidden button still showed — and a button that offers a code nobody can send is worse than none. */}
+                {emailOn && (
+                  <>
+                    <button type="button" className="chip" disabled={busy} onClick={() => void startEmail()}>
+                      كود على الإيميل
+                    </button>{' '}
+                  </>
+                )}
                 <button type="button" className="chip" disabled={busy} onClick={() => setStep('clinic-code')}>
                   كود من العيادة
                 </button>
