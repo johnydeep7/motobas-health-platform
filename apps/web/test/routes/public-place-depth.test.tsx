@@ -137,8 +137,8 @@ describe('place page: hours, booking and contact taps', () => {
     render(await placePage('l1'));
 
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
-    expect(screen.getByText('مغلق')).toBeInTheDocument();
-    expect(screen.getAllByText('غير معروف').length).toBeGreaterThan(0);
+    expect(screen.getByText('مقفول')).toBeInTheDocument();
+    expect(screen.getAllByText('مش معروف').length).toBeGreaterThan(0);
     expect(screen.getByText(/بعد نص الليل/)).toBeInTheDocument();
     expect(screen.getByText('المواعيد في رمضان بتتغير.')).toBeInTheDocument();
     expect(screen.getByText(/وقُرئت آخر مرة/)).toBeInTheDocument();
