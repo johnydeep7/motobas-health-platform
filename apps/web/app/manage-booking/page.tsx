@@ -220,7 +220,7 @@ export default function ManageBookingPage() {
         throw new Error(
           data.code === 'TOO_LATE_TO_CHANGE'
             ? (data.message ??
-                `الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة. تواصل مع العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.`)
+              `الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة. تواصل مع العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.`)
             : res.status === 409
               ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.'
               : 'لم نتمكن من تغيير الميعاد.',
@@ -295,7 +295,8 @@ export default function ManageBookingPage() {
       : 'غير محدد';
   const cancellable = booking && ['PENDING', 'CONFIRMED'].includes(booking.status) && (booking.cancellation?.canCancel ?? true);
   // Why the door is closed, in the clinic's own window: shown instead of the button, never after a failed press.
-  const cancelClosed = booking && ['PENDING', 'CONFIRMED'].includes(booking.status) && booking.cancellation && !booking.cancellation.canCancel;
+  const cancelClosed =
+    booking && ['PENDING', 'CONFIRMED'].includes(booking.status) && booking.cancellation && !booking.cancellation.canCancel;
   const moved = !!booking?.history?.some((h) => h.kind === 'rescheduled');
 
   // The reference and the link are the two things the patient needs later, so they can copy them off this page.

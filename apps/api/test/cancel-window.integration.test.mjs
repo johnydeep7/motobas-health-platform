@@ -53,7 +53,14 @@ async function makeClinic(name) {
 const slotAt = async (svcId, hours) => {
   const t = new Date(Date.now() + hours * 3_600_000);
   return prisma.availabilitySlot.create({
-    data: { branchServiceId: svcId, slotKey: randomUUID(), startsAt: t, endsAt: new Date(t.getTime() + 1_800_000), capacity: 1, bookedCount: 0 },
+    data: {
+      branchServiceId: svcId,
+      slotKey: randomUUID(),
+      startsAt: t,
+      endsAt: new Date(t.getTime() + 1_800_000),
+      capacity: 1,
+      bookedCount: 0,
+    },
   });
 };
 
@@ -100,7 +107,9 @@ before(async () => {
   const owner = await prisma.user.create({
     data: { email: `own-${tag}@s.test`, displayName: 'صاحب العيادة', passwordHash: hash, status: 'ACTIVE' },
   });
-  await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: A.org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({
+    data: { userId: owner.id, organizationId: A.org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' },
+  });
   const admin = await prisma.platformAdmin.create({
     data: { email: `adm-${tag}@s.test`, displayName: 'المالك', passwordHash: hash, status: 'ACTIVE' },
   });
@@ -178,7 +187,10 @@ test("the patient's page carries the window and says why the door is closed", as
 });
 
 test('the admin panel sets the clinic’s own window and the refusal follows it', async () => {
-  const set = await call('PATCH', `/platform-admin/manage/organizations/${ctx.A.org.id}/cancel-cutoff`, { hours: 6, reason: 'العيادة عايزة ٦ ساعات' });
+  const set = await call('PATCH', `/platform-admin/manage/organizations/${ctx.A.org.id}/cancel-cutoff`, {
+    hours: 6,
+    reason: 'العيادة عايزة ٦ ساعات',
+  });
   assert.equal(set.status, 200, JSON.stringify(await set.clone().json()));
   assert.equal((await set.json()).effectiveHours, 6);
   assert.equal((await prisma.organization.findUnique({ where: { id: ctx.A.org.id } })).cancelCutoffHours, 6);

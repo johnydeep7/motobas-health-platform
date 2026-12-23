@@ -84,13 +84,13 @@ describe('manage booking: moving and cancelling', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the server\'s Arabic reason when a late cancel is refused', async () => {
+  it("shows the server's Arabic reason when a late cancel is refused", async () => {
     openBooking();
-    const reason =
-      'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة بساعتين. كلم العيادة على 01004419520.';
+    const reason = 'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة بساعتين. كلم العيادة على 01004419520.';
     mockFetch((url, init) => {
       if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
-      if (url.includes('/bookings/manage/cancel') && init?.method === 'POST') return { status: 409, body: { code: 'TOO_LATE_TO_CHANGE', message: reason } };
+      if (url.includes('/bookings/manage/cancel') && init?.method === 'POST')
+        return { status: 409, body: { code: 'TOO_LATE_TO_CHANGE', message: reason } };
       return undefined;
     });
     render(<ManageBookingPage />);
@@ -100,7 +100,7 @@ describe('manage booking: moving and cancelling', () => {
     expect(await screen.findByText(reason)).toBeInTheDocument();
   });
 
-  it('closes the cancel door before the press when the clinic\'s window has passed', async () => {
+  it("closes the cancel door before the press when the clinic's window has passed", async () => {
     openBooking();
     mockFetch((url) => {
       if (url.includes('/bookings/manage/lookup'))
