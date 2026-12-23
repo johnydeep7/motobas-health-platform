@@ -127,8 +127,10 @@ before(async () => {
 
 after(async () => {
   const orgs = [ctx.A.org.id, ctx.B.org.id];
-  await prisma.booking.deleteMany({ where: { branch: { organizationId: { in: orgs } } } });
-  await prisma.availabilitySlot.deleteMany({ where: { branchService: { branch: { organizationId: { in: orgs } } } } });
+  // Booking has no direct branch relation: the service is what carries the branch, so every delete goes through it.
+  const serviceScope = { branch: { organizationId: { in: orgs } } };
+  await prisma.booking.deleteMany({ where: { branchService: serviceScope } });
+  await prisma.availabilitySlot.deleteMany({ where: { branchService: serviceScope } });
   await prisma.branchService.deleteMany({ where: { branch: { organizationId: { in: orgs } } } });
   await prisma.organizationMembership.deleteMany({ where: { organizationId: { in: orgs } } });
   await prisma.branch.deleteMany({ where: { organizationId: { in: orgs } } });
