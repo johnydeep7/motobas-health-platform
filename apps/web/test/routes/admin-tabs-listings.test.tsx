@@ -179,3 +179,123 @@ describe('«الأماكن» in the panel', () => {
     expect(setMsg).toHaveBeenCalledWith('اتوثّق 2 من 2 مكان من لوحة التحكم.');
   });
 });
+
+describe('«الأماكن» - tying a place to a facility, and the decisions on it', () => {
+  const ORGS = [
+    { id: 'o1', name: 'عيادة النور' },
+    { id: 'o2', name: 'مركز الشفاء' },
+  ];
+
+  function withOrgs(
+    rows: unknown[],
+    onWrite?: (path: string, method: string, body: unknown) => { status?: number; body?: unknown } | undefined,
+  ) {
+    return mockFetch((url, init) => {
+      const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1\/platform-admin/, '');
+      const method = init?.method ?? 'GET';
+      if (method !== 'GET') return onWrite?.(path, method, JSON.parse(String(init?.body ?? '{}'))) ?? { body: {} };
+      if (path === '/manage/directory-listings') return { body: { items: rows } };
+      if (path === '/manage/organizations') return { body: ORGS };
+      return { body: {} };
+    });
+  }
+
+  it('links a place to a facility only when a facility is picked and a reason is written', async () => {
+    const writes: Array<{ path: string; method: string; body: Record<string, unknown> }> = [];
+    withOrgs([listing()], (path, method, body) => {
+      writes.push({ path, method, body: body as Record<string, unknown> });
+      return { body: {} };
+    });
+    const setMsg = vi.fn();
+    render(<ListingsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'ربط بمنشأة' }));
+    await waitFor(() => expect(setMsg).toHaveBeenCalledWith('اختار المنشأة الأول.'));
+
+    fireEvent.change(screen.getByLabelText('المنشأة'), { target: { value: 'o2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ربط بمنشأة' }));
+    await waitFor(() => expect(setMsg).toHaveBeenLastCalledWith('اكتب سبب 5 حروف على الأقل.'));
+    expect(writes.length).toBe(0);
+
+    fireEvent.change(screen.getByLabelText('سبب الربط'), { target: { value: 'نفس العنوان ونفس التليفون' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ربط بمنشأة' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/directory-listings/l1/link')).toBe(true));
+    const call = writes.find((w) => w.path === '/manage/directory-listings/l1/link')!;
+    expect(call.method).toBe('POST');
+    expect(call.body).toEqual({ organizationId: 'o2', reason: 'نفس العنوان ونفس التليفون' });
+    expect(setMsg.mock.calls.at(-1)![0]).toContain('اتربط المكان بالمنشأة');
+    expect((screen.getByLabelText('المنشأة') as HTMLSelectElement).value).toBe('');
+  });
+
+  it('unlinks a place from its facility, asking for a reason first', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    withOrgs([listing({ organization: { id: 'o1', name: 'عيادة النور' }, organizationId: 'o1' })], (path, _m, body) => {
+      writes.push({ path, body: body as Record<string, unknown> });
+      return { body: {} };
+    });
+    const setMsg = vi.fn();
+    render(<ListingsTab setMsg={setMsg} />);
+    await screen.findByText(/مربوط بمنشأة: عيادة النور/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'فك الربط' }));
+    await waitFor(() => expect(setMsg).toHaveBeenCalledWith('اكتب سبب 5 حروف على الأقل قبل فك الربط.'));
+
+    fireEvent.change(screen.getByLabelText('سبب الربط'), { target: { value: 'اتقفلت العيادة' } });
+    fireEvent.click(screen.getByRole('button', { name: 'فك الربط' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/directory-listings/l1/unlink')).toBe(true));
+    expect(writes.find((w) => w.path === '/manage/directory-listings/l1/unlink')!.body).toEqual({ reason: 'اتقفلت العيادة' });
+    expect(setMsg.mock.calls.at(-1)![0]).toContain('اتفك الربط');
+  });
+
+  it('takes a verified place back to unverified, with the reason the log keeps', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    withOrgs([listing()], (path, _m, body) => {
+      writes.push({ path, body: body as Record<string, unknown> });
+      return { body: {} };
+    });
+    const setMsg = vi.fn();
+    render(<ListingsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'إرجاع لغير موثق' }));
+    fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'الرقم مش شغال' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/directory-listings/l1/review')).toBe(true));
+    expect(writes.find((w) => w.path === '/directory-listings/l1/review')!.body).toEqual({
+      decision: 'UNVERIFIED',
+      reason: 'الرقم مش شغال',
+    });
+    expect(setMsg.mock.calls[0][0]).toContain('غير موثق');
+  });
+
+  it('deletes a place only when the typed name matches', async () => {
+    const writes: Array<{ path: string; method: string; body: Record<string, unknown> }> = [];
+    withOrgs([listing()], (path, method, body) => {
+      writes.push({ path, method, body: body as Record<string, unknown> });
+      return { body: {} };
+    });
+    const setMsg = vi.fn();
+    render(<ListingsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'حذف' }));
+    fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'مكان مكرر في الدليل' } });
+    fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'عيادة' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+
+    expect(await screen.findByText('الاسم غير مطابق.')).toBeInTheDocument();
+    expect(writes.length).toBe(0);
+
+    fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'عيادة النور' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+
+    await waitFor(() => expect(writes.length).toBe(1));
+    expect(writes[0].method).toBe('DELETE');
+    expect(writes[0].body).toEqual({ reason: 'مكان مكرر في الدليل', confirmName: 'عيادة النور' });
+    expect(setMsg.mock.calls[0][0]).toBe('اتحذف المكان.');
+  });
+});
