@@ -83,6 +83,16 @@ export default function ManagePage() {
   // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
   const panelRef = useRef<HTMLDivElement | null>(null);
   const selectTab = (k: typeof tab) => { setTab(k); setMsg(''); };
+  // Leaving the panel. The session ends on the server first - the API revokes the token and clears both cookies - so
+  // the browser has nothing left to present on a refresh. The replace() then throws this page out of history: the back
+  // button lands on whatever came before the panel, never on the signed-in screen.
+  async function logout() {
+    setMsg('');
+    const r = await api('/logout', 'DELETE').catch(() => null);
+    if (!r || (!r.ok && r.status !== 401)) { setMsg('مقدرتش أسجل الخروج. اتأكد من الاتصال وجرب تاني.'); return; }
+    setCsrfToken(''); setAuthed(false);
+    window.location.replace('/admin/manage');
+  }
   // After the panel for the chosen section has been committed, put it at the top and put the page back at its left
   // edge. It runs on the committed DOM rather than inside the click, because the click also focuses the link and the
   // browser scrolls that focus into view on both axes - which on a phone left the page 45px sideways, panel clipped.
@@ -211,6 +221,13 @@ export default function ManagePage() {
   return <main className="shell manage-page">
     <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} />
     <section className="results-head page-head">
+      {/* Leaving, where he lands rather than where he has to hunt for it: the first row under the header, before the
+          sections. The staff pages keep theirs in their own tab row; this one is here because the panel has 29 sections
+          and no single row that is always on screen. */}
+      <p className="admin-session-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, margin: '0 0 10px' }}>
+        <span className="note">داخل لوحة الإدارة</span>
+        <button type="button" className="danger-button" style={{ marginTop: 0 }} aria-label="خروج من لوحة الإدارة" onClick={() => void logout()}>خروج</button>
+      </p>
       <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <a key={k} href={`#${k}`} className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} data-admin-tab={k} onClick={(e) => { e.preventDefault(); window.history.replaceState(null, '', `#${k}`); selectTab(k); }}>{l}</a>)}</div></div>)}</nav>
       {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
         فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
