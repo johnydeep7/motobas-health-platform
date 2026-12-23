@@ -154,7 +154,7 @@ describe('«الأماكن» in the panel', () => {
         listing({ id: 'a', nameAr: 'الأول', verificationStatus: 'UNVERIFIED' }),
         listing({ id: 'b', nameAr: 'التاني', verificationStatus: 'UNVERIFIED' }),
       ],
-      (path, _m, body) => {
+      (path, _m, _body) => {
         if (path.includes('/review')) {
           reviews.push(path);
           return { body: {} };
