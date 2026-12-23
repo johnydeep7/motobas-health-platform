@@ -3,8 +3,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import MyRecordPage from '../../app/my-record/page';
 import { mockFetch, urls } from '../helpers/fetch';
 
-// «ملفي»: the patient's own page. What it must never do is show a record to somebody whose number a clinic has not
-// confirmed, so the unconfirmed state is a test of its own rather than a corner of the happy path.
+// «ملفك عند ميعاد»: the patient's door, and the file behind it.
+//
+// Two things this suite exists to hold: the screen a stranger sees never says whether a number has a file, and nothing is
+// readable until the number is confirmed. The rest is the file itself — visits, the doctor's note, the devices that can
+// open it, and the Google account or email that saves a trip to the clinic next time.
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
@@ -30,11 +33,32 @@ const visit = (over: Record<string, unknown> = {}) => ({
 const me = (over: Record<string, unknown> = {}) => ({
   fullName: 'منى حسن',
   phone: '+201004419520',
-  verified: false,
-  verifiedAt: null,
-  verifiedClinic: null,
+  verified: true,
+  verifiedAt: '2026-12-19T10:00:00.000Z',
+  verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' },
   createdAt: '2026-12-18T10:00:00.000Z',
-  passwordChangeRequired: false,
+  ...over,
+});
+
+const record = (over: Record<string, unknown> = {}) => ({
+  verified: true,
+  verifiedAt: '2026-12-19T10:00:00.000Z',
+  verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' },
+  count: 1,
+  clinics: 1,
+  firstVisitAt: '2026-12-20T10:00:00.000Z',
+  lastVisitAt: '2026-12-20T10:00:00.000Z',
+  visits: [visit()],
+  ...over,
+});
+
+const device = (over: Record<string, unknown> = {}) => ({
+  id: 'd1',
+  labelAr: 'كروم على أندرويد',
+  verifiedVia: 'CLINIC',
+  createdAt: '2026-12-19T10:00:00.000Z',
+  lastSeenAt: '2026-12-22T10:00:00.000Z',
+  current: true,
   ...over,
 });
 
@@ -47,194 +71,169 @@ function api(routes: Record<string, { status?: number; body?: unknown }>) {
   });
 }
 
-describe('«ملفي», the patient page', () => {
-  it('says the feature is closed instead of drawing a form that cannot work', async () => {
+const signedOut = {
+  '/patient/status': { body: { enabled: true, emailEnabled: true } },
+  '/patient/me': { status: 401, body: {} },
+};
+
+describe('«ملفك عند ميعاد»', () => {
+  it('says the file is closed instead of drawing a door that cannot open', async () => {
     api({ '/patient/status': { body: { enabled: false } } });
     render(<MyRecordPage />);
-    expect(await screen.findByText('حساب المريض مش متاح دلوقتي')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'اعمل الحساب' })).not.toBeInTheDocument();
+    expect(await screen.findByText('ملف المريض مش متاح دلوقتي')).toBeInTheDocument();
   });
 
-  it('opens an account and signs in with one submit', async () => {
+  it('asks for one number and nothing else', async () => {
+    api(signedOut);
+    render(<MyRecordPage />);
+    expect(await screen.findByRole('heading', { name: 'ملفك عند ميعاد' })).toBeInTheDocument();
+    expect(screen.getByLabelText('رقم الموبايل')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'كمّل' })).toBeInTheDocument();
+    // No password, no name, no «حساب جديد» anywhere: it is a file, not a signup.
+    expect(screen.queryByLabelText('كلمة المرور')).toBeNull();
+    expect(screen.queryByLabelText('الاسم')).toBeNull();
+  });
+
+  it('shows the same screen with the three ways in, and never says whether the number has a file', async () => {
     const { calls } = api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار الحساب' } },
-      '/patient/me': { status: 401, body: {} },
-      '/patient/register': { status: 201, body: { csrfToken: 'x'.repeat(40) } },
+      ...signedOut,
+      '/patient/entry': {
+        body: { opened: false, methods: ['GOOGLE', 'EMAIL', 'CLINIC'], messageAr: 'لو الرقم ده ليه ملف، هيتفتح بعد التأكيد.' },
+      },
     });
     render(<MyRecordPage />);
-    fireEvent.change(await screen.findByLabelText('الاسم'), { target: { value: 'منى حسن' } });
-    fireEvent.change(screen.getByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
-    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'A-Strong-Pass-2027' } });
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'اعمل الحساب' }));
+    fireEvent.change(await screen.findByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
+    fireEvent.click(screen.getByRole('button', { name: 'كمّل' }));
 
-    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/patient/register'))).toBe(true));
-    const sent = calls.find((c) => c.url.endsWith('/patient/register'));
-    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ fullName: 'منى حسن', phone: '01004419520', consentAccepted: true });
+    expect(await screen.findByRole('button', { name: 'كود على الإيميل' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'كود من العيادة' })).toBeInTheDocument();
+    expect(await screen.findByText('لو الرقم ده ليه ملف، هيتفتح بعد التأكيد.')).toBeInTheDocument();
+    expect(screen.queryByText(/مفيش حساب/)).toBeNull();
+    const sent = calls.find((c) => c.url.endsWith('/patient/entry'));
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({ phone: '01004419520' });
   });
 
-  it('shows why an unconfirmed account is empty, and no visits at all', async () => {
+  it('opens the file with a code from the clinic', async () => {
+    const { calls } = api({
+      ...signedOut,
+      '/patient/entry': { body: { opened: false, methods: ['GOOGLE', 'EMAIL', 'CLINIC'] } },
+      '/patient/verify/clinic/confirm': { body: { opened: true, via: 'CLINIC', csrfToken: 'c'.repeat(40) } },
+    });
+    // The device has no session yet: the door is what it sees, and the code is what opens the file.
+    render(<MyRecordPage />);
+    fireEvent.change(await screen.findByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
+    fireEvent.click(screen.getByRole('button', { name: 'كمّل' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'كود من العيادة' }));
+    fireEvent.change(screen.getByLabelText('الكود'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'افتح ملفي' }));
+
+    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/patient/verify/clinic/confirm'))).toBe(true));
+    const sent = calls.find((c) => c.url.endsWith('/patient/verify/clinic/confirm'));
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({ phone: '01004419520', code: '123456' });
+  });
+
+  it('keeps an unconfirmed number empty, and says why', async () => {
     api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
+      '/patient/status': { body: { enabled: true } },
+      '/patient/me': { body: me({ verified: false, verifiedAt: null, verifiedClinic: null }) },
+      '/patient/record': { body: record({ verified: false, visits: [], count: 0, clinics: 0 }) },
+      '/patient/devices': { body: { count: 0, devices: [] } },
+      '/patient/identities': { body: { count: 0, identities: [] } },
+    });
+    render(<MyRecordPage />);
+    expect(await screen.findByText('ملفك لسه ما اتفتحش')).toBeInTheDocument();
+    expect(screen.queryByText('كشف باطنة')).toBeNull();
+    // Nothing to link either: the clinic comes first.
+    expect(screen.queryByText('تدخل بيه من أي جهاز')).toBeNull();
+  });
+
+  it('reads every visit with the doctor’s note once the number is confirmed', async () => {
+    api({
+      '/patient/status': { body: { enabled: true } },
       '/patient/me': { body: me() },
-      '/patient/record': { body: { verified: false, visits: [], count: 0, clinics: 0 } },
+      '/patient/record': { body: record() },
+      '/patient/devices': { body: { count: 1, devices: [device()] } },
+      '/patient/identities': { body: { count: 0, identities: [] } },
     });
     render(<MyRecordPage />);
-    expect(await screen.findByText('ملفك لسه فاضي')).toBeInTheDocument();
-    expect(screen.getByText(/قول للاستقبال/)).toBeInTheDocument();
+    // The card reads «كشف باطنة · د. سارة أحمد» in one heading, so the service is matched as part of it.
+    expect(await screen.findByText(/كشف باطنة/)).toBeInTheDocument();
+    expect(screen.getByText('الحالة مستقرة')).toBeInTheDocument();
+    expect(screen.getByText(/الرقم متأكد من/)).toBeInTheDocument();
   });
 
-  it('reads the whole record once the number is confirmed: every clinic, every note', async () => {
+  it('lists the devices and signs one out', async () => {
+    const { calls } = api({
+      '/patient/status': { body: { enabled: true } },
+      '/patient/me': { body: me() },
+      '/patient/record': { body: record() },
+      '/patient/devices': { body: { count: 2, devices: [device(), device({ id: 'd2', labelAr: 'سفاري على آيفون', current: false })] } },
+      '/patient/identities': { body: { count: 0, identities: [] } },
+    });
+    vi.stubGlobal('confirm', () => true);
+    render(<MyRecordPage />);
+    expect(await screen.findByText(/كروم على أندرويد/)).toBeInTheDocument();
+    expect(screen.getByText(/سفاري على آيفون/)).toBeInTheDocument();
+    // The device being used cannot sign itself out from this list; the other one can.
+    const buttons = await screen.findAllByRole('button', { name: 'اخرج الجهاز ده' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/patient/devices/d2'))).toBe(true));
+    const sent = calls.find((c) => c.url.endsWith('/patient/devices/d2'));
+    expect(sent?.init?.method).toBe('DELETE');
+  });
+
+  it('links an email from inside the file, and says the code went out', async () => {
+    const { calls } = api({
+      '/patient/status': { body: { enabled: true, emailEnabled: true } },
+      '/patient/me': { body: me() },
+      '/patient/record': { body: record() },
+      '/patient/devices': { body: { count: 1, devices: [device()] } },
+      '/patient/identities': { body: { count: 0, identities: [] } },
+      '/patient/identities/email/start': { body: { sent: true, email: 'mona@example.test' } },
+      '/patient/identities/email/confirm': { body: { linked: true, kind: 'EMAIL', email: 'mona@example.test' } },
+    });
+    render(<MyRecordPage />);
+    fireEvent.change(await screen.findByLabelText('الإيميل'), { target: { value: 'mona@example.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ابعت كود على الإيميل' }));
+    expect(await screen.findByText(/بعتنا كود من ٦ أرقام/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('كود الإيميل'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'أكّد الإيميل' }));
+    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/patient/identities/email/confirm'))).toBe(true));
+    expect(await screen.findByText(/اتربط الإيميل/)).toBeInTheDocument();
+  });
+
+  it('says plainly when a code is refused, and the file stays closed', async () => {
     api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': {
-        body: me({
-          verified: true,
-          verifiedAt: '2026-12-19T10:00:00.000Z',
-          verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' },
-        }),
-      },
-      '/patient/record': {
-        body: {
-          verified: true,
-          verifiedAt: '2026-12-19T10:00:00.000Z',
-          verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' },
-          count: 2,
-          clinics: 2,
-          firstVisitAt: '2026-12-10T10:00:00.000Z',
-          lastVisitAt: '2026-12-20T10:00:00.000Z',
-          visits: [
-            visit(),
-            visit({
-              publicReference: 'MTB-9999999999',
-              facilityId: 'o2',
-              facilityName: 'معمل الحياة',
-              clinicName: 'معمل الحياة',
-              serviceName: 'تحليل دم',
-              doctorName: null,
-              note: null,
-            }),
-          ],
-        },
+      ...signedOut,
+      '/patient/entry': { body: { opened: false, methods: ['GOOGLE', 'EMAIL', 'CLINIC'] } },
+      '/patient/verify/clinic/confirm': { status: 401, body: { message: 'الكود مش صح أو انتهت مدته. اطلب كود جديد.' } },
+    });
+    render(<MyRecordPage />);
+    fireEvent.change(await screen.findByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
+    fireEvent.click(screen.getByRole('button', { name: 'كمّل' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'كود من العيادة' }));
+    fireEvent.change(screen.getByLabelText('الكود'), { target: { value: '000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'افتح ملفي' }));
+    expect(await screen.findByText(/الكود مش صح/)).toBeInTheDocument();
+    // Still at the door: no file, no visits.
+    expect(screen.queryByText(/كشف باطنة/)).toBeNull();
+  });
+
+  it('shows the linked email and can unlink it', async () => {
+    const { calls } = api({
+      '/patient/status': { body: { enabled: true } },
+      '/patient/me': { body: me() },
+      '/patient/record': { body: record() },
+      '/patient/devices': { body: { count: 1, devices: [device()] } },
+      '/patient/identities': {
+        body: { count: 1, identities: [{ id: 'i1', kind: 'EMAIL', email: 'mona@example.com', createdAt: '', lastUsedAt: null }] },
       },
     });
     render(<MyRecordPage />);
-    expect(await screen.findByText('الحالة مستقرة')).toBeInTheDocument();
-    // The record is grouped by the place the visit happened at, and each visit is headed by its service.
-    const headings = screen.getAllByRole('heading').map((h) => h.textContent ?? '');
-    expect(headings.some((t) => t.includes('عيادة النور'))).toBe(true);
-    expect(headings.some((t) => t.includes('معمل الحياة'))).toBe(true);
-    expect(headings.some((t) => t.includes('تحليل دم'))).toBe(true);
-    expect(screen.getAllByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').includes('زيارة في')).length).toBeGreaterThan(0);
-  });
-
-  it('asks a patient on a temporary password to choose their own before showing anything', async () => {
-    const { calls } = api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': { body: me({ passwordChangeRequired: true }) },
-      '/patient/record': { body: { verified: false, visits: [], count: 0, clinics: 0 } },
-      '/auth/change-password': { status: 201, body: {} },
-    });
-    render(<MyRecordPage />);
-    fireEvent.change(await screen.findByLabelText('كلمة المرور المؤقتة'), { target: { value: 'Temp-Pass-123456' } });
-    fireEvent.change(screen.getByLabelText('كلمة المرور الجديدة'), { target: { value: 'A-Better-Pass-2027' } });
-    fireEvent.change(screen.getByLabelText('تأكيد كلمة المرور'), { target: { value: 'A-Better-Pass-2027' } });
-    fireEvent.click(screen.getByRole('button', { name: 'احفظ كلمة المرور' }));
-    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/auth/change-password'))).toBe(true));
-    const sent = calls.find((c) => c.url.endsWith('/auth/change-password'));
-    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ currentPassword: 'Temp-Pass-123456', newPassword: 'A-Better-Pass-2027' });
-  });
-
-  it("on a temporary password, says which clinic it came from and shows only that clinic's visits", async () => {
-    api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': {
-        body: me({
-          verified: true,
-          verifiedAt: '2026-12-19T10:00:00.000Z',
-          passwordChangeRequired: true,
-          temporaryIssuedBy: { facilityName: 'عيادة النور', branchName: 'الفرع الرئيسي', issuedAt: '2026-12-21T09:00:00.000Z' },
-          passwordResets: [{ at: '2026-12-21T09:00:00.000Z', clinicName: 'الفرع الرئيسي', facilityName: 'عيادة النور' }],
-        }),
-      },
-      '/patient/record': {
-        body: {
-          verified: true,
-          verifiedAt: '2026-12-19T10:00:00.000Z',
-          temporaryPassword: true,
-          temporaryIssuedBy: { facilityName: 'عيادة النور', branchName: 'الفرع الرئيسي', issuedAt: '2026-12-21T09:00:00.000Z' },
-          count: 1,
-          clinics: 1,
-          firstVisitAt: '2026-12-20T10:00:00.000Z',
-          lastVisitAt: '2026-12-20T10:00:00.000Z',
-          visits: [visit()],
-        },
-      },
-    });
-    render(<MyRecordPage />);
-    // What the password opens is said plainly, with the clinic that handed it over.
-    expect(await screen.findByText(/كلمة المرور اللي معاك مؤقتة، وهي من عيادة النور/)).toBeInTheDocument();
-    expect(screen.getByText(/بتفتح زيارات المكان ده بس/)).toBeInTheDocument();
-    // The clinic's own visit is there; the rest of the file is not claimed to be.
-    expect(await screen.findByText('الحالة مستقرة')).toBeInTheDocument();
-    expect(screen.getByText(/باقي زياراتك في الأماكن التانية بتظهر أول ما تحط كلمة مرور بتاعتك/)).toBeInTheDocument();
-    // And the reset itself is reported on the sign-in that follows it.
-    expect(screen.getByText(/كلمة مرور مؤقتة من عيادة النور في/)).toBeInTheDocument();
-  });
-
-  it('closes the account only after the person confirms it', async () => {
-    const confirm = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirm);
-    const { calls } = api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': { body: me({ verified: true, verifiedAt: '2026-12-19T10:00:00.000Z' }) },
-      '/patient/record': { body: { verified: true, visits: [visit()], count: 1, clinics: 1 } },
-      '/patient/account': { body: { deleted: true } },
-    });
-    render(<MyRecordPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'امسح حسابي' }));
-    await waitFor(() => expect(confirm).toHaveBeenCalled());
-    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/patient/account') && c.init?.method === 'DELETE')).toBe(true));
-  });
-
-  it('signs an existing patient in, and signs them out again', async () => {
-    const { calls } = api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': { status: 401, body: {} },
-      '/patient/login': { status: 201, body: { csrfToken: 'y'.repeat(40) } },
-    });
-    render(<MyRecordPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'عندي حساب' }));
-    fireEvent.change(screen.getByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
-    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'A-Strong-Pass-2027' } });
-    fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
-    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/patient/login') && c.init?.method === 'POST')).toBe(true));
-    expect(JSON.parse(String(calls.find((c) => c.url.endsWith('/patient/login'))?.init?.body))).toMatchObject({ phone: '01004419520' });
-  });
-
-  it('says what went wrong instead of pretending a wrong password worked', async () => {
-    api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': { status: 401, body: {} },
-      '/patient/login': { status: 401, body: {} },
-    });
-    render(<MyRecordPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'عندي حساب' }));
-    fireEvent.change(screen.getByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
-    fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'A-Strong-Pass-2027' } });
-    fireEvent.click(screen.getByRole('button', { name: 'دخول' }));
-    expect(await screen.findByText('الرقم أو كلمة المرور مش مظبوطين.')).toBeInTheDocument();
-  });
-
-  it('signs out from the record', async () => {
-    const { calls } = api({
-      '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': { body: me({ verified: true, verifiedAt: '2026-12-19T10:00:00.000Z' }) },
-      '/patient/record': { body: { verified: true, visits: [], count: 0, clinics: 0 } },
-      '/auth/logout': { body: {} },
-    });
-    render(<MyRecordPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'خروج' }));
-    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/auth/logout') && c.init?.method === 'POST')).toBe(true));
+    expect(await screen.findByText('mona@example.com')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'افصل' }));
+    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/patient/identities/i1'))).toBe(true));
   });
 });

@@ -19,15 +19,8 @@ export class PatientController {
     private readonly auth: AuthService,
   ) {}
 
-  /**
-   * The page asks this before drawing anything, so a closed feature looks closed instead of failing on submit. It also
-   * carries the notice the person agrees to, from the same constant the agreement is stored with.
-   */
-  @Get('status')
-  @Header('Cache-Control', 'no-store')
-  status() {
-    return this.patients.publicStatus();
-  }
+  // `GET /patient/status` belongs to PatientEntryController now: one answer for the page, from the service that owns the
+  // door. A second handler for the same path only ever served whichever controller Nest registered first.
 
   /** Opening an account signs the person in straight away: one step, not two. */
   @Post('register')
