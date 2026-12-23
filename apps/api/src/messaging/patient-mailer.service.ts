@@ -43,7 +43,8 @@ export class PatientMailerService {
         host: this.host,
         port: Number(process.env.BREVO_SMTP_PORT ?? 587),
         secure: Number(process.env.BREVO_SMTP_PORT ?? 587) === 465,
-        auth: { user: this.user, pass: this.pass },
+        // `enabled` is checked before this transport is ever built, so both are strings here.
+        auth: { user: this.user ?? '', pass: this.pass ?? '' },
         // A hung SMTP server must not hold a patient's sign-in open: the code can be asked for again.
         connectionTimeout: 8000,
         greetingTimeout: 8000,
