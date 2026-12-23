@@ -410,9 +410,17 @@ export class PatientEntryService {
     }
   }
 
+  /**
+   * One address, checked without a backtracking pattern: a clever regex over a stranger's input is a way to spend the
+   * server's time. The shape is checked by walking the string once.
+   */
   private email(input: string): string {
     const email = (input ?? '').trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) throw new BadRequestException('اكتب إيميل صحيح.');
+    const at = email.indexOf('@');
+    const dot = at >= 0 ? email.indexOf('.', at + 1) : -1;
+    const shaped =
+      email.length <= 254 && at > 0 && at === email.lastIndexOf('@') && dot > at + 1 && dot < email.length - 1 && !/\s/.test(email);
+    if (!shaped) throw new BadRequestException('اكتب إيميل صحيح.');
     return email;
   }
 
