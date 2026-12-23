@@ -66,7 +66,7 @@ describe('manage booking: moving and cancelling', () => {
     expect(await screen.findByText('لا توجد مواعيد متاحة في الأيام القادمة. تواصل مع العيادة.')).toBeInTheDocument();
   });
 
-  it('explains the two-hour cutoff and gives the clinic number', async () => {
+  it('explains the clinic cutoff and gives the clinic number', async () => {
     openBooking();
     mockFetch((url, init) => {
       if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
@@ -80,8 +80,48 @@ describe('manage booking: moving and cancelling', () => {
     fireEvent.click(screen.getByRole('button', { name: 'غيّر الميعاد' }));
     fireEvent.click((await screen.findAllByRole('button', { name: /[٠-٩]/ }))[0]);
     expect(
-      await screen.findByText('يمكن تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. تواصل مع العيادة على 01004419520.'),
+      await screen.findByText('الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة. تواصل مع العيادة على 01004419520.'),
     ).toBeInTheDocument();
+  });
+
+  it('shows the server\'s Arabic reason when a late cancel is refused', async () => {
+    openBooking();
+    const reason =
+      'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة بساعتين. كلم العيادة على 01004419520.';
+    mockFetch((url, init) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: confirmed };
+      if (url.includes('/bookings/manage/cancel') && init?.method === 'POST') return { status: 409, body: { code: 'TOO_LATE_TO_CHANGE', message: reason } };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء الحجز' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'نعم، ألغِ الحجز' }));
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+  });
+
+  it('closes the cancel door before the press when the clinic\'s window has passed', async () => {
+    openBooking();
+    mockFetch((url) => {
+      if (url.includes('/bookings/manage/lookup'))
+        return {
+          body: {
+            ...confirmed,
+            cancellation: {
+              cutoffHours: 2,
+              closesAt: '2026-12-09T07:00:00.000Z',
+              canCancel: false,
+              reasonAr: 'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة بساعتين. كلم العيادة على 01004419520.',
+            },
+          },
+        };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    expect(await screen.findByText(/بيقفل قبل الزيارة بساعتين/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إلغاء الحجز' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'غيّر الميعاد' })).toBeNull();
   });
 
   it('asks for a second confirmation before cancelling, then cancels', async () => {

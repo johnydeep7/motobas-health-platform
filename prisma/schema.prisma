@@ -404,6 +404,10 @@ model Organization {
   /// CONFIRM, so a clinic nobody has reviewed yet cannot take instantly confirmed bookings; rows created before that
   /// rule keep their null and their behaviour.
   bookingAcceptance  String?                  @map("booking_acceptance") @db.VarChar(10)
+  /// How many hours before the appointment this facility's patients can still cancel or move their own booking from
+  /// the site. Null means the platform default (2). Set per clinic from the admin panel; the clinic's own cancel is
+  /// never subject to it, and the server is what refuses a late one, not the screen.
+  cancelCutoffHours Int?                     @map("cancel_cutoff_hours")
   verificationStatus VerificationStatus       @default(UNVERIFIED) @map("verification_status")
   verifiedAt         DateTime?                @map("verified_at")
   lastReviewedAt     DateTime?                @map("last_reviewed_at")

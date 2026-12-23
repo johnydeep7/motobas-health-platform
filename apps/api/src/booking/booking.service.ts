@@ -28,6 +28,7 @@ import { cairoDayStart } from '../directory/open-now';
 import { cairoDayKey } from '../directory/directory.constants';
 import { liveHoldSeatsSql } from '../common/slot-holds';
 import { FeaturesService } from '../growth/features.service';
+import { cancelCutoffHours, lateCancelReason } from '../common/cancel-window';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -552,25 +553,59 @@ export class BookingService {
     });
   }
 
-  /** Patient moves their own confirmed booking by link. Allowed until CHANGE_CUTOFF_HOURS (default 2) before the visit; after that they must call the clinic. */
+  /**
+   * Patient moves their own confirmed booking by link, inside the clinic's window (two hours unless the clinic set its
+   * own). After that they call the clinic, and the server is what says so, not the screen.
+   */
   async reschedulePublic(reference: string, token: string, slotId: string) {
     const booking = await this.findPublicManaged(reference, token);
     await this.assertBeforeCutoff(booking);
     return this.rescheduleInternal(booking.id, slotId, null, 'Rescheduled by patient using secure management link');
   }
 
-  private async assertBeforeCutoff(booking: { confirmedStartAt: Date | null; branchServiceId: string }) {
-    if (!booking.confirmedStartAt) return;
-    const hours = Number(process.env.CHANGE_CUTOFF_HOURS ?? 2);
-    if (booking.confirmedStartAt.getTime() - Date.now() >= hours * 3_600_000) return;
+  /**
+   * The clinic's cancellation window, as the patient's page needs it: how many hours it is, when it closes for this
+   * booking, and whether the patient can still cancel right now. The page shows the reason before the button, and the
+   * cancel endpoint enforces the same window again — the screen is never the rule.
+   */
+  private async cancelWindow(booking: { confirmedStartAt: Date | null; status: BookingStatus; branchServiceId: string }) {
     const svc = await this.prisma.branchService.findUnique({
       where: { id: booking.branchServiceId },
-      select: { branch: { select: { phone: true } } },
+      select: { branch: { select: { phone: true, organization: { select: { cancelCutoffHours: true } } } } },
     });
+    const hours = cancelCutoffHours(svc?.branch.organization.cancelCutoffHours ?? null);
+    const phone = svc?.branch.phone ?? null;
+    // A request the clinic has not confirmed yet is not an appointment: withdrawing it is always allowed, and it frees
+    // the time the request was holding.
+    if (booking.status !== BookingStatus.CONFIRMED || !booking.confirmedStartAt) {
+      return { cutoffHours: hours, closesAt: null, canCancel: CANCELLABLE.includes(booking.status), reasonAr: null, clinicPhone: phone };
+    }
+    const closesAt = new Date(booking.confirmedStartAt.getTime() - hours * 3_600_000);
+    const canCancel = Date.now() < closesAt.getTime();
+    return {
+      cutoffHours: hours,
+      closesAt: closesAt.toISOString(),
+      canCancel,
+      reasonAr: canCancel ? null : lateCancelReason(hours, phone),
+      clinicPhone: phone,
+    };
+  }
+
+  /** The refusal, in Arabic, with the clinic's number when it has one. Used by the endpoint and by the page. */
+  private async assertBeforeCutoff(booking: { confirmedStartAt: Date | null; branchServiceId: string }) {
+    if (!booking.confirmedStartAt) return;
+    const svc = await this.prisma.branchService.findUnique({
+      where: { id: booking.branchServiceId },
+      select: { branch: { select: { phone: true, organization: { select: { cancelCutoffHours: true } } } } },
+    });
+    const hours = cancelCutoffHours(svc?.branch.organization.cancelCutoffHours ?? null);
+    if (booking.confirmedStartAt.getTime() - Date.now() >= hours * 3_600_000) return;
+    const phone = svc?.branch.phone ?? null;
     throw new ConflictException({
       code: 'TOO_LATE_TO_CHANGE',
-      message: `Changes online close ${hours} hours before the visit. Please call the clinic.`,
-      clinicPhone: svc?.branch.phone ?? null,
+      message: lateCancelReason(hours, phone),
+      hours,
+      clinicPhone: phone,
     });
   }
 
@@ -767,8 +802,11 @@ export class BookingService {
       (!!booking.confirmedStartAt &&
         booking.confirmedStartAt.getTime() + 15 * 60_000 < Date.now() &&
         ['CONFIRMED', 'CHECKED_IN'].includes(booking.status));
+    // The clinic's window, so the page can say why the cancel button is closed before the patient presses it.
+    const cancellation = await this.cancelWindow(booking);
     return {
       queue,
+      cancellation,
       paymentMethod: booking.paymentMethod,
       payment,
       branchServiceId: booking.branchServiceId,

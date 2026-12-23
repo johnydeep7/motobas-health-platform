@@ -20,6 +20,7 @@ import {
   AdminPasswordDto,
   AdminProfileDto,
   BookingAcceptanceDto,
+  CancelCutoffDto,
   BranchSeedDto,
   BranchServiceCreateDto,
   BranchServiceUpdateDto,
@@ -274,6 +275,19 @@ export class AdminManageController {
     @Body() body: BookingAcceptanceDto,
   ) {
     return this.manage.setBookingAcceptance(req.platformAdmin!.id, organizationId, body.acceptance, (body as { reason?: string }).reason);
+  }
+
+  /**
+   * «الإلغاء قبل الميعاد»: how late this clinic's patients can still cancel their own booking. The clinic's own cancel is
+   * never subject to it; the window only closes the patient's own door, and the server enforces it either way.
+   */
+  @Patch('organizations/:organizationId/cancel-cutoff')
+  setCancelCutoff(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: CancelCutoffDto,
+  ) {
+    return this.manage.setCancelCutoff(req.platformAdmin!.id, organizationId, body.hours, body.reason);
   }
 
   // ---------- Branch services (offerings) ----------
