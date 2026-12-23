@@ -43,7 +43,7 @@ beforeEach(() => {
 describe('«سجل الإدارة»', () => {
   it('shows each change with what happened, on what, who did it and why', async () => {
     panel({ ...EMPTY, entries: [entry()], total: 1 });
-    render(<AuditTab setMsg={() => {}} />);
+    render(<AuditTab />);
 
     await screen.findByRole('heading', { name: /عيادة النور/ });
     expect(screen.getByText(/عملها/)).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('«سجل الإدارة»', () => {
 
   it('searches the record and sends the term, starting again from the first page', async () => {
     const { calls } = panel({ ...EMPTY, entries: [entry()], total: 1 });
-    render(<AuditTab setMsg={() => {}} />);
+    render(<AuditTab />);
     await screen.findByRole('heading', { name: /عيادة النور/ });
 
     const box = screen.getByLabelText('ابحث في السجل');
@@ -65,7 +65,7 @@ describe('«سجل الإدارة»', () => {
 
   it('pages through the record and says where it is', async () => {
     const { calls } = panel({ ...EMPTY, entries: [entry()], total: 60, page: 1, pages: 3 });
-    render(<AuditTab setMsg={() => {}} />);
+    render(<AuditTab />);
     await screen.findByText('صفحة 1 من 3');
 
     expect(screen.getByRole('button', { name: 'الأحدث' })).toBeDisabled();
@@ -75,7 +75,7 @@ describe('«سجل الإدارة»', () => {
 
   it('opens one change in place, and says so when its details cannot be read', async () => {
     panel({ ...EMPTY, entries: [entry()], total: 1 }, (path) => (path === '/audit-log/a1' ? { status: 500, body: {} } : undefined));
-    render(<AuditTab setMsg={() => {}} />);
+    render(<AuditTab />);
     await screen.findByRole('heading', { name: /عيادة النور/ });
 
     fireEvent.click(screen.getByRole('button', { name: 'التفاصيل' }));
@@ -85,7 +85,7 @@ describe('«سجل الإدارة»', () => {
 
   it('says the record is empty, and says it differently when a filter is on', async () => {
     panel({ ...EMPTY });
-    render(<AuditTab setMsg={() => {}} />);
+    render(<AuditTab />);
     await screen.findByText('مفيش دلوقتي.');
     expect(screen.getByText(/أول ما يحصل تغيير في اللوحة هيظهر هنا/)).toBeInTheDocument();
 
