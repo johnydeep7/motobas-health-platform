@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { auditActionAr, auditEntityAr, auditFieldAr } from '../../app/admin/manage/audit-labels';
 
 describe('auditActionAr', () => {
@@ -37,5 +39,39 @@ describe('auditFieldAr', () => {
     expect(auditFieldAr('changes')).toBe('اللي اتغير');
     expect(auditFieldAr('previousStatus')).toBe('الحالة قبل');
     expect(auditFieldAr('someNewKey')).toBe('someNewKey');
+  });
+});
+
+/**
+ * The log is read by the owner, in Arabic. A code the API writes and the label map does not know reaches him in
+ * English, which is how «تعديل ReportSettings» and «VISIT_NOTE_SAVED» got into the panel. This reads the API's own
+ * source for every action and table name it can write and fails when one of them would print as a code.
+ */
+describe('every code the API writes has Arabic words', () => {
+  const read = (dir: string): string => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) return read(full);
+    return e.name.endsWith('.ts') ? [readFileSync(full, 'utf8')] : [];
+  }).join('\n');
+  const source = read(join(__dirname, '../../../api/src'));
+  const codes = (re: RegExp) => [...new Set([...source.matchAll(re)].map((m) => m[1]))];
+
+  it('reads the API source it is checking', () => {
+    expect(source.length).toBeGreaterThan(10_000);
+  });
+
+  it('finds the codes it is meant to check', () => {
+    expect(codes(/action: '([A-Z][A-Z0-9_]{3,})'/g).length).toBeGreaterThan(50);
+    expect(codes(/entityType: '([A-Za-z][A-Za-z0-9]+)'/g).length).toBeGreaterThan(20);
+  });
+
+  it('never prints an action as a raw code', () => {
+    const unread = codes(/action: '([A-Z][A-Z0-9_]{3,})'/g).filter((a) => auditActionAr(a) === a);
+    expect(unread).toEqual([]);
+  });
+
+  it('never prints a table name as a raw code', () => {
+    const unread = codes(/entityType: '([A-Za-z][A-Za-z0-9]+)'/g).filter((e) => auditEntityAr(e) === e);
+    expect(unread).toEqual([]);
   });
 });

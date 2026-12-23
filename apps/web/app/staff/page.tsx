@@ -28,6 +28,7 @@ import { arabicDateTime } from '../_lib/digits';
 import { doctorName } from '../_lib/names';
 import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
+import { staffPageTitle } from './page-title';
 
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string; type?: string }; branchName?: string };
 type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string; doctorId?: string | null; doctorName?: string | null };
@@ -279,16 +280,9 @@ export default function StaffPage() {
   const servicesTabWord = facilityShape(placeType) === 'PRODUCTS' ? 'خدمات بمواعيد' : 'الخدمات والأسعار';
   // The title names the screen you are on. It used to read «الحجوزات» over every screen, including a pharmacy's
   // products page, which is the same kind of untrue label as an empty list on an unlinked account.
-  const pageTitle = view === 'today' ? 'شاشة اليوم'
-    : view === 'list' ? 'الحجوزات'
-    : view === 'reports' ? 'التقارير والإحصائيات'
-    : view === 'payments' ? 'الدفع الأونلاين'
-    : view === 'schedule' ? 'مواعيد العمل'
-    : view === 'phone' ? 'حجز تليفون'
-    : view === 'services' ? servicesTabWord
-    : view === 'profile' ? `بيانات ${placeWord}`
-    : view === 'facility' ? 'صفحة المكان'
-    : 'كلمة المرور';
+  // The heading lives in its own function: a missing case here used to put the password screen's title over the
+  // report switches, the door code and the patient reviews, and the switch there now fails the build instead.
+  const pageTitle = staffPageTitle(view, { place: placeWord, services: servicesTabWord });
   const api3 = useCallback((path: string, method?: string, body?: unknown) => api(path, method, body), []);
   const clinicWide = scope.endsWith('|ALL');
   const canBook = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER', 'RECEPTION'].includes(m.role));
