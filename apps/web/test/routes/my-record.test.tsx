@@ -183,6 +183,44 @@ describe('«ملفك عند ميعاد»', () => {
     expect(sent?.init?.method).toBe('DELETE');
   });
 
+  it('links an email from inside the file, and says the code went out', async () => {
+    const { calls } = api({
+      '/patient/status': { body: { enabled: true, emailEnabled: true } },
+      '/patient/me': { body: me() },
+      '/patient/record': { body: record() },
+      '/patient/devices': { body: { count: 1, devices: [device()] } },
+      '/patient/identities': { body: { count: 0, identities: [] } },
+      '/patient/identities/email/start': { body: { sent: true, email: 'mona@example.test' } },
+      '/patient/identities/email/confirm': { body: { linked: true, kind: 'EMAIL', email: 'mona@example.test' } },
+    });
+    render(<MyRecordPage />);
+    fireEvent.change(await screen.findByLabelText('الإيميل'), { target: { value: 'mona@example.test' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ابعت كود على الإيميل' }));
+    expect(await screen.findByText(/بعتنا كود من ٦ أرقام/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('كود الإيميل'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'أكّد الإيميل' }));
+    await waitFor(() => expect(urls(calls).some((u) => u.endsWith('/patient/identities/email/confirm'))).toBe(true));
+    expect(await screen.findByText(/اتربط الإيميل/)).toBeInTheDocument();
+  });
+
+  it('says plainly when a code is refused, and the file stays closed', async () => {
+    api({
+      ...signedOut,
+      '/patient/entry': { body: { opened: false, methods: ['GOOGLE', 'EMAIL', 'CLINIC'] } },
+      '/patient/verify/clinic/confirm': { status: 401, body: { message: 'الكود مش صح أو انتهت مدته. اطلب كود جديد.' } },
+    });
+    render(<MyRecordPage />);
+    fireEvent.change(await screen.findByLabelText('رقم الموبايل'), { target: { value: '01004419520' } });
+    fireEvent.click(screen.getByRole('button', { name: 'كمّل' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'كود من العيادة' }));
+    fireEvent.change(screen.getByLabelText('الكود'), { target: { value: '000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'افتح ملفي' }));
+    expect(await screen.findByText(/الكود مش صح/)).toBeInTheDocument();
+    // Still at the door: no file, no visits.
+    expect(screen.queryByText(/كشف باطنة/)).toBeNull();
+  });
+
   it('shows the linked email and can unlink it', async () => {
     const { calls } = api({
       '/patient/status': { body: { enabled: true } },
