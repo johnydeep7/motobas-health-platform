@@ -148,11 +148,17 @@ async function bootstrap() {
     // A claim is a public write like a booking: no session, no cookie read, rate limited by address. A patient who
     // happens to be signed in, or the owner checking his own site as admin, must not be turned away by CSRF.
     const isClaim = path.startsWith('/api/v1/directory/listings/') && path.endsWith('/claim');
+    // The patient's door reads the device cookie, never the session: someone who happens to be signed in as staff or as
+    // an admin on the same browser — the owner checking his own site, a receptionist on the clinic's laptop — must not be
+    // turned away by CSRF on the way in. The paths behind the door (/patient/devices, /patient/identities) do read the
+    // session and stay protected.
+    const isPatientDoor = path === '/api/v1/patient/entry' || path.startsWith('/api/v1/patient/verify/');
     const isPublicWrite =
       path === '/api/v1/bookings' ||
       path.startsWith('/api/v1/bookings/manage/') ||
       path.startsWith('/api/v1/bookings/otp/') ||
       path.startsWith('/api/v1/public/') ||
+      isPatientDoor ||
       isClaim;
     if (unsafeMethods.has(req.method) && !isLogin && !isPublicWrite && (hasSession || hasAdminSession)) {
       const origin = req.get('origin');
