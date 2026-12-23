@@ -236,20 +236,18 @@ test('the clinic itself can always cancel, including inside the window', async (
 });
 
 test('a request the clinic has not confirmed can still be withdrawn inside the window', async () => {
-  // A service that asks the clinic first: that is what makes a PENDING booking rather than a confirmed one.
-  const requestOnly = await prisma.branchService.create({
-    data: { branchId: ctx.B.branch.id, medicalServiceId: ctx.serviceId, bookingMode: 'REQUEST', durationMinutes: 20 },
-  });
-  const slot = await slotAt(requestOnly.id, 1);
+  // A request asks for a time instead of taking a slot, so it has no confirmed appointment to be late for: the patient can
+  // always withdraw it, and the time it asked for goes back to the clinic's list.
+  const soon = new Date(Date.now() + 1 * 3_600_000).toISOString();
   const r = await fetch(API + '/bookings', {
     method: 'POST',
     headers: { ...J, 'Idempotency-Key': randomUUID() + randomUUID() },
     body: JSON.stringify({
-      branchServiceId: requestOnly.id,
+      branchServiceId: ctx.B.svc.id,
       mode: 'REQUEST',
       patientName: 'صاحب الطلب',
       patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
-      slotId: slot.id,
+      preferredStartAt: soon,
       ...(await consentFor(API)),
     }),
   });
