@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { BookingAcceptance, OrgsTab } from '../../app/admin/manage/tabs/OrgsTab';
 import { forgetReads } from '../../app/admin/manage/reads';
 import { mockFetch } from '../helpers/fetch';
@@ -345,8 +345,10 @@ describe('«المنشآت» - the rest of the row actions', () => {
     await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
 
     fireEvent.click(screen.getByRole('button', { name: 'تعديل' }));
-    fireEvent.change(screen.getByLabelText('الاسم'), { target: { value: 'عيادة النور التخصصية' } });
-    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    const nameField = screen.getByLabelText('الاسم');
+    const editForm = nameField.closest('span')!;
+    fireEvent.change(nameField, { target: { value: 'عيادة النور التخصصية' } });
+    fireEvent.click(within(editForm).getByRole('button', { name: 'حفظ' }));
 
     await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1')).toBe(true));
     expect(writes.find((w) => w.path === '/manage/organizations/o1')!.body).toEqual({ name: 'عيادة النور التخصصية' });
