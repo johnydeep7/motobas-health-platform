@@ -1,5 +1,9 @@
 # «حساب المريض»: one optional account, one record
 
+> **The door changed on 23 December.** The patient now enters at «ملفك عند ميعاد» with one phone number, a trusted
+> device, or one of three proofs — Google, an email code, a code from the clinic. See `docs/PATIENT-FILE.md`. This file
+> still describes the record behind that door, and the rule it keeps.
+
 A patient can book without an account, and always will be able to. This is the other thing: an account they open for
 themselves, which reads every visit filed under their number, at every clinic.
 
