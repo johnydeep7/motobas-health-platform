@@ -8,4 +8,6 @@ const prisma = new PrismaClient();
 try {
   const r = await importDirectory(prisma, JSON.parse(readFileSync(file, 'utf8')));
   process.stdout.write(JSON.stringify(r) + '\n');
-} finally { await prisma.$disconnect(); }
+} finally {
+  await prisma.$disconnect();
+}

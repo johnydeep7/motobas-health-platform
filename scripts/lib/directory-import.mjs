@@ -7,7 +7,7 @@ const host = (u) => new URL(u).hostname.replace(/^www\./, '');
  *  filter from splitting into near-duplicates. Only labels are normalized here; names, phones and addresses
  *  are always stored exactly as the source gave them. */
 const SPECIALTY_VARIANTS = { 'أطفال وحديثي ولادة': 'أطفال وحديثي الولادة' };
-const VILLAGE_VARIANTS = { 'أبيانه': 'إبيانة' };
+const VILLAGE_VARIANTS = { أبيانه: 'إبيانة' };
 
 /** Pure and idempotent: canonicalLabels(canonicalLabels(x)) === canonicalLabels(x). */
 export function canonicalLabels(e) {
@@ -27,7 +27,11 @@ export function computeFieldStatus(e) {
     if (conflicted.has(field)) return 'CONFLICT';
     return new Set((ev[field] ?? []).map(host)).size >= 2 ? 'CORROBORATED' : 'SINGLE';
   };
-  const existence = conflicted.has('village') ? 'CONFLICT' : new Set(e.sources.map((s) => host(s.url))).size >= 2 ? 'CORROBORATED' : 'SINGLE';
+  const existence = conflicted.has('village')
+    ? 'CONFLICT'
+    : new Set(e.sources.map((s) => host(s.url))).size >= 2
+      ? 'CORROBORATED'
+      : 'SINGLE';
   return { existence, addressText: one('addressText'), phone: one('phone') };
 }
 
@@ -42,9 +46,10 @@ export function validateEntries(entries) {
       throw new Error(`entry ${e.key} needs at least one source URL`);
     }
     const urls = new Set(e.sources.map((s) => s.url));
-    for (const f of ['addressText', 'phone']) for (const u of e.fieldEvidence?.[f] ?? []) {
-      if (!urls.has(u)) throw new Error(`entry ${e.key}: evidence for ${f} is not among its sources`);
-    }
+    for (const f of ['addressText', 'phone'])
+      for (const u of e.fieldEvidence?.[f] ?? []) {
+        if (!urls.has(u)) throw new Error(`entry ${e.key}: evidence for ${f} is not among its sources`);
+      }
     if (e.fieldEvidence?.phone?.length && !e.phone) throw new Error(`entry ${e.key}: phone evidence without a phone`);
     if ('verificationStatus' in e) throw new Error(`entry ${e.key} must not set verificationStatus`);
   }
@@ -52,19 +57,31 @@ export function validateEntries(entries) {
 
 export async function importDirectory(prisma, data) {
   validateEntries(data.entries);
-  let created = 0, updated = 0, skippedDecided = 0;
+  let created = 0,
+    updated = 0,
+    skippedDecided = 0;
   for (const e of data.entries) {
     const labels = canonicalLabels(e);
     const fields = {
-      kind: e.kind, nameAr: e.nameAr, specialtyAr: labels.specialtyAr, villageNameAr: labels.villageNameAr,
-      addressText: e.addressText ?? null, phone: e.phone ?? null, notes: e.notes ?? null,
+      kind: e.kind,
+      nameAr: e.nameAr,
+      specialtyAr: labels.specialtyAr,
+      villageNameAr: labels.villageNameAr,
+      addressText: e.addressText ?? null,
+      phone: e.phone ?? null,
+      notes: e.notes ?? null,
       sources: e.sources.map((s) => ({ ...s, retrievedAt: data.retrievedAt })),
-      fieldStatus: computeFieldStatus(e), conflicts: e.conflicts ?? [],
+      fieldStatus: computeFieldStatus(e),
+      conflicts: e.conflicts ?? [],
     };
     const existing = await prisma.directoryListing.findUnique({ where: { key: e.key }, select: { id: true, verificationStatus: true } });
-    if (!existing) { await prisma.directoryListing.create({ data: { key: e.key, ...fields } }); created++; }
-    else if (existing.verificationStatus === 'UNVERIFIED') { await prisma.directoryListing.update({ where: { key: e.key }, data: fields }); updated++; }
-    else skippedDecided++;
+    if (!existing) {
+      await prisma.directoryListing.create({ data: { key: e.key, ...fields } });
+      created++;
+    } else if (existing.verificationStatus === 'UNVERIFIED') {
+      await prisma.directoryListing.update({ where: { key: e.key }, data: fields });
+      updated++;
+    } else skippedDecided++;
   }
   return { created, updated, skippedDecided, total: data.entries.length };
 }

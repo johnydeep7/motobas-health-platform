@@ -24,13 +24,21 @@ import CairoExtraBold from './assets/fonts/Cairo-ExtraBold.ttf';
 type Tab = 'home' | 'search' | 'mine' | 'staff' | 'admin';
 // The first tab is the first screen: the greeting, the nearest open time, and the specialities with their real counts.
 // The admin tab is hidden from patients unless the build sets EXPO_PUBLIC_SHOW_ADMIN=true (use it for an internal admin build).
-const ALL_TABS: Array<[Tab, string]> = [['home', 'مواعيد'], ['search', 'بحث'], ['mine', 'حجوزاتي'], ['staff', 'الفريق'], ['admin', 'الإدارة']];
+const ALL_TABS: Array<[Tab, string]> = [
+  ['home', 'مواعيد'],
+  ['search', 'بحث'],
+  ['mine', 'حجوزاتي'],
+  ['staff', 'الفريق'],
+  ['admin', 'الإدارة'],
+];
 const TABS = ALL_TABS.filter(([k]) => k !== 'admin' || process.env.EXPO_PUBLIC_SHOW_ADMIN === 'true');
 
 export default function App() {
-  return <SafeAreaProvider>
-    <Root />
-  </SafeAreaProvider>;
+  return (
+    <SafeAreaProvider>
+      <Root />
+    </SafeAreaProvider>
+  );
 }
 
 /**
@@ -49,7 +57,9 @@ function Root() {
   });
   // A release build with no API address is not a working app, so it says that instead of showing an empty directory
   // and looking like a broken product. scripts/check-api-url.mjs stops such a build before it is ever made.
-  useState(() => { void trackEvent({ type: 'PAGE_VIEW' }); });
+  useState(() => {
+    void trackEvent({ type: 'PAGE_VIEW' });
+  });
   const [tab, setTab] = useState<Tab>('home');
   /** The query the first screen hands to the search tab, so a tile or the search box lands on its results. */
   const [query, setQuery] = useState('');
@@ -59,67 +69,144 @@ function Root() {
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [directory, setDirectory] = useState(false);
   /** Booking from anywhere: the first screen, the search list, a clinic page, or a slot already tapped on a place. */
-  const openBooking = (s: Service, slot?: { id: string; startsAt: string }) => { setPresetSlot(slot); setBooking(s); };
+  const openBooking = (s: Service, slot?: { id: string; startsAt: string }) => {
+    setPresetSlot(slot);
+    setBooking(s);
+  };
   /** Leaving the first screen for the search tab: the tab bar stays the way back, so no screen grows its own back arrow. */
-  const openSearch = (q: string) => { setQuery(q); setTab('search'); };
-  const closeOverlays = () => { setBooking(null); setClinicId(null); setPlaceId(null); setDirectory(false); };
+  const openSearch = (q: string) => {
+    setQuery(q);
+    setTab('search');
+  };
+  const closeOverlays = () => {
+    setBooking(null);
+    setClinicId(null);
+    setPlaceId(null);
+    setDirectory(false);
+  };
 
   if (!fontsReady) return <View style={styles.root} />;
   if (API_MISCONFIGURED) return <ConfigError />;
-  return <View style={styles.root}>
-    <StatusBar style="dark" />
-    <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-      <View style={styles.brandRow}>
-        {/* The mark: a calendar with a plus in it, the same idea as the web wordmark, drawn with views so the app
+  return (
+    <View style={styles.root}>
+      <StatusBar style="dark" />
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <View style={styles.brandRow}>
+          {/* The mark: a calendar with a plus in it, the same idea as the web wordmark, drawn with views so the app
             needs no image and no extra package. */}
-        <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={styles.markGrid}><View style={styles.markPlusH} /><View style={styles.markPlusV} /></View>
-        </View>
-        <View style={styles.brandWords}>
-          {/* The wordmark alone. The slogan is the headline of the first screen, and printing it here as well would put
+          <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View style={styles.markGrid}>
+              <View style={styles.markPlusH} />
+              <View style={styles.markPlusV} />
+            </View>
+          </View>
+          <View style={styles.brandWords}>
+            {/* The wordmark alone. The slogan is the headline of the first screen, and printing it here as well would put
               the same line twice on one screen. */}
-          <Text testID="brand-name" style={styles.brand}>{BRAND_NAME}</Text>
+            <Text testID="brand-name" style={styles.brand}>
+              {BRAND_NAME}
+            </Text>
+          </View>
         </View>
       </View>
+      {/* What the owner published for the app, if anything: one small read after the first screen has drawn. */}
+      <Announcements />
+      <View style={{ flex: 1 }}>
+        {booking ? (
+          <BookScreen
+            service={booking}
+            presetSlot={presetSlot}
+            onBack={() => setBooking(null)}
+            onDone={() => {
+              setBooking(null);
+              setTab('mine');
+            }}
+          />
+        ) : clinicId ? (
+          <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
+        ) : placeId ? (
+          <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} onOpenClinic={(b) => setClinicId(b)} />
+        ) : directory ? (
+          <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
+        ) : tab === 'home' ? (
+          <HomeScreen onSearch={openSearch} onOpenDirectory={() => setDirectory(true)} onBook={(s) => openBooking(s)} />
+        ) : tab === 'search' ? (
+          <SearchScreen
+            key={query || 'search'}
+            initialQuery={query}
+            onBook={(s) => openBooking(s)}
+            onClinic={setClinicId}
+            onDirectory={() => setDirectory(true)}
+            onPlace={setPlaceId}
+          />
+        ) : tab === 'mine' ? (
+          <MyBookingsScreen key="mine" />
+        ) : tab === 'staff' ? (
+          <StaffScreen />
+        ) : (
+          <AdminScreen />
+        )}
+      </View>
+      <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>
+        {TABS.map(([k, label]) => (
+          <Pressable
+            key={k}
+            testID={`tab-${k}`}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: tab === k }}
+            style={styles.tab}
+            onPress={() => {
+              setTab(k);
+              closeOverlays();
+            }}
+          >
+            <View style={[styles.tabPill, tab === k && styles.tabPillOn]}>
+              <Text style={[styles.tabText, tab === k && { color: colors.brand, fontFamily: font.bold }]}>{label}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
     </View>
-    {/* What the owner published for the app, if anything: one small read after the first screen has drawn. */}
-    <Announcements />
-    <View style={{ flex: 1 }}>
-      {booking
-        ? <BookScreen service={booking} presetSlot={presetSlot} onBack={() => setBooking(null)} onDone={() => { setBooking(null); setTab('mine'); }} />
-        : clinicId
-          ? <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
-          : placeId
-            ? <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} onOpenClinic={(b) => setClinicId(b)} />
-            : directory
-              ? <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
-              : tab === 'home'
-                ? <HomeScreen onSearch={openSearch} onOpenDirectory={() => setDirectory(true)} onBook={(s) => openBooking(s)} />
-                : tab === 'search'
-                  ? <SearchScreen key={query || 'search'} initialQuery={query} onBook={(s) => openBooking(s)} onClinic={setClinicId} onDirectory={() => setDirectory(true)} onPlace={setPlaceId} />
-                  : tab === 'mine' ? <MyBookingsScreen key="mine" />
-                    : tab === 'staff' ? <StaffScreen />
-                      : <AdminScreen />}
-    </View>
-    <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>{TABS.map(([k, label]) => <Pressable key={k} testID={`tab-${k}`} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === k }} style={styles.tab} onPress={() => { setTab(k); closeOverlays(); }}>
-      <View style={[styles.tabPill, tab === k && styles.tabPillOn]}><Text style={[styles.tabText, tab === k && { color: colors.brand, fontFamily: font.bold }]}>{label}</Text></View></Pressable>)}</View>
-  </View>;
+  );
 }
 
 function ConfigError() {
   const insets = useSafeAreaInsets();
-  return <View style={[styles.root, { padding: 24, paddingTop: insets.top + 24, gap: 12, justifyContent: 'center' }]}>
-    <Text style={{ fontFamily: font.bold, fontSize: 21, lineHeight: 28, color: colors.ink, textAlign: 'right', writingDirection: 'rtl' }}>النسخة دي مش مضبوطة</Text>
-    <Text style={{ fontFamily: font.reg, fontSize: 17, lineHeight: 26, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' }}>عنوان السيرفر مش موجود في إعدادات البناء، فالتطبيق مش هيعرف يجيب البيانات. النسخة دي محتاجة بناء جديد من الإعدادات الصح.</Text>
-  </View>;
+  return (
+    <View style={[styles.root, { padding: 24, paddingTop: insets.top + 24, gap: 12, justifyContent: 'center' }]}>
+      <Text style={{ fontFamily: font.bold, fontSize: 21, lineHeight: 28, color: colors.ink, textAlign: 'right', writingDirection: 'rtl' }}>
+        النسخة دي مش مضبوطة
+      </Text>
+      <Text
+        style={{ fontFamily: font.reg, fontSize: 17, lineHeight: 26, color: colors.muted, textAlign: 'right', writingDirection: 'rtl' }}
+      >
+        عنوان السيرفر مش موجود في إعدادات البناء، فالتطبيق مش هيعرف يجيب البيانات. النسخة دي محتاجة بناء جديد من الإعدادات الصح.
+      </Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.wash },
-  header: { paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.line, backgroundColor: colors.white },
+  header: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    backgroundColor: colors.white,
+  },
   brandRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10 },
   mark: { width: 34, height: 34, borderRadius: 8, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
-  markGrid: { width: 20, height: 20, borderRadius: 8, borderWidth: 1.6, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  markGrid: {
+    width: 20,
+    height: 20,
+    borderRadius: 8,
+    borderWidth: 1.6,
+    borderColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   markPlusH: { position: 'absolute', width: 10, height: 2.4, backgroundColor: colors.accent, borderRadius: 999 },
   markPlusV: { position: 'absolute', width: 2.4, height: 10, backgroundColor: colors.accent, borderRadius: 999 },
   brandWords: { gap: 1 },

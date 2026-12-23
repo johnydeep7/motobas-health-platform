@@ -49,12 +49,18 @@ let shipped = '';
 try {
   const here = dirname(fileURLToPath(import.meta.url));
   const eas = JSON.parse(readFileSync(join(here, '..', 'eas.json'), 'utf8'));
-  shipped = String(eas?.build?.production?.env?.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  shipped = String(eas?.build?.production?.env?.EXPO_PUBLIC_API_BASE_URL ?? '')
+    .trim()
+    .replace(/\/+$/, '');
 } catch (error) {
-  fail(`apps/mobile/eas.json could not be read (${error instanceof Error ? error.message : String(error)}), so the address this build should carry cannot be checked.`);
+  fail(
+    `apps/mobile/eas.json could not be read (${error instanceof Error ? error.message : String(error)}), so the address this build should carry cannot be checked.`,
+  );
 }
 if (shipped && shipped !== raw.replace(/\/+$/, '')) {
-  fail(`This build was given "${raw}", but apps/mobile/eas.json ships "${shipped}". The two copies of the address disagree; fix whichever is wrong before building.`);
+  fail(
+    `This build was given "${raw}", but apps/mobile/eas.json ships "${shipped}". The two copies of the address disagree; fix whichever is wrong before building.`,
+  );
 }
 
 console.log(`[check-api-url] ok: ${raw}`);

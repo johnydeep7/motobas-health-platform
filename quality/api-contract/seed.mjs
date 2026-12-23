@@ -26,7 +26,9 @@ export function assertThrowawayDatabase(url) {
   if (!url) throw new Error('DATABASE_URL is not set. Start a throwaway database with `npm run test:db:up`.');
   const host = new URL(url).hostname.toLowerCase();
   if (LOCAL_HOSTS.has(host) || process.env.ALLOW_LIVE_TEST_DB === '1') return host;
-  throw new Error(`Refusing to seed ${host}: these fixtures write real rows. Use a throwaway database, or set ALLOW_LIVE_TEST_DB=1 deliberately.`);
+  throw new Error(
+    `Refusing to seed ${host}: these fixtures write real rows. Use a throwaway database, or set ALLOW_LIVE_TEST_DB=1 deliberately.`,
+  );
 }
 
 /** Cairo wall-clock date, as the directory and the booking pages read it (YYYY-MM-DD). */
@@ -36,8 +38,14 @@ export function cairoDate(date = new Date()) {
 
 function cairoOffsetMinutes(date) {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Africa/Cairo', hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    timeZone: 'Africa/Cairo',
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
   }).formatToParts(date);
   const get = (type) => Number(parts.find((p) => p.type === type).value);
   const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'));
@@ -65,7 +73,13 @@ const LISTING_KEY = 'contract-fixture';
  * Creates the fixtures the collection needs and returns their identifiers. Re-runnable: the rows it owns are
  * deleted first, so a second run starts from the same state.
  */
-export async function seedFixtures({ prisma, staffPassword, adminPassword, staffEmail = 'contract.staff@motobas.test', adminEmail = 'contract.admin@motobas.test' }) {
+export async function seedFixtures({
+  prisma,
+  staffPassword,
+  adminPassword,
+  staffEmail = 'contract.staff@motobas.test',
+  adminEmail = 'contract.admin@motobas.test',
+}) {
   if (!staffPassword || !adminPassword) throw new Error('STAFF_PASSWORD and ADMIN_PASSWORD must be set for the run.');
   const argon2 = require('argon2');
 
@@ -84,53 +98,83 @@ export async function seedFixtures({ prisma, staffPassword, adminPassword, staff
   await prisma.platformAdmin.deleteMany({ where: { email: adminEmail.toLowerCase() } });
 
   // --- place and clinic ---
-  const governorate = (await prisma.governorate.findFirst({ where: { nameAr: 'كفر الشيخ' } }))
-    ?? await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } });
+  const governorate =
+    (await prisma.governorate.findFirst({ where: { nameAr: 'كفر الشيخ' } })) ??
+    (await prisma.governorate.create({ data: { nameAr: 'كفر الشيخ' } }));
   const district = await prisma.district.upsert({
     where: { governorateId_nameAr: { governorateId: governorate.id, nameAr: 'مطوبس' } },
-    update: {}, create: { governorateId: governorate.id, nameAr: 'مطوبس' },
+    update: {},
+    create: { governorateId: governorate.id, nameAr: 'مطوبس' },
   });
   const village = await prisma.village.upsert({
     where: { districtId_nameAr: { districtId: district.id, nameAr: 'مطوبس' } },
-    update: {}, create: { districtId: district.id, nameAr: 'مطوبس' },
+    update: {},
+    create: { districtId: district.id, nameAr: 'مطوبس' },
   });
   const otherVillage = await prisma.village.upsert({
     where: { districtId_nameAr: { districtId: district.id, nameAr: 'أبو غنيمة' } },
-    update: {}, create: { districtId: district.id, nameAr: 'أبو غنيمة' },
+    update: {},
+    create: { districtId: district.id, nameAr: 'أبو غنيمة' },
   });
 
   const organization = await prisma.organization.create({
     data: {
-      name: 'عيادة العقد الآلي', type: 'CLINIC', verificationStatus: 'VERIFIED', verifiedAt: new Date(),
+      name: 'عيادة العقد الآلي',
+      type: 'CLINIC',
+      verificationStatus: 'VERIFIED',
+      verifiedAt: new Date(),
       description: 'عيادة تُستخدم لاختبار عقد الـ API فقط.',
     },
   });
   const branch = await prisma.branch.create({
     data: {
-      organizationId: organization.id, villageId: village.id, name: 'الفرع الرئيسي',
-      addressLine: 'شارع الجمهورية، مطوبس', phone: '+2047000000', isActive: true,
+      organizationId: organization.id,
+      villageId: village.id,
+      name: 'الفرع الرئيسي',
+      addressLine: 'شارع الجمهورية، مطوبس',
+      phone: '+2047000000',
+      isActive: true,
     },
   });
   await prisma.branchHours.createMany({
     data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ branchId: branch.id, weekday, opensAt: '09:00', closesAt: '17:00' })),
   });
 
-  const medicalService = (await prisma.medicalService.findFirst({ where: { nameAr: 'كشف باطنة' } }))
-    ?? await prisma.medicalService.create({ data: { nameAr: 'كشف باطنة', category: 'CONSULTATION', isActive: true } });
+  const medicalService =
+    (await prisma.medicalService.findFirst({ where: { nameAr: 'كشف باطنة' } })) ??
+    (await prisma.medicalService.create({ data: { nameAr: 'كشف باطنة', category: 'CONSULTATION', isActive: true } }));
   const branchService = await prisma.branchService.create({
     data: {
-      branchId: branch.id, medicalServiceId: medicalService.id, bookingMode: 'DIRECT',
-      durationMinutes: 20, capacity: 1, price: 100, currency: 'EGP', isActive: true,
+      branchId: branch.id,
+      medicalServiceId: medicalService.id,
+      bookingMode: 'DIRECT',
+      durationMinutes: 20,
+      capacity: 1,
+      price: 100,
+      currency: 'EGP',
+      isActive: true,
     },
   });
   const requestService = await prisma.branchService.create({
     data: {
-      branchId: branch.id, medicalServiceId: medicalService.id, bookingMode: 'REQUEST',
-      durationMinutes: 20, capacity: 1, price: 100, currency: 'EGP', isActive: true,
+      branchId: branch.id,
+      medicalServiceId: medicalService.id,
+      bookingMode: 'REQUEST',
+      durationMinutes: 20,
+      capacity: 1,
+      price: 100,
+      currency: 'EGP',
+      isActive: true,
     },
   });
   await prisma.scheduleRule.create({
-    data: { branchServiceId: branchService.id, weekday: new Date().getUTCDay(), startTime: '09:00', endTime: '13:00', effectiveFrom: new Date(cairoDate()) },
+    data: {
+      branchServiceId: branchService.id,
+      weekday: new Date().getUTCDay(),
+      startTime: '09:00',
+      endTime: '13:00',
+      effectiveFrom: new Date(cairoDate()),
+    },
   });
 
   // --- bookable slots: tomorrow and the day after, in Cairo wall-clock time ---
@@ -138,8 +182,10 @@ export async function seedFixtures({ prisma, staffPassword, adminPassword, staff
   const slotDate = addDays(today, 1);
   const nextDay = addDays(today, 2);
   const slotPlan = [
-    { date: slotDate, time: '10:00' }, { date: slotDate, time: '10:20' },
-    { date: slotDate, time: '10:40' }, { date: slotDate, time: '11:00' },
+    { date: slotDate, time: '10:00' },
+    { date: slotDate, time: '10:20' },
+    { date: slotDate, time: '10:40' },
+    { date: slotDate, time: '11:00' },
     { date: nextDay, time: '10:00' },
   ];
   const slots = [];
@@ -147,8 +193,13 @@ export async function seedFixtures({ prisma, staffPassword, adminPassword, staff
     const startsAt = cairoInstant(plan.date, plan.time);
     const slot = await prisma.availabilitySlot.create({
       data: {
-        branchServiceId: branchService.id, slotKey: `contract-${plan.date}-${plan.time}-${index}`,
-        startsAt, endsAt: new Date(startsAt.getTime() + 20 * 60_000), capacity: 1, bookedCount: 0, status: 'OPEN',
+        branchServiceId: branchService.id,
+        slotKey: `contract-${plan.date}-${plan.time}-${index}`,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 20 * 60_000),
+        capacity: 1,
+        bookedCount: 0,
+        status: 'OPEN',
       },
     });
     slots.push({ id: slot.id, date: plan.date, time: plan.time });
@@ -158,8 +209,13 @@ export async function seedFixtures({ prisma, staffPassword, adminPassword, staff
   const requestStart = cairoInstant(nextDay, '12:00');
   await prisma.availabilitySlot.create({
     data: {
-      branchServiceId: requestService.id, slotKey: `contract-request-${nextDay}`,
-      startsAt: requestStart, endsAt: new Date(requestStart.getTime() + 20 * 60_000), capacity: 1, bookedCount: 0, status: 'OPEN',
+      branchServiceId: requestService.id,
+      slotKey: `contract-request-${nextDay}`,
+      startsAt: requestStart,
+      endsAt: new Date(requestStart.getTime() + 20 * 60_000),
+      capacity: 1,
+      bookedCount: 0,
+      status: 'OPEN',
     },
   });
 
@@ -167,9 +223,43 @@ export async function seedFixtures({ prisma, staffPassword, adminPassword, staff
   const listingBase = { sources: [], fieldStatus: {}, conflicts: [] };
   await prisma.directoryListing.createMany({
     data: [
-      { ...listingBase, key: `${LISTING_KEY}:pharmacy`, kind: 'PHARMACY', nameAr: 'صيدلية النور', specialtyAr: 'صيدليات', villageNameAr: 'مطوبس', addressText: 'شارع المستشفى', phone: '+2047000011', verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: 'contract-seed' },
-      { ...listingBase, key: `${LISTING_KEY}:clinic`, kind: 'CLINIC', nameAr: 'عيادة العقد الآلي', specialtyAr: 'باطنة', villageNameAr: 'مطوبس', addressText: 'شارع الجمهورية', phone: '+2047000012', verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: 'contract-seed', organizationId: organization.id },
-      { ...listingBase, key: `${LISTING_KEY}:lab`, kind: 'LAB', nameAr: 'معمل الحياة', specialtyAr: 'معامل تحاليل', villageNameAr: 'أبو غنيمة', addressText: 'شارع المدرسة', verificationStatus: 'UNVERIFIED' },
+      {
+        ...listingBase,
+        key: `${LISTING_KEY}:pharmacy`,
+        kind: 'PHARMACY',
+        nameAr: 'صيدلية النور',
+        specialtyAr: 'صيدليات',
+        villageNameAr: 'مطوبس',
+        addressText: 'شارع المستشفى',
+        phone: '+2047000011',
+        verificationStatus: 'VERIFIED',
+        verifiedAt: new Date(),
+        verifiedBy: 'contract-seed',
+      },
+      {
+        ...listingBase,
+        key: `${LISTING_KEY}:clinic`,
+        kind: 'CLINIC',
+        nameAr: 'عيادة العقد الآلي',
+        specialtyAr: 'باطنة',
+        villageNameAr: 'مطوبس',
+        addressText: 'شارع الجمهورية',
+        phone: '+2047000012',
+        verificationStatus: 'VERIFIED',
+        verifiedAt: new Date(),
+        verifiedBy: 'contract-seed',
+        organizationId: organization.id,
+      },
+      {
+        ...listingBase,
+        key: `${LISTING_KEY}:lab`,
+        kind: 'LAB',
+        nameAr: 'معمل الحياة',
+        specialtyAr: 'معامل تحاليل',
+        villageNameAr: 'أبو غنيمة',
+        addressText: 'شارع المدرسة',
+        verificationStatus: 'UNVERIFIED',
+      },
     ],
   });
   const pharmacy = await prisma.directoryListing.findUnique({ where: { key: `${LISTING_KEY}:pharmacy` }, select: { id: true } });
@@ -178,13 +268,19 @@ export async function seedFixtures({ prisma, staffPassword, adminPassword, staff
   // --- one receptionist with a password that arrived in the environment, one platform administrator ---
   const staff = await prisma.user.create({
     data: {
-      email: staffEmail.toLowerCase(), displayName: 'موظف الاستقبال', status: 'ACTIVE',
+      email: staffEmail.toLowerCase(),
+      displayName: 'موظف الاستقبال',
+      status: 'ACTIVE',
       passwordHash: await argon2.hash(staffPassword, { type: argon2.argon2id }),
       memberships: { create: { organizationId: organization.id, role: 'RECEPTION', status: 'ACTIVE' } },
     },
   });
   await prisma.platformAdmin.create({
-    data: { email: adminEmail.toLowerCase(), displayName: 'مدير المنصة', passwordHash: await argon2.hash(adminPassword, { type: argon2.argon2id }) },
+    data: {
+      email: adminEmail.toLowerCase(),
+      displayName: 'مدير المنصة',
+      passwordHash: await argon2.hash(adminPassword, { type: argon2.argon2id }),
+    },
   });
 
   return {
@@ -212,9 +308,17 @@ async function main() {
   const { PrismaPg } = require('@prisma/adapter-pg');
   const pg = require('pg');
   assertThrowawayDatabase(process.env.DATABASE_URL);
-  const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+  });
   try {
-    const fixtures = await seedFixtures({ prisma, staffPassword: process.env.STAFF_PASSWORD, adminPassword: process.env.ADMIN_PASSWORD, staffEmail: process.env.STAFF_EMAIL, adminEmail: process.env.ADMIN_EMAIL });
+    const fixtures = await seedFixtures({
+      prisma,
+      staffPassword: process.env.STAFF_PASSWORD,
+      adminPassword: process.env.ADMIN_PASSWORD,
+      staffEmail: process.env.STAFF_EMAIL,
+      adminEmail: process.env.ADMIN_EMAIL,
+    });
     process.stdout.write(`${JSON.stringify(fixtures)}\n`);
   } finally {
     await prisma.$disconnect();

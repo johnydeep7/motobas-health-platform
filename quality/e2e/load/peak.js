@@ -110,7 +110,9 @@ export function book() {
   const service = (services.json('items') || []).find((item) => item.bookingMode === 'DIRECT');
   if (!service) return;
 
-  const slots = http.get(`${BASE}/directory/services/${service.id}/slots?date=${SLOT_DATE}`, { tags: { name: '/directory/services/:id/slots' } });
+  const slots = http.get(`${BASE}/directory/services/${service.id}/slots?date=${SLOT_DATE}`, {
+    tags: { name: '/directory/services/:id/slots' },
+  });
   const slot = pick((slots.json('items') || []).filter((item) => item.remainingCapacity > 0));
   if (!slot) {
     console.log(`no open slot on ${SLOT_DATE}; the booking scenario has nothing to book`);
@@ -118,14 +120,18 @@ export function book() {
   }
 
   const started = Date.now();
-  const created = http.post(`${BASE}/bookings`, JSON.stringify({
-    branchServiceId: service.id,
-    mode: 'DIRECT',
-    patientName: 'مريض الحمل',
-    patientPhone: `+2010${String(Math.floor(10000000 + Math.random() * 89999999))}`,
-    slotId: slot.id,
-    idempotencyKey: `peak-${__VU}-${__ITER}-${Date.now()}`,
-  }), { headers: JSON_HEADERS, tags: { name: '/bookings' } });
+  const created = http.post(
+    `${BASE}/bookings`,
+    JSON.stringify({
+      branchServiceId: service.id,
+      mode: 'DIRECT',
+      patientName: 'مريض الحمل',
+      patientPhone: `+2010${String(Math.floor(10000000 + Math.random() * 89999999))}`,
+      slotId: slot.id,
+      idempotencyKey: `peak-${__VU}-${__ITER}-${Date.now()}`,
+    }),
+    { headers: JSON_HEADERS, tags: { name: '/bookings' } },
+  );
   bookingDuration.add(Date.now() - started);
 
   // 201 is a booking; 409 means another visitor took the last place in that slot, which is the right answer too.
@@ -134,11 +140,15 @@ export function book() {
   check(created, { 'booking answered 201 or 409': (r) => r.status === 201 || r.status === 409 });
 
   if (ok) {
-    http.post(`${BASE}/bookings/manage/cancel`, JSON.stringify({
-      publicReference: created.json('publicReference'),
-      manageToken: created.json('manageToken'),
-      reason: 'حمل اختباري',
-    }), { headers: JSON_HEADERS, tags: { name: '/bookings/manage/cancel' } });
+    http.post(
+      `${BASE}/bookings/manage/cancel`,
+      JSON.stringify({
+        publicReference: created.json('publicReference'),
+        manageToken: created.json('manageToken'),
+        reason: 'حمل اختباري',
+      }),
+      { headers: JSON_HEADERS, tags: { name: '/bookings/manage/cancel' } },
+    );
   }
   sleep(1);
 }
