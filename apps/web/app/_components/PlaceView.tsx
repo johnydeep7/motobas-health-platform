@@ -50,13 +50,19 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
   // midpoint or a landmark rather than the door, and the page says so wherever the patient could act on it.
   const approximate = l.coordinatePrecision === 'approximate';
   const basisAr = l.coordinateBasisAr ?? 'موقع تقريبي';
+  // The eyebrow names the place twice when the kind and the speciality are the same word («صيدلية · صيدلية»), which
+  // tells a visitor nothing. The repeat is dropped only when the two are the same; where they differ
+  // («معمل تحاليل · تحاليل طبية») both stay, because the second is what the visitor searched for.
+  const kindLabel = KIND_AR[l.kind] ?? 'مكان طبي';
+  const specialty = (l.specialtyAr ?? '').trim();
+  const eyebrow = !specialty || specialty === kindLabel ? kindLabel : `${kindLabel} · ${specialty}`;
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
   return <main className="shell search-page facility-page">
     <SiteHeader />
     <section className="clinic-head place-head clinic-hero">
       <div className="place-head-main">
-        <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
+        <p className="eyebrow">{eyebrow}</p>
         <h1 className="page-title"><PlaceName name={l.nameAr} /></h1>
         <p className="place-head-address">{joinAddress([l.villageNameAr, l.addressText])}</p>
         {/* Where the coordinate is only approximate, the patient is told before the buttons, not after: a pin on the
