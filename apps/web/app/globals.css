@@ -1020,3 +1020,12 @@ html{font-size:var(--fs-body)}
 .clinic-page .result-links a{min-height:var(--tap-min);display:inline-flex;align-items:center;justify-content:center;padding-inline:var(--sp-5)}
 .clinic-page .result-links a:first-child{background:var(--c-brand-700)!important;color:var(--c-on-grad)!important;border-color:var(--c-brand-700)}
 .clinic-page .result-links a{white-space:nowrap}
+.clinic-page .result-links a:first-child{background:var(--c-brand-700)!important;color:var(--c-on-grad)!important;border-color:var(--c-brand-700)}
+.clinic-page .result-links a{white-space:nowrap}
+/* Polish inside the same language: the head's eyebrow is a pill on the band, the "open today" line reads as a
+   state chip with a word (never colour alone), prices and slots hold tabular figures so a digit never shifts
+   the line, and every card action draws the focus ring the design language requires on every device. */
+.clinic-page .clinic-hero .place-head-status.is-open{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3);align-self:flex-start}
+.clinic-page .result-card strong,.clinic-page .catalog-price{font-variant-numeric:tabular-nums}
+.clinic-page .result-links a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.clinic-page .clinic-hero .btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--c-brand-900),0 0 0 6px var(--c-on-grad)}
