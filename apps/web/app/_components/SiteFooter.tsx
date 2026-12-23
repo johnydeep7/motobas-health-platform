@@ -15,27 +15,35 @@ import { ANDROID_APK_URL } from '../_lib/site';
  */
 export default function SiteFooter({ contact, rankingNote }: { contact: SiteContact; rankingNote?: string }) {
   const channels = contact.channels.filter((channel) => channel.enabled && channelHref(channel).href).slice(0, 5);
-  return <footer>
-    {/* Two short lines instead of one run-on line of eight links and an address: the site's own pages, then the
+  return (
+    <footer>
+      {/* Two short lines instead of one run-on line of eight links and an address: the site's own pages, then the
         policies and the ways to reach him. Each link is its own 44px target, which a line of text never was. */}
-    <nav className="footer-links" aria-label="صفحات الموقع">
-      <a href={ANDROID_APK_URL} rel="nofollow">تطبيق أندرويد</a>
-      <a href="/about">عن مطوبس</a>
-      <a href="/contact">تواصل ودعم</a>
-      <a href="/partner">كن شريك نجاح</a>
-      <a href="/staff">دخول الموظفين</a>
-    </nav>
-    <nav className="footer-links" aria-label="السياسات والتواصل">
-      <a href="/privacy">الخصوصية وبياناتك</a>
-      <a href="/terms">شروط الاستخدام</a>
-      <a href="/trust">التوثيق والتقييمات</a>
-      {channels.map((channel) => {
-        const { href, ltr } = channelHref(channel);
-        return <a key={channel.id} href={href} dir={ltr ? 'ltr' : undefined}>{channel.type === 'phone' || channel.type === 'email' ? channel.value : channel.label}</a>;
-      })}
-    </nav>
-    {rankingNote && <p className="footer-line">{rankingNote}</p>}
-    <p className="footer-line">في الحالات الطارئة اتصل بالرقم ١٢٣.</p>
-    <p className="footer-note">المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</p>
-  </footer>;
+      <nav className="footer-links" aria-label="صفحات الموقع">
+        <a href={ANDROID_APK_URL} rel="nofollow">
+          تطبيق أندرويد
+        </a>
+        <a href="/about">عن مطوبس</a>
+        <a href="/contact">تواصل ودعم</a>
+        <a href="/partner">كن شريك نجاح</a>
+        <a href="/staff">دخول الموظفين</a>
+      </nav>
+      <nav className="footer-links" aria-label="السياسات والتواصل">
+        <a href="/privacy">الخصوصية وبياناتك</a>
+        <a href="/terms">شروط الاستخدام</a>
+        <a href="/trust">التوثيق والتقييمات</a>
+        {channels.map((channel) => {
+          const { href, ltr } = channelHref(channel);
+          return (
+            <a key={channel.id} href={href} dir={ltr ? 'ltr' : undefined}>
+              {channel.type === 'phone' || channel.type === 'email' ? channel.value : channel.label}
+            </a>
+          );
+        })}
+      </nav>
+      {rankingNote && <p className="footer-line">{rankingNote}</p>}
+      <p className="footer-line">في الحالات الطارئة اتصل بالرقم ١٢٣.</p>
+      <p className="footer-note">المعلومات والمواعيد تخضع لتأكيد مقدم الخدمة. الحجز لا يُعد مؤكدًا إلا بعد ظهور حالة التأكيد.</p>
+    </footer>
+  );
 }

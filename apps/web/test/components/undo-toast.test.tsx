@@ -5,11 +5,15 @@ import { UndoToast, useDeferredDelete } from '../../app/_components/UndoToast';
 /** A stand-in for a row with a delete button, wired the way the photo strip is. */
 function Harness({ onRun, onError }: { onRun: (id: string) => Promise<boolean>; onError: (m: string) => void }) {
   const { pending, ask, undo } = useDeferredDelete({ onRun, onError, seconds: 7 });
-  return <>
-    <button type="button" onClick={() => ask('p1', 'الصورة')}>حذف</button>
-    <span data-testid="state">{pending?.item === 'p1' ? 'waiting' : 'idle'}</span>
-    <UndoToast pending={pending} onUndo={undo} />
-  </>;
+  return (
+    <>
+      <button type="button" onClick={() => ask('p1', 'الصورة')}>
+        حذف
+      </button>
+      <span data-testid="state">{pending?.item === 'p1' ? 'waiting' : 'idle'}</span>
+      <UndoToast pending={pending} onUndo={undo} />
+    </>
+  );
 }
 
 describe('a delete that waits', () => {
@@ -24,7 +28,9 @@ describe('a delete that waits', () => {
     expect(onRun).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'تراجع' }));
-    await act(async () => { vi.advanceTimersByTime(20000); });
+    await act(async () => {
+      vi.advanceTimersByTime(20000);
+    });
 
     expect(screen.getByTestId('state')).toHaveTextContent('idle');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
@@ -39,7 +45,9 @@ describe('a delete that waits', () => {
     render(<Harness onRun={onRun} onError={onError} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'حذف' }));
-    await act(async () => { vi.advanceTimersByTime(7000); });
+    await act(async () => {
+      vi.advanceTimersByTime(7000);
+    });
 
     expect(onRun).toHaveBeenCalledWith('p1');
     expect(onError).toHaveBeenCalledWith('مقدرناش ننفّذ الحذف. الحاجة لسه موجودة، جرّب تاني.');
@@ -53,7 +61,9 @@ describe('a delete that waits', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'حذف' }));
     view.unmount();
-    await act(async () => { vi.advanceTimersByTime(20000); });
+    await act(async () => {
+      vi.advanceTimersByTime(20000);
+    });
 
     expect(onRun).not.toHaveBeenCalled();
     vi.useRealTimers();

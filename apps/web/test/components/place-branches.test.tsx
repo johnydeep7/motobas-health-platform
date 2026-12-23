@@ -4,8 +4,15 @@ import PlaceView from '../../app/_components/PlaceView';
 import type { PlaceBooking, SeoPlace } from '../../app/_lib/seo';
 
 const listing: SeoPlace = {
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجمهورية', phone: null, verification: 'VERIFIED', hours: null,
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة النور',
+  specialtyAr: 'باطنة',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية',
+  phone: null,
+  verification: 'VERIFIED',
+  hours: null,
 };
 const pageUrl = 'https://motobas.test/directory/place/l1';
 const booking = (over: Partial<PlaceBooking> = {}): PlaceBooking => ({ linked: true, services: [], ...over });
@@ -20,7 +27,18 @@ describe('the card that opens the facility page', () => {
   });
 
   it('offers one chip per branch when the place has several', () => {
-    render(<PlaceView listing={listing} booking={booking({ branches: [{ id: 'br1', name: 'الفرع الرئيسي' }, { id: 'br2', name: 'فرع السعادة' }] })} pageUrl={pageUrl} />);
+    render(
+      <PlaceView
+        listing={listing}
+        booking={booking({
+          branches: [
+            { id: 'br1', name: 'الفرع الرئيسي' },
+            { id: 'br2', name: 'فرع السعادة' },
+          ],
+        })}
+        pageUrl={pageUrl}
+      />,
+    );
     expect(screen.getByRole('link', { name: 'الفرع الرئيسي' })).toHaveAttribute('href', '/clinic/br1');
     expect(screen.getByRole('link', { name: 'فرع السعادة' })).toHaveAttribute('href', '/clinic/br2');
     expect(screen.queryByRole('link', { name: 'افتح صفحة المكان' })).toBeNull();

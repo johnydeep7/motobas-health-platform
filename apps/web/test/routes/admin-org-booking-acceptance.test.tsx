@@ -4,21 +4,45 @@ import { OrgsTab } from '../../app/admin/manage/tabs/OrgsTab';
 import { adminPanelFetch } from '../helpers/admin-panel';
 
 const svc = (id: string, mode: string) => ({
-  id, isActive: true, bookingMode: mode, price: 100, currency: 'EGP', durationMinutes: 20, capacity: 1, bufferMinutes: 0,
-  homeCollectionAvailable: false, acceptsOnlinePayment: false, preparationInstructions: null,
-  medicalService: { id: `m-${id}`, nameAr: `خدمة ${id}` }, doctor: null, _count: { bookings: 0 },
+  id,
+  isActive: true,
+  bookingMode: mode,
+  price: 100,
+  currency: 'EGP',
+  durationMinutes: 20,
+  capacity: 1,
+  bufferMinutes: 0,
+  homeCollectionAvailable: false,
+  acceptsOnlinePayment: false,
+  preparationInstructions: null,
+  medicalService: { id: `m-${id}`, nameAr: `خدمة ${id}` },
+  doctor: null,
+  _count: { bookings: 0 },
 });
 
 const org = (id: string, name: string, modes: string[]) => ({
-  id, name, type: 'CLINIC', verificationStatus: 'VERIFIED', paymentDestination: 'CLINIC', paymentAccount: null,
-  branches: [{ id: `b-${id}`, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', isActive: true, phone: null, directions: null,
-    village: { id: 'v1', nameAr: 'مطوبس', district: { id: 'd1', nameAr: 'مطوبس' } },
-    services: modes.map((mode, i) => svc(`${id}-${i}`, mode)) }],
+  id,
+  name,
+  type: 'CLINIC',
+  verificationStatus: 'VERIFIED',
+  paymentDestination: 'CLINIC',
+  paymentAccount: null,
+  branches: [
+    {
+      id: `b-${id}`,
+      name: 'الفرع الرئيسي',
+      addressLine: 'شارع الجمهورية',
+      isActive: true,
+      phone: null,
+      directions: null,
+      village: { id: 'v1', nameAr: 'مطوبس', district: { id: 'd1', nameAr: 'مطوبس' } },
+      services: modes.map((mode, i) => svc(`${id}-${i}`, mode)),
+    },
+  ],
   _count: { memberships: 1 },
 });
 
-const panel = (orgs: unknown[], overrides?: Parameters<typeof adminPanelFetch>[1]) =>
-  adminPanelFetch({ organizations: orgs }, overrides);
+const panel = (orgs: unknown[], overrides?: Parameters<typeof adminPanelFetch>[1]) => adminPanelFetch({ organizations: orgs }, overrides);
 
 const control = async (id: string) => {
   const el = document.querySelector(`[data-booking-acceptance="${id}"]`);
@@ -51,12 +75,15 @@ describe('the organisation booking switch', () => {
     render(<OrgsTab setMsg={() => {}} />);
     await waitFor(() => expect(document.querySelector('[data-booking-acceptance="o1"]')).not.toBeNull());
     const box = await control('o1');
-    expect([...box.querySelectorAll('button')].find((b) => b.textContent === 'يحتاج تأكيد من العيادة')?.getAttribute('aria-pressed')).toBe('true');
+    expect([...box.querySelectorAll('button')].find((b) => b.textContent === 'يحتاج تأكيد من العيادة')?.getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
 
   it('sends the choice for the whole facility in one call', async () => {
     const api = panel([org('o1', 'عيادة النور', ['REQUEST', 'REQUEST'])], (url, init) =>
-      init?.method === 'PATCH' && url.includes('/booking-acceptance') ? { body: { acceptance: 'AUTO', servicesChanged: 2 } } : undefined);
+      init?.method === 'PATCH' && url.includes('/booking-acceptance') ? { body: { acceptance: 'AUTO', servicesChanged: 2 } } : undefined,
+    );
     render(<OrgsTab setMsg={() => {}} />);
     await waitFor(() => expect(document.querySelector('[data-booking-acceptance="o1"]')).not.toBeNull());
     fireEvent.click([...(await control('o1')).querySelectorAll('button')].find((b) => b.textContent === 'تلقائي')!);

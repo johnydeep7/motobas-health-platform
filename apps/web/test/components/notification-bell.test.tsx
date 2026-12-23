@@ -5,16 +5,27 @@ import StaffPage from '../../app/staff/page';
 import { mockFetch } from '../helpers/fetch';
 
 const created = (over: Record<string, unknown> = {}) => ({
-  id: 'n1', type: 'BOOKING_CREATED', title: 'طلب حجز جديد', body: 'محمد علي · كشف باطنة · ١٠ ديسمبر',
-  createdAt: new Date(Date.now() - 5 * 60_000).toISOString(), read: false, bookingId: 'bk1',
-  publicReference: 'MTB-1234567890', organizationId: 'o1', branchId: 'b1', data: {}, ...over,
+  id: 'n1',
+  type: 'BOOKING_CREATED',
+  title: 'طلب حجز جديد',
+  body: 'محمد علي · كشف باطنة · ١٠ ديسمبر',
+  createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+  read: false,
+  bookingId: 'bk1',
+  publicReference: 'MTB-1234567890',
+  organizationId: 'o1',
+  branchId: 'b1',
+  data: {},
+  ...over,
 });
 
 describe('the staff notification bell', () => {
   it('shows the unread count and the newest items', async () => {
-    const call = vi.fn(async (path: string) => path.startsWith('/staff/notifications?')
-      ? { ok: true, data: { unreadCount: 1, items: [created(), created({ id: 'n2', title: 'حجز اتلغى', read: true })] } }
-      : { ok: true, data: {} });
+    const call = vi.fn(async (path: string) =>
+      path.startsWith('/staff/notifications?')
+        ? { ok: true, data: { unreadCount: 1, items: [created(), created({ id: 'n2', title: 'حجز اتلغى', read: true })] } }
+        : { ok: true, data: {} },
+    );
     render(<NotificationBell call={call} organizationId="o1" onOpen={() => undefined} />);
 
     const bell = await screen.findByRole('button', { name: 'الإشعارات، ١ غير مقروء' });
@@ -47,7 +58,8 @@ describe('the staff notification bell', () => {
 
   it('marks everything read in the clinic the panel is looking at', async () => {
     const call = vi.fn(async (path: string, method?: string, body?: unknown) => {
-      if (path.startsWith('/staff/notifications?')) return { ok: true, data: { unreadCount: 2, items: [created(), created({ id: 'n2' })] } };
+      if (path.startsWith('/staff/notifications?'))
+        return { ok: true, data: { unreadCount: 2, items: [created(), created({ id: 'n2' })] } };
       if (path === '/staff/notifications/read-all' && method === 'POST') return { ok: true, data: { marked: 2, unreadCount: 0 } };
       return { ok: true, data: { body } };
     });
@@ -56,7 +68,14 @@ describe('the staff notification bell', () => {
     fireEvent.click(await screen.findByRole('button', { name: /الإشعارات/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'تحديد الكل كمقروء' }));
 
-    await waitFor(() => expect(call.mock.calls.some(([p, m, b]) => p === '/staff/notifications/read-all' && m === 'POST' && (b as { organizationId?: string })?.organizationId === 'o1')).toBe(true));
+    await waitFor(() =>
+      expect(
+        call.mock.calls.some(
+          ([p, m, b]) =>
+            p === '/staff/notifications/read-all' && m === 'POST' && (b as { organizationId?: string })?.organizationId === 'o1',
+        ),
+      ).toBe(true),
+    );
     expect(await screen.findByRole('button', { name: 'الإشعارات' })).toBeInTheDocument();
   });
 
@@ -77,11 +96,26 @@ describe('the staff notification bell', () => {
 });
 
 describe('the staff panel and the bell', () => {
-  const membership = { organizationId: 'o1', branchId: 'b1', role: 'RECEPTION', organization: { name: 'عيادة النور' }, branchName: 'الفرع الرئيسي' };
+  const membership = {
+    organizationId: 'o1',
+    branchId: 'b1',
+    role: 'RECEPTION',
+    organization: { name: 'عيادة النور' },
+    branchName: 'الفرع الرئيسي',
+  };
   const booking = {
-    id: 'bk1', publicReference: 'MTB-1234567890', patientNameSnapshot: 'محمد علي', patientPhoneSnapshot: '01004419520',
-    status: 'CONFIRMED', mode: 'DIRECT', preferredStartAt: null, confirmedStartAt: '2026-12-09T08:00:00Z',
-    operationalNote: null, branchServiceId: 's1', paymentMethod: 'CASH', payment: null,
+    id: 'bk1',
+    publicReference: 'MTB-1234567890',
+    patientNameSnapshot: 'محمد علي',
+    patientPhoneSnapshot: '01004419520',
+    status: 'CONFIRMED',
+    mode: 'DIRECT',
+    preferredStartAt: null,
+    confirmedStartAt: '2026-12-09T08:00:00Z',
+    operationalNote: null,
+    branchServiceId: 's1',
+    paymentMethod: 'CASH',
+    payment: null,
   };
 
   it('opens the booking a notification is about, and keeps the link in the address bar', async () => {

@@ -10,9 +10,15 @@ import type { ReactNode } from 'react';
  * isolated as its own left-to-right run and stays with the words it belongs to.
  */
 export function placeNameParts(text: string): ReactNode[] {
-  return text
-    .split(/(\([^)]*\))/g)
-    .map((part, i) => (/^\([^)]*\)$/.test(part) ? <bdi key={i} dir="ltr">{part}</bdi> : part));
+  return text.split(/(\([^)]*\))/g).map((part, i) =>
+    /^\([^)]*\)$/.test(part) ? (
+      <bdi key={i} dir="ltr">
+        {part}
+      </bdi>
+    ) : (
+      part
+    ),
+  );
 }
 
 /** Draw a place name with its parentheticals isolated. Use this instead of printing the raw string. */

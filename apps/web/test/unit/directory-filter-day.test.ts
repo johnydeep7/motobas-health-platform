@@ -3,9 +3,32 @@ import { dayOptions, matching, suggestionsFor, withHay, type FilterValue } from 
 
 /** Three places: one with two days of times, one with a single day, and one with nothing bookable at all. */
 const places = withHay([
-  { id: 'a', nameAr: 'عيادة النور', kind: 'CLINIC', specialtyAr: 'أسنان', villageNameAr: 'مطوبس', search: 'عيادة النور أسنان مطوبس', slotDays: ['2026-12-14', '2026-12-16'] },
-  { id: 'b', nameAr: 'معمل التحاليل', kind: 'LAB', specialtyAr: 'تحاليل', villageNameAr: 'السعادة', search: 'معمل التحاليل تحاليل السعادة', slotDays: ['2026-12-14'] },
-  { id: 'c', nameAr: 'صيدلية الشفاء', kind: 'PHARMACY', specialtyAr: 'صيدلية', villageNameAr: 'مطوبس', search: 'صيدلية الشفاء صيدلية مطوبس' },
+  {
+    id: 'a',
+    nameAr: 'عيادة النور',
+    kind: 'CLINIC',
+    specialtyAr: 'أسنان',
+    villageNameAr: 'مطوبس',
+    search: 'عيادة النور أسنان مطوبس',
+    slotDays: ['2026-12-14', '2026-12-16'],
+  },
+  {
+    id: 'b',
+    nameAr: 'معمل التحاليل',
+    kind: 'LAB',
+    specialtyAr: 'تحاليل',
+    villageNameAr: 'السعادة',
+    search: 'معمل التحاليل تحاليل السعادة',
+    slotDays: ['2026-12-14'],
+  },
+  {
+    id: 'c',
+    nameAr: 'صيدلية الشفاء',
+    kind: 'PHARMACY',
+    specialtyAr: 'صيدلية',
+    villageNameAr: 'مطوبس',
+    search: 'صيدلية الشفاء صيدلية مطوبس',
+  },
 ]);
 
 const value = (patch: Partial<FilterValue>): FilterValue => ({ kind: '', specialty: '', village: '', openOnly: false, q: '', ...patch });

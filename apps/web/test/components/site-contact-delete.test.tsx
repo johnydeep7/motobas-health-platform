@@ -15,9 +15,8 @@ const CONTACT = {
   devices: 0,
 };
 
-const call = async (_path: string, method?: string) => (method === 'PATCH'
-  ? { ok: true, status: 200, data: {} }
-  : { ok: true, status: 200, data: CONTACT });
+const call = async (_path: string, method?: string) =>
+  method === 'PATCH' ? { ok: true, status: 200, data: {} } : { ok: true, status: 200, data: CONTACT };
 
 /** A channel nobody named: the confirmation still has to say which row is about to go. */
 const unnamed = {
@@ -25,9 +24,8 @@ const unnamed = {
   extraLines: [],
   devices: 0,
 };
-const callUnnamed = async (_path: string, method?: string) => (method === 'PATCH'
-  ? { ok: true, status: 200, data: {} }
-  : { ok: true, status: 200, data: unnamed });
+const callUnnamed = async (_path: string, method?: string) =>
+  method === 'PATCH' ? { ok: true, status: 200, data: {} } : { ok: true, status: 200, data: unnamed };
 
 describe('deleting from the contact settings', () => {
   it('names each delete button after what it removes', async () => {

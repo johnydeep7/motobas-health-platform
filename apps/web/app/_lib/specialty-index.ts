@@ -22,7 +22,27 @@ const PLACE_TYPES = ['labs', 'radiology', 'pharmacy', 'hospital', 'optics', 'sup
 /** The specialities, in the three groups a family in Mutubas actually looks for. */
 const SPECIALITY_GROUPS: { title: string; keys: string[] }[] = [
   { title: 'أسنان وعظام وجراحة', keys: ['dental', 'ortho', 'rheuma', 'surgery', 'vascular', 'neurosurgery', 'plastic', 'sports'] },
-  { title: 'باطنة وأطفال', keys: ['family', 'children', 'internal', 'internal-gastro', 'cardio', 'neuro', 'psych', 'derma', 'obgyn', 'urology', 'chest', 'endocrine', 'nephro', 'blood', 'oncology', 'geriatrics'] },
+  {
+    title: 'باطنة وأطفال',
+    keys: [
+      'family',
+      'children',
+      'internal',
+      'internal-gastro',
+      'cardio',
+      'neuro',
+      'psych',
+      'derma',
+      'obgyn',
+      'urology',
+      'chest',
+      'endocrine',
+      'nephro',
+      'blood',
+      'oncology',
+      'geriatrics',
+    ],
+  },
   { title: 'أنف وأذن وتخاطب وتأهيل', keys: ['ent', 'eyes', 'speech', 'audiology', 'physio', 'nutrition'] },
 ];
 
@@ -36,17 +56,18 @@ export const OTHER_BLOCK_TITLE = 'تخصصات أخرى';
 export function indexBlocks(items: SpecialtyItem[]): IndexBlock[] {
   const byKey = new Map(items.map((item) => [item.key, item]));
   const taken = new Set<string>();
-  const take = (keys: string[]): SpecialtyItem[] => keys.flatMap((key) => {
-    const item = byKey.get(key);
-    if (!item) return [];
-    taken.add(key);
-    return [item];
-  });
+  const take = (keys: string[]): SpecialtyItem[] =>
+    keys.flatMap((key) => {
+      const item = byKey.get(key);
+      if (!item) return [];
+      taken.add(key);
+      return [item];
+    });
   const busiestFirst = (list: SpecialtyItem[]) => [...list].sort((a, b) => b.count - a.count);
 
-  const blocks: IndexBlock[] = SPECIALITY_GROUPS
-    .map((group) => ({ title: group.title, items: busiestFirst(take(group.keys)) }))
-    .filter((block) => block.items.length > 0);
+  const blocks: IndexBlock[] = SPECIALITY_GROUPS.map((group) => ({ title: group.title, items: busiestFirst(take(group.keys)) })).filter(
+    (block) => block.items.length > 0,
+  );
   const placeTypes = busiestFirst(take(PLACE_TYPES));
   if (placeTypes.length) blocks.push({ title: 'أنواع الأماكن', items: placeTypes });
   const rest = items.filter((item) => !taken.has(item.key));

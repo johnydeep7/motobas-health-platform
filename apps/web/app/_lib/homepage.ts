@@ -134,9 +134,13 @@ export function readChip(value: unknown): QuickChip | null {
   return { label, kind: 'link', target: href, enabled, href };
 }
 
-const readChips = (value: unknown): QuickChip[] => (Array.isArray(value)
-  ? value.map(readChip).filter((chip): chip is QuickChip => chip !== null).slice(0, MAX_CHIPS)
-  : FALLBACK_HOMEPAGE.settings.quickChips);
+const readChips = (value: unknown): QuickChip[] =>
+  Array.isArray(value)
+    ? value
+        .map(readChip)
+        .filter((chip): chip is QuickChip => chip !== null)
+        .slice(0, MAX_CHIPS)
+    : FALLBACK_HOMEPAGE.settings.quickChips;
 
 export type HomepageSettings = {
   greetingAr: string;
@@ -166,14 +170,27 @@ export type HomepageStats = {
 };
 
 export type OpenNowCard = {
-  id: string; nameAr: string; specialtyAr: string; villageNameAr: string; kind: string; clock: string;
+  id: string;
+  nameAr: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  kind: string;
+  clock: string;
   /** The published number, so «اتصل» is a real call. Null when the place never published one. */
   phone: string | null;
 };
 
 export type OfferCard = {
-  id: string; titleAr: string; details: string | null; placeName: string; kind: string; villageNameAr: string;
-  priceBefore: number | null; priceAfter: number | null; endsOn: string; href: string;
+  id: string;
+  titleAr: string;
+  details: string | null;
+  placeName: string;
+  kind: string;
+  villageNameAr: string;
+  priceBefore: number | null;
+  priceAfter: number | null;
+  endsOn: string;
+  href: string;
 };
 
 /** One free appointment, with the service it belongs to: booking needs both. */
@@ -181,8 +198,14 @@ export type SlotTime = { slotId: string; serviceId: string; startsAt: string };
 
 /** One clinic with something free to book, and the soonest times it has for that same service. */
 export type SlotCard = {
-  branchId: string; nameAr: string; kind: string; villageNameAr: string;
-  serviceName: string; durationMinutes: number | null; price: number | null; currency: string;
+  branchId: string;
+  nameAr: string;
+  kind: string;
+  villageNameAr: string;
+  serviceName: string;
+  durationMinutes: number | null;
+  price: number | null;
+  currency: string;
   bookingMode: 'DIRECT' | 'REQUEST';
   times: SlotTime[];
   href: string;
@@ -217,7 +240,13 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
       { label: 'مواعيد النهاردة', kind: 'section', target: 'today-slots', enabled: true, href: '#today-slots' },
       { label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true, href: '#open-now' },
       { label: 'أسنان', kind: 'search', target: 'أسنان', enabled: true, href: '/search?q=%D8%A3%D8%B3%D9%86%D8%A7%D9%86' },
-      { label: 'معامل التحاليل', kind: 'search', target: 'معامل التحاليل', enabled: true, href: '/search?q=%D9%85%D8%B9%D8%A7%D9%85%D9%84%20%D8%A7%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84' },
+      {
+        label: 'معامل التحاليل',
+        kind: 'search',
+        target: 'معامل التحاليل',
+        enabled: true,
+        href: '/search?q=%D9%85%D8%B9%D8%A7%D9%85%D9%84%20%D8%A7%D9%84%D8%AA%D8%AD%D8%A7%D9%84%D9%8A%D9%84',
+      },
     ],
     sections: [
       { key: 'blocks', enabled: true, limit: 0 },
@@ -234,7 +263,8 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
       { key: 'faq', enabled: true, limit: 6 },
     ],
     trustLineAr: 'الأرقام محسوبة من بيانات الدليل وقت فتح الصفحة، والخانة اللي عددها صفر مش بتتعرض.',
-    rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز». الترتيب بعد المواضع المعلَّمة يعتمد على اكتمال البيانات ونشاط الحجز، لا على الدفع.',
+    rankingNoteAr:
+      'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز». الترتيب بعد المواضع المعلَّمة يعتمد على اكتمال البيانات ونشاط الحجز، لا على الدفع.',
   },
   stats: { places: 0, villages: 0, phones: 0, publishedHours: 0, bookableClinics: 0, bookingsThisMonth: null, minBookings: 5, tiles: [] },
   specialities: [],
@@ -245,9 +275,15 @@ export const FALLBACK_HOMEPAGE: HomepagePayload = {
   offers: [],
   faqs: [
     { q: 'هل يلزم حساب للحجز؟', a: 'لا. الحجز برقم موبايلك فقط، وتأخذ رقم حجز ورمز متابعة بعد الحجز.' },
-    { q: 'هل الحجز مؤكد فورًا؟', a: 'إذا كانت المنشأة تؤكد الحجز مباشرة يتأكد فورًا. وإذا كانت تراجع الطلبات، ترسل لك المنشأة التأكيد وتظهر حالة الحجز في صفحة المتابعة.' },
+    {
+      q: 'هل الحجز مؤكد فورًا؟',
+      a: 'إذا كانت المنشأة تؤكد الحجز مباشرة يتأكد فورًا. وإذا كانت تراجع الطلبات، ترسل لك المنشأة التأكيد وتظهر حالة الحجز في صفحة المتابعة.',
+    },
     { q: 'كيف ألغي الحجز؟', a: 'من صفحة إدارة الحجز، برقم الحجز ورمز الإدارة. الإلغاء يظهر للمنشأة في الحال ويحرر الموعد لغيره.' },
-    { q: 'ما البيانات المحفوظة عني؟', a: 'الاسم ورقم الموبايل ووقت الحجز، ولا شيء غير ذلك. لا تُعرض بياناتك لأي جهة غير المنشأة التي حجزت فيها.' },
+    {
+      q: 'ما البيانات المحفوظة عني؟',
+      a: 'الاسم ورقم الموبايل ووقت الحجز، ولا شيء غير ذلك. لا تُعرض بياناتك لأي جهة غير المنشأة التي حجزت فيها.',
+    },
     { q: 'هل يشمل الدليل القرى؟', a: 'نعم. الدليل يغطي مطوبس وقراها، وكل مكان مكتوب عليه قريته أو شارعه.' },
     {
       q: 'المواعيد دي محدَّثة إمتى؟',
@@ -283,9 +319,10 @@ export async function getHomepage(): Promise<HomepagePayload> {
       stats: { ...FALLBACK_HOMEPAGE.stats, ...(data.stats ?? {}) },
       specialities: Array.isArray(data.specialities) ? data.specialities : [],
       featured: Array.isArray(data.featured) ? data.featured : [],
-      blocks: data.blocks && Array.isArray(data.blocks.highlights) && Array.isArray(data.blocks.testimonials)
-        ? data.blocks
-        : { highlights: [], testimonials: [] },
+      blocks:
+        data.blocks && Array.isArray(data.blocks.highlights) && Array.isArray(data.blocks.testimonials)
+          ? data.blocks
+          : { highlights: [], testimonials: [] },
       openNow: data.openNow && Array.isArray(data.openNow.items) ? data.openNow : FALLBACK_HOMEPAGE.openNow,
       slots: data.slots && Array.isArray(data.slots.items) ? data.slots : FALLBACK_HOMEPAGE.slots,
       offers: Array.isArray(data.offers) ? data.offers : [],
@@ -298,16 +335,32 @@ export async function getHomepage(): Promise<HomepagePayload> {
 
 /** The section as the owner arranged it, or the approved default when the key is missing. */
 export function sectionOf(page: HomepagePayload, key: string): HomepageSection {
-  return page.settings.sections.find((s) => s.key === key)
-    ?? FALLBACK_HOMEPAGE.settings.sections.find((s) => s.key === key)
-    ?? { key, enabled: false, limit: 0 };
+  return (
+    page.settings.sections.find((s) => s.key === key) ??
+    FALLBACK_HOMEPAGE.settings.sections.find((s) => s.key === key) ?? { key, enabled: false, limit: 0 }
+  );
 }
 
 /** «الأفضل» and what customers said, from the same rows the app reads. Empty lists draw nothing at all. */
-export type FeaturedCard = { id: string; nameAr: string; kind: string; specialtyAr: string; villageNameAr: string; href: string; labelAr: string | null };
+export type FeaturedCard = {
+  id: string;
+  nameAr: string;
+  kind: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  href: string;
+  labelAr: string | null;
+};
 
 export type HomeBlocks = {
-  highlights: Array<{ id: string; titleAr: string; bodyAr: string | null; imageUrl: string | null; linkUrl: string | null; paidLabelAr: string | null }>;
+  highlights: Array<{
+    id: string;
+    titleAr: string;
+    bodyAr: string | null;
+    imageUrl: string | null;
+    linkUrl: string | null;
+    paidLabelAr: string | null;
+  }>;
   testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }>;
 };
 
@@ -317,5 +370,7 @@ export async function getHomeBlocks(): Promise<HomeBlocks> {
     if (!response.ok) return { highlights: [], testimonials: [] };
     const data = (await response.json()) as Partial<HomeBlocks>;
     return { highlights: data.highlights ?? [], testimonials: data.testimonials ?? [] };
-  } catch { return { highlights: [], testimonials: [] }; }
+  } catch {
+    return { highlights: [], testimonials: [] };
+  }
 }

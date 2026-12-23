@@ -13,9 +13,13 @@ export type Channel = 'WHATSAPP' | 'FACEBOOK' | 'INSTAGRAM' | 'TIKTOK' | 'GOOGLE
 
 const CHANNEL_KEY = 'motobas.channel.v1';
 const TAGGED: Record<string, Channel> = {
-  whatsapp: 'WHATSAPP', wa: 'WHATSAPP', whats: 'WHATSAPP',
-  facebook: 'FACEBOOK', fb: 'FACEBOOK',
-  instagram: 'INSTAGRAM', ig: 'INSTAGRAM',
+  whatsapp: 'WHATSAPP',
+  wa: 'WHATSAPP',
+  whats: 'WHATSAPP',
+  facebook: 'FACEBOOK',
+  fb: 'FACEBOOK',
+  instagram: 'INSTAGRAM',
+  ig: 'INSTAGRAM',
   tiktok: 'TIKTOK',
   google: 'GOOGLE',
   direct: 'DIRECT',
@@ -26,8 +30,10 @@ function fromTag(): Channel | null {
   try {
     const params = new URLSearchParams(window.location.search);
     const raw = (params.get('src') ?? params.get('utm_source') ?? '').trim().toLowerCase();
-    return raw ? TAGGED[raw] ?? null : null;
-  } catch { return null; }
+    return raw ? (TAGGED[raw] ?? null) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The site that sent them: WhatsApp's own in-app browser, Facebook, Instagram, TikTok, or a search engine. */
@@ -43,23 +49,41 @@ function fromReferrer(): Channel {
     if (/tiktok/.test(host)) return 'TIKTOK';
     if (/google\./.test(host)) return 'GOOGLE';
     return 'OTHER';
-  } catch { return 'OTHER'; }
+  } catch {
+    return 'OTHER';
+  }
 }
 
 export function arrivalChannel(): Channel {
   try {
     const stored = localStorage.getItem(CHANNEL_KEY) as Channel | null;
     if (stored) return stored;
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   const channel = fromTag() ?? fromReferrer();
-  try { localStorage.setItem(CHANNEL_KEY, channel); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(CHANNEL_KEY, channel);
+  } catch {
+    /* ignore */
+  }
   return channel;
 }
 
 type TrackEvent =
   | { type: 'PAGE_VIEW' | 'PROVIDER_VIEW' | 'PLACE_VIEW' | 'BOOKING_STARTED' | 'SEARCH' }
   | { type: 'CONTACT_TAP'; contactKind: 'CALL' | 'WHATSAPP' | 'DIRECTIONS' }
-  | { type: 'ANNOUNCEMENT_VIEW' | 'ANNOUNCEMENT_DISMISS' | 'ANNOUNCEMENT_CLICK' | 'INSTALL_TAP' | 'APP_INSTALLED' | 'SAVED_BOOKING_OPEN' | 'BOOKING_CONFIRMED'; detail?: string };
+  | {
+      type:
+        | 'ANNOUNCEMENT_VIEW'
+        | 'ANNOUNCEMENT_DISMISS'
+        | 'ANNOUNCEMENT_CLICK'
+        | 'INSTALL_TAP'
+        | 'APP_INSTALLED'
+        | 'SAVED_BOOKING_OPEN'
+        | 'BOOKING_CONFIRMED';
+      detail?: string;
+    };
 export type Payload = TrackEvent & { organizationId?: string; directoryListingId?: string; detail?: string };
 
 /** Privacy-safe usage counter. Fire-and-forget; it must never break the page. */
@@ -72,5 +96,7 @@ export function track(event: Payload) {
       keepalive: true,
       cache: 'no-store',
     }).catch(() => undefined);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }

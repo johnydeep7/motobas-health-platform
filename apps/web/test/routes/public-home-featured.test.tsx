@@ -13,7 +13,15 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
  */
 const featured = [
   { id: 'f1', nameAr: 'عيادة النور', kind: 'CLINIC', specialtyAr: 'أسنان', villageNameAr: 'مطوبس', href: '/clinic/o1', labelAr: 'مميز' },
-  { id: 'f2', nameAr: 'معمل الحياة', kind: 'LAB', specialtyAr: 'معامل التحاليل', villageNameAr: 'السعادة', href: '/place/f2', labelAr: 'مميز' },
+  {
+    id: 'f2',
+    nameAr: 'معمل الحياة',
+    kind: 'LAB',
+    specialtyAr: 'معامل التحاليل',
+    villageNameAr: 'السعادة',
+    href: '/place/f2',
+    labelAr: 'مميز',
+  },
 ];
 
 const base = {
@@ -27,7 +35,16 @@ const base = {
     trustLineAr: 'الأرقام محسوبة من بيانات الدليل.',
     rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز».',
   },
-  stats: { places: 119, villages: 26, phones: 60, publishedHours: 25, bookableClinics: 1, bookingsThisMonth: null, minBookings: 5, tiles: [] },
+  stats: {
+    places: 119,
+    villages: 26,
+    phones: 60,
+    publishedHours: 25,
+    bookableClinics: 1,
+    bookingsThisMonth: null,
+    minBookings: 5,
+    tiles: [],
+  },
   specialities: [],
   featured,
   blocks: { highlights: [], testimonials: [] },

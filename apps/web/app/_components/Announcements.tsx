@@ -44,7 +44,9 @@ export default function Announcements() {
       // One count per announcement per page load, which is what "how many saw it" means here.
       for (const announcement of shown) track({ type: 'ANNOUNCEMENT_VIEW', detail: announcement.id });
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, []);
 
   const close = (announcement: Announcement) => {
@@ -63,20 +65,52 @@ export default function Announcements() {
   const modal = visible.find((a) => a.style === 'MODAL');
   if (!bar && !modal) return null;
 
-  return <>
-    {bar && <div className="announcement-bar" role="status">
-      <span className="announcement-text">{bar.text}</span>
-      {bar.button && <a className="announcement-action" href={bar.button.url} target="_blank" rel="noopener noreferrer"
-        onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: bar.id })}>{bar.button.label}</a>}
-      {bar.dismissible && <button type="button" className="announcement-close" aria-label="إغلاق الإعلان" onClick={() => close(bar)}>×</button>}
-    </div>}
-    {modal && <div className="announcement-backdrop" role="dialog" aria-modal="true" aria-labelledby={`announcement-${modal.id}`}>
-      <div className="announcement-modal">
-        <p id={`announcement-${modal.id}`} className="announcement-text">{modal.text}</p>
-        {modal.button && <a className="announcement-action" href={modal.button.url} target="_blank" rel="noopener noreferrer"
-          onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: modal.id })}>{modal.button.label}</a>}
-        <button type="button" className="announcement-close" onClick={() => close(modal)}>{modal.dismissible ? 'إغلاق' : 'حسناً'}</button>
-      </div>
-    </div>}
-  </>;
+  return (
+    <>
+      {bar && (
+        <div className="announcement-bar" role="status">
+          <span className="announcement-text">{bar.text}</span>
+          {bar.button && (
+            <a
+              className="announcement-action"
+              href={bar.button.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: bar.id })}
+            >
+              {bar.button.label}
+            </a>
+          )}
+          {bar.dismissible && (
+            <button type="button" className="announcement-close" aria-label="إغلاق الإعلان" onClick={() => close(bar)}>
+              ×
+            </button>
+          )}
+        </div>
+      )}
+      {modal && (
+        <div className="announcement-backdrop" role="dialog" aria-modal="true" aria-labelledby={`announcement-${modal.id}`}>
+          <div className="announcement-modal">
+            <p id={`announcement-${modal.id}`} className="announcement-text">
+              {modal.text}
+            </p>
+            {modal.button && (
+              <a
+                className="announcement-action"
+                href={modal.button.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: modal.id })}
+              >
+                {modal.button.label}
+              </a>
+            )}
+            <button type="button" className="announcement-close" onClick={() => close(modal)}>
+              {modal.dismissible ? 'إغلاق' : 'حسناً'}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }

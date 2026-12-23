@@ -10,9 +10,15 @@ import HomepageSettingsPanel from '../../app/_components/HomepageSettingsPanel';
  * whether it shows — and these tests are the four things he can do to them without a deploy.
  */
 const saved = (chips: Array<Record<string, unknown>>) => ({
-  greetingAr: '', headlineAr: '', sublineAr: '', searchPlaceholderAr: '',
+  greetingAr: '',
+  headlineAr: '',
+  sublineAr: '',
+  searchPlaceholderAr: '',
   quickChips: chips,
-  sections: [], trustLineAr: '', rankingNoteAr: '', updatedAt: null,
+  sections: [],
+  trustLineAr: '',
+  rankingNoteAr: '',
+  updatedAt: null,
 });
 
 const panel = (chips: Array<Record<string, unknown>>) => {

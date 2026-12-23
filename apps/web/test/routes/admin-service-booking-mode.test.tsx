@@ -4,13 +4,32 @@ import { BranchServices } from '../../app/admin/manage/tabs/OrgsTab';
 import { mockFetch } from '../helpers/fetch';
 
 const branch = {
-  id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', isActive: true, phone: null, directions: null,
+  id: 'b1',
+  name: 'الفرع الرئيسي',
+  addressLine: 'شارع الجمهورية',
+  isActive: true,
+  phone: null,
+  directions: null,
   village: { id: 'v1', nameAr: 'مطوبس', district: { id: 'd1', nameAr: 'مطوبس' } },
-  services: [{
-    id: 's1', isActive: true, bookingMode: 'REQUEST', price: 100, priceVerifiedAt: null, currency: 'EGP', durationMinutes: 20, capacity: 1,
-    bufferMinutes: 0, homeCollectionAvailable: false, acceptsOnlinePayment: false, preparationInstructions: null,
-    medicalService: { id: 'm1', nameAr: 'كشف أسنان' }, doctor: null, _count: { bookings: 0 },
-  }],
+  services: [
+    {
+      id: 's1',
+      isActive: true,
+      bookingMode: 'REQUEST',
+      price: 100,
+      priceVerifiedAt: null,
+      currency: 'EGP',
+      durationMinutes: 20,
+      capacity: 1,
+      bufferMinutes: 0,
+      homeCollectionAvailable: false,
+      acceptsOnlinePayment: false,
+      preparationInstructions: null,
+      medicalService: { id: 'm1', nameAr: 'كشف أسنان' },
+      doctor: null,
+      _count: { bookings: 0 },
+    },
+  ],
 };
 
 describe('the owner changes how a service is booked', () => {

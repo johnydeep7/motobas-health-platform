@@ -26,34 +26,42 @@ export type { SpecialtyItem };
  * search box, «مفتوح الآن» and the village, and does not repeat this index. The way back to «كل التخصصات» sits in the
  * line above, with the count, so the index itself is nothing but its groups.
  */
-export default function SpecialtyIndex({ items, active, activeNameAr }: {
-  items: SpecialtyItem[];
-  active: string;
-  activeNameAr: string;
-}) {
+export default function SpecialtyIndex({ items, active, activeNameAr }: { items: SpecialtyItem[]; active: string; activeNameAr: string }) {
   const [open, setOpen] = useState(false);
   if (!items.length) return null;
   const blocks = indexBlocks(items);
-  return <nav className={`specialty-index${open ? ' is-open' : ''}`} aria-label="التخصصات" data-specialty-index>
-    <div className="index-blocks">
-      {blocks.map((block) => <section className="index-block" key={block.title} data-index-block={block.title}>
-        <h4 className="index-block-title">{block.title}</h4>
-        <ul className="index-list">
-          {block.items.map((item) => <li key={item.key}>
-            <a href={`/directory?group=${encodeURIComponent(item.key)}`}
-              aria-current={active === item.key ? 'page' : undefined}
-              data-specialty-link={item.key}>
-              <span className="t">{item.nameAr}</span><span className="n">{item.count > 0 ? item.count.toLocaleString('ar-EG') : 'مفيش دلوقتي'}</span>
-            </a>
-          </li>)}
-        </ul>
-      </section>)}
-    </div>
-    {/* The phone-sized fold. On a wide screen the same control is hidden by CSS, because there is nothing to unfold. */}
-    <button type="button" className="index-more" aria-expanded={open} data-specialty-more
-      onClick={() => setOpen((v) => !v)}>
-      {open ? 'أقل' : `كل التخصصات (${arabicDigits(items.length)})`}
-    </button>
-    {active && activeNameAr && <p className="note index-active" data-specialty-active>أنت تعرض تخصص «{activeNameAr}» فقط. <a href="/directory">اعرض كل التخصصات</a></p>}
-  </nav>;
+  return (
+    <nav className={`specialty-index${open ? ' is-open' : ''}`} aria-label="التخصصات" data-specialty-index>
+      <div className="index-blocks">
+        {blocks.map((block) => (
+          <section className="index-block" key={block.title} data-index-block={block.title}>
+            <h4 className="index-block-title">{block.title}</h4>
+            <ul className="index-list">
+              {block.items.map((item) => (
+                <li key={item.key}>
+                  <a
+                    href={`/directory?group=${encodeURIComponent(item.key)}`}
+                    aria-current={active === item.key ? 'page' : undefined}
+                    data-specialty-link={item.key}
+                  >
+                    <span className="t">{item.nameAr}</span>
+                    <span className="n">{item.count > 0 ? item.count.toLocaleString('ar-EG') : 'مفيش دلوقتي'}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {/* The phone-sized fold. On a wide screen the same control is hidden by CSS, because there is nothing to unfold. */}
+      <button type="button" className="index-more" aria-expanded={open} data-specialty-more onClick={() => setOpen((v) => !v)}>
+        {open ? 'أقل' : `كل التخصصات (${arabicDigits(items.length)})`}
+      </button>
+      {active && activeNameAr && (
+        <p className="note index-active" data-specialty-active>
+          أنت تعرض تخصص «{activeNameAr}» فقط. <a href="/directory">اعرض كل التخصصات</a>
+        </p>
+      )}
+    </nav>
+  );
 }

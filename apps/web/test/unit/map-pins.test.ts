@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { fitBox, groupPins, pinPanelNote } from '../../app/_lib/map-pins';
 import type { MapPlace } from '../../app/_lib/map-pins';
 
-const place = (id: string, nameAr: string, villageNameAr: string, latitude: number, longitude: number): MapPlace => ({ id, nameAr, kind: 'CLINIC', villageNameAr, latitude, longitude });
+const place = (id: string, nameAr: string, villageNameAr: string, latitude: number, longitude: number): MapPlace => ({
+  id,
+  nameAr,
+  kind: 'CLINIC',
+  villageNameAr,
+  latitude,
+  longitude,
+});
 
 describe('groupPins', () => {
   it('makes one pin per village and puts it at the middle of that village places', () => {
-    const pins = groupPins([
-      place('a', 'عيادة النور', 'مطوبس', 31.4, 30.8),
-      place('b', 'عيادة الشفا', 'مطوبس', 31.6, 31.0),
-    ]);
+    const pins = groupPins([place('a', 'عيادة النور', 'مطوبس', 31.4, 30.8), place('b', 'عيادة الشفا', 'مطوبس', 31.6, 31.0)]);
     expect(pins).toHaveLength(1);
     expect(pins[0].villageNameAr).toBe('مطوبس');
     expect(pins[0].latitude).toBeCloseTo(31.5);
@@ -61,12 +65,12 @@ describe('groupPins', () => {
 describe('fitBox', () => {
   it('does not let one far-away village zoom the map out over the whole Delta', () => {
     const pins = groupPins([
-      place('a', 'أ', 'مطوبس', 31.30, 30.60),
+      place('a', 'أ', 'مطوبس', 31.3, 30.6),
       place('b', 'ب', 'منية المرشد', 31.35, 30.62),
       place('c', 'ج', 'برمبال', 31.32, 30.65),
       place('d', 'د', 'السعادة', 31.34, 30.63),
       place('e', 'ه', 'إبيانة', 31.31, 30.61),
-      place('f', 'و', 'برج مغيزل', 31.60, 30.98),
+      place('f', 'و', 'برج مغيزل', 31.6, 30.98),
       place('g', 'ز', 'الروس', 31.33, 30.64),
       place('h', 'ح', 'وقف قبلي', 31.36, 30.66),
       place('i', 'ط', 'القن', 31.29, 30.59),
@@ -83,7 +87,10 @@ describe('fitBox', () => {
 
   it('takes every pin when there are only a few', () => {
     const box = fitBox(groupPins([place('a', 'أ', 'مطوبس', 31.3, 30.6), place('b', 'ب', 'الروس', 31.6, 30.9)]));
-    expect(box).toEqual([[30.6, 31.3], [30.9, 31.6]]);
+    expect(box).toEqual([
+      [30.6, 31.3],
+      [30.9, 31.6],
+    ]);
   });
 
   it('says nothing for an empty map', () => {
@@ -93,8 +100,16 @@ describe('fitBox', () => {
 
 describe('what the pin panel says about the point', () => {
   const pin = (over: Partial<{ count: number; approximateCount: number; approximateBasisAr: string | null }>) => ({
-    id: 'v', villageNameAr: 'الروس', label: 'الروس · ٣', count: 3, placeName: null,
-    latitude: 31.3, longitude: 30.6, approximateCount: 0, approximateBasisAr: null, ...over,
+    id: 'v',
+    villageNameAr: 'الروس',
+    label: 'الروس · ٣',
+    count: 3,
+    placeName: null,
+    latitude: 31.3,
+    longitude: 30.6,
+    approximateCount: 0,
+    approximateBasisAr: null,
+    ...over,
   });
 
   it('says nothing when every place behind the pin sits on its own point', () => {
@@ -102,12 +117,14 @@ describe('what the pin panel says about the point', () => {
   });
 
   it('names the basis when the whole pin is rough', () => {
-    expect(pinPanelNote(pin({ approximateCount: 3, approximateBasisAr: 'مركز القرية' }) as never))
-      .toBe('إحداثيات تقريبية: مركز القرية. الدبوس بيوريك المكان على التقريب، مش باب المكان.');
+    expect(pinPanelNote(pin({ approximateCount: 3, approximateBasisAr: 'مركز القرية' }) as never)).toBe(
+      'إحداثيات تقريبية: مركز القرية. الدبوس بيوريك المكان على التقريب، مش باب المكان.',
+    );
   });
 
   it('counts the rough ones when the pin holds both', () => {
-    expect(pinPanelNote(pin({ approximateCount: 2, approximateBasisAr: 'منتصف الشارع' }) as never))
-      .toBe('٢ من ٣ أماكن هنا إحداثياتها تقريبية (منتصف الشارع).');
+    expect(pinPanelNote(pin({ approximateCount: 2, approximateBasisAr: 'منتصف الشارع' }) as never)).toBe(
+      '٢ من ٣ أماكن هنا إحداثياتها تقريبية (منتصف الشارع).',
+    );
   });
 });

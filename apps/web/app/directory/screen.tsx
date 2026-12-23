@@ -18,23 +18,53 @@ import SiteHeader from '../_components/SiteHeader';
 
 type SearchParams = { specialty?: string; village?: string; kind?: string; q?: string; open?: string; group?: string; day?: string };
 type Listing = {
-  id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null;
-  latitude?: number | null; longitude?: number | null;
+  id: string;
+  kind: string;
+  nameAr: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  addressText: string | null;
+  phone: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   /** How good that coordinate is, from the record: exact, approximate, or unknown. */
-  coordinatePrecision?: 'exact' | 'approximate' | 'unknown'; coordinateBasisAr?: string | null;
-  verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown';
+  coordinateBasisAr?: string | null;
+  verification: 'VERIFIED' | 'UNVERIFIED';
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
   /** The card's own fields. The API sends them only while the owner's switches are on. */
-  photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
-  bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean;
-  nextSlots?: { id: string; startsAt: string; serviceId: string; serviceNameAr?: string | null; price?: number | null; currency?: string | null }[] | null;
+  photoUrl?: string | null;
+  photoThumbUrl?: string | null;
+  nextSlotAt?: string | null;
+  bookingServiceId?: string | null;
+  bookingMode?: string | null;
+  isFeatured?: boolean;
+  nextSlots?:
+    | { id: string; startsAt: string; serviceId: string; serviceNameAr?: string | null; price?: number | null; currency?: string | null }[]
+    | null;
   /** The nearest open time of any kind, with its service and the clinic's verified price when it has one. */
-  nearestSlot?: { id: string; startsAt: string; serviceId: string; serviceNameAr?: string; price?: number | null; currency?: string | null } | null;
+  nearestSlot?: {
+    id: string;
+    startsAt: string;
+    serviceId: string;
+    serviceNameAr?: string;
+    price?: number | null;
+    currency?: string | null;
+  } | null;
   /** The days this place has a real open time on, as Cairo day keys. */
   openDays?: string[] | null;
   /** The speciality the place was sorted under. The API sends these only while the speciality switch is on. */
-  specialtyGroupKey?: string; specialtyGroupNameAr?: string;
+  specialtyGroupKey?: string;
+  specialtyGroupNameAr?: string;
 };
-type Listings = { items: Listing[]; count: number; verified: number; unverified: number; groups?: SpecialtyItem[]; needsSpecialty?: number };
+type Listings = {
+  items: Listing[];
+  count: number;
+  verified: number;
+  unverified: number;
+  groups?: SpecialtyItem[];
+  needsSpecialty?: number;
+};
 
 /**
  * How many places one page of the directory draws. The directory holds every place the town has, and drawing all of
@@ -51,12 +81,29 @@ async function getListings(group?: string): Promise<Listings> {
     const qs = group ? `?group=${encodeURIComponent(group)}` : '';
     const response = await fetch(`${apiBase}/directory/listings${qs}`, { cache: 'no-store' });
     if (!response.ok) return { items: [], count: 0, verified: 0, unverified: 0 };
-    const data = (await response.json()) as { count?: number; bySpecialty: Record<string, Listing[]>; unsorted?: Listing[]; verified?: number; unverified?: number; groups?: SpecialtyItem[]; needsSpecialtyCount?: number };
+    const data = (await response.json()) as {
+      count?: number;
+      bySpecialty: Record<string, Listing[]>;
+      unsorted?: Listing[];
+      verified?: number;
+      unverified?: number;
+      groups?: SpecialtyItem[];
+      needsSpecialtyCount?: number;
+    };
     // A place whose speciality nobody set has no section, but it is still a real place in the town and it is listed here
     // like any other. Its speciality is set from the panel; the page never invents one for it.
     const items = [...Object.values(data.bySpecialty ?? {}).flat(), ...(data.unsorted ?? [])];
-    return { items, count: data.count ?? items.length, verified: data.verified ?? 0, unverified: data.unverified ?? 0, groups: data.groups, needsSpecialty: data.needsSpecialtyCount };
-  } catch { return { items: [], count: 0, verified: 0, unverified: 0 }; }
+    return {
+      items,
+      count: data.count ?? items.length,
+      verified: data.verified ?? 0,
+      unverified: data.unverified ?? 0,
+      groups: data.groups,
+      needsSpecialty: data.needsSpecialtyCount,
+    };
+  } catch {
+    return { items: [], count: 0, verified: 0, unverified: 0 };
+  }
 }
 
 /** The speciality index, only while the owner's switch is on: off, the page never asks for it. */
@@ -70,7 +117,11 @@ async function readSpecialties(): Promise<SpecialtyItem[]> {
 /** The speciality index. A minute of memory: it changes when he edits the taxonomy, not between two visits. */
 async function getSpecialties(on: boolean): Promise<SpecialtyItem[]> {
   if (!on) return [];
-  try { return await memoRead('specialties', readSpecialties); } catch { return []; }
+  try {
+    return await memoRead('specialties', readSpecialties);
+  } catch {
+    return [];
+  }
 }
 
 /** One page of the directory: its own title and canonical link, so a crawler reads each page as a page. */
@@ -88,25 +139,32 @@ export function directoryPageCount(totalPlaces: number): number {
 /** Every page of the directory as a link, page 1 first. Page 1 is the directory itself, so its address stays short. */
 export function directoryPageHrefs(totalPlaces: number, groupKey = ''): string[] {
   const query = groupKey ? `?group=${encodeURIComponent(groupKey)}` : '';
-  return Array.from({ length: directoryPageCount(totalPlaces) }, (_, i) => (i === 0
-    ? `/directory${query}`
-    : `/directory/page/${i + 1}${query}`));
+  return Array.from({ length: directoryPageCount(totalPlaces) }, (_, i) =>
+    i === 0 ? `/directory${query}` : `/directory/page/${i + 1}${query}`,
+  );
 }
 
 export default async function directoryScreen(params: SearchParams, page: number) {
   const header = <SiteHeader />;
 
   if (!isEnabled()) {
-    return <main className="shell search-page">
-      {header}
-      <section className="manage-panel">
-        <p className="eyebrow">ميعادك</p>
-        <h1>هذه الصفحة غير منشورة بعد</h1>
-        <p className="intro">نُجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقُراها من مصادر عامة. عند نشر الصفحة تظهر الأماكن الموثَّقة، ويظهر غيرها موسومًا بأنه قيد التوثيق. والصفحة غير متاحة للجمهور حتى الآن.</p>
-        <p className="note">للبحث عن خدمة متاحة للحجز الآن، استخدم البحث.</p>
-        <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
-      </section>
-    </main>;
+    return (
+      <main className="shell search-page">
+        {header}
+        <section className="manage-panel">
+          <p className="eyebrow">ميعادك</p>
+          <h1>هذه الصفحة غير منشورة بعد</h1>
+          <p className="intro">
+            نُجمع أسماء الأطباء والعيادات والصيدليات والمعامل في مطوبس وقُراها من مصادر عامة. عند نشر الصفحة تظهر الأماكن الموثَّقة، ويظهر غيرها
+            موسومًا بأنه قيد التوثيق. والصفحة غير متاحة للجمهور حتى الآن.
+          </p>
+          <p className="note">للبحث عن خدمة متاحة للحجز الآن، استخدم البحث.</p>
+          <a className="btn btn-brand" href="/search">
+            ابحث في الخدمات المتاحة
+          </a>
+        </section>
+      </main>
+    );
   }
 
   // The owner's switches: with them off this page is byte for byte what it was before the cards existed.
@@ -135,18 +193,32 @@ export default async function directoryScreen(params: SearchParams, page: number
   // Everything the list and its filters need about one place, and nothing else: the page hands the browser the places
   // themselves rather than a copy of their markup, which is what a filter over the whole directory needs.
   const places: BrowserPlace[] = all.items.map((l) => ({
-    id: l.id, kind: l.kind, nameAr: l.nameAr, specialtyAr: l.specialtyAr, villageNameAr: l.villageNameAr,
-    addressText: l.addressText, phone: l.phone, verification: l.verification, openNow: l.openNow ?? null,
+    id: l.id,
+    kind: l.kind,
+    nameAr: l.nameAr,
+    specialtyAr: l.specialtyAr,
+    villageNameAr: l.villageNameAr,
+    addressText: l.addressText,
+    phone: l.phone,
+    verification: l.verification,
+    openNow: l.openNow ?? null,
     sectionAr: sectionOf(l),
     search: `${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`,
-    photoUrl: l.photoUrl ?? null, photoThumbUrl: l.photoThumbUrl ?? null, nextSlotAt: l.nextSlotAt ?? null,
-    bookingServiceId: l.bookingServiceId ?? null, bookingMode: l.bookingMode ?? null,
-    isFeatured: l.isFeatured ?? false, nextSlots: l.nextSlots ?? null,
+    photoUrl: l.photoUrl ?? null,
+    photoThumbUrl: l.photoThumbUrl ?? null,
+    nextSlotAt: l.nextSlotAt ?? null,
+    bookingServiceId: l.bookingServiceId ?? null,
+    bookingMode: l.bookingMode ?? null,
+    isFeatured: l.isFeatured ?? false,
+    nextSlots: l.nextSlots ?? null,
     // The nearest time and the days the place has times on: what the card's sheet opens on and what the day filter
     // counts. Both come from the API's own slot lookup, so a day the filter offers is a day a patient can book.
-    nearestSlot: l.nearestSlot ?? null, slotDays: l.openDays ?? [],
-    latitude: l.latitude ?? null, longitude: l.longitude ?? null,
-    coordinatePrecision: l.coordinatePrecision ?? 'unknown', coordinateBasisAr: l.coordinateBasisAr ?? null,
+    nearestSlot: l.nearestSlot ?? null,
+    slotDays: l.openDays ?? [],
+    latitude: l.latitude ?? null,
+    longitude: l.longitude ?? null,
+    coordinatePrecision: l.coordinatePrecision ?? 'unknown',
+    coordinateBasisAr: l.coordinateBasisAr ?? null,
   }));
   // The sections in the order the API put them (the order a family looks for them), and anything the index does not
   // name, like a place whose speciality is still «غير محدد», after them rather than dropped.
@@ -163,59 +235,107 @@ export default async function directoryScreen(params: SearchParams, page: number
   const nearest = specialties.find((item) => item.key !== groupKey && item.count > 0);
   const pageHrefs = directoryPageHrefs(all.items.length, groupKey);
 
-  return <main className="shell search-page">
-    {/* The list Google reads: the places this page draws, numbered from where the page starts, and the directory's own
+  return (
+    <main className="shell search-page">
+      {/* The list Google reads: the places this page draws, numbered from where the page starts, and the directory's own
         count, so page 3 is the third stretch of one list rather than a list of its own. */}
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(directoryJsonLd(
-      (all.items as unknown as SeoPlace[]).slice((page - 1) * DIRECTORY_PAGE_SIZE, page * DIRECTORY_PAGE_SIZE),
-      all.items.length, (page - 1) * DIRECTORY_PAGE_SIZE)) }} />
-    {header}
-    <section className="results-head page-head">
-      {/* The page's own name, which is also the title Google reads (set in _lib/seo.ts). It used to be the home page's
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLdScript(
+            directoryJsonLd(
+              (all.items as unknown as SeoPlace[]).slice((page - 1) * DIRECTORY_PAGE_SIZE, page * DIRECTORY_PAGE_SIZE),
+              all.items.length,
+              (page - 1) * DIRECTORY_PAGE_SIZE,
+            ),
+          ),
+        }}
+      />
+      {header}
+      <section className="results-head page-head">
+        {/* The page's own name, which is also the title Google reads (set in _lib/seo.ts). It used to be the home page's
           subline, so the directory opened with the home slogan instead of saying what the page is. */}
-      <p className="eyebrow">الدليل</p>
-      <h1 className="page-title">دكاترة وعيادات مطوبس وقُراها</h1>
-      {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
+        <p className="eyebrow">الدليل</p>
+        <h1 className="page-title">دكاترة وعيادات مطوبس وقُراها</h1>
+        {/* The count, and the way back to every speciality, in one breath: «كل التخصصات» used to have a row of its own
           above the index, and that row cost 37px of the first screen to say what this line already has room for. */}
-      <p data-dir-summary>{!all.items.length
-        ? 'لا توجد أماكن منشورة حتى الآن'
-        : <>{`${activeNameAr ? `${activeNameAr} · ` : ''}${totalPlaces} مكانًا في مطوبس وقُراها${unverifiedPlaces ? (verifiedPlaces ? ` · منها ${verifiedPlaces} موثَّقًا و${unverifiedPlaces} قيد التوثيق` : ` · منها ${unverifiedPlaces} قيد التوثيق`) : ''}`}
-          {specialties.length > 0 && <> · <a className="index-all" href="/directory" data-specialty-link="all">كل التخصصات</a></>}</>}</p>
-      {unverifiedPlaces > 0 && <p className="note">جُمعت هذه الأماكن من صفحات ومصادر عامة. الأماكن الموسومة «قيد التوثيق» بياناتها من المصدر كما هي ولم يتحقق منها أحد بالهاتف، فيُستحسن الاتصال والتأكد قبل الذهاب. وكل تصحيح تراجعه الإدارة قبل النشر.</p>}
-      {specialties.length > 0 && <SpecialtyIndex items={specialties} active={groupKey} activeNameAr={activeNameAr} />}
-      {searchAd && <AdBanner ad={searchAd} space="search" />}
-    </section>
-    {all.items.length ? <DirectoryBrowser
-      places={places}
-      sectionOrder={sectionOrder}
-      kindLabels={KIND_AR}
-      initial={initial}
-      page={page}
-      pageHrefs={pageHrefs}
-      pageSize={DIRECTORY_PAGE_SIZE}
-      showPhoto={features.FACILITY_CARD_PHOTO}
-      facilityCards={cards}
-      hideSpecialty={specialties.length > 0}
-      hideKind={specialties.length > 0}
-      showDayFilter={features.DIRECTORY_FILTER_DAY}
-      bookSheet={features.DIRECTORY_BOOK_SHEET}
-      mapEnabled={features.DIRECTORY_MAP}
-      group={groupKey} /> : <section className="results-list">
-      {groupKey ? <div className="empty-state" data-specialty-empty>
-        {/* A section the owner keeps but nothing is listed in yet. It says so plainly, names the section, and hands the
+        <p data-dir-summary>
+          {!all.items.length ? (
+            'لا توجد أماكن منشورة حتى الآن'
+          ) : (
+            <>
+              {`${activeNameAr ? `${activeNameAr} · ` : ''}${totalPlaces} مكانًا في مطوبس وقُراها${unverifiedPlaces ? (verifiedPlaces ? ` · منها ${verifiedPlaces} موثَّقًا و${unverifiedPlaces} قيد التوثيق` : ` · منها ${unverifiedPlaces} قيد التوثيق`) : ''}`}
+              {specialties.length > 0 && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a className="index-all" href="/directory" data-specialty-link="all">
+                    كل التخصصات
+                  </a>
+                </>
+              )}
+            </>
+          )}
+        </p>
+        {unverifiedPlaces > 0 && (
+          <p className="note">
+            جُمعت هذه الأماكن من صفحات ومصادر عامة. الأماكن الموسومة «قيد التوثيق» بياناتها من المصدر كما هي ولم يتحقق منها أحد بالهاتف،
+            فيُستحسن الاتصال والتأكد قبل الذهاب. وكل تصحيح تراجعه الإدارة قبل النشر.
+          </p>
+        )}
+        {specialties.length > 0 && <SpecialtyIndex items={specialties} active={groupKey} activeNameAr={activeNameAr} />}
+        {searchAd && <AdBanner ad={searchAd} space="search" />}
+      </section>
+      {all.items.length ? (
+        <DirectoryBrowser
+          places={places}
+          sectionOrder={sectionOrder}
+          kindLabels={KIND_AR}
+          initial={initial}
+          page={page}
+          pageHrefs={pageHrefs}
+          pageSize={DIRECTORY_PAGE_SIZE}
+          showPhoto={features.FACILITY_CARD_PHOTO}
+          facilityCards={cards}
+          hideSpecialty={specialties.length > 0}
+          hideKind={specialties.length > 0}
+          showDayFilter={features.DIRECTORY_FILTER_DAY}
+          bookSheet={features.DIRECTORY_BOOK_SHEET}
+          mapEnabled={features.DIRECTORY_MAP}
+          group={groupKey}
+        />
+      ) : (
+        <section className="results-list">
+          {groupKey ? (
+            <div className="empty-state" data-specialty-empty>
+              {/* A section the owner keeps but nothing is listed in yet. It says so plainly, names the section, and hands the
             visitor the nearest section that does have places instead of a dead end. */}
-        <h2>لسه مفيش حاجة منشورة في «{activeNameAr || 'هذا التخصص'}»</h2>
-        <p>القسم موجود، لكن مفيش مكان منشور فيه لحد الآن. أقرب قسم فيه أماكن:</p>
-        {nearest && <p><a className="btn btn-brand" href={`/directory?group=${encodeURIComponent(nearest.key)}`}>
-          {nearest.nameAr}{nearest.count > 0 ? ` · ${nearest.count.toLocaleString('ar-EG')} مكانًا` : ''}
-        </a></p>}
-        <p><a href="/directory">اعرض كل التخصصات</a> · <a href="/search">ابحث في الخدمات المتاحة</a></p>
-      </div> : <div className="empty-state">
-        <h2>الأماكن قيد التجهيز</h2>
-        <p>تُجمع الأماكن وتُراجع واحدة واحدة، والخدمات المتاحة للحجز متوفرة في البحث.</p>
-        <a className="btn btn-brand" href="/search">ابحث في الخدمات المتاحة</a>
-      </div>}
-    </section>}
-    <SiteFooter contact={contact} />
-  </main>;
+              <h2>لسه مفيش حاجة منشورة في «{activeNameAr || 'هذا التخصص'}»</h2>
+              <p>القسم موجود، لكن مفيش مكان منشور فيه لحد الآن. أقرب قسم فيه أماكن:</p>
+              {nearest && (
+                <p>
+                  <a className="btn btn-brand" href={`/directory?group=${encodeURIComponent(nearest.key)}`}>
+                    {nearest.nameAr}
+                    {nearest.count > 0 ? ` · ${nearest.count.toLocaleString('ar-EG')} مكانًا` : ''}
+                  </a>
+                </p>
+              )}
+              <p>
+                <a href="/directory">اعرض كل التخصصات</a> · <a href="/search">ابحث في الخدمات المتاحة</a>
+              </p>
+            </div>
+          ) : (
+            <div className="empty-state">
+              <h2>الأماكن قيد التجهيز</h2>
+              <p>تُجمع الأماكن وتُراجع واحدة واحدة، والخدمات المتاحة للحجز متوفرة في البحث.</p>
+              <a className="btn btn-brand" href="/search">
+                ابحث في الخدمات المتاحة
+              </a>
+            </div>
+          )}
+        </section>
+      )}
+      <SiteFooter contact={contact} />
+    </main>
+  );
 }

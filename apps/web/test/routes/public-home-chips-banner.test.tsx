@@ -13,23 +13,34 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
  * switch off — which is how it ships — the home page is exactly what it was.
  */
 const ad = {
-  id: 'ad-1', placement: 'HOME_CHIPS_BANNER', titleAr: 'بانر العروض', linkUrl: 'https://example.test/offer',
-  imageUrl: '/public/ads/ad-1/image?v=1', width: 1200, height: 300, smallUrl: '/public/ads/ad-1/image?v=1&size=small',
-  smallWidth: 640, smallHeight: 160,
+  id: 'ad-1',
+  placement: 'HOME_CHIPS_BANNER',
+  titleAr: 'بانر العروض',
+  linkUrl: 'https://example.test/offer',
+  imageUrl: '/public/ads/ad-1/image?v=1',
+  width: 1200,
+  height: 300,
+  smallUrl: '/public/ads/ad-1/image?v=1&size=small',
+  smallWidth: 640,
+  smallHeight: 160,
 };
 
 const payload = () => ({
   settings: {
-    headlineAr: 'من البيت للعيادة على ميعاد', sublineAr: 'وقتك محفوظ ودورك معروف',
-    searchPlaceholderAr: 'أسنان', quickChips: [{ label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true }],
+    headlineAr: 'من البيت للعيادة على ميعاد',
+    sublineAr: 'وقتك محفوظ ودورك معروف',
+    searchPlaceholderAr: 'أسنان',
+    quickChips: [{ label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true }],
     sections: [{ key: 'specialties', enabled: true, limit: 12 }],
-    trustLineAr: 'الأرقام محسوبة.', rankingNoteAr: 'المواضع المدفوعة متعلَّمة.',
+    trustLineAr: 'الأرقام محسوبة.',
+    rankingNoteAr: 'المواضع المدفوعة متعلَّمة.',
   },
   stats: { places: 3, villages: 2, phones: 3, publishedHours: 2, bookableClinics: 1, bookingsThisMonth: null, minBookings: 5, tiles: [] },
   specialities: [{ key: 'dental', nameAr: 'أسنان', count: 3, href: '/directory?group=dental' }],
   openNow: { mode: 'NONE', publishedHours: 0, items: [] },
   slots: { mode: 'NONE', horizonHours: 72, today: false, items: [] },
-  offers: [], faqs: [],
+  offers: [],
+  faqs: [],
 });
 
 const home = (switches: Record<string, boolean>) => {

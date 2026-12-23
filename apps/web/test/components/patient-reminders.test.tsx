@@ -20,7 +20,11 @@ function browserWithPush({ permission = 'default' as NotificationPermission, sub
   };
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
-    value: { getRegistration: async () => ({ pushManager }), register: async () => ({ pushManager }), ready: Promise.resolve({ pushManager }) },
+    value: {
+      getRegistration: async () => ({ pushManager }),
+      register: async () => ({ pushManager }),
+      ready: Promise.resolve({ pushManager }),
+    },
   });
   vi.stubGlobal('PushManager', class {});
   const requestPermission = vi.fn(async () => permission);
@@ -56,7 +60,11 @@ describe('the reminder offer on a booking', () => {
     expect(browser.pushManager.subscribe).toHaveBeenCalled();
     const subscribe = api.calls.find((c) => c.url.endsWith('/subscribe'));
     expect(subscribe).toBeTruthy();
-    const body = JSON.parse(String(subscribe?.init?.body)) as { publicReference: string; manageToken: string; subscription: { endpoint: string } };
+    const body = JSON.parse(String(subscribe?.init?.body)) as {
+      publicReference: string;
+      manageToken: string;
+      subscription: { endpoint: string };
+    };
     expect(body.publicReference).toBe(reference);
     expect(body.manageToken).toBe(token);
     expect(body.subscription.endpoint).toBe('https://push.example/device-1');

@@ -24,7 +24,13 @@ describe('buildLaunchItems', () => {
   });
 
   it('is 1 of 4 with no real clinic yet: only the empty review queue counts', () => {
-    const items = buildLaunchItems({ organizationsVerified: 0, organizationsPending: 0, doctorsPending: 0, activeBranches: 0, activeServices: 0 });
+    const items = buildLaunchItems({
+      organizationsVerified: 0,
+      organizationsPending: 0,
+      doctorsPending: 0,
+      activeBranches: 0,
+      activeServices: 0,
+    });
     expect(items.map((i) => i.ok)).toEqual([false, false, false, true]);
   });
 

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arrivalChannel, track } from '../../app/_lib/track';
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('track', () => {
   it('posts the event to the API with keepalive so it survives a navigation', () => {
@@ -16,7 +18,12 @@ describe('track', () => {
     expect(init.method).toBe('POST');
     expect(init.keepalive).toBe(true);
     // Every counter carries the arrival channel, so the owner can see which channel brings the bookings.
-    expect(JSON.parse(String(init.body))).toEqual({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: 'listing-1', channel: 'DIRECT' });
+    expect(JSON.parse(String(init.body))).toEqual({
+      type: 'CONTACT_TAP',
+      contactKind: 'CALL',
+      directoryListingId: 'listing-1',
+      channel: 'DIRECT',
+    });
   });
 
   it('never sends patient data, only the counter fields it is given', () => {
@@ -28,7 +35,10 @@ describe('track', () => {
   });
 
   it('swallows a network failure: a counter must never break the page', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
     expect(() => track({ type: 'PAGE_VIEW' })).not.toThrow();
     await Promise.resolve();
   });
@@ -41,8 +51,14 @@ describe('track', () => {
 
 describe('arrivalChannel', () => {
   // The device remembers the first touch, so each case starts with a clean one.
-  beforeEach(() => { localStorage.clear(); window.history.replaceState(null, '', '/'); });
-  afterEach(() => { localStorage.clear(); window.history.replaceState(null, '', '/'); });
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.replaceState(null, '', '/');
+  });
+  afterEach(() => {
+    localStorage.clear();
+    window.history.replaceState(null, '', '/');
+  });
 
   it('reads a tagged link the owner shared in a group', () => {
     window.history.replaceState(null, '', '/?src=whatsapp');

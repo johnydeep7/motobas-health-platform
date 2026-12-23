@@ -12,12 +12,21 @@ const summary = { id, fullName: 'سارة المثال', specialties: ['أطفا
 
 describe('the website doctor profile', () => {
   it('renders the public fields, portrait and branch link in the same origin', async () => {
-    mockFetch((url) => url.endsWith(`/directory/doctors/${id}`) ? { body: {
-      ...summary, publicBio: 'متابعة الأطفال والنمو', yearsExperience: 12, photoPath: `/api/v1/directory/doctors/${id}/portrait?v=1`,
-      credentials: [{ kind: 'LICENSE', title: 'ترخيص مزاولة المهنة', issuer: 'الجهة المصدرة', year: 2020 }],
-      sections: [{ heading: 'اللغات', body: 'العربية' }],
-      branches: [{ id: 'branch', name: 'الفرع الرئيسي', organizationName: 'العيادة', villageName: 'مطوبس' }],
-    } } : undefined);
+    mockFetch((url) =>
+      url.endsWith(`/directory/doctors/${id}`)
+        ? {
+            body: {
+              ...summary,
+              publicBio: 'متابعة الأطفال والنمو',
+              yearsExperience: 12,
+              photoPath: `/api/v1/directory/doctors/${id}/portrait?v=1`,
+              credentials: [{ kind: 'LICENSE', title: 'ترخيص مزاولة المهنة', issuer: 'الجهة المصدرة', year: 2020 }],
+              sections: [{ heading: 'اللغات', body: 'العربية' }],
+              branches: [{ id: 'branch', name: 'الفرع الرئيسي', organizationName: 'العيادة', villageName: 'مطوبس' }],
+            },
+          }
+        : undefined,
+    );
     render(await DoctorPage({ params: Promise.resolve({ id }) }));
     expect(screen.getByRole('heading', { level: 1, name: 'د. سارة المثال' })).toBeInTheDocument();
     expect(screen.getByText('متابعة الأطفال والنمو')).toBeInTheDocument();
@@ -29,7 +38,7 @@ describe('the website doctor profile', () => {
   });
 
   it('links a matching doctor even when no bookable service or directory place matched', async () => {
-    mockFetch((url) => url.includes('/directory/doctors?') ? { body: { items: [summary] } } : { body: { items: [] } });
+    mockFetch((url) => (url.includes('/directory/doctors?') ? { body: { items: [summary] } } : { body: { items: [] } }));
     render(await SearchPage({ searchParams: Promise.resolve({ q: 'سارة المثال' }) }));
     expect(screen.getByRole('link', { name: 'د. سارة المثال · أطفال' })).toHaveAttribute('href', `/doctor/${id}`);
     expect(screen.queryByText('لا توجد نتائج لهذا البحث')).not.toBeInTheDocument();
@@ -37,7 +46,16 @@ describe('the website doctor profile', () => {
 });
 
 it('admin can add, edit, move, hide and remove custom sections, then save their order', async () => {
-  const initial = { published: false, verification: 'VERIFIED', publicBio: '', yearsExperience: null, specialtyIds: [], photoVersion: null, credentials: [], sections: [] };
+  const initial = {
+    published: false,
+    verification: 'VERIFIED',
+    publicBio: '',
+    yearsExperience: null,
+    specialtyIds: [],
+    photoVersion: null,
+    credentials: [],
+    sections: [],
+  };
   const { calls } = mockFetch((url, init) => {
     if (!url.endsWith('/public-profile')) return undefined;
     return { body: init?.method === 'PATCH' ? { ...initial, ...JSON.parse(String(init.body)) } : initial };

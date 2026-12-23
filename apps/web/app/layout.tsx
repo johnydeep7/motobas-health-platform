@@ -62,7 +62,13 @@ export const metadata: Metadata = {
   // Installable to the home screen, which is how a patient gets an app icon with no store and no fee.
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: 'default' },
-  icons: { icon: [{ url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' }, { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/icons/apple-touch-icon.png' },
+  icons: {
+    icon: [
+      { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/icons/apple-touch-icon.png',
+  },
 };
 
 export const viewport: Viewport = { themeColor: '#0f6b66' };
@@ -74,19 +80,23 @@ export const viewport: Viewport = { themeColor: '#0f6b66' };
  */
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const [nav, contact, look] = await Promise.all([getSiteNav(), getSiteContact(), getSiteAppearance()]);
-  return <html lang="ar" dir="rtl" className={cairo.variable}>
-    <body>
-      {/* His colours, from «تحكم الموقع», as the variables every surface already reads. They come after the
+  return (
+    <html lang="ar" dir="rtl" className={cairo.variable}>
+      <body>
+        {/* His colours, from «تحكم الموقع», as the variables every surface already reads. They come after the
           stylesheets, so they win, and nothing in the CSS has to know they changed. */}
-      <style id="site-appearance" dangerouslySetInnerHTML={{ __html: appearanceCss(look) }} />
-      {/* All three render nothing until the page is interactive: an announcement, an install offer or a service worker
+        <style id="site-appearance" dangerouslySetInnerHTML={{ __html: appearanceCss(look) }} />
+        {/* All three render nothing until the page is interactive: an announcement, an install offer or a service worker
           must never delay or block the first paint. */}
-      <Announcements />
-      <SiteChromeProvider nav={nav} channels={contact.channels} logoUrl={look.logoUrl}>{children}</SiteChromeProvider>
-      <InstallPrompt />
-      <PublicAnalytics />
-      <ErrorReporter />
-      <PwaRegister />
-    </body>
-  </html>;
+        <Announcements />
+        <SiteChromeProvider nav={nav} channels={contact.channels} logoUrl={look.logoUrl}>
+          {children}
+        </SiteChromeProvider>
+        <InstallPrompt />
+        <PublicAnalytics />
+        <ErrorReporter />
+        <PwaRegister />
+      </body>
+    </html>
+  );
 }

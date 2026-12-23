@@ -8,10 +8,24 @@ const token = 'a'.repeat(32);
 
 /** The booking the patient opened, in the shape the lookup returns it. */
 const booking = {
-  publicReference: 'MTB-1234567890', status: 'COMPLETED', mode: 'DIRECT', createdAt: '2026-12-06T20:00:00Z',
-  confirmedStartAt: '2026-12-07T08:00:00Z', confirmedEndAt: '2026-12-07T08:30:00Z', preferredStartAt: null, cancellationReason: null,
-  paymentMethod: 'CASH_AT_CLINIC', payment: null,
-  service: { id: 's1', name: 'كشف باطنة', doctorName: 'سارة', clinicName: 'عيادة النور', clinicPhone: '01004419520', address: 'شارع الجمهورية' },
+  publicReference: 'MTB-1234567890',
+  status: 'COMPLETED',
+  mode: 'DIRECT',
+  createdAt: '2026-12-06T20:00:00Z',
+  confirmedStartAt: '2026-12-07T08:00:00Z',
+  confirmedEndAt: '2026-12-07T08:30:00Z',
+  preferredStartAt: null,
+  cancellationReason: null,
+  paymentMethod: 'CASH_AT_CLINIC',
+  payment: null,
+  service: {
+    id: 's1',
+    name: 'كشف باطنة',
+    doctorName: 'سارة',
+    clinicName: 'عيادة النور',
+    clinicPhone: '01004419520',
+    address: 'شارع الجمهورية',
+  },
 };
 
 const openBooking = () => window.history.replaceState(null, '', `/manage-booking#r=MTB-1234567890&t=${token}`);
@@ -21,15 +35,22 @@ const visits = {
   count: 1,
   visits: [
     {
-      publicReference: 'MTB-1234567890', status: 'COMPLETED', mode: 'DIRECT', at: '2026-12-07T08:00:00Z',
-      clinicName: 'عيادة النور', serviceName: 'كشف باطنة', doctorName: 'سارة أحمد', price: 150, currency: 'EGP',
+      publicReference: 'MTB-1234567890',
+      status: 'COMPLETED',
+      mode: 'DIRECT',
+      at: '2026-12-07T08:00:00Z',
+      clinicName: 'عيادة النور',
+      serviceName: 'كشف باطنة',
+      doctorName: 'سارة أحمد',
+      price: 150,
+      currency: 'EGP',
       note: { body: 'التهاب بسيط في الحلق، مضاد حيوي ٥ أيام.', updatedAt: '2026-12-07T09:00:00Z' },
     },
   ],
 };
 
-describe('the patient\'s visit log on the tracking page', () => {
-  it('shows the one visit the booking opened, with its doctor\'s note', async () => {
+describe("the patient's visit log on the tracking page", () => {
+  it("shows the one visit the booking opened, with its doctor's note", async () => {
     openBooking();
     mockFetch((url) => {
       if (url.includes('/bookings/manage/lookup')) return { body: booking };
@@ -62,10 +83,17 @@ describe('the patient\'s visit log on the tracking page', () => {
   });
 });
 
-describe('the doctor\'s notes on his own visits', () => {
+describe("the doctor's notes on his own visits", () => {
   const me = {
-    id: 'd1', fullName: 'سارة أحمد', professionalBio: null, photoUrl: null, defaultAppointmentMinutes: 20, verification: 'VERIFIED',
-    specialties: [{ specialty: { nameAr: 'باطنة' } }], services: [], upcomingSlots: [],
+    id: 'd1',
+    fullName: 'سارة أحمد',
+    professionalBio: null,
+    photoUrl: null,
+    defaultAppointmentMinutes: 20,
+    verification: 'VERIFIED',
+    specialties: [{ specialty: { nameAr: 'باطنة' } }],
+    services: [],
+    upcomingSlots: [],
   };
   const summary = {
     date: '2026-12-15',
@@ -82,22 +110,44 @@ describe('the doctor\'s notes on his own visits', () => {
     reviews: { count: 0, average: null, items: [] },
   };
   const pastVisit = {
-    id: 'bk2', publicReference: 'MTB-BBB222', patientName: 'أحمد محمود', phoneTail: '456', status: 'COMPLETED', mode: 'DIRECT',
-    time: '2026-12-15T10:00:00Z', checkedIn: false, service: 'كشف باطنة', branch: 'الفرع الرئيسي', note: null, noteUpdatedAt: null,
+    id: 'bk2',
+    publicReference: 'MTB-BBB222',
+    patientName: 'أحمد محمود',
+    phoneTail: '456',
+    status: 'COMPLETED',
+    mode: 'DIRECT',
+    time: '2026-12-15T10:00:00Z',
+    checkedIn: false,
+    service: 'كشف باطنة',
+    branch: 'الفرع الرئيسي',
+    note: null,
+    noteUpdatedAt: null,
   };
 
-  const doctorApi = (past: unknown[], overrides: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined) => mockFetch((url, init) => {
-    const override = overrides(url, init);
-    if (override) return override;
-    if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: 'b1', role: 'DOCTOR', organization: { name: 'عيادة النور' } }] } } };
-    if (url.includes('/me/doctor/bookings?filter=past')) return { body: { count: past.length, bookings: past } };
-    if (url.endsWith('/me/doctor/summary')) return { body: summary };
-    if (url.endsWith('/me/doctor')) return { body: me };
-    return undefined;
-  });
+  const doctorApi = (
+    past: unknown[],
+    overrides: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined,
+  ) =>
+    mockFetch((url, init) => {
+      const override = overrides(url, init);
+      if (override) return override;
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: 'b1', role: 'DOCTOR', organization: { name: 'عيادة النور' } }] },
+          },
+        };
+      if (url.includes('/me/doctor/bookings?filter=past')) return { body: { count: past.length, bookings: past } };
+      if (url.endsWith('/me/doctor/summary')) return { body: summary };
+      if (url.endsWith('/me/doctor')) return { body: me };
+      return undefined;
+    });
 
   it('writes a note on a visit that already happened', async () => {
-    const api = doctorApi([pastVisit], (url, init) => (init?.method === 'PUT' && url.includes('/me/doctor/bookings/bk2/note') ? { body: { id: 'n1' } } : undefined));
+    const api = doctorApi([pastVisit], (url, init) =>
+      init?.method === 'PUT' && url.includes('/me/doctor/bookings/bk2/note') ? { body: { id: 'n1' } } : undefined,
+    );
     render(<DoctorMePage />);
 
     expect(await screen.findByRole('heading', { name: 'ملاحظات الزيارات' })).toBeInTheDocument();
@@ -106,21 +156,26 @@ describe('the doctor\'s notes on his own visits', () => {
     fireEvent.change(screen.getByLabelText('ملاحظتك على الزيارة'), { target: { value: 'حالة مستقرة، متابعة بعد أسبوع.' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ الملاحظة' }));
 
-    await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'PUT' && c.url.includes('/me/doctor/bookings/bk2/note'))).toBe(true));
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.init?.method === 'PUT' && c.url.includes('/me/doctor/bookings/bk2/note'))).toBe(true),
+    );
     const put = api.calls.find((c) => c.init?.method === 'PUT');
     expect(JSON.parse(String(put?.init?.body))).toEqual({ text: 'حالة مستقرة، متابعة بعد أسبوع.' });
   });
 
   it('shows the note he already wrote, and lets him take it back', async () => {
-    const api = doctorApi([{ ...pastVisit, note: 'التهاب بسيط في الحلق.', noteUpdatedAt: '2026-12-15T11:00:00Z' }],
-      (url, init) => (init?.method === 'DELETE' && url.includes('/me/doctor/bookings/bk2/note') ? { body: { cleared: true } } : undefined));
+    const api = doctorApi([{ ...pastVisit, note: 'التهاب بسيط في الحلق.', noteUpdatedAt: '2026-12-15T11:00:00Z' }], (url, init) =>
+      init?.method === 'DELETE' && url.includes('/me/doctor/bookings/bk2/note') ? { body: { cleared: true } } : undefined,
+    );
     render(<DoctorMePage />);
 
     expect((await screen.findAllByText(/التهاب بسيط في الحلق/)).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'عدّل الملاحظة' }));
     fireEvent.click(screen.getByRole('button', { name: 'امسح الملاحظة' }));
 
-    await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'DELETE' && c.url.includes('/me/doctor/bookings/bk2/note'))).toBe(true));
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.init?.method === 'DELETE' && c.url.includes('/me/doctor/bookings/bk2/note'))).toBe(true),
+    );
   });
 
   it('draws nothing when the switch is off, because the list comes back empty', async () => {

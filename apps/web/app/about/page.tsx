@@ -47,72 +47,114 @@ export default async function AboutPage() {
     stats ? { value: stats.villages, label: 'قرية ومدينة فيها أماكن' } : null,
   ].filter((item): item is { value: number; label: string } => item !== null);
 
-  return <main className="shell">
-    <SiteHeader />
+  return (
+    <main className="shell">
+      <SiteHeader />
 
-    {/* The page opens the way every other page on the site opens: the kicker, the page's name at the display size, and
+      {/* The page opens the way every other page on the site opens: the kicker, the page's name at the display size, and
         the line under it. It used to open on a teal panel of its own, which nothing else on the site had. */}
-    <PageHead lead kicker="عن ميعاد" title="مطوبس كلها في مكان واحد"
-      sub="يجمع ميعاد العيادات والمعامل والصيدليات ومراكز الأشعة في مدينة مطوبس وقرى مركز مطوبس في كفر الشيخ، ويتيح لك حجز ميعادك دون حساب.">
-      <p className="note">مجاني للمريض، ودون رسوم على الحجز.</p>
-    </PageHead>
+      <PageHead
+        lead
+        kicker="عن ميعاد"
+        title="مطوبس كلها في مكان واحد"
+        sub="يجمع ميعاد العيادات والمعامل والصيدليات ومراكز الأشعة في مدينة مطوبس وقرى مركز مطوبس في كفر الشيخ، ويتيح لك حجز ميعادك دون حساب."
+      >
+        <p className="note">مجاني للمريض، ودون رسوم على الحجز.</p>
+      </PageHead>
 
-    {/* The same number tiles the home page uses, counted from the live directory. */}
-    {numbers.length > 0 && <ul className="stat-strip about-stats" aria-label="أرقام ميعادك">
-      {numbers.map((item) => <li className="stat-tile" key={item.label}><strong>{format(item.value)}</strong><span>{item.label}</span></li>)}
-    </ul>}
+      {/* The same number tiles the home page uses, counted from the live directory. */}
+      {numbers.length > 0 && (
+        <ul className="stat-strip about-stats" aria-label="أرقام ميعادك">
+          {numbers.map((item) => (
+            <li className="stat-tile" key={item.label}>
+              <strong>{format(item.value)}</strong>
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
-    <section className="landing" aria-labelledby="what-title">
-      <div className="section-heading"><h2 id="what-title">ما نقدمه</h2></div>
-      <div className="cards two">
-        <article className="category">
-          <h3>محلي، لا شامل</h3>
-          <p>الأماكن هنا كلها داخل مركز مطوبس وقراه، بأسمائها المحلية وعناوينها وتليفوناتها ومواعيد العمل. المكان الذي يقع خارج المركز غير مدرج، وهذا ما يجعل البحث مفيدًا.</p>
-        </article>
-        <article className="category">
-          <h3>حجز يصل إلى المكان</h3>
-          <p>يُرسل الحجز إلى المكان نفسه، وهو من يؤكده أو يقترح ميعادًا آخر. ويرى المريض حالة حجزه في أي وقت برقم الحجز والرمز، دون حاجة إلى حساب أو تطبيق.</p>
-        </article>
-      </div>
-    </section>
+      <section className="landing" aria-labelledby="what-title">
+        <div className="section-heading">
+          <h2 id="what-title">ما نقدمه</h2>
+        </div>
+        <div className="cards two">
+          <article className="category">
+            <h3>محلي، لا شامل</h3>
+            <p>
+              الأماكن هنا كلها داخل مركز مطوبس وقراه، بأسمائها المحلية وعناوينها وتليفوناتها ومواعيد العمل. المكان الذي يقع خارج المركز غير
+              مدرج، وهذا ما يجعل البحث مفيدًا.
+            </p>
+          </article>
+          <article className="category">
+            <h3>حجز يصل إلى المكان</h3>
+            <p>
+              يُرسل الحجز إلى المكان نفسه، وهو من يؤكده أو يقترح ميعادًا آخر. ويرى المريض حالة حجزه في أي وقت برقم الحجز والرمز، دون حاجة إلى
+              حساب أو تطبيق.
+            </p>
+          </article>
+        </div>
+      </section>
 
-    <section className="landing" aria-labelledby="who-title">
-      <div className="section-heading"><h2 id="who-title">لمن</h2></div>
-      <div className="cards">
-        {audiences.map((item) => <article className="category" key={item.title}><h3>{item.title}</h3><p>{item.text}</p></article>)}
-      </div>
-    </section>
+      <section className="landing" aria-labelledby="who-title">
+        <div className="section-heading">
+          <h2 id="who-title">لمن</h2>
+        </div>
+        <div className="cards">
+          {audiences.map((item) => (
+            <article className="category" key={item.title}>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
-    <section className="landing" aria-labelledby="steps-title">
-      <div className="section-heading"><h2 id="steps-title">الحجز في ٣ خطوات</h2></div>
-      <div className="cards">
-        {steps.map((step) => <article className="category" key={step.n}><span className="step-n">{step.n}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}
-      </div>
-    </section>
+      <section className="landing" aria-labelledby="steps-title">
+        <div className="section-heading">
+          <h2 id="steps-title">الحجز في ٣ خطوات</h2>
+        </div>
+        <div className="cards">
+          {steps.map((step) => (
+            <article className="category" key={step.n}>
+              <span className="step-n">{step.n}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
-    <section className="landing" aria-labelledby="honest-title">
-      <div className="section-heading"><h2 id="honest-title">ما لا نفعله</h2></div>
-      <div className="cards two">
-        <article className="category">
-          <h3>ليس بديلًا عن الطبيب</h3>
-          <p>المنصة توصلك بالمكان فقط. التشخيص والعلاج مسؤولية الطبيب، وأي معلومة هنا للاسترشاد.</p>
-        </article>
-        <article className="category">
-          <h3>لا نبيع بيانات المرضى</h3>
-          <p>البيانات التي تُطلب للحجز هي الاسم والموبايل، وتُرسل إلى المكان الذي حجزت عنده. لا بيع ولا مشاركة مع أي طرف ثالث.</p>
-        </article>
-      </div>
-    </section>
+      <section className="landing" aria-labelledby="honest-title">
+        <div className="section-heading">
+          <h2 id="honest-title">ما لا نفعله</h2>
+        </div>
+        <div className="cards two">
+          <article className="category">
+            <h3>ليس بديلًا عن الطبيب</h3>
+            <p>المنصة توصلك بالمكان فقط. التشخيص والعلاج مسؤولية الطبيب، وأي معلومة هنا للاسترشاد.</p>
+          </article>
+          <article className="category">
+            <h3>لا نبيع بيانات المرضى</h3>
+            <p>البيانات التي تُطلب للحجز هي الاسم والموبايل، وتُرسل إلى المكان الذي حجزت عنده. لا بيع ولا مشاركة مع أي طرف ثالث.</p>
+          </article>
+        </div>
+      </section>
 
-    <section className="landing app-cta" aria-labelledby="cta-title">
-      <h2 id="cta-title">ابدأ من هنا</h2>
-      <p>ابحث عن المكان الذي تحتاجه واحجز ميعادك، أو أرسل طلب شراكة إذا كان لديك مكان أو خدمة تقدمها لأهل مطوبس.</p>
-      <div className="place-actions">
-        <a className="btn btn-brand" href="/search">ابحث عن مكان</a>
-        <a className="btn btn-ghost" href="/partner">كن شريك نجاح</a>
-      </div>
-    </section>
+      <section className="landing app-cta" aria-labelledby="cta-title">
+        <h2 id="cta-title">ابدأ من هنا</h2>
+        <p>ابحث عن المكان الذي تحتاجه واحجز ميعادك، أو أرسل طلب شراكة إذا كان لديك مكان أو خدمة تقدمها لأهل مطوبس.</p>
+        <div className="place-actions">
+          <a className="btn btn-brand" href="/search">
+            ابحث عن مكان
+          </a>
+          <a className="btn btn-ghost" href="/partner">
+            كن شريك نجاح
+          </a>
+        </div>
+      </section>
 
-    <SiteFooter contact={contact} />
-  </main>;
+      <SiteFooter contact={contact} />
+    </main>
+  );
 }

@@ -78,14 +78,17 @@ export const api: PanelCall = async (path, method = 'GET', body) => {
   const already = running.get(path);
   if (already) return already;
   const started = generation;
-  const promise = raw(path, method, body).then((result) => {
-    running.delete(path);
-    if (result.ok) keep(path, result, started);
-    return result;
-  }, (error: unknown) => {
-    running.delete(path);
-    throw error;
-  });
+  const promise = raw(path, method, body).then(
+    (result) => {
+      running.delete(path);
+      if (result.ok) keep(path, result, started);
+      return result;
+    },
+    (error: unknown) => {
+      running.delete(path);
+      throw error;
+    },
+  );
   running.set(path, promise);
   return promise;
 };
@@ -100,7 +103,12 @@ export function prefetchReads(paths: string[]) {
 
 /** Which block of the opening answer belongs under which path, per page. */
 const OPENING_BLOCKS = {
-  manage: { organizations: '/manage/organizations', places: '/manage/places', medicalServices: '/manage/medical-services', doctors: '/manage/doctors' },
+  manage: {
+    organizations: '/manage/organizations',
+    places: '/manage/places',
+    medicalServices: '/manage/medical-services',
+    doctors: '/manage/doctors',
+  },
   review: { dashboard: '/dashboard', queues: '/review-queues', branches: '/branches' },
 } as const;
 

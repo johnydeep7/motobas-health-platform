@@ -57,19 +57,28 @@ function durationAr(minutes: number | null): string | null {
 export function HomeStats({ stats, trustLine }: { stats: HomepagePayload['stats']; trustLine: string }) {
   const tiles: StatTile[] = stats.tiles ?? [];
   if (!tiles.length) return null;
-  return <section className="landing home-stats" aria-labelledby="home-stats-title">
-    <h2 id="home-stats-title" className="sr-only">أرقام الدليل</h2>
-    <ul className="stat-strip">
-      {tiles.map((tile) => <li key={tile.key} className="stat-tile">
-        <strong>{tile.value.toLocaleString('ar-EG')}</strong>
-        <span>{tile.labelAr}</span>
-      </li>)}
-    </ul>
-    <p className="note">{trustLine}</p>
-    {stats.bookingsThisMonth !== null && <p className="note">
-      {stats.bookingsThisMonth.toLocaleString('ar-EG')} حجزًا مؤكدًا هذا الشهر. الرقم يُعرض بعد أن يتجاوز {stats.minBookings.toLocaleString('ar-EG')} حجوزات، ولا يُعرض أصغر من ذلك.
-    </p>}
-  </section>;
+  return (
+    <section className="landing home-stats" aria-labelledby="home-stats-title">
+      <h2 id="home-stats-title" className="sr-only">
+        أرقام الدليل
+      </h2>
+      <ul className="stat-strip">
+        {tiles.map((tile) => (
+          <li key={tile.key} className="stat-tile">
+            <strong>{tile.value.toLocaleString('ar-EG')}</strong>
+            <span>{tile.labelAr}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="note">{trustLine}</p>
+      {stats.bookingsThisMonth !== null && (
+        <p className="note">
+          {stats.bookingsThisMonth.toLocaleString('ar-EG')} حجزًا مؤكدًا هذا الشهر. الرقم يُعرض بعد أن يتجاوز{' '}
+          {stats.minBookings.toLocaleString('ar-EG')} حجوزات، ولا يُعرض أصغر من ذلك.
+        </p>
+      )}
+    </section>
+  );
 }
 
 /** One clinic with free appointments: who it is, what the appointment is for, and the soonest times as real chips. */
@@ -77,29 +86,42 @@ function SlotCardView({ card, now }: { card: SlotCard; now: Date }) {
   const duration = durationAr(card.durationMinutes);
   const kind = kindLabel(card.kind);
   const meta = [card.villageNameAr, kind].filter(Boolean).join(' · ');
-  return <article className="slot-card">
-    {/* A place name can mix Arabic and Latin. It is drawn in the page's own direction, which is what makes an Arabic-first
+  return (
+    <article className="slot-card">
+      {/* A place name can mix Arabic and Latin. It is drawn in the page's own direction, which is what makes an Arabic-first
         product read Arabic-first: the Latin run sits inside the line and its brackets stay where they belong. Letting the
         name pick its own direction instead put a Latin-first name's Arabic tail at the far right, which reads backwards
         on an Arabic page. */}
-    <h3><PlaceName name={card.nameAr} /></h3>
-    {meta && <p className="place-meta">{meta}</p>}
-    <p className="slot-service">
-      <span>{card.serviceName}{duration ? ` · ${duration}` : ''}</span>
-      <span className={card.bookingMode === 'DIRECT' ? 'slot-mode is-direct' : 'slot-mode'}>
-        {card.bookingMode === 'DIRECT' ? 'يتأكد فورًا' : 'الحجز يتبعت للعيادة وتؤكده'}
-      </span>
-    </p>
-    {card.price !== null && <p className="slot-price">{card.price.toLocaleString('ar-EG')} جنيهًا</p>}
-    <div className="chips">
-      {card.times.map((time) => <a
-        className="chip chip-time"
-        key={time.slotId}
-        href={`/book?service=${encodeURIComponent(time.serviceId)}&slot=${encodeURIComponent(time.slotId)}&at=${encodeURIComponent(time.startsAt)}&date=${dayKey(new Date(time.startsAt))}&mode=${card.bookingMode}`}
-      >{slotLabel(time.startsAt, now)}</a>)}
-    </div>
-    <a className="slot-all" href={card.href}>كل مواعيد العيادة</a>
-  </article>;
+      <h3>
+        <PlaceName name={card.nameAr} />
+      </h3>
+      {meta && <p className="place-meta">{meta}</p>}
+      <p className="slot-service">
+        <span>
+          {card.serviceName}
+          {duration ? ` · ${duration}` : ''}
+        </span>
+        <span className={card.bookingMode === 'DIRECT' ? 'slot-mode is-direct' : 'slot-mode'}>
+          {card.bookingMode === 'DIRECT' ? 'يتأكد فورًا' : 'الحجز يتبعت للعيادة وتؤكده'}
+        </span>
+      </p>
+      {card.price !== null && <p className="slot-price">{card.price.toLocaleString('ar-EG')} جنيهًا</p>}
+      <div className="chips">
+        {card.times.map((time) => (
+          <a
+            className="chip chip-time"
+            key={time.slotId}
+            href={`/book?service=${encodeURIComponent(time.serviceId)}&slot=${encodeURIComponent(time.slotId)}&at=${encodeURIComponent(time.startsAt)}&date=${dayKey(new Date(time.startsAt))}&mode=${card.bookingMode}`}
+          >
+            {slotLabel(time.startsAt, now)}
+          </a>
+        ))}
+      </div>
+      <a className="slot-all" href={card.href}>
+        كل مواعيد العيادة
+      </a>
+    </article>
+  );
 }
 
 /**
@@ -112,65 +134,94 @@ function SlotCardView({ card, now }: { card: SlotCard; now: Date }) {
 export function HomeSlots({ slots }: { slots: HomepagePayload['slots'] }) {
   if (slots.mode !== 'OPEN' || !slots.items.length) return null;
   const now = new Date();
-  return <section className="landing" id="today-slots" aria-labelledby="slots-title">
-    <div className="section-heading">
-      <h2 id="slots-title">{slots.today ? 'مواعيد متاحة النهاردة' : 'أقرب مواعيد متاحة'}</h2>
-      <a className="more-link" href="/search">كل المواعيد</a>
-    </div>
-    <p className="section-sub">{slots.today
-      ? 'المواعيد محسوبة من جدول كل عيادة وبتتحدث لوحدها. اختار الوقت وهتكمل الحجز في خطوتين، برقم موبايلك بس.'
-      : 'مفيش مواعيد فاضية النهاردة. دي أقرب المواعيد اللي عندنا، وبتتحدَّث لوحدها.'}</p>
-    <div className="slot-list">
-      {slots.items.map((card) => <SlotCardView key={card.branchId} card={card} now={now} />)}
-    </div>
-    <p className="note">العيادات اللي مش بتفتح الحجز أونلاين مش بتظهر هنا؛ مواعيدها في صفحتها في الدليل مع رقمها.</p>
-  </section>;
+  return (
+    <section className="landing" id="today-slots" aria-labelledby="slots-title">
+      <div className="section-heading">
+        <h2 id="slots-title">{slots.today ? 'مواعيد متاحة النهاردة' : 'أقرب مواعيد متاحة'}</h2>
+        <a className="more-link" href="/search">
+          كل المواعيد
+        </a>
+      </div>
+      <p className="section-sub">
+        {slots.today
+          ? 'المواعيد محسوبة من جدول كل عيادة وبتتحدث لوحدها. اختار الوقت وهتكمل الحجز في خطوتين، برقم موبايلك بس.'
+          : 'مفيش مواعيد فاضية النهاردة. دي أقرب المواعيد اللي عندنا، وبتتحدَّث لوحدها.'}
+      </p>
+      <div className="slot-list">
+        {slots.items.map((card) => (
+          <SlotCardView key={card.branchId} card={card} now={now} />
+        ))}
+      </div>
+      <p className="note">العيادات اللي مش بتفتح الحجز أونلاين مش بتظهر هنا؛ مواعيدها في صفحتها في الدليل مع رقمها.</p>
+    </section>
+  );
 }
 
 /** «مكان» for 11 and above, «أماكن» for 3 to 10, «مكان» for one and two: the count reads as Arabic, not as a label. */
-function placeWord(count: number): string { return count === 1 || count === 2 || count >= 11 ? 'مكان' : 'أماكن'; }
+function placeWord(count: number): string {
+  return count === 1 || count === 2 || count >= 11 ? 'مكان' : 'أماكن';
+}
 
 export function HomeSpecialties({ specialities }: { specialities: HomepagePayload['specialities'] }) {
   if (!specialities.length) return null;
-  return <section className="landing" id="specialties" aria-labelledby="specialties-title">
-    <div className="section-heading">
-      <h2 id="specialties-title">التخصصات</h2>
-      <a className="more-link" href="/directory">كل التخصصات</a>
-    </div>
-    <p className="section-sub">اختر التخصص لعرض المنشآت المتاحة فيه داخل مطوبس وقُراها.</p>
-    <div className="specialty-grid">
-      {specialities.map((speciality) => <a className="specialty-tile" key={speciality.key} href={speciality.href}
-        data-specialty-tile={speciality.key}>
-        {/* The mark above the name, in the brand teal: a tooth for «أسنان», a heart for «قلب وأوعية دموية». It is what
+  return (
+    <section className="landing" id="specialties" aria-labelledby="specialties-title">
+      <div className="section-heading">
+        <h2 id="specialties-title">التخصصات</h2>
+        <a className="more-link" href="/directory">
+          كل التخصصات
+        </a>
+      </div>
+      <p className="section-sub">اختر التخصص لعرض المنشآت المتاحة فيه داخل مطوبس وقُراها.</p>
+      <div className="specialty-grid">
+        {specialities.map((speciality) => (
+          <a className="specialty-tile" key={speciality.key} href={speciality.href} data-specialty-tile={speciality.key}>
+            {/* The mark above the name, in the brand teal: a tooth for «أسنان», a heart for «قلب وأوعية دموية». It is what
             makes the tile readable at a glance, and it is drawn above the words rather than behind them, because a mark
             under a thirteen-pixel label is a smudge, not a picture. A section with nothing in it yet keeps its mark in
             the muted grey, so the eye still lands first on the sections that have places today. */}
-        <SpecialtyIcon name={speciality.key} className={speciality.count > 0 ? 'specialty-icon' : 'specialty-icon is-quiet'} />
-        <span className="specialty-name">{speciality.nameAr}</span>
-        {/* A section with nothing in it yet says so in the same small type the count uses: «مفيش دلوقتي». A patient who
+            <SpecialtyIcon name={speciality.key} className={speciality.count > 0 ? 'specialty-icon' : 'specialty-icon is-quiet'} />
+            <span className="specialty-name">{speciality.nameAr}</span>
+            {/* A section with nothing in it yet says so in the same small type the count uses: «مفيش دلوقتي». A patient who
             needs an eye doctor learns the truth in one glance, and the tile never disappears without teaching him
             anything. It never prints «٠», which reads as a closed door. */}
-        {speciality.count > 0
-          ? <small className="specialty-count">{speciality.count.toLocaleString('ar-EG')} <span className="specialty-unit">{placeWord(speciality.count)}</span></small>
-          : <small className="specialty-count is-empty">مفيش دلوقتي</small>}
-      </a>)}
-    </div>
-  </section>;
+            {speciality.count > 0 ? (
+              <small className="specialty-count">
+                {speciality.count.toLocaleString('ar-EG')} <span className="specialty-unit">{placeWord(speciality.count)}</span>
+              </small>
+            ) : (
+              <small className="specialty-count is-empty">مفيش دلوقتي</small>
+            )}
+          </a>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LATER' }) {
   const kind = kindLabel(card.kind);
   // A pharmacy's kind and its speciality are the same word, and printing it twice reads like a fault on the card.
   const meta = [card.specialtyAr, card.villageNameAr, kind && kind !== card.specialtyAr ? kind : ''].filter(Boolean).join(' · ');
-  return <article className="place-card">
-    <h3><PlaceName name={card.nameAr} /></h3>
-    <p className="place-meta">{meta}</p>
-    <p className="clock-chip">{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</p>
-    <div className="card-actions">
-      {card.phone && <a className="btn btn-brand" href={phoneTel(card.phone)} dir="ltr">{phoneDisplay(card.phone)}</a>}
-      <a className="btn btn-ghost" href={`/directory/place/${card.id}`}>التفاصيل</a>
-    </div>
-  </article>;
+  return (
+    <article className="place-card">
+      <h3>
+        <PlaceName name={card.nameAr} />
+      </h3>
+      <p className="place-meta">{meta}</p>
+      <p className="clock-chip">{mode === 'OPEN' ? `يقفل ${card.clock}` : `يفتح ${card.clock}`}</p>
+      <div className="card-actions">
+        {card.phone && (
+          <a className="btn btn-brand" href={phoneTel(card.phone)} dir="ltr">
+            {phoneDisplay(card.phone)}
+          </a>
+        )}
+        <a className="btn btn-ghost" href={`/directory/place/${card.id}`}>
+          التفاصيل
+        </a>
+      </div>
+    </article>
+  );
 }
 
 /**
@@ -181,59 +232,94 @@ function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LA
 export function HomeOpenNow({ openNow }: { openNow: HomepagePayload['openNow'] }) {
   if (openNow.mode === 'NONE' || !openNow.items.length) return null;
   const open = openNow.mode === 'OPEN';
-  return <section className="landing" id="open-now" aria-labelledby="open-now-title">
-    <div className="section-heading"><h2 id="open-now-title">{open ? 'مفتوح الآن' : 'تفتح لاحقًا اليوم'}</h2></div>
-    <p className="section-sub">{open
-      ? `${openNow.publishedHours.toLocaleString('ar-EG')} مكانًا في الدليل مواعيد عملها منشورة عندنا. هذه المفتوح منها الآن.`
-      : 'لا يوجد مكان منشور المواعيد مفتوح الآن. هذه أقرب الأماكن التي تفتح.'}</p>
-    <div className="place-list">
-      {openNow.items.map((card) => <OpenNowCardView key={card.id} card={card} mode={open ? 'OPEN' : 'LATER'} />)}
-    </div>
-    <p className="note">
-      المواعيد من مصادر منشورة. الأماكن التي لم تُنشر مواعيدها لا تظهر هنا. اتصل بالمكان قبل الذهاب.
-    </p>
-  </section>;
+  return (
+    <section className="landing" id="open-now" aria-labelledby="open-now-title">
+      <div className="section-heading">
+        <h2 id="open-now-title">{open ? 'مفتوح الآن' : 'تفتح لاحقًا اليوم'}</h2>
+      </div>
+      <p className="section-sub">
+        {open
+          ? `${openNow.publishedHours.toLocaleString('ar-EG')} مكانًا في الدليل مواعيد عملها منشورة عندنا. هذه المفتوح منها الآن.`
+          : 'لا يوجد مكان منشور المواعيد مفتوح الآن. هذه أقرب الأماكن التي تفتح.'}
+      </p>
+      <div className="place-list">
+        {openNow.items.map((card) => (
+          <OpenNowCardView key={card.id} card={card} mode={open ? 'OPEN' : 'LATER'} />
+        ))}
+      </div>
+      <p className="note">المواعيد من مصادر منشورة. الأماكن التي لم تُنشر مواعيدها لا تظهر هنا. اتصل بالمكان قبل الذهاب.</p>
+    </section>
+  );
 }
 
 function OfferCardView({ offer }: { offer: OfferCard }) {
   const money = (value: number) => value.toLocaleString('ar-EG');
   const ends = new Date(`${offer.endsOn}T00:00:00Z`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
-  return <article className="offer-card">
-    <span className="paid-mark">{PAID_LABEL_FEATURED}</span>
-    <h3><PlaceName name={offer.titleAr} /></h3>
-    <p className="place-meta">{offer.placeName}{offer.villageNameAr ? ` · ${offer.villageNameAr}` : ''}</p>
-    {offer.details && <p className="offer-details">{offer.details}</p>}
-    {offer.priceAfter !== null && offer.priceBefore !== null && <p className="offer-price">
-      <strong>{money(offer.priceAfter)} جنيهًا</strong>
-      <s>{money(offer.priceBefore)} جنيهًا</s>
-    </p>}
-    <p className="note">ينتهي في {ends}</p>
-    <div className="card-actions"><a className="btn btn-brand" href={offer.href}>احجز</a></div>
-  </article>;
+  return (
+    <article className="offer-card">
+      <span className="paid-mark">{PAID_LABEL_FEATURED}</span>
+      <h3>
+        <PlaceName name={offer.titleAr} />
+      </h3>
+      <p className="place-meta">
+        {offer.placeName}
+        {offer.villageNameAr ? ` · ${offer.villageNameAr}` : ''}
+      </p>
+      {offer.details && <p className="offer-details">{offer.details}</p>}
+      {offer.priceAfter !== null && offer.priceBefore !== null && (
+        <p className="offer-price">
+          <strong>{money(offer.priceAfter)} جنيهًا</strong>
+          <s>{money(offer.priceBefore)} جنيهًا</s>
+        </p>
+      )}
+      <p className="note">ينتهي في {ends}</p>
+      <div className="card-actions">
+        <a className="btn btn-brand" href={offer.href}>
+          احجز
+        </a>
+      </div>
+    </article>
+  );
 }
 
 /** «عروض سارية»: dated offers from labelled facilities. No dated offer running today means no section at all. */
 export function HomeOffers({ offers }: { offers: OfferCard[] }) {
   if (!offers.length) return null;
-  return <section className="landing" id="offers" aria-labelledby="offers-title">
-    <div className="section-heading"><h2 id="offers-title">عروض سارية</h2></div>
-    <p className="section-sub">عروض منشآت معلَّمة، بأسعار وتواريخ انتهاء معلنة.</p>
-    <div className="offer-list">{offers.map((offer) => <OfferCardView key={offer.id} offer={offer} />)}</div>
-  </section>;
+  return (
+    <section className="landing" id="offers" aria-labelledby="offers-title">
+      <div className="section-heading">
+        <h2 id="offers-title">عروض سارية</h2>
+      </div>
+      <p className="section-sub">عروض منشآت معلَّمة، بأسعار وتواريخ انتهاء معلنة.</p>
+      <div className="offer-list">
+        {offers.map((offer) => (
+          <OfferCardView key={offer.id} offer={offer} />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export function HomeSteps({ steps }: { steps: string[] }) {
   const items = steps.filter(Boolean);
   if (!items.length) return null;
-  return <section className="landing" id="steps" aria-labelledby="steps-title">
-    <div className="section-heading"><h2 id="steps-title">الحجز في ثلاث خطوات</h2></div>
-    <ol className="step-list">
-      {items.map((step, index) => <li key={step}>
-        <span className="step-n" aria-hidden="true">{['١', '٢', '٣', '٤', '٥'][index] ?? index + 1}</span>
-        <span>{step}</span>
-      </li>)}
-    </ol>
-  </section>;
+  return (
+    <section className="landing" id="steps" aria-labelledby="steps-title">
+      <div className="section-heading">
+        <h2 id="steps-title">الحجز في ثلاث خطوات</h2>
+      </div>
+      <ol className="step-list">
+        {items.map((step, index) => (
+          <li key={step}>
+            <span className="step-n" aria-hidden="true">
+              {['١', '٢', '٣', '٤', '٥'][index] ?? index + 1}
+            </span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 /**
@@ -245,40 +331,58 @@ export const DEFAULT_TURN_HINT =
 
 /** «عندك حجز؟»: the strip itself is a client component because it asks the API for the queue position. */
 export function HomeWidget({ section }: { section: HomepageSection }) {
-  return <HomeQueueWidget
-    titleAr={section.titleAr ?? 'عندك حجز؟'}
-    sublineAr={section.sublineAr ?? 'اكتب رقم الحجز ورمز الإدارة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.'}
-    hintAr={section.hintAr ?? DEFAULT_TURN_HINT}
-    buttonAr={section.buttonAr ?? 'اعرض الدور'}
-  />;
+  return (
+    <HomeQueueWidget
+      titleAr={section.titleAr ?? 'عندك حجز؟'}
+      sublineAr={section.sublineAr ?? 'اكتب رقم الحجز ورمز الإدارة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.'}
+      hintAr={section.hintAr ?? DEFAULT_TURN_HINT}
+      buttonAr={section.buttonAr ?? 'اعرض الدور'}
+    />
+  );
 }
 
 export function HomePartner({ section }: { section: HomepageSection }) {
-  return <section className="landing" id="partner" aria-labelledby="partner-title">
-    <div className="partner-strip">
-      <h2 id="partner-title">{section.titleAr ?? 'أضف منشأتك إلى الدليل'}</h2>
-      <p>{section.sublineAr ?? 'التسجيل مجاني. تراجع الإدارة كل طلب قبل النشر، وتُدار المواعيد والحجوزات من شاشة موظفين واحدة.'}</p>
-      <a className="btn btn-accent" href={section.href ?? '/register-clinic'}>{section.buttonAr ?? 'تقديم طلب'}</a>
-    </div>
-  </section>;
+  return (
+    <section className="landing" id="partner" aria-labelledby="partner-title">
+      <div className="partner-strip">
+        <h2 id="partner-title">{section.titleAr ?? 'أضف منشأتك إلى الدليل'}</h2>
+        <p>{section.sublineAr ?? 'التسجيل مجاني. تراجع الإدارة كل طلب قبل النشر، وتُدار المواعيد والحجوزات من شاشة موظفين واحدة.'}</p>
+        <a className="btn btn-accent" href={section.href ?? '/register-clinic'}>
+          {section.buttonAr ?? 'تقديم طلب'}
+        </a>
+      </div>
+    </section>
+  );
 }
 
 export function HomeFaq({ faqs, limit }: { faqs: HomepagePayload['faqs']; limit: number }) {
   const items = faqs.slice(0, Math.max(1, limit));
   if (!items.length) return null;
-  return <section className="landing" id="faq" aria-labelledby="faq-title">
-    <div className="section-heading"><h2 id="faq-title">أسئلة شائعة</h2></div>
-    <div className="faq">{items.map((item) => <details key={item.q}>
-      <summary>{item.q}</summary>
-      <p>{item.a}</p>
-    </details>)}</div>
-  </section>;
+  return (
+    <section className="landing" id="faq" aria-labelledby="faq-title">
+      <div className="section-heading">
+        <h2 id="faq-title">أسئلة شائعة</h2>
+      </div>
+      <div className="faq">
+        {items.map((item) => (
+          <details key={item.q}>
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 /** The banner the owner runs in the one paid space on the page. Nothing paid shows without its label on it. */
 export function HomeBanner({ ad }: { ad: PublicAd | null }) {
   if (!ad) return null;
-  return <section className="landing ad-landing"><AdBanner ad={ad} space="home" /></section>;
+  return (
+    <section className="landing ad-landing">
+      <AdBanner ad={ad} space="home" />
+    </section>
+  );
 }
 
 /**
@@ -287,34 +391,71 @@ export function HomeBanner({ ad }: { ad: PublicAd | null }) {
  * The entries are the owner's own words — «أفضل منتج»، «أفضل خدمة»، «أفضل عيادة»، anything he types — and the platform
  * does not decide what a "best" is. A paid entry says so on its face; a comment is only here because he confirmed it.
  */
-export function HomeBest({ blocks }: { blocks: { highlights: Array<{ id: string; titleAr: string; bodyAr: string | null; imageUrl: string | null; linkUrl: string | null; paidLabelAr: string | null }>; testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }> } }) {
+export function HomeBest({
+  blocks,
+}: {
+  blocks: {
+    highlights: Array<{
+      id: string;
+      titleAr: string;
+      bodyAr: string | null;
+      imageUrl: string | null;
+      linkUrl: string | null;
+      paidLabelAr: string | null;
+    }>;
+    testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }>;
+  };
+}) {
   const { highlights, testimonials } = blocks;
   if (!highlights.length && !testimonials.length) return null;
-  return <section className="landing" id="home-best" aria-labelledby="home-best-title">
-    <div className="section-heading"><h2 id="home-best-title">الأفضل عندنا</h2></div>
-    {highlights.length > 0 && <div className="best-grid">
-      {highlights.map((item) => {
-        const inner = <>
-          {item.imageUrl && <img className="best-photo" src={item.imageUrl} alt="" loading="lazy" />}
-          <strong className="best-title">{item.titleAr}</strong>
-          {item.bodyAr && <span className="best-body">{item.bodyAr}</span>}
-          {item.paidLabelAr && <span className="paid-mark">{item.paidLabelAr}</span>}
-        </>;
-        return item.linkUrl
-          ? <a className="best-card" key={item.id} href={item.linkUrl} data-best-item={item.id}>{inner}</a>
-          : <article className="best-card" key={item.id} data-best-item={item.id}>{inner}</article>;
-      })}
-    </div>}
-    {testimonials.length > 0 && <div className="testimonial-strip">
-      {testimonials.map((said) => <figure className="testimonial" key={said.id} data-testimonial={said.id}>
-        <blockquote>{said.quoteAr}</blockquote>
-        <figcaption><strong>{said.nameAr}</strong>
-          {said.sourceAr && <span> · {said.sourceAr}</span>}
-          {said.rating ? <span className="testimonial-rating" aria-label={`${said.rating} من ٥`}>{'★'.repeat(said.rating)}</span> : null}
-        </figcaption>
-      </figure>)}
-    </div>}
-  </section>;
+  return (
+    <section className="landing" id="home-best" aria-labelledby="home-best-title">
+      <div className="section-heading">
+        <h2 id="home-best-title">الأفضل عندنا</h2>
+      </div>
+      {highlights.length > 0 && (
+        <div className="best-grid">
+          {highlights.map((item) => {
+            const inner = (
+              <>
+                {item.imageUrl && <img className="best-photo" src={item.imageUrl} alt="" loading="lazy" />}
+                <strong className="best-title">{item.titleAr}</strong>
+                {item.bodyAr && <span className="best-body">{item.bodyAr}</span>}
+                {item.paidLabelAr && <span className="paid-mark">{item.paidLabelAr}</span>}
+              </>
+            );
+            return item.linkUrl ? (
+              <a className="best-card" key={item.id} href={item.linkUrl} data-best-item={item.id}>
+                {inner}
+              </a>
+            ) : (
+              <article className="best-card" key={item.id} data-best-item={item.id}>
+                {inner}
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {testimonials.length > 0 && (
+        <div className="testimonial-strip">
+          {testimonials.map((said) => (
+            <figure className="testimonial" key={said.id} data-testimonial={said.id}>
+              <blockquote>{said.quoteAr}</blockquote>
+              <figcaption>
+                <strong>{said.nameAr}</strong>
+                {said.sourceAr && <span> · {said.sourceAr}</span>}
+                {said.rating ? (
+                  <span className="testimonial-rating" aria-label={`${said.rating} من ٥`}>
+                    {'★'.repeat(said.rating)}
+                  </span>
+                ) : null}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 }
 
 /**
@@ -325,17 +466,25 @@ export function HomeBest({ blocks }: { blocks: { highlights: Array<{ id: string;
  */
 export function HomeFeatured({ featured }: { featured: HomepagePayload['featured'] }) {
   if (!featured.length) return null;
-  return <section className="landing" id="featured" aria-labelledby="featured-title">
-    <div className="section-heading">
-      <h2 id="featured-title">المتميزين</h2>
-      <a className="more-link" href="/directory">كل الأماكن</a>
-    </div>
-    <div className="featured-strip">
-      {featured.map((place) => <a className="featured-card" key={place.id} href={place.href} data-featured={place.id}>
-        {place.labelAr && <span className="paid-mark">{place.labelAr}</span>}
-        <strong className="featured-name"><PlaceName name={place.nameAr} /></strong>
-        <span className="featured-meta">{[place.specialtyAr, place.villageNameAr].filter(Boolean).join(' · ')}</span>
-      </a>)}
-    </div>
-  </section>;
+  return (
+    <section className="landing" id="featured" aria-labelledby="featured-title">
+      <div className="section-heading">
+        <h2 id="featured-title">المتميزين</h2>
+        <a className="more-link" href="/directory">
+          كل الأماكن
+        </a>
+      </div>
+      <div className="featured-strip">
+        {featured.map((place) => (
+          <a className="featured-card" key={place.id} href={place.href} data-featured={place.id}>
+            {place.labelAr && <span className="paid-mark">{place.labelAr}</span>}
+            <strong className="featured-name">
+              <PlaceName name={place.nameAr} />
+            </strong>
+            <span className="featured-meta">{[place.specialtyAr, place.villageNameAr].filter(Boolean).join(' · ')}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
 }

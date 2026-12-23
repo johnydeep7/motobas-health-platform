@@ -109,15 +109,17 @@ const BLOCKS: LegalBlock[] = [
 ];
 
 export default async function TermsPage() {
-  return <>
-    <LegalDoc
-    eyebrow="الشروط والأحكام"
-    title="شروط الاستخدام"
-    updated={UPDATED}
-    intro="تبيّن هذه الشروط ما نقدمه، وما هي مسؤوليتنا وما هي مسؤولية العيادة، والقواعد التي نعمل بها في الحجز والدفع."
-    blocks={BLOCKS}
-    other={{ href: '/privacy', label: 'اقرأ كمان سياسة الخصوصية' }}
-    />
-    <SiteFooter contact={await getSiteContact()} />
-  </>;
+  return (
+    <>
+      <LegalDoc
+        eyebrow="الشروط والأحكام"
+        title="شروط الاستخدام"
+        updated={UPDATED}
+        intro="تبيّن هذه الشروط ما نقدمه، وما هي مسؤوليتنا وما هي مسؤولية العيادة، والقواعد التي نعمل بها في الحجز والدفع."
+        blocks={BLOCKS}
+        other={{ href: '/privacy', label: 'اقرأ كمان سياسة الخصوصية' }}
+      />
+      <SiteFooter contact={await getSiteContact()} />
+    </>
+  );
 }

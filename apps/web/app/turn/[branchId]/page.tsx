@@ -15,12 +15,18 @@ export const metadata: Metadata = {
 export default async function TurnPage({ params }: { params: Promise<{ branchId: string }> }) {
   const { branchId } = await params;
   const contact = await getSiteContact();
-  return <main className="shell">
-    <SiteHeader />
-    <PageHead kicker="على الباب" title="دورك في العيادة" sub="القايمة اللي قدامك هي نفس القايمة اللي على شاشة الاستقبال، وبتتحدث لوحدها." />
-    <section className="results-list">
-      <TurnPanel branchId={branchId} />
-    </section>
-    <SiteFooter contact={contact} />
-  </main>;
+  return (
+    <main className="shell">
+      <SiteHeader />
+      <PageHead
+        kicker="على الباب"
+        title="دورك في العيادة"
+        sub="القايمة اللي قدامك هي نفس القايمة اللي على شاشة الاستقبال، وبتتحدث لوحدها."
+      />
+      <section className="results-list">
+        <TurnPanel branchId={branchId} />
+      </section>
+      <SiteFooter contact={contact} />
+    </main>
+  );
 }

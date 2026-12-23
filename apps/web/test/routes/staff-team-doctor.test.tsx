@@ -6,8 +6,30 @@ import { mockFetch, urls } from '../helpers/fetch';
 
 const ownerMembership = { organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } };
 const members = [
-  { id: 'm1', userId: 'u1', displayName: 'هالة سمير', email: 'hala@example.com', phone: null, role: 'RECEPTION', status: 'ACTIVE', branchId: 'b1', branchName: 'الفرع الرئيسي', createdAt: '2026-11-01T00:00:00Z' },
-  { id: 'm2', userId: 'u2', displayName: 'كريم فؤاد', email: null, phone: '01000000000', role: 'DOCTOR', status: 'REVOKED', branchId: null, branchName: null, createdAt: '2026-11-02T00:00:00Z' },
+  {
+    id: 'm1',
+    userId: 'u1',
+    displayName: 'هالة سمير',
+    email: 'hala@example.com',
+    phone: null,
+    role: 'RECEPTION',
+    status: 'ACTIVE',
+    branchId: 'b1',
+    branchName: 'الفرع الرئيسي',
+    createdAt: '2026-11-01T00:00:00Z',
+  },
+  {
+    id: 'm2',
+    userId: 'u2',
+    displayName: 'كريم فؤاد',
+    email: null,
+    phone: '01000000000',
+    role: 'DOCTOR',
+    status: 'REVOKED',
+    branchId: null,
+    branchName: null,
+    createdAt: '2026-11-02T00:00:00Z',
+  },
 ];
 
 describe('team page, signed in as the owner', () => {
@@ -29,7 +51,7 @@ describe('team page, signed in as the owner', () => {
     expect(screen.getByRole('button', { name: 'رجوع الوصول' })).toBeInTheDocument();
   });
 
-  it('stops a member\'s access after the owner asks for it', async () => {
+  it("stops a member's access after the owner asks for it", async () => {
     const api = mockFetch((url, init) => {
       if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [ownerMembership] } } };
       if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }] } };
@@ -37,7 +59,10 @@ describe('team page, signed in as the owner', () => {
       if (url.endsWith('/organizations/o1/members')) return { body: members };
       return { body: {} };
     });
-    vi.stubGlobal('confirm', vi.fn(() => true));
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
     render(<TeamPage />);
     await screen.findByText(/هالة سمير/);
 
@@ -50,7 +75,8 @@ describe('team page, signed in as the owner', () => {
 
   it('tells a receptionist that this screen is for the owner or manager', async () => {
     mockFetch((url) => {
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ ...ownerMembership, branchId: 'b1', role: 'RECEPTION' }] } } };
+      if (url.endsWith('/auth/me'))
+        return { body: { csrfToken: 'c', user: { memberships: [{ ...ownerMembership, branchId: 'b1', role: 'RECEPTION' }] } } };
       return { body: {} };
     });
     render(<TeamPage />);
@@ -60,13 +86,24 @@ describe('team page, signed in as the owner', () => {
 
 describe('doctor page, signed in', () => {
   const me = {
-    id: 'd1', fullName: 'سارة أحمد', professionalBio: 'باطنة وأطفال', defaultAppointmentMinutes: 20, verification: 'VERIFIED',
+    id: 'd1',
+    fullName: 'سارة أحمد',
+    professionalBio: 'باطنة وأطفال',
+    defaultAppointmentMinutes: 20,
+    verification: 'VERIFIED',
     specialties: [{ specialty: { nameAr: 'باطنة' } }],
-    services: [{
-      id: 'sv1', isActive: true, bookingMode: 'DIRECT', durationMinutes: 20, capacity: 1,
-      medicalService: { nameAr: 'كشف باطنة' }, branch: { name: 'الفرع الرئيسي', organization: { name: 'عيادة النور' } },
-      schedules: [{ id: 'r1', weekday: 0, startTime: '09:00', endTime: '17:00', effectiveFrom: '2026-11-01', effectiveTo: null }],
-    }],
+    services: [
+      {
+        id: 'sv1',
+        isActive: true,
+        bookingMode: 'DIRECT',
+        durationMinutes: 20,
+        capacity: 1,
+        medicalService: { nameAr: 'كشف باطنة' },
+        branch: { name: 'الفرع الرئيسي', organization: { name: 'عيادة النور' } },
+        schedules: [{ id: 'r1', weekday: 0, startTime: '09:00', endTime: '17:00', effectiveFrom: '2026-11-01', effectiveTo: null }],
+      },
+    ],
     upcomingSlots: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T09:20:00Z', capacity: 1, bookedCount: 0 }],
   };
 
@@ -74,7 +111,13 @@ describe('doctor page, signed in', () => {
     return mockFetch((url, init) => {
       const override = overrides(url, init);
       if (override) return override;
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: 'b1', role: 'DOCTOR', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: 'b1', role: 'DOCTOR', organization: { name: 'عيادة النور' } }] },
+          },
+        };
       if (url.endsWith('/me/doctor')) return { body: me };
       return { body: {} };
     });
@@ -84,7 +127,7 @@ describe('doctor page, signed in', () => {
     doctorApi();
     render(<DoctorMePage />);
 
-    expect((await screen.findByDisplayValue('باطنة وأطفال') as HTMLTextAreaElement).value).toBe('باطنة وأطفال');
+    expect(((await screen.findByDisplayValue('باطنة وأطفال')) as HTMLTextAreaElement).value).toBe('باطنة وأطفال');
     expect(screen.getByText(/كشف باطنة/)).toBeInTheDocument();
     expect(screen.getByText(/الأحد 09:00-17:00/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ولّد المواعيد (14 يوم)' })).toBeInTheDocument();
@@ -98,7 +141,10 @@ describe('doctor page, signed in', () => {
     fireEvent.change(screen.getByDisplayValue('باطنة وأطفال'), { target: { value: 'باطنة وأطفال، خبرة 10 سنين' } });
     fireEvent.click(screen.getByText('حفظ البيانات'));
     await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'PATCH')).toBe(true));
-    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'PATCH')?.init?.body))).toEqual({ professionalBio: 'باطنة وأطفال، خبرة 10 سنين', photoUrl: '' });
+    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'PATCH')?.init?.body))).toEqual({
+      professionalBio: 'باطنة وأطفال، خبرة 10 سنين',
+      photoUrl: '',
+    });
 
     fireEvent.change(screen.getByLabelText('مدة الكشف (بالدقايق)'), { target: { value: '500' } });
     fireEvent.click(screen.getByText('حفظ المدة'));
@@ -107,7 +153,9 @@ describe('doctor page, signed in', () => {
     fireEvent.change(screen.getByLabelText('مدة الكشف (بالدقايق)'), { target: { value: '25' } });
     fireEvent.click(screen.getByText('حفظ المدة'));
     await waitFor(() => expect(api.calls.filter((c) => c.init?.method === 'PATCH').length).toBe(2));
-    expect(JSON.parse(String(api.calls.filter((c) => c.init?.method === 'PATCH')[1]?.init?.body))).toMatchObject({ defaultAppointmentMinutes: 25 });
+    expect(JSON.parse(String(api.calls.filter((c) => c.init?.method === 'PATCH')[1]?.init?.body))).toMatchObject({
+      defaultAppointmentMinutes: 25,
+    });
   });
 
   it('explains an account that is not linked to a doctor profile', async () => {
@@ -123,17 +171,59 @@ describe('doctor page, signed in', () => {
 
 describe('doctor page: his day, his patients, his numbers and what they said', () => {
   const me = {
-    id: 'd1', fullName: 'سارة أحمد', professionalBio: 'باطنة وأطفال', photoUrl: null, defaultAppointmentMinutes: 20, verification: 'VERIFIED',
-    specialties: [{ specialty: { nameAr: 'باطنة' } }], services: [], upcomingSlots: [],
+    id: 'd1',
+    fullName: 'سارة أحمد',
+    professionalBio: 'باطنة وأطفال',
+    photoUrl: null,
+    defaultAppointmentMinutes: 20,
+    verification: 'VERIFIED',
+    specialties: [{ specialty: { nameAr: 'باطنة' } }],
+    services: [],
+    upcomingSlots: [],
   };
   const summary = {
     date: '2026-12-15',
-    doctor: { id: 'd1', fullName: 'سارة أحمد', photoUrl: null, verification: 'VERIFIED', specialties: ['باطنة'], branches: [{ id: 'b1', name: 'الفرع الرئيسي', clinic: 'عيادة النور', organizationId: 'o1' }] },
+    doctor: {
+      id: 'd1',
+      fullName: 'سارة أحمد',
+      photoUrl: null,
+      verification: 'VERIFIED',
+      specialties: ['باطنة'],
+      branches: [{ id: 'b1', name: 'الفرع الرئيسي', clinic: 'عيادة النور', organizationId: 'o1' }],
+    },
     today: {
-      bookings: 2, completed: 1, remaining: 1,
+      bookings: 2,
+      completed: 1,
+      remaining: 1,
       items: [
-        { id: 'bk1', publicReference: 'MTB-AAA111', patientName: 'منى حسن', phoneTail: '123', time: '2026-12-15T09:00:00Z', status: 'CONFIRMED', mode: 'DIRECT', checkedIn: false, service: 'كشف باطنة', branch: 'الفرع الرئيسي', branchId: 'b1', organizationId: 'o1' },
-        { id: 'bk2', publicReference: 'MTB-BBB222', patientName: 'أحمد محمود', phoneTail: '456', time: '2026-12-15T10:00:00Z', status: 'COMPLETED', mode: 'DIRECT', checkedIn: false, service: 'كشف باطنة', branch: 'الفرع الرئيسي', branchId: 'b1', organizationId: 'o1' },
+        {
+          id: 'bk1',
+          publicReference: 'MTB-AAA111',
+          patientName: 'منى حسن',
+          phoneTail: '123',
+          time: '2026-12-15T09:00:00Z',
+          status: 'CONFIRMED',
+          mode: 'DIRECT',
+          checkedIn: false,
+          service: 'كشف باطنة',
+          branch: 'الفرع الرئيسي',
+          branchId: 'b1',
+          organizationId: 'o1',
+        },
+        {
+          id: 'bk2',
+          publicReference: 'MTB-BBB222',
+          patientName: 'أحمد محمود',
+          phoneTail: '456',
+          time: '2026-12-15T10:00:00Z',
+          status: 'COMPLETED',
+          mode: 'DIRECT',
+          checkedIn: false,
+          service: 'كشف باطنة',
+          branch: 'الفرع الرئيسي',
+          branchId: 'b1',
+          organizationId: 'o1',
+        },
       ],
     },
     numbers: {
@@ -141,15 +231,34 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
       today: { booked: 2, completed: 1 },
       week: { completed: 4, revenue: 600 },
       month: { booked: 12, completed: 9, cancelled: 1, noShow: 2, distinctPatients: 7, returningPatients: 2, revenue: 1350 },
-      income: { basis: 'PER_VISIT', sharePercent: null, completedVisits: 9, revenue: 1350, amount: 1350, unitPrice: 150, averagePrice: 150 },
+      income: {
+        basis: 'PER_VISIT',
+        sharePercent: null,
+        completedVisits: 9,
+        revenue: 1350,
+        amount: 1350,
+        unitPrice: 150,
+        averagePrice: 150,
+      },
     },
     patients: [
       { name: 'منى حسن', phoneTail: '123', visits: 3, lastVisit: '2026-12-14T09:00:00Z' },
       { name: 'أحمد محمود', phoneTail: '456', visits: 1, lastVisit: '2026-12-13T09:00:00Z' },
     ],
     reviews: {
-      count: 1, average: 5,
-      items: [{ id: 'rv1', rating: 5, comment: 'دكتورة محترمة', patientLabel: 'أحمد م.', createdAt: '2026-12-14T10:00:00Z', replyText: null, repliedAt: null }],
+      count: 1,
+      average: 5,
+      items: [
+        {
+          id: 'rv1',
+          rating: 5,
+          comment: 'دكتورة محترمة',
+          patientLabel: 'أحمد م.',
+          createdAt: '2026-12-14T10:00:00Z',
+          replyText: null,
+          repliedAt: null,
+        },
+      ],
     },
   };
 
@@ -157,7 +266,13 @@ describe('doctor page: his day, his patients, his numbers and what they said', (
     return mockFetch((url, init) => {
       const override = overrides(url, init);
       if (override) return override;
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: 'b1', role: 'DOCTOR', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: 'b1', role: 'DOCTOR', organization: { name: 'عيادة النور' } }] },
+          },
+        };
       if (url.endsWith('/me/doctor/summary')) return { body: summary };
       if (url.endsWith('/me/doctor')) return { body: me };
       return { body: {} };

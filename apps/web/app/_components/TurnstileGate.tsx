@@ -36,14 +36,20 @@ export default function TurnstileGate({ onToken, resetSignal = 0 }: { onToken: (
         'error-callback': () => tokenSink.current(''),
       });
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // A token is single use. After an attempt the form asks for a fresh one, so the next submit is not judged on a
   // token that has already been spent.
   useEffect(() => {
     if (!resetSignal || !api.current) return;
-    try { api.current.reset(widget.current); } catch { /* a widget that is gone needs no reset */ }
+    try {
+      api.current.reset(widget.current);
+    } catch {
+      /* a widget that is gone needs no reset */
+    }
     tokenSink.current('');
   }, [resetSignal]);
 

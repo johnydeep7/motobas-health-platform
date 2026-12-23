@@ -15,9 +15,11 @@ import { nav, resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
 
 const serviceDetail = {
-  medicalService: { nameAr: 'كشف باطنة' }, preparationInstructions: null,
+  medicalService: { nameAr: 'كشف باطنة' },
+  preparationInstructions: null,
   branch: { name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', organization: { name: 'عيادة النور' }, village: { nameAr: 'مطوبس' } },
-  onlinePaymentAvailable: false, price: 150,
+  onlinePaymentAvailable: false,
+  price: 150,
 };
 
 describe('booking page', () => {
@@ -25,9 +27,25 @@ describe('booking page', () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     mockFetch((url) => {
-      if (url.includes('/bookings/consent')) return { body: { version: '2026-12-11', title: 'قبل تأكيد الحجز', intro: 'الحجز من غير حساب.', points: ['بنبعت الاسم والرقم للعيادة.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.', privacyPath: '/privacy', privacyLabel: 'سياسة الخصوصية' } };
+      if (url.includes('/bookings/consent'))
+        return {
+          body: {
+            version: '2026-12-11',
+            title: 'قبل تأكيد الحجز',
+            intro: 'الحجز من غير حساب.',
+            points: ['بنبعت الاسم والرقم للعيادة.'],
+            agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.',
+            privacyPath: '/privacy',
+            privacyLabel: 'سياسة الخصوصية',
+          },
+        };
       if (url.includes('/bookings/otp/config')) return { body: { required: false } };
-      if (url.includes('/slots')) return { body: { items: [{ id: 'sl1', startsAt: '2026-12-07T10:00:00+02:00', endsAt: '2026-12-07T10:30:00+02:00', remainingCapacity: 2 }] } };
+      if (url.includes('/slots'))
+        return {
+          body: {
+            items: [{ id: 'sl1', startsAt: '2026-12-07T10:00:00+02:00', endsAt: '2026-12-07T10:30:00+02:00', remainingCapacity: 2 }],
+          },
+        };
       if (url.includes('/directory/services/s1')) return { body: serviceDetail };
       return undefined;
     });
@@ -69,10 +87,24 @@ describe('manage booking page', () => {
       if (url.includes('/bookings/manage/lookup')) {
         return {
           body: {
-            publicReference: 'MTB-1234567890', status: 'CONFIRMED', mode: 'DIRECT',
-            createdAt: '2026-12-06T20:00:00Z', confirmedStartAt: '2026-12-07T08:00:00Z', confirmedEndAt: '2026-12-07T08:30:00Z',
-            preferredStartAt: null, cancellationReason: null, paymentMethod: 'CASH_AT_CLINIC', payment: null,
-            service: { id: 's1', name: 'كشف باطنة', doctorName: null, clinicName: 'عيادة النور', clinicPhone: '01004419520', address: 'شارع الجمهورية' },
+            publicReference: 'MTB-1234567890',
+            status: 'CONFIRMED',
+            mode: 'DIRECT',
+            createdAt: '2026-12-06T20:00:00Z',
+            confirmedStartAt: '2026-12-07T08:00:00Z',
+            confirmedEndAt: '2026-12-07T08:30:00Z',
+            preferredStartAt: null,
+            cancellationReason: null,
+            paymentMethod: 'CASH_AT_CLINIC',
+            payment: null,
+            service: {
+              id: 's1',
+              name: 'كشف باطنة',
+              doctorName: null,
+              clinicName: 'عيادة النور',
+              clinicPhone: '01004419520',
+              address: 'شارع الجمهورية',
+            },
           },
         };
       }
@@ -89,7 +121,19 @@ describe('manage booking page', () => {
 
   it('does not show patient data on the page, only the booking', async () => {
     window.history.replaceState(null, '', '/manage-booking#r=MTB-1234567890&t=' + 'a'.repeat(32));
-    mockFetch(() => ({ body: { publicReference: 'MTB-1234567890', status: 'CANCELLED', mode: 'REQUEST', createdAt: '2026-12-06T20:00:00Z', confirmedStartAt: null, confirmedEndAt: null, preferredStartAt: null, cancellationReason: 'طلب المريض', service: null } }));
+    mockFetch(() => ({
+      body: {
+        publicReference: 'MTB-1234567890',
+        status: 'CANCELLED',
+        mode: 'REQUEST',
+        createdAt: '2026-12-06T20:00:00Z',
+        confirmedStartAt: null,
+        confirmedEndAt: null,
+        preferredStartAt: null,
+        cancellationReason: 'طلب المريض',
+        service: null,
+      },
+    }));
     render(<ManageBookingPage />);
 
     expect(await screen.findByText('أُلغي الحجز')).toBeInTheDocument();

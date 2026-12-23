@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FACILITY_TYPE_AR, PRICE_UNVERIFIED_AR, bookingCta, bookingState, catalogHeading, facilityShape, facilityWord, formatPrice, groupItems, hoursToShow, offerValidity, servicePrice, servicesHeading,
+  FACILITY_TYPE_AR,
+  PRICE_UNVERIFIED_AR,
+  bookingCta,
+  bookingState,
+  catalogHeading,
+  facilityShape,
+  facilityWord,
+  formatPrice,
+  groupItems,
+  hoursToShow,
+  offerValidity,
+  servicePrice,
+  servicesHeading,
 } from '../../app/_lib/facility';
 
 describe('facility page helpers', () => {
@@ -21,7 +33,17 @@ describe('facility page helpers', () => {
   });
 
   it('labels every organization type the API can return', () => {
-    for (const type of ['CLINIC', 'INDIVIDUAL_PRACTICE', 'LABORATORY', 'RADIOLOGY', 'PHARMACY', 'HOSPITAL', 'MEDICAL_COMPLEX', 'OPTICS', 'MEDICAL_SUPPLIES']) {
+    for (const type of [
+      'CLINIC',
+      'INDIVIDUAL_PRACTICE',
+      'LABORATORY',
+      'RADIOLOGY',
+      'PHARMACY',
+      'HOSPITAL',
+      'MEDICAL_COMPLEX',
+      'OPTICS',
+      'MEDICAL_SUPPLIES',
+    ]) {
       expect(FACILITY_TYPE_AR[type]).toBeTruthy();
     }
   });

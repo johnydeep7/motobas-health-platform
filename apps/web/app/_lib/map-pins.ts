@@ -4,7 +4,16 @@ import { compareVillages } from './village-order';
 /**
  * One place the map can draw: it carries a real coordinate, so it has somewhere to sit.
  */
-export type MapPlace = { id: string; nameAr: string; kind: string; villageNameAr: string; latitude: number; longitude: number; coordinatePrecision?: 'exact' | 'approximate' | 'unknown'; coordinateBasisAr?: string | null };
+export type MapPlace = {
+  id: string;
+  nameAr: string;
+  kind: string;
+  villageNameAr: string;
+  latitude: number;
+  longitude: number;
+  coordinatePrecision?: 'exact' | 'approximate' | 'unknown';
+  coordinateBasisAr?: string | null;
+};
 
 /**
  * One pin on the map. A pin is a village, not a place: eighteen clinics in one village are one smudge of eighteen
@@ -57,7 +66,10 @@ export function groupPins(places: MapPlace[]): MapPin[] {
     });
   }
   // His order first (the centre, then the big villages he named), then the busiest, then by name.
-  return pins.sort((a, b) => compareVillages(a.villageNameAr, b.villageNameAr) || b.count - a.count || a.villageNameAr.localeCompare(b.villageNameAr, 'ar'));
+  return pins.sort(
+    (a, b) =>
+      compareVillages(a.villageNameAr, b.villageNameAr) || b.count - a.count || a.villageNameAr.localeCompare(b.villageNameAr, 'ar'),
+  );
 }
 
 /**
@@ -69,14 +81,22 @@ export function groupPins(places: MapPlace[]): MapPin[] {
 export function fitBox(pins: MapPin[], trimRatio = 0.1): [[number, number], [number, number]] | null {
   if (!pins.length) return null;
   if (pins.length < 5) {
-    const lats = pins.map((p) => p.latitude); const lngs = pins.map((p) => p.longitude);
-    return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
+    const lats = pins.map((p) => p.latitude);
+    const lngs = pins.map((p) => p.longitude);
+    return [
+      [Math.min(...lngs), Math.min(...lats)],
+      [Math.max(...lngs), Math.max(...lats)],
+    ];
   }
   const trim = Math.floor(pins.length * trimRatio);
   const lats = pins.map((p) => p.latitude).sort((a, b) => a - b);
   const lngs = pins.map((p) => p.longitude).sort((a, b) => a - b);
-  const low = trim; const high = pins.length - 1 - trim;
-  return [[lngs[low], lats[low]], [lngs[high], lats[high]]];
+  const low = trim;
+  const high = pins.length - 1 - trim;
+  return [
+    [lngs[low], lats[low]],
+    [lngs[high], lats[high]],
+  ];
 }
 
 /**

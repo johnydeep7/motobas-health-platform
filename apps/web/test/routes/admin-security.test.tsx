@@ -13,7 +13,14 @@ const status = {
   counts: { LOGIN_FAILED: 3, ADMIN_LOGIN_FAILED: 6 },
   last24h: { LOGIN_FAILED: 41, ADMIN_LOGIN_FAILED: 6 },
   topRoutes: [{ route: '/api/v1/auth/login', count: 41 }],
-  tripped: [{ code: 'ADMIN_LOGIN_FAILED', severity: 'ERROR', title: 'محاولات دخول على حساب الإدارة', detail: '6 محاولة فاشلة على دخول الإدارة في آخر 15 دقيقة (الحد 5).' }],
+  tripped: [
+    {
+      code: 'ADMIN_LOGIN_FAILED',
+      severity: 'ERROR',
+      title: 'محاولات دخول على حساب الإدارة',
+      detail: '6 محاولة فاشلة على دخول الإدارة في آخر 15 دقيقة (الحد 5).',
+    },
+  ],
   totp: { enabled: false, enabledAt: null, pending: false, recoveryCodesLeft: 0 },
 };
 
@@ -22,9 +29,18 @@ function panel(overrides: (url: string, init?: RequestInit) => Reply | undefined
   return mockFetch((url, init) => {
     const override = overrides(url, init);
     if (override) return override;
-    if (url.endsWith('/platform-admin/health')) return { body: { csrfToken: 'c', admin: { displayName: 'أحمد سعيد', email: 'admin@example.com' } } };
+    if (url.endsWith('/platform-admin/health'))
+      return { body: { csrfToken: 'c', admin: { displayName: 'أحمد سعيد', email: 'admin@example.com' } } };
     if (url.endsWith('/platform-admin/security/status')) return { body: status };
-    if (url.endsWith('/platform-admin/security/totp/start')) return { status: 201, body: { secret: 'GEZDGNBVGY3TQOJQ', otpauthUri: 'otpauth://totp/Motobas:a%40b.test?secret=GEZDGNBVGY3TQOJQ&issuer=Motobas', manualEntry: 'GEZD GNBV GY3T QOJQ' } };
+    if (url.endsWith('/platform-admin/security/totp/start'))
+      return {
+        status: 201,
+        body: {
+          secret: 'GEZDGNBVGY3TQOJQ',
+          otpauthUri: 'otpauth://totp/Motobas:a%40b.test?secret=GEZDGNBVGY3TQOJQ&issuer=Motobas',
+          manualEntry: 'GEZD GNBV GY3T QOJQ',
+        },
+      };
     if (url.endsWith('/platform-admin/manage/organizations')) return { body: [] };
     if (url.endsWith('/platform-admin/manage/places')) return { body: [] };
     if (url.endsWith('/platform-admin/manage/medical-services')) return { body: [] };

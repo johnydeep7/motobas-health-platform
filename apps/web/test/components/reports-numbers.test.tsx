@@ -20,13 +20,25 @@ const DAY = {
 };
 
 const statsWith = (bookings: number, activeBookings: number, cancelPct: number | null) => ({
-  from: '2026-11-23', to: '2026-12-22',
-  totals: { bookings, activeBookings, distinctPatients: 7, returningPatients: 0, newPatients: 7, byStatus: { CANCELLED: bookings - activeBookings } },
+  from: '2026-11-23',
+  to: '2026-12-22',
+  totals: {
+    bookings,
+    activeBookings,
+    distinctPatients: 7,
+    returningPatients: 0,
+    newPatients: 7,
+    byStatus: { CANCELLED: bookings - activeBookings },
+  },
   rates: { cancelPct, noShowPct: 0, expiredPct: 0, bases: { cancel: bookings, noShow: 2, expired: bookings } },
-  daily: [{ date: '2026-12-19', bookings }], weekdays: [{ weekday: 0, name: 'السبت', avgBookings: 1.5 }], hours: [{ hour: 10, bookings: 1 }],
-  services: [{ name: 'كشف', bookings, pct: 100 }], trendPct: null,
+  daily: [{ date: '2026-12-19', bookings }],
+  weekdays: [{ weekday: 0, name: 'السبت', avgBookings: 1.5 }],
+  hours: [{ hour: 10, bookings: 1 }],
+  services: [{ name: 'كشف', bookings, pct: 100 }],
+  trendPct: null,
   peak: { cells: [], max: 1, weekdays: ['السبت'] },
-  forecast: { method: 'متوسط', confidence: 'low', items: [] }, insights: [],
+  forecast: { method: 'متوسط', confidence: 'low', items: [] },
+  insights: [],
 });
 
 const tile = (label: string) => {
@@ -36,7 +48,10 @@ const tile = (label: string) => {
 };
 
 const renderWith = async (stats: ReturnType<typeof statsWith>) => {
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hidden: [] }) })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: true, json: async () => ({ hidden: [] }) })),
+  );
   const load = async (path: string) => ({ ok: true, status: 200, data: path.includes('day') ? DAY : stats });
   render(<ReportsPanel load={load} base="/reports" />);
   await screen.findByText('حجز في الفترة');

@@ -9,10 +9,14 @@ import FacilityPagePanel from '../../app/_components/FacilityPagePanel';
  * stayed on «ناقص» forever. The line must name «بيانات العيادة», where the weekly hours are actually typed.
  */
 const page = {
-  items: [], offers: [], photos: [],
+  items: [],
+  offers: [],
+  photos: [],
   seo: {
     fields: [{ key: 'hours', label: 'مواعيد العمل', hint: 'أيام وساعات العمل.', done: false }],
-    done: 0, total: 1, ready: false,
+    done: 0,
+    total: 1,
+    ready: false,
     values: { about: '', address: 'شارع الجمهورية', phone: '01000000000', latitude: null, longitude: null },
   },
 };

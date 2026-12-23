@@ -9,7 +9,17 @@ describe('isPublicPath', () => {
   });
 
   it('never counts a page that shows patient or staff data', () => {
-    for (const path of ['/book', '/manage-booking', '/staff', '/staff/team', '/admin', '/admin/manage', '/clinic', '/provider', '/register-clinic']) {
+    for (const path of [
+      '/book',
+      '/manage-booking',
+      '/staff',
+      '/staff/team',
+      '/admin',
+      '/admin/manage',
+      '/clinic',
+      '/provider',
+      '/register-clinic',
+    ]) {
       expect(isPublicPath(path)).toBe(false);
     }
   });

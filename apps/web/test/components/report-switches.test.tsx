@@ -13,25 +13,57 @@ const DAY = {
   totals: { bookings: 3, activeBookings: 3, distinctPatients: 2, byStatus: { CONFIRMED: 3 } },
   byBranch: [],
   truncated: false,
-  bookings: [{ id: 'b1', patientNameSnapshot: 'مريم', patientPhoneSnapshot: '01000000000', status: 'CONFIRMED', mode: 'IN_PERSON', confirmedStartAt: '2026-12-20T10:00:00Z', preferredStartAt: null, operationalNote: null, cancellationReason: null, createdAt: '2026-12-19T10:00:00Z', paymentMethod: 'CASH', service: 'كشف', doctor: null, clinic: { name: 'عيادة' }, branch: { name: 'فرع' }, price: null, payment: null }],
+  bookings: [
+    {
+      id: 'b1',
+      patientNameSnapshot: 'مريم',
+      patientPhoneSnapshot: '01000000000',
+      status: 'CONFIRMED',
+      mode: 'IN_PERSON',
+      confirmedStartAt: '2026-12-20T10:00:00Z',
+      preferredStartAt: null,
+      operationalNote: null,
+      cancellationReason: null,
+      createdAt: '2026-12-19T10:00:00Z',
+      paymentMethod: 'CASH',
+      service: 'كشف',
+      doctor: null,
+      clinic: { name: 'عيادة' },
+      branch: { name: 'فرع' },
+      price: null,
+      payment: null,
+    },
+  ],
 };
 const STATS = {
-  from: '2026-11-21', to: '2026-12-20',
+  from: '2026-11-21',
+  to: '2026-12-20',
   totals: { bookings: 10, activeBookings: 9, distinctPatients: 8, returningPatients: 2, newPatients: 6, byStatus: { CONFIRMED: 10 } },
   rates: { cancelPct: 10, noShowPct: 5, expiredPct: 0 },
-  daily: [{ date: '2026-12-20', bookings: 3 }], weekdays: [{ weekday: 0, name: 'السبت', avgBookings: 2 }], hours: [{ hour: 10, bookings: 3 }],
-  services: [{ name: 'كشف', bookings: 10, pct: 100 }], trendPct: 5,
+  daily: [{ date: '2026-12-20', bookings: 3 }],
+  weekdays: [{ weekday: 0, name: 'السبت', avgBookings: 2 }],
+  hours: [{ hour: 10, bookings: 3 }],
+  services: [{ name: 'كشف', bookings: 10, pct: 100 }],
+  trendPct: 5,
   peak: { cells: [{ weekday: 0, hour: 10, n: 3 }], max: 3, weekdays: ['السبت'] },
-  forecast: { method: 'متوسط آخر ٤ أسابيع', confidence: 'medium', items: [] }, insights: ['ملاحظة'],
+  forecast: { method: 'متوسط آخر ٤ أسابيع', confidence: 'medium', items: [] },
+  insights: ['ملاحظة'],
 };
 
-afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
 
-describe('a clinic\'s reports follow the owner\'s switches', () => {
-  const load = async (path: string) => (path.includes('day') ? { ok: true, status: 200, data: DAY } : { ok: true, status: 200, data: STATS });
+describe("a clinic's reports follow the owner's switches", () => {
+  const load = async (path: string) =>
+    path.includes('day') ? { ok: true, status: 200, data: DAY } : { ok: true, status: 200, data: STATS };
 
   it('draws every block when nothing is switched off', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hidden: [] }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ hidden: [] }) })),
+    );
     render(<ReportsPanel load={load} base="/reports" />);
     expect(await screen.findByText('إحصائيات وتوقعات')).toBeInTheDocument();
     expect(await screen.findByText(/الخدمات الأكثر حجزا/)).toBeInTheDocument();
@@ -39,7 +71,10 @@ describe('a clinic\'s reports follow the owner\'s switches', () => {
   });
 
   it('leaves out the blocks he switched off, and keeps the rest', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hidden: ['forecast', 'services'] }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ hidden: ['forecast', 'services'] }) })),
+    );
     render(<ReportsPanel load={load} base="/reports" />);
     expect(await screen.findByText('إحصائيات وتوقعات')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText(/توقع الأيام الجاية/)).toBeNull());
@@ -48,19 +83,34 @@ describe('a clinic\'s reports follow the owner\'s switches', () => {
   });
 
   it('says so when everything is off instead of drawing an empty screen', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ hidden: ['today', 'stats'] }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ hidden: ['today', 'stats'] }) })),
+    );
     render(<ReportsPanel load={load} base="/reports" />);
     expect(await screen.findByText(/التقارير متقفلة من إدارة الموقع/)).toBeInTheDocument();
   });
 });
 
 describe('the panel that sets the switches', () => {
-  const keys = [{ key: 'today', label: 'تقرير اليوم' }, { key: 'forecast', label: 'توقع الأيام الجاية' }];
-  const makeCall = (orgHidden: string[] = []) => vi.fn(async (p: string, method?: string, body?: unknown) => {
-    if (p === '/manage/organizations') return { ok: true, status: 200, data: [{ id: 'org-1', name: 'عيادة النور' }, { id: 'org-2', name: 'معمل الحياة' }] };
-    if (method === 'PATCH') return { ok: true, status: 200, data: { hidden: (body as { hidden: string[] }).hidden } };
-    return { ok: true, status: 200, data: { hidden: p.includes('organization/') ? orgHidden : [], keys } };
-  });
+  const keys = [
+    { key: 'today', label: 'تقرير اليوم' },
+    { key: 'forecast', label: 'توقع الأيام الجاية' },
+  ];
+  const makeCall = (orgHidden: string[] = []) =>
+    vi.fn(async (p: string, method?: string, body?: unknown) => {
+      if (p === '/manage/organizations')
+        return {
+          ok: true,
+          status: 200,
+          data: [
+            { id: 'org-1', name: 'عيادة النور' },
+            { id: 'org-2', name: 'معمل الحياة' },
+          ],
+        };
+      if (method === 'PATCH') return { ok: true, status: 200, data: { hidden: (body as { hidden: string[] }).hidden } };
+      return { ok: true, status: 200, data: { hidden: p.includes('organization/') ? orgHidden : [], keys } };
+    });
 
   it('lists every report with its switch on, and saves the ones he turned off for every clinic', async () => {
     const call = makeCall();

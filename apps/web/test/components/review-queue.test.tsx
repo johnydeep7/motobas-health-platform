@@ -6,14 +6,25 @@ import { mockFetch } from '../helpers/fetch';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const row = {
-  id: 'sub-1', status: 'PENDING',
-  payload: { organization: { name: 'عيادة النور الجديدة' }, branch: { addressLine: 'شارع الجمهورية ١٢', phone: '01000000009' }, services: [{ id: 's1', nameAr: 'كشف أطفال', price: 200, durationMinutes: 30 }] },
-  adminPayload: null, note: 'المواعيد اتغيرت', decisionReason: null,
-  createdAt: '2026-12-12T00:00:00.000Z', decidedAt: null,
-  organization: { name: 'عيادة النور', type: 'CLINIC' }, branch: { name: 'الفرع', addressLine: 'شارع قديم' },
+  id: 'sub-1',
+  status: 'PENDING',
+  payload: {
+    organization: { name: 'عيادة النور الجديدة' },
+    branch: { addressLine: 'شارع الجمهورية ١٢', phone: '01000000009' },
+    services: [{ id: 's1', nameAr: 'كشف أطفال', price: 200, durationMinutes: 30 }],
+  },
+  adminPayload: null,
+  note: 'المواعيد اتغيرت',
+  decisionReason: null,
+  createdAt: '2026-12-12T00:00:00.000Z',
+  decidedAt: null,
+  organization: { name: 'عيادة النور', type: 'CLINIC' },
+  branch: { name: 'الفرع', addressLine: 'شارع قديم' },
   live: {
     organization: { name: 'عيادة النور', type: 'CLINIC', description: null, logoUrl: null },
     branch: { name: 'الفرع', addressLine: 'شارع قديم', phone: null, directions: null, latitude: null, longitude: null, hours: [] },
@@ -21,7 +32,7 @@ const row = {
   },
 };
 
-describe('the owner\'s review queue', () => {
+describe("the owner's review queue", () => {
   it('shows what patients see today beside what the facility asked for, and publishes only on approval', async () => {
     const calls: Array<{ url: string; method?: string; body?: unknown }> = [];
     mockFetch((url, init) => {
@@ -29,7 +40,15 @@ describe('the owner\'s review queue', () => {
       if (url.includes('/profile-submissions?')) return { body: { items: [row] } };
       return { body: {} };
     });
-    render(<ReviewQueuePanel call={(path, method, body) => fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }))} />);
+    render(
+      <ReviewQueuePanel
+        call={(path, method, body) =>
+          fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(
+            async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }),
+          )
+        }
+      />,
+    );
 
     await waitFor(() => expect(screen.getAllByText(/عيادة النور/).length).toBeGreaterThan(0));
     // The before-and-after lines: the live address and the proposed one, both on screen.
@@ -50,7 +69,15 @@ describe('the owner\'s review queue', () => {
       if (url.includes('/profile-submissions?')) return { body: { items: [row] } };
       return { body: {} };
     });
-    render(<ReviewQueuePanel call={(path, method, body) => fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }))} />);
+    render(
+      <ReviewQueuePanel
+        call={(path, method, body) =>
+          fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(
+            async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }),
+          )
+        }
+      />,
+    );
     await waitFor(() => expect(screen.getAllByText(/عيادة النور/).length).toBeGreaterThan(0));
 
     const reject = screen.getByRole('button', { name: 'ارفض' }) as HTMLButtonElement;
@@ -65,7 +92,17 @@ describe('the owner\'s review queue', () => {
 describe('the facility panel while review is on', () => {
   const profile = {
     organization: { id: 'o1', name: 'عيادة النور', description: null, logoUrl: null },
-    branch: { id: 'b1', name: 'الفرع', addressLine: 'شارع قديم', phone: null, directions: null, latitude: null, longitude: null, photoUrls: [], hours: [] },
+    branch: {
+      id: 'b1',
+      name: 'الفرع',
+      addressLine: 'شارع قديم',
+      phone: null,
+      directions: null,
+      latitude: null,
+      longitude: null,
+      photoUrls: [],
+      hours: [],
+    },
   };
 
   it('submits a request instead of publishing, and says the page stays as it is', async () => {
@@ -76,7 +113,17 @@ describe('the facility panel while review is on', () => {
       if (url.endsWith('/profile')) return { body: profile };
       return { body: {} };
     });
-    render(<ClinicProfilePanel call={(path, method, body) => fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }))} organizationId="o1" branchId="b1" />);
+    render(
+      <ClinicProfilePanel
+        call={(path, method, body) =>
+          fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(
+            async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }),
+          )
+        }
+        organizationId="o1"
+        branchId="b1"
+      />,
+    );
 
     await waitFor(() => expect(screen.getByRole('button', { name: /ابعت التعديل للمراجعة/ })).toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('عنوان المكان'), { target: { value: 'شارع جديد ٥' } });
@@ -94,7 +141,17 @@ describe('the facility panel while review is on', () => {
       if (url.endsWith('/profile')) return { body: profile };
       return { body: {} };
     });
-    render(<ClinicProfilePanel call={(path, method, body) => fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }))} organizationId="o1" branchId="b1" />);
+    render(
+      <ClinicProfilePanel
+        call={(path, method, body) =>
+          fetch(`http://api.test/api/v1${path}`, { method: method ?? 'GET', body: body ? JSON.stringify(body) : undefined }).then(
+            async (r) => ({ ok: r.ok, status: r.status, data: await r.json() }),
+          )
+        }
+        organizationId="o1"
+        branchId="b1"
+      />,
+    );
 
     await waitFor(() => expect(screen.getByRole('button', { name: /حفظ بيانات/ })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /حفظ بيانات/ }));

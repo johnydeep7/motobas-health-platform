@@ -4,10 +4,21 @@ import ManagePage from '../../app/admin/manage/page';
 import { mockFetch } from '../helpers/fetch';
 
 const listing = (over: Record<string, unknown> = {}) => ({
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'أسنان', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجمهورية', phone: '01000000000', notes: null, verificationStatus: 'UNVERIFIED', isPublished: true,
-  organizationId: null, organization: null, hours: null,
-  sources: [{ url: 'https://example.test/clinic', label: 'دليل تجريبي' }], ...over,
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة النور',
+  specialtyAr: 'أسنان',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية',
+  phone: '01000000000',
+  notes: null,
+  verificationStatus: 'UNVERIFIED',
+  isPublished: true,
+  organizationId: null,
+  organization: null,
+  hours: null,
+  sources: [{ url: 'https://example.test/clinic', label: 'دليل تجريبي' }],
+  ...over,
 });
 
 describe('admin directory section', () => {
@@ -58,7 +69,12 @@ describe('admin directory section', () => {
   it('filters by status and searches, and offers to verify only what is shown', async () => {
     mockFetch((url) => {
       if (url.includes('/platform-admin/health')) return { body: { authenticated: true, csrfToken: 't' } };
-      if (url.includes('/manage/directory-listings')) return { body: { items: [listing(), listing({ id: 'l2', nameAr: 'صيدلية الشفاء', specialtyAr: 'صيدلية', verificationStatus: 'VERIFIED' })] } };
+      if (url.includes('/manage/directory-listings'))
+        return {
+          body: {
+            items: [listing(), listing({ id: 'l2', nameAr: 'صيدلية الشفاء', specialtyAr: 'صيدلية', verificationStatus: 'VERIFIED' })],
+          },
+        };
       if (url.includes('/manage/')) return { body: [] };
       return undefined;
     });
@@ -81,10 +97,15 @@ describe('admin directory section', () => {
       if (url.includes('/platform-admin/health')) return { body: { authenticated: true, csrfToken: 't' } };
       if (url.includes('/directory-listings/l1/visibility')) return { body: { id: 'l1', isPublished: false } };
       if (url.includes('/directory-listings/l2/visibility')) return { body: { id: 'l2', isPublished: true } };
-      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET') return { body: { items: [
-        listing({ verificationStatus: 'VERIFIED', isPublished: true }),
-        listing({ id: 'l2', nameAr: 'صيدلية الشفاء', specialtyAr: 'صيدلية', verificationStatus: 'VERIFIED', isPublished: false }),
-      ] } };
+      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET')
+        return {
+          body: {
+            items: [
+              listing({ verificationStatus: 'VERIFIED', isPublished: true }),
+              listing({ id: 'l2', nameAr: 'صيدلية الشفاء', specialtyAr: 'صيدلية', verificationStatus: 'VERIFIED', isPublished: false }),
+            ],
+          },
+        };
       if (url.includes('/manage/')) return { body: [] };
       return undefined;
     });
@@ -113,14 +134,17 @@ describe('admin directory section', () => {
     expect(JSON.parse(String(show.init?.body))).toEqual({ active: true });
 
     // One tap, one request: the list itself is not reloaded after either flip.
-    expect(fetchMock.calls.filter((c) => c.url.includes('/manage/directory-listings') && (c.init?.method ?? 'GET') === 'GET')).toHaveLength(1);
+    expect(fetchMock.calls.filter((c) => c.url.includes('/manage/directory-listings') && (c.init?.method ?? 'GET') === 'GET')).toHaveLength(
+      1,
+    );
   });
 
   it('puts the switch back and says why when the API refuses the flip', async () => {
     mockFetch((url, init) => {
       if (url.includes('/platform-admin/health')) return { body: { authenticated: true, csrfToken: 't' } };
       if (url.includes('/directory-listings/l1/visibility')) return { status: 500, body: { message: 'تعذّر الحفظ' } };
-      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET') return { body: { items: [listing({ verificationStatus: 'VERIFIED', isPublished: true })] } };
+      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET')
+        return { body: { items: [listing({ verificationStatus: 'VERIFIED', isPublished: true })] } };
       if (url.includes('/manage/')) return { body: [] };
       return undefined;
     });
@@ -129,7 +153,9 @@ describe('admin directory section', () => {
     await screen.findByRole('heading', { name: 'الأماكن (1)' });
 
     fireEvent.click(screen.getByRole('switch', { name: 'ظهور عيادة النور على الموقع' }));
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'ظهور عيادة النور على الموقع' })).toHaveAttribute('aria-checked', 'true'));
+    await waitFor(() =>
+      expect(screen.getByRole('switch', { name: 'ظهور عيادة النور على الموقع' })).toHaveAttribute('aria-checked', 'true'),
+    );
     expect(screen.getByText('تعذّر الحفظ')).toBeInTheDocument();
   });
 
@@ -137,7 +163,8 @@ describe('admin directory section', () => {
     const fetchMock = mockFetch((url, init) => {
       if (url.includes('/platform-admin/health')) return { body: { authenticated: true, csrfToken: 't' } };
       if (init?.method === 'PATCH' && url.endsWith('/manage/directory-listings/l1')) return { body: { id: 'l1' } };
-      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET') return { body: { items: [listing({ verificationStatus: 'VERIFIED' })] } };
+      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET')
+        return { body: { items: [listing({ verificationStatus: 'VERIFIED' })] } };
       if (url.includes('/manage/')) return { body: [] };
       return undefined;
     });
@@ -161,9 +188,8 @@ describe('admin directory section', () => {
     const fetchMock = mockFetch((url, init) => {
       if (url.includes('/platform-admin/health')) return { body: { authenticated: true, csrfToken: 't' } };
       if (url.includes('/directory-listings/l1/review')) return { body: { id: 'l1', verificationStatus: 'VERIFIED' } };
-      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET') return { body: { items: [
-        listing({ verificationStatus: 'UNVERIFIED', isPublished: false }),
-      ] } };
+      if (url.includes('/manage/directory-listings') && (init?.method ?? 'GET') === 'GET')
+        return { body: { items: [listing({ verificationStatus: 'UNVERIFIED', isPublished: false })] } };
       if (url.includes('/manage/')) return { body: [] };
       return undefined;
     });

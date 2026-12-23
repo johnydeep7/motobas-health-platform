@@ -16,9 +16,15 @@ export default function PageError({ reset }: { error: Error & { digest?: string 
         <h1>تعذّر فتح الصفحة الآن</h1>
         <p className="intro">المشكلة لدينا وليست لديك. أعد المحاولة بعد قليل، وإن استمرت فاكتب إلينا من صفحة التواصل.</p>
         <div className="place-actions">
-          <button type="button" className="btn btn-brand" onClick={reset}>أعد المحاولة</button>
-          <a className="btn btn-ghost" href="/">الرئيسية</a>
-          <a className="btn btn-ghost" href="/contact">تواصل معنا</a>
+          <button type="button" className="btn btn-brand" onClick={reset}>
+            أعد المحاولة
+          </button>
+          <a className="btn btn-ghost" href="/">
+            الرئيسية
+          </a>
+          <a className="btn btn-ghost" href="/contact">
+            تواصل معنا
+          </a>
         </div>
       </section>
     </main>

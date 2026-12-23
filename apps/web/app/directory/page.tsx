@@ -2,7 +2,15 @@ import directoryScreen, { directoryPageMetadata } from './screen';
 
 export const dynamic = 'force-dynamic';
 
-type SearchParams = Promise<{ specialty?: string; village?: string; kind?: string; q?: string; open?: string; group?: string; day?: string }>;
+type SearchParams = Promise<{
+  specialty?: string;
+  village?: string;
+  kind?: string;
+  q?: string;
+  open?: string;
+  group?: string;
+  day?: string;
+}>;
 
 export async function generateMetadata() {
   return directoryPageMetadata(1);

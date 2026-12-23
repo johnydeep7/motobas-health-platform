@@ -23,7 +23,7 @@ describe('auditActionAr', () => {
 });
 
 describe('auditEntityAr', () => {
-  it('names the thing in the owner\'s words, whichever spelling the row uses', () => {
+  it("names the thing in the owner's words, whichever spelling the row uses", () => {
     expect(auditEntityAr('Organization')).toBe('منشأة');
     expect(auditEntityAr('BOOKING')).toBe('حجز');
     expect(auditEntityAr('DirectoryListing')).toBe('مكان في الدليل');
@@ -48,11 +48,14 @@ describe('auditFieldAr', () => {
  * source for every action and table name it can write and fails when one of them would print as a code.
  */
 describe('every code the API writes has Arabic words', () => {
-  const read = (dir: string): string => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const full = join(dir, e.name);
-    if (e.isDirectory()) return read(full);
-    return e.name.endsWith('.ts') ? [readFileSync(full, 'utf8')] : [];
-  }).join('\n');
+  const read = (dir: string): string =>
+    readdirSync(dir, { withFileTypes: true })
+      .flatMap((e) => {
+        const full = join(dir, e.name);
+        if (e.isDirectory()) return read(full);
+        return e.name.endsWith('.ts') ? [readFileSync(full, 'utf8')] : [];
+      })
+      .join('\n');
   const source = read(join(__dirname, '../../../api/src'));
   const codes = (re: RegExp) => [...new Set([...source.matchAll(re)].map((m) => m[1]))];
 

@@ -6,18 +6,51 @@ import { pickDate } from '../helpers/date-picker';
 
 type Reply = { status?: number; body?: unknown };
 
-const membership = { organizationId: 'o1', branchId: 'b1', role: 'OWNER', organization: { name: 'عيادة النور' }, branchName: 'الفرع الرئيسي' };
+const membership = {
+  organizationId: 'o1',
+  branchId: 'b1',
+  role: 'OWNER',
+  organization: { name: 'عيادة النور' },
+  branchName: 'الفرع الرئيسي',
+};
 type BookingFixture = {
-  id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string;
-  preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string;
-  paymentMethod: string; payment: null;
+  id: string;
+  publicReference: string;
+  patientNameSnapshot: string;
+  patientPhoneSnapshot: string;
+  status: string;
+  mode: string;
+  preferredStartAt: string | null;
+  confirmedStartAt: string | null;
+  operationalNote: string | null;
+  branchServiceId: string;
+  paymentMethod: string;
+  payment: null;
 };
 const booking: BookingFixture = {
-  id: 'bk1', publicReference: 'MTB-1234567890', patientNameSnapshot: 'محمد علي', patientPhoneSnapshot: '01004419520',
-  status: 'CONFIRMED', mode: 'DIRECT', preferredStartAt: null, confirmedStartAt: '2026-12-07T08:00:00Z',
-  operationalNote: null, branchServiceId: 's1', paymentMethod: 'CASH', payment: null,
+  id: 'bk1',
+  publicReference: 'MTB-1234567890',
+  patientNameSnapshot: 'محمد علي',
+  patientPhoneSnapshot: '01004419520',
+  status: 'CONFIRMED',
+  mode: 'DIRECT',
+  preferredStartAt: null,
+  confirmedStartAt: '2026-12-07T08:00:00Z',
+  operationalNote: null,
+  branchServiceId: 's1',
+  paymentMethod: 'CASH',
+  payment: null,
 };
-const pendingBooking: BookingFixture = { ...booking, id: 'bk2', publicReference: 'MTB-2222222222', patientNameSnapshot: 'سعاد فتحي', status: 'PENDING', confirmedStartAt: null, preferredStartAt: '2026-12-08T09:00:00Z', mode: 'REQUEST' };
+const pendingBooking: BookingFixture = {
+  ...booking,
+  id: 'bk2',
+  publicReference: 'MTB-2222222222',
+  patientNameSnapshot: 'سعاد فتحي',
+  status: 'PENDING',
+  confirmedStartAt: null,
+  preferredStartAt: '2026-12-08T09:00:00Z',
+  mode: 'REQUEST',
+};
 
 /** A signed-in receptionist with one branch membership. */
 function staffApi(overrides: (url: string, init?: RequestInit) => Reply | undefined = () => undefined) {
@@ -36,9 +69,18 @@ function staffApi(overrides: (url: string, init?: RequestInit) => Reply | undefi
 /** The day screen reads the same bookings as the list, in the shape the day endpoint returns. */
 const asDay = (b: BookingFixture) => ({ ...b, service: 'كشف باطنة', doctor: null });
 const dayReport = (items: BookingFixture[]) => ({
-  date: '2026-12-07', timeZone: 'Africa/Cairo', truncated: false, hours: [],
-  totals: { bookings: items.length, activeBookings: items.length, distinctPatients: items.length, byStatus: items.reduce<Record<string, number>>((acc, b) => ({ ...acc, [b.status]: (acc[b.status] ?? 0) + 1 }), {}) },
-  byBranch: [], bookings: items.map(asDay),
+  date: '2026-12-07',
+  timeZone: 'Africa/Cairo',
+  truncated: false,
+  hours: [],
+  totals: {
+    bookings: items.length,
+    activeBookings: items.length,
+    distinctPatients: items.length,
+    byStatus: items.reduce<Record<string, number>>((acc, b) => ({ ...acc, [b.status]: (acc[b.status] ?? 0) + 1 }), {}),
+  },
+  byBranch: [],
+  bookings: items.map(asDay),
 });
 
 /** Reception lands on the day screen, so a test that needs the full list opens it first. */
@@ -141,7 +183,13 @@ describe('staff dashboard, signed in', () => {
 
   it('opens the slot picker for a pending request and confirms the chosen slot', async () => {
     const api = staffApi((url, init) => {
-      if (url.includes('/services/s1/schedule/slots')) return { body: [{ id: 'sl1', startsAt: slotAt('09:00'), capacity: 3, bookedCount: 1, status: 'OPEN' }, { id: 'sl2', startsAt: slotAt('09:30'), capacity: 1, bookedCount: 1, status: 'OPEN' }] };
+      if (url.includes('/services/s1/schedule/slots'))
+        return {
+          body: [
+            { id: 'sl1', startsAt: slotAt('09:00'), capacity: 3, bookedCount: 1, status: 'OPEN' },
+            { id: 'sl2', startsAt: slotAt('09:30'), capacity: 1, bookedCount: 1, status: 'OPEN' },
+          ],
+        };
       if (init?.method === 'POST' && url.endsWith('/bk2/confirm')) return { body: {} };
       return undefined;
     });
@@ -161,7 +209,8 @@ describe('staff dashboard, signed in', () => {
 
   it('says the slot was taken when confirming loses the race', async () => {
     staffApi((url, init) => {
-      if (url.includes('/services/s1/schedule/slots')) return { body: [{ id: 'sl1', startsAt: slotAt('09:00'), capacity: 3, bookedCount: 1, status: 'OPEN' }] };
+      if (url.includes('/services/s1/schedule/slots'))
+        return { body: [{ id: 'sl1', startsAt: slotAt('09:00'), capacity: 3, bookedCount: 1, status: 'OPEN' }] };
       if (init?.method === 'POST' && url.endsWith('/bk2/confirm')) return { status: 409, body: {} };
       return undefined;
     });
@@ -177,8 +226,34 @@ describe('staff dashboard, signed in', () => {
 
   it('opens the reports view for the branch', async () => {
     staffApi((url) => {
-      if (url.includes('/bookings/organizations/o1/branches/b1/day')) return { body: { date: '2026-12-07', hours: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, byBranch: [], truncated: false, bookings: [] } };
-      if (url.includes('/bookings/organizations/o1/branches/b1/analytics')) return { body: { from: '2026-11-08', to: '2026-12-07', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} }, rates: { cancelPct: null, noShowPct: null, expiredPct: null }, daily: [], weekdays: [], hours: [], services: [], trendPct: null, peak: { cells: [], max: 0, weekdays: [] }, forecast: { method: 'x', confidence: 'insufficient', items: [] }, insights: [] } };
+      if (url.includes('/bookings/organizations/o1/branches/b1/day'))
+        return {
+          body: {
+            date: '2026-12-07',
+            hours: [],
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} },
+            byBranch: [],
+            truncated: false,
+            bookings: [],
+          },
+        };
+      if (url.includes('/bookings/organizations/o1/branches/b1/analytics'))
+        return {
+          body: {
+            from: '2026-11-08',
+            to: '2026-12-07',
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} },
+            rates: { cancelPct: null, noShowPct: null, expiredPct: null },
+            daily: [],
+            weekdays: [],
+            hours: [],
+            services: [],
+            trendPct: null,
+            peak: { cells: [], max: 0, weekdays: [] },
+            forecast: { method: 'x', confidence: 'insufficient', items: [] },
+            insights: [],
+          },
+        };
       return undefined;
     });
     render(<StaffPage />);
@@ -190,10 +265,40 @@ describe('staff dashboard, signed in', () => {
 
   it('opens the services, schedule, profile and payment panels for a manager', async () => {
     staffApi((url) => {
-      if (url.endsWith('/organizations/o1/branches/b1/services')) return { body: [{ id: 's1', name: 'كشف باطنة', doctor: null, bookingMode: 'DIRECT', durationMinutes: 30, isActive: true, price: 150 }] };
+      if (url.endsWith('/organizations/o1/branches/b1/services'))
+        return {
+          body: [{ id: 's1', name: 'كشف باطنة', doctor: null, bookingMode: 'DIRECT', durationMinutes: 30, isActive: true, price: 150 }],
+        };
       if (url.includes('/services/s1/schedule/rules')) return { body: [] };
-      if (url.endsWith('/organizations/o1/branches/b1/profile')) return { body: { organization: { id: 'o1', name: 'عيادة النور', description: null, logoUrl: null }, branch: { id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: null, directions: null, latitude: null, longitude: null, photoUrls: [], hours: [] } } };
-      if (url.endsWith('/payments/organizations/o1/overview')) return { body: { providerMode: 'none', destination: 'CLINIC', platformAccountAvailable: false, configured: false, canTakeOnline: false, account: null, services: [] } };
+      if (url.endsWith('/organizations/o1/branches/b1/profile'))
+        return {
+          body: {
+            organization: { id: 'o1', name: 'عيادة النور', description: null, logoUrl: null },
+            branch: {
+              id: 'b1',
+              name: 'الفرع الرئيسي',
+              addressLine: 'شارع الجمهورية',
+              phone: null,
+              directions: null,
+              latitude: null,
+              longitude: null,
+              photoUrls: [],
+              hours: [],
+            },
+          },
+        };
+      if (url.endsWith('/payments/organizations/o1/overview'))
+        return {
+          body: {
+            providerMode: 'none',
+            destination: 'CLINIC',
+            platformAccountAvailable: false,
+            configured: false,
+            canTakeOnline: false,
+            account: null,
+            services: [],
+          },
+        };
       return undefined;
     });
     render(<StaffPage />);
@@ -213,11 +318,54 @@ describe('staff dashboard, signed in', () => {
 
   it('gives a clinic-wide owner the online payment panel', async () => {
     mockFetch((url) => {
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] },
+          },
+        };
       if (url.endsWith('/organizations/o1')) return { body: { branches: [] } };
-      if (url.includes('/bookings/organizations/o1/day')) return { body: { date: '2026-12-07', hours: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, byBranch: [], truncated: false, bookings: [] } };
-      if (url.includes('/bookings/organizations/o1/analytics')) return { body: { from: '2026-11-08', to: '2026-12-07', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} }, rates: { cancelPct: null, noShowPct: null, expiredPct: null }, daily: [], weekdays: [], hours: [], services: [], trendPct: null, peak: { cells: [], max: 0, weekdays: [] }, forecast: { method: 'x', confidence: 'insufficient', items: [] }, insights: [] } };
-      if (url.endsWith('/payments/organizations/o1/overview')) return { body: { providerMode: 'none', destination: 'CLINIC', platformAccountAvailable: false, configured: false, canTakeOnline: false, account: null, services: [] } };
+      if (url.includes('/bookings/organizations/o1/day'))
+        return {
+          body: {
+            date: '2026-12-07',
+            hours: [],
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} },
+            byBranch: [],
+            truncated: false,
+            bookings: [],
+          },
+        };
+      if (url.includes('/bookings/organizations/o1/analytics'))
+        return {
+          body: {
+            from: '2026-11-08',
+            to: '2026-12-07',
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} },
+            rates: { cancelPct: null, noShowPct: null, expiredPct: null },
+            daily: [],
+            weekdays: [],
+            hours: [],
+            services: [],
+            trendPct: null,
+            peak: { cells: [], max: 0, weekdays: [] },
+            forecast: { method: 'x', confidence: 'insufficient', items: [] },
+            insights: [],
+          },
+        };
+      if (url.endsWith('/payments/organizations/o1/overview'))
+        return {
+          body: {
+            providerMode: 'none',
+            destination: 'CLINIC',
+            platformAccountAvailable: false,
+            configured: false,
+            canTakeOnline: false,
+            account: null,
+            services: [],
+          },
+        };
       return { body: {} };
     });
     render(<StaffPage />);
@@ -251,7 +399,11 @@ describe('staff dashboard, signed in', () => {
   });
 
   it('asks an account whose password the admin set to choose its own at the first sign-in', async () => {
-    staffApi((url) => (url.endsWith('/auth/me') ? { body: { csrfToken: 'csrf-1', user: { memberships: [membership], passwordChangeRequired: true } } } : undefined));
+    staffApi((url) =>
+      url.endsWith('/auth/me')
+        ? { body: { csrfToken: 'csrf-1', user: { memberships: [membership], passwordChangeRequired: true } } }
+        : undefined,
+    );
     render(<StaffPage />);
 
     expect(await screen.findByText(/كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد/)).toBeInTheDocument();
@@ -271,7 +423,13 @@ describe('staff dashboard, signed in', () => {
 
   it('tells an account with no branch that it is not linked, and shows no empty list or retry', async () => {
     const api = mockFetch((url) => {
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'RECEPTION', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'RECEPTION', organization: { name: 'عيادة النور' } }] },
+          },
+        };
       if (url.endsWith('/organizations/o1')) return { body: { branches: [] } };
       return { body: {} };
     });
@@ -292,10 +450,42 @@ describe('staff dashboard, signed in', () => {
 
   it('opens the clinic-wide reports for an owner who picked all branches', async () => {
     mockFetch((url) => {
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] },
+          },
+        };
       if (url.endsWith('/organizations/o1')) return { body: { branches: [] } };
-      if (url.includes('/bookings/organizations/o1/day')) return { body: { date: '2026-12-07', hours: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, byBranch: [], truncated: false, bookings: [] } };
-      if (url.includes('/bookings/organizations/o1/analytics')) return { body: { from: '2026-11-08', to: '2026-12-07', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} }, rates: { cancelPct: null, noShowPct: null, expiredPct: null }, daily: [], weekdays: [], hours: [], services: [], trendPct: null, peak: { cells: [], max: 0, weekdays: [] }, forecast: { method: 'x', confidence: 'insufficient', items: [] }, insights: [] } };
+      if (url.includes('/bookings/organizations/o1/day'))
+        return {
+          body: {
+            date: '2026-12-07',
+            hours: [],
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} },
+            byBranch: [],
+            truncated: false,
+            bookings: [],
+          },
+        };
+      if (url.includes('/bookings/organizations/o1/analytics'))
+        return {
+          body: {
+            from: '2026-11-08',
+            to: '2026-12-07',
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} },
+            rates: { cancelPct: null, noShowPct: null, expiredPct: null },
+            daily: [],
+            weekdays: [],
+            hours: [],
+            services: [],
+            trendPct: null,
+            peak: { cells: [], max: 0, weekdays: [] },
+            forecast: { method: 'x', confidence: 'insufficient', items: [] },
+            insights: [],
+          },
+        };
       return { body: {} };
     });
     render(<StaffPage />);
@@ -306,11 +496,43 @@ describe('staff dashboard, signed in', () => {
   it('lands an owner created with its facility on a branch, with the clinic screens it needs', async () => {
     // The account shape «إضافة حساب مالك» creates inside «إنشاء منشأة»: an OWNER membership with no branch.
     const api = mockFetch((url) => {
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] } } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] },
+          },
+        };
       if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }] } };
       if (url.includes('/bookings/organizations/o1/branches/b1')) return { body: { bookings: [] } };
-      if (url.includes('/bookings/organizations/o1/day')) return { body: { date: '2026-12-07', hours: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, byBranch: [], truncated: false, bookings: [] } };
-      if (url.includes('/bookings/organizations/o1/analytics')) return { body: { from: '2026-11-08', to: '2026-12-07', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} }, rates: { cancelPct: null, noShowPct: null, expiredPct: null }, daily: [], weekdays: [], hours: [], services: [], trendPct: null, peak: { cells: [], max: 0, weekdays: [] }, forecast: { method: 'x', confidence: 'insufficient', items: [] }, insights: [] } };
+      if (url.includes('/bookings/organizations/o1/day'))
+        return {
+          body: {
+            date: '2026-12-07',
+            hours: [],
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} },
+            byBranch: [],
+            truncated: false,
+            bookings: [],
+          },
+        };
+      if (url.includes('/bookings/organizations/o1/analytics'))
+        return {
+          body: {
+            from: '2026-11-08',
+            to: '2026-12-07',
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} },
+            rates: { cancelPct: null, noShowPct: null, expiredPct: null },
+            daily: [],
+            weekdays: [],
+            hours: [],
+            services: [],
+            trendPct: null,
+            peak: { cells: [], max: 0, weekdays: [] },
+            forecast: { method: 'x', confidence: 'insufficient', items: [] },
+            insights: [],
+          },
+        };
       if (url.endsWith('/organizations/o1/branches/b1/services')) return { body: [] };
       return undefined;
     });
@@ -332,7 +554,17 @@ describe('staff dashboard, signed in', () => {
 
   it('lands a pharmacy owner on its own page, where its products live, not on an empty day of bookings', async () => {
     const api = mockFetch((url) => {
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'p1', branchId: null, role: 'OWNER', organization: { name: 'صيدلية النور', type: 'PHARMACY' } }] } } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: {
+              memberships: [
+                { organizationId: 'p1', branchId: null, role: 'OWNER', organization: { name: 'صيدلية النور', type: 'PHARMACY' } },
+              ],
+            },
+          },
+        };
       if (url.endsWith('/organizations/p1')) return { body: { branches: [{ id: 'pb1', name: 'الفرع الرئيسي' }] } };
       if (url.includes('/bookings/organizations/p1/branches/pb1')) return { body: { bookings: [] } };
       if (url.endsWith('/organizations/p1/branches/pb1/page')) return { body: { items: [], offers: [], photos: [] } };
@@ -350,12 +582,53 @@ describe('staff dashboard, signed in', () => {
 
   it('lets a clinic-wide owner pick which branch a branch-level screen works on', async () => {
     const api = mockFetch((url) => {
-      if (url.endsWith('/auth/me')) return { body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] } } };
-      if (url.endsWith('/organizations/o1')) return { body: { branches: [{ id: 'b1', name: 'الفرع الرئيسي' }, { id: 'b2', name: 'فرع السوق' }] } };
+      if (url.endsWith('/auth/me'))
+        return {
+          body: {
+            csrfToken: 'c',
+            user: { memberships: [{ organizationId: 'o1', branchId: null, role: 'OWNER', organization: { name: 'عيادة النور' } }] },
+          },
+        };
+      if (url.endsWith('/organizations/o1'))
+        return {
+          body: {
+            branches: [
+              { id: 'b1', name: 'الفرع الرئيسي' },
+              { id: 'b2', name: 'فرع السوق' },
+            ],
+          },
+        };
       if (url.includes('/bookings/organizations/o1/branches/')) return { body: { bookings: [] } };
-      if (url.includes('/bookings/organizations/o1/day')) return { body: { date: '2026-12-07', hours: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} }, byBranch: [], truncated: false, bookings: [] } };
-      if (url.includes('/bookings/organizations/o1/analytics')) return { body: { from: '2026-11-08', to: '2026-12-07', totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} }, rates: { cancelPct: null, noShowPct: null, expiredPct: null }, daily: [], weekdays: [], hours: [], services: [], trendPct: null, peak: { cells: [], max: 0, weekdays: [] }, forecast: { method: 'x', confidence: 'insufficient', items: [] }, insights: [] } };
-      if (url.endsWith('/organizations/o1/branches/b1/services') || url.endsWith('/organizations/o1/branches/b2/services')) return { body: [] };
+      if (url.includes('/bookings/organizations/o1/day'))
+        return {
+          body: {
+            date: '2026-12-07',
+            hours: [],
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} },
+            byBranch: [],
+            truncated: false,
+            bookings: [],
+          },
+        };
+      if (url.includes('/bookings/organizations/o1/analytics'))
+        return {
+          body: {
+            from: '2026-11-08',
+            to: '2026-12-07',
+            totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, returningPatients: 0, newPatients: 0, byStatus: {} },
+            rates: { cancelPct: null, noShowPct: null, expiredPct: null },
+            daily: [],
+            weekdays: [],
+            hours: [],
+            services: [],
+            trendPct: null,
+            peak: { cells: [], max: 0, weekdays: [] },
+            forecast: { method: 'x', confidence: 'insufficient', items: [] },
+            insights: [],
+          },
+        };
+      if (url.endsWith('/organizations/o1/branches/b1/services') || url.endsWith('/organizations/o1/branches/b2/services'))
+        return { body: [] };
       return undefined;
     });
     render(<StaffPage />);

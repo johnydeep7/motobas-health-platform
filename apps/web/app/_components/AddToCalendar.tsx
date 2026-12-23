@@ -11,7 +11,14 @@ import { buildIcs, downloadIcs } from '../_lib/ics';
  * default quarter of an hour plus a little: it is a reminder on the right day and hour, and the clinic's own record
  * stays the authority on the visit.
  */
-export default function AddToCalendar({ reference, start, end, summary, location, description }: {
+export default function AddToCalendar({
+  reference,
+  start,
+  end,
+  summary,
+  location,
+  description,
+}: {
   reference: string;
   /** The confirmed appointment instant. A pending request has none, and then there is nothing to add. */
   start: string | null | undefined;
@@ -25,14 +32,21 @@ export default function AddToCalendar({ reference, start, end, summary, location
     const from = new Date(start);
     if (Number.isNaN(from.getTime())) return;
     const to = end ? new Date(end) : new Date(from.getTime() + 30 * 60_000);
-    downloadIcs(reference, buildIcs({
-      uid: reference,
-      start: from,
-      end: Number.isNaN(to.getTime()) ? new Date(from.getTime() + 30 * 60_000) : to,
-      summary,
-      location,
-      description,
-    }));
+    downloadIcs(
+      reference,
+      buildIcs({
+        uid: reference,
+        start: from,
+        end: Number.isNaN(to.getTime()) ? new Date(from.getTime() + 30 * 60_000) : to,
+        summary,
+        location,
+        description,
+      }),
+    );
   };
-  return <button type="button" className="chip" onClick={press}>أضف للتقويم</button>;
+  return (
+    <button type="button" className="chip" onClick={press}>
+      أضف للتقويم
+    </button>
+  );
 }
