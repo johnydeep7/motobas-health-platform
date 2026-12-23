@@ -527,6 +527,12 @@ export class OrganizationsService {
     const email = dto.email.trim().toLowerCase();
     // The DTO already refuses OWNER, so ownership never moves through this screen.
     if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can add a manager');
+    // A receptionist works at one branch: the day view, the bookings list and the door queue are all per branch, so a
+    // reception account with no branch signs in to «الحساب مش مربوط بأي مكان». A doctor or a manager can work across
+    // the clinic's branches, so the branch stays optional for them.
+    if (dto.role === 'RECEPTION' && !dto.branchId) {
+      throw new BadRequestException('اختار الفرع اللي الاستقبال بيشتغل فيه. من غير فرع، الحساب مش هيشوف حجوزات ولا طابور.');
+    }
     if (dto.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, organizationId }, select: { id: true } });
       if (!branch) throw new BadRequestException('Unknown branch');
