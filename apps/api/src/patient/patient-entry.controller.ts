@@ -1,4 +1,18 @@
-import { Body, Controller, Delete, Get, Header, HttpException, HttpStatus, Param, ParseUUIDPipe, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpException,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import { clientIp } from '../common/client-ip';
@@ -38,11 +52,7 @@ export class PatientEntryController {
 
   @Post('verify/google')
   @Header('Cache-Control', 'no-store')
-  async google(
-    @Body() body: { phone?: string; credential?: string },
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async google(@Body() body: { phone?: string; credential?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.throttle(`patient-google:${clientIp(req)}`, 20);
     const result = await this.entry.entryWithGoogle(body.phone ?? '', body.credential ?? '', userAgent(req));
     return this.answer(result, res);
@@ -58,11 +68,7 @@ export class PatientEntryController {
 
   @Post('verify/email/confirm')
   @Header('Cache-Control', 'no-store')
-  async emailCode(
-    @Body() body: { phone?: string; code?: string },
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async emailCode(@Body() body: { phone?: string; code?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.throttle(`patient-email-confirm:${clientIp(req)}`, 20);
     const result = await this.entry.emailCodeConfirm(body.phone ?? '', body.code ?? '', userAgent(req));
     return this.answer(result, res);
@@ -70,11 +76,7 @@ export class PatientEntryController {
 
   @Post('verify/clinic/confirm')
   @Header('Cache-Control', 'no-store')
-  async clinicCode(
-    @Body() body: { phone?: string; code?: string },
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async clinicCode(@Body() body: { phone?: string; code?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.throttle(`patient-clinic-confirm:${clientIp(req)}`, 20);
     const result = await this.entry.clinicCodeConfirm(body.phone ?? '', body.code ?? '', userAgent(req));
     return this.answer(result, res);

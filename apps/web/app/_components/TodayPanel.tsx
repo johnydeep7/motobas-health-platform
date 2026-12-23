@@ -6,6 +6,7 @@ import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { relativeDayLabel } from '../_lib/cairo';
 import DateField from './DateField';
+import QRCode from 'qrcode';
 import { doctorName } from '../_lib/names';
 
 /**
@@ -83,9 +84,10 @@ export default function TodayPanel({
   const [msg, setMsg] = useState('');
   const [busyId, setBusyId] = useState('');
   const [picker, setPicker] = useState<{ booking: DayBooking; date: string; slots: Slot[]; loading: boolean } | null>(null);
-  // The temporary password the desk just issued for a patient who forgot theirs. Shown once, here, for it to be read
   // out or written down: the server keeps only its hash.
-  const [issued, setIssued] = useState<{ name: string; password: string } | null>(null);
+  // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
+  // It is the only way a number is opened for the first time, and it shows the patient's name, the digits and nothing else.
+  const [patientCode, setPatientCode] = useState<{ name: string; code: string; expiresAt: string; qr: string } | null>(null);
 
   const selected = days.find((d) => d.offset === offset) ?? days[1];
 
@@ -200,26 +202,37 @@ export default function TodayPanel({
   };
 
   /**
-   * «نسيت كلمة المرور»: a temporary password the patient must change on their next sign-in. The desk can only do this
-   * for a number its own branch served, and the patient has to be in front of it.
+   * «كود للمريض»: six digits for the booking in front of the desk, or a QR the patient scans. Reception confirms the
+   * person it can see, and the number comes off that booking, never off something typed. No note is shown here — the
+   * desk needs to know who is standing there, not what the doctor wrote.
    */
-  const resetPassword = async (b: DayBooking) => {
-    if (!window.confirm(`تصدر كلمة مرور مؤقتة لحساب ${b.patientNameSnapshot}؟ كلمة المرور القديمة هتبطل، وكل الأجهزة المفتوحة هتخرج.`))
-      return;
+  const issuePatientCode = async (b: DayBooking) => {
+    if (!window.confirm(`نطلع كود لـ ${b.patientNameSnapshot}؟ المريض لازم يكون قدامك ومعه رقمه.`)) return;
     setBusyId(b.id);
     setMsg('');
-    setIssued(null);
-    const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/reset-password`, 'POST', {
-      bookingId: b.id,
-    });
+    setPatientCode(null);
+    const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-code`, 'POST', { bookingId: b.id });
     setBusyId('');
     if (!r.ok) {
-      setMsg(r.status === 404 ? 'الرقم ده مفيش عليه حساب مريض.' : 'مقدرناش نصدر كلمة مرور مؤقتة دلوقتي.');
+      setMsg('مقدرناش نطلع الكود دلوقتي. جرّب تاني.');
       return;
     }
-    const data = r.data as { name?: string; password?: string };
-    setIssued({ name: data.name ?? b.patientNameSnapshot, password: data.password ?? '' });
-    setMsg('اصدرت كلمة مرور مؤقتة. المريض لازم يغيّرها أول ما يدخل.');
+    const data = r.data as { code?: string; expiresAt?: string; qrPayload?: string; patientName?: string };
+    let qr = '';
+    try {
+      qr = await QRCode.toDataURL(data.qrPayload ?? '', { margin: 1, width: 220 });
+    } catch {
+      qr = '';
+    }
+    setPatientCode({
+      name: data.patientName ?? b.patientNameSnapshot,
+      code: data.code ?? '',
+      expiresAt: data.expiresAt ?? '',
+      qr,
+    });
+    setMsg('الكود جاهز. المريض يكتبه في «ملفك عند ميعاد» أو يمسح الـ QR.');
+    await load(selected.key);
+    onChanged?.();
   };
 
   const day = report?.bookings ?? [];
@@ -262,9 +275,9 @@ export default function TodayPanel({
           تأكيد حساب المريض
         </button>
       )}
-      {canConfirm && b.account?.exists && (
-        <button type="button" disabled={busyId === b.id} onClick={() => void resetPassword(b)}>
-          كلمة مرور مؤقتة
+      {canConfirm && (
+        <button type="button" disabled={busyId === b.id} onClick={() => void issuePatientCode(b)}>
+          كود للمريض
         </button>
       )}
       {b.account?.verified && <span className="chip">حساب موثّق</span>}
@@ -295,15 +308,22 @@ export default function TodayPanel({
           {msg}
         </p>
       )}
-      {issued && (
-        <div className="manage-message today-picker">
-          <strong>كلمة مرور مؤقتة لـ {issued.name}</strong>
-          <p className="ltr-inline" dir="ltr" style={{ fontSize: 18, fontWeight: 700 }}>
-            {issued.password}
+      {patientCode && (
+        <div className="manage-message today-picker" aria-label="كود المريض">
+          <strong>كود ملف {patientCode.name}</strong>
+          <p className="ltr-inline" dir="ltr" style={{ fontSize: 30, fontWeight: 700, letterSpacing: 6 }}>
+            {patientCode.code}
           </p>
-          <p>اقراها للمريض أو اكتبها له. مش هتظهر تاني، ولازم يغيّرها أول ما يدخل.</p>
-          <button type="button" className="field-inline" onClick={() => setIssued(null)}>
-            تمام، قفلها
+          {patientCode.qr && (
+            // The QR carries the number and the code, nothing else; the patient scans it on «ملفك عند ميعاد».
+            <p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={patientCode.qr} alt="QR كود المريض" width={220} height={220} />
+            </p>
+          )}
+          <p>الكود صالح ١٥ دقيقة وبس، وبيتفتح بيه ملفه أول مرة. بعد كده بيدخل بجوجل أو بالإيميل أو من الأجهزة الموثوقة.</p>
+          <button type="button" className="field-inline" onClick={() => setPatientCode(null)}>
+            تمام، قفله
           </button>
         </div>
       )}

@@ -183,11 +183,11 @@ export class PatientEntryService {
    * recorded, and every identity linked before this moment is dropped — a link made while the number was unproven was
    * made by whoever had the number, and the person at the desk is the one who proved it.
    */
-  private async openNumber(
-    phone: string,
-    row: { organizationId: string | null; branchId: string | null; issuedByUserId: string | null },
-  ) {
-    const existing = await this.prisma.patientAccount.findUnique({ where: { phone }, select: { id: true, userId: true, verifiedAt: true } });
+  private async openNumber(phone: string, row: { organizationId: string | null; branchId: string | null; issuedByUserId: string | null }) {
+    const existing = await this.prisma.patientAccount.findUnique({
+      where: { phone },
+      select: { id: true, userId: true, verifiedAt: true },
+    });
     if (existing) {
       if (!existing.verifiedAt) {
         await this.prisma.$transaction([
@@ -355,12 +355,7 @@ export class PatientEntryService {
    * Reception issues the code for the booking in front of it. The number comes off the booking, never off something typed
    * from memory, and issuing it also confirms the number: the person at the desk is the proof.
    */
-  async issueClinicCode(input: {
-    organizationId: string;
-    branchId: string;
-    bookingId: string;
-    actorUserId: string;
-  }) {
+  async issueClinicCode(input: { organizationId: string; branchId: string; bookingId: string; actorUserId: string }) {
     await this.requireEnabled();
     const booking = await this.prisma.booking.findFirst({
       where: { id: input.bookingId, branchId: input.branchId },

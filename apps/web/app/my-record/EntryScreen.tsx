@@ -195,9 +195,7 @@ export default function EntryScreen({ onOpened }: { onOpened: () => void }) {
     <main className="shell">
       <section className="results-head page-head">
         <h1>ملفك عند ميعاد</h1>
-        <p>
-          كل زياراتك وملاحظات الدكتور في مكان واحد. الحجز من غير ملف فاضل زي ما هو، والملف ما بيتفتحش غير لما نتأكد إن الرقم بتاعك.
-        </p>
+        <p>كل زياراتك وملاحظات الدكتور في مكان واحد. الحجز من غير ملف فاضل زي ما هو، والملف ما بيتفتحش غير لما نتأكد إن الرقم بتاعك.</p>
       </section>
 
       {step === 'phone' && (
