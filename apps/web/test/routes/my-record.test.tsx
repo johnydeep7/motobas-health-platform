@@ -156,7 +156,8 @@ describe('«ملفك عند ميعاد»', () => {
       '/patient/identities': { body: { count: 0, identities: [] } },
     });
     render(<MyRecordPage />);
-    expect(await screen.findByText('كشف باطنة')).toBeInTheDocument();
+    // The card reads «كشف باطنة · د. سارة أحمد» in one heading, so the service is matched as part of it.
+    expect(await screen.findByText(/كشف باطنة/)).toBeInTheDocument();
     expect(screen.getByText('الحالة مستقرة')).toBeInTheDocument();
     expect(screen.getByText(/الرقم متأكد من/)).toBeInTheDocument();
   });
