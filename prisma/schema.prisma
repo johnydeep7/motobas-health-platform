@@ -339,7 +339,86 @@ model PatientAccount {
   updatedAt DateTime @updatedAt @map("updated_at")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  devices    PatientDevice[]
+  identities PatientIdentity[]
+
   @@map("patient_accounts")
+}
+
+/// One device the patient has signed in on. A trusted device opens the file with the phone number alone, and signing it
+/// out makes it ask for verification again. The token lives in a cookie and is stored hashed here, so a copy of this
+/// table opens nothing.
+model PatientDevice {
+  id          String    @id @default(uuid()) @db.Uuid
+  accountId   String    @map("account_id") @db.Uuid
+  tokenHash   String    @unique @map("token_hash") @db.VarChar(64)
+  /// What the patient reads in their own list: «كروم على أندرويد», «سفاري على آيفون». Built from the user agent.
+  labelAr     String    @map("label_ar") @db.VarChar(120)
+  userAgent   String?   @map("user_agent") @db.VarChar(300)
+  /// How this device first got in: CLINIC_CODE, GOOGLE or EMAIL_CODE. Shown beside the device so the patient can tell
+  /// an old phone from a device they do not recognise.
+  verifiedVia String    @map("verified_via") @db.VarChar(20)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  /// The device's own expiry, so a phone left in a drawer does not stay a key to a medical file for ever.
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+  account     PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, revokedAt])
+  @@map("patient_devices")
+}
+
+/// A Google account or an email the patient linked to their file **from inside it**. This is the only thing that lets a
+/// new device in without the clinic, and it is deliberately never created at the entry screen: proving an email is not
+/// proving a phone number, and a medical file cannot be opened on the strength of an email.
+model PatientIdentity {
+  id         String    @id @default(uuid()) @db.Uuid
+  accountId  String    @map("account_id") @db.Uuid
+  /// GOOGLE or EMAIL.
+  kind       String    @db.VarChar(10)
+  /// What is matched at sign-in: the Google subject for GOOGLE, the lower-cased address for EMAIL.
+  value      String    @db.VarChar(254)
+  /// The address as shown to the patient, so the list reads «ahmed@gmail.com» and not a subject id.
+  email      String    @db.VarChar(254)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  account    PatientAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, value])
+  @@index([accountId])
+  @@map("patient_identities")
+}
+
+/// A six-digit code, in the two places a code is the only free proof there is.
+///
+/// CLINIC — reception confirms the person in front of it on that booking and the screen shows six digits (or a QR the
+/// patient scans). It opens a number for the first time: it is the only path that can, because it is the only one where
+/// a human who can see the patient confirms that the number is theirs. Reception sees the booking's name and time and
+/// never a note.
+///
+/// EMAIL — sent to an email the patient linked from inside the file, to sign in a new device. Nothing is sent to a
+/// number that has no linked address, and the answer is the same either way.
+model PatientCode {
+  id             String    @id @default(uuid()) @db.Uuid
+  /// CLINIC or EMAIL.
+  kind           String    @db.VarChar(10)
+  phone          String    @db.VarChar(20)
+  accountId      String?   @map("account_id") @db.Uuid
+  codeHash       String    @map("code_hash") @db.VarChar(64)
+  email          String?   @db.VarChar(254)
+  organizationId String?   @map("organization_id") @db.Uuid
+  branchId       String?   @map("branch_id") @db.Uuid
+  bookingId      String?   @map("booking_id") @db.Uuid
+  issuedByUserId String?   @map("issued_by_user_id") @db.Uuid
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  attempts       Int       @default(0)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([phone, kind, expiresAt])
+  @@index([accountId, kind])
+  @@map("patient_codes")
 }
 
 model Governorate {

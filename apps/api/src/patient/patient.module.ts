@@ -4,6 +4,10 @@ import { GrowthModule } from '../growth/growth.module';
 import { PatientController } from './patient.controller';
 import { PatientClinicController } from './patient-clinic.controller';
 import { PatientService } from './patient.service';
+import { PatientEntryController } from './patient-entry.controller';
+import { PatientEntryService } from './patient-entry.service';
+import { GoogleIdentityService } from './google-identity.service';
+import { PatientMailerService } from '../messaging/patient-mailer.service';
 
 /**
  * «حساب المريض»: the patient's own account and record, and the desk's confirmation of a number. It needs the platform
@@ -11,8 +15,8 @@ import { PatientService } from './patient.service';
  */
 @Module({
   imports: [AuthModule, GrowthModule],
-  controllers: [PatientController, PatientClinicController],
-  providers: [PatientService],
-  exports: [PatientService],
+  controllers: [PatientController, PatientClinicController, PatientEntryController],
+  providers: [PatientService, PatientEntryService, GoogleIdentityService, PatientMailerService],
+  exports: [PatientService, PatientEntryService],
 })
 export class PatientModule {}
