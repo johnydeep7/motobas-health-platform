@@ -1593,10 +1593,9 @@ export class AdminManageService {
     if (!user) throw new NotFoundException('User not found');
     const identity = user.email ?? user.phone ?? user.displayName;
     this.assertConfirmAny(dto.confirmName, [user.email, user.phone, user.displayName]);
-    if (user.memberships.length) throw new ConflictException('Cannot delete: user still has clinic memberships. Revoke them first.');
-    if (user.patientProfile)
-      throw new ConflictException('Cannot delete: user has a patient profile with booking history. Suspend instead.');
-    if (user.doctorProfile) throw new ConflictException('Cannot delete: user has a doctor profile. Delete the doctor profile first.');
+    if (user.memberships.length) throw new ConflictException('مقدرناش نحذف الحساب: لسه عضو في منشأة. افصل العضوية الأول وبعدين احذفه.');
+    if (user.patientProfile) throw new ConflictException('مقدرناش نحذف الحساب: عنده ملف مريض وتاريخ حجوزات. أوقفه بدل ما تحذفه.');
+    if (user.doctorProfile) throw new ConflictException('مقدرناش نحذف الحساب: عنده ملف طبيب. احذف ملف الطبيب الأول.');
     return this.prisma.$transaction(async (tx) => {
       await tx.user.delete({ where: { id } });
       await this.audit(tx, adminId, 'USER_DELETED', 'User', id, dto.reason, { identity });
