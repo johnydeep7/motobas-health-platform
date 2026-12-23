@@ -218,12 +218,8 @@ export default function TodayPanel({
       return;
     }
     const data = r.data as { code?: string; expiresAt?: string; qrPayload?: string; patientName?: string };
-    let qr = '';
-    try {
-      qr = await QRCode.toDataURL(data.qrPayload ?? '', { margin: 1, width: 220 });
-    } catch {
-      qr = '';
-    }
+    // A QR is a convenience: if the browser cannot draw one, the six digits are still the way in.
+    const qr = await QRCode.toDataURL(data.qrPayload ?? '', { margin: 1, width: 220 }).catch(() => '');
     setPatientCode({
       name: data.patientName ?? b.patientNameSnapshot,
       code: data.code ?? '',
@@ -317,7 +313,6 @@ export default function TodayPanel({
           {patientCode.qr && (
             // The QR carries the number and the code, nothing else; the patient scans it on «ملفك عند ميعاد».
             <p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={patientCode.qr} alt="QR كود المريض" width={220} height={220} />
             </p>
           )}
