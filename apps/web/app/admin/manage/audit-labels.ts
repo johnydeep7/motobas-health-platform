@@ -77,6 +77,7 @@ const ACTION_AR: Record<string, string> = {
   ORGANIZATION_STATUS_SUSPENDED: 'إيقاف منشأة',
   ORGANIZATION_STATUS_UNVERIFIED: 'إرجاع منشأة لقيد المراجعة',
   ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED: 'تغيير طريقة استقبال الحجوزات',
+  ORGANIZATION_CANCEL_CUTOFF_UPDATED: 'تغيير موعد إغلاق الإلغاء قبل الزيارة',
   CLINIC_SELF_SIGNUP: 'عيادة سجّلت بنفسها',
   BRANCH_CREATED: 'إضافة فرع',
   BRANCH_UPDATED: 'تعديل فرع',

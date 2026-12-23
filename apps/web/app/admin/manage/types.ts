@@ -39,6 +39,8 @@ export type Org = {
   verificationStatus: string;
   paymentDestination: string;
   paymentAccount: { id: string } | null;
+  /** The clinic's own cancel window in hours; null means it never chose one and the platform default (2) applies. */
+  cancelCutoffHours?: number | null;
   branches: Branch[];
   _count: { memberships: number };
   isFeatured?: boolean;

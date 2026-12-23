@@ -179,6 +179,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
               · الأعضاء: {o._count.memberships}
             </p>
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
+            <CancelWindow org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
               <ReasonBtn
                 label={o.isFeatured ? 'شيل التثبيت' : 'ثبّتها في الأول'}
@@ -470,6 +471,64 @@ export function BookingAcceptance({ org, reload, setMsg }: { org: Org; reload: (
             : modes.length
               ? 'الخدمات مختلفة دلوقتي: فيه خدمات بتتأكد فورًا وفيه بتستنى تأكيد. اختار واحد يطبق على كل الخدمات.'
               : 'مفيش خدمة بتستقبل حجز على المنشأة دي.'}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * «الإلغاء قبل الميعاد»: how late this clinic's patients can still cancel or move their own booking from the site.
+ *
+ * The default is two hours for a clinic that never chose, so the empty field is a real answer and says so. The clinic's
+ * own cancel from «شاشة اليوم» is never subject to this window, and the server refuses a late patient cancel whether
+ * or not the screen offered the button.
+ */
+export function CancelWindow({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const current = org.cancelCutoffHours ?? null;
+  const [hours, setHours] = useState(current === null ? '' : String(current));
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    const trimmed = hours.trim();
+    const value = trimmed === '' ? null : Number(trimmed);
+    if (value !== null && (!Number.isInteger(value) || value < 0 || value > 168)) {
+      setMsg('اكتب عدد ساعات صحيح من ٠ لـ ١٦٨، أو سيب الخانة فاضية للافتراضي (ساعتين).');
+      return;
+    }
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/cancel-cutoff`, 'PATCH', { hours: value });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      value === null
+        ? 'اتظبطت: المنشأة رجعت للافتراضي — المريض يقدر يلغي لحد ساعتين قبل الميعاد.'
+        : `اتظبطت: المريض يقدر يلغي أو يغيّر الميعاد لحد ${value} ساعة قبل الزيارة. العيادة تقدر تلغي في أي وقت.`,
+    );
+    reload();
+  }
+  return (
+    <div className="cancel-window" data-cancel-window={org.id}>
+      <strong>الإلغاء قبل الميعاد:</strong>
+      <label>
+        المريض يقدر يلغي من الموقع لحد{' '}
+        <input
+          aria-label={`ساعات الإلغاء قبل الميعاد — ${org.name}`}
+          inputMode="numeric"
+          placeholder="٢ (افتراضي)"
+          value={hours}
+          onChange={(e) => setHours(e.target.value)}
+          style={{ width: 90, padding: 6 }}
+        />{' '}
+        ساعة قبل الزيارة
+      </label>
+      <button type="button" className="admin-submit" disabled={busy} onClick={() => void save()}>
+        حفظ
+      </button>
+      <span className="hint">
+        {current === null ? 'دلوقتي على الافتراضي: ساعتين. سيب الخانة فاضية وحفظ لو عايز ترجع للافتراضي.' : `مظبوطة على ${current} ساعة.`}{' '}
+        العيادة تقدر تلغي الحجز في أي وقت من غير ما القاعدة دي تمنعها.
       </span>
     </div>
   );

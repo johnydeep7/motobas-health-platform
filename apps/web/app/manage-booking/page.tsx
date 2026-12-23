@@ -41,6 +41,11 @@ type ManagedBooking = {
   history?: Array<{ kind: string; at: string; previousStartAt: string | null; note: string | null }>;
   review?: { rating: number; comment: string | null; replyText: string | null; repliedAt: string | null; createdAt: string } | null;
   canReview?: boolean;
+  /**
+   * The clinic's cancellation window: how many hours before the visit it closes, and whether it is closed now. The page
+   * says why before the patient presses anything; the server refuses the same way if the page is out of date.
+   */
+  cancellation?: { cutoffHours: number; closesAt: string | null; canCancel: boolean; reasonAr: string | null } | null;
 };
 type Slot = { id: string; startsAt: string };
 /** One visit in the patient's own log: this booking as it was, and the doctor's short note once he wrote one. */
@@ -210,11 +215,12 @@ export default function ManageBookingPage() {
         manageToken: token.trim(),
         slotId,
       });
-      const data = res.data as { code?: string; clinicPhone?: string };
+      const data = res.data as { code?: string; clinicPhone?: string; message?: string };
       if (!res.ok)
         throw new Error(
           data.code === 'TOO_LATE_TO_CHANGE'
-            ? `يمكن تغيير الميعاد من الموقع قبل الزيارة بساعتين على الأقل. تواصل مع العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.`
+            ? (data.message ??
+                `الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة. تواصل مع العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.`)
             : res.status === 409
               ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.'
               : 'لم نتمكن من تغيير الميعاد.',
@@ -287,7 +293,10 @@ export default function ManageBookingPage() {
     value
       ? new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(new Date(value))
       : 'غير محدد';
-  const cancellable = booking && ['PENDING', 'CONFIRMED'].includes(booking.status);
+  const cancellable = booking && ['PENDING', 'CONFIRMED'].includes(booking.status) && (booking.cancellation?.canCancel ?? true);
+  // Why the door is closed, in the clinic's own window: shown instead of the button, never after a failed press.
+  const cancelClosed =
+    booking && ['PENDING', 'CONFIRMED'].includes(booking.status) && booking.cancellation && !booking.cancellation.canCancel;
   const moved = !!booking?.history?.some((h) => h.kind === 'rescheduled');
 
   // The reference and the link are the two things the patient needs later, so they can copy them off this page.
@@ -475,7 +484,7 @@ export default function ManageBookingPage() {
                 </ol>
               </div>
             )}
-            {booking.status === 'CONFIRMED' && booking.service && (
+            {booking.status === 'CONFIRMED' && booking.service && !cancelClosed && (
               <button className="btn btn-brand" type="button" disabled={busy || loadingSlots} onClick={openMove}>
                 غيّر الميعاد
               </button>
@@ -493,6 +502,11 @@ export default function ManageBookingPage() {
                   </button>
                 ))}
               </div>
+            )}
+            {cancelClosed && booking?.cancellation?.reasonAr && (
+              <p className="note" role="note">
+                {booking.cancellation.reasonAr}
+              </p>
             )}
             {cancellable && !confirmCancel && (
               <button className="danger-button" type="button" disabled={busy} onClick={() => setConfirmCancel(true)}>

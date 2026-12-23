@@ -18,6 +18,7 @@ import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import { decodeImagePayload } from '../common/image-payload';
 import { DoctorPublicProfileDto, MAX_DOCTOR_PHOTO_BYTES } from '../doctor-profiles/doctor-profile.dto';
 import { invalidatePublicCache } from '../common/public-cache';
+import { DEFAULT_CANCEL_CUTOFF_HOURS, MAX_CANCEL_CUTOFF_HOURS, cancelCutoffHours } from '../common/cancel-window';
 import type {
   AdminPasswordDto,
   AdminProfileDto,
@@ -115,6 +116,7 @@ export class AdminManageService {
         lastReviewedAt: true,
         createdAt: true,
         bookingAcceptance: true,
+        cancelCutoffHours: true,
         paymentDestination: true,
         paymentAccount: { select: { id: true } },
         branches: {
@@ -177,6 +179,25 @@ export class AdminManageService {
         name: org.name,
       });
       return { acceptance, servicesChanged: changed.count };
+    });
+  }
+
+  /**
+   * «الإلغاء قبل الميعاد»: the window this clinic's patients cancel inside. `null` puts it back on the platform default,
+   * which is the honest way to say «مش محددة» rather than storing a number that only looks like a choice.
+   */
+  async setCancelCutoff(adminId: string, organizationId: string, hours: number | null, reason?: string) {
+    const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true, name: true } });
+    if (!org) throw new NotFoundException('Organization not found');
+    const value = hours === null ? null : Math.min(Math.max(Math.floor(hours), 0), MAX_CANCEL_CUTOFF_HOURS);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.organization.update({ where: { id: organizationId }, data: { cancelCutoffHours: value } });
+      await this.audit(tx, adminId, 'ORGANIZATION_CANCEL_CUTOFF_UPDATED', 'Organization', organizationId, reason, {
+        cancelCutoffHours: value,
+        defaultHours: DEFAULT_CANCEL_CUTOFF_HOURS,
+        name: org.name,
+      });
+      return { cancelCutoffHours: value, effectiveHours: cancelCutoffHours(value), defaultHours: DEFAULT_CANCEL_CUTOFF_HOURS };
     });
   }
 
