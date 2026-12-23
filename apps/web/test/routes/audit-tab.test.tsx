@@ -95,3 +95,100 @@ describe('«سجل الإدارة»', () => {
     await screen.findByText('مفيش عمليات بالفلتر ده.');
   });
 });
+
+describe('«سجل الإدارة» - the detail, the failure and the way back', () => {
+  it('prints a change’s metadata the way a person reads it, and drops the empty values', async () => {
+    const detail = {
+      id: 'a1',
+      action: 'ORGANIZATION_VERIFIED',
+      entityType: 'ORGANIZATION',
+      entityLabel: 'عيادة النور',
+      entityId: 'o1',
+      actorName: 'أحمد',
+      actorDetail: 'admin@example.com',
+      reason: 'اتأكدنا من الترخيص',
+      createdAt: '2026-12-20T10:00:00.000Z',
+      metadata: {
+        isPublished: false,
+        patientPhone: '01000000000',
+        status: 'CONFIRMED',
+        count: 3,
+        tags: ['أشهر', 'أسنان'],
+        startsAt: '2026-12-20T10:30:00.000Z',
+        day: '2026-12-20',
+        nested: { nameAr: 'عيادة النور' },
+        nothing: '',
+        zero: 0,
+      },
+    };
+    const { calls } = panel({ ...EMPTY, entries: [entry()], total: 1 }, (path) =>
+      path.startsWith('/audit-log/') ? { body: detail } : undefined,
+    );
+    render(<AuditTab />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'التفاصيل' }));
+    await waitFor(() => expect(urls(calls).some((u) => u.includes('/audit-log/a1'))).toBe(true));
+
+    expect(await screen.findByText('لأ')).toBeInTheDocument();
+    expect(screen.getByText('مؤكد')).toBeInTheDocument();
+    expect(screen.getByText('أشهر، أسنان')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.getByText('01000000000')).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByText('الاسم:')).toBeInTheDocument();
+    expect(screen.getByText(/ديسمبر/)).toBeInTheDocument();
+  });
+
+  it('closes the open change again without asking for it twice', async () => {
+    const { calls } = panel({ ...EMPTY, entries: [entry()], total: 1 }, (path) =>
+      path.startsWith('/audit-log/')
+        ? {
+            body: {
+              id: 'a1',
+              action: 'ORGANIZATION_VERIFIED',
+              entityType: 'ORGANIZATION',
+              entityLabel: 'عيادة النور',
+              entityId: 'o1',
+              actorName: 'أحمد',
+              actorDetail: 'admin@example.com',
+              reason: 'اتأكدنا من الترخيص',
+              createdAt: '2026-12-20T10:00:00.000Z',
+              metadata: { isPublished: true },
+            },
+          }
+        : undefined,
+    );
+    render(<AuditTab />);
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'التفاصيل' }));
+    await screen.findByRole('button', { name: 'اقفل التفاصيل' });
+    const asked = urls(calls).filter((u) => u.includes('/audit-log/a1')).length;
+    expect(asked).toBe(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'اقفل التفاصيل' }));
+    await screen.findByRole('button', { name: 'التفاصيل' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'التفاصيل' }));
+    await screen.findByRole('button', { name: 'اقفل التفاصيل' });
+    expect(urls(calls).filter((u) => u.includes('/audit-log/a1')).length).toBe(asked);
+  });
+
+  it('keeps the record on screen with a way to try again when it cannot be read', async () => {
+    let attempt = 0;
+    panel({ ...EMPTY }, (path) => {
+      if (!path.startsWith('/audit-log')) return undefined;
+      attempt += 1;
+      return attempt === 1 ? { status: 500, body: {} } : { body: { ...EMPTY, entries: [entry()], total: 1 } };
+    });
+    render(<AuditTab />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/500/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'جرّب تاني' }));
+
+    await screen.findByRole('heading', { name: /عيادة النور/ });
+    expect(attempt).toBe(2);
+  });
+});
