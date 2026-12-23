@@ -322,7 +322,11 @@ export default function ManagePage() {
     return (
       <main className="shell manage-page">
         <SiteHeader nav="none" cta={false} />
-        {sessionNote && <p className="manage-message" role="alert">{sessionNote}</p>}
+        {sessionNote && (
+          <p className="manage-message" role="alert">
+            {sessionNote}
+          </p>
+        )}
         <LoginForm
           title="دخول الإدارة"
           idLabel="البريد الإلكتروني"
