@@ -154,10 +154,31 @@ export default function SecurityPanel({ call }: { call: Call }) {
   return (
     <>
       <h2>حالة الأمان والتنبيهات</h2>
-      {!status && (
+      {/* A status that could not be read used to leave the page on «جاري التحميل...» for ever: the only place the
+      message was drawn sat inside blocks that need the status it failed to load. The failure says itself here, with
+      a way to ask again. */}
+      {!status && !msg && (
         <p className="manage-message" role="status">
           جاري التحميل...
         </p>
+      )}
+      {!status && msg && !msg.ok && (
+        <>
+          <p role="alert" className="verify-line is-bad">
+            {msg.text}
+          </p>
+          <button
+            type="button"
+            className="admin-submit"
+            disabled={busy}
+            onClick={() => {
+              setMsg(null);
+              void load();
+            }}
+          >
+            جرّب تاني
+          </button>
+        </>
       )}
       {status && (
         <>
