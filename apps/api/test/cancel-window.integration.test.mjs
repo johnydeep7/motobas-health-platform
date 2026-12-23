@@ -100,6 +100,8 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
+  // The fixtures read the village and the service off the context, so they are set before the clinics are made.
+  Object.assign(ctx, { villageId: village.id, serviceId: ms.id });
   const A = await makeClinic('A');
   const B = await makeClinic('B');
 
@@ -120,15 +122,7 @@ before(async () => {
   });
   const adminBody = await adminLogin.json();
   assert.ok(adminBody.accessToken, `admin login: ${adminLogin.status} ${JSON.stringify(adminBody)}`);
-  Object.assign(ctx, {
-    A,
-    B,
-    owner,
-    admin,
-    adminToken: adminBody.accessToken,
-    villageId: village.id,
-    serviceId: ms.id,
-  });
+  Object.assign(ctx, { A, B, owner, admin, adminToken: adminBody.accessToken });
 });
 
 after(async () => {
