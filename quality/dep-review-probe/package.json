@@ -1,0 +1,10 @@
+{
+  "name": "dep-review-probe",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Throwaway manifest. It exists only so the dependency review check has a dependency change to review, and it is deleted with the probe branch. Nothing builds from it: it sits outside the npm workspaces.",
+  "dependencies": {
+    "lodash": "4.17.15",
+    "minimist": "1.2.0"
+  }
+}
