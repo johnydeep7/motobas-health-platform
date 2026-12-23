@@ -64,9 +64,7 @@ describe('the delete-account page', () => {
 
 describe('erasing from the page without the app', () => {
   it('sends the booking number and the code to the server, and says the details are gone when it agrees', async () => {
-    const { calls } = mockFetch((url) =>
-      url === ERASE_URL ? { body: { erased: true, publicReference: 'MTB-4F7K2Q9XZ1' } } : undefined,
-    );
+    const { calls } = mockFetch((url) => (url === ERASE_URL ? { body: { erased: true, publicReference: 'MTB-4F7K2Q9XZ1' } } : undefined));
     render(<EraseForm />);
     fillForm();
     submit();
