@@ -122,6 +122,11 @@ export default function TeamPage() {
 
   async function addMember() {
     setMsg('');
+    // The branch is what a reception account is tied to: without it the account signs in to «الحساب مش مربوط بأي مكان».
+    if (form.role === 'RECEPTION' && !form.branchId) {
+      setMsg('اختار الفرع اللي الاستقبال بيشتغل فيه. من غير فرع، الحساب مش هيشوف حجوزات ولا طابور.');
+      return;
+    }
     setBusy(true);
     const body: Record<string, string | string[]> = { email: form.email.trim(), role: form.role };
     if (form.branchId) body.branchId = form.branchId;
@@ -259,7 +264,7 @@ export default function TeamPage() {
               aria-label="الفرع"
               onChange={(e) => setForm({ ...form, branchId: e.target.value })}
             >
-              <option value="">كل الفروع</option>
+              <option value="">{form.role === 'RECEPTION' ? 'اختار الفرع' : 'كل الفروع'}</option>
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
