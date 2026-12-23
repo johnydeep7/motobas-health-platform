@@ -38,6 +38,13 @@ const call = (method, path, body, headers = {}) =>
     body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
   });
 
+/** Only the device cookie: a phone whose session has gone but whose device is still remembered. */
+const deviceOnly = (cookies) =>
+  cookies
+    .split('; ')
+    .filter((c) => c.startsWith('motobas_patient_device='))
+    .join('; ');
+
 const cookiesFrom = (res) =>
   res.headers
     .getSetCookie()
@@ -175,8 +182,8 @@ test('the clinic code opens the number, and the device that used it does not ask
   assert.ok(account.verifiedAt, 'the number is confirmed');
 
   // The same device, with its own cookie, walks straight in on the number alone.
-  const again = await (await call('POST', '/patient/entry', { phone }, { cookie: cookies })).json();
-  assert.equal(again.opened, true);
+  const again = await (await call('POST', '/patient/entry', { phone }, { cookie: deviceOnly(cookies) })).json();
+  assert.equal(again.opened, true, JSON.stringify(again));
   assert.equal(again.via, 'DEVICE');
 
   // A device with no cookie is asked to prove it again.
@@ -238,7 +245,7 @@ test('a device that is signed out asks again', async () => {
     'x-csrf-token': (await (await call('GET', '/health', undefined, { cookie: cookies })).json()).csrfToken,
   });
   assert.equal(revoked.status, 200, JSON.stringify(await revoked.clone().json()));
-  const after = await (await call('POST', '/patient/entry', { phone }, { cookie: cookies })).json();
+  const after = await (await call('POST', '/patient/entry', { phone }, { cookie: deviceOnly(cookies) })).json();
   assert.equal(after.opened, false, 'a signed-out device is a new device');
 });
 
