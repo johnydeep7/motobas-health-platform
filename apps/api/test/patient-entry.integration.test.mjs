@@ -232,6 +232,8 @@ test('a device that is signed out asks again', async () => {
   const { phone, bookingId } = await patientWithBooking();
   const issued = await issueCode(bookingId);
   const opened = await call('POST', '/patient/verify/clinic/confirm', { phone, code: issued.code });
+  // A browser does what the page does: the answer hands it the CSRF token, and every write after that sends it back.
+  const { csrfToken } = await opened.clone().json();
   const cookies = cookiesFrom(opened);
   const session = await (await call('GET', '/patient/devices', undefined, { cookie: cookies })).json();
   assert.equal(session.count, 1);
@@ -242,7 +244,7 @@ test('a device that is signed out asks again', async () => {
   const revoked = await call('DELETE', `/patient/devices/${deviceId}`, undefined, {
     cookie: cookies,
     origin: ORIGIN,
-    'x-csrf-token': (await (await call('GET', '/health', undefined, { cookie: cookies })).json()).csrfToken,
+    'x-csrf-token': csrfToken,
   });
   assert.equal(revoked.status, 200, JSON.stringify(await revoked.clone().json()));
   const after = await (await call('POST', '/patient/entry', { phone }, { cookie: deviceOnly(cookies) })).json();
@@ -267,14 +269,30 @@ test('Google and email open nothing until they are linked from inside the file',
   // Linking needs an open number, so a stranger cannot attach their own address to somebody's file.
   const issued = await issueCode(bookingId);
   const opened = await call('POST', '/patient/verify/clinic/confirm', { phone, code: issued.code });
+  const { csrfToken } = await opened.clone().json();
   const cookies = cookiesFrom(opened);
-  const badGoogle = await call('POST', '/patient/identities/google', { credential: 'nope' }, { cookie: cookies });
+  const badGoogle = await call(
+    'POST',
+    '/patient/identities/google',
+    { credential: 'nope' },
+    {
+      cookie: cookies,
+      origin: ORIGIN,
+      'x-csrf-token': csrfToken,
+    },
+  );
   assert.ok([400, 401].includes(badGoogle.status), `bad google: ${badGoogle.status}`);
 });
 
 test('booking without an account still works', async () => {
-  const { bookingId } = await patientWithBooking();
+  const { phone, bookingId } = await patientWithBooking();
   const row = await prisma.booking.findUnique({ where: { id: bookingId } });
-  assert.equal(row.status, 'CONFIRMED');
-  assert.equal(row.patientProfileId, null, 'no account was created by booking');
+  assert.equal(row.status, 'CONFIRMED', 'the booking goes through with no file, no code and no sign-in');
+  // What booking has always done: the visit is booked against the number. What it must not do is open a file for it.
+  const account = await prisma.patientAccount.findUnique({ where: { phone } });
+  assert.equal(account?.verifiedAt ?? null, null, 'booking alone does not confirm the number');
+  const devices = await prisma.patientDevice.count({ where: { accountId: account?.id ?? randomUUID() } });
+  assert.equal(devices, 0, 'booking leaves no device behind');
+  const identities = await prisma.patientIdentity.count({ where: { accountId: account?.id ?? randomUUID() } });
+  assert.equal(identities, 0, 'booking links no Google account or address');
 });
