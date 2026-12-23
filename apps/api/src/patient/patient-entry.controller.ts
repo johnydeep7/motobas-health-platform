@@ -24,6 +24,18 @@ const COOKIE_NAME = 'motobas_session';
 const DEVICE_COOKIE = 'motobas_patient_device';
 const DEVICE_MAX_AGE_MS = 400 * 24 * 60 * 60 * 1000;
 
+/** What the service answers: a session and a device when the door opened, the neutral answer when it did not. */
+type EntryAnswer = {
+  opened?: boolean;
+  via?: string;
+  phone?: string;
+  methods?: string[];
+  messageAr?: string;
+  token?: string;
+  expiresAt?: Date | string;
+  deviceToken?: string;
+};
+
 /**
  * «ملفك عند ميعاد»: one phone number, then the one screen with three ways in.
  *
@@ -137,10 +149,7 @@ export class PatientEntryController {
    * The one shape every entry answer takes. A session becomes cookies; a device becomes its own cookie; and a refusal
    * carries nothing but the neutral answer the service built.
    */
-  private answer(
-    result: { opened?: boolean; deviceToken?: string; token?: string; expiresAt?: Date; csrfToken?: string } & Record<string, unknown>,
-    res: Response,
-  ) {
+  private answer(result: EntryAnswer, res: Response) {
     if (result.deviceToken) {
       res.cookie(DEVICE_COOKIE, result.deviceToken, {
         httpOnly: true,
@@ -150,27 +159,26 @@ export class PatientEntryController {
         maxAge: DEVICE_MAX_AGE_MS,
       });
     }
-    if (result.opened && result.token && result.expiresAt) {
-      const csrfToken = result.csrfToken ?? randomBytes(32).toString('base64url');
-      res.cookie('motobas_csrf', csrfToken, {
-        httpOnly: false,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/api/v1',
-        expires: result.expiresAt,
-      });
-      res.cookie(COOKIE_NAME, result.token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        path: '/api/v1',
-        expires: result.expiresAt,
-      });
-      const { token: _token, deviceToken: _device, ...rest } = result;
-      return { ...rest, csrfToken, expiresAt: result.expiresAt.toISOString() };
+    if (!result.opened || !result.token || !result.expiresAt) {
+      return { ...result, token: undefined, deviceToken: undefined };
     }
-    const { token: _token, deviceToken: _device, ...rest } = result;
-    return rest;
+    const csrfToken = randomBytes(32).toString('base64url');
+    const expires = result.expiresAt instanceof Date ? result.expiresAt : new Date(result.expiresAt);
+    res.cookie('motobas_csrf', csrfToken, {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1',
+      expires,
+    });
+    res.cookie(COOKIE_NAME, result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1',
+      expires,
+    });
+    return { ...result, token: undefined, deviceToken: undefined, csrfToken, expiresAt: expires.toISOString() };
   }
 
   /** A per-address ceiling, so six digits cannot be guessed by asking for a new one all night. */
