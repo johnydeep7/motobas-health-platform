@@ -108,16 +108,44 @@ describe('«حالة الأمان» - what the counters say', () => {
     expect(screen.queryByText(/أكتر مسارات اترفضت/)).not.toBeInTheDocument();
   });
 
-  it('shows no counters at all when the status cannot be read', async () => {
-    const { call } = stub({ status: { ok: false, status: 500, data: {} } });
+  it('says the status could not be read instead of waiting for ever, and asks again on «جرّب تاني»', async () => {
+    let fail = true;
+    const call = vi.fn(async (path: string, method = 'GET'): Promise<Reply> =>
+      method !== 'GET'
+        ? { ok: true, status: 200, data: {} }
+        : fail
+          ? { ok: false, status: 500, data: {} }
+          : { ok: true, status: 200, data: status() },
+    );
     render(<SecurityPanel call={call} />);
 
-    await waitFor(() => expect(call).toHaveBeenCalled());
-    // Nothing is invented: no table, no alert box, and no second-factor section built on a status it never had.
+    expect(await screen.findByRole('alert')).toHaveTextContent('مقدرناش نحمّل حالة الأمان.');
+    // Nothing is invented: no table, no second-factor section, and no endless «جاري التحميل...».
     expect(screen.queryByText('محاولات دخول فاشلة')).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ابدأ التفعيل' })).not.toBeInTheDocument();
-    expect(screen.getByText('جاري التحميل...')).toBeInTheDocument();
+    expect(screen.queryByText('جاري التحميل...')).not.toBeInTheDocument();
+
+    // Asking again really asks the server again, and the page becomes the page it should have been.
+    fail = false;
+    fireEvent.click(screen.getByRole('button', { name: 'جرّب تاني' }));
+
+    expect(await screen.findByText('محاولات دخول فاشلة')).toBeInTheDocument();
+    expect(call).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('button', { name: 'جرّب تاني' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps the message up when the second try fails too', async () => {
+    const call = vi.fn(async (): Promise<Reply> => ({ ok: false, status: 503, data: {} }));
+    render(<SecurityPanel call={call} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('مقدرناش نحمّل حالة الأمان.');
+    fireEvent.click(screen.getByRole('button', { name: 'جرّب تاني' }));
+
+    await waitFor(() => expect(call).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole('alert')).toHaveTextContent('مقدرناش نحمّل حالة الأمان.');
+    expect(screen.getByRole('button', { name: 'جرّب تاني' })).toBeInTheDocument();
   });
 });
 
