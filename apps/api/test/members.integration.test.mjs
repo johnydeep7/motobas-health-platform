@@ -118,17 +118,23 @@ test('a new person without a name or temporary password is refused; a duplicate 
 
 test('a reception account without a branch is refused in Arabic; a doctor may work across branches', async () => {
   const email = `nobranch-${randomUUID().slice(0, 6)}@t.test`;
-  const refused = await call(ctx.ownerSession, 'POST', membersPath(), { email, displayName: 'بلا فرع', role: 'RECEPTION', temporaryPassword: TEMP_PW });
+  const payload = { email, displayName: 'بلا فرع', role: 'RECEPTION', temporaryPassword: TEMP_PW };
+  const refused = await call(ctx.ownerSession, 'POST', membersPath(), payload);
   assert.equal(refused.status, 400);
   const said = (await refused.json()).message;
-  assert.ok(typeof said === 'string' && /الفرع/.test(said), `the refusal names the branch in Arabic, got: ${said}`);
+  const told = typeof said === 'string' && /الفرع/.test(said);
+  assert.ok(told, `the refusal names the branch in Arabic, got: ${said}`);
   // Nothing was created on the way to the refusal.
   assert.equal(await prisma.user.count({ where: { email } }), 0);
   // The same form without a branch still works for a role that works across the clinic.
-  const existingDoctor = await prisma.user.create({ data: { email: `exdoc-${randomUUID().slice(0, 6)}@t.test`, displayName: 'د', passwordHash: ctx.hash, status: 'ACTIVE' } });
-  const linked = await call(ctx.ownerSession, 'POST', membersPath(), { email: existingDoctor.email, role: 'DOCTOR' });
+  const docEmail = `exdoc-${randomUUID().slice(0, 6)}@t.test`;
+  const doc = { email: docEmail, displayName: 'د', passwordHash: ctx.hash, status: 'ACTIVE' };
+  const existingDoctor = await prisma.user.create({ data: doc });
+  const linked = await call(ctx.ownerSession, 'POST', membersPath(), { email: docEmail, role: 'DOCTOR' });
   assert.equal(linked.status, 201);
-  assert.equal((await prisma.organizationMembership.findFirst({ where: { userId: existingDoctor.id, organizationId: ctx.org.id } })).branchId, null);
+  const where = { userId: existingDoctor.id, organizationId: ctx.org.id };
+  const joined = await prisma.organizationMembership.findFirst({ where });
+  assert.equal(joined.branchId, null);
 });
 
 test('only the owner can add or remove a manager; nobody can hand out ownership', async () => {
