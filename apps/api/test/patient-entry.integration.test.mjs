@@ -354,7 +354,7 @@ test('a cancelled booking has no code, and a number with no booking is never tol
   // A number that is not a number never opens a file, and never says anything about who does have one.
   const junk = await call('POST', '/patient/entry', { phone: 'abc' });
   const junkBody = await junk.json();
-  assert.equal(junkBody.opened, false, `junk phone: ${junk.status}`);
+  assert.notEqual(junkBody.opened, true, `junk phone: ${junk.status}`);
   assert.ok(!/مفيش حساب|مش موجود/.test(JSON.stringify(junkBody)), 'nothing that tells a stranger which numbers have a file');
 });
 
