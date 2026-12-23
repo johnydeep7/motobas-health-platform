@@ -1,0 +1,10 @@
+# Build output and generated code: not ours to format.
+node_modules/
+dist/
+.next/
+coverage/
+apps/api/src/generated/
+apps/web/public/
+
+# Not code: Prettier is run on TypeScript and JavaScript only (see the format script in package.json),
+# so documentation, CSS tokens, JSON data and YAML keep their hand-written layout.

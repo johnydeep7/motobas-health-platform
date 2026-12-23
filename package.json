@@ -16,6 +16,11 @@
   "db:validate": "npm run prisma:validate --workspace @motobas/api",
   "db:migrate": "npm run prisma:migrate --workspace @motobas/api",
   "typecheck": "npm run build:contracts && npm run typecheck --workspace @motobas/api && npm run typecheck --workspace @motobas/web",
+  "lint": "eslint . --pass-on-unpruned-suppressions",
+  "lint:fix": "eslint . --fix --pass-on-unpruned-suppressions",
+  "lint:prune": "eslint . --prune-suppressions",
+  "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs}\"",
+  "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs}\"",
   "admin:create": "node scripts/create-platform-admin.mjs",
   "directory:import": "node scripts/import-directory.mjs",
   "db:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
@@ -37,9 +42,16 @@
   }
  },
  "devDependencies": {
+  "@eslint/js": "^10.0.1",
   "@vitest/coverage-v8": "^5.1.2",
   "c8": "^12.0.0",
   "embedded-postgres": "19.0.0-beta.20",
+  "eslint": "^10.17.0",
+  "eslint-config-prettier": "^10.2.0",
+  "eslint-plugin-react-hooks": "^7.1.1",
+  "globals": "^17.15.1",
+  "prettier": "^3.10.3",
+  "typescript-eslint": "^8.77.0",
   "vitest": "^5.1.2"
  }
 }
