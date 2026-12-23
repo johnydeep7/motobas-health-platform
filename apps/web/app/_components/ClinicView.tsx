@@ -87,15 +87,21 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
     </div>
   </section>;
 
-  return <main className="shell search-page">
+  // A day with no hours means two different things: the place published a schedule and is closed that day, or nobody
+  // has recorded its hours at all. The design language names both («مقفول» / «مش معروف») and forbids a blank cell.
+  const dayHours = (blocks: Array<{ opensAt: string; closesAt: string }>) => blocks.length
+    ? blocks.map(blockLabel).join('، ')
+    : shown.source === 'published' ? 'مقفول' : 'مش معروف';
+
+  return <main className="shell search-page clinic-page">
     <SiteHeader />
-    <section className="clinic-head">
+    <section className="clinic-head clinic-hero">
       {c.organization.logoUrl
         ? <img className="clinic-logo" src={c.organization.logoUrl} alt={`شعار ${c.organization.name}`} width={76} height={76} />
         : null}
       <div className="place-head-main">
         <p className="eyebrow">{typeLabel} · موثّق من الإدارة</p>
-        <h1 className="page-title" style={{ margin: '2px 0 4px' }}><PlaceName name={c.organization.name} /></h1>
+        <h1 className="page-title"><PlaceName name={c.organization.name} /></h1>
         <p className="place-head-address">{c.name} · {c.village.nameAr}، مركز {c.village.district.nameAr}</p>
         {todayHours.length
           ? <p className="place-head-status is-open">اليوم: {todayHours.map(blockLabel).join('، ')}</p>
@@ -126,6 +132,11 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
       </article>)}
     </section>}
 
+    {/* The design language's rhythm for a page: the title, then the thing the visitor came for (the services and
+        their booking), then the secondary detail (hours and the address). The grid used to come first, so a
+        patient had to scroll past the address to reach a bookable service. */}
+    {shape === 'PRODUCTS' || shape === 'DEPARTMENTS' ? <>{catalog}{services}</> : <>{services}{catalog}</>}
+
     <div className="clinic-grid stack">
       <section className="result-card">
         <h2>عن المكان</h2>
@@ -145,7 +156,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
               const blocks = hoursForDay(shown.rows, idx);
               return <tr key={day} className={idx === today ? 'today' : undefined}>
                 <th scope="row">{day}</th>
-                <td>{blocks.length ? blocks.map(blockLabel).join('، ') : 'غير مسجّل'}</td>
+                <td>{dayHours(blocks)}</td>
               </tr>;
             })}
           </tbody></table>
@@ -155,8 +166,6 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         </> : <p className="note">لم يسجّل المكان مواعيد عمله بعد. اتصل به لمعرفة الموعد.</p>}
       </section>
     </div>
-
-    {shape === 'PRODUCTS' || shape === 'DEPARTMENTS' ? <>{catalog}{services}</> : <>{services}{catalog}</>}
 
     <section className="result-card stack-card">
       <h2>مكان {typeLabel === 'عيادة' || typeLabel === 'عيادة فردية' ? 'العيادة' : 'المكان'}</h2>

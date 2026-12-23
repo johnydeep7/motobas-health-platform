@@ -987,3 +987,36 @@ html{font-size:var(--fs-body)}
 /* A rating's star row inside a stat tile: the figure is a digit in Arabic-Indic, where «٥» is a circle and reads as a
    zero at a glance, so the row carries the same value as a shape. Accent on the stars only, never on the figure. */
 .stat-tile .stat-stars{color:var(--c-accent-ink);letter-spacing:.12em;font-size:var(--fs-small);line-height:1.2;margin-top:2px}
+
+/* ---------------------------------------------------------------------------
+   Clinic page: the DESIGN.md pass. Preview on a branch; nothing here is live
+   until the owner approves it. Every value comes from tokens.css, and every
+   rule is scoped to .clinic-page so no other screen moves.
+
+   1. The head becomes the page's one band: the brand gradient, full-bleed,
+      bottom corners 26px on a phone and 36px on desktop, and its text moves to
+      the on-gradient colours. It was a white card with a 22px shadow, which
+      made the page's own title read like one more panel.
+   2. Section heads inside the page go from h3 (19/26) to h2 (21/28), which is
+      the step the design language gives a section head.
+   3. The hours table stops striping alternate rows and marks today with
+      brand-50, as the design language says; times are tabular so a digit
+      changing never shifts the column.
+   4. Every action in a service card is a 48px target, not a 30px text pill.
+   --------------------------------------------------------------------------- */
+.clinic-page .clinic-hero{background:var(--c-grad);border-color:transparent;border-radius:0 0 26px 26px;box-shadow:var(--shadow-card);margin:0 -18px;padding:var(--sp-5) 18px}
+@media(min-width:900px){.clinic-page .clinic-hero{margin:0 -24px;padding:var(--sp-6) 24px;border-radius:0 0 36px 36px}}
+.clinic-page .clinic-hero .page-title{color:var(--c-on-grad);margin:var(--sp-1) 0 0;font-size:var(--fs-display);line-height:var(--lh-display)}
+.clinic-page .clinic-hero .eyebrow{background:none;border:0;padding:0;color:var(--c-on-grad-soft);letter-spacing:0;font-size:var(--fs-micro)}
+.clinic-page .clinic-hero .place-head-address,.clinic-page .clinic-hero .place-head-status{color:var(--c-on-grad-soft)}
+.clinic-page .clinic-hero .place-head-status.is-open{color:var(--c-on-grad)}
+.clinic-page .clinic-hero .btn-ghost{background:transparent;color:var(--c-on-grad);border-color:var(--c-on-grad-soft)}
+.clinic-page .clinic-hero .btn-ghost:hover{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);border-color:var(--c-on-grad)}
+.clinic-page .stack-card>h2,.clinic-page .clinic-grid .result-card>h2{font-size:var(--fs-h2);line-height:var(--lh-h2)}
+.clinic-page .clinic-hours tbody tr:nth-child(even){background:transparent}
+.clinic-page .clinic-hours tr.today{background:var(--c-brand-50)}
+.clinic-page .clinic-hours tr.today th,.clinic-page .clinic-hours tr.today td{color:var(--c-brand-900);font-weight:var(--fw-bold)}
+.clinic-page .clinic-hours td{font-variant-numeric:tabular-nums}
+.clinic-page .result-links a{min-height:var(--tap-min);display:inline-flex;align-items:center;justify-content:center;padding-inline:var(--sp-5)}
+.clinic-page .result-links a:first-child{background:var(--c-brand-700)!important;color:var(--c-on-grad)!important;border-color:var(--c-brand-700)}
+.clinic-page .result-links a{white-space:nowrap}
