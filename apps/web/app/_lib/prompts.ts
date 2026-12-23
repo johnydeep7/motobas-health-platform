@@ -13,7 +13,11 @@ let installOfferVisible = false;
 
 export function setInstallOfferVisible(visible: boolean) {
   installOfferVisible = visible;
-  try { window.dispatchEvent(new CustomEvent(INSTALL_PROMPT_EVENT, { detail: { visible } })); } catch { /* ignore */ }
+  try {
+    window.dispatchEvent(new CustomEvent(INSTALL_PROMPT_EVENT, { detail: { visible } }));
+  } catch {
+    /* ignore */
+  }
 }
 
 export const isInstallOfferVisible = () => installOfferVisible;

@@ -53,7 +53,13 @@ function readChannels(value: unknown): ContactChannel[] {
     const label = text(channel.label);
     const raw = text(channel.value);
     if (!label || !raw) continue;
-    rows.push({ id: text(channel.id) ?? `${channel.type}-${rows.length}`, type: channel.type, label, value: raw, enabled: channel.enabled !== false });
+    rows.push({
+      id: text(channel.id) ?? `${channel.type}-${rows.length}`,
+      type: channel.type,
+      label,
+      value: raw,
+      enabled: channel.enabled !== false,
+    });
     if (rows.length === 8) break;
   }
   return rows;
@@ -65,7 +71,9 @@ function deriveChannels(data: Partial<SiteContact>): ContactChannel[] {
   if (data.publicWhatsapp) rows.push({ id: 'whatsapp', type: 'whatsapp', label: 'واتساب', value: data.publicWhatsapp, enabled: true });
   if (data.publicPhone) rows.push({ id: 'phone', type: 'phone', label: 'اتصال', value: data.publicPhone, enabled: true });
   if (data.publicEmail) rows.push({ id: 'email', type: 'email', label: 'البريد الإلكتروني', value: data.publicEmail, enabled: true });
-  (data.extraLines ?? []).forEach((line, index) => rows.push({ id: `line-${index}`, type: 'link', label: line.label, value: line.value, enabled: true }));
+  (data.extraLines ?? []).forEach((line, index) =>
+    rows.push({ id: `line-${index}`, type: 'link', label: line.label, value: line.value, enabled: true }),
+  );
   return rows;
 }
 
@@ -76,9 +84,9 @@ async function readSiteContact(): Promise<SiteContact> {
   const data = (await response.json()) as Partial<SiteContact>;
   const extraLines = Array.isArray(data.extraLines)
     ? data.extraLines
-      .map((line) => ({ label: text(line?.label) ?? '', value: text(line?.value) ?? '' }))
-      .filter((line) => line.label && line.value)
-      .slice(0, 6)
+        .map((line) => ({ label: text(line?.label) ?? '', value: text(line?.value) ?? '' }))
+        .filter((line) => line.label && line.value)
+        .slice(0, 6)
     : [];
   const channels = readChannels(data.channels);
   return {
@@ -86,7 +94,14 @@ async function readSiteContact(): Promise<SiteContact> {
     publicPhone: text(data.publicPhone),
     publicWhatsapp: text(data.publicWhatsapp),
     extraLines,
-    channels: channels.length ? channels.filter((channel) => channel.enabled) : deriveChannels({ publicEmail: text(data.publicEmail), publicPhone: text(data.publicPhone), publicWhatsapp: text(data.publicWhatsapp), extraLines }),
+    channels: channels.length
+      ? channels.filter((channel) => channel.enabled)
+      : deriveChannels({
+          publicEmail: text(data.publicEmail),
+          publicPhone: text(data.publicPhone),
+          publicWhatsapp: text(data.publicWhatsapp),
+          extraLines,
+        }),
   };
 }
 
@@ -109,7 +124,8 @@ export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 export const whatsappHref = (number: string) => `https://wa.me/${number.replace(/\D/g, '')}`;
 export const isLink = (value: string) => /^https?:\/\//i.test(value);
 /** An extra line is a link when he wrote a URL, an address when it looks like one, and plain text otherwise. */
-export const lineHref = (value: string) => (isLink(value) ? value : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? `mailto:${value}` : undefined);
+export const lineHref = (value: string) =>
+  isLink(value) ? value : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? `mailto:${value}` : undefined;
 
 /** The Telegram link for a handle he wrote as @name, as t.me/name, or as a full URL. */
 export const telegramHref = (value: string) => {

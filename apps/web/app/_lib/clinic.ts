@@ -70,10 +70,14 @@ export function whatsappTo(phone: string, text: string): string {
  * pieces and a piece already said is dropped; spelling differences (أ/ا, ة/ه, ى/ي) do not hide the repeat.
  */
 export function joinAddress(parts: Array<string | null | undefined>): string {
-  const fold = (value: string) => value
-    .replace(/[\u064B-\u065F\u0670]/g, '')
-    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-    .replace(/\s+/g, ' ').trim();
+  const fold = (value: string) =>
+    value
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim();
   const seen = new Set<string>();
   const kept: string[] = [];
   for (const raw of parts) {

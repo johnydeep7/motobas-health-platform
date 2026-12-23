@@ -31,12 +31,22 @@ function readRaw(): FavoritePlace[] {
     return raw
       .filter((row): row is FavoritePlace => Boolean(row) && typeof row === 'object' && typeof (row as FavoritePlace).id === 'string')
       .slice(0, MAX_FAVORITES);
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 function write(rows: FavoritePlace[]) {
-  try { localStorage.setItem(KEY, JSON.stringify(rows.slice(0, MAX_FAVORITES))); } catch { /* private mode: the list just does not persist */ }
-  try { window.dispatchEvent(new Event(FAVORITES_EVENT)); } catch { /* no window: nothing to tell */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(rows.slice(0, MAX_FAVORITES)));
+  } catch {
+    /* private mode: the list just does not persist */
+  }
+  try {
+    window.dispatchEvent(new Event(FAVORITES_EVENT));
+  } catch {
+    /* no window: nothing to tell */
+  }
 }
 
 /** Every saved place, newest first. */

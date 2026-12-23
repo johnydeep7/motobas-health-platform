@@ -25,7 +25,9 @@ export type TurnstileApi = {
 };
 
 declare global {
-  interface Window { turnstile?: TurnstileApi }
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
 }
 
 let pending: Promise<TurnstileApi | null> | null = null;

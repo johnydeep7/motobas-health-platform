@@ -6,8 +6,16 @@ import { mockFetch, urls } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const place = (id: string, nameAr: string, specialtyAr: string, group?: { key: string; nameAr: string }) => ({
-  id, kind: 'CLINIC', nameAr, specialtyAr, villageNameAr: 'مطوبس', addressText: null, phone: '01004419520',
-  verification: 'VERIFIED' as const, openNow: null, hours: null,
+  id,
+  kind: 'CLINIC',
+  nameAr,
+  specialtyAr,
+  villageNameAr: 'مطوبس',
+  addressText: null,
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  openNow: null,
+  hours: null,
   ...(group ? { specialtyGroupKey: group.key, specialtyGroupNameAr: group.nameAr } : {}),
 });
 
@@ -21,14 +29,24 @@ const index = [
  */
 function api(opts: { items: ReturnType<typeof place>[]; switches?: Record<string, boolean>; emptyGroup?: boolean }) {
   return mockFetch((url) => {
-    if (url.includes('/directory/specialties')) return { body: { enabled: opts.switches?.SPECIALTY_BROWSE === true, items: opts.switches?.SPECIALTY_BROWSE ? index : [] } };
+    if (url.includes('/directory/specialties'))
+      return { body: { enabled: opts.switches?.SPECIALTY_BROWSE === true, items: opts.switches?.SPECIALTY_BROWSE ? index : [] } };
     if (url.includes('/directory/listings')) {
-      if (opts.emptyGroup && url.includes('group=dental')) return { body: { bySpecialty: {}, count: 0, verified: 0, unverified: 0, groups: [] } };
+      if (opts.emptyGroup && url.includes('group=dental'))
+        return { body: { bySpecialty: {}, count: 0, verified: 0, unverified: 0, groups: [] } };
       const group = url.includes('group=children') ? 'أطفال' : null;
       const items = group ? opts.items.filter((p) => p.specialtyGroupNameAr === group) : opts.items;
       const bySpecialty: Record<string, typeof items> = {};
       for (const p of items) (bySpecialty[p.specialtyGroupNameAr ?? p.specialtyAr] ??= []).push(p);
-      return { body: { bySpecialty, count: items.length, verified: items.length, unverified: 0, ...(opts.switches?.SPECIALTY_BROWSE ? { groups: index.filter((g) => g.key !== 'dental' || !opts.emptyGroup) } : {}) } };
+      return {
+        body: {
+          bySpecialty,
+          count: items.length,
+          verified: items.length,
+          unverified: 0,
+          ...(opts.switches?.SPECIALTY_BROWSE ? { groups: index.filter((g) => g.key !== 'dental' || !opts.emptyGroup) } : {}),
+        },
+      };
     }
     if (url.includes('/public/features')) return { body: { switches: opts.switches ?? {} } };
     return undefined;
@@ -41,7 +59,10 @@ const places = [
   place('c', 'عيادة الأسنان', 'أسنان', { key: 'dental', nameAr: 'أسنان' }),
 ];
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe('the speciality layer on the directory', () => {
   it('is invisible while the switch is off, and the page asks for nothing extra', async () => {
@@ -51,7 +72,11 @@ describe('the speciality layer on the directory', () => {
 
     expect(container.querySelector('[data-specialty-index]')).toBeNull();
     // The old sections, one per label the place wrote, exactly as before the layer existed.
-    expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual(['أطفال', 'أطفال وحديثي الولادة', 'أسنان']);
+    expect([...container.querySelectorAll('[data-dir-group] > .section-heading h2')].map((h) => h.textContent)).toEqual([
+      'أطفال',
+      'أطفال وحديثي الولادة',
+      'أسنان',
+    ]);
     expect(urls(net.calls).some((u) => u.includes('/directory/specialties'))).toBe(false);
   });
 
@@ -118,14 +143,21 @@ describe('the speciality layer on the directory', () => {
     const many = Array.from({ length: 20 }, (_, i) => ({ key: `k${i}`, nameAr: `تخصص ${i}`, count: i + 1 }));
     mockFetch((url) => {
       if (url.includes('/directory/specialties')) return { body: { enabled: true, items: many } };
-      if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'أسنان': [places[2]] }, count: 1, verified: 1, unverified: 0, groups: many } };
+      if (url.includes('/directory/listings'))
+        return { body: { bySpecialty: { أسنان: [places[2]] }, count: 1, verified: 1, unverified: 0, groups: many } };
       if (url.includes('/public/features')) return { body: { switches: { SPECIALTY_BROWSE: true } } };
       return undefined;
     });
     // A phone folds nothing either: the index is the same index at every width.
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('700px'), media: query, onchange: null,
-      addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+      matches: query.includes('700px'),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
     }));
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
@@ -152,7 +184,8 @@ describe('the speciality layer on the directory', () => {
     ];
     mockFetch((url) => {
       if (url.includes('/directory/specialties')) return { body: { enabled: true, items: index } };
-      if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'أسنان': [places[2]] }, count: 1, verified: 1, unverified: 0, groups: index } };
+      if (url.includes('/directory/listings'))
+        return { body: { bySpecialty: { أسنان: [places[2]] }, count: 1, verified: 1, unverified: 0, groups: index } };
       if (url.includes('/public/features')) return { body: { switches: { SPECIALTY_BROWSE: true } } };
       return undefined;
     });
@@ -160,10 +193,21 @@ describe('the speciality layer on the directory', () => {
 
     // A pharmacy and a lab are somewhere to go, not a speciality: they are filed apart, not mixed in with «أسنان».
     const blocks = [...container.querySelectorAll('[data-index-block]')];
-    expect(blocks.map((b) => b.getAttribute('data-index-block'))).toEqual(['أسنان وعظام وجراحة', 'باطنة وأطفال', 'أنف وأذن وتخاطب وتأهيل', 'أنواع الأماكن']);
-    expect([...blocks[3].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual(['labs', 'pharmacy']);
+    expect(blocks.map((b) => b.getAttribute('data-index-block'))).toEqual([
+      'أسنان وعظام وجراحة',
+      'باطنة وأطفال',
+      'أنف وأذن وتخاطب وتأهيل',
+      'أنواع الأماكن',
+    ]);
+    expect([...blocks[3].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual([
+      'labs',
+      'pharmacy',
+    ]);
     // Inside a group the busiest comes first, so the thumb reaches the thing most people came for.
-    expect([...blocks[1].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual(['family', 'children']);
+    expect([...blocks[1].querySelectorAll('[data-specialty-link]')].map((a) => a.getAttribute('data-specialty-link'))).toEqual([
+      'family',
+      'children',
+    ]);
   });
 
   it('says the speciality has nothing rather than pretending the directory is empty', async () => {

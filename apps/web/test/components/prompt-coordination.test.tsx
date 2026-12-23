@@ -5,8 +5,12 @@ import { setInstallOfferVisible } from '../../app/_lib/prompts';
 import { mockFetch } from '../helpers/fetch';
 
 const bar = {
-  id: 'ann-1', text: 'التطبيق متاح دلوقتي — ثبّته على شاشتك الرئيسية', style: 'BAR', trigger: 'PAGE_LOAD',
-  dismissible: true, button: null,
+  id: 'ann-1',
+  text: 'التطبيق متاح دلوقتي — ثبّته على شاشتك الرئيسية',
+  style: 'BAR',
+  trigger: 'PAGE_LOAD',
+  dismissible: true,
+  button: null,
 };
 
 afterEach(() => {

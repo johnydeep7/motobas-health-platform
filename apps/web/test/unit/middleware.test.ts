@@ -8,7 +8,9 @@ function run(headers: Record<string, string>, env: { secret?: string } = {}) {
   const request = new NextRequest('https://motobas-web.example/api/v1/directory/listings', { headers });
   const response = middleware(request);
   const overridden = (response.headers.get('x-middleware-override-headers') ?? '')
-    .split(',').map((s) => s.trim()).filter(Boolean);
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   const forwarded = (name: string) => (overridden.includes(name) ? response.headers.get(`x-middleware-request-${name}`) : undefined);
   return { overridden, forwarded };
 }

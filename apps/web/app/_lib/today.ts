@@ -24,5 +24,7 @@ export async function listTodaySlots(limit = 6): Promise<TodaySlot[]> {
     if (!response.ok) return [];
     const data = (await response.json()) as { items?: TodaySlot[] };
     return Array.isArray(data.items) ? data.items : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }

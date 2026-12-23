@@ -15,7 +15,17 @@ type Chrome = { nav: NavItem[]; channels: ContactChannel[]; logoUrl: string | nu
 
 const ChromeContext = createContext<Chrome>({ nav: DEFAULT_NAV, channels: [], logoUrl: null });
 
-export function SiteChromeProvider({ nav, channels, logoUrl = null, children }: { nav: NavItem[]; channels: ContactChannel[]; logoUrl?: string | null; children: React.ReactNode }) {
+export function SiteChromeProvider({
+  nav,
+  channels,
+  logoUrl = null,
+  children,
+}: {
+  nav: NavItem[];
+  channels: ContactChannel[];
+  logoUrl?: string | null;
+  children: React.ReactNode;
+}) {
   return <ChromeContext.Provider value={{ nav, channels, logoUrl }}>{children}</ChromeContext.Provider>;
 }
 

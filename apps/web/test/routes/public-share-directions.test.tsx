@@ -9,18 +9,43 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
 const placePage = (id: string) => PlacePage({ searchParams: Promise.resolve({ id }) });
 
 const withPoint = {
-  bookingServiceId: 'sv1', nextSlots: [{ id: 'sl1', startsAt: '2026-12-12T08:00:00.000Z' }, { id: 'sl2', startsAt: '2026-12-12T09:30:00.000Z' }],
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجمهورية', phone: '01004419520', verification: 'VERIFIED' as const,
-  latitude: 31.2456, longitude: 30.5234, hours: null,
+  bookingServiceId: 'sv1',
+  nextSlots: [
+    { id: 'sl1', startsAt: '2026-12-12T08:00:00.000Z' },
+    { id: 'sl2', startsAt: '2026-12-12T09:30:00.000Z' },
+  ],
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة النور',
+  specialtyAr: 'باطنة',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية',
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  latitude: 31.2456,
+  longitude: 30.5234,
+  hours: null,
 };
 const noPoint = {
-  id: 'l2', kind: 'PHARMACY', nameAr: 'صيدلية الشفا', specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
-  addressText: null, phone: null, verification: 'UNVERIFIED' as const, latitude: null, longitude: null, hours: null,
+  id: 'l2',
+  kind: 'PHARMACY',
+  nameAr: 'صيدلية الشفا',
+  specialtyAr: 'صيدلية',
+  villageNameAr: 'مطوبس',
+  addressText: null,
+  phone: null,
+  verification: 'UNVERIFIED' as const,
+  latitude: null,
+  longitude: null,
+  hours: null,
 };
 
-const directory = (places: unknown[]) => mockFetch(() => ({ body: { bySpecialty: { 'باطنة': places }, verified: places.length, unverified: 0 } }));
-const place = (listing: unknown) => mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'باطنة': [listing] } } }));
+const directory = (places: unknown[]) =>
+  mockFetch(() => ({ body: { bySpecialty: { باطنة: places }, verified: places.length, unverified: 0 } }));
+const place = (listing: unknown) =>
+  mockFetch((url) =>
+    url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { باطنة: [listing] } } },
+  );
 
 describe('handing a place to someone else', () => {
   it('gives every card a WhatsApp share with the place and its absolute page link', async () => {

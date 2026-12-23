@@ -10,7 +10,12 @@ import { arValidity, arMsg } from '../_lib/ar-validate';
 
 /** The phone the booking form accepts: 8 to 15 digits, with an optional leading + for a country code. */
 const PHONE_PATTERN = /^\+?[0-9]{8,15}$/;
-const phoneProblem = (value: string) => (value.trim() === '' ? 'اكتب رقم الموبايل.' : PHONE_PATTERN.test(value.trim()) ? '' : 'الرقم ده ناقص. اكتب رقم موبايل صحيح زي 01012345678.');
+const phoneProblem = (value: string) =>
+  value.trim() === ''
+    ? 'اكتب رقم الموبايل.'
+    : PHONE_PATTERN.test(value.trim())
+      ? ''
+      : 'الرقم ده ناقص. اكتب رقم موبايل صحيح زي 01012345678.';
 import { answerBookingChallenge } from '../_lib/booking-challenge';
 import { markBookedNow } from '../_lib/announcements';
 import { saveBookingHere } from '../_lib/saved-booking';
@@ -28,10 +33,35 @@ import BookingPass from '../_components/BookingPass';
 import WaitlistForm from '../_components/WaitlistForm';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
-type ServiceDetail = { medicalService: { nameAr: string }; bookingMode: string; preparationInstructions: string | null; branch: { name: string; addressLine: string; phone: string | null; organizationId: string; organization: { name: string }; village: { nameAr: string } } };
-type Result = { publicReference: string; manageToken: string; status: string; payment?: { checkoutUrl: string; amountCents: number; expiresAt: string } };
+type ServiceDetail = {
+  medicalService: { nameAr: string };
+  bookingMode: string;
+  preparationInstructions: string | null;
+  branch: {
+    name: string;
+    addressLine: string;
+    phone: string | null;
+    organizationId: string;
+    organization: { name: string };
+    village: { nameAr: string };
+  };
+};
+type Result = {
+  publicReference: string;
+  manageToken: string;
+  status: string;
+  payment?: { checkoutUrl: string; amountCents: number; expiresAt: string };
+};
 /** The booking notice, served by the API so the words on the page and the words stored on the booking are one string. */
-type ConsentNotice = { version: string; title: string; intro: string; points: string[]; agreeLabel: string; privacyPath: string; privacyLabel: string };
+type ConsentNotice = {
+  version: string;
+  title: string;
+  intro: string;
+  points: string[];
+  agreeLabel: string;
+  privacyPath: string;
+  privacyLabel: string;
+};
 const cairoDay = (ms: number) => cairoDayKey(new Date(ms));
 /**
  * The days a patient may pick. Computed in the browser, never at build time.
@@ -106,7 +136,13 @@ function BookForm() {
   const [codeSent, setCodeSent] = useState(false);
   const [vtoken, setVtoken] = useState('');
   const [otpOn, setOtpOn] = useState(true); // stays on (safe) until the server says verification is off
-  useEffect(() => { void get('/bookings/otp/config').then((r) => { if (r.ok) setOtpOn((r.data as { required?: boolean }).required !== false); }).catch(() => undefined); }, []);
+  useEffect(() => {
+    void get('/bookings/otp/config')
+      .then((r) => {
+        if (r.ok) setOtpOn((r.data as { required?: boolean }).required !== false);
+      })
+      .catch(() => undefined);
+  }, []);
   const [msg, setMsg] = useState('');
   const [botUrl, setBotUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -132,11 +168,17 @@ function BookForm() {
     void get('/bookings/consent')
       // A response that is not the notice leaves the page with no notice, which keeps the button disabled rather than
       // showing a half-rendered agreement.
-      .then((r) => { if (!r.ok) return; const body = r.data as ConsentNotice; if (Array.isArray(body?.points) && typeof body.version === 'string' && typeof body.agreeLabel === 'string') setConsent(body); })
+      .then((r) => {
+        if (!r.ok) return;
+        const body = r.data as ConsentNotice;
+        if (Array.isArray(body?.points) && typeof body.version === 'string' && typeof body.agreeLabel === 'string') setConsent(body);
+      })
       .catch(() => undefined)
       .finally(() => setConsentLoading(false));
   };
-  useEffect(() => { loadConsent(); }, []);
+  useEffect(() => {
+    loadConsent();
+  }, []);
   const [idemKey] = useState(() => crypto.randomUUID() + crypto.randomUUID());
   // The Turnstile token, when the widget was ready before the patient pressed the button. Empty is a normal value:
   // the booking goes through either way, and the API treats a missing token as "no second opinion".
@@ -149,7 +191,9 @@ function BookForm() {
       if (Object.keys(answer).length) challenge.current = { answer, at: Date.now() };
     });
   };
-  useEffect(() => { refreshChallenge(); }, []);
+  useEffect(() => {
+    refreshChallenge();
+  }, []);
   const [serviceMissing, setServiceMissing] = useState(false);
   // One BOOKING_STARTED per visit, however often the detail is re-read.
   const started = useRef(false);
@@ -159,10 +203,24 @@ function BookForm() {
   const [priceText, setPriceText] = useState('');
   useEffect(() => {
     if (!serviceId) return;
-    void get(`/directory/services/${encodeURIComponent(serviceId)}`).then((r) => { if (r.ok) { const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null }; setDetail(d); setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT'); setCanOnline(!!d.onlinePaymentAvailable); setPriceText(d.price !== null ? formatPrice(d.price, d.currency) : '');
-        // Funnel step: the patient opened the booking form for this service. Counted once per page load.
-        if (!started.current) { started.current = true; track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId }); }
-      } else { setServiceMissing(true); } }).catch(() => setServiceMissing(true));
+    void get(`/directory/services/${encodeURIComponent(serviceId)}`)
+      .then((r) => {
+        if (r.ok) {
+          const d = r.data as ServiceDetail & { onlinePaymentAvailable?: boolean; price: string | number | null; currency: string | null };
+          setDetail(d);
+          setMode(d.bookingMode === 'REQUEST' ? 'REQUEST' : 'DIRECT');
+          setCanOnline(!!d.onlinePaymentAvailable);
+          setPriceText(d.price !== null ? formatPrice(d.price, d.currency) : '');
+          // Funnel step: the patient opened the booking form for this service. Counted once per page load.
+          if (!started.current) {
+            started.current = true;
+            track({ type: 'BOOKING_STARTED', organizationId: d.branch.organizationId });
+          }
+        } else {
+          setServiceMissing(true);
+        }
+      })
+      .catch(() => setServiceMissing(true));
   }, [serviceId]);
   useEffect(() => {
     const d = bookableDays(mode);
@@ -171,7 +229,17 @@ function BookForm() {
     // the appointment the patient actually pressed.
     setDate((current) => (d.includes(current) ? current : d.includes(wantedDate) ? wantedDate : d[0]));
   }, [mode, wantedDate]);
-  useEffect(() => { try { const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null; if (p) { setName((n) => n || p.name); setPhone((v) => v || p.phone); } } catch { /* ignore */ } }, []);
+  useEffect(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem('motobas.patient') ?? 'null') as { name: string; phone: string } | null;
+      if (p) {
+        setName((n) => n || p.name);
+        setPhone((v) => v || p.phone);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
   // A day other than the one the pressed time belongs to makes that time meaningless: drop it rather than send it.
   useEffect(() => {
     if (!requestAt || !date) return;
@@ -179,7 +247,10 @@ function BookForm() {
   }, [date, requestAt]);
   useEffect(() => {
     if (mode !== 'DIRECT' || !serviceId || !date) return;
-    let live = true; setSlots([]); setSlotId(''); setSlotsLoading(true);
+    let live = true;
+    setSlots([]);
+    setSlotId('');
+    setSlotsLoading(true);
     void get(`/directory/services/${encodeURIComponent(serviceId)}/slots?date=${date}`)
       .then((res) => {
         if (!live || !res.ok) return;
@@ -189,27 +260,52 @@ function BookForm() {
         if (asked) setSlotId(asked.id);
         else if (items[0]) setSlotId(items[0].id);
       })
-      .catch(() => undefined).finally(() => { if (live) setSlotsLoading(false); });
-    return () => { live = false; };
+      .catch(() => undefined)
+      .finally(() => {
+        if (live) setSlotsLoading(false);
+      });
+    return () => {
+      live = false;
+    };
   }, [date, mode, serviceId, wantedSlot]);
   async function sendCode() {
-    setBusy(true); setMsg(''); setBotUrl('');
+    setBusy(true);
+    setMsg('');
+    setBotUrl('');
     const r = await post('/bookings/otp/request', { phone });
     setBusy(false);
-    if (r.ok) { setCodeSent(true); setMsg('أرسلنا رمزًا إلى رقمك. اكتبه هنا.'); }
-    else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') { setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? '')); setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، ثم عُد واطلب الرمز.'); }
-    else setMsg(r.status === 429 ? 'طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.' : 'لم نتمكن من إرسال الرمز. راجع الرقم وحاول مرة أخرى.');
+    if (r.ok) {
+      setCodeSent(true);
+      setMsg('أرسلنا رمزًا إلى رقمك. اكتبه هنا.');
+    } else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') {
+      setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? ''));
+      setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، ثم عُد واطلب الرمز.');
+    } else setMsg(r.status === 429 ? 'طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.' : 'لم نتمكن من إرسال الرمز. راجع الرقم وحاول مرة أخرى.');
   }
   async function verify(c: string = code) {
-    setBusy(true); setMsg('');
+    setBusy(true);
+    setMsg('');
     const r = await post('/bookings/otp/verify', { phone, code: c });
     setBusy(false);
-    if (r.ok) { setVtoken((r.data as { verificationToken: string }).verificationToken); setMsg('تم تأكيد الرقم.'); }
-    else setMsg('الرمز غير صحيح أو منتهي الصلاحية.');
+    if (r.ok) {
+      setVtoken((r.data as { verificationToken: string }).verificationToken);
+      setMsg('تم تأكيد الرقم.');
+    } else setMsg('الرمز غير صحيح أو منتهي الصلاحية.');
   }
   async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setMsg('');
-    const body: Record<string, unknown> = { branchServiceId: serviceId, mode, patientName: name, patientPhone: normalizePhone(phone), verificationToken: vtoken || undefined, paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC', consentAccepted: agreed, consentVersion: consent?.version };
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    const body: Record<string, unknown> = {
+      branchServiceId: serviceId,
+      mode,
+      patientName: name,
+      patientPhone: normalizePhone(phone),
+      verificationToken: vtoken || undefined,
+      paymentMethod: canOnline ? payMethod : 'CASH_AT_CLINIC',
+      consentAccepted: agreed,
+      consentVersion: consent?.version,
+    };
     if (mode === 'DIRECT') body.slotId = slotId;
     // A request carries the exact time the patient pressed when the link named one, and the day's placeholder otherwise.
     else body.preferredStartAt = requestAt && Date.parse(requestAt) > Date.now() ? requestAt : preferredStartFor(date);
@@ -228,16 +324,24 @@ function BookForm() {
       // The name and the number are remembered for the next booking on this device; the reference and the management
       // token are remembered too, so "إدارة الحجز" opens this booking instead of asking for the code again. All three
       // stay in this browser only, and the manage page has a button that forgets them.
-      try { localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone })); } catch { /* ignore */ }
+      try {
+        localStorage.setItem('motobas.patient', JSON.stringify({ name: name.trim(), phone }));
+      } catch {
+        /* ignore */
+      }
       const created = r.data as Result;
       saveBookingHere(created.publicReference, created.manageToken);
       markBookedNow();
       // The last funnel step: a booking that really exists, with the channel the visitor arrived from.
-      track({ type: 'BOOKING_CONFIRMED', detail: created.status === 'CONFIRMED' ? 'CONFIRMED' : 'REQUEST', organizationId: detail?.branch.organizationId });
+      track({
+        type: 'BOOKING_CONFIRMED',
+        detail: created.status === 'CONFIRMED' ? 'CONFIRMED' : 'REQUEST',
+        organizationId: detail?.branch.organizationId,
+      });
       // The install offer listens for this: it appears on the confirmation screen, without a page reload.
       window.dispatchEvent(new Event(BOOKED_EVENT));
-      setReceiptWhen(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : date);
-      setReceiptAt(mode === 'DIRECT' ? slots.find((s) => s.id === slotId)?.startsAt ?? '' : String(body.preferredStartAt ?? ''));
+      setReceiptWhen(mode === 'DIRECT' ? (slots.find((s) => s.id === slotId)?.startsAt ?? '') : date);
+      setReceiptAt(mode === 'DIRECT' ? (slots.find((s) => s.id === slotId)?.startsAt ?? '') : String(body.preferredStartAt ?? ''));
       setResult(created);
       return;
     }
@@ -245,129 +349,485 @@ function BookForm() {
     const code = (r.data as { code?: string }).code;
     if (code === 'CONSENT_REQUIRED' || code === 'CONSENT_VERSION_MISMATCH') {
       // Either the box went back to unchecked, or the notice changed under this page: show the current words and ask again.
-      setAgreed(false); loadConsent();
-      setMsg(code === 'CONSENT_VERSION_MISMATCH' ? 'تم تحديث نص الموافقة. اقرأ النص الجديد ووافق عليه من جديد.' : 'يجب الموافقة على الملخص قبل الحجز.');
+      setAgreed(false);
+      loadConsent();
+      setMsg(
+        code === 'CONSENT_VERSION_MISMATCH'
+          ? 'تم تحديث نص الموافقة. اقرأ النص الجديد ووافق عليه من جديد.'
+          : 'يجب الموافقة على الملخص قبل الحجز.',
+      );
       return;
     }
-    setMsg(r.status === 409 ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.' : r.status === 429 ? 'بلغت الحد الأقصى من الحجوزات على هذا الرقم. تواصل مع العيادة.' : r.status === 401 ? 'انتهت صلاحية التحقق. اطلب رمزًا جديدًا.' : 'لم نتمكن من إتمام الحجز. راجع البيانات.');
+    setMsg(
+      r.status === 409
+        ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.'
+        : r.status === 429
+          ? 'بلغت الحد الأقصى من الحجوزات على هذا الرقم. تواصل مع العيادة.'
+          : r.status === 401
+            ? 'انتهت صلاحية التحقق. اطلب رمزًا جديدًا.'
+            : 'لم نتمكن من إتمام الحجز. راجع البيانات.',
+    );
   }
 
   const chosenSlot = slots.find((s) => s.id === slotId);
-  const visitDate = (v: string) => v ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }).format(new Date(v.length === 10 ? `${v}T10:00:00+02:00` : v)) : 'غير محدد';
-  const context = detail && <div className="booking-summary" aria-label="الخدمة والعيادة">
-    <p><strong>الخدمة:</strong> {detail.medicalService.nameAr}</p>
-    <p><strong>العيادة:</strong> <PlaceName name={detail.branch.organization.name} /> · {detail.branch.name}</p>
-    <p><strong>العنوان:</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}</p>
-    <p><a className="chip" href={addressMapLink(detail.branch.organization.name, detail.branch.addressLine, detail.branch.village.nameAr)} target="_blank" rel="noopener noreferrer">الاتجاهات على الخريطة</a></p>
-    {detail.preparationInstructions && <p><strong>قبل الزيارة:</strong> {detail.preparationInstructions}</p>}
-  </div>;
+  const visitDate = (v: string) =>
+    v
+      ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }).format(
+          new Date(v.length === 10 ? `${v}T10:00:00+02:00` : v),
+        )
+      : 'غير محدد';
+  const context = detail && (
+    <div className="booking-summary" aria-label="الخدمة والعيادة">
+      <p>
+        <strong>الخدمة:</strong> {detail.medicalService.nameAr}
+      </p>
+      <p>
+        <strong>العيادة:</strong> <PlaceName name={detail.branch.organization.name} /> · {detail.branch.name}
+      </p>
+      <p>
+        <strong>العنوان:</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}
+      </p>
+      <p>
+        <a
+          className="chip"
+          href={addressMapLink(detail.branch.organization.name, detail.branch.addressLine, detail.branch.village.nameAr)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          الاتجاهات على الخريطة
+        </a>
+      </p>
+      {detail.preparationInstructions && (
+        <p>
+          <strong>قبل الزيارة:</strong> {detail.preparationInstructions}
+        </p>
+      )}
+    </div>
+  );
   async function keepBooking(share: boolean) {
     if (!result) return;
     const link = `${window.location.origin}/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`;
     const text = `هذه بيانات إدارة حجزك. لا تشاركها إلا مع من تثق به.\nرقم الحجز: ${result.publicReference}\nرمز الإدارة: ${result.manageToken}\n${link}`;
     try {
-      if (share && navigator.share) { await navigator.share({ title: 'بيانات حجز خاصة', text }); setSaveMsg('تم فتح خيارات المشاركة.'); }
-      else { await navigator.clipboard.writeText(text); setSaveMsg('تم نسخ بيانات الحجز والرابط. احفظها في مكان خاص.'); }
-    } catch (e) { if (!(e instanceof Error && e.name === 'AbortError')) setSaveMsg('لم نتمكن من النسخ أو المشاركة. احفظ الرقم والرمز في مكان خاص.'); }
+      if (share && navigator.share) {
+        await navigator.share({ title: 'بيانات حجز خاصة', text });
+        setSaveMsg('تم فتح خيارات المشاركة.');
+      } else {
+        await navigator.clipboard.writeText(text);
+        setSaveMsg('تم نسخ بيانات الحجز والرابط. احفظها في مكان خاص.');
+      }
+    } catch (e) {
+      if (!(e instanceof Error && e.name === 'AbortError')) setSaveMsg('لم نتمكن من النسخ أو المشاركة. احفظ الرقم والرمز في مكان خاص.');
+    }
   }
-  if (!serviceId) return <div className="empty-state" role="status">
-    <h2>اختر الخدمة أولًا</h2>
-    <p>الحجز يبدأ من خدمة: ابحث عن التخصص أو اسم المكان، ثم اختر الخدمة والميعاد.</p>
-    <p><a className="btn btn-brand" href="/search">ابحث عن خدمة</a></p>
-  </div>;
-  if (result) return <div className="booking-summary"><h2>{result.status === 'CONFIRMED' ? 'تم تأكيد الحجز' : 'استلمنا طلب الحجز'}</h2>
-    {context}
-    <p><strong>{mode === 'DIRECT' ? 'ميعاد الزيارة:' : 'اليوم المطلوب (غير مؤكد بعد):'}</strong> {mode === 'DIRECT' ? visitDate(receiptWhen) : (receiptWhen ? `${new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}${receiptAt ? ` · ${timeFmt.format(new Date(receiptAt))}` : ''}` : 'غير محدد')}</p>
-    {mode === 'REQUEST' && receiptAt && <p className="security-note">الميعاد النهائي بتأكده العيادة على رقمك.</p>}
-    <p>رقم الحجز: <strong>{result.publicReference}</strong></p>
-    <p>رمز الإدارة: <strong className="token-value" dir="ltr">{result.manageToken}</strong></p>
-    <BookingPass reference={result.publicReference} token={result.manageToken} patientName={name} clinicName={detail?.branch.organization.name} when={mode === 'DIRECT' ? visitDate(receiptWhen) : null} />
-    <div className="receipt-actions">
-      <a className="btn btn-brand" href="/manage-booking">حجوزاتي · افتح الحجز دون رمز</a>
-      {mode === 'DIRECT' && receiptWhen && <AddToCalendar
-        reference={result.publicReference}
-        start={receiptWhen}
-        summary={`زيارة: ${detail?.medicalService.nameAr ?? 'عيادة'} - ${detail?.branch.organization.name ?? ''}`}
-        location={detail ? `${detail.branch.name}، ${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : undefined}
-        description={`رقم الحجز: ${result.publicReference}`}
-      />}
-    </div>
-    <PatientReminders reference={result.publicReference} token={result.manageToken} start={mode === 'DIRECT' ? receiptWhen : null} />
-    <p className="security-note">الحجز محفوظ على هذا الجهاز، ويمكنك فتحه من «إدارة الحجز» دون كتابة الرمز مرة أخرى.</p>
-    <div className="receipt-actions"><button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>انسخ بيانات الحجز</button><button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>مشاركة بيانات الإدارة الخاصة</button></div>
-    <p className="security-note">المشاركة الخاصة تتضمن رمز الإدارة، وتتيح لمن يستلمها تغيير الحجز أو إلغاءه. شاركها مع شخص موثوق فقط.</p>
-    {saveMsg && <p role="status" className="manage-message">{saveMsg}</p>}
-    <p className="receipt-line"><a className="btn btn-ghost" href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}>افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)</a></p>
-    <p className="receipt-line"><a className="btn btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`} target="_blank" rel="noopener noreferrer">أرسل رقم الحجز على واتساب</a></p>
-    {result.payment && <p className="receipt-line"><a className="btn btn-accent" href={result.payment.checkoutUrl} rel="noopener noreferrer">ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه الآن</a><br /><span className="security-note">يُلغى الحجز إذا لم يتم الدفع خلال {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. وإذا دفعت ثم أردت الإلغاء، ستتواصل معك العيادة لرد المبلغ.</span></p>}
-    {!result.payment && <p className="security-note">الدفع نقدًا في العيادة.</p>}
-    <p className="security-note">رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.</p>
-    <p className="security-note">احفظ الرقم والرمز الآن. يظهر الرمز مرة واحدة، وبه يمكنك إلغاء الحجز أو متابعته من صفحة إدارة الحجز. وإذا فُقد، تواصل مع العيادة.</p></div>;
+  if (!serviceId)
+    return (
+      <div className="empty-state" role="status">
+        <h2>اختر الخدمة أولًا</h2>
+        <p>الحجز يبدأ من خدمة: ابحث عن التخصص أو اسم المكان، ثم اختر الخدمة والميعاد.</p>
+        <p>
+          <a className="btn btn-brand" href="/search">
+            ابحث عن خدمة
+          </a>
+        </p>
+      </div>
+    );
+  if (result)
+    return (
+      <div className="booking-summary">
+        <h2>{result.status === 'CONFIRMED' ? 'تم تأكيد الحجز' : 'استلمنا طلب الحجز'}</h2>
+        {context}
+        <p>
+          <strong>{mode === 'DIRECT' ? 'ميعاد الزيارة:' : 'اليوم المطلوب (غير مؤكد بعد):'}</strong>{' '}
+          {mode === 'DIRECT'
+            ? visitDate(receiptWhen)
+            : receiptWhen
+              ? `${new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}${receiptAt ? ` · ${timeFmt.format(new Date(receiptAt))}` : ''}`
+              : 'غير محدد'}
+        </p>
+        {mode === 'REQUEST' && receiptAt && <p className="security-note">الميعاد النهائي بتأكده العيادة على رقمك.</p>}
+        <p>
+          رقم الحجز: <strong>{result.publicReference}</strong>
+        </p>
+        <p>
+          رمز الإدارة:{' '}
+          <strong className="token-value" dir="ltr">
+            {result.manageToken}
+          </strong>
+        </p>
+        <BookingPass
+          reference={result.publicReference}
+          token={result.manageToken}
+          patientName={name}
+          clinicName={detail?.branch.organization.name}
+          when={mode === 'DIRECT' ? visitDate(receiptWhen) : null}
+        />
+        <div className="receipt-actions">
+          <a className="btn btn-brand" href="/manage-booking">
+            حجوزاتي · افتح الحجز دون رمز
+          </a>
+          {mode === 'DIRECT' && receiptWhen && (
+            <AddToCalendar
+              reference={result.publicReference}
+              start={receiptWhen}
+              summary={`زيارة: ${detail?.medicalService.nameAr ?? 'عيادة'} - ${detail?.branch.organization.name ?? ''}`}
+              location={detail ? `${detail.branch.name}، ${detail.branch.addressLine}، ${detail.branch.village.nameAr}` : undefined}
+              description={`رقم الحجز: ${result.publicReference}`}
+            />
+          )}
+        </div>
+        <PatientReminders reference={result.publicReference} token={result.manageToken} start={mode === 'DIRECT' ? receiptWhen : null} />
+        <p className="security-note">الحجز محفوظ على هذا الجهاز، ويمكنك فتحه من «إدارة الحجز» دون كتابة الرمز مرة أخرى.</p>
+        <div className="receipt-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>
+            انسخ بيانات الحجز
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>
+            مشاركة بيانات الإدارة الخاصة
+          </button>
+        </div>
+        <p className="security-note">
+          المشاركة الخاصة تتضمن رمز الإدارة، وتتيح لمن يستلمها تغيير الحجز أو إلغاءه. شاركها مع شخص موثوق فقط.
+        </p>
+        {saveMsg && (
+          <p role="status" className="manage-message">
+            {saveMsg}
+          </p>
+        )}
+        <p className="receipt-line">
+          <a
+            className="btn btn-ghost"
+            href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}
+          >
+            افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)
+          </a>
+        </p>
+        <p className="receipt-line">
+          <a
+            className="btn btn-ghost"
+            href={`https://wa.me/?text=${encodeURIComponent(`حجزي في ميعاد. رقم الحجز: ${result.publicReference}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            أرسل رقم الحجز على واتساب
+          </a>
+        </p>
+        {result.payment && (
+          <p className="receipt-line">
+            <a className="btn btn-accent" href={result.payment.checkoutUrl} rel="noopener noreferrer">
+              ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه الآن
+            </a>
+            <br />
+            <span className="security-note">
+              يُلغى الحجز إذا لم يتم الدفع خلال{' '}
+              {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. وإذا دفعت ثم أردت
+              الإلغاء، ستتواصل معك العيادة لرد المبلغ.
+            </span>
+          </p>
+        )}
+        {!result.payment && <p className="security-note">الدفع نقدًا في العيادة.</p>}
+        <p className="security-note">رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.</p>
+        <p className="security-note">
+          احفظ الرقم والرمز الآن. يظهر الرمز مرة واحدة، وبه يمكنك إلغاء الحجز أو متابعته من صفحة إدارة الحجز. وإذا فُقد، تواصل مع العيادة.
+        </p>
+      </div>
+    );
   const needsCode = otpOn && !vtoken;
-  if (serviceMissing) return <div className="empty-state" role="alert">
-    <h2>هذه الخدمة غير موجودة أو غير متاحة للحجز الآن</h2>
-    <p>قد يكون الرابط قديمًا أو أُزيلت الخدمة. حاول البحث عنها مرة أخرى.</p>
-    <p><a className="btn btn-brand" href="/search">ابحث عن خدمة أخرى</a></p>
-  </div>;
-  if (detail?.bookingMode === 'CONTACT_ONLY') return <div className="empty-state" role="alert">
-    <h2>تُقدَّم هذه الخدمة بالتواصل مع المكان</h2>
-    <p>لا يوجد حجز إلكتروني لهذه الخدمة. {detail.branch.organization.name}{detail.branch.phone ? <> · <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}</p>
-    <p><a className="btn btn-brand" href="/search">ابحث عن خدمة أخرى</a></p>
-  </div>;
-  return <form className="manage-form" onSubmit={submit}>
-    {context}
-    <p className="manage-message flush">{mode === 'DIRECT' ? 'حجز مباشر: اختر اليوم والميعاد.' : 'طلب حجز: اختر اليوم المناسب، وسيتصل بك المكان لتأكيد الوقت.'}</p>
-    <span className="field-label" id="days-l">اختر اليوم</span>
-    <div className="chips" role="radiogroup" aria-labelledby="days-l">{days.map((d) => <button type="button" role="radio" aria-checked={d === date} className={`chip${d === date ? ' on' : ''}`} key={d} onClick={() => setDate(d)}>{dayLabel(d)}</button>)}</div>
-    {mode === 'REQUEST' && requestAt && <p className="hint" role="status">الوقت المطلوب: <strong>{timeFmt.format(new Date(requestAt))}</strong> · العيادة بتأكد الميعاد النهائي على رقمك.</p>}
-    {mode === 'DIRECT' && <>
-      <span className="field-label" id="slots-l">المواعيد المتاحة</span>
-      {slotsLoading ? <p className="loading-note">جارٍ تحميل المواعيد...</p> : slots.length ? <div className="chips" role="radiogroup" aria-labelledby="slots-l">{slots.map((s) => <button type="button" role="radio" aria-checked={slotId === s.id} className={`chip${slotId === s.id ? ' on' : ''}`} key={s.id} onClick={() => setSlotId(s.id)}>{timeFmt.format(new Date(s.startsAt))}</button>)}</div> : <div><p className="manage-message">لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر{detail?.branch.phone ? <>, أو تواصل مع المكان على <a href={`tel:${detail.branch.phone}`} dir="ltr">{detail.branch.phone}</a></> : null}.</p>{detail && date ? <WaitlistForm branchServiceId={serviceId} dayKey={date} dayLabel={dayLabel(date)} consentVersion={consent?.version} /> : null}</div>}
-      {chosenSlot && <p className="hint" role="status">الميعاد المختار: <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}</p>}
-    </>}
-    <span className="field-label" id="pay-l">طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}</span>
-    <div className="chips" role="radiogroup" aria-labelledby="pay-l">
-      <button type="button" role="radio" aria-checked={payMethod === 'CASH_AT_CLINIC' || !canOnline} className={`chip${payMethod === 'CASH_AT_CLINIC' || !canOnline ? ' on' : ''}`} onClick={() => setPayMethod('CASH_AT_CLINIC')}>نقدًا في العيادة</button>
-      {canOnline && <button type="button" role="radio" aria-checked={payMethod === 'ONLINE'} className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`} onClick={() => setPayMethod('ONLINE')}>دفع أونلاين</button>}
-    </div>
-    <label className="consent-agree" htmlFor="for-someone">
-      <input id="for-someone" type="checkbox" checked={forSomeoneElse} onChange={(e) => setForSomeoneElse(e.target.checked)} data-for-someone />
-      بحجز لحد تاني (والدي، والدتي، ابني…)
-    </label>
-    {forSomeoneElse && <p className="hint" data-for-someone-hint>اكتب اسم ورقم اللي هيروح العيادة. التأكيد وكارت الحجز هيفضلوا معاك إنت، وتعرضهم هناك.</p>}
-    <label htmlFor="name">{forSomeoneElse ? 'اسم اللي هيحضر' : 'الاسم'}</label><input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required {...arValidity(arMsg.name)} />
-    <label htmlFor="phone">{forSomeoneElse ? 'رقم موبايل اللي هيحضر' : 'رقم الموبايل'}</label>
-    <input id="phone" autoComplete="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => { setPhone(normalizeDigits(e.target.value)); setVtoken(''); setCodeSent(false); setPhoneTouched(true); }} pattern="\+?[0-9]{8,15}" required aria-invalid={phoneTouched && !!phoneProblem(phone)} aria-describedby={phoneTouched && phoneProblem(phone) ? 'phone-error' : undefined} className={phoneTouched && phoneProblem(phone) ? 'field-invalid' : undefined} {...arValidity(arMsg.phone)} />
-    {phoneTouched && phoneProblem(phone) ? <p className="field-error" id="phone-error" role="alert">{phoneProblem(phone)}</p> : null}
-    {needsCode && <>
-      {!codeSent ? <button type="button" disabled={busy} onClick={() => { if (phoneProblem(phone)) { setPhoneTouched(true); return; } void sendCode(); }}>أرسل رمز التحقق</button> : <>
-        <label htmlFor="code">رمز التحقق (6 أرقام)</label><input id="code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => { const c = normalizeDigits(e.target.value).replace(/\D/g, ""); setCode(c); if (c.length === 6) void verify(c); }} maxLength={6} required {...arValidity(arMsg.code)} />
-        <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>تحقق</button></>}
-    </>}
-    {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed || !detail) && <p className="hint">{!detail ? 'الخدمة مش محمّلة. حدّث الصفحة.' : needsCode ? 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.' : mode === 'DIRECT' && !slotId ? 'اختر ميعادًا.' : !consent ? 'نص الموافقة مش محمّل. حدّث الصفحة.' : 'وافق على الملخص لإكمال الحجز.'}</p>}
-    <section className="consent-box" aria-labelledby="consent-h">
-      <h2 id="consent-h">{consent?.title ?? 'قبل تأكيد الحجز'}</h2>
-      {consent ? <>
-        <p>{consent.intro}</p>
-        <ul>{consent.points.map((point) => <li key={point}>{point}</li>)}</ul>
-        <p><a href={consent.privacyPath} target="_blank" rel="noopener noreferrer">{consent.privacyLabel}</a></p>
-        <label className="consent-agree" htmlFor="consent-agree">
-          <input id="consent-agree" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
-          <span>{consent.agreeLabel}</span>
-        </label>
-      </> : <p className="hint">{consentLoading ? 'جارٍ تحميل نص الموافقة...' : 'لم نتمكن من تحميل نص الموافقة. حدّث الصفحة لإكمال الحجز.'}</p>}
-    </section>
-    <TurnstileGate onToken={setTurnstileToken} resetSignal={turnstileReset} />
-    <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>{mode === 'DIRECT' ? 'تأكيد الحجز' : 'أرسل طلب الحجز'}</button>
-    {msg && <p className="manage-message" role="alert">{msg}</p>}
-    {botUrl.startsWith('https://t.me/') && <p><a href={botUrl} target="_blank" rel="noreferrer">افتح بوت تليجرام</a></p>}
-  </form>;
+  if (serviceMissing)
+    return (
+      <div className="empty-state" role="alert">
+        <h2>هذه الخدمة غير موجودة أو غير متاحة للحجز الآن</h2>
+        <p>قد يكون الرابط قديمًا أو أُزيلت الخدمة. حاول البحث عنها مرة أخرى.</p>
+        <p>
+          <a className="btn btn-brand" href="/search">
+            ابحث عن خدمة أخرى
+          </a>
+        </p>
+      </div>
+    );
+  if (detail?.bookingMode === 'CONTACT_ONLY')
+    return (
+      <div className="empty-state" role="alert">
+        <h2>تُقدَّم هذه الخدمة بالتواصل مع المكان</h2>
+        <p>
+          لا يوجد حجز إلكتروني لهذه الخدمة. {detail.branch.organization.name}
+          {detail.branch.phone ? (
+            <>
+              {' '}
+              ·{' '}
+              <a href={`tel:${detail.branch.phone}`} dir="ltr">
+                {detail.branch.phone}
+              </a>
+            </>
+          ) : null}
+        </p>
+        <p>
+          <a className="btn btn-brand" href="/search">
+            ابحث عن خدمة أخرى
+          </a>
+        </p>
+      </div>
+    );
+  return (
+    <form className="manage-form" onSubmit={submit}>
+      {context}
+      <p className="manage-message flush">
+        {mode === 'DIRECT' ? 'حجز مباشر: اختر اليوم والميعاد.' : 'طلب حجز: اختر اليوم المناسب، وسيتصل بك المكان لتأكيد الوقت.'}
+      </p>
+      <span className="field-label" id="days-l">
+        اختر اليوم
+      </span>
+      <div className="chips" role="radiogroup" aria-labelledby="days-l">
+        {days.map((d) => (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={d === date}
+            className={`chip${d === date ? ' on' : ''}`}
+            key={d}
+            onClick={() => setDate(d)}
+          >
+            {dayLabel(d)}
+          </button>
+        ))}
+      </div>
+      {mode === 'REQUEST' && requestAt && (
+        <p className="hint" role="status">
+          الوقت المطلوب: <strong>{timeFmt.format(new Date(requestAt))}</strong> · العيادة بتأكد الميعاد النهائي على رقمك.
+        </p>
+      )}
+      {mode === 'DIRECT' && (
+        <>
+          <span className="field-label" id="slots-l">
+            المواعيد المتاحة
+          </span>
+          {slotsLoading ? (
+            <p className="loading-note">جارٍ تحميل المواعيد...</p>
+          ) : slots.length ? (
+            <div className="chips" role="radiogroup" aria-labelledby="slots-l">
+              {slots.map((s) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={slotId === s.id}
+                  className={`chip${slotId === s.id ? ' on' : ''}`}
+                  key={s.id}
+                  onClick={() => setSlotId(s.id)}
+                >
+                  {timeFmt.format(new Date(s.startsAt))}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div>
+              <p className="manage-message">
+                لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر
+                {detail?.branch.phone ? (
+                  <>
+                    , أو تواصل مع المكان على{' '}
+                    <a href={`tel:${detail.branch.phone}`} dir="ltr">
+                      {detail.branch.phone}
+                    </a>
+                  </>
+                ) : null}
+                .
+              </p>
+              {detail && date ? (
+                <WaitlistForm branchServiceId={serviceId} dayKey={date} dayLabel={dayLabel(date)} consentVersion={consent?.version} />
+              ) : null}
+            </div>
+          )}
+          {chosenSlot && (
+            <p className="hint" role="status">
+              الميعاد المختار: <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}
+            </p>
+          )}
+        </>
+      )}
+      <span className="field-label" id="pay-l">
+        طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}
+      </span>
+      <div className="chips" role="radiogroup" aria-labelledby="pay-l">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={payMethod === 'CASH_AT_CLINIC' || !canOnline}
+          className={`chip${payMethod === 'CASH_AT_CLINIC' || !canOnline ? ' on' : ''}`}
+          onClick={() => setPayMethod('CASH_AT_CLINIC')}
+        >
+          نقدًا في العيادة
+        </button>
+        {canOnline && (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={payMethod === 'ONLINE'}
+            className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`}
+            onClick={() => setPayMethod('ONLINE')}
+          >
+            دفع أونلاين
+          </button>
+        )}
+      </div>
+      <label className="consent-agree" htmlFor="for-someone">
+        <input
+          id="for-someone"
+          type="checkbox"
+          checked={forSomeoneElse}
+          onChange={(e) => setForSomeoneElse(e.target.checked)}
+          data-for-someone
+        />
+        بحجز لحد تاني (والدي، والدتي، ابني…)
+      </label>
+      {forSomeoneElse && (
+        <p className="hint" data-for-someone-hint>
+          اكتب اسم ورقم اللي هيروح العيادة. التأكيد وكارت الحجز هيفضلوا معاك إنت، وتعرضهم هناك.
+        </p>
+      )}
+      <label htmlFor="name">{forSomeoneElse ? 'اسم اللي هيحضر' : 'الاسم'}</label>
+      <input
+        id="name"
+        autoComplete="name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        minLength={2}
+        maxLength={120}
+        required
+        {...arValidity(arMsg.name)}
+      />
+      <label htmlFor="phone">{forSomeoneElse ? 'رقم موبايل اللي هيحضر' : 'رقم الموبايل'}</label>
+      <input
+        id="phone"
+        autoComplete="tel"
+        inputMode="tel"
+        dir="ltr"
+        value={phone}
+        onChange={(e) => {
+          setPhone(normalizeDigits(e.target.value));
+          setVtoken('');
+          setCodeSent(false);
+          setPhoneTouched(true);
+        }}
+        pattern="\+?[0-9]{8,15}"
+        required
+        aria-invalid={phoneTouched && !!phoneProblem(phone)}
+        aria-describedby={phoneTouched && phoneProblem(phone) ? 'phone-error' : undefined}
+        className={phoneTouched && phoneProblem(phone) ? 'field-invalid' : undefined}
+        {...arValidity(arMsg.phone)}
+      />
+      {phoneTouched && phoneProblem(phone) ? (
+        <p className="field-error" id="phone-error" role="alert">
+          {phoneProblem(phone)}
+        </p>
+      ) : null}
+      {needsCode && (
+        <>
+          {!codeSent ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (phoneProblem(phone)) {
+                  setPhoneTouched(true);
+                  return;
+                }
+                void sendCode();
+              }}
+            >
+              أرسل رمز التحقق
+            </button>
+          ) : (
+            <>
+              <label htmlFor="code">رمز التحقق (6 أرقام)</label>
+              <input
+                id="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                dir="ltr"
+                value={code}
+                onChange={(e) => {
+                  const c = normalizeDigits(e.target.value).replace(/\D/g, '');
+                  setCode(c);
+                  if (c.length === 6) void verify(c);
+                }}
+                maxLength={6}
+                required
+                {...arValidity(arMsg.code)}
+              />
+              <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>
+                تحقق
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed || !detail) && (
+        <p className="hint">
+          {!detail
+            ? 'الخدمة مش محمّلة. حدّث الصفحة.'
+            : needsCode
+              ? 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.'
+              : mode === 'DIRECT' && !slotId
+                ? 'اختر ميعادًا.'
+                : !consent
+                  ? 'نص الموافقة مش محمّل. حدّث الصفحة.'
+                  : 'وافق على الملخص لإكمال الحجز.'}
+        </p>
+      )}
+      <section className="consent-box" aria-labelledby="consent-h">
+        <h2 id="consent-h">{consent?.title ?? 'قبل تأكيد الحجز'}</h2>
+        {consent ? (
+          <>
+            <p>{consent.intro}</p>
+            <ul>
+              {consent.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+            <p>
+              <a href={consent.privacyPath} target="_blank" rel="noopener noreferrer">
+                {consent.privacyLabel}
+              </a>
+            </p>
+            <label className="consent-agree" htmlFor="consent-agree">
+              <input id="consent-agree" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+              <span>{consent.agreeLabel}</span>
+            </label>
+          </>
+        ) : (
+          <p className="hint">{consentLoading ? 'جارٍ تحميل نص الموافقة...' : 'لم نتمكن من تحميل نص الموافقة. حدّث الصفحة لإكمال الحجز.'}</p>
+        )}
+      </section>
+      <TurnstileGate onToken={setTurnstileToken} resetSignal={turnstileReset} />
+      <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
+        {mode === 'DIRECT' ? 'تأكيد الحجز' : 'أرسل طلب الحجز'}
+      </button>
+      {msg && (
+        <p className="manage-message" role="alert">
+          {msg}
+        </p>
+      )}
+      {botUrl.startsWith('https://t.me/') && (
+        <p>
+          <a href={botUrl} target="_blank" rel="noreferrer">
+            افتح بوت تليجرام
+          </a>
+        </p>
+      )}
+    </form>
+  );
 }
 
 export default function BookPage() {
-  return <main className="shell manage-page">
-    <SiteHeader />
-    <section className="manage-panel"><h1 className="page-title">احجز ميعادك</h1>
-      <Suspense fallback={<p>جارٍ التحميل...</p>}><BookForm /></Suspense></section>
-  </main>;
+  return (
+    <main className="shell manage-page">
+      <SiteHeader />
+      <section className="manage-panel">
+        <h1 className="page-title">احجز ميعادك</h1>
+        <Suspense fallback={<p>جارٍ التحميل...</p>}>
+          <BookForm />
+        </Suspense>
+      </section>
+    </main>
+  );
 }

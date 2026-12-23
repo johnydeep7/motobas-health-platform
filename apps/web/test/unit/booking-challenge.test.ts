@@ -3,32 +3,51 @@ import { answerBookingChallenge, hasLeadingZeroBits, CHALLENGE_HEADER, CHALLENGE
 
 const solved = (token: string, solution: string, difficulty: number) => {
   // Recomputes the digest the API will check, in the test, without trusting the page's own answer.
-  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${token}.${solution}`)).then((d) => hasLeadingZeroBits(new Uint8Array(d), difficulty));
+  return crypto.subtle
+    .digest('SHA-256', new TextEncoder().encode(`${token}.${solution}`))
+    .then((d) => hasLeadingZeroBits(new Uint8Array(d), difficulty));
 };
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('booking challenge', () => {
   it('answers a challenge so the API accepts it', async () => {
     const token = 'v1.9999999999999.8.abcdefgh.zzzzzzzzzzzzzzzzzzzzzz';
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ token, difficulty: 8 }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ token, difficulty: 8 }) })),
+    );
     const answer = await answerBookingChallenge('/api/v1');
     expect(answer[CHALLENGE_HEADER]).toBe(token);
     expect(await solved(token, answer[CHALLENGE_SOLUTION_HEADER], 8)).toBe(true);
   });
 
   it('sends nothing when the challenge cannot be fetched', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+    );
     expect(await answerBookingChallenge('/api/v1')).toEqual({});
   });
 
   it('sends nothing when the request throws', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
     expect(await answerBookingChallenge('/api/v1')).toEqual({});
   });
 
   it('sends nothing when the browser has no Web Crypto', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ token: 'v1.1.16.x.y', difficulty: 16 }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ token: 'v1.1.16.x.y', difficulty: 16 }) })),
+    );
     const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
     Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
     try {
@@ -39,7 +58,10 @@ describe('booking challenge', () => {
   });
 
   it('gives up inside the time budget instead of making the patient wait', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ token: 'v1.1.30.x.y', difficulty: 30 }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ token: 'v1.1.30.x.y', difficulty: 30 }) })),
+    );
     const started = Date.now();
     expect(await answerBookingChallenge('/api/v1', 50)).toEqual({});
     expect(Date.now() - started).toBeLessThan(1500);

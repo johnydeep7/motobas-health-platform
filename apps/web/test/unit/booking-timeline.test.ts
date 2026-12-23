@@ -12,7 +12,11 @@ const states = (status: string, extra: Record<string, unknown> = {}) =>
 
 describe('خط زمني لحالة الحجز', () => {
   it('a request that is still waiting: the first step done, the confirmation current', () => {
-    const steps = timelineSteps({ status: 'PENDING', history: [{ kind: 'created', at: '2026-12-20T09:00:00.000Z' }], preferredStartAt: '2026-12-21T11:00:00.000Z' });
+    const steps = timelineSteps({
+      status: 'PENDING',
+      history: [{ kind: 'created', at: '2026-12-20T09:00:00.000Z' }],
+      preferredStartAt: '2026-12-21T11:00:00.000Z',
+    });
     expect(steps.map((s) => `${s.key}:${s.state}`)).toEqual(['request:done', 'confirm:current', 'visit:todo', 'done:todo']);
   });
 
@@ -25,7 +29,12 @@ describe('خط زمني لحالة الحجز', () => {
   });
 
   it('a cancelled booking stops at the appointment step and keeps the clinic reason', () => {
-    const steps = timelineSteps({ status: 'CANCELLED', history, confirmedStartAt: '2026-12-21T11:00:00.000Z', cancellationReason: 'الطبيب في إجازة' });
+    const steps = timelineSteps({
+      status: 'CANCELLED',
+      history,
+      confirmedStartAt: '2026-12-21T11:00:00.000Z',
+      cancellationReason: 'الطبيب في إجازة',
+    });
     expect(steps.map((s) => `${s.key}:${s.state}`)).toEqual(['request:done', 'confirm:done', 'visit:stopped', 'done:todo']);
     expect(steps[2].detail).toContain('الطبيب في إجازة');
   });

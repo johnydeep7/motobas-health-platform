@@ -11,13 +11,17 @@ import { apiBase } from './api-base';
  */
 let csrfToken = '';
 
-export const setCsrfToken = (token: string) => { csrfToken = token; };
+export const setCsrfToken = (token: string) => {
+  csrfToken = token;
+};
 export const getCsrfToken = () => csrfToken;
 
 export function apiClient(prefix = '') {
   return async (path: string, method = 'GET', body?: unknown, extraHeaders?: Record<string, string>) => {
     const res = await fetch(`${apiBase}${prefix}${path}`, {
-      method, credentials: 'include', cache: 'no-store',
+      method,
+      credentials: 'include',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         ...(method !== 'GET' && csrfToken ? { 'x-csrf-token': csrfToken } : {}),

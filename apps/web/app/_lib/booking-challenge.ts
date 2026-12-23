@@ -14,7 +14,7 @@ export function hasLeadingZeroBits(digest: Uint8Array, bits: number): boolean {
   const whole = bits >> 3;
   const rest = bits & 7;
   for (let i = 0; i < whole; i += 1) if (digest[i] !== 0) return false;
-  if (rest !== 0 && (digest[whole] >> (8 - rest)) !== 0) return false;
+  if (rest !== 0 && digest[whole] >> (8 - rest) !== 0) return false;
   return true;
 }
 

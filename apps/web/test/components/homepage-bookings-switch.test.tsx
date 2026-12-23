@@ -10,13 +10,27 @@ import HomepageSettingsPanel from '../../app/_components/HomepageSettingsPanel';
  * it, without a deploy either way.
  */
 const settings = (stats: Record<string, unknown>) => ({
-  greetingAr: '', headlineAr: '', sublineAr: '', searchPlaceholderAr: '', quickChips: [],
-  sections: [{
-    key: 'stats', enabled: true, limit: 4, minBookings: 5,
-    tiles: [{ key: 'places', enabled: true }, { key: 'villages', enabled: true }],
-    ...stats,
-  }],
-  trustLineAr: '', rankingNoteAr: '', updatedAt: null,
+  greetingAr: '',
+  headlineAr: '',
+  sublineAr: '',
+  searchPlaceholderAr: '',
+  quickChips: [],
+  sections: [
+    {
+      key: 'stats',
+      enabled: true,
+      limit: 4,
+      minBookings: 5,
+      tiles: [
+        { key: 'places', enabled: true },
+        { key: 'villages', enabled: true },
+      ],
+      ...stats,
+    },
+  ],
+  trustLineAr: '',
+  rankingNoteAr: '',
+  updatedAt: null,
 });
 
 const panel = (stats: Record<string, unknown>) => {

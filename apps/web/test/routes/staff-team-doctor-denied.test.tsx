@@ -8,7 +8,9 @@ import { mockFetch } from '../helpers/fetch';
  * thing that changed: the page still drew the member list and the add-member form underneath it, so a doctor was shown
  * a form whose submit the server refuses. The screen has to look closed, not just say it is.
  */
-const me = (role: string) => ({ body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role, organization: { name: 'عيادة د.مني' } }] } } });
+const me = (role: string) => ({
+  body: { csrfToken: 'c', user: { memberships: [{ organizationId: 'o1', branchId: null, role, organization: { name: 'عيادة د.مني' } }] } },
+});
 
 describe('the team screen is closed to anyone who cannot manage the place', () => {
   it('shows the doctor the reason and no add-member form', async () => {

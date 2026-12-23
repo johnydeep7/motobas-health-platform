@@ -17,8 +17,13 @@ function fakeCall(table: Record<string, Reply>) {
 }
 
 const review = (over: Partial<Record<string, unknown>> = {}) => ({
-  id: 'rv1', rating: 5, comment: 'دكتورة محترمة والانتظار قصير', patientLabel: 'أحمد م.',
-  createdAt: '2026-12-14T10:00:00Z', replyText: null, repliedAt: null,
+  id: 'rv1',
+  rating: 5,
+  comment: 'دكتورة محترمة والانتظار قصير',
+  patientLabel: 'أحمد م.',
+  createdAt: '2026-12-14T10:00:00Z',
+  replyText: null,
+  repliedAt: null,
   doctor: { id: 'd1', fullName: 'سارة أحمد' },
   booking: { branchService: { medicalService: { nameAr: 'كشف باطنة' }, branch: { name: 'الفرع الرئيسي' } } },
   ...over,
@@ -29,9 +34,23 @@ describe('the clinic’s own reviews panel', () => {
     const { call } = fakeCall({
       'GET /organizations/o1/reviews': {
         data: {
-          count: 3, average: 4.3,
-          doctors: [{ id: 'd1', fullName: 'سارة أحمد', count: 2, average: 5 }, { id: 'd2', fullName: 'كريم فؤاد', count: 1, average: 3 }],
-          items: [review(), review({ id: 'rv2', rating: 3, comment: 'الانتظار طويل', patientLabel: 'منى ح.', replyText: 'هنظبط المواعيد.', repliedAt: '2026-12-14T12:00:00Z' })],
+          count: 3,
+          average: 4.3,
+          doctors: [
+            { id: 'd1', fullName: 'سارة أحمد', count: 2, average: 5 },
+            { id: 'd2', fullName: 'كريم فؤاد', count: 1, average: 3 },
+          ],
+          items: [
+            review(),
+            review({
+              id: 'rv2',
+              rating: 3,
+              comment: 'الانتظار طويل',
+              patientLabel: 'منى ح.',
+              replyText: 'هنظبط المواعيد.',
+              repliedAt: '2026-12-14T12:00:00Z',
+            }),
+          ],
         },
       },
     });
@@ -50,7 +69,12 @@ describe('the clinic’s own reviews panel', () => {
   it('spells the scale and draws the stars beside the figure, so a five is never read as a zero', async () => {
     const { call } = fakeCall({
       'GET /organizations/o1/reviews': {
-        data: { count: 1, average: 5, doctors: [{ id: 'd1', fullName: 'د. مني حسن سعد', count: 1, average: 5 }], items: [review({ doctor: { id: 'd1', fullName: 'د. مني حسن سعد' } })] },
+        data: {
+          count: 1,
+          average: 5,
+          doctors: [{ id: 'd1', fullName: 'د. مني حسن سعد', count: 1, average: 5 }],
+          items: [review({ doctor: { id: 'd1', fullName: 'د. مني حسن سعد' } })],
+        },
       },
     });
     const { container } = render(<ClinicReviewsPanel call={call} organizationId="o1" />);

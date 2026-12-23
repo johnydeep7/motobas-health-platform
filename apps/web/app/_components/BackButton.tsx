@@ -29,13 +29,15 @@ export default function BackButton() {
     else router.push('/');
   };
 
-  return <div className="back-row">
-    <a href="/" className="back-button" onClick={goBack} aria-label="رجوع">
-      {/* Arabic reads right to left, so the arrow that means «back» points right. */}
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-        <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span>رجوع</span>
-    </a>
-  </div>;
+  return (
+    <div className="back-row">
+      <a href="/" className="back-button" onClick={goBack} aria-label="رجوع">
+        {/* Arabic reads right to left, so the arrow that means «back» points right. */}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <path d="M9 5l7 7-7 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span>رجوع</span>
+      </a>
+    </div>
+  );
 }

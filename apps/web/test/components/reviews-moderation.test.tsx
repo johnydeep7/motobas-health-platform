@@ -4,12 +4,22 @@ import { ReviewsTab } from '../../app/admin/manage/tabs/ReviewsTab';
 import { mockFetch } from '../helpers/fetch';
 
 const review = (over: Record<string, unknown> = {}) => ({
-  id: 'rv1', rating: 2, comment: 'كلام خارج الموضوع خالص', patientLabel: 'أحمد م.',
-  createdAt: '2026-12-14T10:00:00Z', replyText: null, repliedAt: null, hiddenAt: null, hiddenReason: null,
+  id: 'rv1',
+  rating: 2,
+  comment: 'كلام خارج الموضوع خالص',
+  patientLabel: 'أحمد م.',
+  createdAt: '2026-12-14T10:00:00Z',
+  replyText: null,
+  repliedAt: null,
+  hiddenAt: null,
+  hiddenReason: null,
   doctor: { id: 'd1', fullName: 'سارة أحمد' },
   booking: {
     publicReference: 'MTB-AAA111',
-    branchService: { medicalService: { nameAr: 'كشف باطنة' }, branch: { name: 'الفرع الرئيسي', organization: { id: 'o1', name: 'عيادة النور' } } },
+    branchService: {
+      medicalService: { nameAr: 'كشف باطنة' },
+      branch: { name: 'الفرع الرئيسي', organization: { id: 'o1', name: 'عيادة النور' } },
+    },
   },
   ...over,
 });
@@ -37,7 +47,8 @@ describe('review moderation in the control panel', () => {
 
   it('shows a hidden review marked, with the reason and a way back', async () => {
     mockFetch((url) => {
-      if (url.includes('/manage/reviews?status=')) return { body: [review({ hiddenAt: '2026-12-14T11:00:00Z', hiddenReason: 'كلام خارج الموضوع' })] };
+      if (url.includes('/manage/reviews?status='))
+        return { body: [review({ hiddenAt: '2026-12-14T11:00:00Z', hiddenReason: 'كلام خارج الموضوع' })] };
       return { body: {} };
     });
     render(<ReviewsTab setMsg={() => undefined} />);

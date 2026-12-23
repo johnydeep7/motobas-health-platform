@@ -21,7 +21,11 @@ const WORKER_URL = '/maplibre-gl-worker.mjs';
 /** Cairo, until a pin gives the map somewhere better to look. */
 const EGYPT_CENTER: [number, number] = [31.2357, 30.0444];
 
-export default function DirectoryMap({ places, picked, onPick }: {
+export default function DirectoryMap({
+  places,
+  picked,
+  onPick,
+}: {
   places: MapPlace[];
   /** The village the list is filtered to, so its pin reads as the chosen one. */
   picked?: string;
@@ -55,7 +59,12 @@ export default function DirectoryMap({ places, picked, onPick }: {
     map.current = m;
     // A panel pinned to a pixel is only right while the map stands still.
     m.on('move', () => setActive(null));
-    return () => { markers.current.forEach((x) => x.remove()); markers.current = []; m.remove(); map.current = null; };
+    return () => {
+      markers.current.forEach((x) => x.remove());
+      markers.current = [];
+      m.remove();
+      map.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -69,11 +78,15 @@ export default function DirectoryMap({ places, picked, onPick }: {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = `dir-pin${picked && pin.villageNameAr === picked ? ' dir-pin-picked' : ''}`;
-        el.setAttribute('aria-label', pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`);
+        el.setAttribute(
+          'aria-label',
+          pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`,
+        );
         // The full name is in the tooltip and the accessible name; on the map the label is capped so a long bilingual
         // place name cannot sprawl across the map or clip at its edge.
         el.title = pin.placeName ? `${pin.placeName} - ${pin.villageNameAr}` : `${pin.villageNameAr} - ${pin.count} أماكن`;
-        el.innerHTML = '<span class="dir-pin-dot" aria-hidden="true"></span><span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
+        el.innerHTML =
+          '<span class="dir-pin-dot" aria-hidden="true"></span><span class="dir-pin-label"><span class="dir-pin-name"></span></span>';
         const name = el.querySelector('.dir-pin-name');
         if (name) name.textContent = pin.label;
         el.dataset.tap = 'panel';
@@ -84,9 +97,7 @@ export default function DirectoryMap({ places, picked, onPick }: {
           const point = m.project([pin.longitude, pin.latitude]);
           setActive({ pin, x: point.x, y: point.y });
         });
-        markers.current.push(new maplibregl.Marker({ element: el, anchor: 'center' })
-          .setLngLat([pin.longitude, pin.latitude])
-          .addTo(m));
+        markers.current.push(new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([pin.longitude, pin.latitude]).addTo(m));
       }
       const box = fitBox(pins);
       if (box) m.fitBounds(box, { padding: 72, maxZoom: 13, duration: 0 });
@@ -119,7 +130,9 @@ export default function DirectoryMap({ places, picked, onPick }: {
     m.on('moveend', declutter);
     if (m.loaded()) draw();
     else m.once('load', draw);
-    return () => { m.off('moveend', declutter); };
+    return () => {
+      m.off('moveend', declutter);
+    };
   }, [places, picked]);
 
   const close = useCallback(() => {
@@ -130,11 +143,12 @@ export default function DirectoryMap({ places, picked, onPick }: {
   useEffect(() => {
     if (!active) return;
     panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [active, close]);
-
 
   return (
     <div className="dir-map-wrap">
@@ -151,8 +165,19 @@ export default function DirectoryMap({ places, picked, onPick }: {
           <strong>{active.pin.label}</strong>
           {pinPanelNote(active.pin) && <p className="dir-popup-note">{pinPanelNote(active.pin)}</p>}
           <div className="dir-pin-panel-actions">
-            <button type="button" className="dir-popup-pick" onClick={() => { setActive(null); pickRef.current?.(active.pin.villageNameAr); }}>شوف أماكن القرية</button>
-            <button type="button" className="dir-popup-close" onClick={close} aria-label="إغلاق">إغلاق</button>
+            <button
+              type="button"
+              className="dir-popup-pick"
+              onClick={() => {
+                setActive(null);
+                pickRef.current?.(active.pin.villageNameAr);
+              }}
+            >
+              شوف أماكن القرية
+            </button>
+            <button type="button" className="dir-popup-close" onClick={close} aria-label="إغلاق">
+              إغلاق
+            </button>
           </div>
         </div>
       )}

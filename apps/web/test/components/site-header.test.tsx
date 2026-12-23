@@ -15,13 +15,19 @@ const CHANNELS = [
 ];
 
 const draw = (props: Parameters<typeof SiteHeader>[0] = {}) =>
-  render(<SiteChromeProvider nav={DEFAULT_NAV} channels={CHANNELS}><SiteHeader {...props} /></SiteChromeProvider>);
+  render(
+    <SiteChromeProvider nav={DEFAULT_NAV} channels={CHANNELS}>
+      <SiteHeader {...props} />
+    </SiteChromeProvider>,
+  );
 
 describe('the header', () => {
   it('draws his links in his order, and «الدليل» is not one of them', () => {
     const { container } = draw();
     const row = container.querySelector('.top-links') as HTMLElement;
-    const words = [...row.children].map((child) => (child.tagName === 'DETAILS' ? child.querySelector('summary')?.textContent : child.textContent));
+    const words = [...row.children].map((child) =>
+      child.tagName === 'DETAILS' ? child.querySelector('summary')?.textContent : child.textContent,
+    );
     expect(words).toEqual(['اعرف دورك', 'سجل منشاتك', 'دخول الموظفين', 'تواصل']);
     expect(screen.queryByRole('link', { name: 'الدليل' })).toBeNull();
   });
@@ -48,13 +54,21 @@ describe('the header', () => {
       { id: 'staff', label: 'دخول الفريق', href: '/staff' },
       { id: 'know-your-turn', label: 'دورك', href: '/#know-your-turn' },
     ];
-    const { container } = render(<SiteChromeProvider nav={nav} channels={CHANNELS}><SiteHeader /></SiteChromeProvider>);
+    const { container } = render(
+      <SiteChromeProvider nav={nav} channels={CHANNELS}>
+        <SiteHeader />
+      </SiteChromeProvider>,
+    );
     const row = container.querySelector('.top-links') as HTMLElement;
     expect([...row.children].map((child) => child.textContent)).toEqual(['دخول الفريق', 'دورك']);
   });
 
   it('draws his own logo when he set one in «تحكم الموقع», and the built-in mark when he did not', () => {
-    const withLogo = render(<SiteChromeProvider nav={DEFAULT_NAV} channels={CHANNELS} logoUrl="https://example.test/logo.png"><SiteHeader /></SiteChromeProvider>);
+    const withLogo = render(
+      <SiteChromeProvider nav={DEFAULT_NAV} channels={CHANNELS} logoUrl="https://example.test/logo.png">
+        <SiteHeader />
+      </SiteChromeProvider>,
+    );
     expect(withLogo.container.querySelector('img.brand-logo')?.getAttribute('src')).toBe('https://example.test/logo.png');
     withLogo.unmount();
     const { container } = draw();

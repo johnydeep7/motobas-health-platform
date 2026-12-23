@@ -9,7 +9,9 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
 
 const SITE = 'https://motobas-web.onrender.com';
 
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('the privacy policy', () => {
   it('says what is collected, why, how long it is kept and how to have it deleted', async () => {

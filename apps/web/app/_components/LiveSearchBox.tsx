@@ -21,8 +21,18 @@ export default function LiveSearchBox({ initial, villageId }: { initial: string;
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const last = useRef(initial);
-  useEffect(() => { if (initial !== last.current) { last.current = initial; setValue(initial); } }, [initial]);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    if (initial !== last.current) {
+      last.current = initial;
+      setValue(initial);
+    }
+  }, [initial]);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
   const go = (text: string) => {
     const words = text.trim();
     // The same words he is already looking at: asking the server again would only redraw what is on the screen.
@@ -34,11 +44,36 @@ export default function LiveSearchBox({ initial, villageId }: { initial: string;
     const s = u.toString();
     startTransition(() => router.replace(s ? `/search?${s}` : '/search', { scroll: false }));
   };
-  return <form className="search" action="/search" role="search" onSubmit={(e) => { e.preventDefault(); if (timer.current) clearTimeout(timer.current); go(value); }}>
-    <label className="sr-only" htmlFor="q">عبارة البحث</label>
-    <input id="q" name="q" value={value} autoComplete="off" placeholder="اسم الطبيب أو التخصص أو الخدمة" aria-busy={pending}
-      onChange={(e) => { const v = e.target.value; setValue(v); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => go(v), PAUSE_MS); }} />
-    {villageId ? <input type="hidden" name="villageId" value={villageId} /> : null}
-    <button type="submit">بحث</button>
-  </form>;
+  return (
+    <form
+      className="search"
+      action="/search"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (timer.current) clearTimeout(timer.current);
+        go(value);
+      }}
+    >
+      <label className="sr-only" htmlFor="q">
+        عبارة البحث
+      </label>
+      <input
+        id="q"
+        name="q"
+        value={value}
+        autoComplete="off"
+        placeholder="اسم الطبيب أو التخصص أو الخدمة"
+        aria-busy={pending}
+        onChange={(e) => {
+          const v = e.target.value;
+          setValue(v);
+          if (timer.current) clearTimeout(timer.current);
+          timer.current = setTimeout(() => go(v), PAUSE_MS);
+        }}
+      />
+      {villageId ? <input type="hidden" name="villageId" value={villageId} /> : null}
+      <button type="submit">بحث</button>
+    </form>
+  );
 }

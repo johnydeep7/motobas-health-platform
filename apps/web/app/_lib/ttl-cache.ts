@@ -30,9 +30,13 @@ export function memoRead<T>(key: string, load: () => Promise<T>, ttlMs: number =
   const value = load();
   store.set(key, { at: now, value });
   // A rejected read must not be remembered: the next visitor asks again instead of reading the failure for a minute.
-  void value.catch(() => { if (store.get(key)?.value === value) store.delete(key); });
+  void value.catch(() => {
+    if (store.get(key)?.value === value) store.delete(key);
+  });
   return value;
 }
 
 /** Only for tests: forget everything, so one test's read cannot answer the next one. */
-export function clearMemo(): void { store.clear(); }
+export function clearMemo(): void {
+  store.clear();
+}

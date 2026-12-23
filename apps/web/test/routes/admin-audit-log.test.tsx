@@ -4,20 +4,37 @@ import ManagePage from '../../app/admin/manage/page';
 import { adminPanelFetch } from '../helpers/admin-panel';
 
 const org = {
-  id: 'o1', name: 'عيادة النور', type: 'CLINIC', verificationStatus: 'VERIFIED', paymentDestination: 'CLINIC', paymentAccount: null,
-  branches: [], _count: { memberships: 0 },
+  id: 'o1',
+  name: 'عيادة النور',
+  type: 'CLINIC',
+  verificationStatus: 'VERIFIED',
+  paymentDestination: 'CLINIC',
+  paymentAccount: null,
+  branches: [],
+  _count: { memberships: 0 },
 };
 
 /** One real row: the owner suspended a clinic last night, with a reason. */
 const ENTRY = {
-  id: 'e1', action: 'ORGANIZATION_STATUS_SUSPENDED', actorType: 'ADMIN', actorKey: 'admin:a1',
-  actorName: 'أحمد سعيد', actorDetail: 'admin@example.com',
-  entityType: 'Organization', entityId: 'o1', entityLabel: 'عيادة النور',
-  reason: 'شكاوى متكررة', createdAt: '2026-12-15T00:40:00Z',
+  id: 'e1',
+  action: 'ORGANIZATION_STATUS_SUSPENDED',
+  actorType: 'ADMIN',
+  actorKey: 'admin:a1',
+  actorName: 'أحمد سعيد',
+  actorDetail: 'admin@example.com',
+  entityType: 'Organization',
+  entityId: 'o1',
+  entityLabel: 'عيادة النور',
+  reason: 'شكاوى متكررة',
+  createdAt: '2026-12-15T00:40:00Z',
 };
 
 const LOG = {
-  entries: [ENTRY], total: 1, page: 1, pageSize: 25, pages: 1,
+  entries: [ENTRY],
+  total: 1,
+  page: 1,
+  pageSize: 25,
+  pages: 1,
   filters: {
     types: [{ type: 'Organization', count: 1 }],
     actors: [{ key: 'admin:a1', kind: 'ADMIN', name: 'أحمد سعيد', detail: 'admin@example.com', count: 1 }],
@@ -61,9 +78,23 @@ describe('the change log screen', () => {
   });
 
   it('opens one entry and reads what actually changed in it', async () => {
-    const api = panel((url) => (url.endsWith('/platform-admin/audit-log/e1')
-      ? { body: { ...ENTRY, metadata: { platformAdminId: 'a1', previousStatus: 'VERIFIED', newStatus: 'SUSPENDED', bookings: 0, date: '2026-12-15', patientPhone: '+201012345678' } } }
-      : undefined));
+    const api = panel((url) =>
+      url.endsWith('/platform-admin/audit-log/e1')
+        ? {
+            body: {
+              ...ENTRY,
+              metadata: {
+                platformAdminId: 'a1',
+                previousStatus: 'VERIFIED',
+                newStatus: 'SUSPENDED',
+                bookings: 0,
+                date: '2026-12-15',
+                patientPhone: '+201012345678',
+              },
+            },
+          }
+        : undefined,
+    );
     window.history.replaceState(null, '', '/admin/manage#audit');
     render(<ManagePage />);
     fireEvent.click(await screen.findByRole('button', { name: 'التفاصيل' }));
@@ -83,9 +114,18 @@ describe('the change log screen', () => {
   });
 
   it('keeps both sides of the online switch, including the half that reads «لأ»', async () => {
-    panel((url) => (url.endsWith('/platform-admin/audit-log/e1')
-      ? { body: { ...ENTRY, action: 'DIRECTORY_LISTING_DEACTIVATED', entityType: 'DirectoryListing', metadata: { listing: 'د. حسام دينتال كلينيك', previousPublished: true, newPublished: false, verificationStatus: 'VERIFIED' } } }
-      : undefined));
+    panel((url) =>
+      url.endsWith('/platform-admin/audit-log/e1')
+        ? {
+            body: {
+              ...ENTRY,
+              action: 'DIRECTORY_LISTING_DEACTIVATED',
+              entityType: 'DirectoryListing',
+              metadata: { listing: 'د. حسام دينتال كلينيك', previousPublished: true, newPublished: false, verificationStatus: 'VERIFIED' },
+            },
+          }
+        : undefined,
+    );
     window.history.replaceState(null, '', '/admin/manage#audit');
     render(<ManagePage />);
     fireEvent.click(await screen.findByRole('button', { name: 'التفاصيل' }));

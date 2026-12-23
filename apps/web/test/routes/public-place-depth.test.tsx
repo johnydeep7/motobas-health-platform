@@ -10,11 +10,19 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
 const placePage = (id?: string) => PlacePage({ searchParams: Promise.resolve(id ? { id } : {}) });
 
 const verified = {
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجمهورية', phone: '01004419520', verification: 'VERIFIED' as const,
-  latitude: 31.2456, longitude: 30.5234,
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة النور',
+  specialtyAr: 'باطنة',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية',
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  latitude: 31.2456,
+  longitude: 30.5234,
   hours: {
-    note: 'المواعيد في رمضان بتتغير.', checkedAt: '2026-12-01',
+    note: 'المواعيد في رمضان بتتغير.',
+    checkedAt: '2026-12-01',
     days: [
       { weekday: 0, closed: false, windows: [{ opensAt: '10:00', closesAt: '14:00' }] },
       { weekday: 1, closed: true, windows: [] },
@@ -23,14 +31,23 @@ const verified = {
   },
 };
 const unverified = {
-  id: 'l2', kind: 'PHARMACY', nameAr: 'صيدلية الشفا', specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
-  addressText: null, phone: null, verification: 'UNVERIFIED' as const, latitude: null, longitude: null, hours: null,
+  id: 'l2',
+  kind: 'PHARMACY',
+  nameAr: 'صيدلية الشفا',
+  specialtyAr: 'صيدلية',
+  villageNameAr: 'مطوبس',
+  addressText: null,
+  phone: null,
+  verification: 'UNVERIFIED' as const,
+  latitude: null,
+  longitude: null,
+  hours: null,
 };
 
 describe('directory page: counts and filters', () => {
   it('says how many places are confirmed and how many are still being checked', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
+    mockFetch(() => ({ body: { bySpecialty: { باطنة: [verified], صيدلية: [unverified] }, verified: 1, unverified: 1 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
@@ -43,7 +60,7 @@ describe('directory page: counts and filters', () => {
 
   it('filters the cards from the search box without asking the server again', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    const api = mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
+    const api = mockFetch(() => ({ body: { bySpecialty: { باطنة: [verified], صيدلية: [unverified] }, verified: 1, unverified: 1 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
     const before = api.calls.length;
@@ -66,7 +83,7 @@ describe('directory page: counts and filters', () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     // A response whose own totals disagree with the places it carries: the page must follow the list it draws,
     // never print «62 مكان» above two places, and never claim nobody is confirmed beside a confirmed one.
-    mockFetch(() => ({ body: { count: 62, verified: 0, unverified: 62, bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] } } }));
+    mockFetch(() => ({ body: { count: 62, verified: 0, unverified: 62, bySpecialty: { باطنة: [verified], صيدلية: [unverified] } } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
@@ -76,7 +93,7 @@ describe('directory page: counts and filters', () => {
 
   it('offers one way out of the empty state and takes it', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
+    mockFetch(() => ({ body: { bySpecialty: { باطنة: [verified], صيدلية: [unverified] }, verified: 1, unverified: 1 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
@@ -94,7 +111,7 @@ describe('directory page: counts and filters', () => {
 
   it('keeps the kind filter in the address bar so a filtered view can be shared', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
+    mockFetch(() => ({ body: { bySpecialty: { باطنة: [verified], صيدلية: [unverified] }, verified: 1, unverified: 1 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
@@ -115,7 +132,7 @@ describe('directory page: counts and filters', () => {
 
   it('starts filtered from the query string', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [verified], 'صيدلية': [unverified] }, verified: 1, unverified: 1 } }));
+    mockFetch(() => ({ body: { bySpecialty: { باطنة: [verified], صيدلية: [unverified] }, verified: 1, unverified: 1 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({ kind: 'CLINIC' }) });
     render(page);
     expect(screen.getByText('يظهر ١ من ٢ مكانًا')).toBeInTheDocument();
@@ -133,7 +150,9 @@ describe('directory page: counts and filters', () => {
 
 describe('place page: hours, booking and contact taps', () => {
   it('shows the published hours, the closed day and the unknown days', async () => {
-    mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'باطنة': [verified] } } }));
+    mockFetch((url) =>
+      url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { باطنة: [verified] } } },
+    );
     render(await placePage('l1'));
 
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();
@@ -145,7 +164,9 @@ describe('place page: hours, booking and contact taps', () => {
   });
 
   it('says the hours are unknown when nobody published any', async () => {
-    mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'صيدلية': [unverified] } } }));
+    mockFetch((url) =>
+      url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { صيدلية: [unverified] } } },
+    );
     render(await placePage('l2'));
 
     expect(screen.getByRole('heading', { name: 'صيدلية الشفا' })).toBeInTheDocument();
@@ -155,7 +176,9 @@ describe('place page: hours, booking and contact taps', () => {
   });
 
   it('counts a call tap for the place it came from', async () => {
-    const api = mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'باطنة': [verified] } } }));
+    const api = mockFetch((url) =>
+      url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { باطنة: [verified] } } },
+    );
     render(await placePage('l1'));
 
     fireEvent.click(screen.getByRole('link', { name: 'اتصل' }));
@@ -163,16 +186,49 @@ describe('place page: hours, booking and contact taps', () => {
     // The place page also counts its own view first; the tap is the event that carries the contact kind.
     const sent = api.calls.find((c) => c.url.endsWith('/analytics/track') && JSON.parse(String(c.init?.body)).type === 'CONTACT_TAP');
     expect(sent?.init?.method).toBe('POST');
-    expect(JSON.parse(String(sent?.init?.body))).toEqual({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: 'l1', channel: 'DIRECT' });
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({
+      type: 'CONTACT_TAP',
+      contactKind: 'CALL',
+      directoryListingId: 'l1',
+      channel: 'DIRECT',
+    });
   });
 
   it('offers the bookable slots of a linked place and a request form when it is not direct', async () => {
     mockFetch((url) => {
-      if (url.includes('/booking')) return { body: { linked: true, organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' }, services: [
-        { id: 's1', name: 'كشف باطنة', doctor: 'سارة أحمد', branch: 'الفرع الرئيسي', bookingMode: 'DIRECT', price: 150, priceVerified: true, currency: 'EGP', durationMinutes: 30, slots: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', remaining: 2 }] },
-        { id: 's2', name: 'استشارة أطفال', doctor: null, branch: 'الفرع الرئيسي', bookingMode: 'REQUEST', price: null, currency: 'EGP', durationMinutes: null, slots: [] },
-      ] } };
-      return { body: { bySpecialty: { 'باطنة': [verified] } } };
+      if (url.includes('/booking'))
+        return {
+          body: {
+            linked: true,
+            organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' },
+            services: [
+              {
+                id: 's1',
+                name: 'كشف باطنة',
+                doctor: 'سارة أحمد',
+                branch: 'الفرع الرئيسي',
+                bookingMode: 'DIRECT',
+                price: 150,
+                priceVerified: true,
+                currency: 'EGP',
+                durationMinutes: 30,
+                slots: [{ id: 'sl1', startsAt: '2026-12-09T09:00:00Z', remaining: 2 }],
+              },
+              {
+                id: 's2',
+                name: 'استشارة أطفال',
+                doctor: null,
+                branch: 'الفرع الرئيسي',
+                bookingMode: 'REQUEST',
+                price: null,
+                currency: 'EGP',
+                durationMinutes: null,
+                slots: [],
+              },
+            ],
+          },
+        };
+      return { body: { bySpecialty: { باطنة: [verified] } } };
     });
     render(await placePage('l1'));
 
@@ -187,10 +243,28 @@ describe('place page: hours, booking and contact taps', () => {
 
   it('tells the patient one thing when the clinic has not confirmed the price, and shows no number', async () => {
     mockFetch((url) => {
-      if (url.includes('/booking')) return { body: { linked: true, organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' }, services: [
-        { id: 's1', name: 'كشف باطنة', doctor: null, branch: 'الفرع الرئيسي', bookingMode: 'REQUEST', price: null, priceVerified: false, currency: 'EGP', durationMinutes: 20, slots: [] },
-      ] } };
-      return { body: { bySpecialty: { 'باطنة': [verified] } } };
+      if (url.includes('/booking'))
+        return {
+          body: {
+            linked: true,
+            organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' },
+            services: [
+              {
+                id: 's1',
+                name: 'كشف باطنة',
+                doctor: null,
+                branch: 'الفرع الرئيسي',
+                bookingMode: 'REQUEST',
+                price: null,
+                priceVerified: false,
+                currency: 'EGP',
+                durationMinutes: 20,
+                slots: [],
+              },
+            ],
+          },
+        };
+      return { body: { bySpecialty: { باطنة: [verified] } } };
     });
     render(await placePage('l1'));
 
@@ -202,13 +276,21 @@ describe('place page: hours, booking and contact taps', () => {
 
   it('shows the hours the place itself published, not the public source, and says which', async () => {
     mockFetch((url) => {
-      if (url.includes('/booking')) return { body: {
-        linked: true, organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' }, openNow: 'OPEN',
-        // The place closes at 1pm on its own published schedule; the public source still says 2pm.
-        hours: { source: 'published', days: [{ weekday: 0, closed: false, state: 'OPEN', windows: [{ opensAt: '09:00', closesAt: '13:00' }] }] },
-        services: [],
-      } };
-      return { body: { bySpecialty: { 'باطنة': [verified] } } };
+      if (url.includes('/booking'))
+        return {
+          body: {
+            linked: true,
+            organization: { id: 'o1', name: 'عيادة النور', verification: 'VERIFIED' },
+            openNow: 'OPEN',
+            // The place closes at 1pm on its own published schedule; the public source still says 2pm.
+            hours: {
+              source: 'published',
+              days: [{ weekday: 0, closed: false, state: 'OPEN', windows: [{ opensAt: '09:00', closesAt: '13:00' }] }],
+            },
+            services: [],
+          },
+        };
+      return { body: { bySpecialty: { باطنة: [verified] } } };
     });
     render(await placePage('l1'));
 
@@ -219,7 +301,9 @@ describe('place page: hours, booking and contact taps', () => {
   });
 
   it('says online booking is not open for a place that is not linked to a clinic', async () => {
-    mockFetch((url) => (url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { 'باطنة': [verified] } } }));
+    mockFetch((url) =>
+      url.includes('/booking') ? { body: { linked: false, services: [] } } : { body: { bySpecialty: { باطنة: [verified] } } },
+    );
     render(await placePage('l1'));
 
     expect(screen.getByRole('heading', { name: 'عيادة النور' })).toBeInTheDocument();

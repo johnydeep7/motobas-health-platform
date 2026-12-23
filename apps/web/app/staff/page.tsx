@@ -30,18 +30,48 @@ import DateField from '../_components/DateField';
 import QueueCodePanel from '../_components/QueueCodePanel';
 import { staffPageTitle } from './page-title';
 
-type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string; type?: string }; branchName?: string };
-type Booking = { paymentMethod?: string; payment?: { status: string } | null; id: string; publicReference: string; patientNameSnapshot: string; patientPhoneSnapshot: string; status: string; mode: string; preferredStartAt: string | null; confirmedStartAt: string | null; operationalNote: string | null; branchServiceId: string; doctorId?: string | null; doctorName?: string | null };
+type Membership = {
+  organizationId: string;
+  branchId: string | null;
+  role: string;
+  organization: { name: string; type?: string };
+  branchName?: string;
+};
+type Booking = {
+  paymentMethod?: string;
+  payment?: { status: string } | null;
+  id: string;
+  publicReference: string;
+  patientNameSnapshot: string;
+  patientPhoneSnapshot: string;
+  status: string;
+  mode: string;
+  preferredStartAt: string | null;
+  confirmedStartAt: string | null;
+  operationalNote: string | null;
+  branchServiceId: string;
+  doctorId?: string | null;
+  doctorName?: string | null;
+};
 type BranchDoctor = { id: string; fullName: string; specialties: string[] };
-type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string; heldUntil?: string | null; holdBookingId?: string | null };
+type Slot = {
+  id: string;
+  startsAt: string;
+  capacity: number;
+  bookedCount: number;
+  status: string;
+  heldUntil?: string | null;
+  holdBookingId?: string | null;
+};
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
 const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
 const csrf = getCsrfToken;
 
 /** The reminder text reception sends on WhatsApp when the platform cannot reach the patient itself. */
-const reminderText = (b: Booking) => b.confirmedStartAt
-  ? `تذكير بميعادك. رقم الحجز: ${b.publicReference}. الميعاد: ${fmt.format(new Date(b.confirmedStartAt))}.`
-  : `حجزك ${b.publicReference} لسه قيد المراجعة، وهنأكدلك الميعاد.`;
+const reminderText = (b: Booking) =>
+  b.confirmedStartAt
+    ? `تذكير بميعادك. رقم الحجز: ${b.publicReference}. الميعاد: ${fmt.format(new Date(b.confirmedStartAt))}.`
+    : `حجزك ${b.publicReference} لسه قيد المراجعة، وهنأكدلك الميعاد.`;
 
 const api = apiClient('');
 
@@ -61,12 +91,21 @@ function landingView(type: string | undefined): 'today' | 'facility' {
   return facilityShape(type) === 'PRODUCTS' ? 'facility' : 'today';
 }
 
-function scopeLabel(m: { organization: { name: string }; role: string; branchId: string | null; branchName?: string | null }, narrow: boolean): string {
+function scopeLabel(
+  m: { organization: { name: string }; role: string; branchId: string | null; branchName?: string | null },
+  narrow: boolean,
+): string {
   if (narrow) return m.organization.name.replace(/\s*\([^)]*\)\s*$/, '');
   return `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})${m.branchId ? (m.branchName ? ` - ${m.branchName}` : '') : ' - كل الفروع'}`;
 }
 
-function PasswordPanel({ call, onDone }: { call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }>; onDone: (msg: string) => void }) {
+function PasswordPanel({
+  call,
+  onDone,
+}: {
+  call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; data: Record<string, unknown> }>;
+  onDone: (msg: string) => void;
+}) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -75,21 +114,61 @@ function PasswordPanel({ call, onDone }: { call: (path: string, method?: string,
   async function submit() {
     setMsg('');
     const problem = typedPasswordProblem(newPassword);
-    if (problem) { setMsg(problem); return; }
-    if (newPassword !== confirm) { setMsg('تأكيد كلمة المرور مش مطابق.'); return; }
+    if (problem) {
+      setMsg(problem);
+      return;
+    }
+    if (newPassword !== confirm) {
+      setMsg('تأكيد كلمة المرور مش مطابق.');
+      return;
+    }
     setBusy(true);
     const r = await call('/auth/change-password', 'POST', { currentPassword, newPassword });
     setBusy(false);
-    if (r.ok) { setCurrentPassword(''); setNewPassword(''); setConfirm(''); onDone('اتغيرت كلمة المرور. أي جهاز تاني هيسجل خروج.'); }
-    else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرّب تاني.');
+    if (r.ok) {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirm('');
+      onDone('اتغيرت كلمة المرور. أي جهاز تاني هيسجل خروج.');
+    } else setMsg('كلمة المرور الحالية غلط أو حصلت مشكلة. جرّب تاني.');
   }
-  return <div className="manage-message"><strong>تغيير كلمة المرور</strong><br />
-    <input type="password" aria-label="كلمة المرور الحالية" placeholder="كلمة المرور الحالية" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="field-inline" /><br />
-    <input type="password" aria-label="كلمة المرور الجديدة" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="field-inline" /><br />
-    <input type="password" aria-label="تأكيد كلمة المرور" placeholder="تأكيد كلمة المرور الجديدة" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="field-inline" /><br />
-    <button type="button" disabled={busy} onClick={() => void submit()}>حفظ</button>
-    {msg && <p>{msg}</p>}
-  </div>;
+  return (
+    <div className="manage-message">
+      <strong>تغيير كلمة المرور</strong>
+      <br />
+      <input
+        type="password"
+        aria-label="كلمة المرور الحالية"
+        placeholder="كلمة المرور الحالية"
+        value={currentPassword}
+        onChange={(e) => setCurrentPassword(e.target.value)}
+        className="field-inline"
+      />
+      <br />
+      <input
+        type="password"
+        aria-label="كلمة المرور الجديدة"
+        placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`}
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        className="field-inline"
+      />
+      <br />
+      <input
+        type="password"
+        aria-label="تأكيد كلمة المرور"
+        placeholder="تأكيد كلمة المرور الجديدة"
+        value={confirm}
+        onChange={(e) => setConfirm(e.target.value)}
+        className="field-inline"
+      />
+      <br />
+      <button type="button" disabled={busy} onClick={() => void submit()}>
+        حفظ
+      </button>
+      {msg && <p>{msg}</p>}
+    </div>
+  );
 }
 
 export default function StaffPage() {
@@ -109,11 +188,26 @@ export default function StaffPage() {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(max-width:700px)');
     const sync = () => setNarrow(mq.matches);
-    sync(); mq.addEventListener('change', sync);
+    sync();
+    mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
-  const [view, setView] = useState<'today' | 'list' | 'reports' | 'reportSettings' | 'reviews' | 'payments' | 'schedule' | 'phone' | 'services' | 'profile' | 'facility' | 'queue' | 'password'>('today');
+  const [view, setView] = useState<
+    | 'today'
+    | 'list'
+    | 'reports'
+    | 'reportSettings'
+    | 'reviews'
+    | 'payments'
+    | 'schedule'
+    | 'phone'
+    | 'services'
+    | 'profile'
+    | 'facility'
+    | 'queue'
+    | 'password'
+  >('today');
   // True while the account is running on a password the platform admin set: the panel asks for its own password.
   const [pwPrompt, setPwPrompt] = useState(false);
   // The branch lookup below lands the account on its first branch; it must not take the password screen away from
@@ -125,73 +219,117 @@ export default function StaffPage() {
   const [panelBranch, setPanelBranch] = useState('');
 
   const load = useCallback(async (s: string, st: string) => {
-    const [org, branch] = s.split('|'); if (!org || !branch) return;
-    if (branch === 'ALL') { setBookings([]); if (!pwPromptRef.current) setView('reports'); return; }
+    const [org, branch] = s.split('|');
+    if (!org || !branch) return;
+    if (branch === 'ALL') {
+      setBookings([]);
+      if (!pwPromptRef.current) setView('reports');
+      return;
+    }
     const r = await api(`/bookings/organizations/${org}/branches/${branch}${st ? `?status=${st}` : ''}`);
-    if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings); else setMsg('مقدرناش نحمّل الحجوزات.');
+    if (r.ok) setBookings((r.data as { bookings: Booking[] }).bookings);
+    else setMsg('مقدرناش نحمّل الحجوزات.');
     const d = await api(`/organizations/${org}/branches/${branch}/doctors`);
     if (d.ok) setDoctors(d.data as BranchDoctor[]);
   }, []);
 
-  const enter = useCallback((user: { memberships: Membership[]; passwordChangeRequired?: boolean }) => {
-    // The admin set this password for them, so the first thing they see is the offer to choose their own.
-    if (user.passwordChangeRequired) { pwPromptRef.current = true; setPwPrompt(true); setView('password'); }
-    const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
-    // A doctor's own page is the doctor's screen: his day, his patients and his numbers, not the desk's booking list.
-    if (ms.length > 0 && ms.every((m) => m.role === 'DOCTOR')) {
-      try { window.location.assign('/staff/me'); return; } catch { /* a renderer without navigation still shows the list */ }
-    }
-    setMemberships(ms);
-    // No branch and no facility to run. Everything below needs a branch, so the panel says the one true thing here
-    // instead of rendering an empty list or a request that fails and asks the owner to try again.
-    if (ms.length === 0) { setUnlinked(true); return; }
-    setUnlinked(false);
-    const start = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`;
-    setScope(start); void load(start, '');
-    // A membership with no branch is the whole clinic, not a broken account. Owners and managers of a whole
-    // clinic also get one entry per branch, so they can run schedules, phone bookings and services there.
-    // They land on the first branch, because services, hours and the clinic page belong to a branch; «كل الفروع»
-    // stays in the picker for the clinic-wide reports.
-    void (async () => {
-      const extra: Membership[] = [];
-      const list: { id: string; name: string; organizationId: string }[] = [];
-      for (const m of ms.filter((x) => !x.branchId)) {
-        const r = await api(`/organizations/${m.organizationId}`);
-        if (!r.ok) continue;
-        for (const b of (r.data as { branches: { id: string; name: string }[] }).branches) { list.push({ ...b, organizationId: m.organizationId }); extra.push({ ...m, branchId: b.id, branchName: b.name }); }
+  const enter = useCallback(
+    (user: { memberships: Membership[]; passwordChangeRequired?: boolean }) => {
+      // The admin set this password for them, so the first thing they see is the offer to choose their own.
+      if (user.passwordChangeRequired) {
+        pwPromptRef.current = true;
+        setPwPrompt(true);
+        setView('password');
       }
-      setBranches(list);
-      if (!extra.length) return;
-      setMemberships([...ms, ...extra]);
-      setPanelBranch((cur) => cur || extra[0].branchId || '');
-      if (start.endsWith('|ALL')) {
-        const landed = `${start.split('|')[0]}|${extra[0].branchId}`;
-        setScope((cur) => (cur === start ? landed : cur));
-        setStatus(''); if (!pwPromptRef.current) setView(landingView(ms[0]?.organization.type));
-        void load(landed, '');
+      const ms = user.memberships.filter((m) => m.branchId || ['OWNER', 'MANAGER'].includes(m.role));
+      // A doctor's own page is the doctor's screen: his day, his patients and his numbers, not the desk's booking list.
+      if (ms.length > 0 && ms.every((m) => m.role === 'DOCTOR')) {
+        try {
+          window.location.assign('/staff/me');
+          return;
+        } catch {
+          /* a renderer without navigation still shows the list */
+        }
       }
-    })();
-  }, [load]);
+      setMemberships(ms);
+      // No branch and no facility to run. Everything below needs a branch, so the panel says the one true thing here
+      // instead of rendering an empty list or a request that fails and asks the owner to try again.
+      if (ms.length === 0) {
+        setUnlinked(true);
+        return;
+      }
+      setUnlinked(false);
+      const start = `${ms[0].organizationId}|${ms[0].branchId ?? 'ALL'}`;
+      setScope(start);
+      void load(start, '');
+      // A membership with no branch is the whole clinic, not a broken account. Owners and managers of a whole
+      // clinic also get one entry per branch, so they can run schedules, phone bookings and services there.
+      // They land on the first branch, because services, hours and the clinic page belong to a branch; «كل الفروع»
+      // stays in the picker for the clinic-wide reports.
+      void (async () => {
+        const extra: Membership[] = [];
+        const list: { id: string; name: string; organizationId: string }[] = [];
+        for (const m of ms.filter((x) => !x.branchId)) {
+          const r = await api(`/organizations/${m.organizationId}`);
+          if (!r.ok) continue;
+          for (const b of (r.data as { branches: { id: string; name: string }[] }).branches) {
+            list.push({ ...b, organizationId: m.organizationId });
+            extra.push({ ...m, branchId: b.id, branchName: b.name });
+          }
+        }
+        setBranches(list);
+        if (!extra.length) return;
+        setMemberships([...ms, ...extra]);
+        setPanelBranch((cur) => cur || extra[0].branchId || '');
+        if (start.endsWith('|ALL')) {
+          const landed = `${start.split('|')[0]}|${extra[0].branchId}`;
+          setScope((cur) => (cur === start ? landed : cur));
+          setStatus('');
+          if (!pwPromptRef.current) setView(landingView(ms[0]?.organization.type));
+          void load(landed, '');
+        }
+      })();
+    },
+    [load],
+  );
 
   // The bell, the booking it opens and the URL that reproduces it: /staff?booking=<id>&org=<org>&branch=<branch>.
-  const openBooking = useCallback((item: StaffNotification) => {
-    if (!item.bookingId) return;
-    const target = item.branchId ? `${item.organizationId}|${item.branchId}` : null;
-    setView('list'); setStatus(''); setFocusBooking(item.bookingId);
-    if (target && memberships?.some((m) => `${m.organizationId}|${m.branchId ?? 'ALL'}` === target)) { setScope(target); void load(target, ''); }
-    else if (scope) void load(scope, '');
-    if (target) window.history.replaceState(null, '', `/staff?booking=${encodeURIComponent(item.bookingId)}&org=${encodeURIComponent(item.organizationId)}&branch=${encodeURIComponent(item.branchId!)}`);
-  }, [load, memberships, scope]);
+  const openBooking = useCallback(
+    (item: StaffNotification) => {
+      if (!item.bookingId) return;
+      const target = item.branchId ? `${item.organizationId}|${item.branchId}` : null;
+      setView('list');
+      setStatus('');
+      setFocusBooking(item.bookingId);
+      if (target && memberships?.some((m) => `${m.organizationId}|${m.branchId ?? 'ALL'}` === target)) {
+        setScope(target);
+        void load(target, '');
+      } else if (scope) void load(scope, '');
+      if (target)
+        window.history.replaceState(
+          null,
+          '',
+          `/staff?booking=${encodeURIComponent(item.bookingId)}&org=${encodeURIComponent(item.organizationId)}&branch=${encodeURIComponent(item.branchId!)}`,
+        );
+    },
+    [load, memberships, scope],
+  );
 
   // A shared or reloaded link opens the same booking the bell would.
   useEffect(() => {
     if (!memberships?.length) return;
     const params = new URLSearchParams(window.location.search);
-    const booking = params.get('booking'); const org = params.get('org'); const branch = params.get('branch');
+    const booking = params.get('booking');
+    const org = params.get('org');
+    const branch = params.get('branch');
     if (!booking || !org || !branch) return;
     const target = `${org}|${branch}`;
     if (!memberships.some((m) => `${m.organizationId}|${m.branchId ?? 'ALL'}` === target)) return;
-    setScope(target); setStatus(''); setView('list'); setFocusBooking(booking); void load(target, '');
+    setScope(target);
+    setStatus('');
+    setView('list');
+    setFocusBooking(booking);
+    void load(target, '');
   }, [memberships, load]);
 
   // Bring the opened booking into view once the list has it. The guard keeps environments without scrolling
@@ -208,24 +346,36 @@ export default function StaffPage() {
     void (async () => {
       try {
         const r = await api('/auth/me');
-        if (alive && r.ok) { setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? ''); enter((r.data as { user: { memberships: Membership[] } }).user); }
-      } catch { /* not signed in */ }
+        if (alive && r.ok) {
+          setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
+          enter((r.data as { user: { memberships: Membership[] } }).user);
+        }
+      } catch {
+        /* not signed in */
+      }
       if (alive) setChecking(false);
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, [enter]);
 
   async function login(identifier: string, password: string): Promise<LoginResult> {
     setMsg('');
     let r: Awaited<ReturnType<typeof api>>;
-    try { r = await api('/auth/login', 'POST', { identifier, password }); } catch { return { ok: false, status: 0, networkError: true }; }
+    try {
+      r = await api('/auth/login', 'POST', { identifier, password });
+    } catch {
+      return { ok: false, status: 0, networkError: true };
+    }
     if (!r.ok) return { ok: false, status: r.status };
     setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
     enter((r.data as { user: { memberships: Membership[] } }).user);
     return { ok: true, status: r.status };
   }
   async function act(b: Booking, action: 'cancel' | 'reissue-token' | 'complete' | 'no-show') {
-    const [org, branch] = scope.split('|'); setMsg('');
+    const [org, branch] = scope.split('|');
+    setMsg('');
     if (action === 'cancel' && !window.confirm(`إلغاء الحجز ${b.publicReference}؟`)) return;
     if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST');
@@ -234,9 +384,8 @@ export default function StaffPage() {
       // longer confirmed. Saying which one saves the desk a call to the platform owner.
       const startsAt = b.confirmedStartAt ? new Date(b.confirmedStartAt).getTime() : null;
       const tooEarly = startsAt !== null && startsAt > Date.now() + 3_600_000;
-      if (action === 'complete' || action === 'no-show') setMsg(tooEarly
-        ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.'
-        : 'مينفعش تقفل الزيارة دي؛ الحجز مش مؤكد.');
+      if (action === 'complete' || action === 'no-show')
+        setMsg(tooEarly ? 'مينفعش تقفل الزيارة قبل ميعادها بأكتر من ساعة.' : 'مينفعش تقفل الزيارة دي؛ الحجز مش مؤكد.');
       else setMsg('مقدرناش نعملها، أو دورك مش بيسمح.');
       return;
     }
@@ -250,26 +399,48 @@ export default function StaffPage() {
     const r = await api(`/organizations/${org}/branches/${branch}/services/${b.branchServiceId}/schedule/slots?from=${date}&to=${date}`);
     // A time kept for the person at the front of that day's waiting list is not free for anyone else, but it is free for
     // the booking it is kept for: that is the whole point of keeping it, and this is the screen that confirms them into it.
-    if (r.ok) setPicker({ booking: b, date, slots: (r.data as Slot[]).filter((x) => x.status === 'OPEN' && new Date(x.startsAt) > new Date()
-      && (x.bookedCount < x.capacity || (!!x.holdBookingId && x.holdBookingId === b.id))) });
+    if (r.ok)
+      setPicker({
+        booking: b,
+        date,
+        slots: (r.data as Slot[]).filter(
+          (x) =>
+            x.status === 'OPEN' &&
+            new Date(x.startsAt) > new Date() &&
+            (x.bookedCount < x.capacity || (!!x.holdBookingId && x.holdBookingId === b.id)),
+        ),
+      });
     else setMsg('مقدرناش نحمّل المواعيد.');
   }
   async function assign(slotId: string) {
     if (!picker) return;
-    const [org, branch] = scope.split('|'); const b = picker.booking;
+    const [org, branch] = scope.split('|');
+    const b = picker.booking;
     const action = b.status === 'PENDING' ? 'confirm' : 'reschedule';
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/${action}`, 'POST', { slotId });
-    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده مبقاش متاح أو الحجز اتغير. اختار ميعاد تاني.' : 'مقدرناش نعملها، أو دورك مش بيسمح.'); return; }
-    setMsg(action === 'confirm' ? 'اتأكد الحجز.' : 'اتغيّر الميعاد.'); setPicker(null); void load(scope, status);
+    if (!r.ok) {
+      setMsg(r.status === 409 ? 'الميعاد ده مبقاش متاح أو الحجز اتغير. اختار ميعاد تاني.' : 'مقدرناش نعملها، أو دورك مش بيسمح.');
+      return;
+    }
+    setMsg(action === 'confirm' ? 'اتأكد الحجز.' : 'اتغيّر الميعاد.');
+    setPicker(null);
+    void load(scope, status);
   }
   /** Hands the visit to another doctor of the branch. The appointment itself does not move. */
   async function reassign(b: Booking, doctorId: string) {
-    const [org, branch] = scope.split('|'); setMsg('');
+    const [org, branch] = scope.split('|');
+    setMsg('');
     const r = await api(`/bookings/organizations/${org}/branches/${branch}/${b.id}/doctor`, 'PATCH', { doctorId: doctorId || null });
-    if (!r.ok) { setMsg(r.status === 409 ? 'الدكتور ده عنده مريض في نفس الميعاد.' : 'مقدرناش نغيّر الدكتور.'); return; }
+    if (!r.ok) {
+      setMsg(r.status === 409 ? 'الدكتور ده عنده مريض في نفس الميعاد.' : 'مقدرناش نغيّر الدكتور.');
+      return;
+    }
     void load(scope, status);
   }
-  const api2 = useCallback(async (path: string) => { const r = await api(path); return { ok: r.ok, data: r.data }; }, []);
+  const api2 = useCallback(async (path: string) => {
+    const r = await api(path);
+    return { ok: r.ok, data: r.data };
+  }, []);
   const currentScope = memberships?.find((m) => `${m.organizationId}|${m.branchId ?? 'ALL'}` === scope);
   const isOwner = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && m.role === 'OWNER' && !m.branchId);
   // A laboratory, a radiology centre and a pharmacy run the same screens as a clinic; the words follow the place.
@@ -285,7 +456,9 @@ export default function StaffPage() {
   const pageTitle = staffPageTitle(view, { place: placeWord, services: servicesTabWord });
   const api3 = useCallback((path: string, method?: string, body?: unknown) => api(path, method, body), []);
   const clinicWide = scope.endsWith('|ALL');
-  const canBook = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER', 'RECEPTION'].includes(m.role));
+  const canBook = !!memberships?.some(
+    (m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER', 'RECEPTION'].includes(m.role),
+  );
   const canManage = !!memberships?.some((m) => m.organizationId === scope.split('|')[0] && ['OWNER', 'MANAGER'].includes(m.role));
   // Services, hours, the clinic page and phone bookings belong to a branch. A clinic-wide member picks which branch here.
   const orgBranches = branches.filter((b) => b.organizationId === scope.split('|')[0]);
@@ -300,81 +473,436 @@ export default function StaffPage() {
     if (branch === 'ALL') setPanelBranch(branches.find((b) => b.organizationId === org)?.id ?? '');
     void load(value, status);
   }
-  async function logout() { await api('/auth/logout', 'POST'); setCsrfToken(''); setMemberships(null); setBookings([]); setIssued(null); setBranches([]); setPanelBranch(''); setPwPrompt(false); setUnlinked(false); pwPromptRef.current = false; }
+  async function logout() {
+    await api('/auth/logout', 'POST');
+    setCsrfToken('');
+    setMemberships(null);
+    setBookings([]);
+    setIssued(null);
+    setBranches([]);
+    setPanelBranch('');
+    setPwPrompt(false);
+    setUnlinked(false);
+    pwPromptRef.current = false;
+  }
 
-  return <main className="shell manage-page">
-    <SiteHeader nav="none" cta={false}>{memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}</SiteHeader>
-    {!memberships ? <LoginForm title="دخول الموظفين" idLabel="البريد الإلكتروني أو رقم الموبايل" idKind="identifier" submit={login} checking={checking}
-      intro="للعيادات والمعامل والصيدليات: ادخل بالحساب اللي المدير عملهولك."
-      footer={<><p className="security-note">نسيت كلمة المرور؟ كلّم مدير المكان يعيد ضبطها لك.</p><p className="security-note">مكان جديد؟ <a href="/register-clinic">سجّل عيادتك أو معملك أو صيدليتك</a>.</p>
-      {msg && <p className="manage-message">{msg}</p>}</>} />
-    : unlinked ? <section className="results-head page-head" data-account-unlinked>
-      {/* One state, one truth. This account cannot see bookings or reports until it is linked, so it is not shown an
+  return (
+    <main className="shell manage-page">
+      <SiteHeader nav="none" cta={false}>
+        {memberships && <NotificationBell call={api3} organizationId={scope.split('|')[0] || undefined} onOpen={openBooking} />}
+      </SiteHeader>
+      {!memberships ? (
+        <LoginForm
+          title="دخول الموظفين"
+          idLabel="البريد الإلكتروني أو رقم الموبايل"
+          idKind="identifier"
+          submit={login}
+          checking={checking}
+          intro="للعيادات والمعامل والصيدليات: ادخل بالحساب اللي المدير عملهولك."
+          footer={
+            <>
+              <p className="security-note">نسيت كلمة المرور؟ كلّم مدير المكان يعيد ضبطها لك.</p>
+              <p className="security-note">
+                مكان جديد؟ <a href="/register-clinic">سجّل عيادتك أو معملك أو صيدليتك</a>.
+              </p>
+              {msg && <p className="manage-message">{msg}</p>}
+            </>
+          }
+        />
+      ) : unlinked ? (
+        <section className="results-head page-head" data-account-unlinked>
+          {/* One state, one truth. This account cannot see bookings or reports until it is linked, so it is not shown an
           empty list that reads as «no patients yet», nor a request that fails and asks it to try again. */}
-      <div className="empty-state" role="status">
-        <h2>الحساب مش مربوط بأي مكان</h2>
-        <p>الحساب ده مسجل، لكنه مش مربوط بفرع مكان على ميعاد، فمفيش حجوزات ولا تقارير تخصه لحد ما يتم الربط.</p>
-        <p>الربط بيتعمل من إدارة ميعاد: ابعت البريد أو رقم الموبايل اللي بتدخل بيه من <a href="/contact">صفحة التواصل</a>، وهنربطك بفرع المكان.</p>
-        <p className="note">لو المكان نفسه لسه مش مسجل على ميعاد: <a href="/register-clinic">سجّل مكانك</a>.</p>
-        <p><button type="button" className="btn btn-ghost" onClick={() => void logout()}>خروج</button></p>
-      </div>
-      {pwPrompt && <PasswordPanel call={api3} onDone={(m) => { pwPromptRef.current = false; setPwPrompt(false); setMsg(m); }} />}
-      {msg && <p className="manage-message">{msg}</p>}
-    </section>
-    : <section className="results-head page-head">
-      <h1>{pageTitle}</h1>
-      <div className="scope-row"><select value={scope} onChange={(e) => pickScope(e.target.value)} title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}>{memberships.map((m) => <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>{scopeLabel(m, narrow)}</option>)}</select>{narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}</div>
-            <div className="staff-tabs">
-        {/* The three things the desk switches between all day. They are one control, so they stay on one row and
+          <div className="empty-state" role="status">
+            <h2>الحساب مش مربوط بأي مكان</h2>
+            <p>الحساب ده مسجل، لكنه مش مربوط بفرع مكان على ميعاد، فمفيش حجوزات ولا تقارير تخصه لحد ما يتم الربط.</p>
+            <p>
+              الربط بيتعمل من إدارة ميعاد: ابعت البريد أو رقم الموبايل اللي بتدخل بيه من <a href="/contact">صفحة التواصل</a>، وهنربطك بفرع
+              المكان.
+            </p>
+            <p className="note">
+              لو المكان نفسه لسه مش مسجل على ميعاد: <a href="/register-clinic">سجّل مكانك</a>.
+            </p>
+            <p>
+              <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
+                خروج
+              </button>
+            </p>
+          </div>
+          {pwPrompt && (
+            <PasswordPanel
+              call={api3}
+              onDone={(m) => {
+                pwPromptRef.current = false;
+                setPwPrompt(false);
+                setMsg(m);
+              }}
+            />
+          )}
+          {msg && <p className="manage-message">{msg}</p>}
+        </section>
+      ) : (
+        <section className="results-head page-head">
+          <h1>{pageTitle}</h1>
+          <div className="scope-row">
+            <select
+              value={scope}
+              onChange={(e) => pickScope(e.target.value)}
+              title={memberships.map((m) => `${m.organization.name} (${ROLE_AR[m.role] ?? m.role})`).join(' / ')}
+            >
+              {memberships.map((m) => (
+                <option key={`${m.organizationId}${m.branchId}${m.role}`} value={`${m.organizationId}|${m.branchId ?? 'ALL'}`}>
+                  {scopeLabel(m, narrow)}
+                </option>
+              ))}
+            </select>
+            {narrow && currentScope && <p className="scope-branch">{currentScope.branchName || 'كل الفروع'}</p>}
+          </div>
+          <div className="staff-tabs">
+            {/* The three things the desk switches between all day. They are one control, so they stay on one row and
             share the width; everything else is an action and wraps below them. */}
-        <div className="staff-segmented" role="group" aria-label="الحجوزات">
-        <button type="button" aria-pressed={view === 'today'} onClick={() => { setView('today'); setMsg(''); }}>شاشة اليوم</button>
-        <button type="button" aria-pressed={view === 'list'} onClick={() => { setView('list'); setMsg(''); }}>كل الحجوزات</button>
-        <select value={status} aria-label="كل الحالات" onChange={(e) => { setStatus(e.target.value); void load(scope, e.target.value); }}><option value="">كل الحالات</option><option value="PENDING">قيد المراجعة</option><option value="CONFIRMED">مؤكد</option><option value="CANCELLED">ملغي</option><option value="EXPIRED">منتهي</option><option value="COMPLETED">تمت الزيارة</option><option value="NO_SHOW">لم يحضر</option></select>
-        </div>
-        {/* Reports are the owner's and the manager's: the API answers 403 for a reception account, so the tab is not offered to one. */}{canManage && <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>{view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'reportSettings' ? 'list' : 'reportSettings')}>{view === 'reportSettings' ? 'رجوع' : 'التقارير اللي تظهر ليا'}</button>}{canBook && <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>{view === 'phone' ? 'رجوع' : 'حجز تليفون'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>{view === 'services' ? 'رجوع' : servicesTabWord}</button>}{canManage && <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>{view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>{view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}</button>}{canManage && <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>{view === 'facility' ? 'رجوع' : 'صفحة المكان'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'queue' ? 'list' : 'queue')}>{view === 'queue' ? 'رجوع' : 'كود الباب والشاشة'}</button>}{canManage && <button type="button" onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}>{view === 'reviews' ? 'رجوع' : 'تقييمات المرضى'}</button>}{isOwner && <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>{view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}</button>}{canManage && <a href="/staff/team">فريق العمل</a>}{memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">صفحتي</a>}<button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>{view === 'password' ? 'رجوع' : 'كلمة المرور'}</button><button type="button" className="danger-button" onClick={() => void logout()}>خروج</button></div>
-      {msg && <p className="manage-message">{msg}</p>}
-      {pwPrompt && <p className="manage-message"><strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى الحساب ليك لوحدك.</p>}
-      {picker && <div className="manage-message"><strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong><br /><DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
-        {picker.date && (picker.slots.length ? picker.slots.map((sl) => <button key={sl.id} type="button" className="field-inline" onClick={() => void assign(sl.id)}>{timeOnly.format(new Date(sl.startsAt))}{sl.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا لصاحب قايمة الانتظار' : ''}</button>) : <p>مفيش مواعيد فاضية في اليوم ده.</p>)}
-        <button type="button" className="field-inline" onClick={() => setPicker(null)}>إغلاق</button></div>}
-      {issued && <p className="manage-message">رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).</p>}
-      {clinicWide && branchPanel && (orgBranches.length
-        ? <div className="manage-message"><label>الفرع اللي بتشتغل عليه: <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>{orgBranches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
-        : <p className="manage-message">المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.</p>)}
-      {view === 'today' && panelBranchId && !clinicWide ? <TodayPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} canConfirm={canBook} clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''} onChanged={() => void load(scope, status)} /> : null}
-      {view === 'services' && canManage && panelBranchId ? <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
-      {view === 'phone' && canBook && panelBranchId ? <PhoneBookingPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} onDone={() => { if (!clinicWide) void load(scope, status); }} /> : null}
-      {view === 'schedule' && canManage && panelBranchId ? <SchedulePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} /> : null}
-      {view === 'profile' && canManage && panelBranchId ? <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} /> : null}
-      {view === 'facility' && canManage && panelBranchId ? <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} /> : null}
-      {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
-      {view === 'reviews' && canManage ? <ClinicReviewsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
-      {view === 'reports' ? <ReportsPanel load={api2} switchesPath={`/api/v1/bookings/organizations/${scope.split('|')[0]}/report-switches`} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`} /> : null}
-      {view === 'reportSettings' && canManage ? <ReportVisibilityPanel organizationId={scope.split('|')[0]} canEdit={canManage} /> : null}
-      {view === 'queue' && canManage && queueBranchId ? <QueueCodePanel branchId={queueBranchId} /> : null}
-      {view === 'reports' ? <HourlyReport load={api2} base={clinicWide ? `/bookings/organizations/${scope.split('|')[0]}/reports` : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`} /> : null}
-      {view === 'password' ? <>
-        {pwPrompt && <p className="manage-message">اكتب كلمة المرور اللي استلمتها من الإدارة في خانة «الحالية»، وكلمة المرور الجديدة مرتين.</p>}
-        <PasswordPanel call={api3} onDone={(m) => { pwPromptRef.current = false; setPwPrompt(false); setMsg(m); }} />
-      </> : null}
-      {view === 'list' && <div className="results-list bookings-list">{bookings.length ? bookings.map((b) => <article className={`card booking-card${focusBooking === b.id ? ' result-card-focus' : ''}`} key={b.id} data-booking={b.id}>
-        <div className="booking-head"><strong>{b.patientNameSnapshot}</strong><span className="member-tag">{BOOKING_STATUS_AR[b.status] ?? b.status}</span><span className="member-tag">{b.paymentMethod === 'ONLINE' ? (b.payment?.status === 'PAID' ? 'مدفوع أونلاين' : b.payment?.status === 'REFUND_DUE' ? 'مستحق رد المبلغ' : 'أونلاين: لسه ما اتدفعش') : 'كاش في العيادة'}</span></div>
-        <div className="booking-lines"><p className="note ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
-        <p className="note">{b.confirmedStartAt ? `الميعاد: ${arabicDateTime(b.confirmedStartAt)}` : b.preferredStartAt ? `الوقت المفضل: ${arabicDateTime(b.preferredStartAt)}` : ''}</p>
-        <p className="note">الدكتور: {b.doctorName ? `د. ${doctorName(b.doctorName)}` : 'لسه مش محدد'}</p></div>
-        {canBook && ['PENDING', 'CONFIRMED'].includes(b.status) && doctors.length > 0 && <div className="inline-actions">
-          <label className="note" htmlFor={`doctor-${b.id}`}>حوّل الحجز لدكتور</label>
-          <select id={`doctor-${b.id}`} className="field-inline" aria-label={`طبيب الحجز ${b.publicReference}`} value={b.doctorId ?? ''} onChange={(e) => void reassign(b, e.target.value)}>
-            <option value="">بدون دكتور</option>
-            {doctors.map((d) => <option key={d.id} value={d.id}>د. {doctorName(d.fullName)}{d.specialties.length ? ` - ${d.specialties.join('، ')}` : ''}</option>)}
-          </select>
-        </div>}
-        {['PENDING', 'CONFIRMED'].includes(b.status) && <div className="inline-actions booking-actions"><a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))} target="_blank" rel="noopener noreferrer">واتساب للمريض</a>{(b.mode === 'REQUEST' && b.status === 'PENDING') || (b.status === 'CONFIRMED') ? <button type="button" onClick={() => void openPicker(b, '')}>{b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'}</button> : null}<button type="button" onClick={() => void act(b, 'reissue-token')}>رمز إدارة جديد</button>{b.status === 'CONFIRMED' && <><button type="button" onClick={() => void act(b, 'complete')}>خلصت</button><button type="button" onClick={() => void act(b, 'no-show')}>مجاش</button></>}<button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>إلغاء</button></div>}
-      </article>) : <div className="empty-state">{clinicWide ? <><h2>اختار فرع</h2><p>عرض كل الفروع بيظهر في التقارير. اختار فرع من القائمة اللي فوق عشان تشوف حجوزاته.</p></> : <><h2>{status ? 'مفيش حجوزات بالحالة دي' : 'مفيش حجوزات لسه'}</h2>
-        <p>{status ? 'جرّب تختار "كل الحالات" من القائمة اللي فوق.' : 'أول ما مريض يحجز هتلاقي الحجز هنا.'}</p>
-        {!status && canManage && !clinicWide && <p><strong>عشان المرضى يقدروا يحجزوا:</strong> 1) ضيف خدمة (الخدمات) 2) استنى الإدارة تفعّلها 3) حدد مواعيد العمل (المواعيد). تقدر كمان تسجل حجز تليفون بنفسك من "حجز تليفون".</p>}</>}</div>}</div>}
-      
-    </section>}
-  </main>;
+            <div className="staff-segmented" role="group" aria-label="الحجوزات">
+              <button
+                type="button"
+                aria-pressed={view === 'today'}
+                onClick={() => {
+                  setView('today');
+                  setMsg('');
+                }}
+              >
+                شاشة اليوم
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === 'list'}
+                onClick={() => {
+                  setView('list');
+                  setMsg('');
+                }}
+              >
+                كل الحجوزات
+              </button>
+              <select
+                value={status}
+                aria-label="كل الحالات"
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  void load(scope, e.target.value);
+                }}
+              >
+                <option value="">كل الحالات</option>
+                <option value="PENDING">قيد المراجعة</option>
+                <option value="CONFIRMED">مؤكد</option>
+                <option value="CANCELLED">ملغي</option>
+                <option value="EXPIRED">منتهي</option>
+                <option value="COMPLETED">تمت الزيارة</option>
+                <option value="NO_SHOW">لم يحضر</option>
+              </select>
+            </div>
+            {/* Reports are the owner's and the manager's: the API answers 403 for a reception account, so the tab is not offered to one. */}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'reports' ? 'list' : 'reports')}>
+                {view === 'reports' ? 'الحجوزات' : 'التقارير والإحصائيات'}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'reportSettings' ? 'list' : 'reportSettings')}>
+                {view === 'reportSettings' ? 'رجوع' : 'التقارير اللي تظهر ليا'}
+              </button>
+            )}
+            {canBook && (
+              <button type="button" onClick={() => setView(view === 'phone' ? 'list' : 'phone')}>
+                {view === 'phone' ? 'رجوع' : 'حجز تليفون'}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'services' ? 'list' : 'services')}>
+                {view === 'services' ? 'رجوع' : servicesTabWord}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'schedule' ? 'list' : 'schedule')}>
+                {view === 'schedule' ? 'رجوع' : 'مواعيد العمل'}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'profile' ? 'list' : 'profile')}>
+                {view === 'profile' ? 'رجوع' : `بيانات ${placeWord}`}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'facility' ? 'list' : 'facility')}>
+                {view === 'facility' ? 'رجوع' : 'صفحة المكان'}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'queue' ? 'list' : 'queue')}>
+                {view === 'queue' ? 'رجوع' : 'كود الباب والشاشة'}
+              </button>
+            )}
+            {canManage && (
+              <button type="button" onClick={() => setView(view === 'reviews' ? 'list' : 'reviews')}>
+                {view === 'reviews' ? 'رجوع' : 'تقييمات المرضى'}
+              </button>
+            )}
+            {isOwner && (
+              <button type="button" onClick={() => setView(view === 'payments' ? 'list' : 'payments')}>
+                {view === 'payments' ? 'رجوع' : 'الدفع الأونلاين'}
+              </button>
+            )}
+            {canManage && <a href="/staff/team">فريق العمل</a>}
+            {memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">صفحتي</a>}
+            <button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>
+              {view === 'password' ? 'رجوع' : 'كلمة المرور'}
+            </button>
+            <button type="button" className="danger-button" onClick={() => void logout()}>
+              خروج
+            </button>
+          </div>
+          {msg && <p className="manage-message">{msg}</p>}
+          {pwPrompt && (
+            <p className="manage-message">
+              <strong>كلمة المرور اللي بتدخل بيه اتعملت لك من إدارة ميعاد.</strong> اختار كلمة مرور خاصة بيك من «كلمة المرور» عشان يبقى
+              الحساب ليك لوحدك.
+            </p>
+          )}
+          {picker && (
+            <div className="manage-message">
+              <strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong>
+              <br />
+              <DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
+              {picker.date &&
+                (picker.slots.length ? (
+                  picker.slots.map((sl) => (
+                    <button key={sl.id} type="button" className="field-inline" onClick={() => void assign(sl.id)}>
+                      {timeOnly.format(new Date(sl.startsAt))}
+                      {sl.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا لصاحب قايمة الانتظار' : ''}
+                    </button>
+                  ))
+                ) : (
+                  <p>مفيش مواعيد فاضية في اليوم ده.</p>
+                ))}
+              <button type="button" className="field-inline" onClick={() => setPicker(null)}>
+                إغلاق
+              </button>
+            </div>
+          )}
+          {issued && (
+            <p className="manage-message">
+              رمز جديد للحجز {issued.ref}: <strong dir="ltr">{issued.token}</strong> (يظهر مرة واحدة، ابعته للمريض).
+            </p>
+          )}
+          {clinicWide &&
+            branchPanel &&
+            (orgBranches.length ? (
+              <div className="manage-message">
+                <label>
+                  الفرع اللي بتشتغل عليه:{' '}
+                  <select aria-label="الفرع" value={panelBranch} onChange={(e) => setPanelBranch(e.target.value)}>
+                    {orgBranches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <p className="manage-message">
+                المكان ملوش فروع لسه. لازم يبقى فيه فرع قبل ما تنشر خدمات أو مواعيد. اطلب من إدارة ميعاد تضيف فرع.
+              </p>
+            ))}
+          {view === 'today' && panelBranchId && !clinicWide ? (
+            <TodayPanel
+              call={api3}
+              organizationId={scope.split('|')[0]}
+              branchId={panelBranchId}
+              canConfirm={canBook}
+              clinicName={memberships.find((m) => m.organizationId === scope.split('|')[0])?.organization.name ?? ''}
+              onChanged={() => void load(scope, status)}
+            />
+          ) : null}
+          {view === 'services' && canManage && panelBranchId ? (
+            <ServicesPanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
+          ) : null}
+          {view === 'phone' && canBook && panelBranchId ? (
+            <PhoneBookingPanel
+              call={api3}
+              organizationId={scope.split('|')[0]}
+              branchId={panelBranchId}
+              onDone={() => {
+                if (!clinicWide) void load(scope, status);
+              }}
+            />
+          ) : null}
+          {view === 'schedule' && canManage && panelBranchId ? (
+            <SchedulePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
+          ) : null}
+          {view === 'profile' && canManage && panelBranchId ? (
+            <ClinicProfilePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} placeWord={placeWord} />
+          ) : null}
+          {view === 'facility' && canManage && panelBranchId ? (
+            <FacilityPagePanel call={api3} organizationId={scope.split('|')[0]} branchId={panelBranchId} />
+          ) : null}
+          {view === 'payments' && isOwner ? <PaymentsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
+          {view === 'reviews' && canManage ? <ClinicReviewsPanel call={api3} organizationId={scope.split('|')[0]} /> : null}
+          {view === 'reports' ? (
+            <ReportsPanel
+              load={api2}
+              switchesPath={`/api/v1/bookings/organizations/${scope.split('|')[0]}/report-switches`}
+              base={
+                clinicWide
+                  ? `/bookings/organizations/${scope.split('|')[0]}`
+                  : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}`
+              }
+            />
+          ) : null}
+          {view === 'reportSettings' && canManage ? (
+            <ReportVisibilityPanel organizationId={scope.split('|')[0]} canEdit={canManage} />
+          ) : null}
+          {view === 'queue' && canManage && queueBranchId ? <QueueCodePanel branchId={queueBranchId} /> : null}
+          {view === 'reports' ? (
+            <HourlyReport
+              load={api2}
+              base={
+                clinicWide
+                  ? `/bookings/organizations/${scope.split('|')[0]}/reports`
+                  : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`
+              }
+            />
+          ) : null}
+          {view === 'password' ? (
+            <>
+              {pwPrompt && (
+                <p className="manage-message">اكتب كلمة المرور اللي استلمتها من الإدارة في خانة «الحالية»، وكلمة المرور الجديدة مرتين.</p>
+              )}
+              <PasswordPanel
+                call={api3}
+                onDone={(m) => {
+                  pwPromptRef.current = false;
+                  setPwPrompt(false);
+                  setMsg(m);
+                }}
+              />
+            </>
+          ) : null}
+          {view === 'list' && (
+            <div className="results-list bookings-list">
+              {bookings.length ? (
+                bookings.map((b) => (
+                  <article
+                    className={`card booking-card${focusBooking === b.id ? ' result-card-focus' : ''}`}
+                    key={b.id}
+                    data-booking={b.id}
+                  >
+                    <div className="booking-head">
+                      <strong>{b.patientNameSnapshot}</strong>
+                      <span className="member-tag">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
+                      <span className="member-tag">
+                        {b.paymentMethod === 'ONLINE'
+                          ? b.payment?.status === 'PAID'
+                            ? 'مدفوع أونلاين'
+                            : b.payment?.status === 'REFUND_DUE'
+                              ? 'مستحق رد المبلغ'
+                              : 'أونلاين: لسه ما اتدفعش'
+                          : 'كاش في العيادة'}
+                      </span>
+                    </div>
+                    <div className="booking-lines">
+                      <p className="note ltr-inline" dir="ltr">
+                        {b.patientPhoneSnapshot} · {b.publicReference}
+                      </p>
+                      <p className="note">
+                        {b.confirmedStartAt
+                          ? `الميعاد: ${arabicDateTime(b.confirmedStartAt)}`
+                          : b.preferredStartAt
+                            ? `الوقت المفضل: ${arabicDateTime(b.preferredStartAt)}`
+                            : ''}
+                      </p>
+                      <p className="note">الدكتور: {b.doctorName ? `د. ${doctorName(b.doctorName)}` : 'لسه مش محدد'}</p>
+                    </div>
+                    {canBook && ['PENDING', 'CONFIRMED'].includes(b.status) && doctors.length > 0 && (
+                      <div className="inline-actions">
+                        <label className="note" htmlFor={`doctor-${b.id}`}>
+                          حوّل الحجز لدكتور
+                        </label>
+                        <select
+                          id={`doctor-${b.id}`}
+                          className="field-inline"
+                          aria-label={`طبيب الحجز ${b.publicReference}`}
+                          value={b.doctorId ?? ''}
+                          onChange={(e) => void reassign(b, e.target.value)}
+                        >
+                          <option value="">بدون دكتور</option>
+                          {doctors.map((d) => (
+                            <option key={d.id} value={d.id}>
+                              د. {doctorName(d.fullName)}
+                              {d.specialties.length ? ` - ${d.specialties.join('، ')}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    {['PENDING', 'CONFIRMED'].includes(b.status) && (
+                      <div className="inline-actions booking-actions">
+                        <a
+                          className="chip"
+                          href={whatsappTo(b.patientPhoneSnapshot, reminderText(b))}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          واتساب للمريض
+                        </a>
+                        {(b.mode === 'REQUEST' && b.status === 'PENDING') || b.status === 'CONFIRMED' ? (
+                          <button type="button" onClick={() => void openPicker(b, '')}>
+                            {b.status === 'PENDING' ? 'تأكيد' : 'تغيير الميعاد'}
+                          </button>
+                        ) : null}
+                        <button type="button" onClick={() => void act(b, 'reissue-token')}>
+                          رمز إدارة جديد
+                        </button>
+                        {b.status === 'CONFIRMED' && (
+                          <>
+                            <button type="button" onClick={() => void act(b, 'complete')}>
+                              خلصت
+                            </button>
+                            <button type="button" onClick={() => void act(b, 'no-show')}>
+                              مجاش
+                            </button>
+                          </>
+                        )}
+                        <button type="button" className="btn btn-ghost btn-sm btn-logout" onClick={() => void act(b, 'cancel')}>
+                          إلغاء
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                ))
+              ) : (
+                <div className="empty-state">
+                  {clinicWide ? (
+                    <>
+                      <h2>اختار فرع</h2>
+                      <p>عرض كل الفروع بيظهر في التقارير. اختار فرع من القائمة اللي فوق عشان تشوف حجوزاته.</p>
+                    </>
+                  ) : (
+                    <>
+                      <h2>{status ? 'مفيش حجوزات بالحالة دي' : 'مفيش حجوزات لسه'}</h2>
+                      <p>{status ? 'جرّب تختار "كل الحالات" من القائمة اللي فوق.' : 'أول ما مريض يحجز هتلاقي الحجز هنا.'}</p>
+                      {!status && canManage && !clinicWide && (
+                        <p>
+                          <strong>عشان المرضى يقدروا يحجزوا:</strong> 1) ضيف خدمة (الخدمات) 2) استنى الإدارة تفعّلها 3) حدد مواعيد العمل
+                          (المواعيد). تقدر كمان تسجل حجز تليفون بنفسك من "حجز تليفون".
+                        </p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+    </main>
+  );
 }

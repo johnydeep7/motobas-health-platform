@@ -42,8 +42,7 @@ const IGNORE = [
 /** Errors thrown by an extension or by a script that is not served from this site. */
 const NOT_OURS = /^(chrome|moz|safari|safari-web)-extension:\/\/|^chrome:\/\//i;
 
-const ignorable = (message: string, source?: string) =>
-  IGNORE.some((pattern) => pattern.test(message)) || NOT_OURS.test(source ?? '');
+const ignorable = (message: string, source?: string) => IGNORE.some((pattern) => pattern.test(message)) || NOT_OURS.test(source ?? '');
 
 export default function ErrorReporter() {
   const path = usePathname() ?? '';
@@ -67,7 +66,16 @@ export default function ErrorReporter() {
             tracesSampleRate: 0,
             // The report carries the message, the route and the release, and nothing else: no user fields, no
             // cookies, no headers and no query string.
-            dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false, databaseQueryData: false, queues: false },
+            dataCollection: {
+              userInfo: false,
+              cookies: false,
+              httpHeaders: false,
+              httpBodies: [],
+              urlQueryParams: false,
+              stackFrameVariables: false,
+              databaseQueryData: false,
+              queues: false,
+            },
             maxBreadcrumbs: 0,
             initialScope: { tags: { runtime: 'browser', service: 'motobas-web', route: route.current } },
           });

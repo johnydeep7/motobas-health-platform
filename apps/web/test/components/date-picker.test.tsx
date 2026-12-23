@@ -6,10 +6,12 @@ import ConfirmDialog from '../../app/_components/ConfirmDialog';
 
 function Harness({ start = '' }: { start?: string }) {
   const [value, setValue] = useState(start);
-  return <div>
-    <DatePicker ariaLabel="من تاريخ" value={value} onChange={setValue} />
-    <output data-testid="value">{value}</output>
-  </div>;
+  return (
+    <div>
+      <DatePicker ariaLabel="من تاريخ" value={value} onChange={setValue} />
+      <output data-testid="value">{value}</output>
+    </div>
+  );
 }
 
 describe('DatePicker', () => {
@@ -36,7 +38,12 @@ describe('DatePicker', () => {
   it('hands back a yyyy-mm-dd day and shows it in Arabic on the field', () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText('من تاريخ'));
-    const day = screen.getAllByRole('button').find((b) => b.classList.contains('rdp-day_button') && !b.closest('.rdp-outside') && /^(?!النهاردة)/.test(b.getAttribute('aria-label') ?? ''));
+    const day = screen
+      .getAllByRole('button')
+      .find(
+        (b) =>
+          b.classList.contains('rdp-day_button') && !b.closest('.rdp-outside') && /^(?!النهاردة)/.test(b.getAttribute('aria-label') ?? ''),
+      );
     expect(day).toBeTruthy();
     fireEvent.click(day!);
     expect(screen.getByTestId('value').textContent).toMatch(/^\d{4}-\d{2}-\d{2}$/);

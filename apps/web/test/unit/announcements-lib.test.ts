@@ -1,17 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  dismissedAnnouncementIds, fetchLiveAnnouncements, hasBookedOnThisDevice, isAnnouncement, markBookedNow,
+  dismissedAnnouncementIds,
+  fetchLiveAnnouncements,
+  hasBookedOnThisDevice,
+  isAnnouncement,
+  markBookedNow,
   rememberAnnouncementDismissed,
 } from '../../app/_lib/announcements';
 import { mockFetch } from '../helpers/fetch';
 
 const valid = {
-  id: 'a1', text: 'العيادة مفتوحة الجمعة', style: 'BAR' as const, trigger: 'PAGE_LOAD' as const,
-  dismissible: true, button: null,
+  id: 'a1',
+  text: 'العيادة مفتوحة الجمعة',
+  style: 'BAR' as const,
+  trigger: 'PAGE_LOAD' as const,
+  dismissible: true,
+  button: null,
 };
 
 beforeEach(() => localStorage.clear());
-afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe('isAnnouncement', () => {
   it('accepts what the endpoint promises', () => {
@@ -57,7 +68,9 @@ describe('what this device remembers', () => {
   });
 
   it('does not throw when storage refuses to write (private mode)', () => {
-    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
     expect(() => rememberAnnouncementDismissed('a')).not.toThrow();
     expect(() => markBookedNow()).not.toThrow();
     setItem.mockRestore();
@@ -66,9 +79,11 @@ describe('what this device remembers', () => {
 
 describe('fetchLiveAnnouncements', () => {
   it('asks for one audience and returns only rows it can render', async () => {
-    const { calls } = mockFetch((url) => url.includes('/announcements')
-      ? { body: [valid, { ...valid, id: 'a2', text: '' }, { ...valid, id: 'a3', style: 'MODAL' }] }
-      : undefined);
+    const { calls } = mockFetch((url) =>
+      url.includes('/announcements')
+        ? { body: [valid, { ...valid, id: 'a2', text: '' }, { ...valid, id: 'a3', style: 'MODAL' }] }
+        : undefined,
+    );
     const list = await fetchLiveAnnouncements('app');
     expect(calls[0].url).toBe('/api/v1/announcements?audience=app');
     expect(list.map((a) => a.id)).toEqual(['a1', 'a3']);
@@ -77,7 +92,10 @@ describe('fetchLiveAnnouncements', () => {
   it('never lets a broken endpoint break the page', async () => {
     mockFetch(() => ({ status: 500, body: { message: 'boom' } }));
     expect(await fetchLiveAnnouncements('web')).toEqual([]);
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
     expect(await fetchLiveAnnouncements('web')).toEqual([]);
   });
 

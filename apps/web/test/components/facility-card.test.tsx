@@ -11,13 +11,22 @@ import { mockFetch, urls } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const place = {
-  id: 'p1', kind: 'DOCTOR', nameAr: 'د. منى عبد الله', specialtyAr: 'أطفال', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجيش', phone: '01004419520', verification: 'VERIFIED' as const, openNow: 'OPEN' as const,
+  id: 'p1',
+  kind: 'DOCTOR',
+  nameAr: 'د. منى عبد الله',
+  specialtyAr: 'أطفال',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجيش',
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  openNow: 'OPEN' as const,
 };
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-describe('the card\'s actions on a phone', () => {
+describe("the card's actions on a phone", () => {
   it('gives the secondary links a full tap target, not the height of their own text', () => {
     // The WhatsApp and details links sit beside the main button and were 24px tall, half a fingertip. The rule is
     // read from the stylesheet because the size lives in CSS; jsdom cannot lay it out.
@@ -72,7 +81,12 @@ describe('the facility card', () => {
   });
 
   it('offers «احجز» only when there is a service a booking would reach', () => {
-    const { rerender } = render(<FacilityCard place={{ ...place, bookingServiceId: 'svc-1', bookingMode: 'DIRECT', nextSlotAt: '2030-01-01T09:00:00.000Z' }} showPhoto={false} />);
+    const { rerender } = render(
+      <FacilityCard
+        place={{ ...place, bookingServiceId: 'svc-1', bookingMode: 'DIRECT', nextSlotAt: '2030-01-01T09:00:00.000Z' }}
+        showPhoto={false}
+      />,
+    );
     expect(screen.getByRole('link', { name: 'احجز' }).getAttribute('href')).toBe('/book?service=svc-1&mode=DIRECT');
     expect(screen.getByText(/أقرب موعد/)).toBeInTheDocument();
     // A request-mode service asks for a confirmation, and the card says so instead of promising a time.
@@ -95,9 +109,16 @@ describe('the facility card', () => {
 
 describe('an ad space', () => {
   const ad = {
-    id: 'a1', placement: 'SEARCH_TOP', titleAr: 'صيدلية النور', linkUrl: 'https://example.test/offer',
-    imageUrl: '/public/ads/a1/image?v=1', width: 1200, height: 300,
-    smallUrl: '/public/ads/a1/image?v=1&size=small', smallWidth: 640, smallHeight: 160,
+    id: 'a1',
+    placement: 'SEARCH_TOP',
+    titleAr: 'صيدلية النور',
+    linkUrl: 'https://example.test/offer',
+    imageUrl: '/public/ads/a1/image?v=1',
+    width: 1200,
+    height: 300,
+    smallUrl: '/public/ads/a1/image?v=1&size=small',
+    smallWidth: 640,
+    smallHeight: 160,
   };
 
   it('says «إعلان», opens in a new tab, and reserves its space before the picture loads', () => {
@@ -119,7 +140,9 @@ describe('an ad space', () => {
 
 describe('the switches', () => {
   it('reads the API answer, and treats a failure as everything off', async () => {
-    mockFetch((url) => (url.includes('/public/features') ? { body: { switches: { FACILITY_CARD: true, ADS_SEARCH_TOP: true, NOPE: true } } } : undefined));
+    mockFetch((url) =>
+      url.includes('/public/features') ? { body: { switches: { FACILITY_CARD: true, ADS_SEARCH_TOP: true, NOPE: true } } } : undefined,
+    );
     const on = await getFeatures();
     expect(on.FACILITY_CARD).toBe(true);
     expect(on.ADS_SEARCH_TOP).toBe(true);
@@ -132,7 +155,12 @@ describe('the switches', () => {
     mockFetch(() => ({ status: 500, body: {} }));
     expect(await getFeatures()).toEqual(FEATURES_OFF);
     clearMemo();
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
     expect(await getFeatures()).toEqual(FEATURES_OFF);
   });
 

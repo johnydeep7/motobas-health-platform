@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
-  WEEKDAYS_AR, addressMapLink, blockLabel, cairoWeekday, formatClock, hoursForDay, joinAddress,
-  mapLink, osmEmbedUrl, phoneIsMobile, phoneLocal, phoneTel, phoneWa, whatsappShareLink,
+  WEEKDAYS_AR,
+  addressMapLink,
+  blockLabel,
+  cairoWeekday,
+  formatClock,
+  hoursForDay,
+  joinAddress,
+  mapLink,
+  osmEmbedUrl,
+  phoneIsMobile,
+  phoneLocal,
+  phoneTel,
+  phoneWa,
+  whatsappShareLink,
 } from '../../app/_lib/clinic';
 
 describe('formatClock', () => {
@@ -133,8 +145,7 @@ describe('phone helpers', () => {
 
 describe('joinAddress', () => {
   it('says the village once when the clinic already typed it into its address line', () => {
-    expect(joinAddress(['شارع الجمهورية، مطوبس', 'مطوبس', 'مركز مطوبس', 'كفر الشيخ']))
-      .toBe('شارع الجمهورية، مطوبس، مركز مطوبس، كفر الشيخ');
+    expect(joinAddress(['شارع الجمهورية، مطوبس', 'مطوبس', 'مركز مطوبس', 'كفر الشيخ'])).toBe('شارع الجمهورية، مطوبس، مركز مطوبس، كفر الشيخ');
   });
 
   it('drops a repeat the spelling only hides', () => {

@@ -8,7 +8,18 @@ import { CHIP_SECTION_KEYS, getHomepage, sectionOf } from './_lib/homepage';
 import AdBanner from './_components/AdBanner';
 import SiteHeader from './_components/SiteHeader';
 import {
-  HomeBanner, HomeBest, HomeFaq, HomeFeatured, HomeOffers, HomeOpenNow, HomePartner, HomeSlots, HomeSpecialties, HomeStats, HomeSteps, HomeWidget,
+  HomeBanner,
+  HomeBest,
+  HomeFaq,
+  HomeFeatured,
+  HomeOffers,
+  HomeOpenNow,
+  HomePartner,
+  HomeSlots,
+  HomeSpecialties,
+  HomeStats,
+  HomeSteps,
+  HomeWidget,
 } from './_components/HomeSections';
 
 /**
@@ -20,9 +31,10 @@ import {
  */
 export const dynamic = 'force-dynamic';
 
-
 /** The page carries the site's own name, description, canonical link and share card. The city lives here, not in the H1. */
-export function generateMetadata(): Metadata { return homeMetadata(); }
+export function generateMetadata(): Metadata {
+  return homeMetadata();
+}
 
 export default async function HomePage() {
   const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
@@ -43,32 +55,47 @@ export default async function HomePage() {
    * for the same reason: a chip that lands on nothing is worse than one that is not there.
    */
   const slotsDrawn = slots.mode === 'OPEN' && slots.items.length > 0 && sectionOf(page, 'slots').enabled;
-  const chips = settings.quickChips.filter((chip) => chip.enabled).flatMap((chip) => {
-    if (chip.kind !== 'section') return [chip];
-    if (chip.target === 'today-slots') return [slotsDrawn ? chip : { ...chip, href: '/search' }];
-    const sectionKey = CHIP_SECTION_KEYS[chip.target];
-    return !sectionKey || sectionOf(page, sectionKey).enabled ? [chip] : [];
-  });
+  const chips = settings.quickChips
+    .filter((chip) => chip.enabled)
+    .flatMap((chip) => {
+      if (chip.kind !== 'section') return [chip];
+      if (chip.target === 'today-slots') return [slotsDrawn ? chip : { ...chip, href: '/search' }];
+      const sectionKey = CHIP_SECTION_KEYS[chip.target];
+      return !sectionKey || sectionOf(page, sectionKey).enabled ? [chip] : [];
+    });
 
   const draw = (key: string) => {
     const section = sectionOf(page, key);
     if (!section.enabled) return null;
     switch (key) {
-      case 'blocks': return <HomeBest blocks={page.blocks} />;
-      case 'featured': return <HomeFeatured featured={page.featured} />;
-      case 'stats': return <HomeStats stats={stats} trustLine={settings.trustLineAr} />;
-      case 'slots': return <HomeSlots slots={slots} />;
+      case 'blocks':
+        return <HomeBest blocks={page.blocks} />;
+      case 'featured':
+        return <HomeFeatured featured={page.featured} />;
+      case 'stats':
+        return <HomeStats stats={stats} trustLine={settings.trustLineAr} />;
+      case 'slots':
+        return <HomeSlots slots={slots} />;
       // A limit of zero means every section: the owner's list is the taxonomy, and the grid shows all of it unless he
       // caps it in the panel.
-      case 'specialties': return <HomeSpecialties specialities={section.limit > 0 ? specialities.slice(0, section.limit) : specialities} />;
-      case 'openNow': return <HomeOpenNow openNow={{ ...openNow, items: openNow.items.slice(0, Math.max(0, section.limit)) }} />;
-      case 'banner': return <HomeBanner ad={homeAd} />;
-      case 'offers': return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} />;
-      case 'steps': return <HomeSteps steps={section.steps ?? []} />;
-      case 'widget': return <HomeWidget section={section} />;
-      case 'partner': return <HomePartner section={section} />;
-      case 'faq': return <HomeFaq faqs={faqs} limit={section.limit} />;
-      default: return null;
+      case 'specialties':
+        return <HomeSpecialties specialities={section.limit > 0 ? specialities.slice(0, section.limit) : specialities} />;
+      case 'openNow':
+        return <HomeOpenNow openNow={{ ...openNow, items: openNow.items.slice(0, Math.max(0, section.limit)) }} />;
+      case 'banner':
+        return <HomeBanner ad={homeAd} />;
+      case 'offers':
+        return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} />;
+      case 'steps':
+        return <HomeSteps steps={section.steps ?? []} />;
+      case 'widget':
+        return <HomeWidget section={section} />;
+      case 'partner':
+        return <HomePartner section={section} />;
+      case 'faq':
+        return <HomeFaq faqs={faqs} limit={section.limit} />;
+      default:
+        return null;
     }
   };
 
@@ -88,19 +115,33 @@ export default async function HomePage() {
         {settings.greetingAr && <p className="hero-line home-greeting">{settings.greetingAr}</p>}
         <p className="hero-line home-kicker">{settings.kickerAr}</p>
         <form className="search" action="/search" method="get" role="search">
-          <label className="sr-only" htmlFor="home-search">ابحث في الدليل</label>
+          <label className="sr-only" htmlFor="home-search">
+            ابحث في الدليل
+          </label>
           <input id="home-search" name="q" type="search" placeholder={settings.searchPlaceholderAr} autoComplete="off" />
           <button type="submit">ابحث</button>
         </form>
         <p className="note">مطوبس وقُراها</p>
-        {chips.length > 0 && <div className="chips">
-          {chips.map((chip) => <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>{chip.label}</a>)}
-        </div>}
+        {chips.length > 0 && (
+          <div className="chips">
+            {chips.map((chip) => (
+              <a className="chip" key={`${chip.label}-${chip.href}`} href={chip.href}>
+                {chip.label}
+              </a>
+            ))}
+          </div>
+        )}
         {/* The block under the words: one ready-made picture, with its own dates and its own switch. */}
-        {chipsAd && <div className="home-chips-banner"><AdBanner ad={chipsAd} space="home" /></div>}
+        {chipsAd && (
+          <div className="home-chips-banner">
+            <AdBanner ad={chipsAd} space="home" />
+          </div>
+        )}
       </section>
 
-      {settings.sections.map((section) => <div key={section.key}>{draw(section.key)}</div>)}
+      {settings.sections.map((section) => (
+        <div key={section.key}>{draw(section.key)}</div>
+      ))}
 
       <SiteFooter contact={contact} rankingNote={settings.rankingNoteAr} />
     </main>

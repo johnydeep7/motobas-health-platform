@@ -39,21 +39,29 @@ export default function SiteAppearancePanel({ call }: { call: Call }) {
   const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
-    setBusy(true); setErr('');
+    setBusy(true);
+    setErr('');
     const r = await call('/manage/site-appearance');
     setBusy(false);
-    if (!r.ok) { setErr('مقدرتش أجيب ألوان الموقع. جرّب تحديث الصفحة.'); return; }
+    if (!r.ok) {
+      setErr('مقدرتش أجيب ألوان الموقع. جرّب تحديث الصفحة.');
+      return;
+    }
     const data = r.data as Appearance & { defaults?: Appearance; contrast?: Ratio[] };
     setLook({ ...data, logoUrl: data.logoUrl ?? null });
     setDefaults(data.defaults ?? null);
     setRatios(Array.isArray(data.contrast) ? data.contrast : []);
   }, [call]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function save() {
     if (!look) return;
-    setMsg(''); setErr(''); setSaving(true);
+    setMsg('');
+    setErr('');
+    setSaving(true);
     const body: Record<string, string | null> = {};
     for (const key of KEYS) body[key] = look[key];
     body.logoUrl = look.logoUrl ?? '';
@@ -73,28 +81,80 @@ export default function SiteAppearancePanel({ call }: { call: Call }) {
   const set = (key: AppearanceKey, value: string) => setLook((rows) => (rows ? { ...rows, [key]: value } : rows));
   const ratioOf = (key: AppearanceKey) => ratios.find((r) => r.key === key);
 
-  return <div>
-    <div className="section-heading">
-      <h2>الشكل والهوية</h2>
-      <span>الألوان والشعار من هنا، والموقع كله بيتبعهم</span>
+  return (
+    <div>
+      <div className="section-heading">
+        <h2>الشكل والهوية</h2>
+        <span>الألوان والشعار من هنا، والموقع كله بيتبعهم</span>
+      </div>
+      {err && <p className="error">{err}</p>}
+      {msg && <p className="ok">{msg}</p>}
+      {busy || !look ? (
+        <p>بنحمّل…</p>
+      ) : (
+        <div className="manage-form">
+          {KEYS.map((key) => {
+            const ratio = ratioOf(key);
+            return (
+              <div
+                key={key}
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  paddingBlock: 8,
+                  borderBlockEnd: '1px solid var(--c-line)',
+                }}
+              >
+                <input
+                  type="color"
+                  aria-label={`لون ${key}`}
+                  value={look[key]}
+                  onChange={(e) => set(key, e.target.value.toUpperCase())}
+                  style={{ width: 52, height: 40, padding: 2 }}
+                />
+                <input
+                  aria-label={`قيمة ${key}`}
+                  dir="ltr"
+                  value={look[key]}
+                  maxLength={7}
+                  onChange={(e) => set(key, e.target.value.toUpperCase())}
+                  style={{ width: 110, fontFamily: 'monospace' }}
+                />
+                <span style={{ flex: '1 1 160px', fontSize: 'var(--fs-small)' }}>{HINTS[key]}</span>
+                {ratio && (
+                  <span
+                    dir="ltr"
+                    style={{ fontSize: 'var(--fs-micro)', color: ratio.ratio >= ratio.min ? 'var(--c-success)' : 'var(--c-danger)' }}
+                  >
+                    {ratio.ratio}:1
+                  </span>
+                )}
+                {defaults && look[key] !== defaults[key] && (
+                  <button type="button" onClick={() => set(key, defaults[key])}>
+                    الأصلي
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <label htmlFor="logo-url" style={{ marginBlockStart: 12 }}>
+            رابط الشعار (اختياري)
+          </label>
+          <input
+            id="logo-url"
+            dir="ltr"
+            value={look.logoUrl ?? ''}
+            onChange={(e) => setLook({ ...look, logoUrl: e.target.value })}
+            placeholder="https://…"
+          />
+          <p className="hint">لو سيبه فاضي، العلامة المرسومة في الكود هي اللي تظهر. لازم يبدأ بـ https ويفضل مربع أو أفقي قصير.</p>
+          <button type="button" disabled={saving} onClick={() => void save()}>
+            {saving ? 'بيتحفظ…' : 'احفظ الشكل'}
+          </button>
+        </div>
+      )}
     </div>
-    {err && <p className="error">{err}</p>}
-    {msg && <p className="ok">{msg}</p>}
-    {busy || !look ? <p>بنحمّل…</p> : <div className="manage-form">
-      {KEYS.map((key) => {
-        const ratio = ratioOf(key);
-        return <div key={key} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', paddingBlock: 8, borderBlockEnd: '1px solid var(--c-line)' }}>
-          <input type="color" aria-label={`لون ${key}`} value={look[key]} onChange={(e) => set(key, e.target.value.toUpperCase())} style={{ width: 52, height: 40, padding: 2 }} />
-          <input aria-label={`قيمة ${key}`} dir="ltr" value={look[key]} maxLength={7} onChange={(e) => set(key, e.target.value.toUpperCase())} style={{ width: 110, fontFamily: 'monospace' }} />
-          <span style={{ flex: '1 1 160px', fontSize: 'var(--fs-small)' }}>{HINTS[key]}</span>
-          {ratio && <span dir="ltr" style={{ fontSize: 'var(--fs-micro)', color: ratio.ratio >= ratio.min ? 'var(--c-success)' : 'var(--c-danger)' }}>{ratio.ratio}:1</span>}
-          {defaults && look[key] !== defaults[key] && <button type="button" onClick={() => set(key, defaults[key])}>الأصلي</button>}
-        </div>;
-      })}
-      <label htmlFor="logo-url" style={{ marginBlockStart: 12 }}>رابط الشعار (اختياري)</label>
-      <input id="logo-url" dir="ltr" value={look.logoUrl ?? ''} onChange={(e) => setLook({ ...look, logoUrl: e.target.value })} placeholder="https://…" />
-      <p className="hint">لو سيبه فاضي، العلامة المرسومة في الكود هي اللي تظهر. لازم يبدأ بـ https ويفضل مربع أو أفقي قصير.</p>
-      <button type="button" disabled={saving} onClick={() => void save()}>{saving ? 'بيتحفظ…' : 'احفظ الشكل'}</button>
-    </div>}
-  </div>;
+  );
 }

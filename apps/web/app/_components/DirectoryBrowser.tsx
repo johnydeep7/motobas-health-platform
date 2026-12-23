@@ -77,7 +77,23 @@ export function dayOffset(day: string, now: Date = new Date()): number {
  * every place the directory holds, not only the ones on this page: a search that matches four places shows all four
  * wherever they sit, and never asks the visitor to load another page to see them.
  */
-export default function DirectoryBrowser({ places, sectionOrder, kindLabels, initial, page, pageHrefs, pageSize, showPhoto, facilityCards, hideSpecialty, hideKind, group, showDayFilter, bookSheet, mapEnabled }: {
+export default function DirectoryBrowser({
+  places,
+  sectionOrder,
+  kindLabels,
+  initial,
+  page,
+  pageHrefs,
+  pageSize,
+  showPhoto,
+  facilityCards,
+  hideSpecialty,
+  hideKind,
+  group,
+  showDayFilter,
+  bookSheet,
+  mapEnabled,
+}: {
   places: BrowserPlace[];
   /** The speciality this page was opened for, as the address names it; kept in the address when a filter changes. */
   group?: string;
@@ -105,8 +121,12 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   mapEnabled?: boolean;
 }) {
   const [value, setValue] = useState<FilterValue>({
-    kind: initial.kind ?? '', specialty: initial.specialty ?? '', village: initial.village ?? '',
-    openOnly: initial.openNow === true, q: initial.q ?? '', day: initial.day ?? '',
+    kind: initial.kind ?? '',
+    specialty: initial.specialty ?? '',
+    village: initial.village ?? '',
+    openOnly: initial.openNow === true,
+    q: initial.q ?? '',
+    day: initial.day ?? '',
   });
   // List or map: the same places, two ways to read them. The list is always the page; the map never replaces it, so a
   // village with no coordinate keeps its places in the list below.
@@ -121,24 +141,42 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     sync();
     window.addEventListener(FAVORITES_EVENT, sync);
     window.addEventListener('storage', sync);
-    return () => { window.removeEventListener(FAVORITES_EVENT, sync); window.removeEventListener('storage', sync); };
+    return () => {
+      window.removeEventListener(FAVORITES_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, []);
   useEffect(() => {
-    try { if (window.localStorage.getItem(NEAR_DENIED_KEY) === '1') setNearState('denied'); } catch { /* private mode: nothing stored, nothing remembered */ }
+    try {
+      if (window.localStorage.getItem(NEAR_DENIED_KEY) === '1') setNearState('denied');
+    } catch {
+      /* private mode: nothing stored, nothing remembered */
+    }
   }, []);
   const askForLocation = () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) { setNearState('denied'); return; }
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setNearState('denied');
+      return;
+    }
     setNearState('asking');
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setNear({ latitude: position.coords.latitude, longitude: position.coords.longitude });
         setNearState('idle');
-        try { window.localStorage.removeItem(NEAR_DENIED_KEY); } catch { /* ignore */ }
+        try {
+          window.localStorage.removeItem(NEAR_DENIED_KEY);
+        } catch {
+          /* ignore */
+        }
       },
       () => {
         // A refusal is an answer: the button goes away and nothing else on the page changes.
         setNearState('denied');
-        try { window.localStorage.setItem(NEAR_DENIED_KEY, '1'); } catch { /* ignore */ }
+        try {
+          window.localStorage.setItem(NEAR_DENIED_KEY, '1');
+        } catch {
+          /* ignore */
+        }
       },
       { timeout: 8000, maximumAge: 60_000 },
     );
@@ -146,12 +184,19 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   const showMap = Boolean(mapEnabled);
   // His order, applied to the directory itself: the centre's places come before a small village's when nothing is
   // filtered. The sort is stable, so places in the same village keep the API's order (featured first, then by name).
-  const hay = useMemo(() => withHay(places).slice().sort((a, b) => compareVillages(a.villageNameAr, b.villageNameAr)), [places]);
+  const hay = useMemo(
+    () =>
+      withHay(places)
+        .slice()
+        .sort((a, b) => compareVillages(a.villageNameAr, b.villageNameAr)),
+    [places],
+  );
   const filtering = isFiltering(value);
   // Filtering looks at every place; browsing shows this page of them.
-  const shown = useMemo(() => (filtering
-    ? matching(hay, value)
-    : hay.slice((page - 1) * pageSize, page * pageSize)), [filtering, hay, value, page, pageSize]);
+  const shown = useMemo(
+    () => (filtering ? matching(hay, value) : hay.slice((page - 1) * pageSize, page * pageSize)),
+    [filtering, hay, value, page, pageSize],
+  );
   const openCount = useMemo(() => hay.filter((i) => i.openNow === 'OPEN').length, [hay]);
   const kinds = useMemo(() => optionsFor(hay, 'kind', value, (k) => kindLabels[k] ?? k), [hay, value, kindLabels]);
   const specialties = useMemo(() => optionsFor(hay, 'specialty', value), [hay, value]);
@@ -162,9 +207,22 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
   const suggest = useMemo(() => (q: string) => suggestionsFor(hay, q), [hay]);
   // What the map can draw: every place in the directory that carries a coordinate, or the filtered ones while a filter
   // is on - the map obeys the same filters as the list, because they are the same places.
-  const mapPlaces = useMemo<MapPlace[]>(() => (filtering ? shown : hay)
-    .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
-    .map((p) => ({ id: p.id, nameAr: p.nameAr, kind: p.kind, villageNameAr: p.villageNameAr, latitude: p.latitude as number, longitude: p.longitude as number, coordinatePrecision: p.coordinatePrecision, coordinateBasisAr: p.coordinateBasisAr })), [filtering, shown, hay]);
+  const mapPlaces = useMemo<MapPlace[]>(
+    () =>
+      (filtering ? shown : hay)
+        .filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number')
+        .map((p) => ({
+          id: p.id,
+          nameAr: p.nameAr,
+          kind: p.kind,
+          villageNameAr: p.villageNameAr,
+          latitude: p.latitude as number,
+          longitude: p.longitude as number,
+          coordinatePrecision: p.coordinatePrecision,
+          coordinateBasisAr: p.coordinateBasisAr,
+        })),
+    [filtering, shown, hay],
+  );
 
   // The distance of every shown place, and the list reordered by it: a place with no coordinate keeps its own order
   // at the end of its section instead of being dropped.
@@ -201,69 +259,160 @@ export default function DirectoryBrowser({ places, sectionOrder, kindLabels, ini
     if (value.day) u.set('day', value.day);
     if (value.q) u.set('q', value.q);
     const s = u.toString();
-    try { window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory'); } catch { /* ignore */ }
+    try {
+      window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory');
+    } catch {
+      /* ignore */
+    }
   }, [value, group]);
 
   const remaining = Math.max(0, places.length - page * pageSize);
 
-  return <>
-    <DirectoryFilterBar
-      value={value}
-      onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
-      onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '', day: '' })}
-      kinds={kinds} specialties={specialties} villages={villages} days={days} dayLabel={dayLabel} suggestions={suggest}
-      openCount={openCount} hideSpecialty={hideSpecialty} hideKind={hideKind}
-      shown={shown.length} total={places.length} />
-    <div className="dir-near" role="group" aria-label="الأقرب ليك والمفضلة">
-      <a className="dir-filter-tab" href="/favorites" data-favorites-link>المفضلة{savedCount > 0 && <span className="n">{arabicDigits(savedCount)}</span>}</a>
-    </div>
-    {nearState !== 'denied' && <div className="dir-near" role="group" aria-label="الأقرب ليك">
-      {near
-        ? <p className="note" data-near-note>مرتب حسب الأقرب ليك، والأماكن اللي إحداثياتها مش متسجلة في آخر القايمة.</p>
-        : <button type="button" className="dir-filter-tab" data-near-me disabled={nearState === 'asking'} onClick={askForLocation}>
-          {nearState === 'asking' ? 'بنجيب موقعك…' : 'الأقرب ليك'}
-        </button>}
-    </div>}
-    {showMap && <div className="dir-view" role="group" aria-label="شكل العرض">
-      <button type="button" className="dir-filter-tab" aria-pressed={view === 'list'} onClick={() => setView('list')} data-dir-view-list>قائمة</button>
-      <button type="button" className="dir-filter-tab" aria-pressed={view === 'map'} onClick={() => setView('map')} data-dir-view-map>
-        خريطة{mapPlaces.length > 0 && <span className="n">{arabicDigits(groupPins(mapPlaces).length)}</span>}
-      </button>
-    </div>}
-    {showMap && view === 'map' && <section className="dir-map-panel" data-dir-map-panel>
-      <DirectoryMap places={mapPlaces} picked={value.village} onPick={(village) => setValue((v) => ({ ...v, village }))} />
-      {mapPlaces.length > 0
-        ? <p className="note">الدبوس على المكان اللي إحداثياته متسجلة، واسم القرية مكتوب عليه. دوس على الدبوس تشوف أماكن القرية دي لوحدها في القائمة تحت.</p>
-        : <p className="note" data-dir-map-empty>مفيش مكان اتسجلت إحداثياته لسه، فمفيش دبوس على الخريطة. الأماكن كلها زي ما هي في القائمة تحت، ولما تتسجل إحداثيات مكان هيظهر دبوسه هنا.</p>}
-    </section>}
-    <section className="results-list" aria-live="polite">
-      {sections.map(([section, list]) => <section key={section} data-dir-group>
-        <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>
-        <div className="directory-grid">{list.map((p) => facilityCards
-          ? <FacilityCard key={p.id} place={p} showPhoto={showPhoto} bookSheet={bookSheet} day={value.day} distanceMeters={meters.get(p.id) ?? null} />
-          : <ResultCard key={p.id} place={p} kindLabel={kindLabels[p.kind] ?? p.kind} search={p.search} distanceMeters={meters.get(p.id) ?? null} />)}</div>
-      </section>)}
-      <div className="empty-state dir-empty" data-dir-empty hidden={!(filtering && shown.length === 0)}>
-        <h2>مفيش مكان مطابق للفلاتر دي</h2>
-        <p>الفلتر اللي مختاره مش لاقي مكان في الدليل. شيله وهترجع تشوف كل الأماكن تاني.</p>
-        <p className="note">لو المكان نفسه مش موجود خالص، ابعتلنا اسمه من صفحة «تواصل» وهنراجعه ونضيفه.</p>
-        <button type="button" className="btn btn-brand" onClick={() => setValue({
-          kind: '', specialty: initial.specialty ?? '', village: '', openOnly: false, q: '', day: '',
-        })}>شيل الفلاتر</button>
+  return (
+    <>
+      <DirectoryFilterBar
+        value={value}
+        onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
+        onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '', day: '' })}
+        kinds={kinds}
+        specialties={specialties}
+        villages={villages}
+        days={days}
+        dayLabel={dayLabel}
+        suggestions={suggest}
+        openCount={openCount}
+        hideSpecialty={hideSpecialty}
+        hideKind={hideKind}
+        shown={shown.length}
+        total={places.length}
+      />
+      <div className="dir-near" role="group" aria-label="الأقرب ليك والمفضلة">
+        <a className="dir-filter-tab" href="/favorites" data-favorites-link>
+          المفضلة{savedCount > 0 && <span className="n">{arabicDigits(savedCount)}</span>}
+        </a>
       </div>
-      {!filtering && pageHrefs.length > 1 && <nav className="dir-pager" aria-label="صفحات الأماكن" data-dir-pager>
-        {page < pageHrefs.length && <a className="btn btn-brand dir-pager-more" href={pageHrefs[page]} rel="next">
-          شوف باقي الأماكن<span className="n">{remaining}</span>
-        </a>}
-        <div className="dir-filter-row" role="group" aria-label="صفحات الأماكن">
-          <span className="note dir-pager-of">صفحة {page} من {pageHrefs.length}</span>
-          {pageHrefs.map((href, i) => <a key={href} className="dir-filter-tab" href={href}
-            aria-current={i + 1 === page ? 'page' : undefined}
-            rel={i + 1 === page - 1 ? 'prev' : i + 1 === page + 1 ? 'next' : undefined}>
-            {i + 1}
-          </a>)}
+      {nearState !== 'denied' && (
+        <div className="dir-near" role="group" aria-label="الأقرب ليك">
+          {near ? (
+            <p className="note" data-near-note>
+              مرتب حسب الأقرب ليك، والأماكن اللي إحداثياتها مش متسجلة في آخر القايمة.
+            </p>
+          ) : (
+            <button type="button" className="dir-filter-tab" data-near-me disabled={nearState === 'asking'} onClick={askForLocation}>
+              {nearState === 'asking' ? 'بنجيب موقعك…' : 'الأقرب ليك'}
+            </button>
+          )}
         </div>
-      </nav>}
-    </section>
-  </>;
+      )}
+      {showMap && (
+        <div className="dir-view" role="group" aria-label="شكل العرض">
+          <button
+            type="button"
+            className="dir-filter-tab"
+            aria-pressed={view === 'list'}
+            onClick={() => setView('list')}
+            data-dir-view-list
+          >
+            قائمة
+          </button>
+          <button type="button" className="dir-filter-tab" aria-pressed={view === 'map'} onClick={() => setView('map')} data-dir-view-map>
+            خريطة{mapPlaces.length > 0 && <span className="n">{arabicDigits(groupPins(mapPlaces).length)}</span>}
+          </button>
+        </div>
+      )}
+      {showMap && view === 'map' && (
+        <section className="dir-map-panel" data-dir-map-panel>
+          <DirectoryMap places={mapPlaces} picked={value.village} onPick={(village) => setValue((v) => ({ ...v, village }))} />
+          {mapPlaces.length > 0 ? (
+            <p className="note">
+              الدبوس على المكان اللي إحداثياته متسجلة، واسم القرية مكتوب عليه. دوس على الدبوس تشوف أماكن القرية دي لوحدها في القائمة تحت.
+            </p>
+          ) : (
+            <p className="note" data-dir-map-empty>
+              مفيش مكان اتسجلت إحداثياته لسه، فمفيش دبوس على الخريطة. الأماكن كلها زي ما هي في القائمة تحت، ولما تتسجل إحداثيات مكان هيظهر
+              دبوسه هنا.
+            </p>
+          )}
+        </section>
+      )}
+      <section className="results-list" aria-live="polite">
+        {sections.map(([section, list]) => (
+          <section key={section} data-dir-group>
+            <div className="section-heading">
+              <h2>{section}</h2>
+              <span data-dir-count>{list.length} مكان</span>
+            </div>
+            <div className="directory-grid">
+              {list.map((p) =>
+                facilityCards ? (
+                  <FacilityCard
+                    key={p.id}
+                    place={p}
+                    showPhoto={showPhoto}
+                    bookSheet={bookSheet}
+                    day={value.day}
+                    distanceMeters={meters.get(p.id) ?? null}
+                  />
+                ) : (
+                  <ResultCard
+                    key={p.id}
+                    place={p}
+                    kindLabel={kindLabels[p.kind] ?? p.kind}
+                    search={p.search}
+                    distanceMeters={meters.get(p.id) ?? null}
+                  />
+                ),
+              )}
+            </div>
+          </section>
+        ))}
+        <div className="empty-state dir-empty" data-dir-empty hidden={!(filtering && shown.length === 0)}>
+          <h2>مفيش مكان مطابق للفلاتر دي</h2>
+          <p>الفلتر اللي مختاره مش لاقي مكان في الدليل. شيله وهترجع تشوف كل الأماكن تاني.</p>
+          <p className="note">لو المكان نفسه مش موجود خالص، ابعتلنا اسمه من صفحة «تواصل» وهنراجعه ونضيفه.</p>
+          <button
+            type="button"
+            className="btn btn-brand"
+            onClick={() =>
+              setValue({
+                kind: '',
+                specialty: initial.specialty ?? '',
+                village: '',
+                openOnly: false,
+                q: '',
+                day: '',
+              })
+            }
+          >
+            شيل الفلاتر
+          </button>
+        </div>
+        {!filtering && pageHrefs.length > 1 && (
+          <nav className="dir-pager" aria-label="صفحات الأماكن" data-dir-pager>
+            {page < pageHrefs.length && (
+              <a className="btn btn-brand dir-pager-more" href={pageHrefs[page]} rel="next">
+                شوف باقي الأماكن<span className="n">{remaining}</span>
+              </a>
+            )}
+            <div className="dir-filter-row" role="group" aria-label="صفحات الأماكن">
+              <span className="note dir-pager-of">
+                صفحة {page} من {pageHrefs.length}
+              </span>
+              {pageHrefs.map((href, i) => (
+                <a
+                  key={href}
+                  className="dir-filter-tab"
+                  href={href}
+                  aria-current={i + 1 === page ? 'page' : undefined}
+                  rel={i + 1 === page - 1 ? 'prev' : i + 1 === page + 1 ? 'next' : undefined}
+                >
+                  {i + 1}
+                </a>
+              ))}
+            </div>
+          </nav>
+        )}
+      </section>
+    </>
+  );
 }

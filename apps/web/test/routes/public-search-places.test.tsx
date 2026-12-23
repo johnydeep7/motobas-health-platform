@@ -6,19 +6,30 @@ import { mockFetch } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const place = {
-  id: 'l1', kind: 'PHARMACY', nameAr: 'صيدلية النور', specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجمهورية', phone: '01004419520', openNow: 'OPEN' as const, verification: 'VERIFIED' as const,
+  id: 'l1',
+  kind: 'PHARMACY',
+  nameAr: 'صيدلية النور',
+  specialtyAr: 'صيدلية',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية',
+  phone: '01004419520',
+  openNow: 'OPEN' as const,
+  verification: 'VERIFIED' as const,
 };
 
 /** The search page asks for bookable services and, when someone searched, for places with the same words. */
-const api = (listings: unknown[]) => mockFetch((url) => {
-  if (url.includes('/directory/villages')) return { body: { items: [] } };
-  if (url.includes('/directory/services')) return { body: { items: [] } };
-  if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'صيدلية': listings }, count: listings.length } };
-  return undefined;
-});
+const api = (listings: unknown[]) =>
+  mockFetch((url) => {
+    if (url.includes('/directory/villages')) return { body: { items: [] } };
+    if (url.includes('/directory/services')) return { body: { items: [] } };
+    if (url.includes('/directory/listings')) return { body: { bySpecialty: { صيدلية: listings }, count: listings.length } };
+    return undefined;
+  });
 
-afterEach(() => { vi.unstubAllEnvs(); localStorage.clear(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  localStorage.clear();
+});
 
 describe('search finds the directory places, not only bookable services', () => {
   it('shows the places that match the words with call, WhatsApp and map, and counts the search', async () => {

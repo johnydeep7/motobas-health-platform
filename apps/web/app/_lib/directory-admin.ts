@@ -17,7 +17,10 @@ export function hoursSummary(hours: Hours): string {
   for (let i = 0; i < WEEKDAYS.length; i++) {
     const day = days.find((d) => d.weekday === i);
     if (!day) continue;
-    if (day.closed) { parts.push(`${WEEKDAYS[i]} مقفول`); continue; }
+    if (day.closed) {
+      parts.push(`${WEEKDAYS[i]} مقفول`);
+      continue;
+    }
     if (!day.windows.length) continue;
     const windows = day.windows.map((w) => `${w.opensAt}-${w.closesAt}${w.endsNextDay ? ' (+1)' : ''}`).join(', ');
     parts.push(`${WEEKDAYS[i]} ${windows}`);
@@ -29,8 +32,14 @@ export function hoursSummary(hours: Hours): string {
 export type ListingFilter = { q: string; status: string; visible?: string };
 
 type Searchable = {
-  nameAr: string; specialtyAr: string; villageNameAr: string;
-  addressText: string | null; phone: string | null; kind: string; verificationStatus: string; isPublished?: boolean;
+  nameAr: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  addressText: string | null;
+  phone: string | null;
+  kind: string;
+  verificationStatus: string;
+  isPublished?: boolean;
 };
 
 /** The online switch, then the review status, then a plain-text search over the fields the row shows. */
@@ -42,7 +51,9 @@ export function filterListings<T extends Searchable>(items: T[], filter: Listing
     if (filter.visible === 'OFF' && item.isPublished !== false) return false;
     if (filter.status !== 'ALL' && item.verificationStatus !== filter.status) return false;
     if (!needle) return true;
-    const haystack = [item.nameAr, item.specialtyAr, item.villageNameAr, item.addressText ?? '', item.phone ?? '', item.kind].join(' ').toLowerCase();
+    const haystack = [item.nameAr, item.specialtyAr, item.villageNameAr, item.addressText ?? '', item.phone ?? '', item.kind]
+      .join(' ')
+      .toLowerCase();
     return haystack.includes(needle);
   });
 }
@@ -57,7 +68,11 @@ export function sourceLabel(url: string): string {
     const parsed = new URL(url);
     const host = parsed.host.replace(/^www\./, '');
     let path = parsed.pathname;
-    try { path = decodeURIComponent(path); } catch { /* an undecodable path keeps its encoded form rather than failing */ }
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      /* an undecodable path keeps its encoded form rather than failing */
+    }
     const last = path.split('/').filter(Boolean).pop() ?? '';
     // Only a slug is worth the space. Ids, Arabic phrases and long encoded tails wrap back into the noise this avoids.
     const readable = /^[A-Za-z0-9._-]{3,20}$/.test(last) && /[A-Za-z]/.test(last);

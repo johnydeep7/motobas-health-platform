@@ -44,8 +44,10 @@ describe('clinic panels', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const call = vi.fn(async (path: string, method?: string) => {
       if (path.includes('/schedule/rules') && method === 'DELETE') return { ok: true, status: 200, data: {} };
-      if (path.includes('/schedule/rules')) return { ok: true, status: 200, data: [{ id: 'r1', weekday: 0, startTime: '09:00', endTime: '17:00', isActive: true }] };
-      if (path.endsWith('/services')) return { ok: true, status: 200, data: [{ id: 's1', name: 'كشف', doctor: null, bookingMode: 'DIRECT', durationMinutes: 30 }] };
+      if (path.includes('/schedule/rules'))
+        return { ok: true, status: 200, data: [{ id: 'r1', weekday: 0, startTime: '09:00', endTime: '17:00', isActive: true }] };
+      if (path.endsWith('/services'))
+        return { ok: true, status: 200, data: [{ id: 's1', name: 'كشف', doctor: null, bookingMode: 'DIRECT', durationMinutes: 30 }] };
       return { ok: true, status: 200, data: {} };
     });
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
@@ -57,7 +59,9 @@ describe('clinic panels', () => {
     expect(call.mock.calls.some(([, method]) => method === 'DELETE')).toBe(false);
     expect(screen.getByRole('status')).toHaveTextContent('الأحد من 09:00 هيتشال بعد لحظات.');
     fireEvent.click(screen.getByRole('button', { name: 'تراجع' }));
-    await act(async () => { vi.advanceTimersByTime(20000); });
+    await act(async () => {
+      vi.advanceTimersByTime(20000);
+    });
     expect(call.mock.calls.some(([, method]) => method === 'DELETE')).toBe(false);
     expect(screen.getByText(/الأحد: من 09:00/)).toBeInTheDocument();
     vi.useRealTimers();
@@ -77,7 +81,15 @@ describe('clinic panels', () => {
     const call = vi.fn(async () => ({
       ok: true,
       status: 200,
-      data: { providerMode: 'clinic', destination: 'CLINIC', platformAccountAvailable: false, configured: true, canTakeOnline: true, account: null, services: [] },
+      data: {
+        providerMode: 'clinic',
+        destination: 'CLINIC',
+        platformAccountAvailable: false,
+        configured: true,
+        canTakeOnline: true,
+        account: null,
+        services: [],
+      },
     }));
     render(<PaymentsPanel call={call} organizationId="o1" />);
     expect(await screen.findByText('حساب العيادة نفسها')).toBeInTheDocument();

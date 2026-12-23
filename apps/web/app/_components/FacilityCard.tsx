@@ -36,9 +36,25 @@ export type FacilityCardPlace = {
   bookingMode?: string | null;
   isFeatured?: boolean;
   /** Up to three real open times, sent only while the owner's card switch is on. */
-  nextSlots?: { id?: string; startsAt: string; serviceId?: string; serviceNameAr?: string | null; price?: number | null; currency?: string | null }[] | null;
+  nextSlots?:
+    | {
+        id?: string;
+        startsAt: string;
+        serviceId?: string;
+        serviceNameAr?: string | null;
+        price?: number | null;
+        currency?: string | null;
+      }[]
+    | null;
   /** The nearest open time of any kind, so the sheet opens on «أقرب موعد» too. */
-  nearestSlot?: { id: string; startsAt: string; serviceId: string; serviceNameAr?: string | null; price?: number | null; currency?: string | null } | null;
+  nearestSlot?: {
+    id: string;
+    startsAt: string;
+    serviceId: string;
+    serviceNameAr?: string | null;
+    price?: number | null;
+    currency?: string | null;
+  } | null;
 };
 
 /** «اليوم ٤:٣٠ م» for today, «غدًا ٩:٠٠ ص» for tomorrow, otherwise the weekday and the time, in Cairo's clock. */
@@ -65,7 +81,13 @@ function primaryAction(place: FacilityCardPlace): { label: string; href: string;
   return { label: 'التفاصيل', href: `/directory/place/${place.id}`, tracked: false };
 }
 
-export default function FacilityCard({ place, showPhoto, bookSheet, day, distanceMeters }: {
+export default function FacilityCard({
+  place,
+  showPhoto,
+  bookSheet,
+  day,
+  distanceMeters,
+}: {
   place: FacilityCardPlace;
   showPhoto: boolean;
   /** How far the place is from the visitor, once they allowed their location; absent means the page did not ask. */
@@ -79,67 +101,167 @@ export default function FacilityCard({ place, showPhoto, bookSheet, day, distanc
   const href = `/directory/place/${place.id}`;
   const open = openNowLabel(place.openNow);
   const kind = KIND_AR[place.kind] ?? place.kind;
-  const photo = showPhoto ? place.photoThumbUrl ?? place.photoUrl ?? null : null;
+  const photo = showPhoto ? (place.photoThumbUrl ?? place.photoUrl ?? null) : null;
   const action = primaryAction(place);
   const unverified = place.verification !== undefined && place.verification !== 'VERIFIED';
   // The same hooks the in-browser filters already use on the plain cards, so filtering and its counts keep working.
   // The day filter picks the times the card offers: a visitor who asked for Saturday sees Saturday's times, not the
   // first three the place happens to have.
-  const visibleSlots = (place.nextSlots ?? [])
-    .filter((slot) => !day || cairoDayKey(new Date(slot.startsAt)) === day)
-    .slice(0, 3);
+  const visibleSlots = (place.nextSlots ?? []).filter((slot) => !day || cairoDayKey(new Date(slot.startsAt)) === day).slice(0, 3);
   // The nearest time is a button only when there is no slot button under it to open the same sheet: one card offering
   // the same time twice reads as two different times.
   const nearestClickable = Boolean(bookSheet && place.nearestSlot && visibleSlots.length === 0);
   const haystack = `${place.nameAr} ${place.specialtyAr} ${place.villageNameAr} ${place.addressText ?? ''} ${place.phone ?? ''} ${kind}`;
-  return <article className="facility-card" data-facility-card data-dir-card data-dir-id={place.id}
-    data-kind={place.kind} data-specialty={place.specialtyAr} data-village={place.villageNameAr} data-search={haystack}>
-    {photo && <a className="facility-card-media" href={href} tabIndex={-1} aria-hidden="true">
-      {/* A fixed frame and a small copy: the card never shifts the page and never downloads a full-size photo. */}
-      <img src={`${mediaBase}${photo}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
-    </a>}
-    <div className="facility-card-body">
-      <div className="facility-card-tags">
-        {place.isFeatured && <span className="ad-mark">إعلان</span>}
-        <span className="result-type">{kind}</span>
-        {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
-        {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
-        {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
-        {typeof distanceMeters === 'number' && <span className="open-now" data-distance>{formatDistance(distanceMeters)}</span>}
-        {unverified && <span className="badge-unverified">قيد التوثيق</span>}
-      </div>
-      <h2><a href={href}><PlaceName name={place.nameAr} /></a></h2>
-      <p className="facility-card-meta">{place.villageNameAr}{place.addressText ? ` · ${place.addressText}` : ''}</p>
-      {place.nextSlotAt && <p className="facility-card-slot">أقرب موعد: {nearestClickable && place.nearestSlot
-        ? <button type="button" className="card-slot-link" data-card-nearest
-          onClick={() => setSheet({ slot: place.nearestSlot as BookingSheetSlot, mode: place.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST' })}>
-          {slotLabel(place.nextSlotAt)}
-        </button>
-        : slotLabel(place.nextSlotAt)}</p>}
-      {/* Three real times, straight into the booking: the patient books from the card, not from a second page. With the
+  return (
+    <article
+      className="facility-card"
+      data-facility-card
+      data-dir-card
+      data-dir-id={place.id}
+      data-kind={place.kind}
+      data-specialty={place.specialtyAr}
+      data-village={place.villageNameAr}
+      data-search={haystack}
+    >
+      {photo && (
+        <a className="facility-card-media" href={href} tabIndex={-1} aria-hidden="true">
+          {/* A fixed frame and a small copy: the card never shifts the page and never downloads a full-size photo. */}
+          <img src={`${mediaBase}${photo}`} alt="" width={480} height={270} loading="lazy" decoding="async" />
+        </a>
+      )}
+      <div className="facility-card-body">
+        <div className="facility-card-tags">
+          {place.isFeatured && <span className="ad-mark">إعلان</span>}
+          <span className="result-type">{kind}</span>
+          {/* The speciality is worth its own chip only when it says something the kind does not: «صيدلية · صيدلية» reads as a mistake. */}
+          {place.specialtyAr && place.specialtyAr !== kind && <span className="facility-card-specialty">{place.specialtyAr}</span>}
+          {open && <span className={`open-now ${open.tone}`}>{open.text}</span>}
+          {typeof distanceMeters === 'number' && (
+            <span className="open-now" data-distance>
+              {formatDistance(distanceMeters)}
+            </span>
+          )}
+          {unverified && <span className="badge-unverified">قيد التوثيق</span>}
+        </div>
+        <h2>
+          <a href={href}>
+            <PlaceName name={place.nameAr} />
+          </a>
+        </h2>
+        <p className="facility-card-meta">
+          {place.villageNameAr}
+          {place.addressText ? ` · ${place.addressText}` : ''}
+        </p>
+        {place.nextSlotAt && (
+          <p className="facility-card-slot">
+            أقرب موعد:{' '}
+            {nearestClickable && place.nearestSlot ? (
+              <button
+                type="button"
+                className="card-slot-link"
+                data-card-nearest
+                onClick={() =>
+                  setSheet({ slot: place.nearestSlot as BookingSheetSlot, mode: place.bookingMode === 'DIRECT' ? 'DIRECT' : 'REQUEST' })
+                }
+              >
+                {slotLabel(place.nextSlotAt)}
+              </button>
+            ) : (
+              slotLabel(place.nextSlotAt)
+            )}
+          </p>
+        )}
+        {/* Three real times, straight into the booking: the patient books from the card, not from a second page. With the
           owner's sheet switch on, a time opens the sheet first, so nothing is booked before the patient has read it. */}
-      {visibleSlots.length > 0 && <div className="card-slots">
-        {visibleSlots.map((slot) => (bookSheet && slot.id
-          ? <button key={slot.startsAt} type="button" className="card-slot" data-card-slot
-            onClick={() => setSheet({ slot: { id: slot.id as string, startsAt: slot.startsAt, serviceId: slot.serviceId ?? place.bookingServiceId ?? place.id, serviceNameAr: slot.serviceNameAr, price: slot.price, currency: slot.currency }, mode: 'DIRECT' })}>
-            {slotLabel(slot.startsAt)}
-          </button>
-          : <a key={slot.startsAt} className="card-slot" href={`/book?service=${slot.serviceId ?? place.bookingServiceId ?? place.id}&mode=DIRECT`}>
-            {slotLabel(slot.startsAt)}
-          </a>))}
-      </div>}
-      {sheet && <BookingSheet placeNameAr={place.nameAr} villageNameAr={place.villageNameAr} slot={sheet.slot}
-        whenLabel={slotLabel(sheet.slot.startsAt)} mode={sheet.mode} day={day || cairoDayKey(new Date(sheet.slot.startsAt))}
-        onClose={() => setSheet(null)} />}
-      {place.phone && <p className="facility-card-phone">تليفون: <span dir="ltr">{phoneDisplay(place.phone)}</span></p>}
-      <div className="facility-card-actions">
-        {action.tracked
-          ? <TrackLink className="cta cta-brand" href={action.href} event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: place.id }}>{action.label}</TrackLink>
-          : <a className="cta cta-brand" href={action.href}>{action.label}</a>}
-        {place.phone && phoneIsMobile(place.phone) && <TrackLink href={phoneWa(place.phone)} event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: place.id }} rel="nofollow noopener" target="_blank">واتساب</TrackLink>}
-        {action.label !== 'التفاصيل' && <a href={href}>التفاصيل</a>}
-        <FavoriteButton place={{ id: place.id, nameAr: place.nameAr, kind: place.kind, specialtyAr: place.specialtyAr, villageNameAr: place.villageNameAr }} />
+        {visibleSlots.length > 0 && (
+          <div className="card-slots">
+            {visibleSlots.map((slot) =>
+              bookSheet && slot.id ? (
+                <button
+                  key={slot.startsAt}
+                  type="button"
+                  className="card-slot"
+                  data-card-slot
+                  onClick={() =>
+                    setSheet({
+                      slot: {
+                        id: slot.id as string,
+                        startsAt: slot.startsAt,
+                        serviceId: slot.serviceId ?? place.bookingServiceId ?? place.id,
+                        serviceNameAr: slot.serviceNameAr,
+                        price: slot.price,
+                        currency: slot.currency,
+                      },
+                      mode: 'DIRECT',
+                    })
+                  }
+                >
+                  {slotLabel(slot.startsAt)}
+                </button>
+              ) : (
+                <a
+                  key={slot.startsAt}
+                  className="card-slot"
+                  href={`/book?service=${slot.serviceId ?? place.bookingServiceId ?? place.id}&mode=DIRECT`}
+                >
+                  {slotLabel(slot.startsAt)}
+                </a>
+              ),
+            )}
+          </div>
+        )}
+        {sheet && (
+          <BookingSheet
+            placeNameAr={place.nameAr}
+            villageNameAr={place.villageNameAr}
+            slot={sheet.slot}
+            whenLabel={slotLabel(sheet.slot.startsAt)}
+            mode={sheet.mode}
+            day={day || cairoDayKey(new Date(sheet.slot.startsAt))}
+            onClose={() => setSheet(null)}
+          />
+        )}
+        {place.phone && (
+          <p className="facility-card-phone">
+            تليفون: <span dir="ltr">{phoneDisplay(place.phone)}</span>
+          </p>
+        )}
+        <div className="facility-card-actions">
+          {action.tracked ? (
+            <TrackLink
+              className="cta cta-brand"
+              href={action.href}
+              event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: place.id }}
+            >
+              {action.label}
+            </TrackLink>
+          ) : (
+            <a className="cta cta-brand" href={action.href}>
+              {action.label}
+            </a>
+          )}
+          {place.phone && phoneIsMobile(place.phone) && (
+            <TrackLink
+              href={phoneWa(place.phone)}
+              event={{ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: place.id }}
+              rel="nofollow noopener"
+              target="_blank"
+            >
+              واتساب
+            </TrackLink>
+          )}
+          {action.label !== 'التفاصيل' && <a href={href}>التفاصيل</a>}
+          <FavoriteButton
+            place={{
+              id: place.id,
+              nameAr: place.nameAr,
+              kind: place.kind,
+              specialtyAr: place.specialtyAr,
+              villageNameAr: place.villageNameAr,
+            }}
+          />
+        </div>
       </div>
-    </div>
-  </article>;
+    </article>
+  );
 }

@@ -15,9 +15,15 @@ const board = {
   updatedAt: '2026-12-21T08:05:00.000Z',
 };
 
-const mock = (payload: unknown, ok = true) => vi.stubGlobal('fetch', vi.fn(async () => ({ ok, json: async () => payload })));
+const mock = (payload: unknown, ok = true) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok, json: async () => payload })),
+  );
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('شاشة الانتظار', () => {
   it('shows the current turn and who is waiting', async () => {

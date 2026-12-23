@@ -8,25 +8,50 @@ import { mockFetch } from '../helpers/fetch';
 const phone = () => {
   Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true });
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('pointer: coarse'), media: query, onchange: null,
-    addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
+    matches: query.includes('pointer: coarse'),
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
   }));
-  Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true });
+  Object.defineProperty(window.navigator, 'userAgent', {
+    value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+    configurable: true,
+  });
 };
 const desktop = () => {
   Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: false, media: query, onchange: null,
-    addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
   }));
   Object.defineProperty(window.navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', configurable: true });
 };
 
 const announcements = (body: unknown[]) => mockFetch((url) => (url.includes('/announcements') ? { body } : undefined));
 const DEFAULT_TEXT = 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه كأي تطبيق دون تنزيل شيء.';
-const offer = { id: 'ann-9', text: 'نزّل التطبيق وتابع حجوزاتك', style: 'BAR', trigger: 'AFTER_BOOKING', dismissible: true, button: { label: 'شوف التطبيق', url: 'https://example.com/app' } };
+const offer = {
+  id: 'ann-9',
+  text: 'نزّل التطبيق وتابع حجوزاتك',
+  style: 'BAR',
+  trigger: 'AFTER_BOOKING',
+  dismissible: true,
+  button: { label: 'شوف التطبيق', url: 'https://example.com/app' },
+};
 
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -105,7 +130,9 @@ describe('the install offer', () => {
     render(<InstallPrompt />);
     fireEvent.click(await screen.findByRole('button', { name: 'ثبّت التطبيق' }));
     expect(await screen.findByText(/من سفاري: زر المشاركة/)).toBeInTheDocument();
-    await waitFor(() => expect(calls.some((c) => c.url.includes('/analytics/track') && JSON.parse(String(c.init?.body)).type === 'INSTALL_TAP')).toBe(true));
+    await waitFor(() =>
+      expect(calls.some((c) => c.url.includes('/analytics/track') && JSON.parse(String(c.init?.body)).type === 'INSTALL_TAP')).toBe(true),
+    );
   });
 
   it('dismissing an announcement the owner wrote closes that one, not the built-in offer', async () => {

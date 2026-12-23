@@ -27,7 +27,16 @@ export async function register(): Promise<void> {
     release: release(),
     environment: process.env.SENTRY_ENVIRONMENT?.trim() || process.env.NODE_ENV || 'production',
     tracesSampleRate: 0,
-    dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false, databaseQueryData: false, queues: false },
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      stackFrameVariables: false,
+      databaseQueryData: false,
+      queues: false,
+    },
     maxBreadcrumbs: 15,
     initialScope: { tags: { runtime: 'server', service: 'motobas-web' } },
     beforeSend(event) {

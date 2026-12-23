@@ -13,7 +13,7 @@ import { mockFetch } from '../helpers/fetch';
 
 const listings = {
   bySpecialty: {
-    'باطنة': [{ id: 'l1', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس', verification: 'VERIFIED' }],
+    باطنة: [{ id: 'l1', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس', verification: 'VERIFIED' }],
   },
 };
 const services = {
@@ -177,7 +177,8 @@ describe('DirectoryLiveFilter', () => {
   it('hides the cards already on the page that do not match', () => {
     render(
       <div>
-        <div data-dir-group><span data-dir-count />
+        <div data-dir-group>
+          <span data-dir-count />
           <div data-dir-card data-search="عيادة النور باطنة مطوبس" />
           <div data-dir-card data-search="معمل الشرق تحاليل أبو دنيا" />
         </div>
@@ -192,7 +193,11 @@ describe('DirectoryLiveFilter', () => {
   });
 
   it('says plainly when nothing matches', () => {
-    render(<div><DirectoryLiveFilter /></div>);
+    render(
+      <div>
+        <DirectoryLiveFilter />
+      </div>,
+    );
     fireEvent.change(screen.getByLabelText('ابحث في الأماكن'), { target: { value: 'zzz' } });
     expect(screen.getByText('لا توجد نتائج. جرّب كلمة أخرى.')).toBeInTheDocument();
   });
@@ -201,7 +206,11 @@ describe('DirectoryLiveFilter', () => {
 describe('TrackLink', () => {
   it('keeps the link working and records the tap', () => {
     const { calls } = mockFetch(() => ({ body: {} }));
-    render(<TrackLink href="tel:+201004419520" event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: 'l1' }}>اتصال</TrackLink>);
+    render(
+      <TrackLink href="tel:+201004419520" event={{ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: 'l1' }}>
+        اتصال
+      </TrackLink>,
+    );
 
     const link = screen.getByText('اتصال');
     expect(link).toHaveAttribute('href', 'tel:+201004419520');

@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearMemo, memoRead, NEAR_STATIC_TTL_MS } from '../../app/_lib/ttl-cache';
 
-afterEach(() => { clearMemo(); vi.useRealTimers(); });
+afterEach(() => {
+  clearMemo();
+  vi.useRealTimers();
+});
 
 describe('memoRead', () => {
   it('answers a second read inside the window without calling the API again', async () => {
@@ -28,7 +31,9 @@ describe('memoRead', () => {
   });
 
   it('does not remember a failed read, so the next visitor asks again', async () => {
-    const failing = vi.fn(async () => { throw new Error('api down'); });
+    const failing = vi.fn(async () => {
+      throw new Error('api down');
+    });
     await expect(memoRead('k', failing)).rejects.toThrow('api down');
     const working = vi.fn(async () => 'recovered');
     expect(await memoRead('k', working)).toBe('recovered');
@@ -38,7 +43,12 @@ describe('memoRead', () => {
 
   it('shares one call between two reads that arrive together', async () => {
     let release: (value: string) => void = () => {};
-    const load = vi.fn(() => new Promise<string>((resolve) => { release = resolve; }));
+    const load = vi.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          release = resolve;
+        }),
+    );
     const first = memoRead('k', load);
     const second = memoRead('k', load);
     release('together');

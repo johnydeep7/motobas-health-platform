@@ -33,7 +33,7 @@ export const DEFAULT_APPEARANCE: SiteAppearance = {
 
 const HEX = /^#?[0-9a-fA-F]{6}$/;
 const colour = (value: unknown, fallback: string) =>
-  (typeof value === 'string' && HEX.test(value.trim()) ? `#${value.trim().replace('#', '').toUpperCase()}` : fallback);
+  typeof value === 'string' && HEX.test(value.trim()) ? `#${value.trim().replace('#', '').toUpperCase()}` : fallback;
 
 export const getSiteAppearance = cache(async (): Promise<SiteAppearance> => {
   try {

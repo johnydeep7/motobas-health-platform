@@ -28,8 +28,7 @@ const payload = {
   faqs: [],
 };
 
-const payloadWith = (section: Record<string, unknown>) =>
-  ({ ...payload, settings: { ...payload.settings, sections: [section] } });
+const payloadWith = (section: Record<string, unknown>) => ({ ...payload, settings: { ...payload.settings, sections: [section] } });
 
 const home = () => mockFetch((url) => (url.includes('/public/homepage') ? { body: payload } : undefined));
 
@@ -49,9 +48,11 @@ describe('the «اعرف دورك» card', () => {
   });
 
   it('shows the line the owner wrote in the panel instead of the approved one', async () => {
-    mockFetch((url) => (url.includes('/public/homepage')
-      ? { body: payloadWith({ key: 'widget', enabled: true, limit: 1, hintAr: 'سطر كتبه صاحب الموقع بنفسه.' }) }
-      : undefined));
+    mockFetch((url) =>
+      url.includes('/public/homepage')
+        ? { body: payloadWith({ key: 'widget', enabled: true, limit: 1, hintAr: 'سطر كتبه صاحب الموقع بنفسه.' }) }
+        : undefined,
+    );
     render(await HomePage());
 
     expect(screen.getByText('سطر كتبه صاحب الموقع بنفسه.')).toBeInTheDocument();

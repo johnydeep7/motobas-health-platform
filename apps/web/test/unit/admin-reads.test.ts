@@ -9,7 +9,10 @@ import { FRESH_MS, api, forgetReads, openPanel, prefetchReads } from '../../app/
  * queue behind each other on one small CPU.
  */
 
-afterEach(() => { forgetReads(); vi.useRealTimers(); });
+afterEach(() => {
+  forgetReads();
+  vi.useRealTimers();
+});
 
 const reads = (calls: Array<{ url: string; init?: RequestInit }>) => calls.filter((c) => (c.init?.method ?? 'GET') === 'GET');
 
@@ -63,7 +66,9 @@ describe('the panel reads', () => {
     // A read started before the write answers after it. Keeping that answer would show the section rows from before
     // the change he just saved: the plausible-but-wrong screen this cache exists to avoid.
     let release: (() => void) | null = null;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const fn = vi.fn(async (input: unknown, init?: RequestInit) => {
       if ((init?.method ?? 'GET') === 'GET') await gate;
       return { ok: true, status: 200, json: async () => ({ rows: [] }) } as unknown as Response;
@@ -109,9 +114,17 @@ describe('the panel reads', () => {
 
 describe('the opening answer', () => {
   it('puts every block under the path its section would have asked for, so nothing asks twice', async () => {
-    const { calls } = mockFetch((url) => (url.includes('/platform-admin/opening')
-      ? { body: { health: { csrfToken: 't' }, alerts: { security: { tripped: [] }, inbox: { new: 0 } }, manage: { organizations: [{ id: 'o1' }], places: [], medicalServices: [], doctors: [] } } }
-      : { body: [] }));
+    const { calls } = mockFetch((url) =>
+      url.includes('/platform-admin/opening')
+        ? {
+            body: {
+              health: { csrfToken: 't' },
+              alerts: { security: { tripped: [] }, inbox: { new: 0 } },
+              manage: { organizations: [{ id: 'o1' }], places: [], medicalServices: [], doctors: [] },
+            },
+          }
+        : { body: [] },
+    );
     const opened = await openPanel('manage');
     expect(opened.ok).toBe(true);
     expect(opened.data?.health?.csrfToken).toBe('t');
@@ -128,7 +141,13 @@ describe('the opening answer', () => {
   });
 
   it('carries the review page its own rows, and nothing from the control panel', async () => {
-    const { calls } = mockFetch(() => ({ body: { health: { csrfToken: 't' }, alerts: {}, review: { dashboard: { organizationsPending: 2 }, queues: { organizations: [], doctors: [] }, branches: { branches: [] } } } }));
+    const { calls } = mockFetch(() => ({
+      body: {
+        health: { csrfToken: 't' },
+        alerts: {},
+        review: { dashboard: { organizationsPending: 2 }, queues: { organizations: [], doctors: [] }, branches: { branches: [] } },
+      },
+    }));
     await openPanel('review');
     expect((await api('/dashboard')).data).toEqual({ organizationsPending: 2 });
     await api('/review-queues');

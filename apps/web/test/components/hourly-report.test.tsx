@@ -3,21 +3,35 @@ import { render, waitFor } from '@testing-library/react';
 import HourlyReport from '../../app/_components/HourlyReport';
 
 const report = (extra: Record<string, unknown> = {}) => ({
-  enabled: true, from: '2026-12-06', to: '2026-12-12', days: 7, clamped: false,
+  enabled: true,
+  from: '2026-12-06',
+  to: '2026-12-12',
+  days: 7,
+  clamped: false,
   totals: { bookings: 5, active: 4 },
   byHour: Array.from({ length: 24 }, (_, hour) => ({ hour, bookings: hour === 9 ? 3 : hour === 13 ? 1 : 0, active: hour === 9 ? 2 : 0 })),
   byWeekday: Array.from({ length: 7 }, (_, weekday) => ({ weekday, nameAr: 'يوم', bookings: 0 })),
-  peak: { weekday: 6, hour: 9, n: 3 }, max: 3, truncated: false,
+  peak: { weekday: 6, hour: 9, n: 3 },
+  max: 3,
+  truncated: false,
   ...extra,
 });
 
 /** A loader that answers the way the API does, and remembers what was asked. */
 const loader = (body: unknown, ok = true) => {
   const asked: string[] = [];
-  return { asked, load: async (path: string) => { asked.push(path); return { ok, data: body }; } };
+  return {
+    asked,
+    load: async (path: string) => {
+      asked.push(path);
+      return { ok, data: body };
+    },
+  };
 };
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('the hourly report', () => {
   it('draws nothing at all while the switch is off', async () => {

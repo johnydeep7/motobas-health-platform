@@ -9,7 +9,15 @@ export type LegalBlock = { heading: string; paragraphs?: ReactNode[]; bullets?: 
  * The page both policies share: same card, same heading rhythm, same contact block, and a link to its
  * partner page. One copy of the shell means the privacy policy and the terms cannot drift apart.
  */
-export function LegalDoc({ eyebrow, title, updated, intro, blocks, other, notice }: {
+export function LegalDoc({
+  eyebrow,
+  title,
+  updated,
+  intro,
+  blocks,
+  other,
+  notice,
+}: {
   eyebrow: string;
   title: string;
   /** The date the text last changed, in Arabic, e.g. "9 ديسمبر 2026". */
@@ -21,25 +29,47 @@ export function LegalDoc({ eyebrow, title, updated, intro, blocks, other, notice
   /** The line under the date that says what changed in this revision, when the change clause calls for one. */
   notice?: ReactNode;
 }) {
-  return <main className="shell manage-page">
-    <SiteHeader />
-    <article className="policy legal">
-      <p className="eyebrow">{eyebrow}</p>
-      <h1 className="page-title">{title}</h1>
-      <p className="legal-updated">آخر تحديث: {updated} · النسخة 1.0</p>
-      {notice && <p className="note">{notice}</p>}
-      <p className="intro">{intro}</p>
-      {blocks.map((block) => <section key={block.heading}>
-        <h2>{block.heading}</h2>
-        {block.paragraphs?.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-        {block.bullets && <ul>{block.bullets.map((item, index) => <li key={index}>{item}</li>)}</ul>}
-      </section>)}
-      <section>
-        <h2>التواصل معانا</h2>
-        <p>لأي سؤال، أو طلب بخصوص بياناتك، أو شكوى، ابعت على <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">{SUPPORT_EMAIL}</a>. بنرد على كل رسالة.</p>
-        <p>عايز تمسح بياناتك؟ كل الطرق وشروطها مكتوبة في <a href="/delete-account">صفحة حذف البيانات</a>.</p>
-        <p><a href={other.href}>{other.label}</a></p>
-      </section>
-    </article>
-  </main>;
+  return (
+    <main className="shell manage-page">
+      <SiteHeader />
+      <article className="policy legal">
+        <p className="eyebrow">{eyebrow}</p>
+        <h1 className="page-title">{title}</h1>
+        <p className="legal-updated">آخر تحديث: {updated} · النسخة 1.0</p>
+        {notice && <p className="note">{notice}</p>}
+        <p className="intro">{intro}</p>
+        {blocks.map((block) => (
+          <section key={block.heading}>
+            <h2>{block.heading}</h2>
+            {block.paragraphs?.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+            {block.bullets && (
+              <ul>
+                {block.bullets.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+        <section>
+          <h2>التواصل معانا</h2>
+          <p>
+            لأي سؤال، أو طلب بخصوص بياناتك، أو شكوى، ابعت على{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">
+              {SUPPORT_EMAIL}
+            </a>
+            . بنرد على كل رسالة.
+          </p>
+          <p>
+            عايز تمسح بياناتك؟ كل الطرق وشروطها مكتوبة في <a href="/delete-account">صفحة حذف البيانات</a>.
+          </p>
+          <p>
+            <a href={other.href}>{other.label}</a>
+          </p>
+        </section>
+      </article>
+    </main>
+  );
 }

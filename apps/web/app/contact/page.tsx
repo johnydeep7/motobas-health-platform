@@ -7,7 +7,8 @@ import { channelHref, lineHref, getSiteContact, type ChannelType } from '../_lib
 import SiteHeader from '../_components/SiteHeader';
 
 const TITLE = 'تواصل ودعم';
-const DESCRIPTION = 'أرسل رسالة إلى إدارة ميعاد: مشكلة في حجز، أو حساب عيادة، أو معلومة غير صحيحة عن مكان، أو دفع. نرد على الرقم الذي تكتبه.';
+const DESCRIPTION =
+  'أرسل رسالة إلى إدارة ميعاد: مشكلة في حجز، أو حساب عيادة، أو معلومة غير صحيحة عن مكان، أو دفع. نرد على الرقم الذي تكتبه.';
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -54,46 +55,74 @@ export default async function ContactPage() {
         title: channel.label,
         text: CHANNEL_TEXT[channel.type],
         href,
-        link: channel.type === 'whatsapp' ? 'افتح واتساب' : channel.type === 'phone' || channel.type === 'email' ? channel.value : channel.label,
+        link:
+          channel.type === 'whatsapp'
+            ? 'افتح واتساب'
+            : channel.type === 'phone' || channel.type === 'email'
+              ? channel.value
+              : channel.label,
         ltr,
       };
     }),
     // The lines he wrote before there was a list of channels: kept, and shown as they were, so nothing he wrote is
     // lost by the new editor. A line that is a link still opens.
-    ...contact.extraLines.map((line) => ({ title: line.label, href: lineHref(line.value), link: line.value, ltr: !lineHref(line.value) || lineHref(line.value)!.startsWith('mailto:') })),
+    ...contact.extraLines.map((line) => ({
+      title: line.label,
+      href: lineHref(line.value),
+      link: line.value,
+      ltr: !lineHref(line.value) || lineHref(line.value)!.startsWith('mailto:'),
+    })),
   ];
 
-  return <main className="shell manage-page form-page">
-    <SiteHeader />
+  return (
+    <main className="shell manage-page form-page">
+      <SiteHeader />
 
-    <section className="results-head page-head">
-      <p className="eyebrow">تواصل ودعم</p>
-      <h1 className="page-title">أرسل لنا رسالة</h1>
-      <p>اكتب ما حدث بالتفصيل، وإذا كان لديك رقم حجز فاكتبه في الرسالة. يصل الرد إلى رقم الموبايل الذي ستكتبه، وإذا رغبت في متابعة رسالتك فأرسل رقم المتابعة.</p>
-    </section>
+      <section className="results-head page-head">
+        <p className="eyebrow">تواصل ودعم</p>
+        <h1 className="page-title">أرسل لنا رسالة</h1>
+        <p>
+          اكتب ما حدث بالتفصيل، وإذا كان لديك رقم حجز فاكتبه في الرسالة. يصل الرد إلى رقم الموبايل الذي ستكتبه، وإذا رغبت في متابعة رسالتك
+          فأرسل رقم المتابعة.
+        </p>
+      </section>
 
-    <InboundForm
-      kind="contact"
-      submitLabel="أرسل الرسالة"
-      successTitle="وصلتنا رسالتك"
-      successLines={[
-        'سنراجع الرسالة ونرد عليك على رقم الموبايل الذي كتبته.',
-        'إذا كانت المشكلة في حجز، فسيكون الرد أسرع إذا وضعت رقم الحجز في نص الرسالة.',
-        'إذا رغبت في إرسال تفاصيل أكثر، أرسل رسالة أخرى واكتب فيها رقم المتابعة أعلاه.',
-      ]}
-    />
+      <InboundForm
+        kind="contact"
+        submitLabel="أرسل الرسالة"
+        successTitle="وصلتنا رسالتك"
+        successLines={[
+          'سنراجع الرسالة ونرد عليك على رقم الموبايل الذي كتبته.',
+          'إذا كانت المشكلة في حجز، فسيكون الرد أسرع إذا وضعت رقم الحجز في نص الرسالة.',
+          'إذا رغبت في إرسال تفاصيل أكثر، أرسل رسالة أخرى واكتب فيها رقم المتابعة أعلاه.',
+        ]}
+      />
 
-    <section className="landing" aria-labelledby="direct-title">
-      <div className="section-heading"><h2 id="direct-title">طرق أخرى للتواصل</h2><span>دون إرسال رسالة</span></div>
-      <div className="cards">
-        {direct.map((item) => <article className="category" key={item.title}>
-          <h3>{item.title}</h3>
-          {item.text && <p>{item.text}</p>}
-          <p>{item.href ? <a href={item.href} dir={item.ltr ? 'ltr' : undefined}>{item.link}</a> : <span dir={item.ltr ? 'ltr' : undefined}>{item.link}</span>}</p>
-        </article>)}
-      </div>
-    </section>
+      <section className="landing" aria-labelledby="direct-title">
+        <div className="section-heading">
+          <h2 id="direct-title">طرق أخرى للتواصل</h2>
+          <span>دون إرسال رسالة</span>
+        </div>
+        <div className="cards">
+          {direct.map((item) => (
+            <article className="category" key={item.title}>
+              <h3>{item.title}</h3>
+              {item.text && <p>{item.text}</p>}
+              <p>
+                {item.href ? (
+                  <a href={item.href} dir={item.ltr ? 'ltr' : undefined}>
+                    {item.link}
+                  </a>
+                ) : (
+                  <span dir={item.ltr ? 'ltr' : undefined}>{item.link}</span>
+                )}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
 
-    <SiteFooter contact={contact} />
-  </main>;
+      <SiteFooter contact={contact} />
+    </main>
+  );
 }

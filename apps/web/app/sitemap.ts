@@ -40,7 +40,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // One page per village that holds a place: the crawlable door into the directory.
     const villages = await listVillagePages();
     for (const village of villages) {
-      entries.push({ url: absoluteUrl(`/directory/village/${encodeURIComponent(village.nameAr)}`), changeFrequency: 'weekly', priority: 0.7 });
+      entries.push({
+        url: absoluteUrl(`/directory/village/${encodeURIComponent(village.nameAr)}`),
+        changeFrequency: 'weekly',
+        priority: 0.7,
+      });
     }
     const places = await listDirectoryPlaces();
     // Every page of the directory, so the places past the first screenful are a short crawl from the first one.

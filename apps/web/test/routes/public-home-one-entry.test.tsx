@@ -28,8 +28,13 @@ const payload = (overrides: Record<string, unknown> = {}) => ({
     rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز».',
   },
   stats: {
-    places: 119, villages: 26, phones: 60, publishedHours: 25, bookableClinics: 3,
-    bookingsThisMonth: null, minBookings: 5,
+    places: 119,
+    villages: 26,
+    phones: 60,
+    publishedHours: 25,
+    bookableClinics: 3,
+    bookingsThisMonth: null,
+    minBookings: 5,
     tiles: [
       { key: 'places', labelAr: 'مكانًا في الدليل', value: 119 },
       { key: 'villages', labelAr: 'قرية ومنطقة', value: 26 },
@@ -87,7 +92,20 @@ describe('the home page first screen', () => {
   });
 
   it('counts the numbers it shows and never prints a zero as news', async () => {
-    home(payload({ stats: { places: 0, villages: 0, phones: 0, publishedHours: 0, bookableClinics: 0, bookingsThisMonth: null, minBookings: 5, tiles: [] } }));
+    home(
+      payload({
+        stats: {
+          places: 0,
+          villages: 0,
+          phones: 0,
+          publishedHours: 0,
+          bookableClinics: 0,
+          bookingsThisMonth: null,
+          minBookings: 5,
+          tiles: [],
+        },
+      }),
+    );
     render(await HomePage());
 
     expect(screen.queryByText('مكانًا في الدليل')).not.toBeInTheDocument();
@@ -95,15 +113,17 @@ describe('the home page first screen', () => {
   });
 
   it('draws the sections in the order the owner arranged them', async () => {
-    home(payload({
-      settings: {
-        ...payload().settings,
-        sections: [
-          { key: 'specialties', enabled: true, limit: 12 },
-          { key: 'stats', enabled: true, limit: 3, minBookings: 5 },
-        ],
-      },
-    }));
+    home(
+      payload({
+        settings: {
+          ...payload().settings,
+          sections: [
+            { key: 'specialties', enabled: true, limit: 12 },
+            { key: 'stats', enabled: true, limit: 3, minBookings: 5 },
+          ],
+        },
+      }),
+    );
     render(await HomePage());
 
     const specialties = screen.getByRole('heading', { level: 2, name: 'التخصصات' });
@@ -112,12 +132,14 @@ describe('the home page first screen', () => {
   });
 
   it('leaves a section out entirely when the owner switched it off', async () => {
-    home(payload({
-      settings: {
-        ...payload().settings,
-        sections: [{ key: 'stats', enabled: false, limit: 3 }],
-      },
-    }));
+    home(
+      payload({
+        settings: {
+          ...payload().settings,
+          sections: [{ key: 'stats', enabled: false, limit: 3 }],
+        },
+      }),
+    );
     render(await HomePage());
 
     expect(screen.queryByText('مكانًا في الدليل')).not.toBeInTheDocument();

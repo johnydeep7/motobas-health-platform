@@ -8,10 +8,18 @@ let reply: { ok: boolean; data?: unknown } = { ok: true, data: { position: 3 } }
 beforeEach(() => {
   calls.length = 0;
   reply = { ok: true, data: { position: 3 } };
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    calls.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null });
-    return { ok: reply.ok, status: reply.ok ? 201 : 400, json: async () => reply.data ?? {}, headers: new Headers({ 'content-type': 'application/json' }) } as unknown as Response;
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : null });
+      return {
+        ok: reply.ok,
+        status: reply.ok ? 201 : 400,
+        json: async () => reply.data ?? {},
+        headers: new Headers({ 'content-type': 'application/json' }),
+      } as unknown as Response;
+    }),
+  );
 });
 
 const fill = (name: string, phone: string) => {
@@ -43,7 +51,14 @@ describe('the waiting list form on a full day', () => {
     fireEvent.click(screen.getByRole('button', { name: 'سجّلني في قايمة الانتظار' }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].url).toContain('/bookings/waitlist');
-    expect(calls[0].body).toMatchObject({ branchServiceId: 'svc-1', dayKey: '2026-12-24', patientName: 'منى', patientPhone: '01000000002', consentAccepted: true, consentVersion: '2026-12-11' });
+    expect(calls[0].body).toMatchObject({
+      branchServiceId: 'svc-1',
+      dayKey: '2026-12-24',
+      patientName: 'منى',
+      patientPhone: '01000000002',
+      consentAccepted: true,
+      consentVersion: '2026-12-11',
+    });
     expect(await screen.findByRole('status')).toHaveTextContent('إنت رقم 3 في قايمة الانتظار ليوم الخميس');
   });
 

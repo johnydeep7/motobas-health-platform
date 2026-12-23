@@ -6,8 +6,15 @@ import { doctorName } from '../../../_lib/names';
 import type { Json } from '../types';
 
 type AdminReview = {
-  id: string; rating: number; comment: string | null; patientLabel: string; createdAt: string;
-  replyText: string | null; repliedAt: string | null; hiddenAt: string | null; hiddenReason: string | null;
+  id: string;
+  rating: number;
+  comment: string | null;
+  patientLabel: string;
+  createdAt: string;
+  replyText: string | null;
+  repliedAt: string | null;
+  hiddenAt: string | null;
+  hiddenReason: string | null;
   doctor: { id: string; fullName: string } | null;
   booking: {
     publicReference: string;
@@ -16,7 +23,8 @@ type AdminReview = {
 };
 
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
-const date = (iso: string) => new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+const date = (iso: string) =>
+  new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
 /**
  * «تقييمات المرضى» in the control panel: every review on the platform, what it says, and the one action that matters
@@ -32,11 +40,15 @@ export function ReviewsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const load = useCallback(async () => {
     setLoading(true);
     const r = await api(`/manage/reviews?status=${status}`);
-    if (r.ok) { setItems(r.data as AdminReview[]); setErr(''); }
-    else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل التقييمات (${r.status}).`);
+    if (r.ok) {
+      setItems(r.data as AdminReview[]);
+      setErr('');
+    } else setErr(r.status === 401 ? 'الجلسة انتهت. حدّث الصفحة وسجّل الدخول تاني.' : `تعذّر تحميل التقييمات (${r.status}).`);
     setLoading(false);
   }, [status]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function hide(id: string, reason: string): Promise<string> {
     const r = await api(`/manage/reviews/${id}/hide`, 'POST', { reason });
@@ -53,31 +65,68 @@ export function ReviewsTab({ setMsg }: { setMsg: (m: string) => void }) {
     return '';
   }
 
-  return <>
-    <h2>تقييمات المرضى ({items.length})</h2>
-    <p className="security-note">التقييم بيكتبه المريض بعد الزيارة من صفحة متابعة حجزه. الاسم اللي بيظهر جزء من اسمه الأول، مش الاسم الكامل ولا رقمه. «إخفاء» بيشيل التقييم من صفحة الدكتور والعيادة ومن المتوسط، والسبب بيتسجل في سجل الإدارة، والصف نفسه بيفضل عشان ترجّعه لو غلطت.</p>
-    <div className="inline-actions">
-      <select aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-        <option value="all">الكل</option>
-        <option value="visible">ظاهرة</option>
-        <option value="hidden">مخفية</option>
-      </select>
-      <button type="button" onClick={() => void load()}>تحديث</button>
-    </div>
-    {err && <p className="manage-message" role="alert">{err}</p>}
-    {loading && <p className="note">جاري التحميل...</p>}
-    {!loading && items.length === 0 && <p className="note">مفيش تقييمات في القسم ده.</p>}
-    <div className="results-list">{items.map((r) => <article className="result-card" key={r.id}>
-      <h2>{stars(r.rating)} <span className="result-type">{r.patientLabel}{r.hiddenAt ? ' · مخفي' : ''}</span></h2>
-      {r.comment && <p>{r.comment}</p>}
-      <p className="note">{r.doctor ? `د. ${doctorName(r.doctor.fullName)}` : 'من غير دكتور'} · {r.booking.branchService.branch.organization.name} - {r.booking.branchService.branch.name} · {r.booking.branchService.medicalService.nameAr} · حجز {r.booking.publicReference} · {date(r.createdAt)}</p>
-      {r.replyText && <p className="note"><strong>رد الدكتور:</strong> {r.replyText}</p>}
-      {r.hiddenAt && <p className="note"><strong>مخفي بسبب:</strong> {r.hiddenReason ?? '—'} · {date(r.hiddenAt)}</p>}
-      <div className="result-meta">
-        {r.hiddenAt
-          ? <button type="button" onClick={() => void unhide(r.id)}>إرجاع التقييم</button>
-          : <ReasonBtn label="إخفاء التقييم" danger onRun={(reason) => hide(r.id, reason)} />}
+  return (
+    <>
+      <h2>تقييمات المرضى ({items.length})</h2>
+      <p className="security-note">
+        التقييم بيكتبه المريض بعد الزيارة من صفحة متابعة حجزه. الاسم اللي بيظهر جزء من اسمه الأول، مش الاسم الكامل ولا رقمه. «إخفاء» بيشيل
+        التقييم من صفحة الدكتور والعيادة ومن المتوسط، والسبب بيتسجل في سجل الإدارة، والصف نفسه بيفضل عشان ترجّعه لو غلطت.
+      </p>
+      <div className="inline-actions">
+        <select aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+          <option value="all">الكل</option>
+          <option value="visible">ظاهرة</option>
+          <option value="hidden">مخفية</option>
+        </select>
+        <button type="button" onClick={() => void load()}>
+          تحديث
+        </button>
       </div>
-    </article>)}</div>
-  </>;
+      {err && (
+        <p className="manage-message" role="alert">
+          {err}
+        </p>
+      )}
+      {loading && <p className="note">جاري التحميل...</p>}
+      {!loading && items.length === 0 && <p className="note">مفيش تقييمات في القسم ده.</p>}
+      <div className="results-list">
+        {items.map((r) => (
+          <article className="result-card" key={r.id}>
+            <h2>
+              {stars(r.rating)}{' '}
+              <span className="result-type">
+                {r.patientLabel}
+                {r.hiddenAt ? ' · مخفي' : ''}
+              </span>
+            </h2>
+            {r.comment && <p>{r.comment}</p>}
+            <p className="note">
+              {r.doctor ? `د. ${doctorName(r.doctor.fullName)}` : 'من غير دكتور'} · {r.booking.branchService.branch.organization.name} -{' '}
+              {r.booking.branchService.branch.name} · {r.booking.branchService.medicalService.nameAr} · حجز {r.booking.publicReference} ·{' '}
+              {date(r.createdAt)}
+            </p>
+            {r.replyText && (
+              <p className="note">
+                <strong>رد الدكتور:</strong> {r.replyText}
+              </p>
+            )}
+            {r.hiddenAt && (
+              <p className="note">
+                <strong>مخفي بسبب:</strong> {r.hiddenReason ?? '—'} · {date(r.hiddenAt)}
+              </p>
+            )}
+            <div className="result-meta">
+              {r.hiddenAt ? (
+                <button type="button" onClick={() => void unhide(r.id)}>
+                  إرجاع التقييم
+                </button>
+              ) : (
+                <ReasonBtn label="إخفاء التقييم" danger onRun={(reason) => hide(r.id, reason)} />
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </>
+  );
 }

@@ -5,13 +5,28 @@ import type { SeoPlace } from '../../app/_lib/seo';
 
 const pageUrl = 'https://motobas.test/directory/place/l1';
 const base: SeoPlace = {
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'الروس',
-  addressText: null, phone: null, verification: 'VERIFIED', hours: null, latitude: 31.3, longitude: 30.6,
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة النور',
+  specialtyAr: 'باطنة',
+  villageNameAr: 'الروس',
+  addressText: null,
+  phone: null,
+  verification: 'VERIFIED',
+  hours: null,
+  latitude: 31.3,
+  longitude: 30.6,
 };
 
 describe('an approximate place says so where a patient acts on it', () => {
   it('warns above the buttons and says the directions lead to the approximate point', () => {
-    render(<PlaceView listing={{ ...base, coordinatePrecision: 'approximate', coordinateBasisAr: 'مركز القرية' }} booking={null} pageUrl={pageUrl} />);
+    render(
+      <PlaceView
+        listing={{ ...base, coordinatePrecision: 'approximate', coordinateBasisAr: 'مركز القرية' }}
+        booking={null}
+        pageUrl={pageUrl}
+      />,
+    );
 
     const note = screen.getByText(/إحداثيات المكان تقريبية: مركز القرية/);
     expect(note).toBeInTheDocument();
@@ -20,7 +35,13 @@ describe('an approximate place says so where a patient acts on it', () => {
   });
 
   it('says the same thing next to the map, where a patient goes to see where it is', () => {
-    render(<PlaceView listing={{ ...base, coordinatePrecision: 'approximate', coordinateBasisAr: 'مركز القرية' }} booking={null} pageUrl={pageUrl} />);
+    render(
+      <PlaceView
+        listing={{ ...base, coordinatePrecision: 'approximate', coordinateBasisAr: 'مركز القرية' }}
+        booking={null}
+        pageUrl={pageUrl}
+      />,
+    );
 
     const mapNote = screen.getByText(/الخريطة بتوريك النقطة التقريبية: مركز القرية/);
     expect(mapNote).toBeInTheDocument();
