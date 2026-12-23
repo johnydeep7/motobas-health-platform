@@ -139,11 +139,14 @@ export function typeLabelOf(type: string | null | undefined): string {
 }
 
 function addressOfClinic(c: SeoClinic) {
+  // Two different things, and they were the same field: the locality is the place's own village, the region is the
+  // governorate it sits in. The district («مركز مطوبس») is neither — it was being read as the region, so every clinic
+  // in the directory told Google it was in Mutubas and Kafr El Sheikh went unmentioned.
   return {
     '@type': 'PostalAddress',
     streetAddress: c.addressLine,
     addressLocality: c.village.nameAr,
-    addressRegion: c.village.district.nameAr,
+    addressRegion: c.village.district.governorate?.nameAr || GOVERNORATE_AR,
     addressCountry: 'EG',
   };
 }
@@ -451,7 +454,10 @@ export function siteJsonLd(): Record<string, unknown> {
 }
 
 export function directoryMetadata(): Metadata {
-  const title = 'دكاترة وعيادات مطوبس وقراها';
+  // The home page keeps the phrase he chose for search; the directory is the whole list of places, and it says that.
+  // Both pages used to carry the identical title, which leaves Google two answers to one query and no way to tell
+  // which page it is reading.
+  const title = 'دليل الأماكن الطبية في مطوبس وقراها';
   const description =
     'دكاترة وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في مطوبس وقراها، بعناوينهم وتليفوناتهم ومواعيد العمل، والمواعيد المتاحة للحجز.';
   const url = absoluteUrl('/directory');

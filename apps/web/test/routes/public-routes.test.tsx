@@ -265,14 +265,19 @@ describe('metadata routes', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
     mockFetch(() => ({ body: {} }));
     const entries = await sitemap();
-    expect(entries.map((e) => e.url)).toContain('https://motobas-web.onrender.com/search');
+    const urls = entries.map((e) => e.url);
+    expect(urls).toContain('https://motobas-web.onrender.com/');
+    // A results page is noindex, so the sitemap must not ask Google to index it.
+    expect(urls).not.toContain('https://motobas-web.onrender.com/search');
   });
 
   it('emits absolute sitemap URLs for the configured site address', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas.example');
     mockFetch(() => ({ body: {} }));
     const entries = await sitemap();
-    expect(entries.map((e) => e.url)).toContain('https://motobas.example/search');
+    const urls = entries.map((e) => e.url);
+    expect(urls).toContain('https://motobas.example/');
+    expect(urls).not.toContain('https://motobas.example/search');
   });
 
   it('adds the directory to the sitemap only when it is published', async () => {

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { apiBase } from '../_lib/api-base';
 import { mediaBase } from '../_lib/media-base';
 import { memoRead } from '../_lib/ttl-cache';
@@ -17,6 +18,14 @@ import DoctorProfileLinks from '../_components/DoctorProfileLinks';
 import { findDoctors } from '../_lib/doctor-profile';
 import { doctorProfileHref } from '../_lib/doctor-profile-model';
 import { doctorName } from '../_lib/names';
+
+/**
+ * A results page is not a page Google should keep: what it holds is whatever the visitor typed, it repeats the
+ * directory and the place pages it links to, and it has no address of its own to canonicalise. `follow` stays on so
+ * the links it carries to real places are still crawled, and robots.txt still allows it — a Disallow would stop
+ * Google from ever reading this noindex.
+ */
+export const metadata: Metadata = { robots: { index: false, follow: true } };
 
 type SearchParams = Promise<{ q?: string; villageId?: string; category?: string; price?: string }>;
 type DirectoryItem = {

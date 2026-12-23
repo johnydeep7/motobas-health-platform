@@ -12,7 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const directoryOn = process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
   const entries: MetadataRoute.Sitemap = [
     { url: absoluteUrl('/'), changeFrequency: 'weekly', priority: 1 },
-    { url: absoluteUrl('/search'), changeFrequency: 'weekly', priority: 0.8 },
+    // Not /search: it is a results page, it carries noindex, and a sitemap entry would ask Google to index a page
+    // that tells it not to.
     { url: absoluteUrl('/register-clinic'), changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteUrl('/trust'), changeFrequency: 'monthly', priority: 0.4 },
     // Who runs the directory, and the two forms: a partner and a person with a problem both arrive from search.

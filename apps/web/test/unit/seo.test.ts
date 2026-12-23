@@ -139,11 +139,13 @@ describe('facility structured data', () => {
   it('carries the name, address, phone, map point and opening hours', () => {
     expect(ld.name).toBe('عيادة النور');
     expect(ld.telephone).toBe('01004419520');
+    // The locality is the place's own village and the region is the governorate it sits in. The region used to be the
+    // district («مطوبس»), which told Google the clinic was in a village and never named Kafr El Sheikh at all.
     expect(ld.address).toEqual({
       '@type': 'PostalAddress',
       streetAddress: 'شارع الجمهورية',
       addressLocality: 'مطوبس',
-      addressRegion: 'مطوبس',
+      addressRegion: 'كفر الشيخ',
       addressCountry: 'EG',
     });
     expect(ld.geo).toEqual({ '@type': 'GeoCoordinates', latitude: 31.2456, longitude: 30.5234 });
@@ -151,6 +153,25 @@ describe('facility structured data', () => {
       { '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/Sunday', opens: '10:00', closes: '14:00' },
     ]);
     expect(ld.url).toMatch(/\/clinic\/b1$/);
+  });
+
+  const postalAddress = (data: ReturnType<typeof facilityJsonLd>) => data.address as { addressLocality?: string; addressRegion?: string };
+
+  it('keeps the village as the locality and names the governorate as the region', () => {
+    const inVillage = {
+      ...clinic,
+      village: { nameAr: 'برمبال', district: { nameAr: 'مطوبس', governorate: { nameAr: 'كفر الشيخ' } } },
+    };
+    const address = postalAddress(facilityJsonLd(inVillage));
+    expect(address.addressLocality).toBe('برمبال');
+    expect(address.addressRegion).toBe('كفر الشيخ');
+  });
+
+  it('still names the governorate when the record carries no governorate of its own', () => {
+    const bare = { ...clinic, village: { nameAr: 'برمبال', district: { nameAr: 'مطوبس' } } };
+    const address = postalAddress(facilityJsonLd(bare));
+    expect(address.addressLocality).toBe('برمبال');
+    expect(address.addressRegion).toBe('كفر الشيخ');
   });
 
   it('lists the services and products with their prices', () => {
