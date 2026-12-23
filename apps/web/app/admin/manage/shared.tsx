@@ -11,7 +11,7 @@ import { api } from './reads';
 
 // Every section's reads go through the shared cache in ./reads: one answer per question, joined while it is on its
 // way, dropped by any write. That file says why.
-export { api, forgetReads, prefetchReads, openPanel } from './reads';
+export { api, forgetReads, onSessionLost, prefetchReads, openPanel } from './reads';
 
 /** The API's own Arabic message when it sent one, otherwise a plain failure line. */
 export const errOf = (data: Json) =>

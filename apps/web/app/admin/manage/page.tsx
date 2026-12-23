@@ -22,7 +22,7 @@ import ReportSwitchesPanel from '../../_components/ReportSwitchesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
-import { api, openPanel, prefetchReads } from './shared';
+import { api, onSessionLost, openPanel, prefetchReads } from './shared';
 import { PagesTab } from './tabs/PagesTab';
 import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
@@ -105,6 +105,8 @@ const SECTION_READS: Record<string, string[]> = {
 export default function ManagePage() {
   const [authed, setAuthed] = useState(false);
   const [checking, setChecking] = useState(true);
+  // Why the panel is back on the login screen, when it was a session that ended rather than a fresh visit.
+  const [sessionNote, setSessionNote] = useState('');
   const [tab, setTab] = useState<
     | 'site'
     | 'sitehome'
@@ -274,6 +276,15 @@ export default function ManagePage() {
     })();
   }, [loadAlerts]);
 
+  // A read that comes back 401 means the session behind this screen is gone: the panel goes back to the login form
+  // with the reason, instead of leaving the sections to render empty lists that look like zeros.
+  useEffect(() => {
+    onSessionLost(() => {
+      setAuthed(false);
+      setSessionNote('انتهت جلستك. ادخل تاني عشان تكمل.');
+    });
+  }, []);
+
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
     try {
@@ -311,6 +322,7 @@ export default function ManagePage() {
     return (
       <main className="shell manage-page">
         <SiteHeader nav="none" cta={false} />
+        {sessionNote && <p className="manage-message" role="alert">{sessionNote}</p>}
         <LoginForm
           title="دخول الإدارة"
           idLabel="البريد الإلكتروني"
