@@ -85,6 +85,17 @@ export default function DoctorMePage() {
     return () => { alive = false; };
   }, [load]);
 
+  /**
+   * Ending the session from this page. A doctor's screen had no way out at all: the only links were back to the
+   * bookings list, which sends a doctor straight back here. On a shared clinic computer that left the doctor signed in.
+   */
+  async function logout() {
+    await api('/auth/logout', 'POST').catch(() => null);
+    setCsrfToken('');
+    setSignedIn(false);
+    window.location.replace('/staff');
+  }
+
   async function login(identifier: string, password: string): Promise<LoginResult> {
     setMsg('');
     let r: Awaited<ReturnType<typeof api>>;
@@ -189,6 +200,9 @@ export default function DoctorMePage() {
 
   return <main className="shell search-page">
     <SiteHeader extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
+    {signedIn && <p className="admin-session-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, margin: '0 0 10px' }}>
+      <button type="button" className="danger-button" style={{ marginTop: 0 }} aria-label="خروج من صفحة الطبيب" onClick={() => void logout()}>خروج</button>
+    </p>}
     {checking && <p className="manage-message">جاري التحقق...</p>}
     {!checking && !signedIn && <section className="manage-panel"><h1>دخول الأطباء</h1><p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المكان عملتهم لك.</p><LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} /></section>}
     {!checking && signedIn && <>
