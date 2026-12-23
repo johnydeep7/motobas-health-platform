@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
-import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 
 /**
  * The one email the platform sends: six digits that open a patient's file on a new device, or link an address to it.
@@ -40,8 +39,8 @@ export class PatientMailerService {
 
   private transport(): Transporter {
     if (!this.transporter) {
-      // The SMTP options are named explicitly: nodemailer's bare overloads only accept a transport instance.
-      const options: SMTPTransport.Options = {
+      // The SMTP options, named: nodemailer's bare overloads only take a transport instance or this shape.
+      const options = {
         host: this.host ?? '',
         port: Number(process.env.BREVO_SMTP_PORT ?? 587),
         secure: Number(process.env.BREVO_SMTP_PORT ?? 587) === 465,
