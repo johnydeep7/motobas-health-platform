@@ -25,11 +25,20 @@ export class GoogleIdentityService {
     return this.clientId !== null;
   }
 
+  /**
+   * Google's own check of the token, and nothing else. `GOOGLE_TOKENINFO_URL` exists so the integration suite can answer
+   * it locally — a test of this file must not depend on Google being reachable or on a real signed token — and it is
+   * never set in production, where the default is the only value that makes sense.
+   */
+  private get endpoint(): string {
+    return (process.env.GOOGLE_TOKENINFO_URL ?? '').trim() || 'https://oauth2.googleapis.com/tokeninfo';
+  }
+
   async verify(credential: string): Promise<{ subject: string; email: string } | null> {
     const clientId = this.clientId;
     if (!clientId || !credential) return null;
     try {
-      const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
+      const res = await fetch(`${this.endpoint}?id_token=${encodeURIComponent(credential)}`, {
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) return null;
