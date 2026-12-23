@@ -44,6 +44,10 @@ export default function QueueCodePanel({ branchId }: { branchId: string }) {
     const draw = async () => {
       try {
         await QRCode.toCanvas(canvas, turnUrl, { margin: 1, errorCorrectionLevel: 'M', width: 440 });
+        // The library sizes the element to the drawing resolution; the panel shows it at the 220px the old
+        // <img> was given, and the extra pixels are only there to keep it sharp when printed.
+        canvas.style.width = '220px';
+        canvas.style.height = '220px';
       } catch {
         if (live) setMsg('مقدرناش نرسم الكود.');
       }
