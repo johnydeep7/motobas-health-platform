@@ -20,6 +20,12 @@ const ENTITY_AR: Record<string, string> = {
   FacilitySubmission: 'طلب تعديل صفحة', ScheduleRule: 'جدول عمل', ScheduleException: 'إجازة أو استثناء',
   HomepageSettings: 'الصفحة الرئيسية', HomeBlock: 'بلوك الرئيسية', FeatureSwitch: 'مفتاح ميزة',
   Announcement: 'إعلان', SiteContactSettings: 'بيانات التواصل', GrowthCard: 'كارت نمو',
+  // The tables the panel's own screens and the doctor and patient screens write to. They were reaching the log
+  // untranslated, so the owner read «تعديل ReportSettings» in the middle of an Arabic sentence.
+  ReportSettings: 'تقارير المؤسسة', SiteAppearanceSettings: 'شكل الموقع', SiteNavSettings: 'روابط الناف بار',
+  FacilityItem: 'عنصر في صفحة المنشأة', FacilityOffer: 'عرض في صفحة المنشأة', BranchPhoto: 'صورة فرع',
+  PatientAccount: 'حساب مريض', VisitNote: 'ملاحظة زيارة', VisitReview: 'تقييم زيارة',
+  WaitlistEntry: 'قايمة انتظار', AuditLog: 'سطر في السجل',
 };
 
 /** What the thing is, in the owner's words. An unknown table name is shown as it is rather than hidden. */
@@ -73,6 +79,24 @@ const ACTION_AR: Record<string, string> = {
   ADMIN_TOTP_ENROLMENT_STARTED: 'بدء تسجيل التحقق بخطوتين', ADMIN_RECOVERY_CODES_REGENERATED: 'توليد أكواد استرجاع جديدة',
   ADMIN_RECOVERY_CODE_USED: 'استخدام كود استرجاع', ADMIN_PROFILE_UPDATED: 'تعديل بيانات حساب الإدارة',
   MANAGE_TOKEN_REISSUED: 'إعادة إصدار رمز إدارة الحجز',
+  VISIT_NOTE_SAVED: 'حفظ ملاحظة زيارة', VISIT_NOTE_CLEARED: 'مسح ملاحظة زيارة',
+  BOOKING_CHECKED_IN: 'تسجيل وصول المريض',
+  PATIENT_ACCOUNT_VERIFIED: 'توثيق حساب مريض', PATIENT_ACCOUNT_UNVERIFIED: 'إلغاء توثيق حساب مريض',
+  PATIENT_ACCOUNT_PASSWORD_RESET: 'إعادة تعيين كلمة مرور حساب مريض', PATIENT_ACCOUNT_DELETED: 'حذف حساب مريض',
+  REPORT_SWITCHES_UPDATED: 'تعديل التقارير اللي تظهر للمؤسسات',
+  ORG_REPORT_SWITCHES_UPDATED: 'تعديل التقارير اللي تظهر لمؤسسة',
+  ORG_REPORT_LOCKS_UPDATED: 'قفل تقارير مؤسسة',
+  SITE_APPEARANCE_UPDATED: 'تعديل شكل الموقع', SITE_NAV_UPDATED: 'تعديل روابط الناف بار',
+  BRANCH_PHOTO_ADDED: 'إضافة صورة فرع', BRANCH_PHOTO_COVER_SET: 'اختيار صورة الغلاف',
+  BRANCH_PHOTO_DELETED: 'حذف صورة فرع',
+  DIRECTORY_LISTING_HIDDEN_WITH_FACILITY: 'إخفاء مكان مع منشأته',
+  DIRECTORY_LISTING_HOURS_UPDATED: 'تعديل مواعيد مكان', DIRECTORY_LISTING_LINKED: 'ربط مكان بمنشأة',
+  DIRECTORY_LISTING_UNLINKED: 'فك ربط مكان بمنشأة',
+  WAITLIST_HOLD_RELEASED: 'تحرير ميعاد محجوز مؤقتًا', WAITLIST_SLOT_HANDED_OVER: 'تسليم ميعاد لصاحب القايمة',
+  FACILITY_ITEM_CREATED: 'إضافة عنصر في صفحة المنشأة', FACILITY_ITEM_UPDATED: 'تعديل عنصر في صفحة المنشأة',
+  FACILITY_ITEM_DELETED: 'حذف عنصر من صفحة المنشأة', FACILITY_OFFER_CREATED: 'إضافة عرض في صفحة المنشأة',
+  FACILITY_OFFER_UPDATED: 'تعديل عرض في صفحة المنشأة', FACILITY_OFFER_DELETED: 'حذف عرض من صفحة المنشأة',
+  ADMIN_PASSWORD_CHANGED: 'تغيير كلمة مرور حساب الإدارة',
 };
 
 /** The verb in the last part of an action code, and the thing in the rest of it. */
@@ -82,7 +106,8 @@ const VERB_AR: Record<string, string> = {
   EXPIRED: 'انتهاء', RESCHEDULED: 'تغيير ميعاد', LINKED: 'ربط', UNLINKED: 'فك ربط', REORDERED: 'ترتيب',
   VIEWED: 'عرض', SET: 'ضبط', REMOVED: 'إزالة', GENERATED: 'توليد', STARTED: 'بدء', USED: 'استخدام',
   REGENERATED: 'توليد جديد لـ', SENT: 'إرسال', APPROVED: 'قبول', CORRECTED: 'تعديل', NOTE: 'ملاحظة على',
-  STATUS: 'تغيير حالة', CHANGED: 'تغيير',
+  STATUS: 'تغيير حالة', CHANGED: 'تغيير', SAVED: 'حفظ', CLEARED: 'مسح', RELEASED: 'تحرير',
+  HANDED_OVER: 'تسليم', HIDDEN: 'إخفاء', LOCKED: 'قفل',
 };
 
 const NOUN_AR: Record<string, string> = {
@@ -91,6 +116,11 @@ const NOUN_AR: Record<string, string> = {
   INBOUND_MESSAGE: 'رسالة', SCHEDULE_RULE: 'جدول عمل', SCHEDULE_EXCEPTION: 'استثناء', ADMIN: 'حساب الإدارة',
   MEDICAL_SERVICE: 'خدمة', BRANCH_SERVICE: 'خدمة في فرع', HOMEPAGE: 'الصفحة الرئيسية', SITE_CONTACT: 'بيانات التواصل',
   ANNOUNCEMENT: 'إعلان', FEATURE: 'ميزة', AVAILABILITY_SLOTS: 'مواعيد متاحة',
+  VILLAGE: 'قرية', DISTRICT: 'مركز', GOVERNORATE: 'محافظة', PATIENT_ACCOUNT: 'حساب مريض',
+  VISIT_NOTE: 'ملاحظة زيارة', VISIT_REVIEW: 'تقييم زيارة', FACILITY_ITEM: 'عنصر في صفحة المنشأة',
+  FACILITY_OFFER: 'عرض في صفحة المنشأة', BRANCH_PHOTO: 'صورة فرع', SITE_APPEARANCE: 'شكل الموقع',
+  SITE_NAV: 'روابط الناف بار', REPORT: 'تقارير المؤسسة', ORG_REPORT: 'تقارير المؤسسة',
+  WAITLIST: 'قايمة انتظار', ORG_REPORT_LOCKS: 'إعداد تقارير المؤسسة',
 };
 
 /**

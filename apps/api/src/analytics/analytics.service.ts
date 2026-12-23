@@ -135,10 +135,12 @@ export class AnalyticsService {
         savedBookingOpens: byTypeSource.filter((r) => r.type === 'SAVED_BOOKING_OPEN').reduce((n, r) => n + r._count._all, 0),
       },
       perOrganization: perOrgViews.map((r) => ({
-        organizationId: r.organizationId, name: orgName.get(r.organizationId!) ?? r.organizationId, views: r._count._all,
+        // A page view outlives the facility it belongs to, so a deleted one left its UUID in the table, printed where
+        // the name goes. The row keeps the id; the label says what happened to it.
+        organizationId: r.organizationId, name: orgName.get(r.organizationId!) ?? 'منشأة اتحذفت', views: r._count._all,
         contactTaps: tapByOrg.get(r.organizationId!) ?? {},
       })),
-      perListing: perListing.map((r) => ({ directoryListingId: r.directoryListingId, name: listingName.get(r.directoryListingId!) ?? r.directoryListingId, events: r._count._all })),
+      perListing: perListing.map((r) => ({ directoryListingId: r.directoryListingId, name: listingName.get(r.directoryListingId!) ?? 'مكان اتحذف', events: r._count._all })),
       bookingsPerOrganization: bookingsPerOrg,
       daily: { events: dailyEvents, bookings: dailyBookings },
       /** search → place page → booking started → booking confirmed, and the same per arrival channel. */
