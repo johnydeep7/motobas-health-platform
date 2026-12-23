@@ -991,7 +991,7 @@ html{font-size:var(--fs-body)}
 /* ---------------------------------------------------------------------------
    Clinic page: the DESIGN.md pass. Preview on a branch; nothing here is live
    until the owner approves it. Every value comes from tokens.css, and every
-   rule is scoped to .clinic-page so no other screen moves.
+   rule is scoped to .facility-page so no other screen moves.
 
    1. The head becomes the page's one band: the brand gradient, full-bleed,
       bottom corners 26px on a phone and 36px on desktop, and its text moves to
@@ -1004,31 +1004,36 @@ html{font-size:var(--fs-body)}
       changing never shifts the column.
    4. Every action in a service card is a 48px target, not a 30px text pill.
    --------------------------------------------------------------------------- */
-.clinic-page .clinic-hero{background:var(--c-grad);border-color:transparent;border-radius:0 0 26px 26px;box-shadow:var(--shadow-card);margin:0 -18px;padding:var(--sp-5) 18px}
-@media(min-width:900px){.clinic-page .clinic-hero{margin:0 -24px;padding:var(--sp-6) 24px;border-radius:0 0 36px 36px}}
-.clinic-page .clinic-hero .page-title{color:var(--c-on-grad);margin:var(--sp-1) 0 0;font-size:var(--fs-display);line-height:var(--lh-display)}
-.clinic-page .clinic-hero .eyebrow{background:none;border:0;padding:0;color:var(--c-on-grad-soft);letter-spacing:0;font-size:var(--fs-micro)}
-.clinic-page .clinic-hero .place-head-address,.clinic-page .clinic-hero .place-head-status{color:var(--c-on-grad-soft)}
-.clinic-page .clinic-hero .place-head-status.is-open{color:var(--c-on-grad)}
+.facility-page .clinic-hero{background:var(--c-grad);border-color:transparent;border-radius:0 0 26px 26px;box-shadow:var(--shadow-card);margin:0 -18px;padding:var(--sp-5) 18px}
+@media(min-width:900px){.facility-page .clinic-hero{margin:0 -24px;padding:var(--sp-6) 24px;border-radius:0 0 36px 36px}}
+.facility-page .clinic-hero .page-title{color:var(--c-on-grad);margin:var(--sp-1) 0 0;font-size:var(--fs-display);line-height:var(--lh-display)}
+.facility-page .clinic-hero .eyebrow{background:none;border:0;padding:0;color:var(--c-on-grad-soft);letter-spacing:0;font-size:var(--fs-micro)}
+.facility-page .clinic-hero .place-head-address,.facility-page .clinic-hero .place-head-status{color:var(--c-on-grad-soft)}
+.facility-page .clinic-hero .place-head-status.is-open{color:var(--c-on-grad)}
 /* The two secondary actions on the band are filled, not outlined: a 1px light outline on the teal gradient reads
    as a faint box at phone size and the button loses its shape. A white fill with brand-900 text separates the
    control from the band by luminance (8.88:1 for the shape) and takes the label to 12.41:1. */
-.clinic-page .clinic-hero .btn-ghost{background:var(--c-surface);color:var(--c-brand-900);border-color:var(--c-surface)}
-.clinic-page .clinic-hero .btn-ghost:hover{background:var(--c-brand-50);border-color:var(--c-brand-100)}
-.clinic-page .stack-card>h2,.clinic-page .clinic-grid .result-card>h2{font-size:var(--fs-h2);line-height:var(--lh-h2)}
-.clinic-page .clinic-hours tbody tr:nth-child(even){background:transparent}
-.clinic-page .clinic-hours tr.today{background:var(--c-brand-50)}
-.clinic-page .clinic-hours tr.today th,.clinic-page .clinic-hours tr.today td{color:var(--c-brand-900);font-weight:var(--fw-bold)}
-.clinic-page .clinic-hours td{font-variant-numeric:tabular-nums}
-.clinic-page .result-links a{min-height:var(--tap-min);display:inline-flex;align-items:center;justify-content:center;padding-inline:var(--sp-5)}
-.clinic-page .result-links a:first-child{background:var(--c-brand-700)!important;color:var(--c-on-grad)!important;border-color:var(--c-brand-700)}
-.clinic-page .result-links a{white-space:nowrap}
-.clinic-page .result-links a:first-child{background:var(--c-brand-700)!important;color:var(--c-on-grad)!important;border-color:var(--c-brand-700)}
-.clinic-page .result-links a{white-space:nowrap}
+.facility-page .clinic-hero .btn-ghost{background:var(--c-surface);color:var(--c-brand-900);border-color:var(--c-surface)}
+.facility-page .clinic-hero .btn-ghost:hover{background:var(--c-brand-50);border-color:var(--c-brand-100)}
+.facility-page .stack-card>h2,.facility-page .clinic-grid .result-card>h2{font-size:var(--fs-h2);line-height:var(--lh-h2)}
+.facility-page .clinic-hours tbody tr:nth-child(even){background:transparent}
+.facility-page .clinic-hours tr.today{background:var(--c-brand-50)}
+.facility-page .clinic-hours tr.today th,.facility-page .clinic-hours tr.today td{color:var(--c-brand-900);font-weight:var(--fw-bold)}
+.facility-page .clinic-hours td{font-variant-numeric:tabular-nums}
+.facility-page .result-links a{min-height:var(--tap-min);display:inline-flex;align-items:center;justify-content:center;padding-inline:var(--sp-5)}
+.facility-page .result-links a:first-child{background:var(--c-brand-700)!important;color:var(--c-on-grad)!important;border-color:var(--c-brand-700)}
+.facility-page .result-links a{white-space:nowrap}
+.facility-page .result-links a:first-child{background:var(--c-brand-700)!important;color:var(--c-on-grad)!important;border-color:var(--c-brand-700)}
+.facility-page .result-links a{white-space:nowrap}
 /* Polish inside the same language: the head's eyebrow is a pill on the band, the "open today" line reads as a
    state chip with a word (never colour alone), prices and slots hold tabular figures so a digit never shifts
    the line, and every card action draws the focus ring the design language requires on every device. */
-.clinic-page .clinic-hero .place-head-status.is-open{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3);align-self:flex-start}
-.clinic-page .result-card strong,.clinic-page .catalog-price{font-variant-numeric:tabular-nums}
-.clinic-page .result-links a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
-.clinic-page .clinic-hero .btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--c-brand-900),0 0 0 6px var(--c-on-grad)}
+.facility-page .clinic-hero .place-head-status.is-open{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3);align-self:flex-start}
+.facility-page .result-card strong,.facility-page .catalog-price{font-variant-numeric:tabular-nums}
+.facility-page .result-links a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.facility-page .clinic-hero .btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--c-brand-900),0 0 0 6px var(--c-on-grad)}
+
+/* The same two rules the clinic page needed, for the place page's own shapes: the open/closed state reads as a chip
+   on the band with the word inside it, and a chip that starts a booking is a 48px target like every other action. */
+.facility-page .clinic-hero .open-now{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);color:var(--c-on-grad);border-radius:var(--r-pill);padding:var(--sp-1) var(--sp-3)}
+.facility-page .chip{min-height:var(--tap-min)}

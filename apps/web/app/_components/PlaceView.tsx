@@ -52,9 +52,9 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
   const basisAr = l.coordinateBasisAr ?? 'موقع تقريبي';
   const shareText = `${l.nameAr} - ${l.villageNameAr}${l.phone ? `\nتليفون: ${shownPhone(l.phone)}` : ''}\n${pageUrl}`;
 
-  return <main className="shell search-page">
+  return <main className="shell search-page facility-page">
     <SiteHeader />
-    <section className="clinic-head place-head">
+    <section className="clinic-head place-head clinic-hero">
       <div className="place-head-main">
         <p className="eyebrow">{KIND_AR[l.kind] ?? 'مكان طبي'} · {l.specialtyAr}</p>
         <h1 className="page-title"><PlaceName name={l.nameAr} /></h1>
@@ -67,9 +67,13 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       {/* Calling is what a visitor came to do here, so it is the one accent action; the rest stay quiet beside it.
           Directions and sharing sit with the phone, where a visitor already has their thumb. */}
       <div className="place-actions">
-        {l.phone && <a className="btn btn-accent" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>}
+        {/* One accent action, and it is the one this place can actually serve: the phone when it has a number, and the
+            directions when it does not. A place with no phone used to carry no accent action at all. */}
+        {l.phone
+          ? <a className="btn btn-accent" href={telHref(l.phone)} onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'CALL', directoryListingId: l.id })}>اتصل</a>
+          : <a className="btn btn-accent" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer">{approximate ? 'الاتجاهات للنقطة التقريبية' : 'الاتجاهات'}</a>}
         {l.phone && isMobile(l.phone) && <a className="btn btn-ghost" href={waHref(l.phone)} target="_blank" rel="noopener noreferrer" onClick={() => track({ type: 'CONTACT_TAP', contactKind: 'WHATSAPP', directoryListingId: l.id })}>واتساب</a>}
-        <a className="btn btn-ghost" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer" title={approximate ? `الاتجاهات للنقطة التقريبية: ${basisAr}` : undefined}>{approximate ? 'الاتجاهات للنقطة التقريبية' : 'الاتجاهات'}</a>
+        {l.phone && <a className="btn btn-ghost" href={hasPoint ? mapLink(lat as number, lng as number) : addressMapLink(l.nameAr, l.addressText ?? '', l.villageNameAr)} target="_blank" rel="noopener noreferrer" title={approximate ? `الاتجاهات للنقطة التقريبية: ${basisAr}` : undefined}>{approximate ? 'الاتجاهات للنقطة التقريبية' : 'الاتجاهات'}</a>}
         <a className="btn btn-ghost" href={whatsappShareLink(shareText)} target="_blank" rel="noopener noreferrer">شارك على واتساب</a>
       </div>
     </section>
@@ -84,6 +88,56 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
           : (booking.branches ?? []).map((b) => <a key={b.id} className="btn btn-brand" href={`/clinic/${b.id}`}>{b.name}</a>)}
       </div>
     </section>}
+
+    {/* The order a visitor needs: what the place can do for them, then whether it is open, then the reference
+        detail. Products and tests belong to the facility's own page, so a directory place leads with its booking
+        rows when it has them and with its hours when it does not - never with a description. */}
+    {booking?.linked && booking.services.length > 0 && <section className="result-card stack-card">
+      <h2>الخدمات المتاحة للحجز</h2>
+      <p className="note">يتم الحجز مع {booking.organization?.name} نفسها، وإذا كان الموعد متاحًا يتأكد فورًا.</p>
+      {booking.services.map((sv) => {
+        // The same state the facility's own page shows: a slot, a request, or a phone call. A contact-only service
+        // never gets a booking link, because the API would refuse it.
+        const state = bookingState(sv);
+        const cta = bookingCta(state, sv.id);
+        return <div key={sv.id} className="service-row">
+          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${doctorName(sv.doctor)}` : ''}{` · ${servicePrice(sv.price, sv.currency, sv.priceVerified)}`}{sv.durationMinutes ? ` · ${arabicDigits(sv.durationMinutes)} دقيقة` : ''}</p>
+          {state === 'BOOKABLE'
+            ? <div className="chips">{(sv.slots ?? []).slice(0, 3).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}
+              {(sv.slots ?? []).length > 3 && <a className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>كل المواعيد</a>}</div>
+            : <p className="note">{cta.note}</p>}
+          {cta.href
+            ? <p className="service-row-action"><a className="btn btn-brand" href={cta.href}>{cta.label}</a></p>
+            : state !== 'BOOKABLE' && l.phone ? <p className="service-row-action"><a className="btn btn-ghost" href={telHref(l.phone)}>{cta.label}</a></p> : null}
+        </div>;
+      })}
+    </section>}
+
+
+<section className="result-card stack-card">
+      <h2>مواعيد العمل</h2>
+      {hours ? <>
+        <table className="clinic-hours"><tbody>
+          {WEEKDAYS_AR.map((day, idx) => {
+            const d = hours.days.find((x) => x.weekday === idx);
+            const label = !d || (!d.closed && !d.windows.length) ? 'مش معروف' : d.closed ? 'مقفول' : d.windows.map(hoursLabel).join('، ');
+            return <tr key={day} className={idx === today ? 'today' : undefined}>
+              <th scope="row">{day}</th>
+              <td>{label}</td>
+            </tr>;
+          })}
+        </tbody></table>
+        {hours.source === 'public'
+          ? <>
+            {l.hours?.note && <p className="note">{l.hours.note}</p>}
+            <p className="note">هذه المواعيد منشورة في مصدر عام{l.hours?.checkedAt ? `، وقُرئت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.</p>
+          </>
+          : <p className="note">{hours.source === 'published'
+            ? 'هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.'
+            : 'هذه المواعيد سجّلها المكان نفسه. وإذا تغيّر الموعد في يوم عطلة أو عيد، فاتصل به قبل الذهاب.'}</p>}
+      </> : <p className="note">مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.</p>}
+    </section>
+
 
     <div className="clinic-grid stack">
       <section className="result-card">
@@ -112,52 +166,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
       </section>
     </div>
 
-    <section className="result-card stack-card">
-      <h2>مواعيد العمل</h2>
-      {hours ? <>
-        <table className="clinic-hours"><tbody>
-          {WEEKDAYS_AR.map((day, idx) => {
-            const d = hours.days.find((x) => x.weekday === idx);
-            const label = !d || (!d.closed && !d.windows.length) ? 'غير معروف' : d.closed ? 'مغلق' : d.windows.map(hoursLabel).join('، ');
-            return <tr key={day} className={idx === today ? 'today' : undefined}>
-              <th scope="row">{day}</th>
-              <td>{label}</td>
-            </tr>;
-          })}
-        </tbody></table>
-        {hours.source === 'public'
-          ? <>
-            {l.hours?.note && <p className="note">{l.hours.note}</p>}
-            <p className="note">هذه المواعيد منشورة في مصدر عام{l.hours?.checkedAt ? `، وقُرئت آخر مرة ${readDate(l.hours.checkedAt)}` : ''}، وقد تتغير في الأعياد أو الطوارئ. اتصل بالمكان قبل الذهاب.</p>
-          </>
-          : <p className="note">{hours.source === 'published'
-            ? 'هذه المواعيد منشورة للحجز، وتُحدَّث تلقائيًا عند تغيير المكان لجدول عمله.'
-            : 'هذه المواعيد سجّلها المكان نفسه. وإذا تغيّر الموعد في يوم عطلة أو عيد، فاتصل به قبل الذهاب.'}</p>}
-      </> : <p className="note">مواعيد العمل غير منشورة لهذا المكان. اتصل واسأل قبل الذهاب.</p>}
-    </section>
-
-    <DoctorProfileLinks doctors={booking?.doctors ?? []} label="الأطباء في المكان" />
-
-    {booking?.linked && booking.services.length > 0 && <section className="result-card stack-card">
-      <h2>الخدمات المتاحة للحجز</h2>
-      <p className="note">يتم الحجز مع {booking.organization?.name} نفسها، وإذا كان الموعد متاحًا يتأكد فورًا.</p>
-      {booking.services.map((sv) => {
-        // The same state the facility's own page shows: a slot, a request, or a phone call. A contact-only service
-        // never gets a booking link, because the API would refuse it.
-        const state = bookingState(sv);
-        const cta = bookingCta(state, sv.id);
-        return <div key={sv.id} className="service-row">
-          <p><strong>{sv.name}</strong>{sv.doctor ? ` · د. ${doctorName(sv.doctor)}` : ''}{` · ${servicePrice(sv.price, sv.currency, sv.priceVerified)}`}{sv.durationMinutes ? ` · ${arabicDigits(sv.durationMinutes)} دقيقة` : ''}</p>
-          {state === 'BOOKABLE'
-            ? <div className="chips">{(sv.slots ?? []).slice(0, 3).map((slot) => <a key={slot.id} className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>{slotFmt.format(new Date(slot.startsAt))}</a>)}
-              {(sv.slots ?? []).length > 3 && <a className="chip" href={`/book?service=${sv.id}&mode=DIRECT`}>كل المواعيد</a>}</div>
-            : <p className="note">{cta.note}</p>}
-          {cta.href
-            ? <p className="service-row-action"><a className="btn btn-accent" href={cta.href}>{cta.label}</a></p>
-            : state !== 'BOOKABLE' && l.phone ? <p className="service-row-action"><a className="btn btn-ghost" href={telHref(l.phone)}>{cta.label}</a></p> : null}
-        </div>;
-      })}
-    </section>}
+        <DoctorProfileLinks doctors={booking?.doctors ?? []} label="الأطباء في المكان" />
 
     <section className="result-card stack-card">
       <h2>المكان على الخريطة</h2>

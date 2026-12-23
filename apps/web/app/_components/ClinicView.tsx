@@ -93,7 +93,7 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
     ? blocks.map(blockLabel).join('، ')
     : shown.source === 'published' ? 'مقفول' : 'مش معروف';
 
-  return <main className="shell search-page clinic-page">
+  return <main className="shell search-page facility-page">
     <SiteHeader />
     <section className="clinic-head clinic-hero">
       {c.organization.logoUrl
