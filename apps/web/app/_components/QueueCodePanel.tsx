@@ -37,15 +37,21 @@ export default function QueueCodePanel({ branchId }: { branchId: string }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || turnUrl === '') return;
-    // Drawing can fail (a browser without canvas, a value the encoder rejects). It must never take the page
-    // down, so both the synchronous throw and the rejected promise end in the same message.
-    try {
-      void QRCode.toCanvas(canvas, turnUrl, { margin: 1, errorCorrectionLevel: 'M', width: 440 }).catch(() =>
-        setMsg('مقدرناش نرسم الكود.'),
-      );
-    } catch {
-      setMsg('مقدرناش نرسم الكود.');
-    }
+    // Drawing can fail (a browser without canvas, a value the encoder rejects). One await inside one try
+    // covers both the synchronous throw and the rejected promise, and the flag stops a finished draw from
+    // setting state on a panel that has already gone.
+    let live = true;
+    const draw = async () => {
+      try {
+        await QRCode.toCanvas(canvas, turnUrl, { margin: 1, errorCorrectionLevel: 'M', width: 440 });
+      } catch {
+        if (live) setMsg('مقدرناش نرسم الكود.');
+      }
+    };
+    void draw();
+    return () => {
+      live = false;
+    };
   }, [turnUrl]);
 
   return (
@@ -58,7 +64,7 @@ export default function QueueCodePanel({ branchId }: { branchId: string }) {
         المريض يمسح الكود بكاميرا الموبايل فيشوف دوره في القايمة على طول، من غير ما يكتب أي حاجة. والقايمة اللي على الشاشة هي نفسها اللي
         بيشوفها، وبتتحدث كل ٢٠ ثانية.
       </p>
-      {turnUrl !== '' ? (
+      {turnUrl !== '' && msg === '' ? (
         <div className="queue-qr" data-queue-qr>
           <canvas
             ref={canvasRef}
