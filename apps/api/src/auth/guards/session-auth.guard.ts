@@ -15,6 +15,7 @@ export interface AuthenticatedRequest extends Request {
       organizationId: string;
       branchId: string | null;
       role: string;
+      joinedAt: string;
       branchName: string | null;
       organization: { name: string; type: string; verificationStatus: string };
     }>;
@@ -48,6 +49,7 @@ export class SessionAuthGuard implements CanActivate {
                 organizationId: true,
                 branchId: true,
                 role: true,
+                createdAt: true,
                 branch: { select: { name: true } },
                 organization: { select: { name: true, type: true, verificationStatus: true } },
               },
@@ -58,7 +60,10 @@ export class SessionAuthGuard implements CanActivate {
     });
     if (!session) throw new UnauthorizedException('Session expired or invalid');
     const { memberships, ...user } = session.user;
-    req.authUser = { ...user, memberships: memberships.map(({ branch, ...m }) => ({ ...m, branchName: branch?.name ?? null })) };
+    req.authUser = {
+      ...user,
+      memberships: memberships.map(({ branch, ...m }) => ({ ...m, branchName: branch?.name ?? null, joinedAt: m.createdAt.toISOString() })),
+    };
     return true;
   }
 }

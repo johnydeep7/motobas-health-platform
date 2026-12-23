@@ -37,7 +37,7 @@ export type StaffNotificationView = {
   data: Record<string, unknown>;
 };
 
-type Membership = { organizationId: string; branchId: string | null; role: string };
+type Membership = { organizationId: string; branchId: string | null; role: string; joinedAt?: string };
 
 /**
  * The clinic-facing notification inbox.
@@ -234,6 +234,10 @@ export class StaffInboxService {
       // A member tied to a branch sees that branch only; a clinic-wide member sees every branch.
       ...(m.branchId ? { branchId: m.branchId } : {}),
       ...(branchId ? { branchId } : {}),
+      // A new member joins the clinic's bell, not its backlog: what happened before they were on the team was dealt
+      // with by whoever was here, so it is not their unread. Without this a brand-new reception account opened the
+      // bell to «٩٩+» on its first day.
+      ...(m.joinedAt ? { createdAt: { gte: new Date(m.joinedAt) } } : {}),
     }));
   }
 
