@@ -8,15 +8,15 @@ only what it wrote; nothing is readable until a clinic has confirmed the number)
 
 ## The shape, and why each part is shaped that way
 
-| Step | What happens | Why |
-|---|---|---|
-| One number, «كمّل» | `POST /patient/entry` | The number is the key the visits are already filed under. Nothing else is asked for. |
-| A device that has been verified | goes straight in | `patient_devices` holds a hashed token in an httpOnly cookie. A patient's own phone should not ask every time. |
-| Any other device | **one** screen: «أكد بجوجل», «كود على الإيميل», «كود من العيادة» | The same screen whether or not the number has a file. It never says «مفيش حساب بالرقم ده», because that would turn the page into a way to test which numbers are patients. |
-| Every path that does not open the file | the same neutral sentence | One object in `patient-entry.service.ts` (`NEUTRAL`), returned by every such path, so no path can answer differently by accident. |
-| «كود من العيادة» | reception issues six digits (or a QR) for the booking in front of it | The only path that opens a number for the first time. A clinic is the only place where a person who can see the patient confirms that the number is theirs. |
-| «أكد بجوجل» / «كود على الإيميل» | work only for an address linked **from inside** the file | A Google account is an email address; it cannot prove a phone number. Letting it open a number would let anyone who knows a patient's number read their visits and notes. |
-| Inside the file | the patient links Google or an email, sees their devices, signs any of them out | From then on a new device gets in without a clinic, and a signed-out device asks again. |
+| Step                                   | What happens                                                                    | Why                                                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One number, «كمّل»                      | `POST /patient/entry`                                                           | The number is the key the visits are already filed under. Nothing else is asked for.                                                                                       |
+| A device that has been verified        | goes straight in                                                                | `patient_devices` holds a hashed token in an httpOnly cookie. A patient's own phone should not ask every time.                                                             |
+| Any other device                       | **one** screen: «أكد بجوجل», «كود على الإيميل», «كود من العيادة»                | The same screen whether or not the number has a file. It never says «مفيش حساب بالرقم ده», because that would turn the page into a way to test which numbers are patients. |
+| Every path that does not open the file | the same neutral sentence                                                       | One object in `patient-entry.service.ts` (`NEUTRAL`), returned by every such path, so no path can answer differently by accident.                                          |
+| «كود من العيادة»                       | reception issues six digits (or a QR) for the booking in front of it            | The only path that opens a number for the first time. A clinic is the only place where a person who can see the patient confirms that the number is theirs.                |
+| «أكد بجوجل» / «كود على الإيميل»        | work only for an address linked **from inside** the file                        | A Google account is an email address; it cannot prove a phone number. Letting it open a number would let anyone who knows a patient's number read their visits and notes.  |
+| Inside the file                        | the patient links Google or an email, sees their devices, signs any of them out | From then on a new device gets in without a clinic, and a signed-out device asks again.                                                                                    |
 
 ## What the clinic sees
 
@@ -42,13 +42,28 @@ when it was last used, and an expiry of 400 days. `GET /patient/devices` marks t
 
 ## The two free pieces, and what happens without them
 
-| Piece | Free tier | Without it |
-|---|---|---|
-| Google Identity (`GOOGLE_CLIENT_ID`) | free, no card | the Google button is not drawn; the clinic code and the email code still work |
-| Brevo SMTP (`BREVO_SMTP_USER`, `BREVO_SMTP_PASS`, `MAIL_FROM`) | 300 emails/day, permanently free | «كود على الإيميل» says so and sends nothing; the clinic code still works |
+| Piece                                                          | Free tier                        | Without it                                                                    |
+| -------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
+| Google Identity (`GOOGLE_CLIENT_ID`)                           | free, no card                    | the Google button is not drawn; the clinic code and the email code still work |
+| Brevo SMTP (`BREVO_SMTP_USER`, `BREVO_SMTP_PASS`, `MAIL_FROM`) | 300 emails/day, permanently free | «كود على الإيميل» says so and sends nothing; the clinic code still works      |
 
 Both are read from the environment, never from the repository. The values live in the vault and in the server's
 environment. `nodemailer` is the transport (MIT); `qrcode` was already a web dependency.
+
+### The email code is parked until there is a domain
+
+The email path ships **off** on purpose, and it stays off until the platform has a domain of its own. Sending a patient
+code from a personal Gmail address would cost more trust than the fallback buys, and the fallback is only needed by
+someone with no Google account — who is going to the clinic anyway, and the clinic code opens them. Nothing else waits
+on it: Google sign-in and the clinic code cover every path.
+
+What is already built and waiting: `PatientMailerService` (nodemailer over SMTP), `POST /patient/verify/email/start` and
+`/patient/verify/email/confirm`, the address a patient links from inside the file, and the «كود على الإيميل» button,
+which hides itself when the keys are absent (`emailEnabled` in `GET /patient/status`). A Brevo account exists on the free
+tier (300 a day, no card, organization «Miaad»); creating its SMTP key needs a phone confirmation, and the sending
+address needs a verified sender. To turn the path on: verify a domain in Brevo, add the sender on it, set
+`BREVO_SMTP_USER`, `BREVO_SMTP_PASS` and `MAIL_FROM` (`ميعاد <no-reply@that-domain>`) in the service environment, and
+redeploy. No code change.
 
 ## Switch
 
