@@ -200,8 +200,8 @@ test('the admin panel sets the clinic’s own window and the refusal follows it'
   const inTime = await bookAt(ctx.A.svc.id, 9);
   assert.equal((await patientCancel(inTime)).status, 201);
 
-  // The other clinic is untouched: it still runs on the default.
-  const other = await bookAt(ctx.B.svc.id, 2);
+  // The other clinic is untouched: it still runs on the default of two hours, so three hours out is inside its door.
+  const other = await bookAt(ctx.B.svc.id, 3);
   assert.equal((await patientCancel(other)).status, 201);
 
   const audit = await prisma.auditLog.findFirst({
@@ -236,12 +236,16 @@ test('the clinic itself can always cancel, including inside the window', async (
 });
 
 test('a request the clinic has not confirmed can still be withdrawn inside the window', async () => {
-  const slot = await slotAt(ctx.B.svc.id, 1);
+  // A service that asks the clinic first: that is what makes a PENDING booking rather than a confirmed one.
+  const requestOnly = await prisma.branchService.create({
+    data: { branchId: ctx.B.branch.id, medicalServiceId: ctx.serviceId, bookingMode: 'REQUEST', durationMinutes: 20 },
+  });
+  const slot = await slotAt(requestOnly.id, 1);
   const r = await fetch(API + '/bookings', {
     method: 'POST',
     headers: { ...J, 'Idempotency-Key': randomUUID() + randomUUID() },
     body: JSON.stringify({
-      branchServiceId: ctx.B.svc.id,
+      branchServiceId: requestOnly.id,
       mode: 'REQUEST',
       patientName: 'صاحب الطلب',
       patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
