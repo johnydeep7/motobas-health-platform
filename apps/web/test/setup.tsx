@@ -6,7 +6,9 @@ import { clearMemo } from '../app/_lib/ttl-cache';
 
 // jsdom keeps one address for the whole file, so a section opened in one test (#places) would still be in the address
 // when the next test renders the panel. A real page load starts from its own address; each test starts from a clean one.
-beforeEach(() => { if (typeof window !== 'undefined') window.history.replaceState(null, '', '/'); });
+beforeEach(() => {
+  if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
+});
 
 // jsdom's window.scrollTo only throws "Not implemented", and the panel scrolls itself to the section it opened, so it
 // is replaced with a stub that records the call.
@@ -14,7 +16,11 @@ if (typeof window !== 'undefined') window.scrollTo = vi.fn() as unknown as typeo
 
 // jsdom has no ResizeObserver, and the Radix popover measures its anchor with one before it places the calendar.
 if (typeof globalThis.ResizeObserver !== 'function') {
-  class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 }
 if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView !== 'function') {

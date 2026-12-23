@@ -7,28 +7,49 @@ import { clearMemo } from '../../app/_lib/ttl-cache';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const place = (id: string, nameAr: string, extra: Record<string, unknown> = {}) => ({
-  id, kind: 'PHARMACY', nameAr, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس', addressText: null, phone: '01004419520',
-  verification: 'VERIFIED' as const, openNow: null, hours: null, ...extra,
+  id,
+  kind: 'PHARMACY',
+  nameAr,
+  specialtyAr: 'صيدلية',
+  villageNameAr: 'مطوبس',
+  addressText: null,
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  openNow: null,
+  hours: null,
+  ...extra,
 });
 
 const ad = {
-  id: 'ad-1', placement: 'SEARCH_TOP', titleAr: 'إعلان صيدلية', linkUrl: 'https://example.test/x',
-  imageUrl: '/public/ads/ad-1/image?v=1', width: 1200, height: 300, smallUrl: null, smallWidth: null, smallHeight: null,
+  id: 'ad-1',
+  placement: 'SEARCH_TOP',
+  titleAr: 'إعلان صيدلية',
+  linkUrl: 'https://example.test/x',
+  imageUrl: '/public/ads/ad-1/image?v=1',
+  width: 1200,
+  height: 300,
+  smallUrl: null,
+  smallWidth: null,
+  smallHeight: null,
 };
 
 /** The API as this page sees it: the listings, the switches, and the ad space. */
 function api(opts: { items: unknown[]; switches?: Record<string, boolean>; ads?: unknown[] }) {
   return mockFetch((url) => {
-    if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'صيدلية': opts.items }, verified: opts.items.length, unverified: 0 } };
+    if (url.includes('/directory/listings'))
+      return { body: { bySpecialty: { صيدلية: opts.items }, verified: opts.items.length, unverified: 0 } };
     if (url.includes('/public/features')) return { body: { switches: opts.switches ?? {} } };
     if (url.includes('/public/ads')) return { body: { items: opts.ads ?? [] } };
     return undefined;
   });
 }
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
-describe('the directory with the owner\'s switches', () => {
+describe("the directory with the owner's switches", () => {
   it('is exactly the page it always was while every switch is off', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     api({ items: [place('a', 'صيدلية النور', { photoThumbUrl: '/photo', isFeatured: true })] });
@@ -45,7 +66,16 @@ describe('the directory with the owner\'s switches', () => {
   it('draws the big card, the photo and the «إعلان» mark once the switches are on', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
     api({
-      items: [place('a', 'صيدلية النور', { photoThumbUrl: '/photo-thumb', photoUrl: '/photo', isFeatured: true, nextSlotAt: '2030-01-01T09:00:00.000Z', bookingServiceId: 'svc-1', bookingMode: 'DIRECT' })],
+      items: [
+        place('a', 'صيدلية النور', {
+          photoThumbUrl: '/photo-thumb',
+          photoUrl: '/photo',
+          isFeatured: true,
+          nextSlotAt: '2030-01-01T09:00:00.000Z',
+          bookingServiceId: 'svc-1',
+          bookingMode: 'DIRECT',
+        }),
+      ],
       switches: { FACILITY_CARD: true, FACILITY_CARD_PHOTO: true, FEATURED_PLACEMENT: true },
     });
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));

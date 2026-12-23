@@ -33,7 +33,15 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
   facility?: {
     shape: string;
     photos: Array<{ id: string; url: string }>;
-    items: Array<{ id: string; nameAr: string; description: string | null; categoryAr: string | null; price: number | null; currency: string; isAvailable: boolean }>;
+    items: Array<{
+      id: string;
+      nameAr: string;
+      description: string | null;
+      categoryAr: string | null;
+      price: number | null;
+      currency: string;
+      isAvailable: boolean;
+    }>;
     offers: Array<{ id: string; titleAr: string; details: string | null; startsOn: string | null; endsOn: string | null }>;
     publishedHours: HourRow[];
     hasPublishedSchedule: boolean;
@@ -46,7 +54,10 @@ export type ClinicPageData = Omit<SeoClinic, 'services' | 'organization' | 'vill
  * a patient, and Google, that a real place is gone.
  */
 export class ApiUnavailableError extends Error {
-  constructor(readonly path: string, readonly status: number | null) {
+  constructor(
+    readonly path: string,
+    readonly status: number | null,
+  ) {
     super(status ? `API answered ${status} for ${path}` : `API unreachable for ${path}`);
     this.name = 'ApiUnavailableError';
   }
@@ -79,7 +90,8 @@ async function readOptionalJson<T>(path: string): Promise<T | null> {
 
 /** One facility's public page, or null when it does not exist or the admin has not published it. */
 export const getClinic = cache((id: string): Promise<ClinicPageData | null> =>
-  readJson<ClinicPageData>(`/directory/clinics/${encodeURIComponent(id)}`));
+  readJson<ClinicPageData>(`/directory/clinics/${encodeURIComponent(id)}`),
+);
 
 /** The shape the directory answers in: places grouped by speciality, and the ones nobody has given one yet apart. */
 type Listings = { bySpecialty?: Record<string, SeoPlace[]>; unsorted?: SeoPlace[] };
@@ -96,12 +108,15 @@ function listedPlaces(data: Listings | null): SeoPlace[] {
 }
 
 /** One directory place, or null when it is not in the public directory. */
-export const getPlace = cache(async (id: string): Promise<SeoPlace | null> =>
-  listedPlaces(await readJson<Listings>('/directory/listings')).find((p) => p.id === id) ?? null);
+export const getPlace = cache(
+  async (id: string): Promise<SeoPlace | null> =>
+    listedPlaces(await readJson<Listings>('/directory/listings')).find((p) => p.id === id) ?? null,
+);
 
 /** What a visitor can book at that place. Optional: if it fails the place page still renders, without the booking strip. */
 export const getPlaceBooking = cache((id: string): Promise<PlaceBooking | null> =>
-  readOptionalJson<PlaceBooking>(`/directory/listings/${encodeURIComponent(id)}/booking`));
+  readOptionalJson<PlaceBooking>(`/directory/listings/${encodeURIComponent(id)}/booking`),
+);
 
 /** Every village the directory holds a place in, with how many, for the village pages and the sitemap. */
 export const listVillagePages = cache(async (): Promise<Array<{ nameAr: string; count: number; verified: number }>> => {
@@ -111,11 +126,11 @@ export const listVillagePages = cache(async (): Promise<Array<{ nameAr: string; 
 
 /** One village's places, asked of the directory itself so the page and its count can never disagree. */
 export const getVillagePlaces = cache(async (nameAr: string): Promise<SeoPlace[]> =>
-  listedPlaces(await readJson<Listings>(`/directory/listings?village=${encodeURIComponent(nameAr)}`)));
+  listedPlaces(await readJson<Listings>(`/directory/listings?village=${encodeURIComponent(nameAr)}`)),
+);
 
 /** Every place the public directory holds, for the sitemap: the ones it advertises are exactly the ones a visitor sees. */
-export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> =>
-  listedPlaces(await readJson<Listings>('/directory/listings')));
+export const listDirectoryPlaces = cache(async (): Promise<SeoPlace[]> => listedPlaces(await readJson<Listings>('/directory/listings')));
 
 /** Every facility with a public page, for the sitemap. */
 export const listFacilityPages = cache(async (): Promise<Array<{ id: string; updatedAt?: string | null }>> => {

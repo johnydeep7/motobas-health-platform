@@ -4,7 +4,9 @@ import { isFavorite, readFavorites, removeFavorite, toggleFavorite } from '../..
 const place = (id: string, nameAr = `مكان ${id}`) => ({ id, nameAr, kind: 'CLINIC', specialtyAr: 'أسنان', villageNameAr: 'مطوبس' });
 
 describe('المفضلة على الجهاز', () => {
-  beforeEach(() => { localStorage.clear(); });
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
   it('saves a place, reads it back, and takes it out again', () => {
     expect(toggleFavorite(place('a'))).toBe(true);

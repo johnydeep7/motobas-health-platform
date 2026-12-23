@@ -20,28 +20,60 @@ import { mockFetch } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const listing = {
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة النور', specialtyAr: 'باطنة', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجمهورية', phone: '01004419520', verification: 'VERIFIED' as const,
-  latitude: 31.2456, longitude: 30.5234, hours: null,
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة النور',
+  specialtyAr: 'باطنة',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية',
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  latitude: 31.2456,
+  longitude: 30.5234,
+  hours: null,
 };
 const service = {
-  id: 's1', bookingMode: 'DIRECT', durationMinutes: 30, homeCollectionAvailable: false, preparationInstructions: null,
-  onlinePaymentAvailable: false, price: 150, currency: 'EGP', priceVerifiedAt: '2026-12-10T00:00:00.000Z', nextSlotAt: null,
+  id: 's1',
+  bookingMode: 'DIRECT',
+  durationMinutes: 30,
+  homeCollectionAvailable: false,
+  preparationInstructions: null,
+  onlinePaymentAvailable: false,
+  price: 150,
+  currency: 'EGP',
+  priceVerifiedAt: '2026-12-10T00:00:00.000Z',
+  nextSlotAt: null,
   medicalService: { nameAr: 'كشف باطنة', category: 'CONSULTATION', description: null },
   branch: {
-    id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520', directions: null, organizationId: 'o1',
-    latitude: null, longitude: null, photoUrls: [], hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }],
+    id: 'b1',
+    name: 'الفرع الرئيسي',
+    addressLine: 'شارع الجمهورية',
+    phone: '01004419520',
+    directions: null,
+    organizationId: 'o1',
+    latitude: null,
+    longitude: null,
+    photoUrls: [],
+    hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }],
     village: { nameAr: 'مطوبس', district: { nameAr: 'مطوبس' } },
     organization: { name: 'عيادة النور', type: 'CLINIC', description: null, logoUrl: null },
   },
   doctor: null,
 };
 const clinic = {
-  id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520', directions: null,
-  latitude: null, longitude: null, photoUrls: [],
+  id: 'b1',
+  name: 'الفرع الرئيسي',
+  addressLine: 'شارع الجمهورية',
+  phone: '01004419520',
+  directions: null,
+  latitude: null,
+  longitude: null,
+  photoUrls: [],
   village: { nameAr: 'مطوبس', district: { nameAr: 'مطوبس', governorate: { nameAr: 'كفر الشيخ' } } },
   organization: { id: 'o1', name: 'عيادة النور', type: 'CLINIC', description: null, logoUrl: null, verifiedAt: '2026-12-01T00:00:00Z' },
-  hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }], doctors: [], services: [],
+  hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }],
+  doctors: [],
+  services: [],
 };
 
 describe('home page', () => {
@@ -59,7 +91,8 @@ describe('home page', () => {
 describe('search page', () => {
   it('lists the matching services and the village chips', async () => {
     mockFetch((url) => {
-      if (url.includes('/directory/villages')) return { body: { items: [{ id: 'v1', nameAr: 'مطوبس', districtNameAr: 'مطوبس', serviceCount: 1 }] } };
+      if (url.includes('/directory/villages'))
+        return { body: { items: [{ id: 'v1', nameAr: 'مطوبس', districtNameAr: 'مطوبس', serviceCount: 1 }] } };
       if (url.includes('/directory/services')) return { body: { items: [service] } };
       return undefined;
     });
@@ -90,7 +123,7 @@ describe('directory page', () => {
 
   it('lists the places with their verification state when it is on', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    mockFetch(() => ({ body: { bySpecialty: { 'باطنة': [listing] }, verified: 1, unverified: 0 } }));
+    mockFetch(() => ({ body: { bySpecialty: { باطنة: [listing] }, verified: 1, unverified: 0 } }));
     const page = await DirectoryPage({ searchParams: Promise.resolve({}) });
     render(page);
 
@@ -106,7 +139,7 @@ describe('place page', () => {
   it('shows one directory place with its phone and a map search', async () => {
     mockFetch((url) => {
       if (url.includes('/booking')) return { body: { linked: false, services: [] } };
-      return { body: { bySpecialty: { 'باطنة': [listing] } } };
+      return { body: { bySpecialty: { باطنة: [listing] } } };
     });
 
     render(await PlacePage({ searchParams: Promise.resolve({ id: 'l1' }) }));
@@ -166,10 +199,15 @@ describe('clinic sign-up page', () => {
 
   it('asks a clinic for its section from the directory list, and stops asking a pharmacy', async () => {
     mockFetch((url) => {
-      if (url.endsWith('/directory/specialties')) return { body: { items: [
-        { key: 'dental', nameAr: 'أسنان', kind: 'SPECIALITY' },
-        { key: 'pharmacy', nameAr: 'صيدلية', kind: 'PLACE_TYPE' },
-      ] } };
+      if (url.endsWith('/directory/specialties'))
+        return {
+          body: {
+            items: [
+              { key: 'dental', nameAr: 'أسنان', kind: 'SPECIALITY' },
+              { key: 'pharmacy', nameAr: 'صيدلية', kind: 'PLACE_TYPE' },
+            ],
+          },
+        };
       return { body: { items: [{ id: 'v1', nameAr: 'مطوبس' }] } };
     });
     render(<RegisterClinicPage />);
@@ -247,9 +285,11 @@ describe('metadata routes', () => {
   it('lists every facility page and every directory place', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    mockFetch((url) => (url.endsWith('/directory/places')
-      ? { body: { items: [{ id: 'b1', updatedAt: '2026-12-07T00:00:00Z' }] } }
-      : { body: { bySpecialty: { 'باطنة': [listing] } } }));
+    mockFetch((url) =>
+      url.endsWith('/directory/places')
+        ? { body: { items: [{ id: 'b1', updatedAt: '2026-12-07T00:00:00Z' }] } }
+        : { body: { bySpecialty: { باطنة: [listing] } } },
+    );
     const urls = (await sitemap()).map((e) => e.url);
     expect(urls).toContain('https://motobas-web.onrender.com/clinic/b1');
     expect(urls).toContain('https://motobas-web.onrender.com/directory/place/l1');

@@ -4,9 +4,11 @@ import { mockFetch } from '../helpers/fetch';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-describe('the site\'s colours from «تحكم الموقع»', () => {
+describe("the site's colours from «تحكم الموقع»", () => {
   it('writes his colour into the variable every surface already reads', () => {
     const css = appearanceCss({ ...DEFAULT_APPEARANCE, brandColor: '#0A5C57', pageColor: '#FBF8F3' });
     expect(css).toContain('--c-brand-700:#0A5C57');
@@ -27,9 +29,11 @@ describe('the site\'s colours from «تحكم الموقع»', () => {
   });
 
   it('ignores a value that is not a six-digit colour instead of writing it into the stylesheet', async () => {
-    mockFetch((url) => (url.endsWith('/public/site-appearance')
-      ? { body: { ...DEFAULT_APPEARANCE, brandColor: 'teal', logoUrl: 'javascript:alert(1)' } }
-      : undefined));
+    mockFetch((url) =>
+      url.endsWith('/public/site-appearance')
+        ? { body: { ...DEFAULT_APPEARANCE, brandColor: 'teal', logoUrl: 'javascript:alert(1)' } }
+        : undefined,
+    );
     const look = await getSiteAppearance();
     expect(look.brandColor).toBe(DEFAULT_APPEARANCE.brandColor);
     expect(look.logoUrl).toBeNull();

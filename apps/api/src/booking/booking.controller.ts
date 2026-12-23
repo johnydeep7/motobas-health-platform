@@ -1,5 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Header, Headers, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Header,
+  Headers,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
 import { BookingAbuseGuard, BookingTier } from './booking-abuse.guard';
@@ -7,7 +22,14 @@ import { issueChallenge } from './booking-challenge';
 import { BookingService } from './booking.service';
 import { ReportSettingsService } from '../report-settings/report-settings.service';
 import { UpdateReportSwitchesDto } from '../report-settings/report-settings.dto';
-import { CancelBookingDto, ConfirmBookingDto, PublicCancelBookingDto, PublicManageBookingDto, PublicRescheduleBookingDto, RescheduleBookingDto } from './booking-lifecycle.dto';
+import {
+  CancelBookingDto,
+  ConfirmBookingDto,
+  PublicCancelBookingDto,
+  PublicManageBookingDto,
+  PublicRescheduleBookingDto,
+  RescheduleBookingDto,
+} from './booking-lifecycle.dto';
 import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
 import { OrganizationMembershipGuard } from '../auth/guards/organization-membership.guard';
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
@@ -39,7 +61,11 @@ class ReassignDoctorDto {
 
 @Controller('bookings')
 export class BookingController {
-  constructor(private readonly bookings: BookingService, private readonly reports: ReportsService, private readonly reportSettings: ReportSettingsService) {}
+  constructor(
+    private readonly bookings: BookingService,
+    private readonly reports: ReportsService,
+    private readonly reportSettings: ReportSettingsService,
+  ) {}
 
   /**
    * The booking page's silent challenge: signed, short lived, single use, checked with one HMAC and one hash.
@@ -84,10 +110,20 @@ export class BookingController {
   @Post()
   @UseGuards(BookingAbuseGuard)
   @Header('Cache-Control', 'no-store')
-  create(@Body() body: CreateBookingDto, @Req() req: { bookingTier?: BookingTier }, @Headers('idempotency-key') headerKey?: string, @Headers('x-client-app') clientApp?: string) {
+  create(
+    @Body() body: CreateBookingDto,
+    @Req() req: { bookingTier?: BookingTier },
+    @Headers('idempotency-key') headerKey?: string,
+    @Headers('x-client-app') clientApp?: string,
+  ) {
     // The guard already spent the Turnstile token. It is not part of a booking, so it never reaches the service.
     delete (body as { turnstileToken?: string }).turnstileToken;
-    return this.bookings.create({ ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey), clientTier: req.bookingTier, clientApp });
+    return this.bookings.create({
+      ...body,
+      idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey),
+      clientTier: req.bookingTier,
+      clientApp,
+    });
   }
 
   @Post('manage/lookup')
@@ -99,7 +135,13 @@ export class BookingController {
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER')
   @Post('organizations/:organizationId/branches/:branchId/services/:serviceId/online-payment')
-  setOnlinePayment(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('serviceId', new ParseUUIDPipe()) serviceId: string, @Body() body: { enabled?: boolean }) {
+  setOnlinePayment(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('serviceId', new ParseUUIDPipe()) serviceId: string,
+    @Body() body: { enabled?: boolean },
+  ) {
     return this.bookings.setOnlinePayment(organizationId, branchId, serviceId, body?.enabled === true, req.authUser!.id);
   }
 
@@ -148,8 +190,19 @@ export class BookingController {
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/phone-booking')
-  phoneBooking(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: StaffCreateBookingDto, @Headers('idempotency-key') headerKey?: string) {
-    return this.bookings.createForStaff(organizationId, branchId, { ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey) }, req.authUser!.id);
+  phoneBooking(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: StaffCreateBookingDto,
+    @Headers('idempotency-key') headerKey?: string,
+  ) {
+    return this.bookings.createForStaff(
+      organizationId,
+      branchId,
+      { ...body, idempotencyKey: this.resolveIdempotencyKey(headerKey ?? body.idempotencyKey) },
+      req.authUser!.id,
+    );
   }
 
   /**
@@ -166,7 +219,13 @@ export class BookingController {
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/confirm')
-  confirm(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string, @Body() body: ConfirmBookingDto) {
+  confirm(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+    @Body() body: ConfirmBookingDto,
+  ) {
     return this.bookings.confirm(organizationId, branchId, bookingId, body.slotId, req.authUser!.id, body.reason);
   }
 
@@ -174,35 +233,62 @@ export class BookingController {
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/check-in')
-  checkIn(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+  checkIn(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+  ) {
     return this.bookings.checkIn(organizationId, branchId, bookingId, req.authUser!.id);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/complete')
-  complete(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+  complete(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+  ) {
     return this.bookings.closeVisit(organizationId, branchId, bookingId, 'COMPLETED', req.authUser!.id);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/no-show')
-  noShow(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+  noShow(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+  ) {
     return this.bookings.closeVisit(organizationId, branchId, bookingId, 'NO_SHOW', req.authUser!.id);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/cancel')
-  cancel(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string, @Body() body: CancelBookingDto) {
+  cancel(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+    @Body() body: CancelBookingDto,
+  ) {
     return this.bookings.cancelForStaff(organizationId, branchId, bookingId, req.authUser!.id, body.reason);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/reschedule')
-  reschedule(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string, @Body() body: RescheduleBookingDto) {
+  reschedule(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+    @Body() body: RescheduleBookingDto,
+  ) {
     return this.bookings.reschedule(organizationId, branchId, bookingId, body.slotId, req.authUser!.id, body.reason);
   }
 
@@ -210,7 +296,12 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   @Header('Cache-Control', 'no-store')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/reissue-token')
-  reissueToken(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId') bookingId: string) {
+  reissueToken(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+  ) {
     return this.bookings.reissueManageToken(organizationId, branchId, bookingId, req.authUser!.id);
   }
 
@@ -221,7 +312,13 @@ export class BookingController {
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
   @Patch('organizations/:organizationId/branches/:branchId/:bookingId/doctor')
-  reassignDoctor(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('bookingId', new ParseUUIDPipe()) bookingId: string, @Body() body: ReassignDoctorDto) {
+  reassignDoctor(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
+    @Body() body: ReassignDoctorDto,
+  ) {
     return this.bookings.reassignDoctor(organizationId, branchId, bookingId, body?.doctorId ?? null, req.authUser!.id);
   }
 
@@ -229,8 +326,21 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/branches/:branchId')
-  list(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Query('status') status?: string, @Query('from') from?: string, @Query('to') to?: string, @Query('limit') limit?: string) {
-    return this.bookings.listForStaff(organizationId, branchId, req.authUser!, { status, from, to, limit: limit ? Number(limit) : undefined });
+  list(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Query('status') status?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.bookings.listForStaff(organizationId, branchId, req.authUser!, {
+      status,
+      from,
+      to,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   /**
@@ -241,7 +351,11 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/branches/:branchId/:bookingId/consent')
-  consent(@Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
+  consent(
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
+  ) {
     return this.bookings.consentForStaff(organizationId, branchId, bookingId);
   }
 
@@ -250,10 +364,20 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/branches/:branchId/day')
-  dayBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('date') date: string) {
-    const roles = req.authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
+  dayBranch(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Query('date') date: string,
+  ) {
+    const roles = req
+      .authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId))
+      .map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
-    return this.bookings.dayReport({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, date, { type: 'USER', id: req.authUser!.id });
+    return this.bookings.dayReport({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, date, {
+      type: 'USER',
+      id: req.authUser!.id,
+    });
   }
 
   /**
@@ -273,7 +397,11 @@ export class BookingController {
   @UseGuards(SessionAuthGuard)
   @Header('Cache-Control', 'no-store')
   @Patch('organizations/:organizationId/report-switches')
-  saveReportSwitches(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Body() body: UpdateReportSwitchesDto) {
+  saveReportSwitches(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: UpdateReportSwitchesDto,
+  ) {
     this.requireClinicRole(req, organizationId, ['OWNER', 'MANAGER']);
     return this.reportSettings.updateForOrganization(organizationId, body.hidden);
   }
@@ -288,19 +416,36 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/day')
-  dayClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('date') date: string) {
+  dayClinic(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Query('date') date: string,
+  ) {
     return this.bookings.dayReport({ organizationId }, date, { type: 'USER', id: req.authUser!.id });
   }
-
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/branches/:branchId/analytics')
-  analyticsBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('days') days?: string, @Query('from') from?: string, @Query('to') to?: string) {
-    const roles = req.authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
+  analyticsBranch(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Query('days') days?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    const roles = req
+      .authUser!.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId))
+      .map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
-    return this.bookings.analytics({ organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id }, { from, to });
+    return this.bookings.analytics(
+      { organizationId, branchId, doctorUserId: doctorOnly ? req.authUser!.id : undefined },
+      days ? Number(days) : undefined,
+      { type: 'USER', id: req.authUser!.id },
+      { from, to },
+    );
   }
 
   /** The hourly report for one branch: the bookings it already holds, grouped by hour, over a bounded window. */
@@ -308,7 +453,13 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/branches/:branchId/reports/hourly')
-  hourlyBranch(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Param('branchId', new ParseUUIDPipe()) branchId: string, @Query('from') from?: string, @Query('to') to?: string) {
+  hourlyBranch(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.reports.hourly({ organizationId, branchId }, { type: 'USER', id: req.authUser!.id }, { from, to });
   }
 
@@ -317,7 +468,12 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/reports/hourly')
-  hourlyClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('from') from?: string, @Query('to') to?: string) {
+  hourlyClinic(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
     return this.reports.hourly({ organizationId }, { type: 'USER', id: req.authUser!.id }, { from, to });
   }
 
@@ -325,8 +481,18 @@ export class BookingController {
   @OrganizationRoles('OWNER', 'MANAGER')
   @Header('Cache-Control', 'no-store')
   @Get('organizations/:organizationId/analytics')
-  analyticsClinic(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Query('days') days?: string, @Query('from') from?: string, @Query('to') to?: string) {
-    return this.bookings.analytics({ organizationId }, days ? Number(days) : undefined, { type: 'USER', id: req.authUser!.id }, { from, to });
+  analyticsClinic(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Query('days') days?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.bookings.analytics(
+      { organizationId },
+      days ? Number(days) : undefined,
+      { type: 'USER', id: req.authUser!.id },
+      { from, to },
+    );
   }
-
 }

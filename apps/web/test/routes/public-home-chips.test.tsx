@@ -41,14 +41,22 @@ const home = (chips: unknown[], overrides: Record<string, unknown> = {}) => {
 };
 
 /** The words as drawn, in the order they are drawn. */
-const drawn = () => Array.from(document.querySelectorAll('.chips .chip')).map((chip) => ({
-  label: chip.textContent,
-  href: chip.getAttribute('href'),
-}));
+const drawn = () =>
+  Array.from(document.querySelectorAll('.chips .chip')).map((chip) => ({
+    label: chip.textContent,
+    href: chip.getAttribute('href'),
+  }));
 
 const slot = {
-  branchId: 'b1', nameAr: 'عيادة الأسنان', kind: 'CLINIC', villageNameAr: 'مطوبس', serviceName: 'كشف',
-  durationMinutes: 20, price: 100, currency: 'EGP', bookingMode: 'DIRECT',
+  branchId: 'b1',
+  nameAr: 'عيادة الأسنان',
+  kind: 'CLINIC',
+  villageNameAr: 'مطوبس',
+  serviceName: 'كشف',
+  durationMinutes: 20,
+  price: 100,
+  currency: 'EGP',
+  bookingMode: 'DIRECT',
   times: [{ slotId: 's1', serviceId: 'sv1', startsAt: new Date(Date.now() + 3_600_000).toISOString() }],
   href: '/clinic/b1',
 };
@@ -79,10 +87,9 @@ describe('the quick words under the search box', () => {
   });
 
   it('does not draw a word that jumps to a section he switched off', async () => {
-    home(
-      [{ label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true }],
-      { settings: { ...payload([]).settings, sections: [{ key: 'openNow', enabled: false, limit: 4 }] } },
-    );
+    home([{ label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true }], {
+      settings: { ...payload([]).settings, sections: [{ key: 'openNow', enabled: false, limit: 4 }] },
+    });
     render(await HomePage());
 
     expect(screen.queryByRole('link', { name: 'مفتوح الآن' })).not.toBeInTheDocument();
@@ -94,10 +101,9 @@ describe('the quick words under the search box', () => {
     render(await HomePage());
     expect(screen.getByRole('link', { name: 'مواعيد النهاردة' })).toHaveAttribute('href', '/search');
 
-    home(
-      [{ label: 'مواعيد النهاردة', kind: 'section', target: 'today-slots', enabled: true }],
-      { slots: { mode: 'OPEN', horizonHours: 72, today: true, items: [slot] } },
-    );
+    home([{ label: 'مواعيد النهاردة', kind: 'section', target: 'today-slots', enabled: true }], {
+      slots: { mode: 'OPEN', horizonHours: 72, today: true, items: [slot] },
+    });
     render(await HomePage());
     expect(screen.getAllByRole('link', { name: 'مواعيد النهاردة' }).at(-1)).toHaveAttribute('href', '#today-slots');
   });

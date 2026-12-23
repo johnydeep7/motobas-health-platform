@@ -39,7 +39,15 @@ export function priceLabel(price: number | null | undefined, currency?: string |
   return `${amount} ${unit}`;
 }
 
-export default function BookingSheet({ placeNameAr, villageNameAr, slot, whenLabel, mode, day, onClose }: {
+export default function BookingSheet({
+  placeNameAr,
+  villageNameAr,
+  slot,
+  whenLabel,
+  mode,
+  day,
+  onClose,
+}: {
   placeNameAr: string;
   villageNameAr: string;
   slot: BookingSheetSlot;
@@ -56,39 +64,62 @@ export default function BookingSheet({ placeNameAr, villageNameAr, slot, whenLab
   // Escape closes it.
   useEffect(() => {
     confirm.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
   const price = priceLabel(slot.price, slot.currency);
   const href = bookingHref(slot, mode, day);
 
-  return <div className="sheet-backdrop" data-booking-sheet>
-    {/* The dimmed area behind the sheet is a real button, so a tap outside it closes the sheet for a mouse, a finger
+  return (
+    <div className="sheet-backdrop" data-booking-sheet>
+      {/* The dimmed area behind the sheet is a real button, so a tap outside it closes the sheet for a mouse, a finger
         and a screen reader alike — a click handler on a plain div is invisible to two of the three. */}
-    <button type="button" className="sheet-backdrop-close" aria-label="إغلاق" onClick={onClose} />
-    {/* A native <dialog>, open: the browser already knows it is a dialog, so nothing has to be bolted onto a div to
+      <button type="button" className="sheet-backdrop-close" aria-label="إغلاق" onClick={onClose} />
+      {/* A native <dialog>, open: the browser already knows it is a dialog, so nothing has to be bolted onto a div to
         say so, and focus goes to the button that moves the booking on. */}
-    <dialog open className="sheet" aria-labelledby="sheet-title" ref={sheet}>
-      <div className="sheet-head">
-        <h2 id="sheet-title"><PlaceName name={placeNameAr} /></h2>
-        <button type="button" className="sheet-close" onClick={onClose} aria-label="إغلاق">×</button>
-      </div>
-      <p className="sheet-where">{villageNameAr}</p>
-      <dl className="sheet-facts">
-        {slot.serviceNameAr && <><dt>الخدمة</dt><dd>{slot.serviceNameAr}</dd></>}
-        <dt>الميعاد</dt><dd>{whenLabel}</dd>
-        {price && <><dt>السعر</dt><dd data-sheet-price>{price}</dd></>}
-      </dl>
-      <p className="sheet-note">
-        {mode === 'REQUEST'
-          ? 'الطلب بيتبعت للعيادة وهي تأكد الساعة معاك. الخطوة الجاية اسمك وتليفونك.'
-          : 'الخطوة الجاية اسمك وتليفونك، والميعاد بيتحجزلك على طول.'}
-      </p>
-      <div className="sheet-actions">
-        <a className="btn btn-brand" href={href} data-sheet-confirm ref={confirm}>كمّل الحجز</a>
-        <button type="button" className="btn btn-quiet" onClick={onClose}>رجوع</button>
-      </div>
-    </dialog>
-  </div>;
+      <dialog open className="sheet" aria-labelledby="sheet-title" ref={sheet}>
+        <div className="sheet-head">
+          <h2 id="sheet-title">
+            <PlaceName name={placeNameAr} />
+          </h2>
+          <button type="button" className="sheet-close" onClick={onClose} aria-label="إغلاق">
+            ×
+          </button>
+        </div>
+        <p className="sheet-where">{villageNameAr}</p>
+        <dl className="sheet-facts">
+          {slot.serviceNameAr && (
+            <>
+              <dt>الخدمة</dt>
+              <dd>{slot.serviceNameAr}</dd>
+            </>
+          )}
+          <dt>الميعاد</dt>
+          <dd>{whenLabel}</dd>
+          {price && (
+            <>
+              <dt>السعر</dt>
+              <dd data-sheet-price>{price}</dd>
+            </>
+          )}
+        </dl>
+        <p className="sheet-note">
+          {mode === 'REQUEST'
+            ? 'الطلب بيتبعت للعيادة وهي تأكد الساعة معاك. الخطوة الجاية اسمك وتليفونك.'
+            : 'الخطوة الجاية اسمك وتليفونك، والميعاد بيتحجزلك على طول.'}
+        </p>
+        <div className="sheet-actions">
+          <a className="btn btn-brand" href={href} data-sheet-confirm ref={confirm}>
+            كمّل الحجز
+          </a>
+          <button type="button" className="btn btn-quiet" onClick={onClose}>
+            رجوع
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
 }

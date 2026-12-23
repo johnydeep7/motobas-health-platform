@@ -14,7 +14,13 @@ const NEEDS_SPECIALTY = new Set(['CLINIC', 'INDIVIDUAL_PRACTICE', 'MEDICAL_COMPL
  * review, the same approval. What differs is what the account is for afterwards - products and prices instead of
  * services and appointment slots - so the words around the form follow the type.
  */
-const TYPES: Record<string, string> = { CLINIC: 'عيادة', INDIVIDUAL_PRACTICE: 'طبيب في عيادته', LABORATORY: 'معمل تحاليل', RADIOLOGY: 'مركز أشعة', PHARMACY: 'صيدلية' };
+const TYPES: Record<string, string> = {
+  CLINIC: 'عيادة',
+  INDIVIDUAL_PRACTICE: 'طبيب في عيادته',
+  LABORATORY: 'معمل تحاليل',
+  RADIOLOGY: 'مركز أشعة',
+  PHARMACY: 'صيدلية',
+};
 /** What the owner will fill in after approval, in the words that fit the place. */
 const WORK_AFTER_APPROVAL: Record<string, string> = {
   PHARMACY: 'منتجاتك وأسعارك ومواعيد العمل',
@@ -28,68 +34,200 @@ export default function RegisterClinicPage() {
   // The sections the directory already uses, in its own Arabic. The form offers these and nothing else, so a place
   // lands in a section a patient can browse instead of «تخصص غير محدد».
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
-  const [f, setF] = useState({ ownerName: '', identifier: '', password: '', clinicName: '', type: 'CLINIC', villageId: '', addressLine: '', phone: '', specialtyAr: '' });
-  const [msg, setMsg] = useState(''); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
-  useEffect(() => { void (async () => { try { const r = await fetch(`${apiBase}/directory/areas`); if (r.ok) setVillages(((await r.json()) as { items: Village[] }).items); } catch { /* offline */ } })(); }, []);
-  useEffect(() => { void (async () => {
-    try {
-      const r = await fetch(`${apiBase}/directory/specialties`);
-      if (!r.ok) return;
-      const data = (await r.json()) as { items?: Specialty[] };
-      setSpecialties((data.items ?? []).filter((s) => s.kind === 'SPECIALITY'));
-    } catch { /* offline: the form then asks for no section, and the admin sets it on approval */ }
-  })(); }, []);
+  const [f, setF] = useState({
+    ownerName: '',
+    identifier: '',
+    password: '',
+    clinicName: '',
+    type: 'CLINIC',
+    villageId: '',
+    addressLine: '',
+    phone: '',
+    specialtyAr: '',
+  });
+  const [msg, setMsg] = useState('');
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const r = await fetch(`${apiBase}/directory/areas`);
+        if (r.ok) setVillages(((await r.json()) as { items: Village[] }).items);
+      } catch {
+        /* offline */
+      }
+    })();
+  }, []);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const r = await fetch(`${apiBase}/directory/specialties`);
+        if (!r.ok) return;
+        const data = (await r.json()) as { items?: Specialty[] };
+        setSpecialties((data.items ?? []).filter((s) => s.kind === 'SPECIALITY'));
+      } catch {
+        /* offline: the form then asks for no section, and the admin sets it on approval */
+      }
+    })();
+  }, []);
   const set = (k: keyof typeof f, v: string) => setF((c) => ({ ...c, [k]: v }));
   // A section is only asked for while the directory can offer one: with the browse layer off the list is empty, and
   // asking for a choice nobody can make would block the form.
   const needsSpecialty = NEEDS_SPECIALTY.has(f.type) && specialties.length > 0;
 
   async function submit(e: FormEvent) {
-    e.preventDefault(); setMsg('');
-    if (f.password.length < 12 || !/[0-9]/.test(f.password) || !/[^0-9]/.test(f.password)) { setMsg('يجب أن تكون كلمة المرور 12 حرفًا على الأقل وتتضمن أرقامًا وحروفًا.'); return; }
-    if (!f.villageId) { setMsg('اختر البلد.'); return; }
-    if (needsSpecialty && !f.specialtyAr) { setMsg('اختر التخصص.'); return; }
+    e.preventDefault();
+    setMsg('');
+    if (f.password.length < 12 || !/[0-9]/.test(f.password) || !/[^0-9]/.test(f.password)) {
+      setMsg('يجب أن تكون كلمة المرور 12 حرفًا على الأقل وتتضمن أرقامًا وحروفًا.');
+      return;
+    }
+    if (!f.villageId) {
+      setMsg('اختر البلد.');
+      return;
+    }
+    if (needsSpecialty && !f.specialtyAr) {
+      setMsg('اختر التخصص.');
+      return;
+    }
     setBusy(true);
     try {
-      const body = { ...f, phone: f.phone.trim() || undefined, identifier: f.identifier.trim(), specialtyAr: needsSpecialty ? f.specialtyAr : undefined };
-      const r = await fetch(`${apiBase}/public/clinic-signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const body = {
+        ...f,
+        phone: f.phone.trim() || undefined,
+        identifier: f.identifier.trim(),
+        specialtyAr: needsSpecialty ? f.specialtyAr : undefined,
+      };
+      const r = await fetch(`${apiBase}/public/clinic-signup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
       if (r.ok) setDone(true);
-      else setMsg(r.status === 409 ? 'هذا البريد أو رقم الموبايل مسجل من قبل. ادخل من صفحة الموظفين.' : r.status === 429 ? 'محاولات كثيرة. حاول بعد ساعة.' : 'راجع البيانات (البريد أو رقم الموبايل وكلمة المرور).');
-    } catch { setMsg('حدثت مشكلة في الاتصال. حاول مرة أخرى.'); }
+      else
+        setMsg(
+          r.status === 409
+            ? 'هذا البريد أو رقم الموبايل مسجل من قبل. ادخل من صفحة الموظفين.'
+            : r.status === 429
+              ? 'محاولات كثيرة. حاول بعد ساعة.'
+              : 'راجع البيانات (البريد أو رقم الموبايل وكلمة المرور).',
+        );
+    } catch {
+      setMsg('حدثت مشكلة في الاتصال. حاول مرة أخرى.');
+    }
     setBusy(false);
   }
 
-  return <main className="shell manage-page">
-    <SiteHeader />
-    <section className="results-head page-head">
-      <h1 className="page-title">سجّل عيادتك أو معملك أو صيدليتك</h1>
-      <p className="page-head-sub">حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق.</p>
-      {done ? <div className="empty-state" role="status">
-        <h2>وصلنا طلبك</h2>
-        <p>ستراجع الإدارة البيانات وتفعّل المكان. ويمكنك الدخول من صفحة الموظفين بالبريد أو رقم الموبايل وكلمة المرور، وتجهيز {workAfterApproval(f.type)}. ولا يظهر المكان للناس إلا بعد التوثيق.</p>
-        <p><a className="btn btn-brand" href="/staff">دخول الموظفين</a></p>
-      </div>
-      : <form className="manage-form form-stack" onSubmit={submit}>
-        {/* Two groups, because there are two things to do: an account to sign in with, and a place to publish. */}
-        <fieldset className="form-group">
-          <legend>بياناتك</legend>
-          <label>اسمك<input required minLength={2} value={f.ownerName} onChange={(e) => set('ownerName', e.target.value)} /></label>
-          <label>البريد الإلكتروني أو رقم الموبايل (للدخول)<input required dir="ltr" value={f.identifier} onChange={(e) => set('identifier', e.target.value)} /></label>
-          <label>كلمة المرور (12 حرف على الأقل، أرقام وحروف)<input required type="password" autoComplete="new-password" value={f.password} onChange={(e) => set('password', e.target.value)} /></label>
-        </fieldset>
-        <fieldset className="form-group">
-          <legend>بيانات المكان</legend>
-          <label>اسم المكان<input required minLength={2} value={f.clinicName} onChange={(e) => set('clinicName', e.target.value)} /></label>
-          <label>النوع<select value={f.type} onChange={(e) => { const type = e.target.value; setF((c) => ({ ...c, type, specialtyAr: NEEDS_SPECIALTY.has(type) ? c.specialtyAr : '' })); }}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-          {needsSpecialty && <label>التخصص<select required value={f.specialtyAr} onChange={(e) => set('specialtyAr', e.target.value)}><option value="">اختر التخصص</option>{specialties.map((s) => <option key={s.key} value={s.nameAr}>{s.nameAr}</option>)}</select></label>}
-          {f.type === 'PHARMACY' && <p className="note" data-type-hint>الصيدلية مش بمواعيد حجز: بعد التفعيل هتضيف منتجاتك وأسعارك ومواعيد العمل، وهتظهر للناس بصفحة كاملة على الموقع.</p>}
-          <label>البلد<select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}><option value="">اختر</option>{villages.map((v) => <option key={v.id} value={v.id}>{v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}</option>)}</select></label>
-          <label>العنوان بالتفصيل<input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></label>
-          <label>هاتف المكان (اختياري)<input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} /></label>
-        </fieldset>
-        <button type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال...' : 'إرسال الطلب'}</button>
-        {msg && <p className="manage-message">{msg}</p>}
-      </form>}
-    </section>
-  </main>;
+  return (
+    <main className="shell manage-page">
+      <SiteHeader />
+      <section className="results-head page-head">
+        <h1 className="page-title">سجّل عيادتك أو معملك أو صيدليتك</h1>
+        <p className="page-head-sub">حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق.</p>
+        {done ? (
+          <div className="empty-state" role="status">
+            <h2>وصلنا طلبك</h2>
+            <p>
+              ستراجع الإدارة البيانات وتفعّل المكان. ويمكنك الدخول من صفحة الموظفين بالبريد أو رقم الموبايل وكلمة المرور، وتجهيز{' '}
+              {workAfterApproval(f.type)}. ولا يظهر المكان للناس إلا بعد التوثيق.
+            </p>
+            <p>
+              <a className="btn btn-brand" href="/staff">
+                دخول الموظفين
+              </a>
+            </p>
+          </div>
+        ) : (
+          <form className="manage-form form-stack" onSubmit={submit}>
+            {/* Two groups, because there are two things to do: an account to sign in with, and a place to publish. */}
+            <fieldset className="form-group">
+              <legend>بياناتك</legend>
+              <label>
+                اسمك
+                <input required minLength={2} value={f.ownerName} onChange={(e) => set('ownerName', e.target.value)} />
+              </label>
+              <label>
+                البريد الإلكتروني أو رقم الموبايل (للدخول)
+                <input required dir="ltr" value={f.identifier} onChange={(e) => set('identifier', e.target.value)} />
+              </label>
+              <label>
+                كلمة المرور (12 حرف على الأقل، أرقام وحروف)
+                <input
+                  required
+                  type="password"
+                  autoComplete="new-password"
+                  value={f.password}
+                  onChange={(e) => set('password', e.target.value)}
+                />
+              </label>
+            </fieldset>
+            <fieldset className="form-group">
+              <legend>بيانات المكان</legend>
+              <label>
+                اسم المكان
+                <input required minLength={2} value={f.clinicName} onChange={(e) => set('clinicName', e.target.value)} />
+              </label>
+              <label>
+                النوع
+                <select
+                  value={f.type}
+                  onChange={(e) => {
+                    const type = e.target.value;
+                    setF((c) => ({ ...c, type, specialtyAr: NEEDS_SPECIALTY.has(type) ? c.specialtyAr : '' }));
+                  }}
+                >
+                  {Object.entries(TYPES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {needsSpecialty && (
+                <label>
+                  التخصص
+                  <select required value={f.specialtyAr} onChange={(e) => set('specialtyAr', e.target.value)}>
+                    <option value="">اختر التخصص</option>
+                    {specialties.map((s) => (
+                      <option key={s.key} value={s.nameAr}>
+                        {s.nameAr}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {f.type === 'PHARMACY' && (
+                <p className="note" data-type-hint>
+                  الصيدلية مش بمواعيد حجز: بعد التفعيل هتضيف منتجاتك وأسعارك ومواعيد العمل، وهتظهر للناس بصفحة كاملة على الموقع.
+                </p>
+              )}
+              <label>
+                البلد
+                <select required value={f.villageId} onChange={(e) => set('villageId', e.target.value)}>
+                  <option value="">اختر</option>
+                  {villages.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.districtNameAr && v.districtNameAr !== v.nameAr ? `${v.nameAr} (${v.districtNameAr})` : v.nameAr}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                العنوان بالتفصيل
+                <input required minLength={3} value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} />
+              </label>
+              <label>
+                هاتف المكان (اختياري)
+                <input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+              </label>
+            </fieldset>
+            <button type="submit" disabled={busy}>
+              {busy ? 'جارٍ الإرسال...' : 'إرسال الطلب'}
+            </button>
+            {msg && <p className="manage-message">{msg}</p>}
+          </form>
+        )}
+      </section>
+    </main>
+  );
 }

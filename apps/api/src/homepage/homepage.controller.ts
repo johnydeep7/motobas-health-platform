@@ -14,7 +14,9 @@ export class HomepagePublicController {
 
   @Get()
   @Header('Cache-Control', `public, max-age=${HOMEPAGE_CACHE_SECONDS}`)
-  read() { return this.homepage.page(); }
+  read() {
+    return this.homepage.page();
+  }
 }
 
 /** His side: read the settings the page is built from, and save a change. Guarded and audited like every panel action. */
@@ -25,7 +27,9 @@ export class HomepageAdminController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  read() { return this.homepage.readForAdmin(); }
+  read() {
+    return this.homepage.readForAdmin();
+  }
 
   @Patch()
   @Header('Cache-Control', 'no-store')

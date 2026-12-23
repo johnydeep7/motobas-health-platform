@@ -15,7 +15,20 @@ export const HOMEPAGE_ID = 'home';
  * appointments, then what is open now, then the numbers. A section key is also the word the panel uses for it, so
  * adding one here is what makes it editable.
  */
-export const SECTION_KEYS = ['blocks', 'featured', 'specialties', 'slots', 'widget', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq'] as const;
+export const SECTION_KEYS = [
+  'blocks',
+  'featured',
+  'specialties',
+  'slots',
+  'widget',
+  'openNow',
+  'banner',
+  'offers',
+  'stats',
+  'steps',
+  'partner',
+  'faq',
+] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
 export const SECTION_LABELS: Record<SectionKey, string> = {
@@ -34,7 +47,17 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
 };
 
 /** The kinds of place the directory holds, so the panel offers real choices and «مفتوح الآن» filters on real values. */
-export const PLACE_KINDS = ['CLINIC', 'DOCTOR', 'LAB', 'RADIOLOGY', 'PHARMACY', 'OPTICS', 'HOSPITAL', 'FAMILY_HEALTH_UNIT', 'MEDICAL_SUPPLIES'] as const;
+export const PLACE_KINDS = [
+  'CLINIC',
+  'DOCTOR',
+  'LAB',
+  'RADIOLOGY',
+  'PHARMACY',
+  'OPTICS',
+  'HOSPITAL',
+  'FAMILY_HEALTH_UNIT',
+  'MEDICAL_SUPPLIES',
+] as const;
 
 /**
  * The four figures the strip may show, each one counted from the directory at the moment the page is built. There is
@@ -140,7 +163,17 @@ export type QuickChip = {
  * The parts of the home page a quick word may jump to: the `id` each section already carries. A chip lands on the
  * section itself, and the panel offers this list instead of asking the owner to remember an anchor.
  */
-export const CHIP_SECTIONS = ['today-slots', 'open-now', 'specialties', 'featured', 'home-best', 'offers', 'steps', 'partner', 'faq'] as const;
+export const CHIP_SECTIONS = [
+  'today-slots',
+  'open-now',
+  'specialties',
+  'featured',
+  'home-best',
+  'offers',
+  'steps',
+  'partner',
+  'faq',
+] as const;
 export type ChipSection = (typeof CHIP_SECTIONS)[number];
 
 /** How many quick words the panel may hold. Four was the old ceiling and it was the reason a word had to be deleted to try another. */
@@ -153,7 +186,10 @@ export function chipHref(chip: Pick<QuickChip, 'kind' | 'target'>): string {
   return chip.target;
 }
 
-const chipLabel = (value: unknown): string => String(value ?? '').trim().slice(0, 40);
+const chipLabel = (value: unknown): string =>
+  String(value ?? '')
+    .trim()
+    .slice(0, 40);
 
 /**
  * One stored chip, read back in the current shape.
@@ -213,10 +249,13 @@ export const DEFAULT_CHIPS: QuickChip[] = [
 
 export const DEFAULT_SECTIONS: HomepageSection[] = [
   {
-    key: 'widget', enabled: true, limit: 1,
+    key: 'widget',
+    enabled: true,
+    limit: 1,
     titleAr: 'عندك حجز؟',
     sublineAr: 'اكتب رقم الحجز ورمز الإدارة، وشوف ترتيبك في قائمة اليوم والوقت المتوقع لدورك.',
-    hintAr: 'الرقم والرمز تجدهما في صفحة تأكيد الحجز التي تظهر بعد إتمام الحجز، ورقم الحجز يبدأ بـ MTB-. ورمز الإدارة يثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.',
+    hintAr:
+      'الرقم والرمز تجدهما في صفحة تأكيد الحجز التي تظهر بعد إتمام الحجز، ورقم الحجز يبدأ بـ MTB-. ورمز الإدارة يثبت أن الحجز لك، فلا يكفي الرقم وحده لفتح حجز شخص آخر.',
     buttonAr: 'اعرض الدور',
     href: '/manage-booking',
   },
@@ -226,7 +265,11 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
   { key: 'specialties', enabled: true, limit: 0 },
   { key: 'slots', enabled: true, limit: 3, horizonHours: 72 },
   {
-    key: 'openNow', enabled: true, limit: 4, minCards: 1, laterHours: 6,
+    key: 'openNow',
+    enabled: true,
+    limit: 4,
+    minCards: 1,
+    laterHours: 6,
     kinds: ['CLINIC', 'LAB', 'PHARMACY', 'OPTICS', 'RADIOLOGY', 'HOSPITAL', 'FAMILY_HEALTH_UNIT'],
   },
   { key: 'banner', enabled: true, limit: 1 },
@@ -235,7 +278,9 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
   // public page must not advertise activity that is not real. The four directory figures are unaffected by this switch.
   { key: 'stats', enabled: true, limit: 4, minBookings: 5, showBookings: false, tiles: DEFAULT_TILES.map((tile) => ({ ...tile })) },
   {
-    key: 'steps', enabled: true, limit: 3,
+    key: 'steps',
+    enabled: true,
+    limit: 3,
     steps: [
       '«ابحث»: اكتب التخصص أو اسم المنشأة أو نوع التحليل، أو اختر التخصص من القائمة.',
       '«اختر الموعد»: المواعيد المتاحة تظهر في الرئيسية وفي صفحة كل عيادة، وبعض العيادات تراجع الطلب وتؤكده خلال ساعات العمل.',
@@ -243,7 +288,9 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
     ],
   },
   {
-    key: 'partner', enabled: true, limit: 1,
+    key: 'partner',
+    enabled: true,
+    limit: 1,
     titleAr: 'أضف منشأتك إلى الدليل',
     sublineAr: 'التسجيل مجاني. تراجع الإدارة كل طلب قبل النشر، وتُدار المواعيد والحجوزات من شاشة موظفين واحدة.',
     buttonAr: 'تقديم طلب',
@@ -258,9 +305,15 @@ export const DEFAULT_SECTIONS: HomepageSection[] = [
  */
 export const DEFAULT_FAQS: Array<{ q: string; a: string }> = [
   { q: 'هل يلزم حساب للحجز؟', a: 'لا. الحجز برقم موبايلك فقط، وتأخذ رقم حجز ورمز متابعة بعد الحجز.' },
-  { q: 'هل الحجز مؤكد فورًا؟', a: 'إذا كانت المنشأة تؤكد الحجز مباشرة يتأكد فورًا. وإذا كانت تراجع الطلبات، ترسل لك المنشأة التأكيد وتظهر حالة الحجز في صفحة المتابعة.' },
+  {
+    q: 'هل الحجز مؤكد فورًا؟',
+    a: 'إذا كانت المنشأة تؤكد الحجز مباشرة يتأكد فورًا. وإذا كانت تراجع الطلبات، ترسل لك المنشأة التأكيد وتظهر حالة الحجز في صفحة المتابعة.',
+  },
   { q: 'كيف ألغي الحجز؟', a: 'من صفحة إدارة الحجز، برقم الحجز ورمز الإدارة. الإلغاء يظهر للمنشأة في الحال ويحرر الموعد لغيره.' },
-  { q: 'ما البيانات المحفوظة عني؟', a: 'الاسم ورقم الموبايل ووقت الحجز، ولا شيء غير ذلك. لا تُعرض بياناتك لأي جهة غير المنشأة التي حجزت فيها.' },
+  {
+    q: 'ما البيانات المحفوظة عني؟',
+    a: 'الاسم ورقم الموبايل ووقت الحجز، ولا شيء غير ذلك. لا تُعرض بياناتك لأي جهة غير المنشأة التي حجزت فيها.',
+  },
   { q: 'هل يشمل الدليل القرى؟', a: 'نعم. الدليل يغطي مطوبس وقراها، وكل مكان مكتوب عليه قريته أو شارعه.' },
   {
     q: 'المواعيد دي محدَّثة إمتى؟',

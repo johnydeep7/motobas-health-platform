@@ -21,7 +21,7 @@ describe('auditActionAr', () => {
 });
 
 describe('auditEntityAr', () => {
-  it('names the thing in the owner\'s words, whichever spelling the row uses', () => {
+  it("names the thing in the owner's words, whichever spelling the row uses", () => {
     expect(auditEntityAr('Organization')).toBe('منشأة');
     expect(auditEntityAr('BOOKING')).toBe('حجز');
     expect(auditEntityAr('DirectoryListing')).toBe('مكان في الدليل');

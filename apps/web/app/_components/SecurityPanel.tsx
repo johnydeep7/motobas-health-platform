@@ -61,13 +61,19 @@ export default function SecurityPanel({ call }: { call: Call }) {
     else setMsg({ ok: false, text: 'مقدرناش نحمّل حالة الأمان.' });
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function startEnrolment() {
-    setMsg(null); setBusy(true);
+    setMsg(null);
+    setBusy(true);
     const r = await call('/security/totp/start', 'POST', {});
     setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: 'مقدرناش نبدأ التفعيل. جرّب تاني.' }); return; }
+    if (!r.ok) {
+      setMsg({ ok: false, text: 'مقدرناش نبدأ التفعيل. جرّب تاني.' });
+      return;
+    }
     const data = r.data as { otpauthUri: string; manualEntry: string };
     try {
       setEnrol({ ...data, qr: await qrDataUrl(data.otpauthUri) });
@@ -78,110 +84,226 @@ export default function SecurityPanel({ call }: { call: Call }) {
 
   async function confirmEnrolment() {
     setMsg(null);
-    if (!/^\d{6}$/.test(code.replace(/\s/g, ''))) { setMsg({ ok: false, text: 'اكتب الكود المكوّن من 6 أرقام اللي ظهر في التطبيق.' }); return; }
+    if (!/^\d{6}$/.test(code.replace(/\s/g, ''))) {
+      setMsg({ ok: false, text: 'اكتب الكود المكوّن من 6 أرقام اللي ظهر في التطبيق.' });
+      return;
+    }
     setBusy(true);
     const r = await call('/security/totp/confirm', 'POST', { code: code.trim() });
     setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: 'الكود مش مظبوط. اتأكد إن ساعة الموبايل مضبوطة وجرّب الكود الجديد.' }); return; }
+    if (!r.ok) {
+      setMsg({ ok: false, text: 'الكود مش مظبوط. اتأكد إن ساعة الموبايل مضبوطة وجرّب الكود الجديد.' });
+      return;
+    }
     setRecoveryCodes((r.data as { recoveryCodes: string[] }).recoveryCodes);
-    setEnrol(null); setCode('');
+    setEnrol(null);
+    setCode('');
     setMsg({ ok: true, text: 'التحقق بخطوتين اتفعّل. احفظ أكواد الاسترجاع اللي تحت قبل ما تقفل الصفحة.' });
     void load();
   }
 
   async function disable() {
-    setMsg(null); setBusy(true);
+    setMsg(null);
+    setBusy(true);
     const r = await call('/security/totp/disable', 'POST', { code: manageCode.trim() });
     setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: 'الكود مش مظبوط، فماتغيرش حاجة.' }); return; }
-    setManageCode(''); setRecoveryCodes(null);
+    if (!r.ok) {
+      setMsg({ ok: false, text: 'الكود مش مظبوط، فماتغيرش حاجة.' });
+      return;
+    }
+    setManageCode('');
+    setRecoveryCodes(null);
     setMsg({ ok: true, text: 'التحقق بخطوتين اتوقف. الدخول رجع بكلمة المرور لوحده.' });
     void load();
   }
 
   async function regenerate() {
-    setMsg(null); setBusy(true);
+    setMsg(null);
+    setBusy(true);
     const r = await call('/security/recovery-codes', 'POST', { code: manageCode.trim() });
     setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: 'الكود مش مظبوط، فالأكواد القديمة زي ما هي.' }); return; }
+    if (!r.ok) {
+      setMsg({ ok: false, text: 'الكود مش مظبوط، فالأكواد القديمة زي ما هي.' });
+      return;
+    }
     setRecoveryCodes((r.data as { recoveryCodes: string[] }).recoveryCodes);
     setManageCode('');
     setMsg({ ok: true, text: 'أكواد استرجاع جديدة. الأكواد القديمة مابقتش تشتغل.' });
     void load();
   }
 
-  const noteBox = (v: { ok: boolean; text: string } | null) => v
-    ? <p role="alert" className={`verify-line ${v.ok ? 'is-ok' : 'is-bad'}`}>{v.text}</p>
-    : null;
+  const noteBox = (v: { ok: boolean; text: string } | null) =>
+    v ? (
+      <p role="alert" className={`verify-line ${v.ok ? 'is-ok' : 'is-bad'}`}>
+        {v.text}
+      </p>
+    ) : null;
 
-  const codeList = recoveryCodes ? <div className="code-box">
-    <p className="code-box-title">أكواد الاسترجاع (كل كود بيشتغل مرة واحدة)</p>
-    <p className="code-box-hint">اطبعها أو صوّرها أو احفظها في مكان آمن. لو ضاع الموبايل، واحد من الأكواد دي هو اللي يدخلك.</p>
-    <ol dir="ltr" className="code-list">
-      {recoveryCodes.map((c) => <li key={c}>{c}</li>)}
-    </ol>
-  </div> : null;
+  const codeList = recoveryCodes ? (
+    <div className="code-box">
+      <p className="code-box-title">أكواد الاسترجاع (كل كود بيشتغل مرة واحدة)</p>
+      <p className="code-box-hint">اطبعها أو صوّرها أو احفظها في مكان آمن. لو ضاع الموبايل، واحد من الأكواد دي هو اللي يدخلك.</p>
+      <ol dir="ltr" className="code-list">
+        {recoveryCodes.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ol>
+    </div>
+  ) : null;
 
-  return <>
-    <h2>حالة الأمان والتنبيهات</h2>
-    {!status && <p className="manage-message" role="status">جاري التحميل...</p>}
-    {status && <>
-      {status.tripped.length > 0
-        ? <div role="alert" className="alert-box">
-          <p className="alert-title">فيه تنبيه أمني شغال دلوقتي</p>
-          {status.tripped.map((a) => <p key={a.code} className="alert-line"><strong>{a.title}:</strong> {a.detail}</p>)}
-          <p className="report-note">العدّاد بيتصفّر لوحده أول ما الأرقام تنزل تحت الحد. التنبيه نفسه بيوصلك كمان على إيميل جيت هب لما فحص الأمان الدوري يفشل.</p>
-        </div>
-        : <p className="report-line">مفيش تنبيه دلوقتي. الأرقام تحت في آخر {n(status.windowMinutes)} دقيقة.</p>}
-      <table className="report-table">
-        <thead><tr><th className="cell-start">النوع</th><th>آخر {n(status.windowMinutes)} دقيقة</th><th>آخر 24 ساعة</th><th>حد التنبيه</th></tr></thead>
-        <tbody>{Object.keys(KIND_AR).map((kind) => <tr key={kind}>
-          <td>{KIND_AR[kind]}</td>
-          <td className={`cell-center${(status.counts[kind] ?? 0) >= (status.thresholds[kind] ?? Infinity) ? ' over' : ''}`}>{n(status.counts[kind])}</td>
-          <td className="cell-center">{n(status.last24h[kind])}</td>
-          <td className="cell-center">{status.thresholds[kind] ? n(status.thresholds[kind]) : '—'}</td>
-        </tr>)}</tbody>
-      </table>
-      {status.topRoutes.length > 0 && <p className="report-line">أكتر مسارات اترفضت في آخر 24 ساعة: {status.topRoutes.map((r) => `${r.route} (${n(r.count)})`).join(' · ')}</p>}
-      <p className="report-note">آخر تحديث: {clock.format(new Date(status.generatedAt))}. الأرقام دي بتتحسب من سجل داخلي بيحفظ عدد المحاولات، مش عناوين الزوار.</p>
-    </>}
+  return (
+    <>
+      <h2>حالة الأمان والتنبيهات</h2>
+      {!status && (
+        <p className="manage-message" role="status">
+          جاري التحميل...
+        </p>
+      )}
+      {status && (
+        <>
+          {status.tripped.length > 0 ? (
+            <div role="alert" className="alert-box">
+              <p className="alert-title">فيه تنبيه أمني شغال دلوقتي</p>
+              {status.tripped.map((a) => (
+                <p key={a.code} className="alert-line">
+                  <strong>{a.title}:</strong> {a.detail}
+                </p>
+              ))}
+              <p className="report-note">
+                العدّاد بيتصفّر لوحده أول ما الأرقام تنزل تحت الحد. التنبيه نفسه بيوصلك كمان على إيميل جيت هب لما فحص الأمان الدوري يفشل.
+              </p>
+            </div>
+          ) : (
+            <p className="report-line">مفيش تنبيه دلوقتي. الأرقام تحت في آخر {n(status.windowMinutes)} دقيقة.</p>
+          )}
+          <table className="report-table">
+            <thead>
+              <tr>
+                <th className="cell-start">النوع</th>
+                <th>آخر {n(status.windowMinutes)} دقيقة</th>
+                <th>آخر 24 ساعة</th>
+                <th>حد التنبيه</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.keys(KIND_AR).map((kind) => (
+                <tr key={kind}>
+                  <td>{KIND_AR[kind]}</td>
+                  <td className={`cell-center${(status.counts[kind] ?? 0) >= (status.thresholds[kind] ?? Infinity) ? ' over' : ''}`}>
+                    {n(status.counts[kind])}
+                  </td>
+                  <td className="cell-center">{n(status.last24h[kind])}</td>
+                  <td className="cell-center">{status.thresholds[kind] ? n(status.thresholds[kind]) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {status.topRoutes.length > 0 && (
+            <p className="report-line">
+              أكتر مسارات اترفضت في آخر 24 ساعة: {status.topRoutes.map((r) => `${r.route} (${n(r.count)})`).join(' · ')}
+            </p>
+          )}
+          <p className="report-note">
+            آخر تحديث: {clock.format(new Date(status.generatedAt))}. الأرقام دي بتتحسب من سجل داخلي بيحفظ عدد المحاولات، مش عناوين الزوار.
+          </p>
+        </>
+      )}
 
-    <h2>التحقق بخطوتين على حساب الإدارة</h2>
-    {status && !status.totp.enabled && !enrol && <>
-      <p>حساب الإدارة بيفتح بيانات كل العيادات، فكلمة مرور لوحده مخاطرة. التفعيل بيخلي أي دخول يحتاج كود من تطبيق المصادقة على موبايلك (Google Authenticator أو أي تطبيق مشابه)، وكمان 10 أكواد استرجاع لو الموبايل ضاع.</p>
-      <p><strong>الدخول شغال بكلمة المرور زي ما هو لحد ما تخلّص التفعيل بنفسك.</strong> مفيش حاجة هتتقفل عليك في النص.</p>
-      {noteBox(msg)}
-      <button type="button" className="admin-submit" disabled={busy} onClick={() => void startEnrolment()}>{busy ? 'لحظة...' : 'ابدأ التفعيل'}</button>
-    </>}
+      <h2>التحقق بخطوتين على حساب الإدارة</h2>
+      {status && !status.totp.enabled && !enrol && (
+        <>
+          <p>
+            حساب الإدارة بيفتح بيانات كل العيادات، فكلمة مرور لوحده مخاطرة. التفعيل بيخلي أي دخول يحتاج كود من تطبيق المصادقة على موبايلك
+            (Google Authenticator أو أي تطبيق مشابه)، وكمان 10 أكواد استرجاع لو الموبايل ضاع.
+          </p>
+          <p>
+            <strong>الدخول شغال بكلمة المرور زي ما هو لحد ما تخلّص التفعيل بنفسك.</strong> مفيش حاجة هتتقفل عليك في النص.
+          </p>
+          {noteBox(msg)}
+          <button type="button" className="admin-submit" disabled={busy} onClick={() => void startEnrolment()}>
+            {busy ? 'لحظة...' : 'ابدأ التفعيل'}
+          </button>
+        </>
+      )}
 
-    {enrol && <>
-      <p>١. افتح تطبيق المصادقة على موبايلك واختار «إضافة حساب» ثم «امسح كود QR».</p>
-      {enrol.qr ? <img src={enrol.qr} alt="كود QR لتفعيل التحقق بخطوتين" width={200} height={200} className="qr" /> : <p>مقدرناش رسم الكود هنا. استخدم الكود المكتوب تحت بدل منه.</p>}
-      <p>أو اكتب المفتاح يدوياً (الحساب: Motobas، النوع: وقت):</p>
-      <p dir="ltr" className="mono">{enrol.manualEntry}</p>
-      <p>٢. اكتب الكود اللي ظهر في التطبيق (6 أرقام) وأكّد:</p>
-      <div className="inline-actions">
-        <input aria-label="كود التحقق" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} className="field-inline" />
-        <button type="button" className="admin-submit" disabled={busy} onClick={() => void confirmEnrolment()}>{busy ? 'لحظة...' : 'تأكيد وتفعيل'}</button>
-        <button type="button" onClick={() => { setEnrol(null); setCode(''); setMsg(null); }}>إلغاء</button>
-      </div>
-      {noteBox(msg)}
-    </>}
+      {enrol && (
+        <>
+          <p>١. افتح تطبيق المصادقة على موبايلك واختار «إضافة حساب» ثم «امسح كود QR».</p>
+          {enrol.qr ? (
+            <img src={enrol.qr} alt="كود QR لتفعيل التحقق بخطوتين" width={200} height={200} className="qr" />
+          ) : (
+            <p>مقدرناش رسم الكود هنا. استخدم الكود المكتوب تحت بدل منه.</p>
+          )}
+          <p>أو اكتب المفتاح يدوياً (الحساب: Motobas، النوع: وقت):</p>
+          <p dir="ltr" className="mono">
+            {enrol.manualEntry}
+          </p>
+          <p>٢. اكتب الكود اللي ظهر في التطبيق (6 أرقام) وأكّد:</p>
+          <div className="inline-actions">
+            <input
+              aria-label="كود التحقق"
+              dir="ltr"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="field-inline"
+            />
+            <button type="button" className="admin-submit" disabled={busy} onClick={() => void confirmEnrolment()}>
+              {busy ? 'لحظة...' : 'تأكيد وتفعيل'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEnrol(null);
+                setCode('');
+                setMsg(null);
+              }}
+            >
+              إلغاء
+            </button>
+          </div>
+          {noteBox(msg)}
+        </>
+      )}
 
-    {codeList}
+      {codeList}
 
-    {status && status.totp.enabled && <>
-      <p>التحقق بخطوتين شغال{status.totp.enabledAt ? ` من ${clock.format(new Date(status.totp.enabledAt))}` : ''}. فاضل {n(status.totp.recoveryCodesLeft)} كود استرجاع ما استخدموش.</p>
-      {noteBox(msg)}
-      <label htmlFor="sec-code">كود من التطبيق (أو كود استرجاع) لتأكيد أي تغيير</label>
-      <input id="sec-code" dir="ltr" autoComplete="one-time-code" value={manageCode} onChange={(e) => setManageCode(e.target.value)} className="field-block" />
-      <div className="inline-actions">
-        <button type="button" disabled={busy || !manageCode} onClick={() => void regenerate()}>أكواد استرجاع جديدة</button>
-        <button type="button" className="danger-button" disabled={busy || !manageCode} onClick={() => void disable()}>إيقاف التحقق بخطوتين</button>
-      </div>
-    </>}
+      {status && status.totp.enabled && (
+        <>
+          <p>
+            التحقق بخطوتين شغال{status.totp.enabledAt ? ` من ${clock.format(new Date(status.totp.enabledAt))}` : ''}. فاضل{' '}
+            {n(status.totp.recoveryCodesLeft)} كود استرجاع ما استخدموش.
+          </p>
+          {noteBox(msg)}
+          <label htmlFor="sec-code">كود من التطبيق (أو كود استرجاع) لتأكيد أي تغيير</label>
+          <input
+            id="sec-code"
+            dir="ltr"
+            autoComplete="one-time-code"
+            value={manageCode}
+            onChange={(e) => setManageCode(e.target.value)}
+            className="field-block"
+          />
+          <div className="inline-actions">
+            <button type="button" disabled={busy || !manageCode} onClick={() => void regenerate()}>
+              أكواد استرجاع جديدة
+            </button>
+            <button type="button" className="danger-button" disabled={busy || !manageCode} onClick={() => void disable()}>
+              إيقاف التحقق بخطوتين
+            </button>
+          </div>
+        </>
+      )}
 
-    {status && status.totp.enabled && recoveryCodes && <p className="report-note">الأكواد الجديدة فوق بتشتغل من دلوقتي، والقديمة مابقتش تشتغل.</p>}
-    <p className="report-note">لو ضاع الموبايل وأكواد الاسترجاع، الإدارة بتقدر تشيل التحقق بخطوتين من قاعدة البيانات على السيرفر بعد التأكد منك. التفاصيل في ملف التشغيل (docs/OPERATIONS.md).</p>
-  </>;
+      {status && status.totp.enabled && recoveryCodes && (
+        <p className="report-note">الأكواد الجديدة فوق بتشتغل من دلوقتي، والقديمة مابقتش تشتغل.</p>
+      )}
+      <p className="report-note">
+        لو ضاع الموبايل وأكواد الاسترجاع، الإدارة بتقدر تشيل التحقق بخطوتين من قاعدة البيانات على السيرفر بعد التأكد منك. التفاصيل في ملف
+        التشغيل (docs/OPERATIONS.md).
+      </p>
+    </>
+  );
 }

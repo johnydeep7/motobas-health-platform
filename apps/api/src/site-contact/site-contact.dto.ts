@@ -36,8 +36,20 @@ export class ContactChannelDto {
  */
 export class UpdateSiteContactDto {
   // An empty string is how the panel clears a field, so the format is only checked when there is something to check.
-  @IsOptional() @Transform(trimmed) @IsString() @Length(0, 254) @ValidateIf((_, v) => v !== '' && v != null) @Matches(EMAIL, { message: 'البريد الإلكتروني مش صحيح.' }) publicEmail?: string | null;
-  @IsOptional() @Transform(trimmed) @IsString() @Length(0, 30) @ValidateIf((_, v) => v !== '' && v != null) @Matches(DIALABLE, { message: 'رقم التليفون مش صحيح. اكتبه زي 01012345678.' }) publicPhone?: string | null;
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @Length(0, 254)
+  @ValidateIf((_, v) => v !== '' && v != null)
+  @Matches(EMAIL, { message: 'البريد الإلكتروني مش صحيح.' })
+  publicEmail?: string | null;
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @Length(0, 30)
+  @ValidateIf((_, v) => v !== '' && v != null)
+  @Matches(DIALABLE, { message: 'رقم التليفون مش صحيح. اكتبه زي 01012345678.' })
+  publicPhone?: string | null;
   @IsOptional() @Transform(trimmed) @IsString() @Length(0, 30) publicWhatsapp?: string | null;
   @IsOptional() @IsArray() @ArrayMaxSize(6) @ValidateNested({ each: true }) @Type(() => ContactLineDto) extraLines?: ContactLineDto[];
   /** The whole list, in order. A channel he switches off stays in the list so he can switch it back on. */

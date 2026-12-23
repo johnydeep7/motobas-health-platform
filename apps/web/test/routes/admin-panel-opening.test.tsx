@@ -13,8 +13,22 @@ import { urls } from '../helpers/fetch';
  */
 
 const org = {
-  id: 'o1', name: 'عيادة النور', type: 'CLINIC', verificationStatus: 'VERIFIED', paymentDestination: 'CLINIC', paymentAccount: null,
-  branches: [{ id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', isActive: true, village: { id: 'v1', nameAr: 'مطوبس', district: { id: 'd1', nameAr: 'مطوبس' } }, services: [] }],
+  id: 'o1',
+  name: 'عيادة النور',
+  type: 'CLINIC',
+  verificationStatus: 'VERIFIED',
+  paymentDestination: 'CLINIC',
+  paymentAccount: null,
+  branches: [
+    {
+      id: 'b1',
+      name: 'الفرع الرئيسي',
+      addressLine: 'شارع الجمهورية',
+      isActive: true,
+      village: { id: 'v1', nameAr: 'مطوبس', district: { id: 'd1', nameAr: 'مطوبس' } },
+      services: [],
+    },
+  ],
   _count: { memberships: 2 },
 };
 
@@ -33,17 +47,28 @@ describe('the panel opens from one answer', () => {
 
     const asked = urls(api.calls);
     expect(asked.filter((u) => u.includes('/platform-admin/opening')).length).toBe(1);
-    for (const path of ['/platform-admin/health', '/platform-admin/manage/organizations', '/platform-admin/manage/places',
-      '/platform-admin/manage/medical-services', '/platform-admin/manage/doctors', '/platform-admin/security/status',
-      '/platform-admin/manage/inbox/unread']) {
-      expect(asked.some((u) => u.endsWith(path)), `${path} was asked for again`).toBe(false);
+    for (const path of [
+      '/platform-admin/health',
+      '/platform-admin/manage/organizations',
+      '/platform-admin/manage/places',
+      '/platform-admin/manage/medical-services',
+      '/platform-admin/manage/doctors',
+      '/platform-admin/security/status',
+      '/platform-admin/manage/inbox/unread',
+    ]) {
+      expect(
+        asked.some((u) => u.endsWith(path)),
+        `${path} was asked for again`,
+      ).toBe(false);
     }
   });
 
   it('opens the old way when the opening answer does not come', async () => {
     // The session check and the section's own reads are still there, so a panel whose single request failed opens
     // rather than showing nothing.
-    const api = adminPanelFetch({ organizations: [org] }, (url) => (url.endsWith('/platform-admin/opening?view=manage') ? { status: 503, body: {} } : undefined));
+    const api = adminPanelFetch({ organizations: [org] }, (url) =>
+      url.endsWith('/platform-admin/opening?view=manage') ? { status: 503, body: {} } : undefined,
+    );
     render(<ManagePage />);
 
     expect(await screen.findByText('عيادة النور')).toBeInTheDocument();

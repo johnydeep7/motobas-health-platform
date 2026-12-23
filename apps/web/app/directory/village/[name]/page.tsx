@@ -15,10 +15,21 @@ export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ name: string }>;
 type Listing = {
-  id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; addressText: string | null; phone: string | null;
-  verification: 'VERIFIED' | 'UNVERIFIED'; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
-  photoUrl?: string | null; photoThumbUrl?: string | null; nextSlotAt?: string | null;
-  bookingServiceId?: string | null; bookingMode?: string | null; isFeatured?: boolean;
+  id: string;
+  kind: string;
+  nameAr: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  addressText: string | null;
+  phone: string | null;
+  verification: 'VERIFIED' | 'UNVERIFIED';
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+  photoUrl?: string | null;
+  photoThumbUrl?: string | null;
+  nextSlotAt?: string | null;
+  bookingServiceId?: string | null;
+  bookingMode?: string | null;
+  isFeatured?: boolean;
   nextSlots?: { startsAt: string; serviceId?: string }[] | null;
   specialtyGroupNameAr?: string;
 };
@@ -45,9 +56,15 @@ export default async function VillagePage({ params }: { params: Params }) {
 
   const items = places as unknown as Listing[];
   const cards = features.FACILITY_CARD;
-  const search = (l: Listing) => `${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`;
+  const search = (l: Listing) =>
+    `${l.nameAr} ${l.specialtyAr} ${l.villageNameAr} ${l.addressText ?? ''} ${l.phone ?? ''} ${KIND_AR[l.kind] ?? ''}`;
   const filterItems = items.map((l) => ({
-    id: l.id, kind: l.kind, specialtyAr: l.specialtyGroupNameAr ?? l.specialtyAr, villageNameAr: l.villageNameAr, openNow: l.openNow, search: search(l),
+    id: l.id,
+    kind: l.kind,
+    specialtyAr: l.specialtyGroupNameAr ?? l.specialtyAr,
+    villageNameAr: l.villageNameAr,
+    openNow: l.openNow,
+    search: search(l),
   }));
   // The other villages that hold places, so the page is a door to the rest of the directory rather than a dead end.
   const others = villages.filter((v) => v.nameAr !== nameAr).slice(0, 12);
@@ -59,39 +76,61 @@ export default async function VillagePage({ params }: { params: Params }) {
     sections.set(key, list);
   }
 
-  return <main className="shell search-page">
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(villageJsonLd(nameAr, places)) }} />
-    {header}
-    <section className="results-head page-head">
-      <nav className="note" aria-label="مسار الصفحة" data-village-breadcrumb>
-        <a href="/directory">ميعادك</a> · <span>{nameAr}</span>
-      </nav>
-      <p className="eyebrow">مطوبس وقراها</p>
-      <h1 className="page-title">دكاترة وعيادات {nameAr}</h1>
-      <p data-village-summary>{items.length} مكان في {nameAr}، بعناوينهم وتليفوناتهم ومواعيد العمل.</p>
-      <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty />
-    </section>
-    <section className="results-list" aria-live="polite">
-      {[...sections.entries()].map(([section, list]) => <section key={section} data-dir-group>
-        <div className="section-heading"><h2>{section}</h2><span data-dir-count>{list.length} مكان</span></div>
-        <div className="directory-grid">{list.map((l) => cards
-          ? <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
-          : <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={search(l)} />)}</div>
-      </section>)}
-      <div className="empty-state" data-dir-empty hidden>
-        <h2>مفيش نتائج للفلتر ده</h2>
-        <p>جرّب تشيل الفلتر أو تختار نوع مكان تاني.</p>
-      </div>
-    </section>
-    {others.length > 0 && <section className="manage-panel" aria-label="قرى تانية" data-village-others>
-      <h2>قرى قريبة</h2>
-      <div className="dir-filter-row">
-        {others.map((v) => <a key={v.nameAr} className="dir-filter-tab" href={`/directory/village/${encodeURIComponent(v.nameAr)}`}>
-          {v.nameAr}<span className="n">{v.count}</span>
-        </a>)}
-      </div>
-      <p className="note"><a href="/directory">شوف كل الأماكن</a> · <a href="/register-clinic">سجّل مكانك</a></p>
-    </section>}
-    <SiteFooter contact={await getSiteContact()} />
-  </main>;
+  return (
+    <main className="shell search-page">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(villageJsonLd(nameAr, places)) }} />
+      {header}
+      <section className="results-head page-head">
+        <nav className="note" aria-label="مسار الصفحة" data-village-breadcrumb>
+          <a href="/directory">ميعادك</a> · <span>{nameAr}</span>
+        </nav>
+        <p className="eyebrow">مطوبس وقراها</p>
+        <h1 className="page-title">دكاترة وعيادات {nameAr}</h1>
+        <p data-village-summary>
+          {items.length} مكان في {nameAr}، بعناوينهم وتليفوناتهم ومواعيد العمل.
+        </p>
+        <DirectoryFilters items={filterItems} kindLabels={KIND_AR} initial={{ village: nameAr }} hideSpecialty />
+      </section>
+      <section className="results-list" aria-live="polite">
+        {[...sections.entries()].map(([section, list]) => (
+          <section key={section} data-dir-group>
+            <div className="section-heading">
+              <h2>{section}</h2>
+              <span data-dir-count>{list.length} مكان</span>
+            </div>
+            <div className="directory-grid">
+              {list.map((l) =>
+                cards ? (
+                  <FacilityCard key={l.id} place={l} showPhoto={features.FACILITY_CARD_PHOTO} />
+                ) : (
+                  <ResultCard key={l.id} place={l} kindLabel={KIND_AR[l.kind] ?? l.kind} search={search(l)} />
+                ),
+              )}
+            </div>
+          </section>
+        ))}
+        <div className="empty-state" data-dir-empty hidden>
+          <h2>مفيش نتائج للفلتر ده</h2>
+          <p>جرّب تشيل الفلتر أو تختار نوع مكان تاني.</p>
+        </div>
+      </section>
+      {others.length > 0 && (
+        <section className="manage-panel" aria-label="قرى تانية" data-village-others>
+          <h2>قرى قريبة</h2>
+          <div className="dir-filter-row">
+            {others.map((v) => (
+              <a key={v.nameAr} className="dir-filter-tab" href={`/directory/village/${encodeURIComponent(v.nameAr)}`}>
+                {v.nameAr}
+                <span className="n">{v.count}</span>
+              </a>
+            ))}
+          </div>
+          <p className="note">
+            <a href="/directory">شوف كل الأماكن</a> · <a href="/register-clinic">سجّل مكانك</a>
+          </p>
+        </section>
+      )}
+      <SiteFooter contact={await getSiteContact()} />
+    </main>
+  );
 }

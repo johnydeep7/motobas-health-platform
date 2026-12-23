@@ -5,7 +5,9 @@ import { mockFetch, urls } from '../helpers/fetch';
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 const fill = (container: HTMLElement, name: string, phone: string) => {
   fireEvent.change(container.querySelector('input[autocomplete="name"]')!, { target: { value: name } });
@@ -24,7 +26,9 @@ describe('«أنا صاحب المكان»', () => {
   });
 
   it('sends the request to the place it is about, and shows the answer', async () => {
-    const net = mockFetch((url) => url.includes('/claim') ? { body: { status: 'RECEIVED', messageAr: 'وصلنا طلبك. هنراجع المكان.' } } : undefined);
+    const net = mockFetch((url) =>
+      url.includes('/claim') ? { body: { status: 'RECEIVED', messageAr: 'وصلنا طلبك. هنراجع المكان.' } } : undefined,
+    );
     const { container } = render(<ClaimOwnerForm listingId="place-1" listingName="صيدلية النور" />);
     fireEvent.click(container.querySelector('[data-claim-open]')!);
     fill(container, 'أحمد', '01001234567');
@@ -37,7 +41,7 @@ describe('«أنا صاحب المكان»', () => {
     expect(container.querySelector('[data-claim-done] a')?.getAttribute('href')).toBe('/register-clinic');
   });
 
-  it('refuses to send without a name, and shows the server\'s own words when it refuses', async () => {
+  it("refuses to send without a name, and shows the server's own words when it refuses", async () => {
     mockFetch(() => undefined);
     const { container } = render(<ClaimOwnerForm listingId="place-1" listingName="صيدلية النور" />);
     fireEvent.click(container.querySelector('[data-claim-open]')!);

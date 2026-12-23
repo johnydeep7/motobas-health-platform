@@ -43,13 +43,17 @@ describe('foldIcsLine', () => {
 });
 
 describe('buildIcs', () => {
-  const ics = buildIcs({
-    uid: 'MB-1234',
-    start, end,
-    summary: 'حجز في عيادة الأسنان, مطوبس',
-    description: 'الرمز: MB-1234',
-    location: 'شارع الجمهورية؛ مطوبس',
-  }, new Date('2026-12-10T15:00:00Z'));
+  const ics = buildIcs(
+    {
+      uid: 'MB-1234',
+      start,
+      end,
+      summary: 'حجز في عيادة الأسنان, مطوبس',
+      description: 'الرمز: MB-1234',
+      location: 'شارع الجمهورية؛ مطوبس',
+    },
+    new Date('2026-12-10T15:00:00Z'),
+  );
 
   it('is a complete calendar with CRLF line endings', () => {
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);

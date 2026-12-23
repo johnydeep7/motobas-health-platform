@@ -17,7 +17,10 @@ function fakeCall(table: Record<string, Reply | Reply[]>) {
   const call: Call = async (path, method = 'GET', body) => {
     calls.push({ path, method, body });
     const matches = Object.entries(table)
-      .map(([k, v]) => { const [m, ...rest] = k.split(' '); return { m, p: rest.join(' '), v }; })
+      .map(([k, v]) => {
+        const [m, ...rest] = k.split(' ');
+        return { m, p: rest.join(' '), v };
+      })
       .filter((e) => e.m === method && (path === e.p || path.startsWith(e.p)))
       .sort((a, b) => b.p.length - a.p.length);
     const entry = matches[0]?.v;
@@ -30,35 +33,76 @@ function fakeCall(table: Record<string, Reply | Reply[]>) {
 
 const day = {
   date: '2026-12-07',
-  hours: [{ hour: 9, bookings: 2 }, { hour: 10, bookings: 1 }, { hour: 11, bookings: 0 }],
+  hours: [
+    { hour: 9, bookings: 2 },
+    { hour: 10, bookings: 1 },
+    { hour: 11, bookings: 0 },
+  ],
   totals: { bookings: 3, activeBookings: 3, distinctPatients: 2, byStatus: { CONFIRMED: 2, PENDING: 1 } },
   byBranch: [{ branchId: 'b1', branch: 'الفرع الرئيسي', clinic: 'عيادة النور', bookings: 3 }],
   truncated: false,
-  bookings: [{
-    id: 'bk1', publicReference: 'MTB-1234567890', patientNameSnapshot: 'محمد علي', patientPhoneSnapshot: '01004419520',
-    status: 'CONFIRMED', mode: 'DIRECT', confirmedStartAt: '2026-12-07T08:00:00Z', preferredStartAt: null, operationalNote: null,
-    cancellationReason: null, createdAt: '2026-12-06T20:00:00Z', paymentMethod: 'CASH', service: 'كشف باطنة', doctor: 'سارة',
-    clinic: { name: 'عيادة النور' }, branch: { name: 'الفرع الرئيسي' }, price: 150, payment: null,
-  }],
+  bookings: [
+    {
+      id: 'bk1',
+      publicReference: 'MTB-1234567890',
+      patientNameSnapshot: 'محمد علي',
+      patientPhoneSnapshot: '01004419520',
+      status: 'CONFIRMED',
+      mode: 'DIRECT',
+      confirmedStartAt: '2026-12-07T08:00:00Z',
+      preferredStartAt: null,
+      operationalNote: null,
+      cancellationReason: null,
+      createdAt: '2026-12-06T20:00:00Z',
+      paymentMethod: 'CASH',
+      service: 'كشف باطنة',
+      doctor: 'سارة',
+      clinic: { name: 'عيادة النور' },
+      branch: { name: 'الفرع الرئيسي' },
+      price: 150,
+      payment: null,
+    },
+  ],
 };
 
 const stats = {
-  from: '2026-11-08', to: '2026-12-07',
-  totals: { bookings: 40, activeBookings: 34, distinctPatients: 25, returningPatients: 9, newPatients: 16, byStatus: { COMPLETED: 30, CANCELLED: 6 } },
+  from: '2026-11-08',
+  to: '2026-12-07',
+  totals: {
+    bookings: 40,
+    activeBookings: 34,
+    distinctPatients: 25,
+    returningPatients: 9,
+    newPatients: 16,
+    byStatus: { COMPLETED: 30, CANCELLED: 6 },
+  },
   rates: { cancelPct: 15, noShowPct: 2.5, expiredPct: 0 },
-  daily: [{ date: '2026-12-06', bookings: 4 }, { date: '2026-12-07', bookings: 3 }],
-  weekdays: [{ weekday: 0, name: 'الأحد', avgBookings: 5 }, { weekday: 1, name: 'الاثنين', avgBookings: 3 }],
-  hours: [{ hour: 9, bookings: 6 }, { hour: 10, bookings: 4 }],
+  daily: [
+    { date: '2026-12-06', bookings: 4 },
+    { date: '2026-12-07', bookings: 3 },
+  ],
+  weekdays: [
+    { weekday: 0, name: 'الأحد', avgBookings: 5 },
+    { weekday: 1, name: 'الاثنين', avgBookings: 3 },
+  ],
+  hours: [
+    { hour: 9, bookings: 6 },
+    { hour: 10, bookings: 4 },
+  ],
   services: [{ name: 'كشف باطنة', bookings: 20, pct: 50 }],
   trendPct: 12,
   peak: { cells: [{ weekday: 0, hour: 9, n: 3 }], max: 3, weekdays: ['الأحد', 'الاثنين'] },
-  forecast: { method: 'متوسط آخر 4 أسابيع', confidence: 'medium' as const, items: [{ date: '2026-12-08', weekday: 'الثلاثاء', alreadyBooked: 1, expected: 4, low: 2, high: 6 }] },
+  forecast: {
+    method: 'متوسط آخر 4 أسابيع',
+    confidence: 'medium' as const,
+    items: [{ date: '2026-12-08', weekday: 'الثلاثاء', alreadyBooked: 1, expected: 4, low: 2, high: 6 }],
+  },
   insights: ['أكتر يوم زحمة الأحد.'],
 };
 
 describe('reports panel', () => {
   it('shows the day totals, the busiest hours and the booking rows', async () => {
-    const { call } = fakeCall({ 'GET /reports/day?date=': {}, });
+    const { call } = fakeCall({ 'GET /reports/day?date=': {} });
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
 
@@ -78,7 +122,10 @@ describe('reports panel', () => {
 
   it('says a day had no bookings instead of drawing an empty chart', async () => {
     const emptyDay = { ...day, hours: [], bookings: [], totals: { bookings: 0, activeBookings: 0, distinctPatients: 0, byStatus: {} } };
-    const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: emptyDay } : { ok: true, data: { ...stats, totals: { ...stats.totals, bookings: 0 } } });
+    const load = async (path: string) =>
+      path.startsWith('/reports/day')
+        ? { ok: true, data: emptyDay }
+        : { ok: true, data: { ...stats, totals: { ...stats.totals, bookings: 0 } } };
     render(<ReportsPanel load={load} base="/reports" />);
 
     expect(await screen.findByText('اليوم ده مفيهوش أي حجز مسجل، فمفيش ساعات تتعرض.')).toBeInTheDocument();
@@ -86,7 +133,12 @@ describe('reports panel', () => {
   });
 
   it('explains a day where every booking was cancelled', async () => {
-    const cancelled = { ...day, hours: [], bookings: [], totals: { bookings: 2, activeBookings: 0, distinctPatients: 0, byStatus: { CANCELLED: 2 } } };
+    const cancelled = {
+      ...day,
+      hours: [],
+      bookings: [],
+      totals: { bookings: 2, activeBookings: 0, distinctPatients: 0, byStatus: { CANCELLED: 2 } },
+    };
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: cancelled } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
     expect(await screen.findByText(/كل حجوزات اليوم ده \(٢\) ملغية/)).toBeInTheDocument();
@@ -100,7 +152,10 @@ describe('reports panel', () => {
 
   it('switches the period and shows the custom date fields only for a custom range', async () => {
     const seen: string[] = [];
-    const load = async (path: string) => { seen.push(path); return path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats }; };
+    const load = async (path: string) => {
+      seen.push(path);
+      return path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats };
+    };
     render(<ReportsPanel load={load} base="/reports" />);
     await screen.findByText('تقرير اليوم');
 
@@ -130,13 +185,17 @@ describe('reports panel', () => {
   });
 
   it('warns when the day was truncated to the first thousand bookings', async () => {
-    const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: { ...day, truncated: true } } : { ok: true, data: stats });
+    const load = async (path: string) =>
+      path.startsWith('/reports/day') ? { ok: true, data: { ...day, truncated: true } } : { ok: true, data: stats };
     render(<ReportsPanel load={load} base="/reports" />);
     expect(await screen.findByText('النتائج كتير، ظاهر أول 1000 حجز بس.')).toBeInTheDocument();
   });
 
   it('lists the per-branch split only when more than one branch reported', async () => {
-    const twoBranches = { ...day, byBranch: [...day.byBranch, { branchId: 'b2', branch: 'فرع الميدان', clinic: 'عيادة النور', bookings: 1 }] };
+    const twoBranches = {
+      ...day,
+      byBranch: [...day.byBranch, { branchId: 'b2', branch: 'فرع الميدان', clinic: 'عيادة النور', bookings: 1 }],
+    };
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: twoBranches } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
     expect(await screen.findByText(/عيادة النور \/ فرع الميدان: ١/)).toBeInTheDocument();
@@ -150,7 +209,9 @@ describe('schedule panel', () => {
   it('loads the service, its hours and publishes the next four weeks', async () => {
     const { call, calls } = fakeCall({
       [`GET ${base}/services`]: { data: services },
-      [`GET ${base}/services/s1/schedule/rules`]: { data: [{ id: 'r1', weekday: 0, startTime: '10:00', endTime: '14:00', isActive: true }] },
+      [`GET ${base}/services/s1/schedule/rules`]: {
+        data: [{ id: 'r1', weekday: 0, startTime: '10:00', endTime: '14:00', isActive: true }],
+      },
       [`POST ${base}/services/s1/schedule/rules`]: { data: {} },
       [`POST ${base}/services/s1/schedule/slots/generate`]: { data: {} },
     });
@@ -171,7 +232,10 @@ describe('schedule panel', () => {
   });
 
   it('refuses an end time before the start time without calling the API', async () => {
-    const { call, calls } = fakeCall({ [`GET ${base}/services`]: { data: services }, [`GET ${base}/services/s1/schedule/rules`]: { data: [] } });
+    const { call, calls } = fakeCall({
+      [`GET ${base}/services`]: { data: services },
+      [`GET ${base}/services/s1/schedule/rules`]: { data: [] },
+    });
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
     await screen.findByText('مواعيد العمل');
 
@@ -199,7 +263,9 @@ describe('schedule panel', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { call } = fakeCall({
       [`GET ${base}/services`]: { data: services },
-      [`GET ${base}/services/s1/schedule/rules`]: { data: [{ id: 'r1', weekday: 0, startTime: '10:00', endTime: '14:00', isActive: true }] },
+      [`GET ${base}/services/s1/schedule/rules`]: {
+        data: [{ id: 'r1', weekday: 0, startTime: '10:00', endTime: '14:00', isActive: true }],
+      },
       [`DELETE ${base}/services/s1/schedule/rules/r1`]: { data: {} },
     });
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
@@ -209,7 +275,9 @@ describe('schedule panel', () => {
     expect(screen.getByText(/الأحد: من 10:00/)).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('هيتشال بعد لحظات.');
 
-    await act(async () => { vi.advanceTimersByTime(7000); });
+    await act(async () => {
+      vi.advanceTimersByTime(7000);
+    });
     expect(await screen.findByText('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.')).toBeInTheDocument();
     vi.useRealTimers();
   });
@@ -253,7 +321,18 @@ describe('services panel', () => {
   });
 
   it('adds a service and reloads the list', async () => {
-    const { call, calls } = fakeCall({ [`GET ${base}`]: [{ data: [] }, { data: [...list, { id: 's2', name: 'كشف أطفال', doctor: null, bookingMode: 'REQUEST', durationMinutes: 20, isActive: false, price: null }] }], [`POST ${base}`]: { data: {} } });
+    const { call, calls } = fakeCall({
+      [`GET ${base}`]: [
+        { data: [] },
+        {
+          data: [
+            ...list,
+            { id: 's2', name: 'كشف أطفال', doctor: null, bookingMode: 'REQUEST', durationMinutes: 20, isActive: false, price: null },
+          ],
+        },
+      ],
+      [`POST ${base}`]: { data: {} },
+    });
     render(<ServicesPanel call={call} organizationId="o1" branchId="b1" />);
     await screen.findByText('إضافة خدمة');
 
@@ -305,11 +384,31 @@ describe('services panel', () => {
 
 describe('payments panel', () => {
   const overview = {
-    providerMode: 'paymob', destination: 'CLINIC' as const, platformAccountAvailable: true, configured: true, canTakeOnline: true,
+    providerMode: 'paymob',
+    destination: 'CLINIC' as const,
+    platformAccountAvailable: true,
+    configured: true,
+    canTakeOnline: true,
     account: { publicKeyHint: 'pk_live_1234', integrationIds: [11], updatedAt: '2026-12-01T00:00:00Z' },
     services: [
-      { id: 'sv1', branchId: 'b1', branch: 'الفرع الرئيسي', name: 'كشف باطنة', price: 150, priceVerified: true, acceptsOnlinePayment: false },
-      { id: 'sv2', branchId: 'b1', branch: 'الفرع الرئيسي', name: 'تحاليل', price: null, priceVerified: false, acceptsOnlinePayment: false },
+      {
+        id: 'sv1',
+        branchId: 'b1',
+        branch: 'الفرع الرئيسي',
+        name: 'كشف باطنة',
+        price: 150,
+        priceVerified: true,
+        acceptsOnlinePayment: false,
+      },
+      {
+        id: 'sv2',
+        branchId: 'b1',
+        branch: 'الفرع الرئيسي',
+        name: 'تحاليل',
+        price: null,
+        priceVerified: false,
+        acceptsOnlinePayment: false,
+      },
     ],
   };
 
@@ -336,7 +435,10 @@ describe('payments panel', () => {
   });
 
   it('saves new Paymob keys and clears the secret fields', async () => {
-    const { call, calls } = fakeCall({ 'GET /payments/organizations/o1/overview': { data: overview }, 'PUT /payments/organizations/o1/account': { data: {} } });
+    const { call, calls } = fakeCall({
+      'GET /payments/organizations/o1/overview': { data: overview },
+      'PUT /payments/organizations/o1/account': { data: {} },
+    });
     render(<PaymentsPanel call={call} organizationId="o1" />);
     await screen.findByText(/حساب Paymob متربط/);
 
@@ -353,7 +455,10 @@ describe('payments panel', () => {
 
   it('offers the switch back to the clinic account while the platform holds the money', async () => {
     const platform = { ...overview, destination: 'PLATFORM' as const, account: null, services: [] };
-    const { call, calls } = fakeCall({ 'GET /payments/organizations/o1/overview': { data: platform }, 'PUT /payments/organizations/o1/destination': { data: {} } });
+    const { call, calls } = fakeCall({
+      'GET /payments/organizations/o1/overview': { data: platform },
+      'PUT /payments/organizations/o1/destination': { data: {} },
+    });
     render(<PaymentsPanel call={call} organizationId="o1" />);
 
     expect(await screen.findByText('حساب المنصة (الأدمن بيحول لك)')).toBeInTheDocument();
@@ -372,7 +477,10 @@ describe('payments panel', () => {
   it('removes the payment account after a confirmation', async () => {
     const confirm = vi.fn(() => true);
     vi.stubGlobal('confirm', confirm);
-    const { call, calls } = fakeCall({ 'GET /payments/organizations/o1/overview': { data: overview }, 'DELETE /payments/organizations/o1/account': { data: {} } });
+    const { call, calls } = fakeCall({
+      'GET /payments/organizations/o1/overview': { data: overview },
+      'DELETE /payments/organizations/o1/account': { data: {} },
+    });
     render(<PaymentsPanel call={call} organizationId="o1" />);
     fireEvent.click(await screen.findByText('حذف حساب الدفع'));
     expect(confirm).toHaveBeenCalled();
@@ -388,7 +496,9 @@ describe('phone booking panel', () => {
   // The panel prints the slot time in Cairo with the ar-EG formatter. Which digits that formatter uses (Arabic-Indic or Latin)
   // depends on the ICU/CLDR data of the Node build, so build the expected label from the same formatter instead of assuming a digit set.
   // The button is still matched by its exact time label, so a wrong time or zone would fail the lookup.
-  const slotLabel = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(slot.startsAt));
+  const slotLabel = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(
+    new Date(slot.startsAt),
+  );
   // The patient on the phone never sees the booking page, so reception records their agreement before the booking can go.
   const attest = () => fireEvent.click(screen.getByRole('checkbox', { name: /أخذت موافقة المريض/ }));
 
@@ -413,7 +523,10 @@ describe('phone booking panel', () => {
   });
 
   it('checks the name, the phone and the slot before sending', async () => {
-    const { call, calls } = fakeCall({ [`GET ${base}/services`]: { data: services }, [`GET ${base}/services/s1/schedule/slots`]: { data: [slot] } });
+    const { call, calls } = fakeCall({
+      [`GET ${base}/services`]: { data: services },
+      [`GET ${base}/services/s1/schedule/slots`]: { data: [slot] },
+    });
     render(<PhoneBookingPanel call={call} organizationId="o1" branchId="b1" onDone={vi.fn()} />);
     await screen.findByText('حجز تليفون / حضور مباشر');
     expect(screen.getByText('تأكيد الحجز')).toBeDisabled();
@@ -460,8 +573,15 @@ describe('clinic profile panel', () => {
   const profile = {
     organization: { id: 'o1', name: 'عيادة النور', description: 'عيادة باطنة وأطفال', logoUrl: 'https://cdn.example/logo.png' },
     branch: {
-      id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520', directions: 'فوق صيدلية النور',
-      latitude: 31.5204, longitude: 30.95, photoUrls: ['https://cdn.example/1.jpg'], hours: [{ weekday: 0, opensAt: '09:00', closesAt: '17:00' }],
+      id: 'b1',
+      name: 'الفرع الرئيسي',
+      addressLine: 'شارع الجمهورية',
+      phone: '01004419520',
+      directions: 'فوق صيدلية النور',
+      latitude: 31.5204,
+      longitude: 30.95,
+      photoUrls: ['https://cdn.example/1.jpg'],
+      hours: [{ weekday: 0, opensAt: '09:00', closesAt: '17:00' }],
     },
   };
 
@@ -505,7 +625,10 @@ describe('clinic profile panel', () => {
     fireEvent.click(screen.getByText('حفظ بيانات العيادة'));
 
     expect(await screen.findByText('اتحفظ. البيانات دي ظاهرة دلوقتي للي يفتح صفحة العيادة.')).toBeInTheDocument();
-    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ directions: 'الدور الأول', hours: [{ weekday: 0, opensAt: '09:00', closesAt: '17:00' }] });
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+      directions: 'الدور الأول',
+      hours: [{ weekday: 0, opensAt: '09:00', closesAt: '17:00' }],
+    });
   });
 
   it('refuses half a location and a backwards day, and points photos to the page screen', async () => {

@@ -1,6 +1,15 @@
 import { buildAnalytics } from './booking-analytics';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
-import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuditActorType, BookingMode, BookingSource, BookingStatus, Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -38,7 +47,11 @@ const HOLDING_SLOT: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONF
 const NO_DOCTOR = '00000000-0000-0000-0000-000000000000';
 
 /** The latest payment of a booking, in the shape every booking list returns it. */
-const LATEST_PAYMENT_SELECT = { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true, destination: true } } as const;
+const LATEST_PAYMENT_SELECT = {
+  orderBy: { createdAt: 'desc' },
+  take: 1,
+  select: { status: true, amountCents: true, currency: true, destination: true },
+} as const;
 
 /** The name a review is shown under: the first name and the first letter of the next, never the whole name. */
 function reviewLabel(fullName: string): string {
@@ -65,7 +78,9 @@ function pageSize(limit?: number) {
 
 /** Bookings whose appointment time falls in the range, whether that time is confirmed or still a preference. */
 function inRange(from?: Date, to?: Date): Prisma.BookingWhereInput {
-  return from || to ? { OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }] } : {};
+  return from || to
+    ? { OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }] }
+    : {};
 }
 
 /** What an erased booking is left with: the appointment stays for the clinic, the person does not. */
@@ -95,8 +110,17 @@ export const PENDING_REQUEST_TTL_MS = 48 * 60 * 60 * 1000;
  * Staff phone bookings skip this: a person took the booking, the patient never saw the page.
  */
 function assertBookingConsent(accepted?: boolean, version?: string) {
-  if (accepted !== true) throw new BadRequestException({ code: 'CONSENT_REQUIRED', message: 'The patient must agree to the booking notice before the booking is created' });
-  if (version !== BOOKING_CONSENT_VERSION) throw new BadRequestException({ code: 'CONSENT_VERSION_MISMATCH', message: 'The booking notice has changed; show the current text and ask again', currentVersion: BOOKING_CONSENT_VERSION });
+  if (accepted !== true)
+    throw new BadRequestException({
+      code: 'CONSENT_REQUIRED',
+      message: 'The patient must agree to the booking notice before the booking is created',
+    });
+  if (version !== BOOKING_CONSENT_VERSION)
+    throw new BadRequestException({
+      code: 'CONSENT_VERSION_MISMATCH',
+      message: 'The booking notice has changed; show the current text and ask again',
+      currentVersion: BOOKING_CONSENT_VERSION,
+    });
 }
 
 /** Management token stays valid until 7 days after the appointment (at least 7 days from now). */
@@ -113,9 +137,20 @@ export function computePendingExpiry(now: Date, preferredStartAt?: Date | null):
 @Injectable()
 export class BookingService {
   private readonly logger = new Logger(BookingService.name);
-  constructor(private readonly prisma: PrismaService, private readonly otp: OtpService, private readonly payments: PaymentsService, private readonly outbox: OutboxDispatcher, private readonly bookingPush: AdminBookingPushService, private readonly features: FeaturesService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly otp: OtpService,
+    private readonly payments: PaymentsService,
+    private readonly outbox: OutboxDispatcher,
+    private readonly bookingPush: AdminBookingPushService,
+    private readonly features: FeaturesService,
+  ) {}
 
-  async create(input: CreateBookingDto & { idempotencyKey: string; clientTier?: string; clientApp?: string }, staff = false, staffActorUserId?: string) {
+  async create(
+    input: CreateBookingDto & { idempotencyKey: string; clientTier?: string; clientApp?: string },
+    staff = false,
+    staffActorUserId?: string,
+  ) {
     // Which client took the booking. The app says so itself, the site says so itself, and a client that says nothing is
     // recorded as unknown rather than guessed as the site: an app booking counted as a web booking makes the funnel lie
     // about where the visits come from. A staff phone booking is PHONE whatever the client sent.
@@ -129,15 +164,22 @@ export class BookingService {
     if (existing) return { ...existing, replayed: true };
     if (input.mode === PublicBookingMode.DIRECT && !input.slotId) throw new BadRequestException('DIRECT booking requires slotId');
     if (input.mode === PublicBookingMode.REQUEST && input.slotId) throw new BadRequestException('REQUEST booking cannot reserve a slot');
-    if (input.mode === PublicBookingMode.REQUEST && !input.preferredStartAt) throw new BadRequestException('REQUEST booking requires preferredStartAt');
-    if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() <= Date.now()) throw new BadRequestException('preferredStartAt must be in the future');
+    if (input.mode === PublicBookingMode.REQUEST && !input.preferredStartAt)
+      throw new BadRequestException('REQUEST booking requires preferredStartAt');
+    if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() <= Date.now())
+      throw new BadRequestException('preferredStartAt must be in the future');
     // A request is a date the clinic will look at, not a reservation held open for years: without a ceiling a single
     // caller can put 2031 into every list, report and reminder the clinic reads.
-    if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() > Date.now() + MAX_PREFERRED_DAYS * DAY_MS) throw new BadRequestException(`preferredStartAt must be within ${MAX_PREFERRED_DAYS} days`);
+    if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() > Date.now() + MAX_PREFERRED_DAYS * DAY_MS)
+      throw new BadRequestException(`preferredStartAt must be within ${MAX_PREFERRED_DAYS} days`);
     if (staff) {
       // On the phone the patient never sees the page, so reception records the agreement instead. A phone booking
       // without that record is refused rather than quietly stored with no evidence of what the patient agreed to.
-      if ((input as CreateBookingDto & { consentAttested?: boolean }).consentAttested !== true) throw new BadRequestException({ code: 'CONSENT_REQUIRED', message: 'The staff member must record that the patient agreed to the booking notice' });
+      if ((input as CreateBookingDto & { consentAttested?: boolean }).consentAttested !== true)
+        throw new BadRequestException({
+          code: 'CONSENT_REQUIRED',
+          message: 'The staff member must record that the patient agreed to the booking notice',
+        });
     } else assertBookingConsent(input.consentAccepted, input.consentVersion);
 
     const manageToken = randomBytes(32).toString('base64url');
@@ -147,69 +189,147 @@ export class BookingService {
     const publicReference = `MTB-${randomBytes(5).toString('hex').toUpperCase()}`;
     try {
       let manageTokenExpiresAt = computeManageTokenExpiry(now, preferredAt);
-      const created = await this.prisma.$transaction(async (tx) => {
-        // Serialize per-phone limit checks so parallel requests cannot bypass them.
-        await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${phone}))`);
-        if (otpRequired() && !staff) await this.otp.consume(tx, phone, input.verificationToken);
-        const [active, recent] = await Promise.all([
-          tx.booking.count({ where: { patientPhoneSnapshot: phone, status: { in: CANCELLABLE } } }),
-          tx.booking.count({ where: { patientPhoneSnapshot: phone, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
-        ]);
-        if (active >= MAX_ACTIVE_BOOKINGS_PER_PHONE || recent >= MAX_BOOKINGS_PER_PHONE_PER_HOUR) throw new HttpException('Too many bookings for this phone number; contact the clinic directly', HttpStatus.TOO_MANY_REQUESTS);
-        const service = await tx.branchService.findUnique({
-          where: { id: input.branchServiceId },
-          select: { id: true, branchId: true, doctorId: true, isActive: true, bookingMode: true, acceptsOnlinePayment: true, price: true, priceVerifiedAt: true, medicalService: { select: { isActive: true } }, doctor: { select: { verification: true } }, branch: { select: { isActive: true, organizationId: true, organization: { select: { verificationStatus: true } } } } },
-        });
-        if (!service || !serviceIsBookable(service)) throw new NotFoundException('Service is not available for public booking');
-        if (service.bookingMode === 'CONTACT_ONLY') throw new BadRequestException('This service does not accept online bookings');
-        if (service.bookingMode !== (input.mode as unknown as BookingMode)) throw new BadRequestException(`This service accepts ${service.bookingMode} bookings only`);
+      const created = await this.prisma.$transaction(
+        async (tx) => {
+          // Serialize per-phone limit checks so parallel requests cannot bypass them.
+          await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${phone}))`);
+          if (otpRequired() && !staff) await this.otp.consume(tx, phone, input.verificationToken);
+          const [active, recent] = await Promise.all([
+            tx.booking.count({ where: { patientPhoneSnapshot: phone, status: { in: CANCELLABLE } } }),
+            tx.booking.count({ where: { patientPhoneSnapshot: phone, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
+          ]);
+          if (active >= MAX_ACTIVE_BOOKINGS_PER_PHONE || recent >= MAX_BOOKINGS_PER_PHONE_PER_HOUR)
+            throw new HttpException('Too many bookings for this phone number; contact the clinic directly', HttpStatus.TOO_MANY_REQUESTS);
+          const service = await tx.branchService.findUnique({
+            where: { id: input.branchServiceId },
+            select: {
+              id: true,
+              branchId: true,
+              doctorId: true,
+              isActive: true,
+              bookingMode: true,
+              acceptsOnlinePayment: true,
+              price: true,
+              priceVerifiedAt: true,
+              medicalService: { select: { isActive: true } },
+              doctor: { select: { verification: true } },
+              branch: { select: { isActive: true, organizationId: true, organization: { select: { verificationStatus: true } } } },
+            },
+          });
+          if (!service || !serviceIsBookable(service)) throw new NotFoundException('Service is not available for public booking');
+          if (service.bookingMode === 'CONTACT_ONLY') throw new BadRequestException('This service does not accept online bookings');
+          if (service.bookingMode !== (input.mode as unknown as BookingMode))
+            throw new BadRequestException(`This service accepts ${service.bookingMode} bookings only`);
 
-        const wantsOnline = input.paymentMethod === 'ONLINE';
-        if (wantsOnline && !this.payments.canPayOnline(service, (await this.payments.organizationsWithOnline([service.branch.organizationId])).has(service.branch.organizationId))) throw new BadRequestException({ code: 'ONLINE_PAYMENT_UNAVAILABLE', message: 'Online payment is not available for this service. Choose cash at the clinic.' });
-        let slot: { id: string; startsAt: Date; endsAt: Date } | null = null;
-        if (input.mode === PublicBookingMode.DIRECT) {
-          // A seat a live hold is keeping for someone else is not this patient's to take, so the count the guard
-          // compares is bookings plus holds. The hold's own deadline is part of the test, which is why a hold that ran
-          // out stops keeping its seat even if nothing has swept it yet.
-          const allocated = await tx.$queryRaw<Array<{ id: string; starts_at: Date; ends_at: Date }>>(Prisma.sql`
+          const wantsOnline = input.paymentMethod === 'ONLINE';
+          if (
+            wantsOnline &&
+            !this.payments.canPayOnline(
+              service,
+              (await this.payments.organizationsWithOnline([service.branch.organizationId])).has(service.branch.organizationId),
+            )
+          )
+            throw new BadRequestException({
+              code: 'ONLINE_PAYMENT_UNAVAILABLE',
+              message: 'Online payment is not available for this service. Choose cash at the clinic.',
+            });
+          let slot: { id: string; startsAt: Date; endsAt: Date } | null = null;
+          if (input.mode === PublicBookingMode.DIRECT) {
+            // A seat a live hold is keeping for someone else is not this patient's to take, so the count the guard
+            // compares is bookings plus holds. The hold's own deadline is part of the test, which is why a hold that ran
+            // out stops keeping its seat even if nothing has swept it yet.
+            const allocated = await tx.$queryRaw<Array<{ id: string; starts_at: Date; ends_at: Date }>>(Prisma.sql`
             UPDATE ${Prisma.raw(sqlTable('availability_slots'))} s SET booked_count = booked_count + 1
             WHERE s.id = ${input.slotId}::uuid AND s.branch_service_id = ${input.branchServiceId}::uuid
               AND s.status = 'OPEN' AND s.starts_at > NOW()
               AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
             RETURNING s.id, s.starts_at, s.ends_at`);
-          if (allocated.length !== 1) throw new ConflictException('Selected time is no longer available');
-          slot = { id: allocated[0].id, startsAt: allocated[0].starts_at, endsAt: allocated[0].ends_at };
-          manageTokenExpiresAt = computeManageTokenExpiry(now, slot.startsAt);
-        }
-        // A returning patient is the same person. One patient record per phone is found (or made) here and every
-        // booking from that number points at it, so the clinic's lists and the reports show one patient rather than a
-        // new row per visit. The advisory lock taken above already serialises two bookings of the same number, so this
-        // cannot create a second record for one phone.
-        const patientProfileId = await this.patientProfileFor(tx, phone, input.patientName.trim());
-        const booking = await tx.booking.create({
-          data: {
-            publicReference, patientProfileId, patientNameSnapshot: input.patientName.trim(), patientPhoneSnapshot: phone,
-            branchId: service.branchId, branchServiceId: service.id, slotId: slot?.id,
-            // The doctor the service is set to, captured now: a later change to the service does not rewrite who the
-            // patient was booked with.
-            doctorId: service.doctorId,
-            status: input.mode === PublicBookingMode.DIRECT ? BookingStatus.CONFIRMED : BookingStatus.PENDING,
-            mode: input.mode as unknown as BookingMode, source, paymentMethod: wantsOnline ? 'ONLINE' : 'CASH_AT_CLINIC',
-            preferredStartAt: input.preferredStartAt ? new Date(input.preferredStartAt) : undefined,
-            confirmedStartAt: slot?.startsAt, confirmedEndAt: slot?.endsAt,
-            operationalNote: input.operationalNote?.trim(), idempotencyKey: input.idempotencyKey,
-            manageTokenHash, manageTokenExpiresAt,
-            expiresAt: input.mode === PublicBookingMode.REQUEST ? computePendingExpiry(now, preferredAt) : undefined,
-          }, select: { id: true, publicReference: true, status: true, mode: true },
-        });
-        await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: booking.status, metadata: { source: staff ? 'STAFF_PHONE' : `PUBLIC_${declaredSource}`, bookingMode: booking.mode, ...(staff ? {} : { consentVersion: BOOKING_CONSENT_VERSION }) } } });
-        // The agreement goes in with the booking, in the same transaction: a booking that exists always carries the
-        // notice the patient agreed to, and a booking that fails leaves no half-written consent behind.
-        await tx.bookingConsent.create({ data: { bookingId: booking.id, version: BOOKING_CONSENT_VERSION, textAr: BOOKING_CONSENT_TEXT, textSha256: BOOKING_CONSENT_SHA256, channel: staff ? 'PHONE' : 'WEBSITE', attestedByUserId: staff ? staffActorUserId ?? null : null } });
-        await tx.auditLog.create({ data: { action: 'BOOKING_CREATED', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { source: staff ? 'STAFF_PHONE' : `PUBLIC_${declaredSource}`, clientApp: input.clientApp ?? null, clientTier: staff ? 'STAFF' : input.clientTier ?? 'UNKNOWN' } } });
-        await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
-        return booking;
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+            if (allocated.length !== 1) throw new ConflictException('Selected time is no longer available');
+            slot = { id: allocated[0].id, startsAt: allocated[0].starts_at, endsAt: allocated[0].ends_at };
+            manageTokenExpiresAt = computeManageTokenExpiry(now, slot.startsAt);
+          }
+          // A returning patient is the same person. One patient record per phone is found (or made) here and every
+          // booking from that number points at it, so the clinic's lists and the reports show one patient rather than a
+          // new row per visit. The advisory lock taken above already serialises two bookings of the same number, so this
+          // cannot create a second record for one phone.
+          const patientProfileId = await this.patientProfileFor(tx, phone, input.patientName.trim());
+          const booking = await tx.booking.create({
+            data: {
+              publicReference,
+              patientProfileId,
+              patientNameSnapshot: input.patientName.trim(),
+              patientPhoneSnapshot: phone,
+              branchId: service.branchId,
+              branchServiceId: service.id,
+              slotId: slot?.id,
+              // The doctor the service is set to, captured now: a later change to the service does not rewrite who the
+              // patient was booked with.
+              doctorId: service.doctorId,
+              status: input.mode === PublicBookingMode.DIRECT ? BookingStatus.CONFIRMED : BookingStatus.PENDING,
+              mode: input.mode as unknown as BookingMode,
+              source,
+              paymentMethod: wantsOnline ? 'ONLINE' : 'CASH_AT_CLINIC',
+              preferredStartAt: input.preferredStartAt ? new Date(input.preferredStartAt) : undefined,
+              confirmedStartAt: slot?.startsAt,
+              confirmedEndAt: slot?.endsAt,
+              operationalNote: input.operationalNote?.trim(),
+              idempotencyKey: input.idempotencyKey,
+              manageTokenHash,
+              manageTokenExpiresAt,
+              expiresAt: input.mode === PublicBookingMode.REQUEST ? computePendingExpiry(now, preferredAt) : undefined,
+            },
+            select: { id: true, publicReference: true, status: true, mode: true },
+          });
+          await tx.bookingEvent.create({
+            data: {
+              bookingId: booking.id,
+              eventType: 'BOOKING_CREATED',
+              newStatus: booking.status,
+              metadata: {
+                source: staff ? 'STAFF_PHONE' : `PUBLIC_${declaredSource}`,
+                bookingMode: booking.mode,
+                ...(staff ? {} : { consentVersion: BOOKING_CONSENT_VERSION }),
+              },
+            },
+          });
+          // The agreement goes in with the booking, in the same transaction: a booking that exists always carries the
+          // notice the patient agreed to, and a booking that fails leaves no half-written consent behind.
+          await tx.bookingConsent.create({
+            data: {
+              bookingId: booking.id,
+              version: BOOKING_CONSENT_VERSION,
+              textAr: BOOKING_CONSENT_TEXT,
+              textSha256: BOOKING_CONSENT_SHA256,
+              channel: staff ? 'PHONE' : 'WEBSITE',
+              attestedByUserId: staff ? (staffActorUserId ?? null) : null,
+            },
+          });
+          await tx.auditLog.create({
+            data: {
+              action: 'BOOKING_CREATED',
+              entityType: 'BOOKING',
+              entityId: booking.id,
+              actorType: 'SYSTEM',
+              metadata: {
+                source: staff ? 'STAFF_PHONE' : `PUBLIC_${declaredSource}`,
+                clientApp: input.clientApp ?? null,
+                clientTier: staff ? 'STAFF' : (input.clientTier ?? 'UNKNOWN'),
+              },
+            },
+          });
+          await tx.notificationOutbox.create({
+            data: {
+              eventKey: `booking-created:${booking.id}`,
+              eventType: 'BOOKING_CREATED',
+              aggregateType: 'BOOKING',
+              aggregateId: booking.id,
+              payload: { bookingId: booking.id, publicReference: booking.publicReference },
+            },
+          });
+          return booking;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+      );
       // The clinic's bell is fed from the outbox row this transaction just wrote. Without this the row waits for the
       // dispatcher's next 30 second tick, so a receptionist heard about a booking up to half a minute late.
       this.outbox.kick();
@@ -220,16 +340,30 @@ export class BookingService {
       // One-time secret: only the original HTTPS response receives it; only its hash is persisted.
       let payment: Awaited<ReturnType<PaymentsService['startOnlinePayment']>> | undefined;
       if (input.paymentMethod === 'ONLINE') {
-        try { payment = await this.payments.startOnlinePayment(created.id); }
-        catch (e) { await this.cancelInternal(created.id, null, 'Online payment could not be started').catch(() => undefined); throw e; }
+        try {
+          payment = await this.payments.startOnlinePayment(created.id);
+        } catch (e) {
+          await this.cancelInternal(created.id, null, 'Online payment could not be started').catch(() => undefined);
+          throw e;
+        }
       }
       // Only a booking that really took a slot fills this bucket, so the per-service ceiling can never be used to
       // lock real patients out of a clinic: it counts bookings created, not attempts.
       if (!staff) await getRateStore((m) => console.warn(m)).hit(serviceHourKey(input.branchServiceId), SERVICE_HOUR_WINDOW_MS);
-      return { ...created, paymentMethod: input.paymentMethod === 'ONLINE' ? 'ONLINE' : 'CASH_AT_CLINIC', payment, manageToken, manageTokenExpiresAt: manageTokenExpiresAt.toISOString(), replayed: false };
+      return {
+        ...created,
+        paymentMethod: input.paymentMethod === 'ONLINE' ? 'ONLINE' : 'CASH_AT_CLINIC',
+        payment,
+        manageToken,
+        manageTokenExpiresAt: manageTokenExpiresAt.toISOString(),
+        replayed: false,
+      };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const replay = await this.prisma.booking.findUnique({ where: { patientPhoneSnapshot_idempotencyKey: { patientPhoneSnapshot: phone, idempotencyKey: input.idempotencyKey } }, select: { id: true, publicReference: true, status: true, mode: true } });
+        const replay = await this.prisma.booking.findUnique({
+          where: { patientPhoneSnapshot_idempotencyKey: { patientPhoneSnapshot: phone, idempotencyKey: input.idempotencyKey } },
+          select: { id: true, publicReference: true, status: true, mode: true },
+        });
         if (replay) return { ...replay, replayed: true };
       }
       throw error;
@@ -237,40 +371,96 @@ export class BookingService {
   }
 
   async confirm(organizationId: string, branchId: string, bookingId: string, slotId: string, actorUserId: string, reason?: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
-      if (current.status !== BookingStatus.PENDING || current.mode !== BookingMode.REQUEST) throw new ConflictException('Only pending request bookings can be confirmed');
-      // A booking that was handed a freed slot has that slot kept for it. Confirming it is the patient taking the offer,
-      // so the kept time becomes the booking's own seat in the same transaction: the hold goes, the booking takes it.
-      await this.releaseHolds(tx, bookingId, 'CONFIRMED');
-      const slot = await this.allocateSlot(tx, current.branchServiceId, slotId);
-      const changed = await tx.booking.updateMany({ where: { id: bookingId, status: BookingStatus.PENDING, slotId: null }, data: { status: BookingStatus.CONFIRMED, slotId: slot.id, confirmedStartAt: slot.startsAt, confirmedEndAt: slot.endsAt, expiresAt: null, manageTokenExpiresAt: computeManageTokenExpiry(new Date(), slot.startsAt) } });
-      if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
-      await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CONFIRMED', BookingStatus.PENDING, BookingStatus.CONFIRMED, reason, { slotId: slot.id });
-      await this.enqueue(tx, bookingId, 'BOOKING_CONFIRMED');
-      return { id: bookingId, status: BookingStatus.CONFIRMED, confirmedStartAt: slot.startsAt, confirmedEndAt: slot.endsAt };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
+        if (current.status !== BookingStatus.PENDING || current.mode !== BookingMode.REQUEST)
+          throw new ConflictException('Only pending request bookings can be confirmed');
+        // A booking that was handed a freed slot has that slot kept for it. Confirming it is the patient taking the offer,
+        // so the kept time becomes the booking's own seat in the same transaction: the hold goes, the booking takes it.
+        await this.releaseHolds(tx, bookingId, 'CONFIRMED');
+        const slot = await this.allocateSlot(tx, current.branchServiceId, slotId);
+        const changed = await tx.booking.updateMany({
+          where: { id: bookingId, status: BookingStatus.PENDING, slotId: null },
+          data: {
+            status: BookingStatus.CONFIRMED,
+            slotId: slot.id,
+            confirmedStartAt: slot.startsAt,
+            confirmedEndAt: slot.endsAt,
+            expiresAt: null,
+            manageTokenExpiresAt: computeManageTokenExpiry(new Date(), slot.startsAt),
+          },
+        });
+        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        await this.recordTransition(
+          tx,
+          bookingId,
+          actorUserId,
+          'BOOKING_CONFIRMED',
+          BookingStatus.PENDING,
+          BookingStatus.CONFIRMED,
+          reason,
+          { slotId: slot.id },
+        );
+        await this.enqueue(tx, bookingId, 'BOOKING_CONFIRMED');
+        return { id: bookingId, status: BookingStatus.CONFIRMED, confirmedStartAt: slot.startsAt, confirmedEndAt: slot.endsAt };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+    );
   }
 
   /** Reception books a patient who phoned or walked in. Same rules and limits as the public form, minus the phone code (the patient is in front of staff or on the phone). */
-  async createForStaff(organizationId: string, branchId: string, input: { branchServiceId: string; slotId: string; patientName: string; patientPhone: string; idempotencyKey: string; consentAttested?: boolean }, actorUserId?: string) {
-    const svc = await this.prisma.branchService.findFirst({ where: { id: input.branchServiceId, branchId, isActive: true, branch: { organizationId } }, select: { id: true } });
+  async createForStaff(
+    organizationId: string,
+    branchId: string,
+    input: {
+      branchServiceId: string;
+      slotId: string;
+      patientName: string;
+      patientPhone: string;
+      idempotencyKey: string;
+      consentAttested?: boolean;
+    },
+    actorUserId?: string,
+  ) {
+    const svc = await this.prisma.branchService.findFirst({
+      where: { id: input.branchServiceId, branchId, isActive: true, branch: { organizationId } },
+      select: { id: true },
+    });
     if (!svc) throw new NotFoundException('Service not found in this branch');
-    return this.create({ ...input, mode: PublicBookingMode.DIRECT, paymentMethod: PublicPaymentMethod.CASH_AT_CLINIC } as CreateBookingDto & { idempotencyKey: string }, true, actorUserId);
+    return this.create(
+      { ...input, mode: PublicBookingMode.DIRECT, paymentMethod: PublicPaymentMethod.CASH_AT_CLINIC } as CreateBookingDto & {
+        idempotencyKey: string;
+      },
+      true,
+      actorUserId,
+    );
   }
 
   /** Reception or doctor closes a confirmed visit as attended or missed. Feeds the no-show numbers in the reports. */
   async closeVisit(organizationId: string, branchId: string, bookingId: string, outcome: 'COMPLETED' | 'NO_SHOW', actorUserId: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
-      if (current.status !== BookingStatus.CONFIRMED && current.status !== BookingStatus.CHECKED_IN) throw new ConflictException('Only confirmed bookings can be closed');
-      if (current.confirmedStartAt && current.confirmedStartAt.getTime() > Date.now() + 3_600_000) throw new ConflictException('Visit has not started yet');
-      const to = outcome === 'COMPLETED' ? BookingStatus.COMPLETED : BookingStatus.NO_SHOW;
-      const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status }, data: { status: to } });
-      if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
-      await this.recordTransition(tx, bookingId, actorUserId, outcome === 'COMPLETED' ? 'BOOKING_COMPLETED' : 'BOOKING_NO_SHOW', current.status, to);
-      return { id: bookingId, status: to };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
+        if (current.status !== BookingStatus.CONFIRMED && current.status !== BookingStatus.CHECKED_IN)
+          throw new ConflictException('Only confirmed bookings can be closed');
+        if (current.confirmedStartAt && current.confirmedStartAt.getTime() > Date.now() + 3_600_000)
+          throw new ConflictException('Visit has not started yet');
+        const to = outcome === 'COMPLETED' ? BookingStatus.COMPLETED : BookingStatus.NO_SHOW;
+        const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status }, data: { status: to } });
+        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        await this.recordTransition(
+          tx,
+          bookingId,
+          actorUserId,
+          outcome === 'COMPLETED' ? 'BOOKING_COMPLETED' : 'BOOKING_NO_SHOW',
+          current.status,
+          to,
+        );
+        return { id: bookingId, status: to };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+    );
   }
 
   /**
@@ -279,15 +469,21 @@ export class BookingService {
    * second press simply reports the status that is already there.
    */
   async checkIn(organizationId: string, branchId: string, bookingId: string, actorUserId: string) {
-    return this.prisma.$transaction(async (tx) => {
-      const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
-      if (current.status === BookingStatus.CHECKED_IN) return { id: bookingId, status: current.status };
-      if (current.status !== BookingStatus.CONFIRMED) throw new ConflictException('Only a confirmed booking can be checked in');
-      const changed = await tx.booking.updateMany({ where: { id: bookingId, status: BookingStatus.CONFIRMED }, data: { status: BookingStatus.CHECKED_IN } });
-      if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
-      await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CHECKED_IN', current.status, BookingStatus.CHECKED_IN);
-      return { id: bookingId, status: BookingStatus.CHECKED_IN };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
+        if (current.status === BookingStatus.CHECKED_IN) return { id: bookingId, status: current.status };
+        if (current.status !== BookingStatus.CONFIRMED) throw new ConflictException('Only a confirmed booking can be checked in');
+        const changed = await tx.booking.updateMany({
+          where: { id: bookingId, status: BookingStatus.CONFIRMED },
+          data: { status: BookingStatus.CHECKED_IN },
+        });
+        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CHECKED_IN', current.status, BookingStatus.CHECKED_IN);
+        return { id: bookingId, status: BookingStatus.CHECKED_IN };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+    );
   }
 
   async cancelForStaff(organizationId: string, branchId: string, bookingId: string, actorUserId: string, reason?: string) {
@@ -322,7 +518,8 @@ export class BookingService {
         if (booking.confirmedStartAt) {
           const clash = await tx.booking.count({
             where: {
-              doctorId, confirmedStartAt: booking.confirmedStartAt,
+              doctorId,
+              confirmedStartAt: booking.confirmedStartAt,
               status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN] },
               id: { not: booking.id },
             },
@@ -331,14 +528,26 @@ export class BookingService {
         }
       }
       const updated = await tx.booking.update({ where: { id: booking.id }, data: { doctorId }, select: { id: true, doctorId: true } });
-      await tx.bookingEvent.create({ data: {
-        bookingId: booking.id, eventType: 'BOOKING_DOCTOR_ASSIGNED', oldStatus: booking.status, newStatus: booking.status,
-        actorUserId, metadata: { previousDoctorId: booking.doctorId, doctorId },
-      } });
-      await tx.auditLog.create({ data: {
-        actorUserId, actorType: AuditActorType.USER, action: 'BOOKING_DOCTOR_ASSIGNED', entityType: 'BOOKING', entityId: booking.id,
-        metadata: { previousDoctorId: booking.doctorId, doctorId },
-      } });
+      await tx.bookingEvent.create({
+        data: {
+          bookingId: booking.id,
+          eventType: 'BOOKING_DOCTOR_ASSIGNED',
+          oldStatus: booking.status,
+          newStatus: booking.status,
+          actorUserId,
+          metadata: { previousDoctorId: booking.doctorId, doctorId },
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId,
+          actorType: AuditActorType.USER,
+          action: 'BOOKING_DOCTOR_ASSIGNED',
+          entityType: 'BOOKING',
+          entityId: booking.id,
+          metadata: { previousDoctorId: booking.doctorId, doctorId },
+        },
+      });
       return { ...updated, doctorName, unchanged: false };
     });
   }
@@ -354,25 +563,56 @@ export class BookingService {
     if (!booking.confirmedStartAt) return;
     const hours = Number(process.env.CHANGE_CUTOFF_HOURS ?? 2);
     if (booking.confirmedStartAt.getTime() - Date.now() >= hours * 3_600_000) return;
-    const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { branch: { select: { phone: true } } } });
-    throw new ConflictException({ code: 'TOO_LATE_TO_CHANGE', message: `Changes online close ${hours} hours before the visit. Please call the clinic.`, clinicPhone: svc?.branch.phone ?? null });
+    const svc = await this.prisma.branchService.findUnique({
+      where: { id: booking.branchServiceId },
+      select: { branch: { select: { phone: true } } },
+    });
+    throw new ConflictException({
+      code: 'TOO_LATE_TO_CHANGE',
+      message: `Changes online close ${hours} hours before the visit. Please call the clinic.`,
+      clinicPhone: svc?.branch.phone ?? null,
+    });
   }
 
-  private async rescheduleInternal(bookingId: string, slotId: string, actorUserId: string | null, reason?: string, scope?: { organizationId: string; branchId: string }) {
-    return this.prisma.$transaction(async (tx) => {
-      const current = scope ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId) : await tx.booking.findUnique({ where: { id: bookingId } });
-      if (!current) throw new NotFoundException('Booking not found');
-      if (current.status !== BookingStatus.CONFIRMED) throw new ConflictException('Only confirmed bookings can be rescheduled');
-      if (!current.slotId) throw new ConflictException('Booking has no allocated slot');
-      if (current.slotId === slotId) throw new BadRequestException('New slot must differ from the current slot');
-      const next = await this.allocateSlot(tx, current.branchServiceId, slotId);
-      const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status, slotId: current.slotId }, data: { slotId: next.id, confirmedStartAt: next.startsAt, confirmedEndAt: next.endsAt, status: BookingStatus.CONFIRMED, manageTokenExpiresAt: computeManageTokenExpiry(new Date(), next.startsAt) } });
-      if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
-      await this.releaseSlot(tx, current.slotId);
-      await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_RESCHEDULED', current.status, BookingStatus.CONFIRMED, reason, { oldSlotId: current.slotId, newSlotId: next.id, previousStartAt: current.confirmedStartAt?.toISOString() ?? null });
-      await this.enqueue(tx, bookingId, 'BOOKING_RESCHEDULED');
-      return { id: bookingId, status: BookingStatus.CONFIRMED, confirmedStartAt: next.startsAt, confirmedEndAt: next.endsAt };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+  private async rescheduleInternal(
+    bookingId: string,
+    slotId: string,
+    actorUserId: string | null,
+    reason?: string,
+    scope?: { organizationId: string; branchId: string },
+  ) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const current = scope
+          ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId)
+          : await tx.booking.findUnique({ where: { id: bookingId } });
+        if (!current) throw new NotFoundException('Booking not found');
+        if (current.status !== BookingStatus.CONFIRMED) throw new ConflictException('Only confirmed bookings can be rescheduled');
+        if (!current.slotId) throw new ConflictException('Booking has no allocated slot');
+        if (current.slotId === slotId) throw new BadRequestException('New slot must differ from the current slot');
+        const next = await this.allocateSlot(tx, current.branchServiceId, slotId);
+        const changed = await tx.booking.updateMany({
+          where: { id: bookingId, status: current.status, slotId: current.slotId },
+          data: {
+            slotId: next.id,
+            confirmedStartAt: next.startsAt,
+            confirmedEndAt: next.endsAt,
+            status: BookingStatus.CONFIRMED,
+            manageTokenExpiresAt: computeManageTokenExpiry(new Date(), next.startsAt),
+          },
+        });
+        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        await this.releaseSlot(tx, current.slotId);
+        await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_RESCHEDULED', current.status, BookingStatus.CONFIRMED, reason, {
+          oldSlotId: current.slotId,
+          newSlotId: next.id,
+          previousStartAt: current.confirmedStartAt?.toISOString() ?? null,
+        });
+        await this.enqueue(tx, bookingId, 'BOOKING_RESCHEDULED');
+        return { id: bookingId, status: BookingStatus.CONFIRMED, confirmedStartAt: next.startsAt, confirmedEndAt: next.endsAt };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+    );
   }
 
   /** The notice a patient is shown before a booking is created, served from the same constant that is stored with it. */
@@ -387,7 +627,21 @@ export class BookingService {
   async consentForStaff(organizationId: string, branchId: string, bookingId: string) {
     const booking = await this.prisma.booking.findFirst({
       where: { id: bookingId, branchId, branchService: { branch: { organizationId } } },
-      select: { id: true, publicReference: true, createdAt: true, consent: { select: { version: true, textAr: true, textSha256: true, channel: true, acceptedAt: true, attestedBy: { select: { id: true, displayName: true } } } } },
+      select: {
+        id: true,
+        publicReference: true,
+        createdAt: true,
+        consent: {
+          select: {
+            version: true,
+            textAr: true,
+            textSha256: true,
+            channel: true,
+            acceptedAt: true,
+            attestedBy: { select: { id: true, displayName: true } },
+          },
+        },
+      },
     });
     if (!booking) throw new NotFoundException('Booking not found in this organization branch');
     return { bookingId: booking.id, publicReference: booking.publicReference, bookedAt: booking.createdAt, consent: booking.consent };
@@ -397,7 +651,21 @@ export class BookingService {
   async consentForAdmin(bookingId: string) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
-      select: { id: true, publicReference: true, createdAt: true, consent: { select: { version: true, textAr: true, textSha256: true, channel: true, acceptedAt: true, attestedBy: { select: { id: true, displayName: true } } } } },
+      select: {
+        id: true,
+        publicReference: true,
+        createdAt: true,
+        consent: {
+          select: {
+            version: true,
+            textAr: true,
+            textSha256: true,
+            channel: true,
+            acceptedAt: true,
+            attestedBy: { select: { id: true, displayName: true } },
+          },
+        },
+      },
     });
     if (!booking) throw new NotFoundException('Booking not found');
     return { bookingId: booking.id, publicReference: booking.publicReference, bookedAt: booking.createdAt, consent: booking.consent };
@@ -418,8 +686,21 @@ export class BookingService {
     const row = await this.prisma.booking.findUnique({
       where: { id: proven.id },
       select: {
-        publicReference: true, status: true, mode: true, createdAt: true, confirmedStartAt: true, preferredStartAt: true,
-        branchService: { select: { price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
+        publicReference: true,
+        status: true,
+        mode: true,
+        createdAt: true,
+        confirmedStartAt: true,
+        preferredStartAt: true,
+        branchService: {
+          select: {
+            price: true,
+            priceVerifiedAt: true,
+            currency: true,
+            medicalService: { select: { nameAr: true } },
+            branch: { select: { name: true } },
+          },
+        },
         doctor: { select: { fullName: true } },
         visitNote: { select: { bodyAr: true, updatedAt: true } },
       },
@@ -427,36 +708,93 @@ export class BookingService {
     if (!row) return { count: 0, visits: [] };
     return {
       count: 1,
-      visits: [{
-        publicReference: row.publicReference,
-        status: row.status,
-        mode: row.mode,
-        at: row.confirmedStartAt ?? row.preferredStartAt ?? row.createdAt,
-        clinicName: row.branchService.branch.name,
-        serviceName: row.branchService.medicalService.nameAr,
-        doctorName: row.doctor?.fullName ?? null,
-        price: priceForPatient(row.branchService),
-        priceUnverified: priceIsUnverified(row.branchService),
-        currency: row.branchService.currency,
-        // The doctor's note is written only about a visit that happened; a booking still ahead has none.
-        note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt } : null,
-      }],
+      visits: [
+        {
+          publicReference: row.publicReference,
+          status: row.status,
+          mode: row.mode,
+          at: row.confirmedStartAt ?? row.preferredStartAt ?? row.createdAt,
+          clinicName: row.branchService.branch.name,
+          serviceName: row.branchService.medicalService.nameAr,
+          doctorName: row.doctor?.fullName ?? null,
+          price: priceForPatient(row.branchService),
+          priceUnverified: priceIsUnverified(row.branchService),
+          currency: row.branchService.currency,
+          // The doctor's note is written only about a visit that happened; a booking still ahead has none.
+          note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt } : null,
+        },
+      ],
     };
   }
 
   async lookupPublic(reference: string, token: string) {
     const booking = await this.findPublicManaged(reference, token);
-    const svc = await this.prisma.branchService.findUnique({ where: { id: booking.branchServiceId }, select: { id: true, price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, phone: true, addressLine: true } }, doctor: { select: { fullName: true } } } });
+    const svc = await this.prisma.branchService.findUnique({
+      where: { id: booking.branchServiceId },
+      select: {
+        id: true,
+        price: true,
+        priceVerifiedAt: true,
+        currency: true,
+        medicalService: { select: { nameAr: true } },
+        branch: { select: { name: true, phone: true, addressLine: true } },
+        doctor: { select: { fullName: true } },
+      },
+    });
     const payment = await this.payments.summaryFor(booking.id);
     const history = await this.publicHistory(booking.id);
     const queue = await this.queueAhead(booking);
-    const doctor = booking.doctorId ? await this.prisma.doctorProfile.findUnique({ where: { id: booking.doctorId }, select: { fullName: true } }) : null;
-    const found = await this.prisma.visitReview.findUnique({ where: { bookingId: booking.id }, select: { rating: true, comment: true, replyText: true, repliedAt: true, createdAt: true, hiddenAt: true } });
+    const doctor = booking.doctorId
+      ? await this.prisma.doctorProfile.findUnique({ where: { id: booking.doctorId }, select: { fullName: true } })
+      : null;
+    const found = await this.prisma.visitReview.findUnique({
+      where: { bookingId: booking.id },
+      select: { rating: true, comment: true, replyText: true, repliedAt: true, createdAt: true, hiddenAt: true },
+    });
     // A hidden review is not shown to the patient either; the row stays for the audit log.
-    const review = found && !found.hiddenAt ? { rating: found.rating, comment: found.comment, replyText: found.replyText, repliedAt: found.repliedAt, createdAt: found.createdAt } : null;
-    const visitOver = booking.status === 'COMPLETED'
-      || (!!booking.confirmedStartAt && booking.confirmedStartAt.getTime() + 15 * 60_000 < Date.now() && ['CONFIRMED', 'CHECKED_IN'].includes(booking.status));
-    return { queue, paymentMethod: booking.paymentMethod, payment, branchServiceId: booking.branchServiceId, service: svc && { id: svc.id, name: svc.medicalService.nameAr, doctorName: doctor?.fullName ?? svc.doctor?.fullName ?? null, clinicName: svc.branch.name, clinicPhone: svc.branch.phone, address: svc.branch.addressLine, price: priceForPatient(svc), priceUnverified: priceIsUnverified(svc), currency: svc.currency }, history, review, canReview: visitOver && !review, publicReference: booking.publicReference, status: booking.status, mode: booking.mode, createdAt: booking.createdAt, confirmedStartAt: booking.confirmedStartAt, confirmedEndAt: booking.confirmedEndAt, preferredStartAt: booking.preferredStartAt, cancellationReason: booking.cancellationReason };
+    const review =
+      found && !found.hiddenAt
+        ? {
+            rating: found.rating,
+            comment: found.comment,
+            replyText: found.replyText,
+            repliedAt: found.repliedAt,
+            createdAt: found.createdAt,
+          }
+        : null;
+    const visitOver =
+      booking.status === 'COMPLETED' ||
+      (!!booking.confirmedStartAt &&
+        booking.confirmedStartAt.getTime() + 15 * 60_000 < Date.now() &&
+        ['CONFIRMED', 'CHECKED_IN'].includes(booking.status));
+    return {
+      queue,
+      paymentMethod: booking.paymentMethod,
+      payment,
+      branchServiceId: booking.branchServiceId,
+      service: svc && {
+        id: svc.id,
+        name: svc.medicalService.nameAr,
+        doctorName: doctor?.fullName ?? svc.doctor?.fullName ?? null,
+        clinicName: svc.branch.name,
+        clinicPhone: svc.branch.phone,
+        address: svc.branch.addressLine,
+        price: priceForPatient(svc),
+        priceUnverified: priceIsUnverified(svc),
+        currency: svc.currency,
+      },
+      history,
+      review,
+      canReview: visitOver && !review,
+      publicReference: booking.publicReference,
+      status: booking.status,
+      mode: booking.mode,
+      createdAt: booking.createdAt,
+      confirmedStartAt: booking.confirmedStartAt,
+      confirmedEndAt: booking.confirmedEndAt,
+      preferredStartAt: booking.preferredStartAt,
+      cancellationReason: booking.cancellationReason,
+    };
   }
 
   /**
@@ -466,37 +804,60 @@ export class BookingService {
    */
   async erasePublic(reference: string, token: string) {
     const booking = await this.findPublicManaged(reference, token);
-    return this.prisma.$transaction(async (tx) => {
-      const current = await tx.booking.findUnique({ where: { id: booking.id }, select: { id: true, patientProfileId: true, patientPhoneSnapshot: true, patientNameSnapshot: true, status: true } });
-      if (!current) throw new NotFoundException('Booking not found');
-      if (current.patientNameSnapshot === ERASED_NAME) return { erased: true, alreadyErased: true, publicReference: reference, status: current.status };
-      const phone = current.patientPhoneSnapshot;
-      await tx.booking.update({
-        where: { id: current.id },
-        data: { patientNameSnapshot: ERASED_NAME, patientPhoneSnapshot: erasedPhone(current.id), patientProfileId: null, operationalNote: null },
-      });
-      // The patient profile holds the name and the number on their own. It goes as soon as no booking points at it.
-      if (current.patientProfileId) {
-        const stillLinked = await tx.booking.count({ where: { patientProfileId: current.patientProfileId } });
-        if (stillLinked === 0) await tx.patientProfile.deleteMany({ where: { id: current.patientProfileId } });
-      }
-      // The clinic's bell keeps the item, so the appointment does not vanish from the day's list, but not the name.
-      const notes = await tx.staffNotification.findMany({ where: { bookingId: current.id }, select: { id: true, data: true } });
-      for (const note of notes) {
-        const data = (note.data ?? {}) as Record<string, unknown>;
-        if (data.patientName === ERASED_NAME) continue;
-        await tx.staffNotification.update({ where: { id: note.id }, data: { data: { ...data, patientName: ERASED_NAME } as Prisma.InputJsonValue } });
-      }
-      await tx.notificationLog.updateMany({ where: { bookingId: current.id }, data: { destinationMasked: '—' } });
-      // The doctor's note is health information about this person: it goes with the rest of their details.
-      await tx.visitNote.deleteMany({ where: { bookingId: current.id } });
-      // A reminder queued for tomorrow must not go out at all once the number is gone.
-      await tx.notificationOutbox.deleteMany({ where: { aggregateType: 'BOOKING', aggregateId: current.id, processedAt: null } });
-      await tx.phoneVerification.deleteMany({ where: { phone } });
-      await tx.consentRecord.deleteMany({ where: { phone } });
-      await this.recordTransition(tx, current.id, null, 'BOOKING_ANONYMIZED', current.status, current.status, 'Patient erased their details from the app');
-      return { erased: true, alreadyErased: false, publicReference: reference, status: current.status };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const current = await tx.booking.findUnique({
+          where: { id: booking.id },
+          select: { id: true, patientProfileId: true, patientPhoneSnapshot: true, patientNameSnapshot: true, status: true },
+        });
+        if (!current) throw new NotFoundException('Booking not found');
+        if (current.patientNameSnapshot === ERASED_NAME)
+          return { erased: true, alreadyErased: true, publicReference: reference, status: current.status };
+        const phone = current.patientPhoneSnapshot;
+        await tx.booking.update({
+          where: { id: current.id },
+          data: {
+            patientNameSnapshot: ERASED_NAME,
+            patientPhoneSnapshot: erasedPhone(current.id),
+            patientProfileId: null,
+            operationalNote: null,
+          },
+        });
+        // The patient profile holds the name and the number on their own. It goes as soon as no booking points at it.
+        if (current.patientProfileId) {
+          const stillLinked = await tx.booking.count({ where: { patientProfileId: current.patientProfileId } });
+          if (stillLinked === 0) await tx.patientProfile.deleteMany({ where: { id: current.patientProfileId } });
+        }
+        // The clinic's bell keeps the item, so the appointment does not vanish from the day's list, but not the name.
+        const notes = await tx.staffNotification.findMany({ where: { bookingId: current.id }, select: { id: true, data: true } });
+        for (const note of notes) {
+          const data = (note.data ?? {}) as Record<string, unknown>;
+          if (data.patientName === ERASED_NAME) continue;
+          await tx.staffNotification.update({
+            where: { id: note.id },
+            data: { data: { ...data, patientName: ERASED_NAME } as Prisma.InputJsonValue },
+          });
+        }
+        await tx.notificationLog.updateMany({ where: { bookingId: current.id }, data: { destinationMasked: '—' } });
+        // The doctor's note is health information about this person: it goes with the rest of their details.
+        await tx.visitNote.deleteMany({ where: { bookingId: current.id } });
+        // A reminder queued for tomorrow must not go out at all once the number is gone.
+        await tx.notificationOutbox.deleteMany({ where: { aggregateType: 'BOOKING', aggregateId: current.id, processedAt: null } });
+        await tx.phoneVerification.deleteMany({ where: { phone } });
+        await tx.consentRecord.deleteMany({ where: { phone } });
+        await this.recordTransition(
+          tx,
+          current.id,
+          null,
+          'BOOKING_ANONYMIZED',
+          current.status,
+          current.status,
+          'Patient erased their details from the app',
+        );
+        return { erased: true, alreadyErased: false, publicReference: reference, status: current.status };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+    );
   }
 
   /**
@@ -504,9 +865,27 @@ export class BookingService {
    * completed. Internal bookkeeping (a reissued token) is left out, and nothing here identifies the patient.
    */
   private async publicHistory(bookingId: string) {
-    const KIND: Record<string, string> = { BOOKING_CREATED: 'created', BOOKING_CONFIRMED: 'confirmed', BOOKING_RESCHEDULED: 'rescheduled', BOOKING_CANCELLED: 'cancelled', BOOKING_COMPLETED: 'completed', BOOKING_NO_SHOW: 'no_show', BOOKING_EXPIRED: 'expired' };
-    const events = await this.prisma.bookingEvent.findMany({ where: { bookingId, eventType: { in: Object.keys(KIND) } }, orderBy: { createdAt: 'asc' }, take: 50, select: { eventType: true, createdAt: true, reason: true, metadata: true } });
-    return events.map((e) => ({ kind: KIND[e.eventType], at: e.createdAt, previousStartAt: (e.metadata as { previousStartAt?: string } | null)?.previousStartAt ?? null, note: e.reason ?? null }));
+    const KIND: Record<string, string> = {
+      BOOKING_CREATED: 'created',
+      BOOKING_CONFIRMED: 'confirmed',
+      BOOKING_RESCHEDULED: 'rescheduled',
+      BOOKING_CANCELLED: 'cancelled',
+      BOOKING_COMPLETED: 'completed',
+      BOOKING_NO_SHOW: 'no_show',
+      BOOKING_EXPIRED: 'expired',
+    };
+    const events = await this.prisma.bookingEvent.findMany({
+      where: { bookingId, eventType: { in: Object.keys(KIND) } },
+      orderBy: { createdAt: 'asc' },
+      take: 50,
+      select: { eventType: true, createdAt: true, reason: true, metadata: true },
+    });
+    return events.map((e) => ({
+      kind: KIND[e.eventType],
+      at: e.createdAt,
+      previousStartAt: (e.metadata as { previousStartAt?: string } | null)?.previousStartAt ?? null,
+      note: e.reason ?? null,
+    }));
   }
 
   async cancelPublic(reference: string, token: string, reason?: string) {
@@ -517,32 +896,62 @@ export class BookingService {
 
   /** Online bookings whose payment was not completed within the hold time are cancelled so the slot frees up. */
   async expireUnpaidOnline(now = new Date()): Promise<number> {
-    const due = await this.prisma.payment.findMany({ where: { status: { in: ['PENDING', 'FAILED'] }, expiresAt: { lt: now }, booking: { paymentMethod: 'ONLINE', status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } } }, select: { bookingId: true }, take: 100 });
+    const due = await this.prisma.payment.findMany({
+      where: {
+        status: { in: ['PENDING', 'FAILED'] },
+        expiresAt: { lt: now },
+        booking: { paymentMethod: 'ONLINE', status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } },
+      },
+      select: { bookingId: true },
+      take: 100,
+    });
     let n = 0;
     for (const bookingId of [...new Set(due.map((d) => d.bookingId))]) {
       const paid = await this.prisma.payment.count({ where: { bookingId, status: 'PAID' } });
       if (paid) continue;
-      try { await this.cancelInternal(bookingId, null, 'Online payment not completed in time'); n++; } catch (e) { this.logger.warn(`unpaid expiry skipped ${bookingId}: ${(e as Error).message}`); }
+      try {
+        await this.cancelInternal(bookingId, null, 'Online payment not completed in time');
+        n++;
+      } catch (e) {
+        this.logger.warn(`unpaid expiry skipped ${bookingId}: ${(e as Error).message}`);
+      }
     }
     return n;
   }
 
   /** Expire stale PENDING requests. Returns number expired. Safe to run concurrently. */
   async expireStalePending(now = new Date()): Promise<number> {
-    const stale = await this.prisma.booking.findMany({ where: { status: BookingStatus.PENDING, expiresAt: { lte: now } }, select: { id: true }, take: 200 });
+    const stale = await this.prisma.booking.findMany({
+      where: { status: BookingStatus.PENDING, expiresAt: { lte: now } },
+      select: { id: true },
+      take: 200,
+    });
     let n = 0;
     for (const { id } of stale) {
       try {
         await this.prisma.$transaction(async (tx) => {
-          const changed = await tx.booking.updateMany({ where: { id, status: BookingStatus.PENDING, expiresAt: { lte: now } }, data: { status: BookingStatus.EXPIRED } });
+          const changed = await tx.booking.updateMany({
+            where: { id, status: BookingStatus.PENDING, expiresAt: { lte: now } },
+            data: { status: BookingStatus.EXPIRED },
+          });
           if (changed.count !== 1) return;
           // An expired request keeps nothing: the time it was holding goes back to everyone with it.
           await this.releaseHolds(tx, id, 'EXPIRED');
-          await this.recordTransition(tx, id, null, 'BOOKING_EXPIRED', BookingStatus.PENDING, BookingStatus.EXPIRED, 'Request not handled in time');
+          await this.recordTransition(
+            tx,
+            id,
+            null,
+            'BOOKING_EXPIRED',
+            BookingStatus.PENDING,
+            BookingStatus.EXPIRED,
+            'Request not handled in time',
+          );
           await this.enqueue(tx, id, 'BOOKING_EXPIRED');
           n += 1;
         });
-      } catch (e) { this.logger.warn(`expire failed for ${id}: ${(e as Error).message}`); }
+      } catch (e) {
+        this.logger.warn(`expire failed for ${id}: ${(e as Error).message}`);
+      }
     }
     return n;
   }
@@ -569,24 +978,57 @@ export class BookingService {
    * Staff listing. A DOCTOR-only member sees the bookings that are theirs, and nothing else. The booking carries its own
    * doctor, so a visit reception moved to another doctor leaves this doctor's list the moment it moves.
    */
-  async listForStaff(organizationId: string, branchId: string, user: { id: string; memberships: Array<{ organizationId: string; branchId: string | null; role: string }> }, q: { status?: string; from?: string; to?: string; limit?: number }) {
-    const roles = user.memberships.filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId)).map((m) => m.role);
+  async listForStaff(
+    organizationId: string,
+    branchId: string,
+    user: { id: string; memberships: Array<{ organizationId: string; branchId: string | null; role: string }> },
+    q: { status?: string; from?: string; to?: string; limit?: number },
+  ) {
+    const roles = user.memberships
+      .filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId))
+      .map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
     if (q.status && !(q.status in BookingStatus)) throw new BadRequestException('Unknown status');
     const { from, to } = dateRange(q);
     const take = pageSize(q.limit);
-    const doctorId = doctorOnly ? (await this.doctorIdFor(user.id)) ?? NO_DOCTOR : null;
+    const doctorId = doctorOnly ? ((await this.doctorIdFor(user.id)) ?? NO_DOCTOR) : null;
     const rows = await this.prisma.booking.findMany({
       where: {
-        branchId, branchService: { branch: { organizationId } },
+        branchId,
+        branchService: { branch: { organizationId } },
         ...(doctorId ? this.doctorScope(doctorId, user.id) : {}),
         ...(q.status ? { status: q.status as BookingStatus } : {}),
         ...inRange(from, to),
       },
-      orderBy: [{ confirmedStartAt: 'asc' }, { createdAt: 'desc' }], take,
-      select: { id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true, operationalNote: true, createdAt: true, branchServiceId: true, paymentMethod: true, doctor: { select: { id: true, fullName: true } }, payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true } } },
+      orderBy: [{ confirmedStartAt: 'asc' }, { createdAt: 'desc' }],
+      take,
+      select: {
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        patientPhoneSnapshot: true,
+        status: true,
+        mode: true,
+        preferredStartAt: true,
+        confirmedStartAt: true,
+        confirmedEndAt: true,
+        operationalNote: true,
+        createdAt: true,
+        branchServiceId: true,
+        paymentMethod: true,
+        doctor: { select: { id: true, fullName: true } },
+        payments: { orderBy: { createdAt: 'desc' }, take: 1, select: { status: true, amountCents: true, currency: true } },
+      },
     });
-    return { count: rows.length, bookings: rows.map(({ payments, doctor, ...b }) => ({ ...b, doctorId: doctor?.id ?? null, doctorName: doctor?.fullName ?? null, payment: payments[0] ?? null })) };
+    return {
+      count: rows.length,
+      bookings: rows.map(({ payments, doctor, ...b }) => ({
+        ...b,
+        doctorId: doctor?.id ?? null,
+        doctorName: doctor?.fullName ?? null,
+        payment: payments[0] ?? null,
+      })),
+    };
   }
 
   /**
@@ -594,10 +1036,16 @@ export class BookingService {
    * Scope: one branch, a whole clinic, or (platform admin) everything. A doctor-only member sees only their own patients.
    * Every view is written to the audit log with counts only, never patient data.
    */
-  async dayReport(scope: { organizationId?: string; branchId?: string; doctorUserId?: string }, date: string, actor: { type: 'USER' | 'ADMIN'; id: string }) {
-    const d = parseLocalDate(date); const start = localDateTimeToUtc(date, '00:00'); const end = localDateTimeToUtc(addDays(d, 1).toISOString().slice(0, 10), '00:00');
+  async dayReport(
+    scope: { organizationId?: string; branchId?: string; doctorUserId?: string },
+    date: string,
+    actor: { type: 'USER' | 'ADMIN'; id: string },
+  ) {
+    const d = parseLocalDate(date);
+    const start = localDateTimeToUtc(date, '00:00');
+    const end = localDateTimeToUtc(addDays(d, 1).toISOString().slice(0, 10), '00:00');
     // A doctor-only member reads the day through the booking's own doctor, so the day screen and his own page agree.
-    const scopedDoctorId = scope.doctorUserId ? (await this.doctorIdFor(scope.doctorUserId)) ?? NO_DOCTOR : null;
+    const scopedDoctorId = scope.doctorUserId ? ((await this.doctorIdFor(scope.doctorUserId)) ?? NO_DOCTOR) : null;
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
@@ -605,34 +1053,76 @@ export class BookingService {
         branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}) },
         OR: [{ confirmedStartAt: { gte: start, lt: end } }, { confirmedStartAt: null, preferredStartAt: { gte: start, lt: end } }],
       },
-      orderBy: [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }, { createdAt: 'asc' }], take: 1000,
+      orderBy: [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }, { createdAt: 'asc' }],
+      take: 1000,
       select: {
-        id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, source: true, preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true,
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        patientPhoneSnapshot: true,
+        status: true,
+        mode: true,
+        source: true,
+        preferredStartAt: true,
+        confirmedStartAt: true,
+        confirmedEndAt: true,
         // The service the booking is on, so the day screen can offer that service's open slots when the desk confirms a
         // request without leaving the screen.
         branchServiceId: true,
-        operationalNote: true, cancellationReason: true, createdAt: true, paymentMethod: true,
+        operationalNote: true,
+        cancellationReason: true,
+        createdAt: true,
+        paymentMethod: true,
         payments: LATEST_PAYMENT_SELECT,
-        branchService: { select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } }, price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } } },
+        branchService: {
+          select: {
+            branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } },
+            price: true,
+            priceVerifiedAt: true,
+            currency: true,
+            medicalService: { select: { nameAr: true } },
+            doctor: { select: { fullName: true } },
+          },
+        },
       },
     });
     const ACTIVE = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED'];
-    const byStatus: Record<string, number> = {}; const patients = new Set<string>(); const byBranch = new Map<string, { branchId: string; branch: string; clinic: string; bookings: number }>();
+    const byStatus: Record<string, number> = {};
+    const patients = new Set<string>();
+    const byBranch = new Map<string, { branchId: string; branch: string; clinic: string; bookings: number }>();
     for (const r of rows) {
       byStatus[r.status] = (byStatus[r.status] ?? 0) + 1;
       if (ACTIVE.includes(r.status)) {
         patients.add(r.patientPhoneSnapshot);
-        const br = r.branchService.branch; const b = byBranch.get(br.id) ?? { branchId: br.id, branch: br.name, clinic: br.organization.name, bookings: 0 }; b.bookings++; byBranch.set(br.id, b);
+        const br = r.branchService.branch;
+        const b = byBranch.get(br.id) ?? { branchId: br.id, branch: br.name, clinic: br.organization.name, bookings: 0 };
+        b.bookings++;
+        byBranch.set(br.id, b);
       }
     }
-    await this.prisma.auditLog.create({ data: { action: 'BOOKINGS_DAY_VIEWED', entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM', entityId: scope.branchId ?? scope.organizationId ?? 'all', actorType: actor.type, actorUserId: actor.type === 'USER' ? actor.id : null, metadata: { date, bookings: rows.length, ...(actor.type === 'ADMIN' ? { adminId: actor.id } : {}) } } });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'BOOKINGS_DAY_VIEWED',
+        entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
+        entityId: scope.branchId ?? scope.organizationId ?? 'all',
+        actorType: actor.type,
+        actorUserId: actor.type === 'USER' ? actor.id : null,
+        metadata: { date, bookings: rows.length, ...(actor.type === 'ADMIN' ? { adminId: actor.id } : {}) },
+      },
+    });
     const hours = Array.from({ length: 24 }, (_, h) => ({ hour: h, bookings: 0 }));
-    for (const r of rows) { if (!ACTIVE.includes(r.status)) continue; const at = (r.confirmedStartAt ?? r.preferredStartAt) as Date | null; if (at) hours[Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(at))].bookings++; }
+    for (const r of rows) {
+      if (!ACTIVE.includes(r.status)) continue;
+      const at = (r.confirmedStartAt ?? r.preferredStartAt) as Date | null;
+      if (at)
+        hours[Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' }).format(at))]
+          .bookings++;
+    }
     // «حساب المريض»: whether each patient on the day has an account, and whether a clinic has confirmed the number.
     // The desk is the only place that can confirm it, and the patient is standing in front of it, so the day screen is
     // where the question belongs. One indexed read for the whole day, and nothing at all when the feature is closed.
     const accountByPhone = new Map<string, boolean>();
-    if (rows.length && await this.features.isOn('PATIENT_ACCOUNT')) {
+    if (rows.length && (await this.features.isOn('PATIENT_ACCOUNT'))) {
       const accounts = await this.prisma.patientAccount.findMany({
         where: { phone: { in: [...new Set(rows.map((r) => r.patientPhoneSnapshot))] } },
         select: { phone: true, verifiedAt: true },
@@ -640,22 +1130,49 @@ export class BookingService {
       for (const account of accounts) accountByPhone.set(account.phone, !!account.verifiedAt);
     }
     return {
-      date, timeZone: 'Africa/Cairo', truncated: rows.length === 1000, hours,
-      totals: { bookings: rows.length, activeBookings: ACTIVE.reduce((n, k) => n + (byStatus[k] ?? 0), 0), distinctPatients: patients.size, byStatus },
+      date,
+      timeZone: 'Africa/Cairo',
+      truncated: rows.length === 1000,
+      hours,
+      totals: {
+        bookings: rows.length,
+        activeBookings: ACTIVE.reduce((n, k) => n + (byStatus[k] ?? 0), 0),
+        distinctPatients: patients.size,
+        byStatus,
+      },
       byBranch: [...byBranch.values()],
-      bookings: rows.map(({ payments, branchService, ...b }) => ({ ...b, branch: { id: branchService.branch.id, name: branchService.branch.name }, clinic: branchService.branch.organization, service: branchService.medicalService.nameAr, doctor: branchService.doctor?.fullName ?? null, price: branchService.price, priceVerified: !!branchService.priceVerifiedAt, currency: branchService.currency, payment: payments[0] ?? null,
+      bookings: rows.map(({ payments, branchService, ...b }) => ({
+        ...b,
+        branch: { id: branchService.branch.id, name: branchService.branch.name },
+        clinic: branchService.branch.organization,
+        service: branchService.medicalService.nameAr,
+        doctor: branchService.doctor?.fullName ?? null,
+        price: branchService.price,
+        priceVerified: !!branchService.priceVerifiedAt,
+        currency: branchService.currency,
+        payment: payments[0] ?? null,
         // The account is named only by what the desk may act on: exists, and confirmed.
-        account: accountByPhone.has(b.patientPhoneSnapshot) ? { exists: true, verified: accountByPhone.get(b.patientPhoneSnapshot) === true } : { exists: false, verified: false } })),
+        account: accountByPhone.has(b.patientPhoneSnapshot)
+          ? { exists: true, verified: accountByPhone.get(b.patientPhoneSnapshot) === true }
+          : { exists: false, verified: false },
+      })),
     };
   }
 
   /** Statistics and a simple forecast. Aggregates only: no names or phones are returned. Same scope rules as dayReport. */
-  async analytics(scope: { organizationId?: string; branchId?: string; doctorUserId?: string }, daysIn: number | undefined, actor: { type: 'USER' | 'ADMIN'; id: string }, rangeIn?: { from?: string; to?: string }) {
+  async analytics(
+    scope: { organizationId?: string; branchId?: string; doctorUserId?: string },
+    daysIn: number | undefined,
+    actor: { type: 'USER' | 'ADMIN'; id: string },
+    rangeIn?: { from?: string; to?: string },
+  ) {
     const isKey = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
     let range: { from: string; to: string } | undefined;
     if (isKey(rangeIn?.from) && isKey(rangeIn?.to)) {
-      const a = rangeIn!.from!; const b = rangeIn!.to!;
-      const lo = a <= b ? a : b; const hi = a <= b ? b : a;
+      const a = rangeIn!.from!;
+      const b = rangeIn!.to!;
+      const lo = a <= b ? a : b;
+      const hi = a <= b ? b : a;
       const span = Math.round((Date.parse(`${hi}T12:00:00Z`) - Date.parse(`${lo}T12:00:00Z`)) / 86400_000) + 1;
       if (span <= 366) range = { from: lo, to: hi };
     }
@@ -663,9 +1180,11 @@ export class BookingService {
       ? Math.max(1, Math.round((Date.parse(`${range.to}T12:00:00Z`) - Date.parse(`${range.from}T12:00:00Z`)) / 86400_000) + 1)
       : Math.min(Math.max(Number.isFinite(daysIn) ? Math.trunc(daysIn as number) : 30, 14), 90);
     // Fetch wide enough around the range for the trend and the 4-week forecast to still have their history.
-    const from = range ? new Date(Date.parse(`${range.from}T00:00:00Z`) - 35 * 86400_000) : new Date(Date.now() - (Math.max(days, 28) + 8) * 86400_000);
+    const from = range
+      ? new Date(Date.parse(`${range.from}T00:00:00Z`) - 35 * 86400_000)
+      : new Date(Date.now() - (Math.max(days, 28) + 8) * 86400_000);
     const to = range ? new Date(Date.parse(`${range.to}T23:59:59Z`) + 9 * 86400_000) : new Date(Date.now() + 9 * 86400_000);
-    const scopedDoctorId = scope.doctorUserId ? (await this.doctorIdFor(scope.doctorUserId)) ?? NO_DOCTOR : null;
+    const scopedDoctorId = scope.doctorUserId ? ((await this.doctorIdFor(scope.doctorUserId)) ?? NO_DOCTOR) : null;
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
@@ -673,21 +1192,62 @@ export class BookingService {
         branchService: { ...(scope.organizationId ? { branch: { organizationId: scope.organizationId } } : {}) },
         OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }],
       },
-      take: 20000, select: { status: true, confirmedStartAt: true, preferredStartAt: true, createdAt: true, patientPhoneSnapshot: true, branchService: { select: { medicalService: { select: { nameAr: true } } } } },
+      take: 20000,
+      select: {
+        status: true,
+        confirmedStartAt: true,
+        preferredStartAt: true,
+        createdAt: true,
+        patientPhoneSnapshot: true,
+        branchService: { select: { medicalService: { select: { nameAr: true } } } },
+      },
     });
-    const out = buildAnalytics(rows.map((r) => ({ status: r.status, at: (r.confirmedStartAt ?? r.preferredStartAt) as Date, service: r.branchService.medicalService.nameAr, phone: r.patientPhoneSnapshot, createdAt: r.createdAt })), days, new Date(), range);
-    await this.prisma.auditLog.create({ data: { action: 'ANALYTICS_VIEWED', entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM', entityId: scope.branchId ?? scope.organizationId ?? 'all', actorType: actor.type, actorUserId: actor.type === 'USER' ? actor.id : null, metadata: range ? { from: range.from, to: range.to } : { days } } });
+    const out = buildAnalytics(
+      rows.map((r) => ({
+        status: r.status,
+        at: (r.confirmedStartAt ?? r.preferredStartAt) as Date,
+        service: r.branchService.medicalService.nameAr,
+        phone: r.patientPhoneSnapshot,
+        createdAt: r.createdAt,
+      })),
+      days,
+      new Date(),
+      range,
+    );
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'ANALYTICS_VIEWED',
+        entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
+        entityId: scope.branchId ?? scope.organizationId ?? 'all',
+        actorType: actor.type,
+        actorUserId: actor.type === 'USER' ? actor.id : null,
+        metadata: range ? { from: range.from, to: range.to } : { days },
+      },
+    });
     return out;
   }
 
   /** Clinic owner or manager turns online payment on or off for one service. Needs a verified price. */
   async setOnlinePayment(organizationId: string, branchId: string, serviceId: string, enabled: boolean, actorUserId: string) {
-    const svc = await this.prisma.branchService.findFirst({ where: { id: serviceId, branchId, branch: { organizationId } }, select: { id: true, price: true, priceVerifiedAt: true } });
+    const svc = await this.prisma.branchService.findFirst({
+      where: { id: serviceId, branchId, branch: { organizationId } },
+      select: { id: true, price: true, priceVerifiedAt: true },
+    });
     if (!svc) throw new NotFoundException('Service not found');
-    if (enabled && (svc.price === null || !svc.priceVerifiedAt)) throw new BadRequestException('Set and verify the price before enabling online payment');
+    if (enabled && (svc.price === null || !svc.priceVerifiedAt))
+      throw new BadRequestException('Set and verify the price before enabling online payment');
     await this.prisma.$transaction([
       this.prisma.branchService.update({ where: { id: serviceId }, data: { acceptsOnlinePayment: enabled } }),
-      this.prisma.auditLog.create({ data: { action: 'ONLINE_PAYMENT_SETTING_CHANGED', entityType: 'BRANCH_SERVICE', entityId: serviceId, actorType: 'USER', actorUserId, metadata: { enabled } } }),
+      this.prisma.auditLog.create({
+        data: {
+          action: 'ONLINE_PAYMENT_SETTING_CHANGED',
+          entityType: 'BRANCH_SERVICE',
+          entityId: serviceId,
+          actorType: 'USER',
+          actorUserId,
+          metadata: { enabled },
+        },
+      }),
     ]);
     return { id: serviceId, acceptsOnlinePayment: enabled };
   }
@@ -712,7 +1272,10 @@ export class BookingService {
    * branch or a Cairo date range. The text matches the reference, the patient's name or phone, the service, the
    * doctor, the branch and the clinic. Reading patient data is audited with counts and filters only.
    */
-  async listForAdmin(q: { search?: string; status?: string; organizationId?: string; branchId?: string; from?: string; to?: string; limit?: number }, adminId: string) {
+  async listForAdmin(
+    q: { search?: string; status?: string; organizationId?: string; branchId?: string; from?: string; to?: string; limit?: number },
+    adminId: string,
+  ) {
     if (q.status && !(q.status in BookingStatus)) throw new BadRequestException('Unknown status');
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (q.organizationId && !uuid.test(q.organizationId)) throw new BadRequestException('Invalid organization');
@@ -722,14 +1285,17 @@ export class BookingService {
     const term = (q.search ?? '').trim();
     const digits = term.replace(/\D/g, '');
     const like = { contains: term, mode: 'insensitive' as const };
-    const searchClauses: Prisma.BookingWhereInput[] = term ? [
-      { publicReference: like }, { patientNameSnapshot: like },
-      ...(digits.length >= 3 ? [{ patientPhoneSnapshot: { contains: digits } }] : []),
-      { branchService: { medicalService: { nameAr: like } } },
-      { branchService: { doctor: { fullName: like } } },
-      { branchService: { branch: { name: like } } },
-      { branchService: { branch: { organization: { name: like } } } },
-    ] : [];
+    const searchClauses: Prisma.BookingWhereInput[] = term
+      ? [
+          { publicReference: like },
+          { patientNameSnapshot: like },
+          ...(digits.length >= 3 ? [{ patientPhoneSnapshot: { contains: digits } }] : []),
+          { branchService: { medicalService: { nameAr: like } } },
+          { branchService: { doctor: { fullName: like } } },
+          { branchService: { branch: { name: like } } },
+          { branchService: { branch: { organization: { name: like } } } },
+        ]
+      : [];
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(q.branchId ? { branchId: q.branchId } : {}),
@@ -738,25 +1304,66 @@ export class BookingService {
         ...inRange(from, to),
         ...(searchClauses.length ? { AND: [{ OR: searchClauses }] } : {}),
       },
-      orderBy: { createdAt: 'desc' }, take,
+      orderBy: { createdAt: 'desc' },
+      take,
       select: {
-        id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true, source: true,
-        preferredStartAt: true, confirmedStartAt: true, confirmedEndAt: true, operationalNote: true, cancellationReason: true, createdAt: true, paymentMethod: true,
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        patientPhoneSnapshot: true,
+        status: true,
+        mode: true,
+        source: true,
+        preferredStartAt: true,
+        confirmedStartAt: true,
+        confirmedEndAt: true,
+        operationalNote: true,
+        cancellationReason: true,
+        createdAt: true,
+        paymentMethod: true,
         payments: LATEST_PAYMENT_SELECT,
-        branchService: { select: { price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } },
-          branch: { select: { id: true, name: true, phone: true, organization: { select: { id: true, name: true } } } } } },
+        branchService: {
+          select: {
+            price: true,
+            priceVerifiedAt: true,
+            currency: true,
+            medicalService: { select: { nameAr: true } },
+            doctor: { select: { fullName: true } },
+            branch: { select: { id: true, name: true, phone: true, organization: { select: { id: true, name: true } } } },
+          },
+        },
       },
     });
-    await this.prisma.auditLog.create({ data: {
-      action: 'BOOKINGS_ADMIN_VIEWED', entityType: 'PLATFORM', entityId: q.organizationId ?? q.branchId ?? 'all', actorType: AuditActorType.ADMIN,
-      metadata: { platformAdminId: adminId, searched: term.length > 0, status: q.status ?? null, from: q.from ?? null, to: q.to ?? null, bookings: rows.length },
-    } });
-    return { count: rows.length, bookings: rows.map(({ payments, branchService, ...b }) => ({
-      ...b, payment: payments[0] ?? null,
-      branch: { id: branchService.branch.id, name: branchService.branch.name, phone: branchService.branch.phone },
-      clinic: branchService.branch.organization, service: branchService.medicalService.nameAr,
-      doctor: branchService.doctor?.fullName ?? null, price: branchService.price, priceVerified: !!branchService.priceVerifiedAt, currency: branchService.currency,
-    })) };
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'BOOKINGS_ADMIN_VIEWED',
+        entityType: 'PLATFORM',
+        entityId: q.organizationId ?? q.branchId ?? 'all',
+        actorType: AuditActorType.ADMIN,
+        metadata: {
+          platformAdminId: adminId,
+          searched: term.length > 0,
+          status: q.status ?? null,
+          from: q.from ?? null,
+          to: q.to ?? null,
+          bookings: rows.length,
+        },
+      },
+    });
+    return {
+      count: rows.length,
+      bookings: rows.map(({ payments, branchService, ...b }) => ({
+        ...b,
+        payment: payments[0] ?? null,
+        branch: { id: branchService.branch.id, name: branchService.branch.name, phone: branchService.branch.phone },
+        clinic: branchService.branch.organization,
+        service: branchService.medicalService.nameAr,
+        doctor: branchService.doctor?.fullName ?? null,
+        price: branchService.price,
+        priceVerified: !!branchService.priceVerifiedAt,
+        currency: branchService.currency,
+      })),
+    };
   }
 
   /**
@@ -773,49 +1380,113 @@ export class BookingService {
    * record. The audit entry keeps the reference, the patient, the clinic and the status it had.
    */
   async deleteForAdmin(adminId: string, bookingId: string, dto: { reason: string; confirmName: string }) {
-    return this.prisma.$transaction(async (tx) => {
-      const b = await tx.booking.findUnique({ where: { id: bookingId }, select: {
-        id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, confirmedStartAt: true, preferredStartAt: true, createdAt: true,
-        branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { name: true } } } } } },
-        payments: { select: { status: true } },
-      } });
-      if (!b) throw new NotFoundException('Booking not found');
-      if (dto.confirmName.trim() !== b.publicReference) throw new BadRequestException('Confirmation reference does not match');
-      if (HOLDING_SLOT.includes(b.status)) throw new ConflictException('الحجز ده لسه ماسك ميعاد. اعمل إلغاء الأول عشان الميعاد يرجع متاح، وبعد كده احذفه.');
-      // Every payment row except a failed attempt is money someone still has to answer for, so the booking stays.
-      if (b.payments.some((p) => p.status !== 'FAILED')) throw new ConflictException('على الحجز ده دفعة متسجلة، فمش ينفع يتحذف. سجّل استردادها الأول.');
-      await tx.booking.delete({ where: { id: b.id } });
-      const appointmentAt = (b.confirmedStartAt ?? b.preferredStartAt)?.toISOString();
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN, action: 'BOOKING_DELETED', entityType: 'BOOKING', entityId: b.id, reason: dto.reason.slice(0, 500),
-        metadata: { platformAdminId: adminId, publicReference: b.publicReference, patientName: b.patientNameSnapshot, patientPhone: b.patientPhoneSnapshot,
-          status: b.status, service: b.branchService.medicalService.nameAr, branch: b.branchService.branch.name,
-          clinic: b.branchService.branch.organization.name, createdAt: b.createdAt.toISOString(), ...(appointmentAt ? { appointmentAt } : {}) },
-      } });
-      return { id: b.id, publicReference: b.publicReference, deleted: true };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const b = await tx.booking.findUnique({
+          where: { id: bookingId },
+          select: {
+            id: true,
+            publicReference: true,
+            patientNameSnapshot: true,
+            patientPhoneSnapshot: true,
+            status: true,
+            confirmedStartAt: true,
+            preferredStartAt: true,
+            createdAt: true,
+            branchService: {
+              select: {
+                medicalService: { select: { nameAr: true } },
+                branch: { select: { name: true, organization: { select: { name: true } } } },
+              },
+            },
+            payments: { select: { status: true } },
+          },
+        });
+        if (!b) throw new NotFoundException('Booking not found');
+        if (dto.confirmName.trim() !== b.publicReference) throw new BadRequestException('Confirmation reference does not match');
+        if (HOLDING_SLOT.includes(b.status))
+          throw new ConflictException('الحجز ده لسه ماسك ميعاد. اعمل إلغاء الأول عشان الميعاد يرجع متاح، وبعد كده احذفه.');
+        // Every payment row except a failed attempt is money someone still has to answer for, so the booking stays.
+        if (b.payments.some((p) => p.status !== 'FAILED'))
+          throw new ConflictException('على الحجز ده دفعة متسجلة، فمش ينفع يتحذف. سجّل استردادها الأول.');
+        await tx.booking.delete({ where: { id: b.id } });
+        const appointmentAt = (b.confirmedStartAt ?? b.preferredStartAt)?.toISOString();
+        await tx.auditLog.create({
+          data: {
+            actorType: AuditActorType.ADMIN,
+            action: 'BOOKING_DELETED',
+            entityType: 'BOOKING',
+            entityId: b.id,
+            reason: dto.reason.slice(0, 500),
+            metadata: {
+              platformAdminId: adminId,
+              publicReference: b.publicReference,
+              patientName: b.patientNameSnapshot,
+              patientPhone: b.patientPhoneSnapshot,
+              status: b.status,
+              service: b.branchService.medicalService.nameAr,
+              branch: b.branchService.branch.name,
+              clinic: b.branchService.branch.organization.name,
+              createdAt: b.createdAt.toISOString(),
+              ...(appointmentAt ? { appointmentAt } : {}),
+            },
+          },
+        });
+        return { id: b.id, publicReference: b.publicReference, deleted: true };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+    );
   }
 
-  private async cancelInternal(bookingId: string, actorUserId: string | null, reason?: string, scope?: { organizationId: string; branchId: string }, adminId?: string) {
-    const cancelled = await this.prisma.$transaction(async (tx) => {
-      const current = scope ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId) : await tx.booking.findUnique({ where: { id: bookingId } });
-      if (!current) throw new NotFoundException('Booking not found');
-      if (!CANCELLABLE.includes(current.status)) throw new ConflictException(`Booking in ${current.status} status cannot be cancelled`);
-      const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status, slotId: current.slotId }, data: { status: BookingStatus.CANCELLED, cancellationReason: reason?.trim() || 'Cancelled' } });
-      if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
-      if (current.slotId) await this.releaseSlot(tx, current.slotId);
-      // A request that was keeping a time for this patient gives it up with them: the kept time is the offer, and the
-      // offer ends when the appointment does. Released before the hand-over below, so a slot this booking was keeping
-      // can go straight to the next person in line.
-      await this.releaseHolds(tx, bookingId, 'CANCELLED');
-      // A slot that just came free goes to the first person waiting for that day, in the same transaction: the slot is
-      // never briefly bookable by a stranger while the waiting list still has someone at the front of the line.
-      const handedOver = current.slotId ? await this.handOverFreedSlot(tx, current) : null;
-      await this.payments.onBookingCancelled(tx, bookingId);
-      await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CANCELLED', current.status, BookingStatus.CANCELLED, reason, { releasedSlotId: current.slotId }, adminId);
-      await this.enqueue(tx, bookingId, 'BOOKING_CANCELLED');
-      return { id: bookingId, status: BookingStatus.CANCELLED, handedOverTo: handedOver?.publicReference ?? null, heldUntil: handedOver?.heldUntil ?? null };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 });
+  private async cancelInternal(
+    bookingId: string,
+    actorUserId: string | null,
+    reason?: string,
+    scope?: { organizationId: string; branchId: string },
+    adminId?: string,
+  ) {
+    const cancelled = await this.prisma.$transaction(
+      async (tx) => {
+        const current = scope
+          ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId)
+          : await tx.booking.findUnique({ where: { id: bookingId } });
+        if (!current) throw new NotFoundException('Booking not found');
+        if (!CANCELLABLE.includes(current.status)) throw new ConflictException(`Booking in ${current.status} status cannot be cancelled`);
+        const changed = await tx.booking.updateMany({
+          where: { id: bookingId, status: current.status, slotId: current.slotId },
+          data: { status: BookingStatus.CANCELLED, cancellationReason: reason?.trim() || 'Cancelled' },
+        });
+        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        if (current.slotId) await this.releaseSlot(tx, current.slotId);
+        // A request that was keeping a time for this patient gives it up with them: the kept time is the offer, and the
+        // offer ends when the appointment does. Released before the hand-over below, so a slot this booking was keeping
+        // can go straight to the next person in line.
+        await this.releaseHolds(tx, bookingId, 'CANCELLED');
+        // A slot that just came free goes to the first person waiting for that day, in the same transaction: the slot is
+        // never briefly bookable by a stranger while the waiting list still has someone at the front of the line.
+        const handedOver = current.slotId ? await this.handOverFreedSlot(tx, current) : null;
+        await this.payments.onBookingCancelled(tx, bookingId);
+        await this.recordTransition(
+          tx,
+          bookingId,
+          actorUserId,
+          'BOOKING_CANCELLED',
+          current.status,
+          BookingStatus.CANCELLED,
+          reason,
+          { releasedSlotId: current.slotId },
+          adminId,
+        );
+        await this.enqueue(tx, bookingId, 'BOOKING_CANCELLED');
+        return {
+          id: bookingId,
+          status: BookingStatus.CANCELLED,
+          handedOverTo: handedOver?.publicReference ?? null,
+          heldUntil: handedOver?.heldUntil ?? null,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 10000 },
+    );
     // The freed slot and the cancelled appointment are both news the clinic wants at once, not on the next 30s tick.
     this.outbox.kick();
     return cancelled;
@@ -826,7 +1497,14 @@ export class BookingService {
    * goes to the first person who asked for it. No account and no message credit: the clinic gets a normal pending
    * request with the phone number on it, and confirms it the way it confirms any other request.
    */
-  async joinWaitlist(input: { branchServiceId: string; dayKey: string; patientName: string; patientPhone: string; consentAccepted?: boolean; consentVersion?: string }) {
+  async joinWaitlist(input: {
+    branchServiceId: string;
+    dayKey: string;
+    patientName: string;
+    patientPhone: string;
+    consentAccepted?: boolean;
+    consentVersion?: string;
+  }) {
     assertBookingConsent(input.consentAccepted, input.consentVersion);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey ?? '')) throw new BadRequestException('dayKey must be YYYY-MM-DD');
     const phone = normalizePhone(input.patientPhone);
@@ -853,7 +1531,17 @@ export class BookingService {
    * the cancel transaction: either the cancellation, the request and the hold all happen, or none of them does. A day
    * with nobody waiting changes nothing at all.
    */
-  private async handOverFreedSlot(tx: Prisma.TransactionClient, cancelled: { id: string; branchServiceId: string; branchId: string; doctorId: string | null; slotId: string | null; confirmedStartAt: Date | null }) {
+  private async handOverFreedSlot(
+    tx: Prisma.TransactionClient,
+    cancelled: {
+      id: string;
+      branchServiceId: string;
+      branchId: string;
+      doctorId: string | null;
+      slotId: string | null;
+      confirmedStartAt: Date | null;
+    },
+  ) {
     if (!cancelled.slotId || !cancelled.confirmedStartAt) return null;
     const dayKey = cairoDayKey(cancelled.confirmedStartAt);
     const entry = await tx.slotWaitlistEntry.findFirst({
@@ -889,7 +1577,14 @@ export class BookingService {
       },
       select: { id: true, publicReference: true },
     });
-    await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'BOOKING_CREATED', newStatus: BookingStatus.PENDING, metadata: { source: 'WAITLIST', fromCancelledBookingId: cancelled.id } } });
+    await tx.bookingEvent.create({
+      data: {
+        bookingId: booking.id,
+        eventType: 'BOOKING_CREATED',
+        newStatus: BookingStatus.PENDING,
+        metadata: { source: 'WAITLIST', fromCancelledBookingId: cancelled.id },
+      },
+    });
     // The kept time. One live hold per slot is a unique index, so a slot another hold is already keeping answers with no
     // row instead of failing the whole cancellation: the request is still made, it just is not the one holding the time.
     const heldUntil = new Date(now.getTime() + WAITLIST_HOLD_MS);
@@ -899,12 +1594,48 @@ export class BookingService {
       ON CONFLICT DO NOTHING
       RETURNING id`);
     if (hold.length === 1) {
-      await tx.bookingEvent.create({ data: { bookingId: booking.id, eventType: 'WAITLIST_SLOT_HELD', newStatus: BookingStatus.PENDING, metadata: { slotId: cancelled.slotId, holdId: hold[0].id, heldUntil: heldUntil.toISOString() } } });
+      await tx.bookingEvent.create({
+        data: {
+          bookingId: booking.id,
+          eventType: 'WAITLIST_SLOT_HELD',
+          newStatus: BookingStatus.PENDING,
+          metadata: { slotId: cancelled.slotId, holdId: hold[0].id, heldUntil: heldUntil.toISOString() },
+        },
+      });
     }
-    await tx.bookingConsent.create({ data: { bookingId: booking.id, version: BOOKING_CONSENT_VERSION, textAr: BOOKING_CONSENT_TEXT, textSha256: BOOKING_CONSENT_SHA256, channel: 'WEBSITE' } });
+    await tx.bookingConsent.create({
+      data: {
+        bookingId: booking.id,
+        version: BOOKING_CONSENT_VERSION,
+        textAr: BOOKING_CONSENT_TEXT,
+        textSha256: BOOKING_CONSENT_SHA256,
+        channel: 'WEBSITE',
+      },
+    });
     await tx.slotWaitlistEntry.update({ where: { id: entry.id }, data: { status: 'CLAIMED', claimedAt: now, bookingId: booking.id } });
-    await tx.auditLog.create({ data: { action: 'WAITLIST_SLOT_HANDED_OVER', entityType: 'BOOKING', entityId: booking.id, actorType: 'SYSTEM', metadata: { waitlistEntryId: entry.id, cancelledBookingId: cancelled.id, slotId: cancelled.slotId, heldUntil: hold.length === 1 ? heldUntil.toISOString() : null } } });
-    await tx.notificationOutbox.create({ data: { eventKey: `booking-created:${booking.id}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: booking.id, payload: { bookingId: booking.id, publicReference: booking.publicReference } } });
+    await tx.auditLog.create({
+      data: {
+        action: 'WAITLIST_SLOT_HANDED_OVER',
+        entityType: 'BOOKING',
+        entityId: booking.id,
+        actorType: 'SYSTEM',
+        metadata: {
+          waitlistEntryId: entry.id,
+          cancelledBookingId: cancelled.id,
+          slotId: cancelled.slotId,
+          heldUntil: hold.length === 1 ? heldUntil.toISOString() : null,
+        },
+      },
+    });
+    await tx.notificationOutbox.create({
+      data: {
+        eventKey: `booking-created:${booking.id}`,
+        eventType: 'BOOKING_CREATED',
+        aggregateType: 'BOOKING',
+        aggregateId: booking.id,
+        payload: { bookingId: booking.id, publicReference: booking.publicReference },
+      },
+    });
     return { ...booking, heldUntil: hold.length === 1 ? heldUntil : null };
   }
 
@@ -944,8 +1675,20 @@ export class BookingService {
    * own (the hold becomes that seat), when it is cancelled, and by the sweeper once a window has run out.
    */
   private async releaseHolds(tx: Prisma.TransactionClient, bookingId: string, reason: 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | 'REPLACED') {
-    const released = await tx.slotHold.updateMany({ where: { bookingId, releasedAt: null }, data: { releasedAt: new Date(), releaseReason: reason } });
-    if (released.count) await tx.auditLog.create({ data: { action: 'WAITLIST_HOLD_RELEASED', entityType: 'BOOKING', entityId: bookingId, actorType: 'SYSTEM', metadata: { reason, holds: released.count } } });
+    const released = await tx.slotHold.updateMany({
+      where: { bookingId, releasedAt: null },
+      data: { releasedAt: new Date(), releaseReason: reason },
+    });
+    if (released.count)
+      await tx.auditLog.create({
+        data: {
+          action: 'WAITLIST_HOLD_RELEASED',
+          entityType: 'BOOKING',
+          entityId: bookingId,
+          actorType: 'SYSTEM',
+          metadata: { reason, holds: released.count },
+        },
+      });
     return released.count;
   }
 
@@ -955,42 +1698,109 @@ export class BookingService {
    * own deadline with the clock, so a slot is free the second its hold expires even if this never runs again.
    */
   async releaseExpiredSlotHolds(now = new Date()): Promise<number> {
-    const due = await this.prisma.slotHold.findMany({ where: { releasedAt: null, expiresAt: { lte: now } }, select: { id: true, bookingId: true, slotId: true }, take: 200 });
+    const due = await this.prisma.slotHold.findMany({
+      where: { releasedAt: null, expiresAt: { lte: now } },
+      select: { id: true, bookingId: true, slotId: true },
+      take: 200,
+    });
     let n = 0;
     for (const hold of due) {
       try {
         await this.prisma.$transaction(async (tx) => {
-          const changed = await tx.slotHold.updateMany({ where: { id: hold.id, releasedAt: null }, data: { releasedAt: now, releaseReason: 'EXPIRED' } });
+          const changed = await tx.slotHold.updateMany({
+            where: { id: hold.id, releasedAt: null },
+            data: { releasedAt: now, releaseReason: 'EXPIRED' },
+          });
           if (changed.count !== 1) return;
           if (hold.bookingId) {
-            await tx.bookingEvent.create({ data: { bookingId: hold.bookingId, eventType: 'WAITLIST_HOLD_RELEASED', metadata: { slotId: hold.slotId, reason: 'EXPIRED' } } });
+            await tx.bookingEvent.create({
+              data: {
+                bookingId: hold.bookingId,
+                eventType: 'WAITLIST_HOLD_RELEASED',
+                metadata: { slotId: hold.slotId, reason: 'EXPIRED' },
+              },
+            });
           }
-          await tx.auditLog.create({ data: { action: 'WAITLIST_HOLD_RELEASED', entityType: 'SLOT_HOLD', entityId: hold.id, actorType: 'SYSTEM', metadata: { slotId: hold.slotId, bookingId: hold.bookingId, reason: 'EXPIRED' } } });
+          await tx.auditLog.create({
+            data: {
+              action: 'WAITLIST_HOLD_RELEASED',
+              entityType: 'SLOT_HOLD',
+              entityId: hold.id,
+              actorType: 'SYSTEM',
+              metadata: { slotId: hold.slotId, bookingId: hold.bookingId, reason: 'EXPIRED' },
+            },
+          });
           n += 1;
         });
-      } catch (e) { this.logger.warn(`hold release failed for ${hold.id}: ${(e as Error).message}`); }
+      } catch (e) {
+        this.logger.warn(`hold release failed for ${hold.id}: ${(e as Error).message}`);
+      }
     }
     return n;
   }
 
   private async releaseSlot(tx: Prisma.TransactionClient, slotId: string) {
-    const released = await tx.$executeRaw(Prisma.sql`UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count - 1 WHERE id = ${slotId}::uuid AND booked_count > 0`);
+    const released = await tx.$executeRaw(
+      Prisma.sql`UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count - 1 WHERE id = ${slotId}::uuid AND booked_count > 0`,
+    );
     if (released !== 1) throw new ConflictException('Slot capacity could not be released safely');
   }
 
-  private async recordTransition(tx: Prisma.TransactionClient, bookingId: string, actorUserId: string | null, eventType: string, oldStatus: BookingStatus, newStatus: BookingStatus, reason?: string, metadata?: Prisma.InputJsonValue, adminId?: string) {
+  private async recordTransition(
+    tx: Prisma.TransactionClient,
+    bookingId: string,
+    actorUserId: string | null,
+    eventType: string,
+    oldStatus: BookingStatus,
+    newStatus: BookingStatus,
+    reason?: string,
+    metadata?: Prisma.InputJsonValue,
+    adminId?: string,
+  ) {
     if (oldStatus !== newStatus) assertTransition(oldStatus, newStatus); // same-status events (reschedule, token reissue) are not transitions
     // An administrator is not a staff user, so the audit row says ADMIN and carries the admin id in its metadata.
     const auditMetadata: Prisma.InputJsonValue | undefined = adminId
-      ? { ...((metadata && typeof metadata === 'object' && !Array.isArray(metadata)) ? metadata as Record<string, unknown> : {}), platformAdminId: adminId } as Prisma.InputJsonValue
+      ? ({
+          ...(metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? (metadata as Record<string, unknown>) : {}),
+          platformAdminId: adminId,
+        } as Prisma.InputJsonValue)
       : metadata;
     // An administrator is not a staff user, so the event names them in its own column instead of a null actor.
-    await tx.bookingEvent.create({ data: { bookingId, actorUserId, actorPlatformAdminId: adminId ?? null, eventType, oldStatus, newStatus, reason: reason?.trim(), metadata } });
-    await tx.auditLog.create({ data: { actorUserId, actorType: adminId ? AuditActorType.ADMIN : actorUserId ? AuditActorType.USER : AuditActorType.SYSTEM, action: eventType, entityType: 'BOOKING', entityId: bookingId, reason: reason?.trim(), metadata: auditMetadata } });
+    await tx.bookingEvent.create({
+      data: {
+        bookingId,
+        actorUserId,
+        actorPlatformAdminId: adminId ?? null,
+        eventType,
+        oldStatus,
+        newStatus,
+        reason: reason?.trim(),
+        metadata,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorUserId,
+        actorType: adminId ? AuditActorType.ADMIN : actorUserId ? AuditActorType.USER : AuditActorType.SYSTEM,
+        action: eventType,
+        entityType: 'BOOKING',
+        entityId: bookingId,
+        reason: reason?.trim(),
+        metadata: auditMetadata,
+      },
+    });
   }
 
   private async enqueue(tx: Prisma.TransactionClient, bookingId: string, eventType: string) {
-    await tx.notificationOutbox.create({ data: { eventKey: `${eventType.toLowerCase()}:${bookingId}:${randomBytes(4).toString('hex')}`, eventType, aggregateType: 'BOOKING', aggregateId: bookingId, payload: { bookingId } } });
+    await tx.notificationOutbox.create({
+      data: {
+        eventKey: `${eventType.toLowerCase()}:${bookingId}:${randomBytes(4).toString('hex')}`,
+        eventType,
+        aggregateType: 'BOOKING',
+        aggregateId: bookingId,
+        payload: { bookingId },
+      },
+    });
   }
 
   /**
@@ -1045,12 +1855,17 @@ export class BookingService {
     const checkedIn = rows.filter((row) => row.status === BookingStatus.CHECKED_IN);
     const current = checkedIn.length
       ? checkedIn[checkedIn.length - 1]
-      : rows.filter((row) => row.confirmedStartAt && row.confirmedStartAt.getTime() <= now.getTime()).pop() ?? null;
+      : (rows.filter((row) => row.confirmedStartAt && row.confirmedStartAt.getTime() <= now.getTime()).pop() ?? null);
     const list = rows.map((row, index) => ({
       position: index + 1,
       label: reviewLabel(row.patientNameSnapshot),
       startsAt: row.confirmedStartAt,
-      state: current && row.id === current.id ? 'NOW' as const : row.status === BookingStatus.CHECKED_IN ? 'DONE' as const : 'WAITING' as const,
+      state:
+        current && row.id === current.id
+          ? ('NOW' as const)
+          : row.status === BookingStatus.CHECKED_IN
+            ? ('DONE' as const)
+            : ('WAITING' as const),
     }));
     const onScreen = list.find((row) => row.state === 'NOW') ?? null;
     return {
@@ -1072,32 +1887,55 @@ export class BookingService {
     const booking = await this.findPublicManaged(reference, token);
     const row = await this.prisma.booking.findUnique({
       where: { id: booking.id },
-      select: { id: true, status: true, confirmedStartAt: true, doctorId: true, branchId: true, patientNameSnapshot: true, review: { select: { id: true } } },
+      select: {
+        id: true,
+        status: true,
+        confirmedStartAt: true,
+        doctorId: true,
+        branchId: true,
+        patientNameSnapshot: true,
+        review: { select: { id: true } },
+      },
     });
     if (!row) throw new NotFoundException('Booking not found');
-    const happened = row.status === BookingStatus.COMPLETED
-      || (!!row.confirmedStartAt && row.confirmedStartAt.getTime() + 15 * 60_000 < Date.now()
-        && (row.status === BookingStatus.CONFIRMED || row.status === BookingStatus.CHECKED_IN));
+    const happened =
+      row.status === BookingStatus.COMPLETED ||
+      (!!row.confirmedStartAt &&
+        row.confirmedStartAt.getTime() + 15 * 60_000 < Date.now() &&
+        (row.status === BookingStatus.CONFIRMED || row.status === BookingStatus.CHECKED_IN));
     if (!happened) throw new ConflictException({ code: 'VISIT_NOT_FINISHED', message: 'The visit has not happened yet' });
     if (row.review) throw new ConflictException({ code: 'ALREADY_REVIEWED', message: 'This visit already has a review' });
     const created = await this.prisma.visitReview.create({
       data: {
-        bookingId: row.id, doctorId: row.doctorId, branchId: row.branchId, rating,
+        bookingId: row.id,
+        doctorId: row.doctorId,
+        branchId: row.branchId,
+        rating,
         comment: comment?.trim() ? comment.trim().slice(0, 600) : null,
         patientLabel: reviewLabel(row.patientNameSnapshot),
       },
       select: { id: true, rating: true, comment: true, patientLabel: true, createdAt: true },
     });
-    await this.prisma.auditLog.create({ data: { action: 'VISIT_REVIEW_CREATED', entityType: 'BOOKING', entityId: row.id, actorType: AuditActorType.SYSTEM, metadata: { rating } } });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'VISIT_REVIEW_CREATED',
+        entityType: 'BOOKING',
+        entityId: row.id,
+        actorType: AuditActorType.SYSTEM,
+        metadata: { rating },
+      },
+    });
     return created;
   }
 
   private async findPublicManaged(reference: string, token: string) {
     const booking = await this.prisma.booking.findUnique({ where: { publicReference: reference } });
-    if (!booking || booking.manageTokenExpiresAt <= new Date()) throw new UnauthorizedException('Invalid or expired booking management credentials');
+    if (!booking || booking.manageTokenExpiresAt <= new Date())
+      throw new UnauthorizedException('Invalid or expired booking management credentials');
     const candidate = Buffer.from(hash(token), 'hex');
     const stored = Buffer.from(booking.manageTokenHash, 'hex');
-    if (candidate.length !== stored.length || !timingSafeEqual(candidate, stored)) throw new UnauthorizedException('Invalid or expired booking management credentials');
+    if (candidate.length !== stored.length || !timingSafeEqual(candidate, stored))
+      throw new UnauthorizedException('Invalid or expired booking management credentials');
     return booking;
   }
 }

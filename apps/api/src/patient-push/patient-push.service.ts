@@ -36,21 +36,25 @@ export class PatientPushService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  get publicKey(): string | null { return process.env.WEB_PUSH_PUBLIC_KEY?.trim() || null; }
-  private get privateKey(): string | null { return process.env.WEB_PUSH_PRIVATE_KEY?.trim() || null; }
+  get publicKey(): string | null {
+    return process.env.WEB_PUSH_PUBLIC_KEY?.trim() || null;
+  }
+  private get privateKey(): string | null {
+    return process.env.WEB_PUSH_PRIVATE_KEY?.trim() || null;
+  }
 
   /** Off unless the server was given a key pair: the site then hides the offer instead of failing at the last tap. */
-  get enabled(): boolean { return Boolean(this.publicKey && this.privateKey); }
+  get enabled(): boolean {
+    return Boolean(this.publicKey && this.privateKey);
+  }
 
-  config(): PatientPushConfig { return { enabled: this.enabled, publicKey: this.publicKey }; }
+  config(): PatientPushConfig {
+    return { enabled: this.enabled, publicKey: this.publicKey };
+  }
 
   private prepare(): void {
     if (this.vapidReady || !this.enabled) return;
-    webPush.setVapidDetails(
-      process.env.WEB_PUSH_SUBJECT?.trim() || 'mailto:johanydeep779@gmail.com',
-      this.publicKey!,
-      this.privateKey!,
-    );
+    webPush.setVapidDetails(process.env.WEB_PUSH_SUBJECT?.trim() || 'mailto:johanydeep779@gmail.com', this.publicKey!, this.privateKey!);
     this.vapidReady = true;
   }
 
@@ -60,10 +64,12 @@ export class PatientPushService {
       where: { publicReference: reference },
       select: { id: true, status: true, confirmedStartAt: true, manageTokenHash: true, manageTokenExpiresAt: true },
     });
-    if (!booking || booking.manageTokenExpiresAt <= new Date()) throw new UnauthorizedException('Invalid or expired booking management credentials');
+    if (!booking || booking.manageTokenExpiresAt <= new Date())
+      throw new UnauthorizedException('Invalid or expired booking management credentials');
     const candidate = Buffer.from(hash(token), 'hex');
     const stored = Buffer.from(booking.manageTokenHash, 'hex');
-    if (candidate.length !== stored.length || !timingSafeEqual(candidate, stored)) throw new UnauthorizedException('Invalid or expired booking management credentials');
+    if (candidate.length !== stored.length || !timingSafeEqual(candidate, stored))
+      throw new UnauthorizedException('Invalid or expired booking management credentials');
     return booking;
   }
 
@@ -73,7 +79,9 @@ export class PatientPushService {
     if (booking.status !== 'PENDING' && booking.status !== 'CONFIRMED') {
       throw new ConflictException('الحجز ده مش نشط، فمش هينفع يتفعل عليه تذكير.');
     }
-    const others = await this.prisma.patientPushSubscription.count({ where: { bookingId: booking.id, endpoint: { not: subscription.endpoint } } });
+    const others = await this.prisma.patientPushSubscription.count({
+      where: { bookingId: booking.id, endpoint: { not: subscription.endpoint } },
+    });
     if (others >= MAX_SUBSCRIPTIONS_PER_BOOKING) throw new ConflictException('عدد الأجهزة اللي مفعّلة على الحجز ده وصل الحد.');
     await this.prisma.patientPushSubscription.upsert({
       where: { endpoint: subscription.endpoint },
@@ -100,8 +108,16 @@ export class PatientPushService {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       select: {
-        id: true, status: true, publicReference: true, confirmedStartAt: true,
-        branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { name: true } } } } } },
+        id: true,
+        status: true,
+        publicReference: true,
+        confirmedStartAt: true,
+        branchService: {
+          select: {
+            medicalService: { select: { nameAr: true } },
+            branch: { select: { name: true, organization: { select: { name: true } } } },
+          },
+        },
       },
     });
     const allowed = kind === 'QUEUE_SOON' ? ['CONFIRMED', 'CHECKED_IN'] : ['CONFIRMED'];
@@ -118,12 +134,15 @@ export class PatientPushService {
 
     const clinic = booking.branchService.branch.organization.name;
     const service = booking.branchService.medicalService.nameAr;
-    const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(start);
+    const when = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(
+      start,
+    );
     const payload = JSON.stringify({
       title: kind === 'EVENING' ? 'ميعادك قرب' : kind === 'HOUR' ? 'ميعادك بعد شوية' : 'فاضل ٣ على دورك',
-      body: kind === 'QUEUE_SOON'
-        ? `دورك قرب في ${clinic}\n${service} · رقم الحجز ${booking.publicReference}`
-        : `${service} · ${clinic}\n${when} · رقم الحجز ${booking.publicReference}`,
+      body:
+        kind === 'QUEUE_SOON'
+          ? `دورك قرب في ${clinic}\n${service} · رقم الحجز ${booking.publicReference}`
+          : `${service} · ${clinic}\n${when} · رقم الحجز ${booking.publicReference}`,
       tag: `booking-${booking.publicReference}-${kind}`,
       url: REMINDER_URL,
     });
@@ -132,11 +151,10 @@ export class PatientPushService {
     let sent = 0;
     for (const row of pending) {
       try {
-        await webPush.sendNotification(
-          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-          payload,
-          { TTL: kind === 'EVENING' ? 12 * 3_600 : 3_600, urgency: 'high' },
-        );
+        await webPush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, payload, {
+          TTL: kind === 'EVENING' ? 12 * 3_600 : 3_600,
+          urgency: 'high',
+        });
         await this.prisma.patientPushSubscription.update({
           where: { id: row.id },
           data: { [marker]: start, lastSeenAt: new Date() },

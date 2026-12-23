@@ -14,8 +14,12 @@ afterEach(() => {
   else process.env.TURNSTILE_SECRET_KEY = realSecret;
 });
 
-const withSecret = (value = 'test-secret') => { process.env.TURNSTILE_SECRET_KEY = value; };
-const stubFetch = (impl) => { globalThis.fetch = impl; };
+const withSecret = (value = 'test-secret') => {
+  process.env.TURNSTILE_SECRET_KEY = value;
+};
+const stubFetch = (impl) => {
+  globalThis.fetch = impl;
+};
 
 test('with no secret configured the widget is not part of this deployment', async () => {
   delete process.env.TURNSTILE_SECRET_KEY;
@@ -26,7 +30,10 @@ test('with no secret configured the widget is not part of this deployment', asyn
 test('a page that never got a token is not judged, and Cloudflare is not called', async () => {
   withSecret();
   let called = false;
-  stubFetch(() => { called = true; return Promise.resolve(new Response('{}')); });
+  stubFetch(() => {
+    called = true;
+    return Promise.resolve(new Response('{}'));
+  });
   assert.equal(await checkTurnstile(undefined), 'absent');
   assert.equal(await checkTurnstile('   '), 'absent');
   assert.equal(called, false);
@@ -35,7 +42,10 @@ test('a page that never got a token is not judged, and Cloudflare is not called'
 test('a token Cloudflare confirms is passed', async () => {
   withSecret();
   let sentBody = '';
-  stubFetch((_url, init) => { sentBody = String(init.body); return Promise.resolve(new Response(JSON.stringify({ success: true }))); });
+  stubFetch((_url, init) => {
+    sentBody = String(init.body);
+    return Promise.resolve(new Response(JSON.stringify({ success: true })));
+  });
   assert.equal(await checkTurnstile('token-abc', '203.0.113.9'), 'passed');
   assert.match(sentBody, /response=token-abc/);
   assert.match(sentBody, /remoteip=203\.0\.113\.9/);
@@ -44,7 +54,10 @@ test('a token Cloudflare confirms is passed', async () => {
 test('a token Cloudflare rejects is failed, and the address is not forwarded when it is unknown', async () => {
   withSecret();
   let sentBody = '';
-  stubFetch((_url, init) => { sentBody = String(init.body); return Promise.resolve(new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] }))); });
+  stubFetch((_url, init) => {
+    sentBody = String(init.body);
+    return Promise.resolve(new Response(JSON.stringify({ success: false, 'error-codes': ['invalid-input-response'] })));
+  });
   assert.equal(await checkTurnstile('forged', 'unknown'), 'failed');
   assert.doesNotMatch(sentBody, /remoteip/);
 });
@@ -66,7 +79,10 @@ test('a network failure or a timeout is unavailable, not a refusal', async () =>
 test('an oversized token is cut before it leaves the server', async () => {
   withSecret();
   let sentBody = '';
-  stubFetch((_url, init) => { sentBody = String(init.body); return Promise.resolve(new Response(JSON.stringify({ success: true }))); });
+  stubFetch((_url, init) => {
+    sentBody = String(init.body);
+    return Promise.resolve(new Response(JSON.stringify({ success: true })));
+  });
   await checkTurnstile('x'.repeat(5000));
   assert.ok(sentBody.length < 2200, `body was ${sentBody.length} characters`);
 });

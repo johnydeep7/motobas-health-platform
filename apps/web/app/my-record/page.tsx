@@ -23,22 +23,43 @@ import SiteHeader from '../_components/SiteHeader';
 const api = apiClient();
 
 type Visit = {
-  publicReference: string; patientName: string; status: string; mode: string; at: string; createdAt: string;
-  facilityId: string; facilityName: string; clinicName: string; serviceName: string; doctorName: string | null;
-  price: number | null; priceUnverified: boolean; currency: string;
+  publicReference: string;
+  patientName: string;
+  status: string;
+  mode: string;
+  at: string;
+  createdAt: string;
+  facilityId: string;
+  facilityName: string;
+  clinicName: string;
+  serviceName: string;
+  doctorName: string | null;
+  price: number | null;
+  priceUnverified: boolean;
+  currency: string;
   note: { body: string; updatedAt: string } | null;
 };
 type RecordData = {
-  verified: boolean; verifiedAt: string | null; verifiedClinic: { branchName: string; facilityName: string } | null;
+  verified: boolean;
+  verifiedAt: string | null;
+  verifiedClinic: { branchName: string; facilityName: string } | null;
   /** True while the file is the issuing clinic's alone, because the account runs on that clinic's temporary password. */
   temporaryPassword?: boolean;
   temporaryIssuedBy?: { facilityName: string | null; branchName: string | null; issuedAt: string } | null;
-  count: number; clinics: number; firstVisitAt: string | null; lastVisitAt: string | null; visits: Visit[];
+  count: number;
+  clinics: number;
+  firstVisitAt: string | null;
+  lastVisitAt: string | null;
+  visits: Visit[];
 };
 type ResetNotice = { at: string; clinicName: string | null; facilityName: string | null };
 type Me = {
-  fullName: string; phone: string; verified: boolean; verifiedAt: string | null;
-  verifiedClinic: { branchName: string; facilityName: string } | null; createdAt: string;
+  fullName: string;
+  phone: string;
+  verified: boolean;
+  verifiedAt: string | null;
+  verifiedClinic: { branchName: string; facilityName: string } | null;
+  createdAt: string;
   /** True while the account runs on a temporary password a clinic handed over: choose your own before anything else. */
   passwordChangeRequired?: boolean;
   temporaryIssuedBy?: { facilityName: string | null; branchName: string | null; issuedAt: string } | null;
@@ -47,16 +68,24 @@ type Me = {
 };
 
 const STATUS_AR: Record<string, string> = {
-  PENDING: 'طلب لسه بيتأكد', CONFIRMED: 'مؤكد', CHECKED_IN: 'وصل', COMPLETED: 'خلصت',
-  CANCELLED: 'ملغي', NO_SHOW: 'ماحضرش', EXPIRED: 'انتهت مدة الطلب', REJECTED: 'مرفوض',
+  PENDING: 'طلب لسه بيتأكد',
+  CONFIRMED: 'مؤكد',
+  CHECKED_IN: 'وصل',
+  COMPLETED: 'خلصت',
+  CANCELLED: 'ملغي',
+  NO_SHOW: 'ماحضرش',
+  EXPIRED: 'انتهت مدة الطلب',
+  REJECTED: 'مرفوض',
 };
-const statusTone = (status: string) => ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(status)
-  ? 'is-confirmed'
-  : ['CANCELLED', 'NO_SHOW', 'EXPIRED', 'REJECTED'].includes(status) ? 'is-cancelled' : 'is-pending';
+const statusTone = (status: string) =>
+  ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'].includes(status)
+    ? 'is-confirmed'
+    : ['CANCELLED', 'NO_SHOW', 'EXPIRED', 'REJECTED'].includes(status)
+      ? 'is-cancelled'
+      : 'is-pending';
 
-const money = (visit: Visit) => visit.price === null
-  ? (visit.priceUnverified ? PRICE_UNVERIFIED_AR : '')
-  : formatPrice(visit.price, visit.currency);
+const money = (visit: Visit) =>
+  visit.price === null ? (visit.priceUnverified ? PRICE_UNVERIFIED_AR : '') : formatPrice(visit.price, visit.currency);
 
 export default function MyRecordPage() {
   const [checking, setChecking] = useState(true);
@@ -111,14 +140,19 @@ export default function MyRecordPage() {
     const digits = normalizeDigits(phone).replace(/[\s()-]/g, '');
     if (mode === 'register') {
       const problem = typedPasswordProblem(password);
-      if (problem) { setMsg(problem); return; }
-      if (!agreed) { setMsg('لازم توافق على الإقرار قبل ما تعمل الحساب.'); return; }
+      if (problem) {
+        setMsg(problem);
+        return;
+      }
+      if (!agreed) {
+        setMsg('لازم توافق على الإقرار قبل ما تعمل الحساب.');
+        return;
+      }
     }
     setBusy(true);
     const path = mode === 'register' ? '/patient/register' : '/patient/login';
-    const body = mode === 'register'
-      ? { fullName: fullName.trim(), phone: digits, password, consentAccepted: agreed }
-      : { phone: digits, password };
+    const body =
+      mode === 'register' ? { fullName: fullName.trim(), phone: digits, password, consentAccepted: agreed } : { phone: digits, password };
     const r = await api(path, 'POST', body);
     setBusy(false);
     if (!r.ok) {
@@ -130,7 +164,10 @@ export default function MyRecordPage() {
     if (data.csrfToken) setCsrfToken(data.csrfToken);
     setPassword('');
     const who = await api('/patient/me');
-    if (who.ok) { setMe(who.data as Me); await loadRecord(); }
+    if (who.ok) {
+      setMe(who.data as Me);
+      await loadRecord();
+    }
   }
 
   /** A temporary password from the clinic becomes the patient's own before the record opens. */
@@ -138,8 +175,14 @@ export default function MyRecordPage() {
     event.preventDefault();
     setMsg('');
     const problem = typedPasswordProblem(newPassword);
-    if (problem) { setMsg(problem); return; }
-    if (newPassword !== confirmPassword) { setMsg('تأكيد كلمة المرور مش مطابق.'); return; }
+    if (problem) {
+      setMsg(problem);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setMsg('تأكيد كلمة المرور مش مطابق.');
+      return;
+    }
     setBusy(true);
     const r = await api('/auth/change-password', 'POST', { currentPassword, newPassword });
     setBusy(false);
@@ -148,7 +191,9 @@ export default function MyRecordPage() {
       setMsg(data?.messageAr ?? 'مقدرناش نغيّر كلمة المرور. اتأكد من الكلمة المؤقتة.');
       return;
     }
-    setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
     const who = await api('/patient/me');
     if (who.ok) setMe(who.data as Me);
     setMsg('اتغيرت كلمة المرور.');
@@ -157,80 +202,190 @@ export default function MyRecordPage() {
 
   async function signOut() {
     await api('/auth/logout', 'POST');
-    setMe(null); setRecord(null); setMsg('');
+    setMe(null);
+    setRecord(null);
+    setMsg('');
   }
 
   async function deleteAccount() {
     if (!window.confirm('تمسح حسابك؟ هتخرج ومش هتقدر تدخل تاني، وزياراتك بتفضل في العيادات زي ما هي.')) return;
     const r = await api('/patient/account', 'DELETE');
-    if (r.ok) { setMe(null); setRecord(null); setMsg('اتمسح حسابك.'); return; }
+    if (r.ok) {
+      setMe(null);
+      setRecord(null);
+      setMsg('اتمسح حسابك.');
+      return;
+    }
     setMsg('مقدرناش نمسح الحساب دلوقتي. جرّب تاني.');
   }
 
-  if (checking) return <main className="shell"><SiteHeader nav="none" /><p className="manage-message">جاري التحميل...</p></main>;
+  if (checking)
+    return (
+      <main className="shell">
+        <SiteHeader nav="none" />
+        <p className="manage-message">جاري التحميل...</p>
+      </main>
+    );
 
   if (!enabled) {
-    return <main className="shell">
-      <SiteHeader nav="none" />
-      <section className="results-head page-head"><h1>ملفي</h1></section>
-      <div className="empty-state">
-        <h2>حساب المريض مش متاح دلوقتي</h2>
-        <p>الحجز من غير حساب شغال عادي زي ما هو. جرّب تاني بعدين.</p>
-        <p><a className="chip" href="/">ارجع للرئيسية</a></p>
-      </div>
-    </main>;
+    return (
+      <main className="shell">
+        <SiteHeader nav="none" />
+        <section className="results-head page-head">
+          <h1>ملفي</h1>
+        </section>
+        <div className="empty-state">
+          <h2>حساب المريض مش متاح دلوقتي</h2>
+          <p>الحجز من غير حساب شغال عادي زي ما هو. جرّب تاني بعدين.</p>
+          <p>
+            <a className="chip" href="/">
+              ارجع للرئيسية
+            </a>
+          </p>
+        </div>
+      </main>
+    );
   }
 
   if (!me) {
-    return <main className="shell">
-      <SiteHeader nav="none" />
-      <section className="results-head page-head"><h1>ملفي</h1></section>
-      <p className="manage-message">
-        حساب اختياري: لو عملته، بتشوف كل زياراتك في كل العيادات في ملف واحد. الحجز من غير حساب فاضل زي ما هو.
-        ملفك ما بيتفتحش غير لما عيادة تأكد رقمك وأنت قدامها.
-      </p>
-      <div className="chips" role="group" aria-label="طريقة الدخول">
-        <button type="button" className={`chip${mode === 'register' ? ' on' : ''}`} aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setMsg(''); }}>حساب جديد</button>
-        <button type="button" className={`chip${mode === 'login' ? ' on' : ''}`} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setMsg(''); }}>عندي حساب</button>
-      </div>
-      <form onSubmit={submit} className="manage-message">
-        {mode === 'register' && <>
-          <input className="field-inline" aria-label="الاسم" placeholder="اسمك زي ما هو في الحجز" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" /><br />
-        </>}
-        <input className="field-inline" aria-label="رقم الموبايل" placeholder="رقم الموبايل اللي بتحجز بيه" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" /><br />
-        <input className="field-inline" aria-label="كلمة المرور" type="password" placeholder={mode === 'register' ? `كلمة المرور (${PASSWORD_RULE_AR})` : 'كلمة المرور'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} /><br />
-        {mode === 'register' && consent && <label className="consent-line">
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /> <span>{consent.text}</span>
-        </label>}
-        <button type="submit" disabled={busy}>{busy ? 'لحظة...' : mode === 'register' ? 'اعمل الحساب' : 'دخول'}</button>
-        {msg && <p role="status">{msg}</p>}
-      </form>
-      <p className="manage-message">
-        نسيت كلمة المرور؟ مفيش رسايل بتوصل مننا على الموبايل، فمفيش استرجاع أوتوماتيك. روح لأي عيادة زورتها، وهناك يدوك كلمة مرور مؤقتة تغيّرها بنفسك.
-      </p>
-    </main>;
+    return (
+      <main className="shell">
+        <SiteHeader nav="none" />
+        <section className="results-head page-head">
+          <h1>ملفي</h1>
+        </section>
+        <p className="manage-message">
+          حساب اختياري: لو عملته، بتشوف كل زياراتك في كل العيادات في ملف واحد. الحجز من غير حساب فاضل زي ما هو. ملفك ما بيتفتحش غير لما
+          عيادة تأكد رقمك وأنت قدامها.
+        </p>
+        <div className="chips" role="group" aria-label="طريقة الدخول">
+          <button
+            type="button"
+            className={`chip${mode === 'register' ? ' on' : ''}`}
+            aria-pressed={mode === 'register'}
+            onClick={() => {
+              setMode('register');
+              setMsg('');
+            }}
+          >
+            حساب جديد
+          </button>
+          <button
+            type="button"
+            className={`chip${mode === 'login' ? ' on' : ''}`}
+            aria-pressed={mode === 'login'}
+            onClick={() => {
+              setMode('login');
+              setMsg('');
+            }}
+          >
+            عندي حساب
+          </button>
+        </div>
+        <form onSubmit={submit} className="manage-message">
+          {mode === 'register' && (
+            <>
+              <input
+                className="field-inline"
+                aria-label="الاسم"
+                placeholder="اسمك زي ما هو في الحجز"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                autoComplete="name"
+              />
+              <br />
+            </>
+          )}
+          <input
+            className="field-inline"
+            aria-label="رقم الموبايل"
+            placeholder="رقم الموبايل اللي بتحجز بيه"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+          />
+          <br />
+          <input
+            className="field-inline"
+            aria-label="كلمة المرور"
+            type="password"
+            placeholder={mode === 'register' ? `كلمة المرور (${PASSWORD_RULE_AR})` : 'كلمة المرور'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+          />
+          <br />
+          {mode === 'register' && consent && (
+            <label className="consent-line">
+              <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} /> <span>{consent.text}</span>
+            </label>
+          )}
+          <button type="submit" disabled={busy}>
+            {busy ? 'لحظة...' : mode === 'register' ? 'اعمل الحساب' : 'دخول'}
+          </button>
+          {msg && <p role="status">{msg}</p>}
+        </form>
+        <p className="manage-message">
+          نسيت كلمة المرور؟ مفيش رسايل بتوصل مننا على الموبايل، فمفيش استرجاع أوتوماتيك. روح لأي عيادة زورتها، وهناك يدوك كلمة مرور مؤقتة
+          تغيّرها بنفسك.
+        </p>
+      </main>
+    );
   }
 
   /** The same form in the two places it belongs: before the record loads, and above the scoped record once it does. */
   const passwordForm = (
     <form onSubmit={changePassword}>
-      <input className="field-inline" aria-label="كلمة المرور المؤقتة" type="password" placeholder="كلمة المرور المؤقتة اللي خدتها من العيادة" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" /><br />
-      <input className="field-inline" aria-label="كلمة المرور الجديدة" type="password" placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" /><br />
-      <input className="field-inline" aria-label="تأكيد كلمة المرور" type="password" placeholder="تأكيد كلمة المرور الجديدة" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} autoComplete="new-password" /><br />
-      <button type="submit" disabled={busy}>{busy ? 'لحظة...' : 'احفظ كلمة المرور'}</button>
+      <input
+        className="field-inline"
+        aria-label="كلمة المرور المؤقتة"
+        type="password"
+        placeholder="كلمة المرور المؤقتة اللي خدتها من العيادة"
+        value={currentPassword}
+        onChange={(e) => setCurrentPassword(e.target.value)}
+        autoComplete="current-password"
+      />
+      <br />
+      <input
+        className="field-inline"
+        aria-label="كلمة المرور الجديدة"
+        type="password"
+        placeholder={`كلمة المرور الجديدة (${PASSWORD_RULE_AR})`}
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        autoComplete="new-password"
+      />
+      <br />
+      <input
+        className="field-inline"
+        aria-label="تأكيد كلمة المرور"
+        type="password"
+        placeholder="تأكيد كلمة المرور الجديدة"
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+        autoComplete="new-password"
+      />
+      <br />
+      <button type="submit" disabled={busy}>
+        {busy ? 'لحظة...' : 'احفظ كلمة المرور'}
+      </button>
       {msg && <p role="status">{msg}</p>}
     </form>
   );
 
   if (me.passwordChangeRequired && !record) {
-    return <main className="shell">
-      <SiteHeader nav="none" />
-      <section className="results-head page-head"><h1>اختار كلمة مرور</h1></section>
-      <p className="manage-message">
-        العيادة ادتك كلمة مرور مؤقتة. اختار واحدة بتاعتك دلوقتي، وبعدها هتشوف ملفك.
-      </p>
-      <div className="manage-message">{passwordForm}</div>
-    </main>;
+    return (
+      <main className="shell">
+        <SiteHeader nav="none" />
+        <section className="results-head page-head">
+          <h1>اختار كلمة مرور</h1>
+        </section>
+        <p className="manage-message">العيادة ادتك كلمة مرور مؤقتة. اختار واحدة بتاعتك دلوقتي، وبعدها هتشوف ملفك.</p>
+        <div className="manage-message">{passwordForm}</div>
+      </main>
+    );
   }
 
   const visits = record?.visits ?? [];
@@ -242,76 +397,129 @@ export default function MyRecordPage() {
   const resets = me.passwordResets ?? [];
   const issuingClinic = me.temporaryIssuedBy?.facilityName ?? record?.temporaryIssuedBy?.facilityName ?? null;
 
-  return <main className="shell">
-    <SiteHeader nav="none" />
-    <section className="results-head page-head">
-      <h1>ملفي</h1>
-      <p>{me.fullName} · <span dir="ltr">{phoneDisplay(me.phone)}</span></p>
-    </section>
-    {msg && <p className="manage-message" role="status">{msg}</p>}
-
-    {resets.length > 0 && <section className="manage-message" aria-label="آخر تغييرات كلمة المرور">
-      <h2>حصل إيه على كلمة مرورك</h2>
-      <ul>
-        {resets.map((reset) => <li key={reset.at}>
-          كلمة مرور مؤقتة من {reset.facilityName ?? 'إدارة «ميعاد»'} في {arabicDateTime(reset.at)}
-        </li>)}
-      </ul>
-    </section>}
-
-    {me.passwordChangeRequired && <section className="manage-message" aria-label="كلمة مرور مؤقتة">
-      <h2>اختار كلمة مرور بتاعتك</h2>
-      <p>
-        {issuingClinic
-          ? `كلمة المرور اللي معاك مؤقتة، وهي من ${issuingClinic}. اللي هناك شافوا الكلمة دي، فهي بتفتح زيارات المكان ده بس.`
-          : 'كلمة المرور اللي معاك مؤقتة، وحد تاني شافها.'}
-        {' '}اختار واحدة بتاعتك، وبعدها ملفك كله — كل الأماكن — يتفتح.
-      </p>
-      {passwordForm}
-    </section>}
-
-    {!record?.verified
-      ? <div className="empty-state">
-        <h2>ملفك لسه فاضي</h2>
-        <p>رقمك لسه ما اتأكدش. أول ما تزور عيادة، قول للاستقبال إن عندك حساب في «ميعاد»، وهو بيأكد رقمك وهو شايفه قدامه — وبعد كده كل زياراتك هتظهر هنا.</p>
-        <p>قبل كده مفيش حاجة بتظهر، ولا حتى ليك، لأن الملف ما بيتفتحش غير برقم متأكد.</p>
-      </div>
-      : <>
-        <p className="manage-message">
-          {arabicDigits(record.count)} زيارة في {arabicDigits(record.clinics)} {record.clinics === 1 ? 'مكان' : 'أماكن'}
-          {record.lastVisitAt ? ` · آخر زيارة ${arabicDate(record.lastVisitAt)}` : ''}
-          {record.verifiedClinic ? ` · الرقم متأكد من ${record.verifiedClinic.facilityName}` : ''}
+  return (
+    <main className="shell">
+      <SiteHeader nav="none" />
+      <section className="results-head page-head">
+        <h1>ملفي</h1>
+        <p>
+          {me.fullName} · <span dir="ltr">{phoneDisplay(me.phone)}</span>
         </p>
-        {record.temporaryPassword && <p className="manage-message">
-          الملف ده بيعرض زيارات {record.temporaryIssuedBy?.facilityName ?? 'المكان اللي ادتك كلمة المرور'} بس، لأن كلمة المرور اللي معاك مؤقتة ومن هناك. باقي زياراتك في الأماكن التانية بتظهر أول ما تحط كلمة مرور بتاعتك.
-        </p>}
-        {visits.length === 0 && <div className="empty-state"><h2>مفيش زيارات على الرقم ده</h2><p>أول ما تحجز وتزور، الزيارة هتظهر هنا لوحدها.</p></div>}
-        {Object.entries(byFacility).map(([key, list]) => {
-          const [facilityName, clinicName] = key.split('|');
-          return <section key={key}>
-            <h2>{facilityName}{clinicName && clinicName !== facilityName ? ` · ${clinicName}` : ''}</h2>
-            <div className="results-list">
-              {list.map((visit) => <article className="result-card" key={`${visit.publicReference}-${visit.at}`}>
-                <div className="today-head">
-                  <h3>{visit.serviceName}{visit.doctorName ? ` · د. ${doctorName(visit.doctorName)}` : ''}</h3>
-                  <span className={`result-type ${statusTone(visit.status)}`}>{STATUS_AR[visit.status] ?? visit.status}</span>
-                </div>
-                <p>{arabicDateTime(visit.at)}</p>
-                {visit.patientName && visit.patientName !== me.fullName && <p>الزيارة باسم: {visit.patientName}</p>}
-                <p className="result-meta">{money(visit) && <span>{money(visit)}</span>}<span className="ltr-inline" dir="ltr">{visit.publicReference}</span></p>
-                {visit.note && <div className="manage-message"><strong>ملاحظة الدكتور</strong><br />{visit.note.body}</div>}
-              </article>)}
+      </section>
+      {msg && (
+        <p className="manage-message" role="status">
+          {msg}
+        </p>
+      )}
+
+      {resets.length > 0 && (
+        <section className="manage-message" aria-label="آخر تغييرات كلمة المرور">
+          <h2>حصل إيه على كلمة مرورك</h2>
+          <ul>
+            {resets.map((reset) => (
+              <li key={reset.at}>
+                كلمة مرور مؤقتة من {reset.facilityName ?? 'إدارة «ميعاد»'} في {arabicDateTime(reset.at)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {me.passwordChangeRequired && (
+        <section className="manage-message" aria-label="كلمة مرور مؤقتة">
+          <h2>اختار كلمة مرور بتاعتك</h2>
+          <p>
+            {issuingClinic
+              ? `كلمة المرور اللي معاك مؤقتة، وهي من ${issuingClinic}. اللي هناك شافوا الكلمة دي، فهي بتفتح زيارات المكان ده بس.`
+              : 'كلمة المرور اللي معاك مؤقتة، وحد تاني شافها.'}{' '}
+            اختار واحدة بتاعتك، وبعدها ملفك كله — كل الأماكن — يتفتح.
+          </p>
+          {passwordForm}
+        </section>
+      )}
+
+      {!record?.verified ? (
+        <div className="empty-state">
+          <h2>ملفك لسه فاضي</h2>
+          <p>
+            رقمك لسه ما اتأكدش. أول ما تزور عيادة، قول للاستقبال إن عندك حساب في «ميعاد»، وهو بيأكد رقمك وهو شايفه قدامه — وبعد كده كل
+            زياراتك هتظهر هنا.
+          </p>
+          <p>قبل كده مفيش حاجة بتظهر، ولا حتى ليك، لأن الملف ما بيتفتحش غير برقم متأكد.</p>
+        </div>
+      ) : (
+        <>
+          <p className="manage-message">
+            {arabicDigits(record.count)} زيارة في {arabicDigits(record.clinics)} {record.clinics === 1 ? 'مكان' : 'أماكن'}
+            {record.lastVisitAt ? ` · آخر زيارة ${arabicDate(record.lastVisitAt)}` : ''}
+            {record.verifiedClinic ? ` · الرقم متأكد من ${record.verifiedClinic.facilityName}` : ''}
+          </p>
+          {record.temporaryPassword && (
+            <p className="manage-message">
+              الملف ده بيعرض زيارات {record.temporaryIssuedBy?.facilityName ?? 'المكان اللي ادتك كلمة المرور'} بس، لأن كلمة المرور اللي معاك
+              مؤقتة ومن هناك. باقي زياراتك في الأماكن التانية بتظهر أول ما تحط كلمة مرور بتاعتك.
+            </p>
+          )}
+          {visits.length === 0 && (
+            <div className="empty-state">
+              <h2>مفيش زيارات على الرقم ده</h2>
+              <p>أول ما تحجز وتزور، الزيارة هتظهر هنا لوحدها.</p>
             </div>
-          </section>;
-        })}
-        <p className="manage-message">
-          الملف بيعرض الزيارات اللي اتعملت بالرقم ده في كل العيادات. كل عيادة بتشوف زياراتها هي بس، ومحدش في عيادة بيشوف ملاحظات عيادة تانية.
-        </p>
-      </>}
+          )}
+          {Object.entries(byFacility).map(([key, list]) => {
+            const [facilityName, clinicName] = key.split('|');
+            return (
+              <section key={key}>
+                <h2>
+                  {facilityName}
+                  {clinicName && clinicName !== facilityName ? ` · ${clinicName}` : ''}
+                </h2>
+                <div className="results-list">
+                  {list.map((visit) => (
+                    <article className="result-card" key={`${visit.publicReference}-${visit.at}`}>
+                      <div className="today-head">
+                        <h3>
+                          {visit.serviceName}
+                          {visit.doctorName ? ` · د. ${doctorName(visit.doctorName)}` : ''}
+                        </h3>
+                        <span className={`result-type ${statusTone(visit.status)}`}>{STATUS_AR[visit.status] ?? visit.status}</span>
+                      </div>
+                      <p>{arabicDateTime(visit.at)}</p>
+                      {visit.patientName && visit.patientName !== me.fullName && <p>الزيارة باسم: {visit.patientName}</p>}
+                      <p className="result-meta">
+                        {money(visit) && <span>{money(visit)}</span>}
+                        <span className="ltr-inline" dir="ltr">
+                          {visit.publicReference}
+                        </span>
+                      </p>
+                      {visit.note && (
+                        <div className="manage-message">
+                          <strong>ملاحظة الدكتور</strong>
+                          <br />
+                          {visit.note.body}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+          <p className="manage-message">
+            الملف بيعرض الزيارات اللي اتعملت بالرقم ده في كل العيادات. كل عيادة بتشوف زياراتها هي بس، ومحدش في عيادة بيشوف ملاحظات عيادة
+            تانية.
+          </p>
+        </>
+      )}
 
-    <div className="chips" role="group" aria-label="إدارة الحساب">
-      <button type="button" className="chip" onClick={() => void signOut()}>خروج</button>
-      <button type="button" className="chip" onClick={() => void deleteAccount()}>امسح حسابي</button>
-    </div>
-  </main>;
+      <div className="chips" role="group" aria-label="إدارة الحساب">
+        <button type="button" className="chip" onClick={() => void signOut()}>
+          خروج
+        </button>
+        <button type="button" className="chip" onClick={() => void deleteAccount()}>
+          امسح حسابي
+        </button>
+      </div>
+    </main>
+  );
 }

@@ -37,11 +37,30 @@ export class DirectoryListingsService {
         ...(f.kind ? { kind: f.kind } : {}),
       },
       orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, latitude: true, longitude: true, phone: true, verificationStatus: true, organizationId: true, isFeatured: true, featuredRank: true,
-        notes: true, hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
+      select: {
+        id: true,
+        kind: true,
+        nameAr: true,
+        specialtyAr: true,
+        villageNameAr: true,
+        addressText: true,
+        latitude: true,
+        longitude: true,
+        phone: true,
+        verificationStatus: true,
+        organizationId: true,
+        isFeatured: true,
+        featuredRank: true,
+        notes: true,
+        hoursNote: true,
+        hoursCheckedAt: true,
+        hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
+      },
     });
     // Confirmed places come first inside each specialty; the rest keep their name order.
-    const sorted = [...rows].sort((a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED));
+    const sorted = [...rows].sort(
+      (a, b) => Number(b.verificationStatus === VerificationStatus.VERIFIED) - Number(a.verificationStatus === VerificationStatus.VERIFIED),
+    );
     // hours stays null when nobody published any, so the page can say the hours are unknown instead of showing a blank table.
     const now = new Date();
     const features = await this.features.map();
@@ -53,13 +72,14 @@ export class DirectoryListingsService {
     const browse = features.SPECIALTY_BROWSE;
     // The sections the owner keeps in the panel, and the matcher that turns a place's own label into one of them.
     const matcher = browse ? await this.taxonomy.matcher() : null;
-    const extras = cards || browse
-      ? await this.placeCardExtras(
-        [...new Set(sorted.map((r) => r.organizationId).filter((id): id is string => Boolean(id)))],
-        features.FACILITY_CARD_PHOTO,
-        now,
-      )
-      : new Map<string, PlaceCardExtras>();
+    const extras =
+      cards || browse
+        ? await this.placeCardExtras(
+            [...new Set(sorted.map((r) => r.organizationId).filter((id): id is string => Boolean(id)))],
+            features.FACILITY_CARD_PHOTO,
+            now,
+          )
+        : new Map<string, PlaceCardExtras>();
     const withHours = sorted.map(({ verificationStatus, hours, hoursNote, hoursCheckedAt, notes, ...r }) => {
       const publicHours = toPublicHours(hours, hoursNote, hoursCheckedAt);
       const card = cards ? (extras.get(r.organizationId ?? '') ?? NO_CARD) : null;
@@ -72,30 +92,42 @@ export class DirectoryListingsService {
       // How good the coordinate is travels with the place, read from its own notes, so the map and the place page can
       // tell a patient when a pin is the village centre rather than the clinic's door.
       const coordinate = readCoordinatePrecision(notes);
-      return { ...r, verification: verificationStatus, hours: publicHours, openNow: openStateNow(publicHours?.days, now), coordinatePrecision: coordinate.precision, coordinateBasisAr: coordinate.basisAr, ...(card ?? {}),
+      return {
+        ...r,
+        verification: verificationStatus,
+        hours: publicHours,
+        openNow: openStateNow(publicHours?.days, now),
+        coordinatePrecision: coordinate.precision,
+        coordinateBasisAr: coordinate.basisAr,
+        ...(card ?? {}),
         ...(specialty ? { specialtyGroupKey: specialty.key, specialtyGroupNameAr: specialty.nameAr } : {}),
-        ...(needsSpecialty ? { needsSpecialty: true } : {}) };
+        ...(needsSpecialty ? { needsSpecialty: true } : {}),
+      };
     });
     // The speciality layer: one group of places, in the order a patient would want them. The key is the one the index
     // handed out, so a speciality nobody defined yet is reachable too; a key that matches nothing answers nothing.
-    const inGroup = browse && f.group
-      ? withHours.filter((l) => l.specialtyGroupKey === f.group)
-      : withHours;
+    const inGroup = browse && f.group ? withHours.filter((l) => l.specialtyGroupKey === f.group) : withHours;
     const query = f.q?.trim();
     // Ranked, not just filtered: the place's own name and specialty first, its address last, so «صيدلية» leads with
     // pharmacies instead of a clinic whose address happens to mention one.
     const items = query
       ? inGroup
-        .map((l) => ({
-          l,
-          rank: matchRank({
-            name: l.nameAr, specialty: l.specialtyAr, kind: KIND_SEARCH_LABEL[l.kind] ?? l.kind,
-            village: l.villageNameAr, address: l.addressText,
-          }, query),
-        }))
-        .filter((x): x is { l: typeof inGroup[number]; rank: number } => x.rank !== null)
-        .sort((a, b) => (a.rank - b.rank) || a.l.nameAr.localeCompare(b.l.nameAr, 'ar'))
-        .map((x) => x.l)
+          .map((l) => ({
+            l,
+            rank: matchRank(
+              {
+                name: l.nameAr,
+                specialty: l.specialtyAr,
+                kind: KIND_SEARCH_LABEL[l.kind] ?? l.kind,
+                village: l.villageNameAr,
+                address: l.addressText,
+              },
+              query,
+            ),
+          }))
+          .filter((x): x is { l: (typeof inGroup)[number]; rank: number } => x.rank !== null)
+          .sort((a, b) => a.rank - b.rank || a.l.nameAr.localeCompare(b.l.nameAr, 'ar'))
+          .map((x) => x.l)
       : inGroup;
     // With the layer on, a section is a group: the four ways the places wrote «أطفال» share one heading, and the order
     // inside it spans all four. Off, a section is the place's own label, exactly as before.
@@ -106,7 +138,10 @@ export class DirectoryListingsService {
     const unsorted: typeof items = [];
     for (const r of items) {
       const group = matcher ? matcher(r.specialtyAr) : null;
-      if (browse && !group) { unsorted.push(r); continue; }
+      if (browse && !group) {
+        unsorted.push(r);
+        continue;
+      }
       const section = group?.nameAr || r.specialtyAr;
       (bySpecialty[section] ??= []).push(r);
     }
@@ -125,12 +160,14 @@ export class DirectoryListingsService {
       const rank = (l: { isFeatured?: boolean; featuredRank?: number | null }) =>
         pinned && l.isFeatured ? (l.featuredRank ?? 500) : 1_500;
       for (const key of Object.keys(bySpecialty)) {
-        bySpecialty[key].sort((a, b) =>
-          rank(a) - rank(b)
-          || slotRank(b) - slotRank(a)
-          || openRank(b) - openRank(a)
-          || verifiedRank(b) - verifiedRank(a)
-          || a.nameAr.localeCompare(b.nameAr, 'ar'));
+        bySpecialty[key].sort(
+          (a, b) =>
+            rank(a) - rank(b) ||
+            slotRank(b) - slotRank(a) ||
+            openRank(b) - openRank(a) ||
+            verifiedRank(b) - verifiedRank(a) ||
+            a.nameAr.localeCompare(b.nameAr, 'ar'),
+        );
       }
       // Off, the flag never leaves this method, exactly as it already did without the browse layer.
       if (!pinned) {
@@ -149,9 +186,20 @@ export class DirectoryListingsService {
     }
     const verified = items.filter((r) => r.verification === VerificationStatus.VERIFIED).length;
     // The sections, in the order a family looks for them, and only the ones that hold a place today.
-    const groups = matcher ? this.groupCounts(items.map((r) => r.specialtyAr), matcher) : null;
-    return { count: items.length, verified, unverified: items.length - verified, bySpecialty,
-      ...(groups ? { groups } : {}), ...(unsorted.length ? { unsorted, needsSpecialtyCount: unsorted.length } : {}) };
+    const groups = matcher
+      ? this.groupCounts(
+          items.map((r) => r.specialtyAr),
+          matcher,
+        )
+      : null;
+    return {
+      count: items.length,
+      verified,
+      unverified: items.length - verified,
+      bySpecialty,
+      ...(groups ? { groups } : {}),
+      ...(unsorted.length ? { unsorted, needsSpecialtyCount: unsorted.length } : {}),
+    };
   }
 
   /**
@@ -212,7 +260,8 @@ export class DirectoryListingsService {
    */
   async listSpecialties() {
     const features = await this.features.map();
-    if (!features.SPECIALTY_BROWSE) return { enabled: false, items: [] as Array<{ key: string; nameAr: string; count: number; kind: string }> };
+    if (!features.SPECIALTY_BROWSE)
+      return { enabled: false, items: [] as Array<{ key: string; nameAr: string; count: number; kind: string }> };
     const [nodes, rows] = await Promise.all([
       this.taxonomy.nodes(),
       this.prisma.directoryListing.findMany({
@@ -220,7 +269,12 @@ export class DirectoryListingsService {
         select: { specialtyAr: true },
       }),
     ]);
-    const counts = new Map(this.groupCounts(rows.map((row) => row.specialtyAr), buildSpecialtyMatcher(nodes)).map((g) => [g.key, g.count]));
+    const counts = new Map(
+      this.groupCounts(
+        rows.map((row) => row.specialtyAr),
+        buildSpecialtyMatcher(nodes),
+      ).map((g) => [g.key, g.count]),
+    );
     const items = nodes.map((node) => ({ key: node.key, nameAr: node.nameAr, count: counts.get(node.key) ?? 0, kind: node.kind }));
     return { enabled: true, count: items.length, items };
   }
@@ -248,14 +302,20 @@ export class DirectoryListingsService {
       orderBy: { startsAt: 'asc' },
       take: 200,
       select: {
-        id: true, startsAt: true, capacity: true, bookedCount: true,
+        id: true,
+        startsAt: true,
+        capacity: true,
+        bookedCount: true,
         _count: liveHoldCount(now),
-        branchService: { select: {
-          id: true, bookingMode: true,
-          medicalService: { select: { nameAr: true } },
-          doctor: { select: { fullName: true, verification: true } },
-          branch: { select: { id: true, name: true, village: { select: { nameAr: true } }, organization: { select: { name: true } } } },
-        } },
+        branchService: {
+          select: {
+            id: true,
+            bookingMode: true,
+            medicalService: { select: { nameAr: true } },
+            doctor: { select: { fullName: true, verification: true } },
+            branch: { select: { id: true, name: true, village: { select: { nameAr: true } }, organization: { select: { name: true } } } },
+          },
+        },
       },
     });
     const seen = new Set<string>();
@@ -268,10 +328,17 @@ export class DirectoryListingsService {
       if (seen.has(service.id)) continue;
       seen.add(service.id);
       items.push({
-        slotId: slot.id, startsAt: slot.startsAt, remaining: slotSeatsLeft(slot),
-        serviceId: service.id, serviceName: service.medicalService.nameAr, doctor: service.doctor?.fullName ?? null,
-        bookingMode: service.bookingMode, branchId: service.branch.id, branchName: service.branch.name,
-        organizationName: service.branch.organization.name, villageNameAr: service.branch.village.nameAr,
+        slotId: slot.id,
+        startsAt: slot.startsAt,
+        remaining: slotSeatsLeft(slot),
+        serviceId: service.id,
+        serviceName: service.medicalService.nameAr,
+        doctor: service.doctor?.fullName ?? null,
+        bookingMode: service.bookingMode,
+        branchId: service.branch.id,
+        branchName: service.branch.name,
+        organizationName: service.branch.organization.name,
+        villageNameAr: service.branch.village.nameAr,
       });
       if (items.length >= Math.min(Math.max(limit, 1), 20)) break;
     }
@@ -289,24 +356,40 @@ export class DirectoryListingsService {
       select: { id: true, nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } },
     });
     return {
-      items: rows.filter((v) => isReadablePlaceName(v.nameAr)).map((v) => ({
-        id: v.id,
-        nameAr: v.nameAr,
-        districtNameAr: isReadablePlaceName(v.district.nameAr) ? v.district.nameAr : null,
-        governorateNameAr: isReadablePlaceName(v.district.governorate.nameAr) ? v.district.governorate.nameAr : null,
-      })),
+      items: rows
+        .filter((v) => isReadablePlaceName(v.nameAr))
+        .map((v) => ({
+          id: v.id,
+          nameAr: v.nameAr,
+          districtNameAr: isReadablePlaceName(v.district.nameAr) ? v.district.nameAr : null,
+          governorateNameAr: isReadablePlaceName(v.district.governorate.nameAr) ? v.district.governorate.nameAr : null,
+        })),
     };
   }
 
   async listVillages() {
     const branches = await this.prisma.branch.findMany({
-      where: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED }, services: { some: { isActive: true, medicalService: { isActive: true } } } },
-      select: { villageId: true, village: { select: { nameAr: true, district: { select: { nameAr: true } } } }, _count: { select: { services: { where: { isActive: true } } } } },
+      where: {
+        isActive: true,
+        organization: { verificationStatus: VerificationStatus.VERIFIED },
+        services: { some: { isActive: true, medicalService: { isActive: true } } },
+      },
+      select: {
+        villageId: true,
+        village: { select: { nameAr: true, district: { select: { nameAr: true } } } },
+        _count: { select: { services: { where: { isActive: true } } } },
+      },
     });
     const m = new Map<string, { id: string; nameAr: string; districtNameAr: string; serviceCount: number }>();
     for (const b of branches) {
-      const cur = m.get(b.villageId) ?? { id: b.villageId, nameAr: b.village.nameAr, districtNameAr: b.village.district.nameAr, serviceCount: 0 };
-      cur.serviceCount += b._count.services; m.set(b.villageId, cur);
+      const cur = m.get(b.villageId) ?? {
+        id: b.villageId,
+        nameAr: b.village.nameAr,
+        districtNameAr: b.village.district.nameAr,
+        serviceCount: 0,
+      };
+      cur.serviceCount += b._count.services;
+      m.set(b.villageId, cur);
     }
     return {
       items: [...m.values()]
@@ -330,24 +413,43 @@ export class DirectoryListingsService {
       where: { organizationId: { in: organizationIds }, isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
       orderBy: { name: 'asc' },
       select: {
-        id: true, organizationId: true,
-        photos: { orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }], take: 1, select: { id: true, thumbByteSize: true } },
+        id: true,
+        organizationId: true,
+        photos: {
+          orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }],
+          take: 1,
+          select: { id: true, thumbByteSize: true },
+        },
       },
     });
     const photo = new Map<string, { branchId: string; photoId: string; hasThumb: boolean }>();
     for (const branch of branches) {
       if (photo.has(branch.organizationId) || !branch.photos.length) continue;
-      photo.set(branch.organizationId, { branchId: branch.id, photoId: branch.photos[0].id, hasThumb: Boolean(branch.photos[0].thumbByteSize) });
+      photo.set(branch.organizationId, {
+        branchId: branch.id,
+        photoId: branch.photos[0].id,
+        hasThumb: Boolean(branch.photos[0].thumbByteSize),
+      });
     }
     const services = await this.prisma.branchService.findMany({
       where: {
-        isActive: true, medicalService: { isActive: true },
-        branch: { isActive: true, organizationId: { in: organizationIds }, organization: { verificationStatus: VerificationStatus.VERIFIED } },
+        isActive: true,
+        medicalService: { isActive: true },
+        branch: {
+          isActive: true,
+          organizationId: { in: organizationIds },
+          organization: { verificationStatus: VerificationStatus.VERIFIED },
+        },
         OR: [{ doctorId: null }, { doctor: { verification: VerificationStatus.VERIFIED } }],
       },
       select: {
-        id: true, bookingMode: true, price: true, currency: true, priceVerifiedAt: true,
-        medicalService: { select: { nameAr: true } }, branch: { select: { organizationId: true } },
+        id: true,
+        bookingMode: true,
+        price: true,
+        currency: true,
+        priceVerifiedAt: true,
+        medicalService: { select: { nameAr: true } },
+        branch: { select: { organizationId: true } },
       },
     });
     const serviceById = new Map(services.map((s) => [s.id, s]));
@@ -356,15 +458,18 @@ export class DirectoryListingsService {
     const horizon = new Date(now.getTime() + 14 * 86_400_000);
     const slots = services.length
       ? await this.prisma.availabilitySlot.findMany({
-        where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now, lt: horizon } },
-        orderBy: { startsAt: 'asc' }, take: 3000,
-        select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(now) },
-      })
+          where: { branchServiceId: { in: services.map((s) => s.id) }, status: 'OPEN', startsAt: { gt: now, lt: horizon } },
+          orderBy: { startsAt: 'asc' },
+          take: 3000,
+          select: { id: true, branchServiceId: true, startsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(now) },
+        })
       : [];
     // A price reaches a patient only after the clinic's own price was verified. An unverified price is not a promise,
     // so the card is handed null and says nothing about money rather than a number nobody confirmed.
     const cardSlot = (slot: { id: string; branchServiceId: string; startsAt: Date }, service: (typeof services)[number]): CardSlot => ({
-      id: slot.id, startsAt: slot.startsAt, serviceId: slot.branchServiceId,
+      id: slot.id,
+      startsAt: slot.startsAt,
+      serviceId: slot.branchServiceId,
       serviceNameAr: service.medicalService.nameAr,
       price: service.priceVerifiedAt ? Number(service.price) : null,
       currency: service.currency,
@@ -384,7 +489,10 @@ export class DirectoryListingsService {
       // Only a service that books on the spot gets a button: a request service has a day, not a time to promise.
       if (service.bookingMode === 'DIRECT') {
         const list = nextThree.get(organizationId) ?? [];
-        if (list.length < 3) { list.push(card); nextThree.set(organizationId, list); }
+        if (list.length < 3) {
+          list.push(card);
+          nextThree.set(organizationId, list);
+        }
       }
       const openDays = days.get(organizationId) ?? new Set<string>();
       openDays.add(cairoDayKey(slot.startsAt));
@@ -413,13 +521,22 @@ export class DirectoryListingsService {
     const rows = await this.prisma.branch.findMany({
       where: { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
       orderBy: [{ organization: { name: 'asc' } }, { name: 'asc' }],
-      select: { id: true, name: true, organization: { select: { name: true, type: true, updatedAt: true } }, village: { select: { nameAr: true } } },
+      select: {
+        id: true,
+        name: true,
+        organization: { select: { name: true, type: true, updatedAt: true } },
+        village: { select: { nameAr: true } },
+      },
     });
     return {
       count: rows.length,
       items: rows.map((r) => ({
-        id: r.id, name: r.name, organizationName: r.organization.name, type: r.organization.type,
-        villageNameAr: r.village.nameAr, updatedAt: r.organization.updatedAt,
+        id: r.id,
+        name: r.name,
+        organizationName: r.organization.name,
+        type: r.organization.type,
+        villageNameAr: r.village.nameAr,
+        updatedAt: r.organization.updatedAt,
       })),
     };
   }

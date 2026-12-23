@@ -19,7 +19,10 @@ describe('a page loader tells a missing page apart from an unreachable API', () 
   });
 
   it('throws when the API cannot be reached at all', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
     await expect(getClinic('clinic-down-2')).rejects.toThrow(/unreachable/);
   });
 

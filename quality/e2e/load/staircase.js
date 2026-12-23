@@ -53,26 +53,36 @@ export default function () {
     const services = http.get(`${BASE}/directory/services`, { tags: { name: '/directory/services', shard: SHARD } });
     const service = (services.json('items') || []).find((item) => item.bookingMode === 'DIRECT');
     if (service && SLOT_DATE) {
-      const slots = http.get(`${BASE}/directory/services/${service.id}/slots?date=${SLOT_DATE}`, { tags: { name: '/directory/services/:id/slots', shard: SHARD } });
+      const slots = http.get(`${BASE}/directory/services/${service.id}/slots?date=${SLOT_DATE}`, {
+        tags: { name: '/directory/services/:id/slots', shard: SHARD },
+      });
       const slot = pick((slots.json('items') || []).filter((item) => item.remainingCapacity > 0));
       if (slot) {
-        const created = http.post(`${BASE}/bookings`, JSON.stringify({
-          branchServiceId: service.id,
-          mode: 'DIRECT',
-          patientName: 'حمل السعة',
-          patientPhone: `+2010${String(Math.floor(10000000 + Math.random() * 89999999))}`,
-          slotId: slot.id,
-          idempotencyKey: `stair-${SHARD}-${__VU}-${__ITER}-${Date.now()}`,
-        }), { headers: JSON_HEADERS, tags: { name: '/bookings', shard: SHARD } });
+        const created = http.post(
+          `${BASE}/bookings`,
+          JSON.stringify({
+            branchServiceId: service.id,
+            mode: 'DIRECT',
+            patientName: 'حمل السعة',
+            patientPhone: `+2010${String(Math.floor(10000000 + Math.random() * 89999999))}`,
+            slotId: slot.id,
+            idempotencyKey: `stair-${SHARD}-${__VU}-${__ITER}-${Date.now()}`,
+          }),
+          { headers: JSON_HEADERS, tags: { name: '/bookings', shard: SHARD } },
+        );
         // 409 is a slot another visitor took: the right answer, and it consumes no capacity.
         check(created, { 'booking answered': (r) => r.status === 201 || r.status === 409 || r.status === 429 });
         if (created.status === 201) {
           bookings.add(1);
-          http.post(`${BASE}/bookings/manage/cancel`, JSON.stringify({
-            publicReference: created.json('publicReference'),
-            manageToken: created.json('manageToken'),
-            reason: 'حمل سعة',
-          }), { headers: JSON_HEADERS, tags: { name: '/bookings/manage/cancel', shard: SHARD } });
+          http.post(
+            `${BASE}/bookings/manage/cancel`,
+            JSON.stringify({
+              publicReference: created.json('publicReference'),
+              manageToken: created.json('manageToken'),
+              reason: 'حمل سعة',
+            }),
+            { headers: JSON_HEADERS, tags: { name: '/bookings/manage/cancel', shard: SHARD } },
+          );
         }
       }
     }

@@ -22,7 +22,14 @@ export class StaffInboxController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  list(@Req() req: AuthenticatedRequest, @Query('organizationId') organizationId?: string, @Query('branchId') branchId?: string, @Query('unreadOnly') unreadOnly?: string, @Query('before') before?: string, @Query('limit') limit?: string) {
+  list(
+    @Req() req: AuthenticatedRequest,
+    @Query('organizationId') organizationId?: string,
+    @Query('branchId') branchId?: string,
+    @Query('unreadOnly') unreadOnly?: string,
+    @Query('before') before?: string,
+    @Query('limit') limit?: string,
+  ) {
     return this.inbox.list(req.authUser!, {
       organizationId: uuid(organizationId, 'organizationId'),
       branchId: uuid(branchId, 'branchId'),
@@ -43,7 +50,10 @@ export class StaffInboxController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   readAll(@Req() req: AuthenticatedRequest, @Body() body: { organizationId?: string; branchId?: string }) {
-    return this.inbox.markAllRead(req.authUser!, { organizationId: uuid(body?.organizationId, 'organizationId'), branchId: uuid(body?.branchId, 'branchId') });
+    return this.inbox.markAllRead(req.authUser!, {
+      organizationId: uuid(body?.organizationId, 'organizationId'),
+      branchId: uuid(body?.branchId, 'branchId'),
+    });
   }
 
   @Post(':id/read')

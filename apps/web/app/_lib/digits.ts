@@ -5,7 +5,7 @@ const EXTENDED_ARABIC_INDIC = /[\u06F0-\u06F9]/g;
 export function normalizeDigits(value: string): string {
   return value
     .replace(ARABIC_INDIC, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(EXTENDED_ARABIC_INDIC, (d) => String(d.charCodeAt(0) - 0x06F0));
+    .replace(EXTENDED_ARABIC_INDIC, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
 
 /** Digits normalized and separators removed: what the API stores and what the phone pattern checks. */
@@ -33,7 +33,15 @@ export function arabicDate(iso: string): string {
 export function arabicDateTime(iso: string): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return iso;
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true }).formatToParts(at);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(at);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
   const suffix = get('dayPeriod').toLowerCase().startsWith('p') ? 'م' : 'ص';
   return `${arabicDigits(`${get('day')}/${get('month')}/${get('year')}`)} · ${arabicDigits(`${get('hour')}:${get('minute')}`)} ${suffix}`;

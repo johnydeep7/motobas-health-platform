@@ -14,7 +14,9 @@ export class SiteContactPublicController {
 
   @Get()
   @Header('Cache-Control', `public, max-age=${SITE_CONTACT_CACHE_SECONDS}`)
-  read() { return this.settings.read(); }
+  read() {
+    return this.settings.read();
+  }
 }
 
 /** His side: read the details with the phone count, and save a change. Guarded and audited like every panel action. */
@@ -25,7 +27,9 @@ export class SiteContactAdminController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  read() { return this.settings.readForAdmin(); }
+  read() {
+    return this.settings.readForAdmin();
+  }
 
   @Patch()
   @Header('Cache-Control', 'no-store')

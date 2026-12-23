@@ -14,20 +14,34 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
-let API = ''; const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `sb${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 const ctx = {};
 
-const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 const admin = (method, p, body) => fetch(API + p, { method, headers: { ...ctx.adminH }, body: body ? JSON.stringify(body) : undefined });
 
 before(async () => {
   ({ api: API } = await startApi({ env: { DISABLE_AUTOMATION_JOBS: 'true', WEB_ORIGIN: ORIGIN } }));
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.adminH = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 
@@ -36,12 +50,20 @@ before(async () => {
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   const org = await prisma.organization.create({ data: { name: `Org ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const otherOrg = await prisma.organization.create({ data: { name: `Other ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: `Br ${tag}`, addressLine: 'شارع ١', phone: '01000000003' } });
-  const otherBranch = await prisma.branch.create({ data: { organizationId: otherOrg.id, villageId: village.id, name: `Other br ${tag}`, addressLine: 'شارع ٢' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: `Br ${tag}`, addressLine: 'شارع ١', phone: '01000000003' },
+  });
+  const otherBranch = await prisma.branch.create({
+    data: { organizationId: otherOrg.id, villageId: village.id, name: `Other br ${tag}`, addressLine: 'شارع ٢' },
+  });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
-  const service = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', price: 150 } });
+  const service = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', price: 150 },
+  });
   const hash = await argon2.hash(TEST_PASSWORD);
-  const owner = await prisma.user.create({ data: { email: `owner-${tag}@t.test`, displayName: 'Owner', passwordHash: hash, status: 'ACTIVE' } });
+  const owner = await prisma.user.create({
+    data: { email: `owner-${tag}@t.test`, displayName: 'Owner', passwordHash: hash, status: 'ACTIVE' },
+  });
   await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: org.id, role: 'OWNER', status: 'ACTIVE' } });
   Object.assign(ctx, { org, otherOrg, branch, otherBranch, service });
   ctx.owner = await login(API, `owner-${tag}@t.test`);
@@ -76,11 +98,21 @@ test('with it on, an edit becomes a request and the live page does not change', 
   await admin('PATCH', '/platform-admin/manage/features/FACILITY_REVIEW', { enabled: true });
   const live = await staff(ctx.owner, 'PATCH', profileUrl(), { addressLine: 'محاولة تعديل مباشر' });
   assert.equal(live.status, 400, 'the live save is refused while review is on');
-  assert.equal((await prisma.branch.findUnique({ where: { id: ctx.branch.id } })).addressLine, 'عنوان مباشر من غير مراجعة', 'nothing was published');
+  assert.equal(
+    (await prisma.branch.findUnique({ where: { id: ctx.branch.id } })).addressLine,
+    'عنوان مباشر من غير مراجعة',
+    'nothing was published',
+  );
 
   const sent = await staff(ctx.owner, 'POST', submissionUrl(), {
     organization: { name: `Org ${tag} الجديد`, description: 'تعريف جديد للعيادة' },
-    branch: { addressLine: 'شارع الجمهورية، أمام المسجد', phone: '01000000009', latitude: 31.52, longitude: 30.95, hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }] },
+    branch: {
+      addressLine: 'شارع الجمهورية، أمام المسجد',
+      phone: '01000000009',
+      latitude: 31.52,
+      longitude: 30.95,
+      hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }],
+    },
     services: [{ id: ctx.service.id, price: 200, durationMinutes: 30 }],
     note: 'المواعيد اتغيرت من أول الشهر',
   });
@@ -100,7 +132,9 @@ test('with it on, an edit becomes a request and the live page does not change', 
   assert.equal(state.pending.note, 'المواعيد اتغيرت من أول الشهر');
 
   // A second submission replaces the first rather than queueing a second request for the same branch.
-  const again = await (await staff(ctx.owner, 'POST', submissionUrl(), { branch: { addressLine: 'شارع الجمهورية، أمام المسجد الكبير' } })).json();
+  const again = await (
+    await staff(ctx.owner, 'POST', submissionUrl(), { branch: { addressLine: 'شارع الجمهورية، أمام المسجد الكبير' } })
+  ).json();
   assert.equal(again.id, body.id, 'one open request per branch');
   assert.equal(await prisma.facilitySubmission.count({ where: { branchId: ctx.branch.id, status: 'PENDING' } }), 1);
 });
@@ -119,7 +153,9 @@ test('the owner sees the request beside the live values, corrects a field, and a
   });
   assert.ok(corrected.ok, 'correct ' + corrected.status);
 
-  const approved = await admin('POST', `/platform-admin/manage/profile-submissions/${row.id}/approve`, { reason: 'البيانات صحيحة بعد التعديل' });
+  const approved = await admin('POST', `/platform-admin/manage/profile-submissions/${row.id}/approve`, {
+    reason: 'البيانات صحيحة بعد التعديل',
+  });
   assert.ok(approved.ok, 'approve ' + approved.status);
 
   const branch = await prisma.branch.findUnique({ where: { id: ctx.branch.id } });
@@ -147,7 +183,9 @@ test('the owner sees the request beside the live values, corrects a field, and a
 
 test('rejecting leaves the page exactly as it was and tells the facility why', async () => {
   const sent = await (await staff(ctx.owner, 'POST', submissionUrl(), { branch: { addressLine: 'عنوان مرفوض' } })).json();
-  const rejected = await admin('POST', `/platform-admin/manage/profile-submissions/${sent.id}/reject`, { reason: 'العنوان مش واضح، اكتب الشارع ورقم العقار' });
+  const rejected = await admin('POST', `/platform-admin/manage/profile-submissions/${sent.id}/reject`, {
+    reason: 'العنوان مش واضح، اكتب الشارع ورقم العقار',
+  });
   assert.ok(rejected.ok, 'reject ' + rejected.status);
 
   const branch = await prisma.branch.findUnique({ where: { id: ctx.branch.id } });
@@ -158,10 +196,15 @@ test('rejecting leaves the page exactly as it was and tells the facility why', a
 });
 
 test('nobody else can send or approve: not another clinic, not a stranger', async () => {
-  const foreign = await staff(ctx.owner, 'POST', submissionUrl(ctx.otherOrg.id, ctx.otherBranch.id), { branch: { addressLine: 'محاولة من عيادة تانية' } });
+  const foreign = await staff(ctx.owner, 'POST', submissionUrl(ctx.otherOrg.id, ctx.otherBranch.id), {
+    branch: { addressLine: 'محاولة من عيادة تانية' },
+  });
   assert.ok(foreign.status === 403 || foreign.status === 404, `another clinic is refused (${foreign.status})`);
   assert.equal((await fetch(`${API}/platform-admin/manage/profile-submissions`)).status, 401);
   const pending = await prisma.facilitySubmission.findFirst({ where: { branchId: ctx.branch.id } });
   const id = pending?.id ?? randomUUID();
-  assert.equal((await fetch(`${API}/platform-admin/manage/profile-submissions/${id}/approve`, { method: 'POST', headers: J, body: '{}' })).status, 401);
+  assert.equal(
+    (await fetch(`${API}/platform-admin/manage/profile-submissions/${id}/approve`, { method: 'POST', headers: J, body: '{}' })).status,
+    401,
+  );
 });

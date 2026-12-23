@@ -28,7 +28,9 @@ const readList = (key: string): string[] => {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
     return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 };
 
 export const dismissedAnnouncementIds = (): string[] => readList(DISMISSED);
@@ -38,7 +40,9 @@ export function rememberAnnouncementDismissed(id: string) {
   try {
     const ids = dismissedAnnouncementIds().filter((x) => x !== id);
     localStorage.setItem(DISMISSED, JSON.stringify([id, ...ids].slice(0, 50)));
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 /**
@@ -46,11 +50,19 @@ export function rememberAnnouncementDismissed(id: string) {
  * instead of shouting at a first-time visitor, and it is a timestamp, not an identity.
  */
 export function markBookedNow() {
-  try { localStorage.setItem(BOOKED, new Date().toISOString()); } catch { /* ignore */ }
+  try {
+    localStorage.setItem(BOOKED, new Date().toISOString());
+  } catch {
+    /* ignore */
+  }
 }
 
 export function hasBookedOnThisDevice(): boolean {
-  try { return Boolean(localStorage.getItem(BOOKED)); } catch { return false; }
+  try {
+    return Boolean(localStorage.getItem(BOOKED));
+  } catch {
+    return false;
+  }
 }
 
 /** Only what the endpoint promises is accepted, so a changed or broken response cannot render an empty box. */
@@ -72,7 +84,9 @@ export async function fetchLiveAnnouncements(audience: 'web' | 'app'): Promise<A
     if (!res.ok) return [];
     const data: unknown = await res.json();
     return Array.isArray(data) ? data.filter(isAnnouncement).slice(0, MAX_SHOWN) : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 /** A phone, as far as an announcement is concerned: a small screen and no mouse. A desktop browser is never offered it. */
@@ -82,5 +96,7 @@ export function isPhone(): boolean {
     const narrow = window.innerWidth <= 820;
     const ua = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent);
     return (coarse && narrow) || (ua && narrow);
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }

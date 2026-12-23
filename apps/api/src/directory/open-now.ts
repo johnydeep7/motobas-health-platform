@@ -15,7 +15,11 @@ const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, 
 /** Cairo's wall clock for an instant: weekday (0 = Sunday) and minutes since midnight, DST included. */
 export function cairoClock(now: Date = new Date()): { weekday: number; minutes: number } {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
+    timeZone: 'Africa/Cairo',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
   }).formatToParts(now);
   const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   // 24-hour formatting renders midnight as 24 in some ICU builds; both mean the same minute of the day.
@@ -26,7 +30,12 @@ export function cairoClock(now: Date = new Date()): { weekday: number; minutes: 
 /** Cairo's calendar date for an instant, as yyyy-mm-dd. Reading the date off toISOString() labels Cairo's midnight
  *  as the previous day, which is how a response ends up telling a reader that today is yesterday. */
 export function cairoDate(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
   const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return `${pick('year')}-${pick('month')}-${pick('day')}`;
 }
@@ -34,8 +43,14 @@ export function cairoDate(now: Date = new Date()): string {
 /** The wall clock of one instant read as if it were UTC, so it can be compared with Date.UTC(). */
 function wallClockAsUtcMs(now: Date): number {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
   }).formatToParts(now);
   const pick = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   return Date.UTC(pick('year'), pick('month') - 1, pick('day'), pick('hour') % 24, pick('minute'), pick('second'));

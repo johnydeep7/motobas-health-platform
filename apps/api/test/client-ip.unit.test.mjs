@@ -43,16 +43,20 @@ test('the signed web-proxy address wins over the header chain', () => {
   const previous = process.env.INTERNAL_PROXY_SECRET;
   try {
     process.env.INTERNAL_PROXY_SECRET = 'a-shared-secret-long-enough';
-    const signed = req({
-      'x-forwarded-for': '172.70.10.5',
-      'x-motobas-client-ip': '198.51.100.4',
-      'x-motobas-proxy-secret': 'a-shared-secret-long-enough',
-    }, '10.0.0.2');
+    const signed = req(
+      {
+        'x-forwarded-for': '172.70.10.5',
+        'x-motobas-client-ip': '198.51.100.4',
+        'x-motobas-proxy-secret': 'a-shared-secret-long-enough',
+      },
+      '10.0.0.2',
+    );
     assert.equal(clientIp(signed), '198.51.100.4');
     const forged = req({ 'x-motobas-client-ip': '198.51.100.4', 'x-motobas-proxy-secret': 'wrong-secret-value' }, '10.0.0.2');
     assert.equal(clientIp(forged), '10.0.0.2');
   } finally {
-    if (previous === undefined) delete process.env.INTERNAL_PROXY_SECRET; else process.env.INTERNAL_PROXY_SECRET = previous;
+    if (previous === undefined) delete process.env.INTERNAL_PROXY_SECRET;
+    else process.env.INTERNAL_PROXY_SECRET = previous;
   }
 });
 

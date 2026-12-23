@@ -33,7 +33,11 @@ describe('the spam trap on the public forms', () => {
 
 describe('the contact form', () => {
   it('sends what the person typed to the contact endpoint and shows the confirmation with a reference', async () => {
-    const { calls } = mockFetch((url) => (url.includes('/public/contact') ? { status: 201, body: { reference: 'TB-1A2B3C4D', receivedAt: '2026-12-10T16:00:00.000Z' } } : undefined));
+    const { calls } = mockFetch((url) =>
+      url.includes('/public/contact')
+        ? { status: 201, body: { reference: 'TB-1A2B3C4D', receivedAt: '2026-12-10T16:00:00.000Z' } }
+        : undefined,
+    );
     render(<InboundForm {...contact} />);
 
     fill();
@@ -45,7 +49,14 @@ describe('the contact form', () => {
 
     const body = JSON.parse(String(sent(calls)?.init?.body));
     expect(sent(calls)?.url).toBe('http://api.test/api/v1/public/contact');
-    expect(body).toMatchObject({ name: 'أحمد', phone: '01012345678', message: 'الحجز مش ظاهر عندي', topic: 'BOOKING', consent: true, honeypot: '' });
+    expect(body).toMatchObject({
+      name: 'أحمد',
+      phone: '01012345678',
+      message: 'الحجز مش ظاهر عندي',
+      topic: 'BOOKING',
+      consent: true,
+      honeypot: '',
+    });
     // The time on screen is sent too: it is one of the two free spam checks.
     expect(typeof body.elapsedMs).toBe('number');
   });
@@ -102,7 +113,9 @@ describe('the contact form', () => {
 
 describe('the partner form', () => {
   it('asks for the city, sends the partner type, and confirms with the words of a partner request', async () => {
-    const { calls } = mockFetch((url) => (url.includes('/public/partner') ? { status: 201, body: { reference: 'TB-PARTNER1' } } : undefined));
+    const { calls } = mockFetch((url) =>
+      url.includes('/public/partner') ? { status: 201, body: { reference: 'TB-PARTNER1' } } : undefined,
+    );
     render(<InboundForm {...partner} />);
 
     fill('صيدلية النور', '01111111111', 'صيدلية في السعادة وعايزين ننضم');

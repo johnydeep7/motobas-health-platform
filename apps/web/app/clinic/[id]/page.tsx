@@ -21,8 +21,10 @@ export default async function ClinicByIdPage({ params }: { params: Params }) {
   const { id } = await params;
   const clinic = await getClinic(id);
   if (!clinic) notFound();
-  return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(facilityJsonLd(clinic)) }} />
-    <ClinicView clinic={clinic} pageUrl={absoluteUrl(`/clinic/${clinic.id}`)} />
-  </>;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(facilityJsonLd(clinic)) }} />
+      <ClinicView clinic={clinic} pageUrl={absoluteUrl(`/clinic/${clinic.id}`)} />
+    </>
+  );
 }

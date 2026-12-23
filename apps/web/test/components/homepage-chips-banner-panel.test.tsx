@@ -12,15 +12,31 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
  * the switch that turns the space on is shown here, with the state it is in.
  */
 const settings = {
-  greetingAr: '', headlineAr: '', sublineAr: '', searchPlaceholderAr: '',
+  greetingAr: '',
+  headlineAr: '',
+  sublineAr: '',
+  searchPlaceholderAr: '',
   quickChips: [{ label: 'أسنان', kind: 'search', target: 'أسنان', enabled: true }],
-  sections: [], trustLineAr: '', rankingNoteAr: '', updatedAt: null,
+  sections: [],
+  trustLineAr: '',
+  rankingNoteAr: '',
+  updatedAt: null,
 };
 
 const ad = {
-  id: 'ad-1', placement: 'HOME_CHIPS_BANNER', titleAr: 'بانر العروض', linkUrl: 'https://example.test/offer',
-  imageUrl: '/public/ads/ad-1/image?v=1', width: 1200, height: 300, smallUrl: null,
-  startsOn: '2026-12-01', endsOn: '2026-12-31', isActive: true, position: 0, byteSize: 1000,
+  id: 'ad-1',
+  placement: 'HOME_CHIPS_BANNER',
+  titleAr: 'بانر العروض',
+  linkUrl: 'https://example.test/offer',
+  imageUrl: '/public/ads/ad-1/image?v=1',
+  width: 1200,
+  height: 300,
+  smallUrl: null,
+  startsOn: '2026-12-01',
+  endsOn: '2026-12-31',
+  isActive: true,
+  position: 0,
+  byteSize: 1000,
 };
 
 const panel = ({ on, ads = [] }: { on: boolean; ads?: Array<Record<string, unknown>> }) => {

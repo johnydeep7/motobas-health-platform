@@ -6,13 +6,26 @@ import { mockFetch } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const place = (id: string, nameAr: string, specialtyAr: string, openNow: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null) => ({
-  id, kind: 'PHARMACY', nameAr, specialtyAr, villageNameAr: 'مطوبس', addressText: null, phone: '01004419520',
-  verification: 'VERIFIED' as const, openNow, hours: null,
+  id,
+  kind: 'PHARMACY',
+  nameAr,
+  specialtyAr,
+  villageNameAr: 'مطوبس',
+  addressText: null,
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  openNow,
+  hours: null,
 });
 
-const listings = (items: unknown[]) => mockFetch((url) => (url.includes('/directory/listings') ? { body: { bySpecialty: { 'صيدلية': items }, verified: items.length, unverified: 0 } } : undefined));
+const listings = (items: unknown[]) =>
+  mockFetch((url) =>
+    url.includes('/directory/listings') ? { body: { bySpecialty: { صيدلية: items }, verified: items.length, unverified: 0 } } : undefined,
+  );
 
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('«مفتوح الآن» in the directory', () => {
   it('marks each place from its stored hours, and never guesses', async () => {
@@ -38,10 +51,7 @@ describe('«مفتوح الآن» in the directory', () => {
 
   it('filters down to the open places, and the filter starts on when the link says so', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    listings([
-      place('a', 'صيدلية النور', 'صيدلية', 'OPEN'),
-      place('b', 'صيدلية الشفا', 'صيدلية', 'CLOSED'),
-    ]);
+    listings([place('a', 'صيدلية النور', 'صيدلية', 'OPEN'), place('b', 'صيدلية الشفا', 'صيدلية', 'CLOSED')]);
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({ open: '1' }) }));
 
     const cards = () => Array.from(container.querySelectorAll<HTMLElement>('[data-dir-card]'));
@@ -49,6 +59,12 @@ describe('«مفتوح الآن» in the directory', () => {
     await waitFor(() => expect(cards().map((c) => c.dataset.dirId)).toEqual(['a']));
 
     fireEvent.click(screen.getByRole('button', { name: /مفتوح الآن/ }));
-    await waitFor(() => expect(cards().map((c) => c.dataset.dirId).sort()).toEqual(['a', 'b']));
+    await waitFor(() =>
+      expect(
+        cards()
+          .map((c) => c.dataset.dirId)
+          .sort(),
+      ).toEqual(['a', 'b']),
+    );
   });
 });

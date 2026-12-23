@@ -16,7 +16,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 test('a second read inside the TTL is answered without touching the database', async () => {
   const cache = new PublicCache(1_000);
   let loads = 0;
-  const load = async () => { loads += 1; return { items: [loads] }; };
+  const load = async () => {
+    loads += 1;
+    return { items: [loads] };
+  };
   const first = await cache.get('places', load);
   const second = await cache.get('places', load);
   assert.equal(loads, 1);
@@ -27,7 +30,10 @@ test('a second read inside the TTL is answered without touching the database', a
 test('after the TTL the next read loads again, so a new clinic or slot is visible within the TTL', async () => {
   const cache = new PublicCache(40);
   let loads = 0;
-  const load = async () => { loads += 1; return loads; };
+  const load = async () => {
+    loads += 1;
+    return loads;
+  };
   assert.equal(await cache.get('listings:', load), 1);
   await sleep(60);
   assert.equal(await cache.get('listings:', load), 2);
@@ -37,7 +43,11 @@ test('after the TTL the next read loads again, so a new clinic or slot is visibl
 test('a cold key under several requests is loaded once and every caller gets that answer', async () => {
   const cache = new PublicCache(1_000);
   let loads = 0;
-  const load = async () => { loads += 1; await sleep(20); return { v: loads }; };
+  const load = async () => {
+    loads += 1;
+    await sleep(20);
+    return { v: loads };
+  };
   const answers = await Promise.all([1, 2, 3, 4, 5].map(() => cache.get('today-slots:6', load)));
   assert.equal(loads, 1);
   for (const answer of answers) assert.deepEqual(answer, { v: 1 });
@@ -46,7 +56,10 @@ test('a cold key under several requests is loaded once and every caller gets tha
 test('different filters are different entries', async () => {
   const cache = new PublicCache(1_000);
   let loads = 0;
-  const load = async (value) => { loads += 1; return value; };
+  const load = async (value) => {
+    loads += 1;
+    return value;
+  };
   assert.equal(await cache.get('listings::أسنان', () => load('dental')), 'dental');
   assert.equal(await cache.get('listings::أشعة', () => load('radiology')), 'radiology');
   assert.equal(await cache.get('listings::أسنان', () => load('dental again')), 'dental');
@@ -56,7 +69,11 @@ test('different filters are different entries', async () => {
 test('a failed load is not cached, so a database blip does not stick for the whole TTL', async () => {
   const cache = new PublicCache(1_000);
   let attempts = 0;
-  const load = async () => { attempts += 1; if (attempts === 1) throw new Error('database down'); return 'ok'; };
+  const load = async () => {
+    attempts += 1;
+    if (attempts === 1) throw new Error('database down');
+    return 'ok';
+  };
   await assert.rejects(() => cache.get('specialties', load));
   assert.equal(await cache.get('specialties', load), 'ok');
   assert.equal(attempts, 2);
@@ -65,7 +82,10 @@ test('a failed load is not cached, so a database blip does not stick for the who
 test('clear() drops every entry', async () => {
   const cache = new PublicCache(1_000);
   let loads = 0;
-  const load = async () => { loads += 1; return loads; };
+  const load = async () => {
+    loads += 1;
+    return loads;
+  };
   await cache.get('villages', load);
   cache.clear();
   assert.equal(await cache.get('villages', load), 2);
@@ -76,7 +96,10 @@ test('a directory write invalidates the answer, so the next request sees the pla
   resetPublicCacheForTests();
   try {
     let loads = 0;
-    const load = async () => { loads += 1; return { count: loads }; };
+    const load = async () => {
+      loads += 1;
+      return { count: loads };
+    };
     assert.deepEqual(await getPublicCache().get('listings:::', load), { count: 1 });
     assert.deepEqual(await getPublicCache().get('listings:::', load), { count: 1 });
     // A place was added, edited, confirmed or hidden through the panel: what the cache holds is now wrong.
@@ -92,7 +115,10 @@ test('a directory write invalidates the answer, so the next request sees the pla
 test('a disabled cache or a zero TTL always goes to the database', async () => {
   for (const cache of [new PublicCache(1_000, false), new PublicCache(0)]) {
     let loads = 0;
-    const load = async () => { loads += 1; return loads; };
+    const load = async () => {
+      loads += 1;
+      return loads;
+    };
     await cache.get('areas', load);
     await cache.get('areas', load);
     assert.equal(loads, 2);
@@ -108,8 +134,14 @@ test('the cache is on in production only, and the environment can force it eithe
   // Behaviour, not the flag: a production cache answers the second read from memory, a test cache does not.
   let productionLoads = 0;
   let testLoads = 0;
-  const productionLoad = async () => { productionLoads += 1; return 1; };
-  const testLoad = async () => { testLoads += 1; return 1; };
+  const productionLoad = async () => {
+    productionLoads += 1;
+    return 1;
+  };
+  const testLoad = async () => {
+    testLoads += 1;
+    return 1;
+  };
   return Promise.all([inProduction.get('k', productionLoad), inTests.get('k', testLoad)]).then(async () => {
     await inProduction.get('k', productionLoad);
     await inTests.get('k', testLoad);
@@ -119,8 +151,14 @@ test('the cache is on in production only, and the environment can force it eithe
     const forcedOff = createPublicCache({ NODE_ENV: 'production', PUBLIC_CACHE: 'off' });
     let onLoads = 0;
     let offLoads = 0;
-    const onLoad = async () => { onLoads += 1; return 1; };
-    const offLoad = async () => { offLoads += 1; return 1; };
+    const onLoad = async () => {
+      onLoads += 1;
+      return 1;
+    };
+    const offLoad = async () => {
+      offLoads += 1;
+      return 1;
+    };
     await forcedOn.get('k', onLoad);
     await forcedOn.get('k', onLoad);
     await forcedOff.get('k', offLoad);
@@ -160,14 +198,20 @@ test('the map holds at most a hundred entries, so a burst cannot grow it without
   assert.equal(cache.stats().entries, 100);
   // The oldest keys went first: the newest answer is still a hit, not another query.
   let loads = 0;
-  await cache.get('listings:149', async () => { loads += 1; return null; });
+  await cache.get('listings:149', async () => {
+    loads += 1;
+    return null;
+  });
   assert.equal(loads, 0);
 });
 
 test('a read marked uncacheable answers from the database every time and is never stored', async () => {
   const cache = new PublicCache(60_000);
   let loads = 0;
-  const load = async () => { loads += 1; return { q: 'أسنان' }; };
+  const load = async () => {
+    loads += 1;
+    return { q: 'أسنان' };
+  };
   await cache.get('listings::::أسنان', load, { cacheable: false });
   await cache.get('listings::::أسنان', load, { cacheable: false });
   assert.equal(loads, 2);

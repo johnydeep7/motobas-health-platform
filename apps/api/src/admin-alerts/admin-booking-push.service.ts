@@ -26,9 +26,20 @@ export function firstNameOf(fullName: string): string {
  * A request booking has no confirmed time yet, so it says the time is the one the patient asked for instead of
  * presenting a preference as an appointment.
  */
-export function bookingAlert(input: { organizationName: string; patientName: string; start: Date; pending: boolean; reference: string }): BookingAlert {
+export function bookingAlert(input: {
+  organizationName: string;
+  patientName: string;
+  start: Date;
+  pending: boolean;
+  reference: string;
+}): BookingAlert {
   const when = new Intl.DateTimeFormat('ar-EG', {
-    timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    timeZone: 'Africa/Cairo',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(input.start);
   return {
     title: input.pending ? 'طلب حجز جديد على ميعاد' : 'حجز جديد على ميعاد',
@@ -53,19 +64,21 @@ export class AdminBookingPushService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  get publicKey(): string | null { return process.env.WEB_PUSH_PUBLIC_KEY?.trim() || null; }
-  private get privateKey(): string | null { return process.env.WEB_PUSH_PRIVATE_KEY?.trim() || null; }
+  get publicKey(): string | null {
+    return process.env.WEB_PUSH_PUBLIC_KEY?.trim() || null;
+  }
+  private get privateKey(): string | null {
+    return process.env.WEB_PUSH_PRIVATE_KEY?.trim() || null;
+  }
 
   /** Off unless the server holds the key pair the patient reminders already use. */
-  get enabled(): boolean { return Boolean(this.publicKey && this.privateKey); }
+  get enabled(): boolean {
+    return Boolean(this.publicKey && this.privateKey);
+  }
 
   private prepare(): void {
     if (this.vapidReady || !this.enabled) return;
-    webPush.setVapidDetails(
-      process.env.WEB_PUSH_SUBJECT?.trim() || 'mailto:johanydeep779@gmail.com',
-      this.publicKey!,
-      this.privateKey!,
-    );
+    webPush.setVapidDetails(process.env.WEB_PUSH_SUBJECT?.trim() || 'mailto:johanydeep779@gmail.com', this.publicKey!, this.privateKey!);
     this.vapidReady = true;
   }
 
@@ -82,7 +95,8 @@ export class AdminBookingPushService {
   /** A browser asks for booking alerts while the owner is signed in. The same browser re-registering updates its keys. */
   async subscribe(adminId: string, subscription: PushSubscriptionDto) {
     const others = await this.prisma.platformAdminPushSubscription.count({ where: { adminId, endpoint: { not: subscription.endpoint } } });
-    if (others >= MAX_ADMIN_SUBSCRIPTIONS) throw new ConflictException('عدد الأجهزة اللي عليها التنبيهات وصل الحد. اقفل واحد قبل ما تضيف جهاز جديد.');
+    if (others >= MAX_ADMIN_SUBSCRIPTIONS)
+      throw new ConflictException('عدد الأجهزة اللي عليها التنبيهات وصل الحد. اقفل واحد قبل ما تضيف جهاز جديد.');
     await this.prisma.platformAdminPushSubscription.upsert({
       where: { endpoint: subscription.endpoint },
       update: { adminId, p256dh: subscription.keys.p256dh, auth: subscription.keys.auth, lastSeenAt: new Date() },
@@ -113,7 +127,11 @@ export class AdminBookingPushService {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       select: {
-        status: true, patientNameSnapshot: true, confirmedStartAt: true, preferredStartAt: true, publicReference: true,
+        status: true,
+        patientNameSnapshot: true,
+        confirmedStartAt: true,
+        preferredStartAt: true,
+        publicReference: true,
         branchService: { select: { branch: { select: { organization: { select: { name: true } } } } } },
       },
     });
@@ -134,14 +152,19 @@ export class AdminBookingPushService {
     if (!this.enabled) return { sent: 0, failed: 0 };
     const alert = await this.alertFor(bookingId);
     if (!alert) return { sent: 0, failed: 0 };
-    const devices = await this.prisma.platformAdminPushSubscription.findMany({ select: { id: true, endpoint: true, p256dh: true, auth: true } });
+    const devices = await this.prisma.platformAdminPushSubscription.findMany({
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+    });
     return this.deliver(devices, alert);
   }
 
   /** A sample alert, so the owner can prove the phone is really listening before he trusts it with a real booking. */
   async sendTest(adminId: string): Promise<{ sent: number; failed: number }> {
     if (!this.enabled) return { sent: 0, failed: 0 };
-    const devices = await this.prisma.platformAdminPushSubscription.findMany({ where: { adminId }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
+    const devices = await this.prisma.platformAdminPushSubscription.findMany({
+      where: { adminId },
+      select: { id: true, endpoint: true, p256dh: true, auth: true },
+    });
     return this.deliver(devices, {
       title: 'تنبيه تجريبي من ميعاد',
       body: 'كده تمام، أول حجز جديد هيوصلك على الجهاز ده.',
@@ -159,15 +182,17 @@ export class AdminBookingPushService {
     let failed = 0;
     for (const row of devices) {
       try {
-        await webPush.sendNotification(
-          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
-          payload,
-          { TTL: 3_600, urgency: 'high', timeout: 10_000 },
-        );
-        await this.prisma.platformAdminPushSubscription.update({
-          where: { id: row.id },
-          data: { lastSeenAt: new Date(), lastAttemptAt: new Date(), lastError: null },
-        }).catch(() => undefined);
+        await webPush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, payload, {
+          TTL: 3_600,
+          urgency: 'high',
+          timeout: 10_000,
+        });
+        await this.prisma.platformAdminPushSubscription
+          .update({
+            where: { id: row.id },
+            data: { lastSeenAt: new Date(), lastAttemptAt: new Date(), lastError: null },
+          })
+          .catch(() => undefined);
         sent += 1;
       } catch (e) {
         const status = (e as { statusCode?: number }).statusCode;
@@ -177,10 +202,12 @@ export class AdminBookingPushService {
           continue;
         }
         failed += 1;
-        await this.prisma.platformAdminPushSubscription.update({
-          where: { id: row.id },
-          data: { lastAttemptAt: new Date(), lastError: String((e as Error).message).slice(0, 300) },
-        }).catch(() => undefined);
+        await this.prisma.platformAdminPushSubscription
+          .update({
+            where: { id: row.id },
+            data: { lastAttemptAt: new Date(), lastError: String((e as Error).message).slice(0, 300) },
+          })
+          .catch(() => undefined);
         this.logger.warn(`booking alert failed: ${(e as Error).message}`);
       }
     }

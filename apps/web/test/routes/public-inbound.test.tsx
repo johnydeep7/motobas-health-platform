@@ -9,7 +9,10 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
 
 const SITE = 'https://motobas-web.onrender.com';
 
-afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
 
 describe('the contact page', () => {
   it('carries the form he asked for: name, phone, a small set of choices and a message', async () => {
@@ -70,17 +73,21 @@ describe('the partner page', () => {
 describe('the about page', () => {
   const listings = {
     bySpecialty: {
-      'أسنان': [{ id: 'p1', kind: 'CLINIC', nameAr: 'أ', specialtyAr: 'أسنان', villageNameAr: 'مطوبس' }, { id: 'p2', kind: 'CLINIC', nameAr: 'ب', specialtyAr: 'أسنان', villageNameAr: 'السعادة' }],
-      'باطنة': [{ id: 'p3', kind: 'DOCTOR', nameAr: 'ج', specialtyAr: 'باطنة', villageNameAr: 'مطوبس' }],
+      أسنان: [
+        { id: 'p1', kind: 'CLINIC', nameAr: 'أ', specialtyAr: 'أسنان', villageNameAr: 'مطوبس' },
+        { id: 'p2', kind: 'CLINIC', nameAr: 'ب', specialtyAr: 'أسنان', villageNameAr: 'السعادة' },
+      ],
+      باطنة: [{ id: 'p3', kind: 'DOCTOR', nameAr: 'ج', specialtyAr: 'باطنة', villageNameAr: 'مطوبس' }],
     },
   };
   const facilities = { items: [{ id: 'f1' }, { id: 'f2' }] };
 
-  const api = (payload: { listings?: unknown; facilities?: unknown }) => mockFetch((url) => {
-    if (url.includes('/directory/listings')) return { body: payload.listings ?? listings };
-    if (url.includes('/directory/places')) return { body: payload.facilities ?? facilities };
-    return undefined;
-  });
+  const api = (payload: { listings?: unknown; facilities?: unknown }) =>
+    mockFetch((url) => {
+      if (url.includes('/directory/listings')) return { body: payload.listings ?? listings };
+      if (url.includes('/directory/places')) return { body: payload.facilities ?? facilities };
+      return undefined;
+    });
 
   it('says what it is, who it serves and how booking works in three steps', async () => {
     api({});

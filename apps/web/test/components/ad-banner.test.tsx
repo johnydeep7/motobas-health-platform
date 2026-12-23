@@ -12,9 +12,16 @@ import type { PublicAd } from '../../app/_lib/ads';
  * path every other browser call on the site uses.
  */
 const ad: PublicAd = {
-  id: 'ad-1', placement: 'HOME_CHIPS_BANNER', titleAr: 'بانر العروض', linkUrl: 'https://example.test/offer',
-  imageUrl: '/public/ads/ad-1/image?v=1', width: 1200, height: 300,
-  smallUrl: '/public/ads/ad-1/image?v=1&size=small', smallWidth: 640, smallHeight: 160,
+  id: 'ad-1',
+  placement: 'HOME_CHIPS_BANNER',
+  titleAr: 'بانر العروض',
+  linkUrl: 'https://example.test/offer',
+  imageUrl: '/public/ads/ad-1/image?v=1',
+  width: 1200,
+  height: 300,
+  smallUrl: '/public/ads/ad-1/image?v=1&size=small',
+  smallWidth: 640,
+  smallHeight: 160,
 };
 
 describe('an ad banner', () => {

@@ -14,7 +14,11 @@ export function bookingCta(state: BookingState, serviceId: string): { label: str
     case 'BOOKABLE':
       return { label: 'احجز', href: `/book?service=${serviceId}&mode=DIRECT`, note: 'اختر الموعد المتاح وسيتأكد فورًا.' };
     case 'REQUEST':
-      return { label: 'اطلب حجز', href: `/book?service=${serviceId}&mode=REQUEST`, note: 'طلب حجز: اختر اليوم، وسيتواصل معك المكان لتأكيد الموعد.' };
+      return {
+        label: 'اطلب حجز',
+        href: `/book?service=${serviceId}&mode=REQUEST`,
+        note: 'طلب حجز: اختر اليوم، وسيتواصل معك المكان لتأكيد الموعد.',
+      };
     case 'CONTACT_ONLY':
       return { label: 'اتصل بالمكان', href: null, note: 'تُقدَّم هذه الخدمة بالتواصل مع المكان، ولا يوجد حجز إلكتروني.' };
     default:
@@ -25,14 +29,21 @@ export function bookingCta(state: BookingState, serviceId: string): { label: str
 /** What the staff panel calls the place, so a laboratory is not sent looking for a clinic's screens. */
 export function facilityWord(type: string | null | undefined): string {
   switch (type) {
-    case 'LABORATORY': return 'المعمل';
-    case 'RADIOLOGY': return 'مركز الأشعة';
-    case 'PHARMACY': return 'الصيدلية';
+    case 'LABORATORY':
+      return 'المعمل';
+    case 'RADIOLOGY':
+      return 'مركز الأشعة';
+    case 'PHARMACY':
+      return 'الصيدلية';
     case 'OPTICS':
-    case 'MEDICAL_SUPPLIES': return 'المحل';
-    case 'HOSPITAL': return 'المستشفى';
-    case 'MEDICAL_COMPLEX': return 'المجمع';
-    default: return 'العيادة';
+    case 'MEDICAL_SUPPLIES':
+      return 'المحل';
+    case 'HOSPITAL':
+      return 'المستشفى';
+    case 'MEDICAL_COMPLEX':
+      return 'المجمع';
+    default:
+      return 'العيادة';
   }
 }
 

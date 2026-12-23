@@ -3,8 +3,16 @@ import { Prisma, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { doctorSummary, publicDoctorSummary, publicDoctorWhere, visibleRows } from './doctor-profile-public';
 
-const publicBranch = { isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } } satisfies Prisma.BranchWhereInput;
-const branchSummary = { id: true, name: true, organization: { select: { name: true } }, village: { select: { nameAr: true } } } satisfies Prisma.BranchSelect;
+const publicBranch = {
+  isActive: true,
+  organization: { verificationStatus: VerificationStatus.VERIFIED },
+} satisfies Prisma.BranchWhereInput;
+const branchSummary = {
+  id: true,
+  name: true,
+  organization: { select: { name: true } },
+  village: { select: { nameAr: true } },
+} satisfies Prisma.BranchSelect;
 const publicService = { isActive: true, medicalService: { isActive: true } } satisfies Prisma.BranchServiceWhereInput;
 
 const affiliations = (branch: Prisma.BranchWhereInput): Prisma.DoctorProfileWhereInput => ({
@@ -16,16 +24,24 @@ export class PublicDoctorProfilesService {
   constructor(private readonly prisma: PrismaService) {}
 
   async search(query: string | undefined, villageId: string | undefined) {
-    const q = (typeof query === 'string' ? query : '').trim().slice(0, 160).replace(/^(?:د\.?|دكتور|دكتورة)\s+/, '');
+    const q = (typeof query === 'string' ? query : '')
+      .trim()
+      .slice(0, 160)
+      .replace(/^(?:د\.?|دكتور|دكتورة)\s+/, '');
     if (q.length < 2) return { items: [] };
     const words = q.split(/\s+/).slice(0, 8);
     const rows = await this.prisma.doctorProfile.findMany({
-      take: 16, orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
-      where: { ...publicDoctorWhere, ...(villageId ? affiliations({ ...publicBranch, villageId }) : {}),
-        AND: words.map((word) => ({ OR: [
-          { fullName: { contains: word, mode: 'insensitive' } },
-          { specialties: { some: { specialty: { isActive: true, nameAr: { contains: word, mode: 'insensitive' } } } } },
-        ] })),
+      take: 16,
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      where: {
+        ...publicDoctorWhere,
+        ...(villageId ? affiliations({ ...publicBranch, villageId }) : {}),
+        AND: words.map((word) => ({
+          OR: [
+            { fullName: { contains: word, mode: 'insensitive' } },
+            { specialties: { some: { specialty: { isActive: true, nameAr: { contains: word, mode: 'insensitive' } } } } },
+          ],
+        })),
       },
       select: publicDoctorSummary,
     });
@@ -33,18 +49,37 @@ export class PublicDoctorProfilesService {
   }
 
   async detail(id: string) {
-    const row = await this.prisma.doctorProfile.findFirst({ where: { id, ...publicDoctorWhere }, select: {
-      ...publicDoctorSummary, publicBio: true, yearsExperience: true, publicCredentials: true, publicSections: true,
-      publicPhoto: { select: { updatedAt: true } },
-      organizationLinks: { where: { isActive: true, branch: publicBranch }, select: { branch: { select: branchSummary } }, take: 20 },
-      services: { where: { ...publicService, branch: publicBranch }, distinct: ['branchId'], select: { branch: { select: branchSummary } }, take: 20 },
-    } });
+    const row = await this.prisma.doctorProfile.findFirst({
+      where: { id, ...publicDoctorWhere },
+      select: {
+        ...publicDoctorSummary,
+        publicBio: true,
+        yearsExperience: true,
+        publicCredentials: true,
+        publicSections: true,
+        publicPhoto: { select: { updatedAt: true } },
+        organizationLinks: { where: { isActive: true, branch: publicBranch }, select: { branch: { select: branchSummary } }, take: 20 },
+        services: {
+          where: { ...publicService, branch: publicBranch },
+          distinct: ['branchId'],
+          select: { branch: { select: branchSummary } },
+          take: 20,
+        },
+      },
+    });
     if (!row) throw new NotFoundException('صفحة الطبيب غير متاحة.');
     const branches = [...new Map([...row.organizationLinks, ...row.services].map(({ branch }) => [branch.id, branch])).values()]
-      .map((branch) => ({ id: branch.id, name: branch.name, organizationName: branch.organization.name, villageName: branch.village.nameAr }))
+      .map((branch) => ({
+        id: branch.id,
+        name: branch.name,
+        organizationName: branch.organization.name,
+        villageName: branch.village.nameAr,
+      }))
       .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     return {
-      ...doctorSummary(row), publicBio: row.publicBio, yearsExperience: row.yearsExperience,
+      ...doctorSummary(row),
+      publicBio: row.publicBio,
+      yearsExperience: row.yearsExperience,
       credentials: visibleRows<{ kind: 'CERTIFICATE' | 'LICENSE'; title: string; issuer: string; year: number }>(row.publicCredentials),
       sections: visibleRows<{ heading: string; body: string }>(row.publicSections),
       photoPath: row.publicPhoto ? `/api/v1/directory/doctors/${id}/portrait?v=${row.publicPhoto.updatedAt.getTime()}` : null,
@@ -53,7 +88,10 @@ export class PublicDoctorProfilesService {
   }
 
   async portrait(id: string) {
-    const photo = await this.prisma.doctorProfilePhoto.findFirst({ where: { doctorId: id, doctor: publicDoctorWhere }, select: { mimeType: true, imageData: true } });
+    const photo = await this.prisma.doctorProfilePhoto.findFirst({
+      where: { doctorId: id, doctor: publicDoctorWhere },
+      select: { mimeType: true, imageData: true },
+    });
     if (!photo) throw new NotFoundException('لا توجد صورة للطبيب.');
     return photo;
   }
@@ -61,7 +99,9 @@ export class PublicDoctorProfilesService {
   async atOrganization(organizationId: string) {
     const rows = await this.prisma.doctorProfile.findMany({
       where: { ...publicDoctorWhere, ...affiliations({ ...publicBranch, organizationId }) },
-      orderBy: [{ fullName: 'asc' }, { id: 'asc' }], take: 40, select: publicDoctorSummary,
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+      take: 40,
+      select: publicDoctorSummary,
     });
     return rows.map(doctorSummary);
   }

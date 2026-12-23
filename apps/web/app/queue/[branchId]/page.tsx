@@ -12,7 +12,9 @@ export const metadata: Metadata = {
  */
 export default async function QueueScreenPage({ params }: { params: Promise<{ branchId: string }> }) {
   const { branchId } = await params;
-  return <main className="queue-shell">
-    <QueueBoard branchId={branchId} mode="screen" />
-  </main>;
+  return (
+    <main className="queue-shell">
+      <QueueBoard branchId={branchId} mode="screen" />
+    </main>
+  );
 }

@@ -61,16 +61,36 @@ const toNumber = (address: string): number => {
 const inV4Range = (address: string, cidr: string): boolean => {
   const [network, bits] = cidr.split('/');
   const mask = bits === '0' ? 0 : (0xffffffff << (32 - Number(bits))) >>> 0;
-  return ((toNumber(address) & mask) >>> 0) === ((toNumber(network) & mask) >>> 0);
+  return (toNumber(address) & mask) >>> 0 === (toNumber(network) & mask) >>> 0;
 };
 
 /** Cloudflare's published ranges (cloudflare.com/ips). Used to recognise an edge address, never to trust one. */
 const CLOUDFLARE_V4 = [
-  '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
-  '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
-  '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+  '173.245.48.0/20',
+  '103.21.244.0/22',
+  '103.22.200.0/22',
+  '103.31.4.0/22',
+  '141.101.64.0/18',
+  '108.162.192.0/18',
+  '190.93.240.0/20',
+  '188.114.96.0/20',
+  '197.234.240.0/22',
+  '198.41.128.0/17',
+  '162.158.0.0/15',
+  '104.16.0.0/13',
+  '104.24.0.0/14',
+  '172.64.0.0/13',
+  '131.0.72.0/22',
 ];
-const CLOUDFLARE_V6 = ['2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32', '2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32'];
+const CLOUDFLARE_V6 = [
+  '2400:cb00::/32',
+  '2606:4700::/32',
+  '2803:f800::/32',
+  '2405:b500::/32',
+  '2405:8100::/32',
+  '2a06:98c0::/29',
+  '2c0f:f248::/32',
+];
 
 const inV6Range = (address: string, cidr: string): boolean => {
   const [network, bitsRaw] = cidr.split('/');
@@ -86,7 +106,10 @@ const inV6Range = (address: string, cidr: string): boolean => {
   const b = expand(network);
   if (a.length !== 32 || b.length !== 32) return false;
   const whole = Math.floor(bits / 4);
-  return a.slice(0, whole) === b.slice(0, whole) && (bits % 4 === 0 || parseInt(a[whole], 16) >> (4 - (bits % 4)) === parseInt(b[whole], 16) >> (4 - (bits % 4)));
+  return (
+    a.slice(0, whole) === b.slice(0, whole) &&
+    (bits % 4 === 0 || parseInt(a[whole], 16) >> (4 - (bits % 4)) === parseInt(b[whole], 16) >> (4 - (bits % 4)))
+  );
 };
 
 export function isCloudflareEdge(address: string | undefined): boolean {
@@ -121,7 +144,10 @@ export function clientIp(req: { get?: (name: string) => string | undefined; ip?:
   if (proxySecret.length >= 16 && supplied && forwarded && timingSafeEqual(digest(supplied), digest(proxySecret))) {
     return String(forwarded).slice(0, 64);
   }
-  const chain = (req.get?.('x-forwarded-for') ?? '').split(',').map((entry) => normalizeAddress(entry)).filter((entry): entry is string => Boolean(entry));
+  const chain = (req.get?.('x-forwarded-for') ?? '')
+    .split(',')
+    .map((entry) => normalizeAddress(entry))
+    .filter((entry): entry is string => Boolean(entry));
   let nearestHop: string | undefined;
   for (let i = chain.length - 1; i >= 0; i -= 1) {
     const candidate = chain[i];

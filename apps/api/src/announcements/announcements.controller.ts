@@ -29,7 +29,9 @@ export class AnnouncementsController {
 export class AnnouncementsAdminController {
   constructor(private readonly announcements: AnnouncementsService) {}
 
-  @Get() list() { return this.announcements.list(); }
+  @Get() list() {
+    return this.announcements.list();
+  }
 
   @Post()
   create(@Req() req: PlatformAdminRequest, @Body() body: AnnouncementCreateDto) {

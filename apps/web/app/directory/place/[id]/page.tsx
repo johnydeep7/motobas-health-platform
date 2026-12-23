@@ -24,9 +24,11 @@ export default async function PlaceByIdPage({ params }: { params: Params }) {
   const place = await getPlace(id);
   if (!place) notFound();
   const booking = await getPlaceBooking(place.id);
-  return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(placeJsonLd(place, booking)) }} />
-    <PlaceView listing={place} booking={booking} pageUrl={absoluteUrl(`/directory/place/${place.id}`)} />
-    <SiteFooter contact={await getSiteContact()} />
-  </>;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(placeJsonLd(place, booking)) }} />
+      <PlaceView listing={place} booking={booking} pageUrl={absoluteUrl(`/directory/place/${place.id}`)} />
+      <SiteFooter contact={await getSiteContact()} />
+    </>
+  );
 }

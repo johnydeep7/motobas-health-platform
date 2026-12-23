@@ -43,8 +43,37 @@ import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
-const TAB_KEYS = ['site', 'sitehome', 'visibility', 'reports', 'orgs', 'pages', 'services', 'doctors', 'specialties', 'listings', 'claims', 'places', 'bookings', 'reviews', 'users',
-  'payments', 'analytics', 'audit', 'announcements', 'inbox', 'contact', 'home', 'blocks', 'featured', 'account', 'security', 'growth', 'review', 'patients'] as const;
+const TAB_KEYS = [
+  'site',
+  'sitehome',
+  'visibility',
+  'reports',
+  'orgs',
+  'pages',
+  'services',
+  'doctors',
+  'specialties',
+  'listings',
+  'claims',
+  'places',
+  'bookings',
+  'reviews',
+  'users',
+  'payments',
+  'analytics',
+  'audit',
+  'announcements',
+  'inbox',
+  'contact',
+  'home',
+  'blocks',
+  'featured',
+  'account',
+  'security',
+  'growth',
+  'review',
+  'patients',
+] as const;
 
 /**
  * The reads each section opens with, as its own component asks for them.
@@ -74,23 +103,61 @@ const SECTION_READS: Record<string, string[]> = {
 };
 
 export default function ManagePage() {
-  const [authed, setAuthed] = useState(false); const [checking, setChecking] = useState(true);
-  const [tab, setTab] = useState<'site' | 'sitehome' | 'visibility' | 'reports' | 'orgs' | 'pages' | 'services' | 'doctors' | 'specialties' | 'listings' | 'claims' | 'places' | 'bookings' | 'reviews' | 'users' | 'patients' | 'payments' | 'analytics' | 'audit' | 'announcements' | 'inbox' | 'contact' | 'home' | 'blocks' | 'featured' | 'account' | 'security' | 'growth' | 'review'>('orgs');
+  const [authed, setAuthed] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [tab, setTab] = useState<
+    | 'site'
+    | 'sitehome'
+    | 'visibility'
+    | 'reports'
+    | 'orgs'
+    | 'pages'
+    | 'services'
+    | 'doctors'
+    | 'specialties'
+    | 'listings'
+    | 'claims'
+    | 'places'
+    | 'bookings'
+    | 'reviews'
+    | 'users'
+    | 'patients'
+    | 'payments'
+    | 'analytics'
+    | 'audit'
+    | 'announcements'
+    | 'inbox'
+    | 'contact'
+    | 'home'
+    | 'blocks'
+    | 'featured'
+    | 'account'
+    | 'security'
+    | 'growth'
+    | 'review'
+  >('orgs');
   const [secAlert, setSecAlert] = useState<{ count: number; first: string } | null>(null);
   const [inboxAlert, setInboxAlert] = useState<{ count: number; who: string } | null>(null);
   const [msg, setMsg] = useState('');
   // The panel's own element. Choosing a section brings what it opened into view: on a phone the row of sections is
   // taller than the screen, and a press that changes a panel nobody can see reads as a press that did nothing.
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const selectTab = (k: typeof tab) => { setTab(k); setMsg(''); };
+  const selectTab = (k: typeof tab) => {
+    setTab(k);
+    setMsg('');
+  };
   // Leaving the panel. The session ends on the server first - the API revokes the token and clears both cookies - so
   // the browser has nothing left to present on a refresh. The replace() then throws this page out of history: the back
   // button lands on whatever came before the panel, never on the signed-in screen.
   async function logout() {
     setMsg('');
     const r = await api('/logout', 'DELETE').catch(() => null);
-    if (!r || (!r.ok && r.status !== 401)) { setMsg('مقدرتش أسجل الخروج. اتأكد من الاتصال وجرب تاني.'); return; }
-    setCsrfToken(''); setAuthed(false);
+    if (!r || (!r.ok && r.status !== 401)) {
+      setMsg('مقدرتش أسجل الخروج. اتأكد من الاتصال وجرب تاني.');
+      return;
+    }
+    setCsrfToken('');
+    setAuthed(false);
     window.location.replace('/admin/manage');
   }
   // After the panel for the chosen section has been committed, put it at the top and put the page back at its left
@@ -98,7 +165,10 @@ export default function ManagePage() {
   // browser scrolls that focus into view on both axes - which on a phone left the page 45px sideways, panel clipped.
   const firstPanelRun = useRef(true);
   useEffect(() => {
-    if (firstPanelRun.current) { firstPanelRun.current = false; return; }
+    if (firstPanelRun.current) {
+      firstPanelRun.current = false;
+      return;
+    }
     // Put the panel at the top, and keep putting it there while its data arrives. A section that loads its rows after
     // it is drawn is only a few hundred pixels tall at that moment, so the scroll is clamped and the page never moves
     // again once the rows land - the panel then sits most of a screen down. Watching the panel's own height covers
@@ -112,7 +182,12 @@ export default function ManagePage() {
       document.documentElement.scrollLeft = 0;
       document.body.scrollLeft = 0;
     };
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (pending) put(); });
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => {
+            if (pending) put();
+          });
     const stop = () => {
       pending = false;
       observer?.disconnect();
@@ -135,7 +210,10 @@ export default function ManagePage() {
   useEffect(() => {
     const fromHash = () => {
       const key = window.location.hash.replace(/^#/, '');
-      if (key === 'password') { setTab('account'); return; }
+      if (key === 'password') {
+        setTab('account');
+        return;
+      }
       if (TAB_KEYS.includes(key as typeof tab)) setTab(key as typeof tab);
     };
     fromHash();
@@ -159,7 +237,9 @@ export default function ManagePage() {
   useEffect(() => {
     if (!authed) return;
     void loadAlerts();
-    const timer = setInterval(() => { void loadAlerts(); }, 60_000);
+    const timer = setInterval(() => {
+      void loadAlerts();
+    }, 60_000);
     return () => clearInterval(timer);
   }, [authed, loadAlerts]);
 
@@ -186,91 +266,229 @@ export default function ManagePage() {
       }
       void loadAlerts();
       const h = await api('/health');
-      if (h.ok) { setCsrfToken((h.data as { csrfToken?: string | null }).csrfToken ?? ''); setAuthed(true); }
+      if (h.ok) {
+        setCsrfToken((h.data as { csrfToken?: string | null }).csrfToken ?? '');
+        setAuthed(true);
+      }
       setChecking(false);
     })();
   }, [loadAlerts]);
 
   async function login(email: string, password: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
-    try { r = await api('/login', 'POST', { email, password }); } catch { return { ok: false, status: 0, networkError: true }; }
+    try {
+      r = await api('/login', 'POST', { email, password });
+    } catch {
+      return { ok: false, status: 0, networkError: true };
+    }
     if (!r.ok) return { ok: false, status: r.status };
     // Password accepted, second factor required: hand the challenge back to the form, which asks for the code.
     const challenge = (r.data as { challenge?: string }).challenge;
     if ((r.data as { totpRequired?: boolean }).totpRequired && challenge) return { ok: false, status: r.status, totpChallenge: challenge };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true);
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
+    setAuthed(true);
     return { ok: true, status: r.status };
   }
   async function loginTotp(challenge: string, code: string): Promise<LoginResult> {
     let r: Awaited<ReturnType<typeof api>>;
-    try { r = await api('/login/totp', 'POST', { challenge, code }); } catch { return { ok: false, status: 0, networkError: true }; }
+    try {
+      r = await api('/login/totp', 'POST', { challenge, code });
+    } catch {
+      return { ok: false, status: 0, networkError: true };
+    }
     if (!r.ok) return { ok: false, status: r.status };
-    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? ''); setAuthed(true);
+    setCsrfToken((r.data as { csrfToken?: string }).csrfToken ?? '');
+    setAuthed(true);
     return { ok: true, status: r.status };
   }
-  if (checking) return <main className="shell manage-page"><p className="manage-message">جاري التحميل...</p></main>;
-  if (!authed) return <main className="shell manage-page"><SiteHeader nav="none" cta={false} /><LoginForm title="دخول الإدارة" idLabel="البريد الإلكتروني" idKind="email" submit={login} submitTotp={loginTotp} checking={checking} /></main>;
+  if (checking)
+    return (
+      <main className="shell manage-page">
+        <p className="manage-message">جاري التحميل...</p>
+      </main>
+    );
+  if (!authed)
+    return (
+      <main className="shell manage-page">
+        <SiteHeader nav="none" cta={false} />
+        <LoginForm
+          title="دخول الإدارة"
+          idLabel="البريد الإلكتروني"
+          idKind="email"
+          submit={login}
+          submitTotp={loginTotp}
+          checking={checking}
+        />
+      </main>
+    );
   const GROUPS: { title: string; tabs: [typeof tab, string][] }[] = [
-    { title: 'تحكم الموقع', tabs: [['site', 'الشكل والهوية'], ['sitehome', 'النصوص والأقسام'], ['visibility', 'الظهور'], ['reports', 'تقارير المؤسسة']] },
-    { title: 'الصفحة الرئيسية', tabs: [['home', 'الرئيسية'], ['blocks', 'الأفضل وآراء العملاء'], ['featured', 'المتميزين']] },
-    { title: 'المنشآت والخدمات', tabs: [['orgs', 'المنشآت والفروع'], ['pages', 'صفحات المنشآت'], ['services', 'الخدمات'], ['doctors', 'الأطباء'], ['specialties', 'التخصصات']] },
-    { title: 'الأماكن', tabs: [['listings', 'الأماكن'], ['claims', 'طلبات استلام الصفحات'], ['review', 'طلبات تعديل المنشآت'], ['places', 'القرى والمراكز']] },
-    { title: 'الحجوزات والناس والمدفوعات', tabs: [['bookings', 'الحجوزات'], ['reviews', 'تقييمات المرضى'], ['inbox', 'الرسائل والطلبات'], ['users', 'المستخدمين'], ['patients', 'حسابات المرضى'], ['payments', 'المدفوعات']] },
-    { title: 'التقارير والإعلانات والأمان وحسابي', tabs: [['analytics', 'الزيارات'], ['audit', 'سجل الإدارة'], ['growth', 'المفاتيح والمساحات'], ['announcements', 'الإعلانات'], ['contact', 'التواصل والناف بار'], ['security', 'الأمان والتنبيهات'], ['account', 'حسابي وكلمة المرور']] },
+    {
+      title: 'تحكم الموقع',
+      tabs: [
+        ['site', 'الشكل والهوية'],
+        ['sitehome', 'النصوص والأقسام'],
+        ['visibility', 'الظهور'],
+        ['reports', 'تقارير المؤسسة'],
+      ],
+    },
+    {
+      title: 'الصفحة الرئيسية',
+      tabs: [
+        ['home', 'الرئيسية'],
+        ['blocks', 'الأفضل وآراء العملاء'],
+        ['featured', 'المتميزين'],
+      ],
+    },
+    {
+      title: 'المنشآت والخدمات',
+      tabs: [
+        ['orgs', 'المنشآت والفروع'],
+        ['pages', 'صفحات المنشآت'],
+        ['services', 'الخدمات'],
+        ['doctors', 'الأطباء'],
+        ['specialties', 'التخصصات'],
+      ],
+    },
+    {
+      title: 'الأماكن',
+      tabs: [
+        ['listings', 'الأماكن'],
+        ['claims', 'طلبات استلام الصفحات'],
+        ['review', 'طلبات تعديل المنشآت'],
+        ['places', 'القرى والمراكز'],
+      ],
+    },
+    {
+      title: 'الحجوزات والناس والمدفوعات',
+      tabs: [
+        ['bookings', 'الحجوزات'],
+        ['reviews', 'تقييمات المرضى'],
+        ['inbox', 'الرسائل والطلبات'],
+        ['users', 'المستخدمين'],
+        ['patients', 'حسابات المرضى'],
+        ['payments', 'المدفوعات'],
+      ],
+    },
+    {
+      title: 'التقارير والإعلانات والأمان وحسابي',
+      tabs: [
+        ['analytics', 'الزيارات'],
+        ['audit', 'سجل الإدارة'],
+        ['growth', 'المفاتيح والمساحات'],
+        ['announcements', 'الإعلانات'],
+        ['contact', 'التواصل والناف بار'],
+        ['security', 'الأمان والتنبيهات'],
+        ['account', 'حسابي وكلمة المرور'],
+      ],
+    },
   ];
-  return <main className="shell manage-page">
-    <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} />
-    <section className="results-head page-head">
-      {/* Leaving, where he lands rather than where he has to hunt for it: the first row under the header, before the
+  return (
+    <main className="shell manage-page">
+      <SiteHeader extra={[{ href: '/admin', label: 'مراجعة التوثيق' }]} nav="none" cta={false} />
+      <section className="results-head page-head">
+        {/* Leaving, where he lands rather than where he has to hunt for it: the first row under the header, before the
           sections. The staff pages keep theirs in their own tab row; this one is here because the panel has 29 sections
           and no single row that is always on screen. */}
-      <p className="admin-session-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, margin: '0 0 10px' }}>
-        <span className="note">داخل لوحة الإدارة</span>
-        <button type="button" className="danger-button" style={{ marginTop: 0 }} aria-label="خروج من لوحة الإدارة" onClick={() => void logout()}>خروج</button>
-      </p>
-      <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">{GROUPS.map((g) => <div className="admin-tab-group" key={g.title}><h3>{g.title}</h3><div className="admin-tab-row">{g.tabs.map(([k, l]) => <a key={k} href={`#${k}`} className={`admin-tab${tab === k ? ' active' : ''}`} aria-current={tab === k ? 'page' : undefined} data-admin-tab={k} onClick={(e) => { e.preventDefault(); window.history.replaceState(null, '', `#${k}`); selectTab(k); }}>{l}</a>)}</div></div>)}</nav>
-      {secAlert && <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
-        فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
-        <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>افتح</button>
-      </p>}
-      {inboxAlert && <p role="status" className="manage-message admin-msg" style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}>
-        وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
-        <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>افتح الرسائل</button>
-      </p>}
-      {msg && <p className="manage-message admin-msg" role="status">{msg}</p>}
-      <div ref={panelRef} id="admin-panel" tabIndex={-1}>
-      {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
-      {tab === 'pages' && <PagesTab setMsg={setMsg} />}
-      {tab === 'services' && <ServicesTab setMsg={setMsg} />}
-      {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
-      {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
-      {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
-      {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
-      {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
-      {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
-      {tab === 'places' && <PlacesTab setMsg={setMsg} />}
-      {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
-      {tab === 'users' && <UsersTab setMsg={setMsg} />}
-      {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
-      {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
-      {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
-      {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
-      {tab === 'audit' && <AuditTab />}
-      {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
-      {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
+        <p
+          className="admin-session-row"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10, margin: '0 0 10px' }}
+        >
+          <span className="note">داخل لوحة الإدارة</span>
+          <button
+            type="button"
+            className="danger-button"
+            style={{ marginTop: 0 }}
+            aria-label="خروج من لوحة الإدارة"
+            onClick={() => void logout()}
+          >
+            خروج
+          </button>
+        </p>
+        <nav className="admin-tabs" aria-label="أقسام لوحة التحكم">
+          {GROUPS.map((g) => (
+            <div className="admin-tab-group" key={g.title}>
+              <h3>{g.title}</h3>
+              <div className="admin-tab-row">
+                {g.tabs.map(([k, l]) => (
+                  <a
+                    key={k}
+                    href={`#${k}`}
+                    className={`admin-tab${tab === k ? ' active' : ''}`}
+                    aria-current={tab === k ? 'page' : undefined}
+                    data-admin-tab={k}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      window.history.replaceState(null, '', `#${k}`);
+                      selectTab(k);
+                    }}
+                  >
+                    {l}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+        {secAlert && (
+          <p role="alert" className="manage-message admin-msg" style={{ borderColor: '#a83232', background: '#fdeaea', fontWeight: 700 }}>
+            فيه تنبيه أمني شغال دلوقتي ({secAlert.first}). افتح تبويب «الأمان والتنبيهات» للتفاصيل.
+            <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('security')}>
+              افتح
+            </button>
+          </p>
+        )}
+        {inboxAlert && (
+          <p role="status" className="manage-message admin-msg" style={{ borderColor: '#0f6b4f', background: '#eef7f5', fontWeight: 700 }}>
+            وصلتك {inboxAlert.count} رسالة جديدة{inboxAlert.who ? `، آخرها من ${inboxAlert.who}` : ''}.
+            <button type="button" style={{ marginInlineStart: 8 }} onClick={() => setTab('inbox')}>
+              افتح الرسائل
+            </button>
+          </p>
+        )}
+        {msg && (
+          <p className="manage-message admin-msg" role="status">
+            {msg}
+          </p>
+        )}
+        <div ref={panelRef} id="admin-panel" tabIndex={-1}>
+          {tab === 'orgs' && <OrgsTab setMsg={setMsg} />}
+          {tab === 'pages' && <PagesTab setMsg={setMsg} />}
+          {tab === 'services' && <ServicesTab setMsg={setMsg} />}
+          {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
+          {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
+          {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
+          {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
+          {tab === 'listings' && <ListingsTab setMsg={setMsg} />}
+          {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
+          {tab === 'places' && <PlacesTab setMsg={setMsg} />}
+          {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
+          {tab === 'users' && <UsersTab setMsg={setMsg} />}
+          {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
+          {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}
+          {tab === 'analytics' && <AnalyticsTab setMsg={setMsg} />}
+          {tab === 'reviews' && <ReviewsTab setMsg={setMsg} />}
+          {tab === 'audit' && <AuditTab />}
+          {tab === 'announcements' && <AnnouncementsPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'growth' && <GrowthPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'review' && <ReviewQueuePanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
+          {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
           «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
-      {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'contact' && <><SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} /><SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} /></>}
-      {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
-      {tab === 'account' && <AccountTab setMsg={setMsg} />}
-      </div>
-    </section>
-  </main>;
+          {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'contact' && (
+            <>
+              <SiteNavSettingsPanel call={(path, method, body) => api(path, method, body)} />
+              <SiteContactSettingsPanel call={(path, method, body) => api(path, method, body)} />
+            </>
+          )}
+          {tab === 'home' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'security' && <SecurityPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'account' && <AccountTab setMsg={setMsg} />}
+        </div>
+      </section>
+    </main>
+  );
 }

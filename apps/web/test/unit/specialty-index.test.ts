@@ -6,7 +6,10 @@ const item = (key: string, nameAr: string, count: number): SpecialtyItem => ({ k
 describe('the blocks of the speciality index', () => {
   it('keeps the group order fixed and puts the busiest first inside a group', () => {
     const blocks = indexBlocks([
-      item('ortho', 'عظام', 3), item('dental', 'أسنان', 23), item('children', 'أطفال', 7), item('family', 'طب الأسرة', 22),
+      item('ortho', 'عظام', 3),
+      item('dental', 'أسنان', 23),
+      item('children', 'أطفال', 7),
+      item('family', 'طب الأسرة', 22),
     ]);
     expect(blocks.map((b) => b.title)).toEqual(['أسنان وعظام وجراحة', 'باطنة وأطفال']);
     expect(blocks[0].items.map((i) => i.key)).toEqual(['dental', 'ortho']);

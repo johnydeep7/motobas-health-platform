@@ -45,5 +45,4 @@ export const NAV_ITEM_LABELS: Record<NavItemId, string> = {
   contact: 'التواصل',
 };
 
-export const isNavItemId = (value: unknown): value is NavItemId =>
-  typeof value === 'string' && (NAV_ITEM_IDS as string[]).includes(value);
+export const isNavItemId = (value: unknown): value is NavItemId => typeof value === 'string' && (NAV_ITEM_IDS as string[]).includes(value);

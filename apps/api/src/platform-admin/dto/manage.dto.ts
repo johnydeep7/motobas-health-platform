@@ -1,6 +1,24 @@
 import { Type } from 'class-transformer';
 import { OrganizationType } from '../../generated/prisma/client';
-import { ArrayMaxSize, IsArray, IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 import { PHONE_INPUT } from '../../common/phone-input';
 
 /** Read from the Prisma enum so a new organization type can never be rejected here. */
@@ -11,7 +29,26 @@ const MODES = ['DIRECT', 'REQUEST', 'CONTACT_ONLY'] as const;
 const ROLES = ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION', 'STAFF'] as const;
 
 /** Stored upper-case, like the imported directory; lower-case input is accepted and normalised in the service. */
-const LISTING_KINDS = ['HOSPITAL', 'CLINIC', 'DOCTOR', 'PHARMACY', 'FAMILY_HEALTH_UNIT', 'LAB', 'RADIOLOGY', 'OPTICS', 'MEDICAL_SUPPLIES', 'hospital', 'clinic', 'doctor', 'pharmacy', 'family_health_unit', 'lab', 'radiology', 'optics', 'medical_supplies'];
+const LISTING_KINDS = [
+  'HOSPITAL',
+  'CLINIC',
+  'DOCTOR',
+  'PHARMACY',
+  'FAMILY_HEALTH_UNIT',
+  'LAB',
+  'RADIOLOGY',
+  'OPTICS',
+  'MEDICAL_SUPPLIES',
+  'hospital',
+  'clinic',
+  'doctor',
+  'pharmacy',
+  'family_health_unit',
+  'lab',
+  'radiology',
+  'optics',
+  'medical_supplies',
+];
 
 /** Every destructive call carries the reason and the exact name of what is being removed. */
 export class DeleteDto {
@@ -19,7 +56,9 @@ export class DeleteDto {
   @IsString() @Length(1, 200) confirmName!: string;
 }
 /** Status changes and other guarded actions only need a reason. */
-export class ReasonDto { @IsString() @Length(5, 500) reason!: string; }
+export class ReasonDto {
+  @IsString() @Length(5, 500) reason!: string;
+}
 
 export class VillageDto {
   @IsUUID() districtId!: string;
@@ -167,7 +206,9 @@ export class DoctorUpdateDto {
   @IsOptional() @IsIn(['PER_VISIT', 'SHARE']) incomeBasis?: 'PER_VISIT' | 'SHARE';
   @IsOptional() @IsInt() @Min(0) @Max(100) incomeSharePercent?: number;
 }
-export class DoctorLinkDto { @IsUUID() branchId!: string; }
+export class DoctorLinkDto {
+  @IsUUID() branchId!: string;
+}
 /**
  * One section of the town's medical ground, as the owner writes it in the panel.
  *
@@ -245,7 +286,12 @@ export class ListingHoursWindowDto {
 export class ListingHoursDayDto {
   @IsInt() @Min(0) @Max(6) weekday!: number;
   @IsBoolean() closed!: boolean;
-  @IsOptional() @IsArray() @ArrayMaxSize(3) @ValidateNested({ each: true }) @Type(() => ListingHoursWindowDto) windows?: ListingHoursWindowDto[];
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => ListingHoursWindowDto)
+  windows?: ListingHoursWindowDto[];
 }
 
 /** The full week as the admin editor sends it: every day is stated, so saving can also clear a day. */

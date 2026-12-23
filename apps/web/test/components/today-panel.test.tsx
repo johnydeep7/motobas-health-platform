@@ -6,12 +6,25 @@ const inTwoHours = () => new Date(Date.now() + 2 * 3_600_000).toISOString();
 const yesterday = () => new Date(Date.now() - 26 * 3_600_000).toISOString();
 
 const booking = (over: Record<string, unknown> = {}) => ({
-  id: 'bk1', publicReference: 'MTB-1234567890', patientNameSnapshot: 'محمد علي', patientPhoneSnapshot: '01004419520',
-  status: 'CONFIRMED', mode: 'DIRECT', preferredStartAt: null, confirmedStartAt: inTwoHours(), branchServiceId: 'sv1', service: 'كشف باطنة', doctor: null, ...over,
+  id: 'bk1',
+  publicReference: 'MTB-1234567890',
+  patientNameSnapshot: 'محمد علي',
+  patientPhoneSnapshot: '01004419520',
+  status: 'CONFIRMED',
+  mode: 'DIRECT',
+  preferredStartAt: null,
+  confirmedStartAt: inTwoHours(),
+  branchServiceId: 'sv1',
+  service: 'كشف باطنة',
+  doctor: null,
+  ...over,
 });
 
 /** A `call` stand-in that answers the day endpoint and records every request. */
-function makeCall(bookings: Array<Record<string, unknown>>, handler?: (path: string, method?: string) => { ok: boolean; status: number; data: Record<string, unknown> } | undefined) {
+function makeCall(
+  bookings: Array<Record<string, unknown>>,
+  handler?: (path: string, method?: string) => { ok: boolean; status: number; data: Record<string, unknown> } | undefined,
+) {
   const calls: Array<{ path: string; method?: string }> = [];
   const call = async (path: string, method = 'GET') => {
     calls.push({ path, method });
@@ -19,10 +32,20 @@ function makeCall(bookings: Array<Record<string, unknown>>, handler?: (path: str
     if (override) return override;
     if (path.includes('/day?date=')) {
       return {
-        ok: true, status: 200,
+        ok: true,
+        status: 200,
         data: {
-          date: path.split('date=')[1], bookings,
-          totals: { bookings: bookings.length, activeBookings: bookings.length, distinctPatients: bookings.length, byStatus: bookings.reduce<Record<string, number>>((acc, b) => ({ ...acc, [String(b.status)]: (acc[String(b.status)] ?? 0) + 1 }), {}) },
+          date: path.split('date=')[1],
+          bookings,
+          totals: {
+            bookings: bookings.length,
+            activeBookings: bookings.length,
+            distinctPatients: bookings.length,
+            byStatus: bookings.reduce<Record<string, number>>(
+              (acc, b) => ({ ...acc, [String(b.status)]: (acc[String(b.status)] ?? 0) + 1 }),
+              {},
+            ),
+          },
         },
       };
     }
@@ -44,7 +67,9 @@ describe('the reception day screen', () => {
   });
 
   it('marks the patient as arrived in one tap and reloads the day', async () => {
-    const { call, calls } = makeCall([booking()], (path, method) => (method === 'POST' && path.endsWith('/check-in') ? { ok: true, status: 201, data: {} } : undefined));
+    const { call, calls } = makeCall([booking()], (path, method) =>
+      method === 'POST' && path.endsWith('/check-in') ? { ok: true, status: 201, data: {} } : undefined,
+    );
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'وصل' }));
@@ -57,7 +82,9 @@ describe('the reception day screen', () => {
   it('records a no-show only after the desk confirms it', async () => {
     const confirm = vi.fn(() => true);
     vi.stubGlobal('confirm', confirm);
-    const { call, calls } = makeCall([booking()], (path, method) => (method === 'POST' && path.endsWith('/no-show') ? { ok: true, status: 201, data: {} } : undefined));
+    const { call, calls } = makeCall([booking()], (path, method) =>
+      method === 'POST' && path.endsWith('/no-show') ? { ok: true, status: 201, data: {} } : undefined,
+    );
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
@@ -69,10 +96,15 @@ describe('the reception day screen', () => {
   it('says why a no-show was refused instead of leaving the tap silent', async () => {
     // The server refuses a no-show more than an hour before the appointment. The desk used to read «مينفعش تسجل الغياب
     // للحجز ده» with no reason, which reads like a permission problem rather than «too early».
-    vi.stubGlobal('confirm', vi.fn(() => true));
-    const { call } = makeCall([booking()], (path, method) => (method === 'POST' && path.endsWith('/no-show')
-      ? { ok: false, status: 409, data: { message: 'Visit has not started yet' } }
-      : undefined));
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
+    const { call } = makeCall([booking()], (path, method) =>
+      method === 'POST' && path.endsWith('/no-show')
+        ? { ok: false, status: 409, data: { message: 'Visit has not started yet' } }
+        : undefined,
+    );
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
@@ -111,16 +143,23 @@ describe('the reception day screen', () => {
 
   it('confirms a request from the day screen without leaving it', async () => {
     const slot = { id: 'sl1', startsAt: inTwoHours(), capacity: 1, bookedCount: 0, status: 'OPEN' };
-    const { call, calls } = makeCall([booking({ status: 'PENDING', confirmedStartAt: null, preferredStartAt: inTwoHours() })], (path, method) => {
-      if (path.includes('/schedule/slots')) return { ok: true, status: 200, data: [slot] as unknown as Record<string, unknown> };
-      if (method === 'POST' && path.endsWith('/confirm')) return { ok: true, status: 201, data: {} };
-      return undefined;
-    });
+    const { call, calls } = makeCall(
+      [booking({ status: 'PENDING', confirmedStartAt: null, preferredStartAt: inTwoHours() })],
+      (path, method) => {
+        if (path.includes('/schedule/slots')) return { ok: true, status: 200, data: [slot] as unknown as Record<string, unknown> };
+        if (method === 'POST' && path.endsWith('/confirm')) return { ok: true, status: 201, data: {} };
+        return undefined;
+      },
+    );
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" canConfirm />);
 
     // A request waiting for a time has the one action the desk needs, on the screen it is already looking at.
     fireEvent.click(await screen.findByRole('button', { name: 'تأكيد' }));
-    const pick = await screen.findByRole('button', { name: new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(new Date(slot.startsAt)) });
+    const pick = await screen.findByRole('button', {
+      name: new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(
+        new Date(slot.startsAt),
+      ),
+    });
     expect(calls.some((c) => c.path.includes('/services/sv1/schedule/slots'))).toBe(true);
 
     fireEvent.click(pick);
@@ -151,7 +190,9 @@ describe('the reception day screen', () => {
   });
 
   it('shows yesterday’s finished visits without a next patient', async () => {
-    const { call } = makeCall([booking({ id: 'bk9', status: 'COMPLETED', confirmedStartAt: yesterday(), patientNameSnapshot: 'سعاد فتحي' })]);
+    const { call } = makeCall([
+      booking({ id: 'bk9', status: 'COMPLETED', confirmedStartAt: yesterday(), patientNameSnapshot: 'سعاد فتحي' }),
+    ]);
     render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
     await screen.findByText(/١ حجز في اليوم ده/);
 

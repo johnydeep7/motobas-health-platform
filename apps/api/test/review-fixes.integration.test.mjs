@@ -14,8 +14,11 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-let API = ''; const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = randomUUID().slice(0, 8);
 const PW = 'Correct-Horse-9';
@@ -25,8 +28,14 @@ const J = { 'content-type': 'application/json' };
 // Every attempt carries its own visitor address, the way the web proxy forwards one, so the per-address tiers can be
 // told apart from the account-wide one.
 const from = (address) => ({ ...J, 'x-forwarded-for': address });
-const loginAs = (email, password, address) => fetch(API + '/auth/login', { method: 'POST', headers: from(address), body: JSON.stringify({ identifier: email, password }) });
-const staff = (s, method, p, body) => fetch(API + p, { method, headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const loginAs = (email, password, address) =>
+  fetch(API + '/auth/login', { method: 'POST', headers: from(address), body: JSON.stringify({ identifier: email, password }) });
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 const session = async (email, password = PW, address = '198.51.100.200') => {
   const r = await loginAs(email, password, address);
   assert.equal(r.status, 201, 'login for ' + email + ' answered ' + r.status);
@@ -35,7 +44,8 @@ const session = async (email, password = PW, address = '198.51.100.200') => {
 };
 const days = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000).toISOString();
 // A real PNG header followed by padding: enough bytes to be a photo, and a signature the API checks.
-const pngBase64 = (bytes) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(bytes)]).toString('base64');
+const pngBase64 = (bytes) =>
+  Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(bytes)]).toString('base64');
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
@@ -44,14 +54,24 @@ before(async () => {
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف-${tag}`, category: 'CONSULTATION' } });
   const clinic = await prisma.organization.create({ data: { name: `Clinic ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: clinic.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع 1' } });
-  const svc = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', isActive: true } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: clinic.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع 1' },
+  });
+  const svc = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST', isActive: true },
+  });
   const hash = await argon2.hash(PW);
-  const owner = await prisma.user.create({ data: { email: `owner-${tag}@t.test`, displayName: 'owner', passwordHash: hash, status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: clinic.id, branchId: null, role: 'OWNER', status: 'ACTIVE' } });
+  const owner = await prisma.user.create({
+    data: { email: `owner-${tag}@t.test`, displayName: 'owner', passwordHash: hash, status: 'ACTIVE' },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: owner.id, organizationId: clinic.id, branchId: null, role: 'OWNER', status: 'ACTIVE' },
+  });
   Object.assign(ctx, { clinic, branch, svc, owner });
 });
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('a stranger cannot lock the clinic out of its own panel', async () => {
   const email = ctx.owner.email;
@@ -75,7 +95,10 @@ test('login and me cannot be cached', async () => {
   const r = await loginAs(ctx.owner.email, PW, '198.51.100.150');
   assert.equal(r.status, 201);
   assert.match(r.headers.get('cache-control') ?? '', /no-store/, 'the body carries the CSRF token, so nothing may keep it');
-  const cookies = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  const cookies = r.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .join('; ');
   const me = await fetch(API + '/auth/me', { headers: { cookie: cookies } });
   assert.equal(me.status, 200);
   assert.match(me.headers.get('cache-control') ?? '', /no-store/);
@@ -90,23 +113,40 @@ test('the large body parser exists only on the two photo routes', async () => {
   assert.match((await bookingTooBig.json()).message, /too large/);
 
   // The real route shape still gets the larger parser, which is what it is for: the request reaches the guard.
-  const real = await fetch(API + `/organizations/${randomUUID()}/branches/${randomUUID()}/photos`, { method: 'POST', headers: J, body: big });
+  const real = await fetch(API + `/organizations/${randomUUID()}/branches/${randomUUID()}/photos`, {
+    method: 'POST',
+    headers: J,
+    body: big,
+  });
   assert.equal(real.status, 401, 'the route itself keeps its bigger limit and answers on authentication');
 
   // And a photo of a few hundred kilobytes still uploads, which the default 100 kB parser would refuse.
   const s = await session(ctx.owner.email, PW, '198.51.100.151');
-  const up = await staff(s, 'POST', `/organizations/${ctx.clinic.id}/branches/${ctx.branch.id}/photos`, { data: pngBase64(300 * 1024), mimeType: 'image/png', width: 800, height: 600 });
+  const up = await staff(s, 'POST', `/organizations/${ctx.clinic.id}/branches/${ctx.branch.id}/photos`, {
+    data: pngBase64(300 * 1024),
+    mimeType: 'image/png',
+    width: 800,
+    height: 600,
+  });
   assert.equal(up.status, 201);
   const photo = await up.json();
   assert.ok(photo.byteSize > 200_000, 'the whole photo arrived');
 });
 
 test('a requested date years away is refused, a date next month is not', async () => {
-  const book = async (preferredStartAt, address) => fetch(API + '/bookings', {
-    method: 'POST',
-    headers: from(address),
-    body: JSON.stringify({ branchServiceId: ctx.svc.id, mode: 'REQUEST', patientName: 'مريض تجربة', patientPhone: '01000000777', preferredStartAt, ...(await consentFor(API)) }),
-  });
+  const book = async (preferredStartAt, address) =>
+    fetch(API + '/bookings', {
+      method: 'POST',
+      headers: from(address),
+      body: JSON.stringify({
+        branchServiceId: ctx.svc.id,
+        mode: 'REQUEST',
+        patientName: 'مريض تجربة',
+        patientPhone: '01000000777',
+        preferredStartAt,
+        ...(await consentFor(API)),
+      }),
+    });
 
   const far = await book(days(365 * 5), '198.51.100.160');
   assert.equal(far.status, 400);

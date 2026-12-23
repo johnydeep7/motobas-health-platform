@@ -43,13 +43,23 @@ const children = new Set();
 
 function killAll() {
   for (const child of children) {
-    try { child.kill(); } catch { /* already gone */ }
+    try {
+      child.kill();
+    } catch {
+      /* already gone */
+    }
   }
   children.clear();
 }
 process.on('exit', killAll);
-process.on('SIGINT', () => { killAll(); process.exit(130); });
-process.on('SIGTERM', () => { killAll(); process.exit(143); });
+process.on('SIGINT', () => {
+  killAll();
+  process.exit(130);
+});
+process.on('SIGTERM', () => {
+  killAll();
+  process.exit(143);
+});
 // The file's own root-level teardown: without this the child keeps the runner's event loop open and the
 // whole file hangs after its last test, which looks exactly like a slow suite rather than a stuck one.
 after(killAll);
@@ -70,13 +80,17 @@ function freePort() {
 
 async function waitForHealth(api, child) {
   let exited = null;
-  child.once('exit', (code, signal) => { exited = { code, signal }; });
+  child.once('exit', (code, signal) => {
+    exited = { code, signal };
+  });
   for (let attempt = 0; attempt < 120; attempt += 1) {
     if (exited) throw new Error(`the API exited before it answered /health (code ${exited.code}, signal ${exited.signal})`);
     try {
       const response = await fetch(`${api}/health`);
       if (response.ok) return;
-    } catch { /* not listening yet */ }
+    } catch {
+      /* not listening yet */
+    }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   throw new Error(`the API did not answer /health at ${api} within 30 seconds`);
@@ -132,7 +146,11 @@ export async function startApi({ env = {}, stdio = 'ignore', reuse = true } = {}
     base,
     port,
     child,
-    stop: () => { child.kill(); children.delete(child); if (key) started.delete(key); },
+    stop: () => {
+      child.kill();
+      children.delete(child);
+      if (key) started.delete(key);
+    },
   };
   if (key) started.set(key, handle);
   return handle;

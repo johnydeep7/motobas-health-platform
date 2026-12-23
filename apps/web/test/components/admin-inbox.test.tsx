@@ -5,9 +5,23 @@ import AdminInboxPanel from '../../app/_components/AdminInboxPanel';
 type Reply = { ok: boolean; status: number; data: unknown };
 
 const row = (over: Record<string, unknown> = {}) => ({
-  id: 'm1', reference: 'TB-1A2B3C4D', kind: 'PARTNER', name: 'صيدلية النور', phone: '+201111111111', city: 'السعادة',
-  partnerType: 'PHARMACY', topic: null, message: 'صيدلية في السعادة وعايزين ننضم', status: 'NEW', adminNote: null,
-  spamScore: 0, spamReason: null, readAt: null, answeredAt: null, createdAt: '2026-12-10T16:00:00.000Z', ...over,
+  id: 'm1',
+  reference: 'TB-1A2B3C4D',
+  kind: 'PARTNER',
+  name: 'صيدلية النور',
+  phone: '+201111111111',
+  city: 'السعادة',
+  partnerType: 'PHARMACY',
+  topic: null,
+  message: 'صيدلية في السعادة وعايزين ننضم',
+  status: 'NEW',
+  adminNote: null,
+  spamScore: 0,
+  spamReason: null,
+  readAt: null,
+  answeredAt: null,
+  createdAt: '2026-12-10T16:00:00.000Z',
+  ...over,
 });
 
 /** A stand-in for the panel's API client: it answers the list, then records every write. */
@@ -22,9 +36,11 @@ function panel(reply: (path: string, method?: string, body?: unknown) => Reply) 
 
 describe('the admin inbox', () => {
   it('shows a partner request with the type and the phone he has to call, so he can sort who to call first', async () => {
-    const { call } = panel((path) => (path.startsWith('/manage/inbox?') || path === '/manage/inbox'
-      ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
-      : { ok: true, status: 200, data: {} }));
+    const { call } = panel((path) =>
+      path.startsWith('/manage/inbox?') || path === '/manage/inbox'
+        ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
+        : { ok: true, status: 200, data: {} },
+    );
     render(<AdminInboxPanel call={call} />);
 
     expect(await screen.findByText('صيدلية النور')).toBeInTheDocument();
@@ -38,9 +54,15 @@ describe('the admin inbox', () => {
   it('opens on every message, and can narrow to what is waiting or to one kind', async () => {
     // Opening on «جديد» showed an empty list above four real messages: once a message is read it leaves that filter, so
     // the inbox looked empty whenever the owner had already looked at everything.
-    const { call, calls } = panel((path) => (path.includes('/manage/inbox')
-      ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1, ANSWERED: 2 }, byKind: { PARTNER: 1, CONTACT: 2 }, new: 1 } } }
-      : { ok: true, status: 200, data: {} }));
+    const { call, calls } = panel((path) =>
+      path.includes('/manage/inbox')
+        ? {
+            ok: true,
+            status: 200,
+            data: { items: [row()], counts: { byStatus: { NEW: 1, ANSWERED: 2 }, byKind: { PARTNER: 1, CONTACT: 2 }, new: 1 } },
+          }
+        : { ok: true, status: 200, data: {} },
+    );
     render(<AdminInboxPanel call={call} />);
 
     await waitFor(() => expect(calls.length).toBeGreaterThan(0));
@@ -83,9 +105,18 @@ describe('the admin inbox', () => {
   });
 
   it('shows a message the API flagged as spam with the reason, and offers to put it back in the inbox', async () => {
-    const { call } = panel((path) => (path.includes('/manage/inbox')
-      ? { ok: true, status: 200, data: { items: [row({ status: 'SPAM', spamScore: 100, spamReason: 'حقل مخفي ممتلئ' })], counts: { byStatus: { SPAM: 1 }, byKind: { PARTNER: 1 }, new: 0 } } }
-      : { ok: true, status: 200, data: {} }));
+    const { call } = panel((path) =>
+      path.includes('/manage/inbox')
+        ? {
+            ok: true,
+            status: 200,
+            data: {
+              items: [row({ status: 'SPAM', spamScore: 100, spamReason: 'حقل مخفي ممتلئ' })],
+              counts: { byStatus: { SPAM: 1 }, byKind: { PARTNER: 1 }, new: 0 },
+            },
+          }
+        : { ok: true, status: 200, data: {} },
+    );
     render(<AdminInboxPanel call={call} />);
 
     expect(await screen.findByText('اتحسبت سبام: حقل مخفي ممتلئ')).toBeInTheDocument();
@@ -93,9 +124,11 @@ describe('the admin inbox', () => {
   });
 
   it('archives a message he is done with, without deleting it', async () => {
-    const { call, calls } = panel((path, method) => (path.includes('/manage/inbox')
-      ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
-      : { ok: true, status: 200, data: {} }));
+    const { call, calls } = panel((path, method) =>
+      path.includes('/manage/inbox')
+        ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
+        : { ok: true, status: 200, data: {} },
+    );
     render(<AdminInboxPanel call={call} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'أرشفها' }));
@@ -105,11 +138,13 @@ describe('the admin inbox', () => {
   });
 
   it('deletes only after the tracking number is typed, and says what happened', async () => {
-    const { call, calls } = panel((path, method) => (path.includes('/manage/inbox') && method === 'GET'
-      ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
-      : path === '/manage/inbox/m1' && method === 'DELETE'
-        ? { ok: true, status: 200, data: { deleted: true, reference: 'TB-1A2B3C4D' } }
-        : { ok: true, status: 200, data: {} }));
+    const { call, calls } = panel((path, method) =>
+      path.includes('/manage/inbox') && method === 'GET'
+        ? { ok: true, status: 200, data: { items: [row()], counts: { byStatus: { NEW: 1 }, byKind: { PARTNER: 1 }, new: 1 } } }
+        : path === '/manage/inbox/m1' && method === 'DELETE'
+          ? { ok: true, status: 200, data: { deleted: true, reference: 'TB-1A2B3C4D' } }
+          : { ok: true, status: 200, data: {} },
+    );
     render(<AdminInboxPanel call={call} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'حذف' }));

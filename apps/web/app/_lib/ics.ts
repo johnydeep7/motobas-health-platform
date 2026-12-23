@@ -42,7 +42,11 @@ export function foldIcsLine(line: string): string {
   for (const char of line) {
     const size = encoder.encode(char).length;
     // 74 leaves room for the leading space of a continuation line.
-    if (bytes + size > (out.length ? 74 : 75)) { out.push(current); current = ''; bytes = 0; }
+    if (bytes + size > (out.length ? 74 : 75)) {
+      out.push(current);
+      current = '';
+      bytes = 0;
+    }
     current += char;
     bytes += size;
   }
@@ -51,7 +55,13 @@ export function foldIcsLine(line: string): string {
 }
 
 export function buildIcs(event: IcsEvent, now = new Date()): string {
-  const host = (() => { try { return new URL(siteUrl()).host; } catch { return 'motobas-web.onrender.com'; } })();
+  const host = (() => {
+    try {
+      return new URL(siteUrl()).host;
+    } catch {
+      return 'motobas-web.onrender.com';
+    }
+  })();
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

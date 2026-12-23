@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Announcement, dismissedAnnouncementIds, fetchLiveAnnouncements, hasBookedOnThisDevice, isPhone, rememberAnnouncementDismissed } from '../_lib/announcements';
+import {
+  Announcement,
+  dismissedAnnouncementIds,
+  fetchLiveAnnouncements,
+  hasBookedOnThisDevice,
+  isPhone,
+  rememberAnnouncementDismissed,
+} from '../_lib/announcements';
 import { track } from '../_lib/track';
 import { setInstallOfferVisible } from '../_lib/prompts';
 
@@ -29,8 +36,12 @@ type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice?: Pr
 
 const isStandalone = () => {
   try {
-    return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  } catch { return false; }
+    return (
+      window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+    );
+  } catch {
+    return false;
+  }
 };
 const isIos = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
@@ -46,11 +57,20 @@ export default function InstallPrompt() {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const onPrompt = (event: Event) => { event.preventDefault(); setInstallEvent(event as InstallPromptEvent); };
-    const onInstalled = () => { track({ type: 'APP_INSTALLED', detail: DEFAULT_KEY }); setShown(false); };
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as InstallPromptEvent);
+    };
+    const onInstalled = () => {
+      track({ type: 'APP_INSTALLED', detail: DEFAULT_KEY });
+      setShown(false);
+    };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
-    return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   const check = useCallback(async () => {
@@ -61,7 +81,12 @@ export default function InstallPrompt() {
     const key = offer?.id ?? DEFAULT_KEY;
     if (gone.includes(key)) return;
     // Once per visit, so a patient browsing after booking is not asked on every page. Closing it is permanent.
-    try { if (sessionStorage.getItem(SEEN) === key) return; sessionStorage.setItem(SEEN, key); } catch { /* ignore */ }
+    try {
+      if (sessionStorage.getItem(SEEN) === key) return;
+      sessionStorage.setItem(SEEN, key);
+    } catch {
+      /* ignore */
+    }
     setAnnouncement(offer);
     setShown(true);
     // "Saw it" only counts for an announcement the owner wrote; the built-in fallback is not his wording.
@@ -78,7 +103,9 @@ export default function InstallPrompt() {
   }, [shown, dismissed, onPromoPage]);
 
   // Tell the announcement bar whether this offer is on screen, so a phone never shows two install prompts at once.
-  useEffect(() => { setInstallOfferVisible(shown && !dismissed); }, [shown, dismissed]);
+  useEffect(() => {
+    setInstallOfferVisible(shown && !dismissed);
+  }, [shown, dismissed]);
   useEffect(() => () => setInstallOfferVisible(false), []);
 
   useEffect(() => {
@@ -109,14 +136,35 @@ export default function InstallPrompt() {
     setHint(true);
   };
 
-  return <div className="install-prompt" role="region" aria-label="تثبيت التطبيق">
-    <span className="announcement-text">{announcement?.text ?? 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه كأي تطبيق دون تنزيل شيء.'}</span>
-    <span className="install-actions">
-      <button type="button" className="announcement-action" onClick={() => void install()}>ثبّت التطبيق</button>
-      {announcement?.button && <a className="announcement-link" href={announcement.button.url} target="_blank" rel="noopener noreferrer"
-        onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: key })}>{announcement.button.label}</a>}
-      <button type="button" className="announcement-close" aria-label="إغلاق" onClick={close}>×</button>
-    </span>
-    {hint && <span className="install-hint">{isIos() ? 'من سفاري: زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}</span>}
-  </div>;
+  return (
+    <div className="install-prompt" role="region" aria-label="تثبيت التطبيق">
+      <span className="announcement-text">{announcement?.text ?? 'ثبّت ميعاد على شاشتك الرئيسية، وافتحه كأي تطبيق دون تنزيل شيء.'}</span>
+      <span className="install-actions">
+        <button type="button" className="announcement-action" onClick={() => void install()}>
+          ثبّت التطبيق
+        </button>
+        {announcement?.button && (
+          <a
+            className="announcement-link"
+            href={announcement.button.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track({ type: 'ANNOUNCEMENT_CLICK', detail: key })}
+          >
+            {announcement.button.label}
+          </a>
+        )}
+        <button type="button" className="announcement-close" aria-label="إغلاق" onClick={close}>
+          ×
+        </button>
+      </span>
+      {hint && (
+        <span className="install-hint">
+          {isIos()
+            ? 'من سفاري: زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».'
+            : 'من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'}
+        </span>
+      )}
+    </div>
+  );
 }

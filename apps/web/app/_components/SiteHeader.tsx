@@ -40,21 +40,37 @@ export default function SiteHeader({
 }) {
   const { nav: items, channels, logoUrl } = useSiteChrome();
   const links = nav === 'public' ? items : [];
-  return <>
-    <header className="topbar site-header">
-      <a href="/" className="brand-home" aria-label="ميعاد">
-        {/* His own logo when he has uploaded one in «تحكم الموقع»; the mark drawn in the code otherwise. */}
-        {logoUrl ? <img className="brand-logo" src={logoUrl} alt="ميعاد" height={34} /> : <BrandLockup compact />}
-      </a>
-      <nav className="top-links" aria-label="روابط الموقع">
-        {links.map((item) => item.id === CONTACT_ITEM_ID
-          ? <ContactMenu key={item.id} label={item.label} channels={channels} />
-          : <a key={item.id} href={item.href}>{item.label}</a>)}
-        {extra.map((link) => <a key={`${link.href}-${link.label}`} href={link.href}>{link.label}</a>)}
-      </nav>
-      {cta && <a className="btn btn-accent header-cta" href="/search">احجز موعدًا</a>}
-      {children}
-    </header>
-    <BackButton />
-  </>;
+  return (
+    <>
+      <header className="topbar site-header">
+        <a href="/" className="brand-home" aria-label="ميعاد">
+          {/* His own logo when he has uploaded one in «تحكم الموقع»; the mark drawn in the code otherwise. */}
+          {logoUrl ? <img className="brand-logo" src={logoUrl} alt="ميعاد" height={34} /> : <BrandLockup compact />}
+        </a>
+        <nav className="top-links" aria-label="روابط الموقع">
+          {links.map((item) =>
+            item.id === CONTACT_ITEM_ID ? (
+              <ContactMenu key={item.id} label={item.label} channels={channels} />
+            ) : (
+              <a key={item.id} href={item.href}>
+                {item.label}
+              </a>
+            ),
+          )}
+          {extra.map((link) => (
+            <a key={`${link.href}-${link.label}`} href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        {cta && (
+          <a className="btn btn-accent header-cta" href="/search">
+            احجز موعدًا
+          </a>
+        )}
+        {children}
+      </header>
+      <BackButton />
+    </>
+  );
 }

@@ -9,17 +9,33 @@ import { mockFetch, urls } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const visit = (over: Record<string, unknown> = {}) => ({
-  publicReference: 'MTB-1234567890', patientName: 'منى حسن', status: 'COMPLETED', mode: 'DIRECT',
-  at: '2026-12-20T10:00:00.000Z', createdAt: '2026-12-19T10:00:00.000Z',
-  facilityId: 'o1', facilityName: 'عيادة النور', clinicName: 'الفرع الرئيسي',
-  serviceName: 'كشف باطنة', doctorName: 'سارة أحمد',
-  price: 150, priceUnverified: false, currency: 'EGP',
-  note: { body: 'الحالة مستقرة', updatedAt: '2026-12-20T11:00:00.000Z' }, ...over,
+  publicReference: 'MTB-1234567890',
+  patientName: 'منى حسن',
+  status: 'COMPLETED',
+  mode: 'DIRECT',
+  at: '2026-12-20T10:00:00.000Z',
+  createdAt: '2026-12-19T10:00:00.000Z',
+  facilityId: 'o1',
+  facilityName: 'عيادة النور',
+  clinicName: 'الفرع الرئيسي',
+  serviceName: 'كشف باطنة',
+  doctorName: 'سارة أحمد',
+  price: 150,
+  priceUnverified: false,
+  currency: 'EGP',
+  note: { body: 'الحالة مستقرة', updatedAt: '2026-12-20T11:00:00.000Z' },
+  ...over,
 });
 
 const me = (over: Record<string, unknown> = {}) => ({
-  fullName: 'منى حسن', phone: '+201004419520', verified: false, verifiedAt: null, verifiedClinic: null,
-  createdAt: '2026-12-18T10:00:00.000Z', passwordChangeRequired: false, ...over,
+  fullName: 'منى حسن',
+  phone: '+201004419520',
+  verified: false,
+  verifiedAt: null,
+  verifiedClinic: null,
+  createdAt: '2026-12-18T10:00:00.000Z',
+  passwordChangeRequired: false,
+  ...over,
 });
 
 /** The API the page talks to, answered by path — whatever base the page happens to use. */
@@ -71,12 +87,34 @@ describe('«ملفي», the patient page', () => {
   it('reads the whole record once the number is confirmed: every clinic, every note', async () => {
     api({
       '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
-      '/patient/me': { body: me({ verified: true, verifiedAt: '2026-12-19T10:00:00.000Z', verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' } }) },
+      '/patient/me': {
+        body: me({
+          verified: true,
+          verifiedAt: '2026-12-19T10:00:00.000Z',
+          verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' },
+        }),
+      },
       '/patient/record': {
         body: {
-          verified: true, verifiedAt: '2026-12-19T10:00:00.000Z', verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' },
-          count: 2, clinics: 2, firstVisitAt: '2026-12-10T10:00:00.000Z', lastVisitAt: '2026-12-20T10:00:00.000Z',
-          visits: [visit(), visit({ publicReference: 'MTB-9999999999', facilityId: 'o2', facilityName: 'معمل الحياة', clinicName: 'معمل الحياة', serviceName: 'تحليل دم', doctorName: null, note: null })],
+          verified: true,
+          verifiedAt: '2026-12-19T10:00:00.000Z',
+          verifiedClinic: { branchName: 'الفرع الرئيسي', facilityName: 'عيادة النور' },
+          count: 2,
+          clinics: 2,
+          firstVisitAt: '2026-12-10T10:00:00.000Z',
+          lastVisitAt: '2026-12-20T10:00:00.000Z',
+          visits: [
+            visit(),
+            visit({
+              publicReference: 'MTB-9999999999',
+              facilityId: 'o2',
+              facilityName: 'معمل الحياة',
+              clinicName: 'معمل الحياة',
+              serviceName: 'تحليل دم',
+              doctorName: null,
+              note: null,
+            }),
+          ],
         },
       },
     });
@@ -107,21 +145,28 @@ describe('«ملفي», the patient page', () => {
     expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ currentPassword: 'Temp-Pass-123456', newPassword: 'A-Better-Pass-2027' });
   });
 
-  it('on a temporary password, says which clinic it came from and shows only that clinic\'s visits', async () => {
+  it("on a temporary password, says which clinic it came from and shows only that clinic's visits", async () => {
     api({
       '/patient/status': { body: { enabled: true, consentVersion: 'v1', consentTextAr: 'إقرار' } },
       '/patient/me': {
         body: me({
-          verified: true, verifiedAt: '2026-12-19T10:00:00.000Z', passwordChangeRequired: true,
+          verified: true,
+          verifiedAt: '2026-12-19T10:00:00.000Z',
+          passwordChangeRequired: true,
           temporaryIssuedBy: { facilityName: 'عيادة النور', branchName: 'الفرع الرئيسي', issuedAt: '2026-12-21T09:00:00.000Z' },
           passwordResets: [{ at: '2026-12-21T09:00:00.000Z', clinicName: 'الفرع الرئيسي', facilityName: 'عيادة النور' }],
         }),
       },
       '/patient/record': {
         body: {
-          verified: true, verifiedAt: '2026-12-19T10:00:00.000Z', temporaryPassword: true,
+          verified: true,
+          verifiedAt: '2026-12-19T10:00:00.000Z',
+          temporaryPassword: true,
           temporaryIssuedBy: { facilityName: 'عيادة النور', branchName: 'الفرع الرئيسي', issuedAt: '2026-12-21T09:00:00.000Z' },
-          count: 1, clinics: 1, firstVisitAt: '2026-12-20T10:00:00.000Z', lastVisitAt: '2026-12-20T10:00:00.000Z',
+          count: 1,
+          clinics: 1,
+          firstVisitAt: '2026-12-20T10:00:00.000Z',
+          lastVisitAt: '2026-12-20T10:00:00.000Z',
           visits: [visit()],
         },
       },

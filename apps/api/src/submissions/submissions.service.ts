@@ -7,10 +7,22 @@ import { FacilitySubmissionDto } from './submissions.dto';
 type Payload = {
   organization?: { name?: string; type?: string; description?: string | null; logoUrl?: string | null };
   branch?: {
-    name?: string; addressLine?: string; phone?: string | null; directions?: string | null;
-    latitude?: number | null; longitude?: number | null; hours?: Array<{ weekday: number; opensAt: string; closesAt: string }>;
+    name?: string;
+    addressLine?: string;
+    phone?: string | null;
+    directions?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    hours?: Array<{ weekday: number; opensAt: string; closesAt: string }>;
   };
-  services?: Array<{ id?: string; nameAr?: string; category?: string; price?: number | null; durationMinutes?: number | null; isActive?: boolean }>;
+  services?: Array<{
+    id?: string;
+    nameAr?: string;
+    category?: string;
+    price?: number | null;
+    durationMinutes?: number | null;
+    isActive?: boolean;
+  }>;
 };
 
 const clean = (value: string | null | undefined, max: number): string | null => {
@@ -42,7 +54,13 @@ export class SubmissionsService {
     const branch = await this.prisma.branch.findFirst({
       where: { id: branchId, organizationId },
       select: {
-        id: true, name: true, addressLine: true, phone: true, directions: true, latitude: true, longitude: true,
+        id: true,
+        name: true,
+        addressLine: true,
+        phone: true,
+        directions: true,
+        latitude: true,
+        longitude: true,
         organization: { select: { id: true, name: true, type: true, description: true, logoUrl: true } },
         hours: { orderBy: [{ weekday: 'asc' }, { opensAt: 'asc' }], select: { weekday: true, opensAt: true, closesAt: true } },
         services: {
@@ -53,16 +71,28 @@ export class SubmissionsService {
     });
     if (!branch) throw new NotFoundException('Branch not found in this organization');
     return {
-      organization: { name: branch.organization.name, type: branch.organization.type, description: branch.organization.description, logoUrl: branch.organization.logoUrl },
+      organization: {
+        name: branch.organization.name,
+        type: branch.organization.type,
+        description: branch.organization.description,
+        logoUrl: branch.organization.logoUrl,
+      },
       branch: {
-        name: branch.name, addressLine: branch.addressLine, phone: branch.phone, directions: branch.directions,
+        name: branch.name,
+        addressLine: branch.addressLine,
+        phone: branch.phone,
+        directions: branch.directions,
         latitude: branch.latitude === null ? null : Number(branch.latitude),
         longitude: branch.longitude === null ? null : Number(branch.longitude),
         hours: branch.hours,
       },
       services: branch.services.map((s) => ({
-        id: s.id, nameAr: s.medicalService.nameAr, category: s.medicalService.category,
-        price: s.price === null ? null : Number(s.price), durationMinutes: s.durationMinutes, isActive: true,
+        id: s.id,
+        nameAr: s.medicalService.nameAr,
+        category: s.medicalService.category,
+        price: s.price === null ? null : Number(s.price),
+        durationMinutes: s.durationMinutes,
+        isActive: true,
       })),
     };
   }
@@ -77,18 +107,43 @@ export class SubmissionsService {
     const payload = this.normalize(dto);
     if (!payload.organization && !payload.branch && !payload.services) throw new BadRequestException('Nothing to submit');
 
-    const open = await this.prisma.facilitySubmission.findFirst({ where: { branchId, status: 'PENDING' }, select: { id: true, payload: true } });
+    const open = await this.prisma.facilitySubmission.findFirst({
+      where: { branchId, status: 'PENDING' },
+      select: { id: true, payload: true },
+    });
     // A second submission adds to the open one field by field instead of replacing it, so a facility that fixes one
     // thing does not silently withdraw the rest of what it asked for.
     const merged = open ? this.merge(open.payload as Payload, payload) : payload;
     const saved = await this.prisma.$transaction(async (tx) => {
       const row = open
-        ? await tx.facilitySubmission.update({ where: { id: open.id }, data: { payload: merged as Prisma.InputJsonValue, note: clean(dto.note, 600) ?? (open ? undefined : null), submittedByUserId: userId, adminPayload: Prisma.DbNull } })
-        : await tx.facilitySubmission.create({ data: { organizationId, branchId, submittedByUserId: userId, payload: payload as Prisma.InputJsonValue, note: clean(dto.note, 600) } });
-      await tx.auditLog.create({ data: {
-        actorUserId: userId, actorType: AuditActorType.USER, action: 'FACILITY_SUBMISSION_SENT', entityType: 'FacilitySubmission', entityId: row.id,
-        metadata: { organizationId, branchId, fields: Object.keys(payload) },
-      } });
+        ? await tx.facilitySubmission.update({
+            where: { id: open.id },
+            data: {
+              payload: merged as Prisma.InputJsonValue,
+              note: clean(dto.note, 600) ?? (open ? undefined : null),
+              submittedByUserId: userId,
+              adminPayload: Prisma.DbNull,
+            },
+          })
+        : await tx.facilitySubmission.create({
+            data: {
+              organizationId,
+              branchId,
+              submittedByUserId: userId,
+              payload: payload as Prisma.InputJsonValue,
+              note: clean(dto.note, 600),
+            },
+          });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'FACILITY_SUBMISSION_SENT',
+          entityType: 'FacilitySubmission',
+          entityId: row.id,
+          metadata: { organizationId, branchId, fields: Object.keys(payload) },
+        },
+      });
       return row;
     });
     return { id: saved.id, status: saved.status, createdAt: saved.createdAt };
@@ -99,15 +154,23 @@ export class SubmissionsService {
     const [review, pending, lastDecision] = await Promise.all([
       this.reviewOn(),
       this.prisma.facilitySubmission.findFirst({ where: { organizationId, branchId, status: 'PENDING' }, orderBy: { createdAt: 'desc' } }),
-      this.prisma.facilitySubmission.findFirst({ where: { organizationId, branchId, status: { in: ['APPROVED', 'REJECTED'] } }, orderBy: { decidedAt: 'desc' } }),
+      this.prisma.facilitySubmission.findFirst({
+        where: { organizationId, branchId, status: { in: ['APPROVED', 'REJECTED'] } },
+        orderBy: { decidedAt: 'desc' },
+      }),
     ]);
     return {
       review,
       pending: pending ? { id: pending.id, payload: pending.payload, note: pending.note, createdAt: pending.createdAt } : null,
-      lastDecision: lastDecision ? {
-        id: lastDecision.id, status: lastDecision.status, reason: lastDecision.decisionReason,
-        decidedAt: lastDecision.decidedAt, changed: lastDecision.adminPayload !== null,
-      } : null,
+      lastDecision: lastDecision
+        ? {
+            id: lastDecision.id,
+            status: lastDecision.status,
+            reason: lastDecision.decisionReason,
+            decidedAt: lastDecision.decidedAt,
+            changed: lastDecision.adminPayload !== null,
+          }
+        : null,
     };
   }
 
@@ -116,10 +179,20 @@ export class SubmissionsService {
   async list(status = 'PENDING') {
     const where = status === 'ALL' ? {} : { status: status as 'PENDING' | 'APPROVED' | 'REJECTED' };
     const rows = await this.prisma.facilitySubmission.findMany({
-      where, orderBy: { createdAt: 'asc' }, take: 100,
+      where,
+      orderBy: { createdAt: 'asc' },
+      take: 100,
       select: {
-        id: true, status: true, payload: true, adminPayload: true, note: true, decisionReason: true,
-        createdAt: true, decidedAt: true, organizationId: true, branchId: true,
+        id: true,
+        status: true,
+        payload: true,
+        adminPayload: true,
+        note: true,
+        decisionReason: true,
+        createdAt: true,
+        decidedAt: true,
+        organizationId: true,
+        branchId: true,
         organization: { select: { name: true, type: true } },
         branch: { select: { name: true, addressLine: true } },
       },
@@ -142,13 +215,19 @@ export class SubmissionsService {
     // The owner corrects fields; everything the facility asked for and he left alone stays as the facility sent it.
     const payload = this.merge(current.payload as Payload, this.normalize(dto));
     const saved = await this.prisma.facilitySubmission.update({
-      where: { id }, data: { adminPayload: payload as Prisma.InputJsonValue },
+      where: { id },
+      data: { adminPayload: payload as Prisma.InputJsonValue },
       select: { id: true, payload: true, adminPayload: true },
     });
-    await this.prisma.auditLog.create({ data: {
-      actorType: AuditActorType.ADMIN, action: 'FACILITY_SUBMISSION_CORRECTED', entityType: 'FacilitySubmission', entityId: id,
-      metadata: { platformAdminId: adminId, fields: Object.keys(payload) },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        actorType: AuditActorType.ADMIN,
+        action: 'FACILITY_SUBMISSION_CORRECTED',
+        entityType: 'FacilitySubmission',
+        entityId: id,
+        metadata: { platformAdminId: adminId, fields: Object.keys(payload) },
+      },
+    });
     return saved;
   }
 
@@ -172,10 +251,21 @@ export class SubmissionsService {
         where: { branchId: row.branchId, status: 'PENDING', id: { not: id } },
         data: { status: 'REJECTED', decisionReason: 'اتنشر طلب أحدث من نفس الفرع', decidedByAdminId: adminId, decidedAt: new Date() },
       });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN, action: 'FACILITY_SUBMISSION_APPROVED', entityType: 'FacilitySubmission', entityId: id,
-        reason: clean(reason, 500), metadata: { platformAdminId: adminId, organizationId: row.organizationId, branchId: row.branchId, corrected: row.adminPayload !== null },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'FACILITY_SUBMISSION_APPROVED',
+          entityType: 'FacilitySubmission',
+          entityId: id,
+          reason: clean(reason, 500),
+          metadata: {
+            platformAdminId: adminId,
+            organizationId: row.organizationId,
+            branchId: row.branchId,
+            corrected: row.adminPayload !== null,
+          },
+        },
+      });
     });
     return { id, status: 'APPROVED' as const };
   }
@@ -188,10 +278,16 @@ export class SubmissionsService {
       where: { id },
       data: { status: 'REJECTED', decisionReason: clean(reason, 500), decidedByAdminId: adminId, decidedAt: new Date() },
     });
-    await this.prisma.auditLog.create({ data: {
-      actorType: AuditActorType.ADMIN, action: 'FACILITY_SUBMISSION_REJECTED', entityType: 'FacilitySubmission', entityId: id,
-      reason: clean(reason, 500), metadata: { platformAdminId: adminId },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        actorType: AuditActorType.ADMIN,
+        action: 'FACILITY_SUBMISSION_REJECTED',
+        entityType: 'FacilitySubmission',
+        entityId: id,
+        reason: clean(reason, 500),
+        metadata: { platformAdminId: adminId },
+      },
+    });
     return { id, status: 'REJECTED' as const };
   }
 
@@ -211,13 +307,18 @@ export class SubmissionsService {
     if (branch.addressLine !== undefined) branchData.addressLine = clean(branch.addressLine, 300)!;
     if (branch.phone !== undefined) branchData.phone = clean(branch.phone, 20);
     if (branch.directions !== undefined) branchData.directions = clean(branch.directions, 500);
-    if (branch.latitude !== undefined) branchData.latitude = branch.latitude === null ? null : new Prisma.Decimal(branch.latitude.toFixed(6));
-    if (branch.longitude !== undefined) branchData.longitude = branch.longitude === null ? null : new Prisma.Decimal(branch.longitude.toFixed(6));
+    if (branch.latitude !== undefined)
+      branchData.latitude = branch.latitude === null ? null : new Prisma.Decimal(branch.latitude.toFixed(6));
+    if (branch.longitude !== undefined)
+      branchData.longitude = branch.longitude === null ? null : new Prisma.Decimal(branch.longitude.toFixed(6));
     if (Object.keys(branchData).length) await tx.branch.update({ where: { id: branchId }, data: branchData });
 
     if (branch.hours !== undefined) {
       await tx.branchHours.deleteMany({ where: { branchId } });
-      if (branch.hours.length) await tx.branchHours.createMany({ data: branch.hours.map((h) => ({ branchId, weekday: h.weekday, opensAt: h.opensAt, closesAt: h.closesAt })) });
+      if (branch.hours.length)
+        await tx.branchHours.createMany({
+          data: branch.hours.map((h) => ({ branchId, weekday: h.weekday, opensAt: h.opensAt, closesAt: h.closesAt })),
+        });
     }
 
     for (const service of payload.services ?? []) {
@@ -241,7 +342,9 @@ export class SubmissionsService {
       });
       await tx.branchService.create({
         data: {
-          branchId, medicalServiceId: medical.id, bookingMode: 'REQUEST',
+          branchId,
+          medicalServiceId: medical.id,
+          bookingMode: 'REQUEST',
           price: service.price === undefined || service.price === null ? null : new Prisma.Decimal(service.price),
           durationMinutes: service.durationMinutes ?? null,
         },
@@ -277,7 +380,8 @@ export class SubmissionsService {
     if (branch.directions !== undefined) branchOut.directions = clean(branch.directions, 500);
     if (branch.latitude !== undefined) branchOut.latitude = branch.latitude;
     if (branch.longitude !== undefined) branchOut.longitude = branch.longitude;
-    if (branch.hours !== undefined) branchOut.hours = branch.hours.map((h) => ({ weekday: h.weekday, opensAt: h.opensAt, closesAt: h.closesAt }));
+    if (branch.hours !== undefined)
+      branchOut.hours = branch.hours.map((h) => ({ weekday: h.weekday, opensAt: h.opensAt, closesAt: h.closesAt }));
     if (Object.keys(branchOut).length) out.branch = branchOut;
 
     if (dto.services !== undefined) {

@@ -30,25 +30,27 @@ describe('clinicPath', () => {
 
 describe('mapLink', () => {
   it('builds the map link from two real coordinates', () => {
-    expect(mapLink('31.4245', '30.8765')).toBe(
-      'https://www.openstreetmap.org/?mlat=31.4245&mlon=30.8765#map=17/31.4245/30.8765',
-    );
-    expect(mapLink(' 31.4245 ', ' 30.8765 ')).toBe(
-      'https://www.openstreetmap.org/?mlat=31.4245&mlon=30.8765#map=17/31.4245/30.8765',
-    );
-    expect(mapLink('-31.5', '-30.25')).toBe(
-      'https://www.openstreetmap.org/?mlat=-31.5&mlon=-30.25#map=17/-31.5/-30.25',
-    );
+    expect(mapLink('31.4245', '30.8765')).toBe('https://www.openstreetmap.org/?mlat=31.4245&mlon=30.8765#map=17/31.4245/30.8765');
+    expect(mapLink(' 31.4245 ', ' 30.8765 ')).toBe('https://www.openstreetmap.org/?mlat=31.4245&mlon=30.8765#map=17/31.4245/30.8765');
+    expect(mapLink('-31.5', '-30.25')).toBe('https://www.openstreetmap.org/?mlat=-31.5&mlon=-30.25#map=17/-31.5/-30.25');
   });
 
   it('refuses text, empty fields and coordinates that are not on the map', () => {
     const refused: Array<[string, string]> = [
-      ['', ''], ['', '30.8765'], ['31.4245', ''],
-      ['abc', '30.8765'], ['31.4245', 'abc'],
-      ['javascript:alert(1)', '30.8765'], ['31.4245', 'javascript:alert(1)'],
+      ['', ''],
+      ['', '30.8765'],
+      ['31.4245', ''],
+      ['abc', '30.8765'],
+      ['31.4245', 'abc'],
+      ['javascript:alert(1)', '30.8765'],
+      ['31.4245', 'javascript:alert(1)'],
       ['31.4245"><script>', '30.8765'],
-      ['91', '30.8765'], ['-91', '30.8765'], ['31.4245', '181'], ['31.4245', '-181'],
-      ['NaN', '30.8765'], ['Infinity', '30.8765'],
+      ['91', '30.8765'],
+      ['-91', '30.8765'],
+      ['31.4245', '181'],
+      ['31.4245', '-181'],
+      ['NaN', '30.8765'],
+      ['Infinity', '30.8765'],
     ];
     for (const [lat, lng] of refused) expect(mapLink(lat, lng)).toBeNull();
   });

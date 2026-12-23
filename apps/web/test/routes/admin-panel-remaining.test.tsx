@@ -5,27 +5,70 @@ import { adminPanelFetch, ADMIN_ANALYTICS_EMPTY } from '../helpers/admin-panel';
 
 type Reply = { status?: number; body?: unknown };
 
-const org = { id: 'o1', name: 'عيادة النور', type: 'CLINIC', verificationStatus: 'VERIFIED', paymentDestination: 'CLINIC', paymentAccount: null, branches: [], _count: { memberships: 1 } };
+const org = {
+  id: 'o1',
+  name: 'عيادة النور',
+  type: 'CLINIC',
+  verificationStatus: 'VERIFIED',
+  paymentDestination: 'CLINIC',
+  paymentAccount: null,
+  branches: [],
+  _count: { memberships: 1 },
+};
 const listing = {
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة الرحمة', specialtyAr: 'أطفال', villageNameAr: 'مطوبس', addressText: 'شارع البحر',
-  phone: '01000000000', notes: null, verificationStatus: 'UNVERIFIED', organization: null,
-  sources: [{ label: 'دليل مطوبس', url: 'https://example.com/listing' }], hours: [],
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة الرحمة',
+  specialtyAr: 'أطفال',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع البحر',
+  phone: '01000000000',
+  notes: null,
+  verificationStatus: 'UNVERIFIED',
+  organization: null,
+  sources: [{ label: 'دليل مطوبس', url: 'https://example.com/listing' }],
+  hours: [],
 };
 const user = {
-  id: 'u1', displayName: 'منى حسن', email: 'mona@example.com', phone: '01004419520', status: 'ACTIVE',
+  id: 'u1',
+  displayName: 'منى حسن',
+  email: 'mona@example.com',
+  phone: '01004419520',
+  status: 'ACTIVE',
   memberships: [{ id: 'm1', role: 'OWNER', status: 'ACTIVE', organization: { id: 'o1', name: 'عيادة النور' } }],
-  patientProfile: null, doctorProfile: null,
+  patientProfile: null,
+  doctorProfile: null,
 };
 const payment = {
-  id: 'p1', status: 'PAID', amountCents: 15000, currency: 'EGP', provider: 'paymob', destination: 'PLATFORM',
-  paidAt: '2026-12-06T10:00:00Z', createdAt: '2026-12-06T09:50:00Z', bookingReference: 'MTB-1234567890',
-  bookingStatus: 'CONFIRMED', serviceName: 'كشف باطنة', branchName: 'الفرع الرئيسي', organizationName: 'عيادة النور',
+  id: 'p1',
+  status: 'PAID',
+  amountCents: 15000,
+  currency: 'EGP',
+  provider: 'paymob',
+  destination: 'PLATFORM',
+  paidAt: '2026-12-06T10:00:00Z',
+  createdAt: '2026-12-06T09:50:00Z',
+  bookingReference: 'MTB-1234567890',
+  bookingStatus: 'CONFIRMED',
+  serviceName: 'كشف باطنة',
+  branchName: 'الفرع الرئيسي',
+  organizationName: 'عيادة النور',
 };
 
 const panel = (overrides?: (url: string, init?: RequestInit) => Reply | undefined) =>
-  adminPanelFetch({ organizations: [org], listings: { items: [listing] }, payments: { payments: [payment] }, analytics: ADMIN_ANALYTICS_EMPTY, users: [user] }, overrides);
+  adminPanelFetch(
+    {
+      organizations: [org],
+      listings: { items: [listing] },
+      payments: { payments: [payment] },
+      analytics: ADMIN_ANALYTICS_EMPTY,
+      users: [user],
+    },
+    overrides,
+  );
 
-const editField = (label: string, current: string) => (screen.getAllByLabelText(label) as HTMLInputElement[]).filter((i) => i.value === current).at(-1) as HTMLInputElement;
+const editField = (label: string, current: string) =>
+  (screen.getAllByLabelText(label) as HTMLInputElement[]).filter((i) => i.value === current).at(-1) as HTMLInputElement;
 
 async function openTab(name: string) {
   render(<ManagePage />);
@@ -70,7 +113,10 @@ describe('admin panel: directory listings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'توثيق 1' }));
 
     expect(await screen.findByText('اتوثّق 1 مكان.')).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/directory-listings/l1/review'))?.init?.body))).toEqual({ decision: 'VERIFIED', reason: 'مراجعة دليل 2026' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/directory-listings/l1/review'))?.init?.body))).toEqual({
+      decision: 'VERIFIED',
+      reason: 'مراجعة دليل 2026',
+    });
   });
 
   it('filters the listing list by search text', async () => {
@@ -86,7 +132,8 @@ describe('admin panel: directory listings', () => {
   it('flips a verified listing back to unverified with a reason', async () => {
     const verified = { ...listing, verificationStatus: 'VERIFIED' };
     const api = panel((url, init) => {
-      if (url.includes('/manage/directory-listings') && (!init || init.method === 'GET' || init.method === undefined)) return { body: { items: [verified] } };
+      if (url.includes('/manage/directory-listings') && (!init || init.method === 'GET' || init.method === undefined))
+        return { body: { items: [verified] } };
       if (init?.method === 'POST' && url.endsWith('/directory-listings/l1/review')) return { body: {} };
       return undefined;
     });
@@ -98,7 +145,10 @@ describe('admin panel: directory listings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
 
     expect(await screen.findByText('رجع عيادة الرحمة غير موثق.')).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/directory-listings/l1/review'))?.init?.body))).toEqual({ decision: 'UNVERIFIED', reason: 'البيانات قديمة' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/directory-listings/l1/review'))?.init?.body))).toEqual({
+      decision: 'UNVERIFIED',
+      reason: 'البيانات قديمة',
+    });
   });
 });
 
@@ -135,7 +185,10 @@ describe('admin panel: places', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/villages/v1') && c.init?.method === 'DELETE')).toBe(true));
-    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'DELETE')?.init?.body))).toEqual({ reason: 'قرية مكررة', confirmName: 'مطوبس' });
+    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'DELETE')?.init?.body))).toEqual({
+      reason: 'قرية مكررة',
+      confirmName: 'مطوبس',
+    });
   });
 });
 
@@ -143,7 +196,9 @@ describe('admin panel: users', () => {
   it('deletes a user when the name typed is the one the row shows, even though the row also has an email', async () => {
     // The row shows «منى حسن» and also her email. Typing the name she is shown must work: the confirmation exists to
     // slow a mis-click, not to make the admin guess which identifier the server prefers.
-    const api = panel((url, init) => (init?.method === 'DELETE' && url.endsWith('/manage/users/u1') ? { body: { deleted: true } } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'DELETE' && url.endsWith('/manage/users/u1') ? { body: { deleted: true } } : undefined,
+    );
     await openTab('المستخدمين');
     await screen.findByText('المستخدمين (1)');
 
@@ -165,7 +220,10 @@ describe('admin panel: users', () => {
     fireEvent.click(screen.getByRole('button', { name: 'إيقاف الحساب' }));
 
     expect(await screen.findByText('اتوقف الحساب وخرج من كل الأجهزة.')).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/status'))?.init?.body))).toEqual({ status: 'SUSPENDED', reason: 'شكاوى متكررة' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/status'))?.init?.body))).toEqual({
+      status: 'SUSPENDED',
+      reason: 'شكاوى متكررة',
+    });
   });
 
   it('refuses the suspend without a reason', async () => {
@@ -178,7 +236,9 @@ describe('admin panel: users', () => {
   });
 
   it('sets a password the admin types, refusing a short one and stating the rule', async () => {
-    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/manage/users/u1/password') ? { body: { reset: true, generated: false } } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'POST' && url.endsWith('/manage/users/u1/password') ? { body: { reset: true, generated: false } } : undefined,
+    );
     await openTab('المستخدمين');
     await screen.findByText('المستخدمين (1)');
 
@@ -197,11 +257,19 @@ describe('admin panel: users', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تعيين كلمة المرور' }));
 
     expect(await screen.findByText(/اتعينت كلمة المرور على حساب mona@example.com/)).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'typed', temporaryPassword: 'Clinic-Own-2026', reason: 'طلب المستخدم' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({
+      mode: 'typed',
+      temporaryPassword: 'Clinic-Own-2026',
+      reason: 'طلب المستخدم',
+    });
   });
 
   it('generates a strong password and shows it once, with a copy button and a warning', async () => {
-    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/manage/users/u1/password') ? { body: { reset: true, generated: true, password: 'Kd9-xR2!mQ7pLw4ZtBn8' } } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'POST' && url.endsWith('/manage/users/u1/password')
+        ? { body: { reset: true, generated: true, password: 'Kd9-xR2!mQ7pLw4ZtBn8' } }
+        : undefined,
+    );
     await openTab('المستخدمين');
     await screen.findByText('المستخدمين (1)');
 
@@ -214,7 +282,10 @@ describe('admin panel: users', () => {
     expect(screen.getByText(/هتظهر مرة واحدة بس/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'نسخ كلمة المرور' })).toBeInTheDocument();
     expect(screen.getByText(/السيرفر مش بيحتفظ بيه غير مشفّر/)).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({ mode: 'generate', reason: 'كلمة مرور جديد للمالك' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/users/u1/password'))?.init?.body))).toEqual({
+      mode: 'generate',
+      reason: 'كلمة مرور جديد للمالك',
+    });
   });
 
   it('revokes a membership with a reason', async () => {
@@ -226,7 +297,10 @@ describe('admin panel: users', () => {
     fireEvent.click(screen.getByRole('button', { name: 'فك العضوية' }));
 
     expect(await screen.findByText('اتفكت العضوية وخرج المستخدم من الأجهزة.')).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/members/m1/status'))?.init?.body))).toEqual({ status: 'REVOKED', reason: 'ساب العيادة' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/members/m1/status'))?.init?.body))).toEqual({
+      status: 'REVOKED',
+      reason: 'ساب العيادة',
+    });
   });
 });
 
@@ -253,8 +327,11 @@ describe('admin panel: payments', () => {
 
 describe('admin panel: account', () => {
   it('saves a new display name after the current password', async () => {
-    const api = panel((url, init) => (init?.method === 'PATCH' && url.endsWith('/manage/profile')
-      ? { body: { displayName: 'أحمد سعيد محمد', email: 'admin@example.com' } } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'PATCH' && url.endsWith('/manage/profile')
+        ? { body: { displayName: 'أحمد سعيد محمد', email: 'admin@example.com' } }
+        : undefined,
+    );
     await openTab('حسابي وكلمة المرور');
     await screen.findByText('بيانات حسابي (الاسم والإيميل)');
     await waitFor(() => expect(screen.getByLabelText('الاسم')).toHaveValue('أحمد سعيد'));
@@ -268,7 +345,10 @@ describe('admin panel: account', () => {
     fireEvent.click(screen.getByRole('button', { name: 'حفظ بياناتي' }));
 
     expect(await screen.findByText('اتحفظت بيانات حسابك.')).toBeInTheDocument();
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/manage/profile'))?.init?.body))).toEqual({ displayName: 'أحمد سعيد محمد', currentPassword: 'Old-Pass-123456' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/manage/profile'))?.init?.body))).toEqual({
+      displayName: 'أحمد سعيد محمد',
+      currentPassword: 'Old-Pass-123456',
+    });
   });
 
   it('says there is nothing to save when the profile is untouched', async () => {

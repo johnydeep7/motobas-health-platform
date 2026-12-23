@@ -29,7 +29,8 @@ export function pickDate(trigger: string | RegExp, iso: string) {
     fireEvent.click(screen.getByRole('button', { name: forward ? 'الشهر اللي بعده' : 'الشهر اللي قبله' }));
   }
   const dayNumber = arabicDigits(String(day));
-  const target = screen.getAllByRole('button')
+  const target = screen
+    .getAllByRole('button')
     .filter((b) => b.classList.contains('rdp-day_button'))
     .find((b) => !b.closest('.rdp-outside') && (b.getAttribute('aria-label') ?? '').split(/[،\s]+/).includes(dayNumber));
   if (!target) throw new Error(`day ${iso} is not on the calendar`);

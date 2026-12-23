@@ -10,7 +10,9 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `au${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ctx = {};
@@ -20,13 +22,21 @@ const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: 
 
 before(async () => {
   ({ api: API } = await startApi({ env: { DISABLE_AUTOMATION_JOBS: 'true', WEB_ORIGIN: 'http://localhost:3000' } }));
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('automation endpoints require an admin session', async () => {
   for (const p of ['/automation/status', '/automation/digest', '/automation/digests']) {
@@ -41,7 +51,8 @@ test('status reports the delivery channels, the queue and the jobs', async () =>
   assert.equal(typeof s.channels.messaging.provider, 'string');
   assert.equal(typeof s.channels.messaging.canDeliver, 'boolean');
   assert.equal(typeof s.channels.push.provider, 'string');
-  for (const key of ['queued', 'dead', 'retrying', 'sent24h', 'failed24h', 'noChannel24h']) assert.equal(typeof s.outbox[key], 'number', key);
+  for (const key of ['queued', 'dead', 'retrying', 'sent24h', 'failed24h', 'noChannel24h'])
+    assert.equal(typeof s.outbox[key], 'number', key);
   assert.ok(Array.isArray(s.outbox.lastErrors));
   assert.equal(typeof s.reminders.due24h, 'number');
   assert.equal(typeof s.push.devices, 'number');
@@ -79,5 +90,8 @@ test('saved digests come back as a list', async () => {
   assert.equal(r.status, 200);
   const list = await r.json();
   assert.ok(Array.isArray(list));
-  for (const item of list) { assert.match(item.date, /^\d{4}-\d{2}-\d{2}$/); assert.ok(item.digest && typeof item.digest === 'object'); }
+  for (const item of list) {
+    assert.match(item.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(item.digest && typeof item.digest === 'object');
+  }
 });

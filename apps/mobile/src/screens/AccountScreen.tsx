@@ -24,16 +24,28 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
     else if (r.status === 401) onExpired();
     else setMsg('مش قادرين نجيب حالة الحساب دلوقتي. جرّب تاني.');
   }, [onExpired]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   async function remove() {
-    setDeleting(true); setMsg('');
+    setDeleting(true);
+    setMsg('');
     const r = await deleteStaffAccount();
     setDeleting(false);
-    if (r.ok) { onDeleted(); return; }
-    if (r.status === 401) { onExpired(); return; }
+    if (r.ok) {
+      onDeleted();
+      return;
+    }
+    if (r.status === 401) {
+      onExpired();
+      return;
+    }
     const body = r.data as { message?: string; blockers?: Array<{ message: string }> };
-    setMsg(body.blockers?.[0]?.message ?? (typeof body.message === 'string' ? body.message : 'مش قادرين نمسح الحساب دلوقتي. جرّب تاني أو كلم الدعم.'));
+    setMsg(
+      body.blockers?.[0]?.message ??
+        (typeof body.message === 'string' ? body.message : 'مش قادرين نمسح الحساب دلوقتي. جرّب تاني أو كلم الدعم.'),
+    );
     await load();
   }
 
@@ -47,34 +59,54 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
 
   if (busy && !impact) return <Loading text="بنشوف حالة الحساب..." />;
 
-  return <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-    <T bold size={type.display}>الحساب</T>
-    <Card>
-      <T bold>{name}</T>
-      {impact?.memberships.length
-        ? impact.memberships.map((m) => <T key={`${m.organizationName}-${m.role}`} muted>{m.organizationName}</T>)
-        : <T muted>الحساب مش مربوط بعيادة دلوقتي.</T>}
-    </Card>
-
-    <Notice text={msg} />
-
-    {impact && !impact.canDelete
-      ? <Card>
-        <T bold>مش هنقدر نمسح الحساب من هنا</T>
-        {impact.blockers.map((b) => <T key={b.code}>{b.message}</T>)}
-        <T muted>لو محتاج مساعدة في نقل ملكية العيادة، كلم الدعم:</T>
-        <Btn label={SUPPORT_EMAIL} kind="ghost" onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('حذف حساب - دليل مطوبس')}`)} />
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <T bold size={type.display}>
+        الحساب
+      </T>
+      <Card>
+        <T bold>{name}</T>
+        {impact?.memberships.length ? (
+          impact.memberships.map((m) => (
+            <T key={`${m.organizationName}-${m.role}`} muted>
+              {m.organizationName}
+            </T>
+          ))
+        ) : (
+          <T muted>الحساب مش مربوط بعيادة دلوقتي.</T>
+        )}
       </Card>
-      : <>
-        <Card>
-          <T bold>حذف حسابك</T>
-          <T>هيتحذف حسابك ودخولك، وتخرج من كل الأجهزة. بيانات العيادة وحجوزاتها مش بتتأثر.</T>
-          <T muted>لو إنت المالك الوحيد للعيادة، الحذف بيتمنع لأن العيادة هتفضل من غير مالك. انقل الملكية الأول.</T>
-        </Card>
-        {impact?.canDelete && <Btn label="حذف حسابي" kind="danger" onPress={confirm} busy={deleting} />}
-      </>}
 
-    <T muted size={type.small}>الصفحات الرسمية:</T>
-    <LegalLinks />
-  </ScrollView>;
+      <Notice text={msg} />
+
+      {impact && !impact.canDelete ? (
+        <Card>
+          <T bold>مش هنقدر نمسح الحساب من هنا</T>
+          {impact.blockers.map((b) => (
+            <T key={b.code}>{b.message}</T>
+          ))}
+          <T muted>لو محتاج مساعدة في نقل ملكية العيادة، كلم الدعم:</T>
+          <Btn
+            label={SUPPORT_EMAIL}
+            kind="ghost"
+            onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('حذف حساب - دليل مطوبس')}`)}
+          />
+        </Card>
+      ) : (
+        <>
+          <Card>
+            <T bold>حذف حسابك</T>
+            <T>هيتحذف حسابك ودخولك، وتخرج من كل الأجهزة. بيانات العيادة وحجوزاتها مش بتتأثر.</T>
+            <T muted>لو إنت المالك الوحيد للعيادة، الحذف بيتمنع لأن العيادة هتفضل من غير مالك. انقل الملكية الأول.</T>
+          </Card>
+          {impact?.canDelete && <Btn label="حذف حسابي" kind="danger" onPress={confirm} busy={deleting} />}
+        </>
+      )}
+
+      <T muted size={type.small}>
+        الصفحات الرسمية:
+      </T>
+      <LegalLinks />
+    </ScrollView>
+  );
 }

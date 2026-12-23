@@ -7,7 +7,9 @@ class DeviceDto {
   @IsString() @Length(10, 200) @Matches(/^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]+\]$/, { message: 'Invalid push token' }) token!: string;
   @IsIn(['android', 'ios']) platform!: string;
 }
-class DeviceRemoveDto { @IsString() @Length(10, 200) token!: string; }
+class DeviceRemoveDto {
+  @IsString() @Length(10, 200) token!: string;
+}
 
 @Controller('devices')
 @UseGuards(SessionAuthGuard)

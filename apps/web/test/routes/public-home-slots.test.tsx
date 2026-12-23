@@ -41,8 +41,14 @@ const base = {
     rankingNoteAr: 'المواضع المدفوعة تُعلَّم بكلمة «إعلان» أو «مميز».',
   },
   stats: {
-    places: 119, villages: 26, phones: 60, publishedHours: 25, bookableClinics: 1,
-    bookingsThisMonth: null, minBookings: 5, tiles: [],
+    places: 119,
+    villages: 26,
+    phones: 60,
+    publishedHours: 25,
+    bookableClinics: 1,
+    bookingsThisMonth: null,
+    minBookings: 5,
+    tiles: [],
   },
   specialities: [],
   openNow: { mode: 'NONE', publishedHours: 0, items: [] },
@@ -54,8 +60,13 @@ const base = {
 const home = (body: unknown) => mockFetch((url) => (url.includes('/public/homepage') ? { body } : undefined));
 
 // A fixed clock, so «النهاردة» and «بكرة» are decided by the dates in the test rather than by the hour the suite runs.
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-14T06:00:00.000Z')); });
-afterEach(() => { vi.useRealTimers(); });
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-14T06:00:00.000Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('the appointments section', () => {
   it('shows a real time as a link that opens the booking form on that exact slot', async () => {
@@ -114,7 +125,13 @@ describe('the appointments section', () => {
 });
 
 describe('the quick words above the sections', () => {
-  const withChips = { ...base.settings, quickChips: [{ label: 'مواعيد النهاردة', href: '#today-slots' }, { label: 'مفتوح الآن', href: '#open-now' }] };
+  const withChips = {
+    ...base.settings,
+    quickChips: [
+      { label: 'مواعيد النهاردة', href: '#today-slots' },
+      { label: 'مفتوح الآن', href: '#open-now' },
+    ],
+  };
 
   it('points «مواعيد النهاردة» at the section when the section is on the page', async () => {
     home({ ...base, settings: withChips, slots: { mode: 'OPEN', horizonHours: 72, today: true, items: [card] } });

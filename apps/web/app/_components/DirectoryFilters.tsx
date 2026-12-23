@@ -4,22 +4,37 @@ import { useEffect, useMemo, useState } from 'react';
 import DirectoryFilterBar from './DirectoryFilterBar';
 import { matching, optionsFor, withHay, type FilterValue } from '../_lib/directory-filter';
 
-export type FilterItem = { id: string; kind: string; specialtyAr: string; villageNameAr: string; search: string; openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null };
+export type FilterItem = {
+  id: string;
+  kind: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  search: string;
+  openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
+};
 
 /**
  * Filters over the cards a page already rendered: the village pages, where one village's places are all on the page.
  * Every control is the one /directory draws; the difference is what a pick does — here the cards are hidden in place,
  * so nothing is asked of the server and the result changes from the first character.
  */
-export default function DirectoryFilters({ items, kindLabels, initial, hideSpecialty }: {
+export default function DirectoryFilters({
+  items,
+  kindLabels,
+  initial,
+  hideSpecialty,
+}: {
   items: FilterItem[];
   kindLabels: Record<string, string>;
   initial: { kind?: string; specialty?: string; village?: string; q?: string; openNow?: boolean };
   hideSpecialty?: boolean;
 }) {
   const [value, setValue] = useState<FilterValue>({
-    kind: initial.kind ?? '', specialty: initial.specialty ?? '', village: initial.village ?? '',
-    openOnly: initial.openNow === true, q: initial.q ?? '',
+    kind: initial.kind ?? '',
+    specialty: initial.specialty ?? '',
+    village: initial.village ?? '',
+    openOnly: initial.openNow === true,
+    q: initial.q ?? '',
   });
   const hay = useMemo(() => withHay(items), [items]);
   const visible = useMemo(() => new Set(matching(hay, value).map((i) => i.id)), [hay, value]);
@@ -50,14 +65,25 @@ export default function DirectoryFilters({ items, kindLabels, initial, hideSpeci
     if (value.openOnly) u.set('open', '1');
     if (value.q) u.set('q', value.q);
     const s = u.toString();
-    try { window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory'); } catch { /* ignore */ }
+    try {
+      window.history.replaceState(null, '', s ? `/directory?${s}` : '/directory');
+    } catch {
+      /* ignore */
+    }
   }, [value]);
 
-  return <DirectoryFilterBar
-    value={value}
-    onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
-    onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '' })}
-    kinds={kinds} specialties={specialties} villages={villages}
-    openCount={openCount} hideSpecialty={hideSpecialty}
-    shown={visible.size} total={items.length} />;
+  return (
+    <DirectoryFilterBar
+      value={value}
+      onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
+      onReset={() => setValue({ kind: '', specialty: '', village: '', openOnly: false, q: '' })}
+      kinds={kinds}
+      specialties={specialties}
+      villages={villages}
+      openCount={openCount}
+      hideSpecialty={hideSpecialty}
+      shown={visible.size}
+      total={items.length}
+    />
+  );
 }

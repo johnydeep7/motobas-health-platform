@@ -7,7 +7,9 @@ import { mockFetch } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const EMPTY = { publicEmail: null, publicPhone: null, publicWhatsapp: null, extraLines: [] };
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('the contact page reads his details from the panel', () => {
   it('shows only the email when that is all he has set', async () => {
@@ -21,10 +23,21 @@ describe('the contact page reads his details from the panel', () => {
   });
 
   it('adds the phone, the WhatsApp link and his own lines the moment he saves them', async () => {
-    mockFetch((url) => (url.endsWith('/public/site-contact') ? { body: {
-      publicEmail: 'johanydeep779@gmail.com', publicPhone: '0101 234 5678', publicWhatsapp: '201012345678',
-      extraLines: [{ label: 'تليجرام', value: 'https://t.me/motobas' }, { label: 'ساعات الرد', value: 'من 9 لـ 5' }],
-    } } : undefined));
+    mockFetch((url) =>
+      url.endsWith('/public/site-contact')
+        ? {
+            body: {
+              publicEmail: 'johanydeep779@gmail.com',
+              publicPhone: '0101 234 5678',
+              publicWhatsapp: '201012345678',
+              extraLines: [
+                { label: 'تليجرام', value: 'https://t.me/motobas' },
+                { label: 'ساعات الرد', value: 'من 9 لـ 5' },
+              ],
+            },
+          }
+        : undefined,
+    );
     render(await ContactPage());
     expect(screen.getAllByRole('link', { name: '0101 234 5678' })[0]).toHaveAttribute('href', 'tel:01012345678');
     expect(screen.getAllByRole('link', { name: 'افتح واتساب' })[0]).toHaveAttribute('href', 'https://wa.me/201012345678');
@@ -75,9 +88,19 @@ describe('the settings tab in the panel', () => {
   });
 
   it('adds a channel, and sends a switched-off one with the switch kept', async () => {
-    const call = vi.fn(async (_p: string, method?: string, _b?: unknown) => (method === 'PATCH'
-      ? { ok: true, status: 200, data: { ...EMPTY, channels: [] } }
-      : { ok: true, status: 200, data: { ...EMPTY, channels: [{ id: 'w', type: 'whatsapp', label: 'واتساب', value: '201012345678', enabled: true }], devices: 2 } }));
+    const call = vi.fn(async (_p: string, method?: string, _b?: unknown) =>
+      method === 'PATCH'
+        ? { ok: true, status: 200, data: { ...EMPTY, channels: [] } }
+        : {
+            ok: true,
+            status: 200,
+            data: {
+              ...EMPTY,
+              channels: [{ id: 'w', type: 'whatsapp', label: 'واتساب', value: '201012345678', enabled: true }],
+              devices: 2,
+            },
+          },
+    );
     render(<SiteContactSettingsPanel call={call} />);
     expect(await screen.findByText(/التنبيهات شغالة على 2 موبايل/)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('ظاهرة'));
@@ -94,9 +117,15 @@ describe('the settings tab in the panel', () => {
   });
 
   it('shows the reason the API refused a channel instead of a plain failure', async () => {
-    const call = vi.fn(async (_p: string, method?: string, _b?: unknown) => (method === 'PATCH'
-      ? { ok: false, status: 400, data: { message: 'رقم الواتساب لازم يكون بالكود الدولي، أرقام بس (مثال: 201012345678).' } }
-      : { ok: true, status: 200, data: { ...EMPTY, channels: [{ id: 'w', type: 'whatsapp', label: 'واتساب', value: '', enabled: true }], devices: 0 } }));
+    const call = vi.fn(async (_p: string, method?: string, _b?: unknown) =>
+      method === 'PATCH'
+        ? { ok: false, status: 400, data: { message: 'رقم الواتساب لازم يكون بالكود الدولي، أرقام بس (مثال: 201012345678).' } }
+        : {
+            ok: true,
+            status: 200,
+            data: { ...EMPTY, channels: [{ id: 'w', type: 'whatsapp', label: 'واتساب', value: '', enabled: true }], devices: 0 },
+          },
+    );
     render(<SiteContactSettingsPanel call={call} />);
     await screen.findByLabelText('قيمة القناة 1');
     fireEvent.change(screen.getByLabelText('قيمة القناة 1'), { target: { value: '010' } });

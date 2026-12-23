@@ -96,29 +96,43 @@ export class AutomationService {
     }
     const databaseLatencyMs = Date.now() - started;
 
-    const [queued, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors, remindersDue24h, devices, digestToday] = await Promise.all([
-      this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { lt: MAX_ATTEMPTS } } }),
-      this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gte: MAX_ATTEMPTS } } }),
-      this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gt: 0 } } }),
-      this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: null } }),
-      this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: { not: null }, NOT: { lastError: NO_CHANNEL } } }),
-      this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: NO_CHANNEL } }),
-      this.prisma.$queryRaw<Array<{ error: string; n: number }>>(Prisma.sql`
+    const [queued, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors, remindersDue24h, devices, digestToday] = await Promise.all(
+      [
+        this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { lt: MAX_ATTEMPTS } } }),
+        this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gte: MAX_ATTEMPTS } } }),
+        this.prisma.notificationOutbox.count({ where: { processedAt: null, attemptCount: { gt: 0 } } }),
+        this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: null } }),
+        this.prisma.notificationOutbox.count({
+          where: { processedAt: { gte: since }, lastError: { not: null }, NOT: { lastError: NO_CHANNEL } },
+        }),
+        this.prisma.notificationOutbox.count({ where: { processedAt: { gte: since }, lastError: NO_CHANNEL } }),
+        this.prisma.$queryRaw<Array<{ error: string; n: number }>>(Prisma.sql`
         SELECT last_error AS error, count(*)::int AS n
         FROM ${Prisma.raw(sqlTable('notification_outbox'))}
         WHERE processed_at >= ${since} AND last_error IS NOT NULL AND last_error <> ${NO_CHANNEL}
         GROUP BY 1 ORDER BY 2 DESC LIMIT 3`),
-      this.prisma.booking.count({ where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: in24 } } }),
-      this.prisma.deviceToken.count(),
-      this.prisma.auditLog.findFirst({ where: { action: DIGEST_ACTION }, orderBy: { createdAt: 'desc' }, select: { entityId: true, createdAt: true } }),
-    ]);
+        this.prisma.booking.count({ where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: in24 } } }),
+        this.prisma.deviceToken.count(),
+        this.prisma.auditLog.findFirst({
+          where: { action: DIGEST_ACTION },
+          orderBy: { createdAt: 'desc' },
+          select: { entityId: true, createdAt: true },
+        }),
+      ],
+    );
 
     const channels = this.channels();
     const beats = this.heartbeat.snapshot();
     const yesterday = previousCairoDay(now);
 
     const alerts: DigestAlert[] = [];
-    if (!databaseOk) alerts.push({ code: 'DATABASE_DOWN', severity: 'ERROR', title: 'قاعدة البيانات مش مستجيبة', detail: 'الصحة في /api/v1/health هتفشل، وUptimeRobot هيبعت إنذار.' });
+    if (!databaseOk)
+      alerts.push({
+        code: 'DATABASE_DOWN',
+        severity: 'ERROR',
+        title: 'قاعدة البيانات مش مستجيبة',
+        detail: 'الصحة في /api/v1/health هتفشل، وUptimeRobot هيبعت إنذار.',
+      });
     if (!channels.messaging.canDeliver && remindersDue24h > 0) {
       alerts.push({
         code: 'NO_MESSAGING_CHANNEL',
@@ -128,16 +142,36 @@ export class AutomationService {
       });
     }
     if (failed24h > 0) {
-      alerts.push({ code: 'OUTBOX_FAILED', severity: 'ERROR', title: `${failed24h} رسالة فشلت في آخر 24 ساعة`, detail: lastErrors[0] ? `آخر سبب: ${lastErrors[0].error}` : 'راجع الطابور تحت.' });
+      alerts.push({
+        code: 'OUTBOX_FAILED',
+        severity: 'ERROR',
+        title: `${failed24h} رسالة فشلت في آخر 24 ساعة`,
+        detail: lastErrors[0] ? `آخر سبب: ${lastErrors[0].error}` : 'راجع الطابور تحت.',
+      });
     }
     if (dead > 0) {
-      alerts.push({ code: 'OUTBOX_DEAD', severity: 'WARNING', title: `${dead} رسالة وقفت بعد ${MAX_ATTEMPTS} محاولات`, detail: 'قديمة، ومالهاش قناة تقدر تبعتلها. بتتحسب هنا بدل ما تفضل في الطابور للأبد.' });
+      alerts.push({
+        code: 'OUTBOX_DEAD',
+        severity: 'WARNING',
+        title: `${dead} رسالة وقفت بعد ${MAX_ATTEMPTS} محاولات`,
+        detail: 'قديمة، ومالهاش قناة تقدر تبعتلها. بتتحسب هنا بدل ما تفضل في الطابور للأبد.',
+      });
     }
     if (channels.push.enabled && devices === 0) {
-      alerts.push({ code: 'NO_PUSH_DEVICES', severity: 'INFO', title: 'مفيش جهاز مسجل للإشعارات', detail: 'أول ما حد من العيادة يفتح التطبيق ويسجل دخول، جهازه هيتسجل وهيوصله إشعار الحجز الجديد.' });
+      alerts.push({
+        code: 'NO_PUSH_DEVICES',
+        severity: 'INFO',
+        title: 'مفيش جهاز مسجل للإشعارات',
+        detail: 'أول ما حد من العيادة يفتح التطبيق ويسجل دخول، جهازه هيتسجل وهيوصله إشعار الحجز الجديد.',
+      });
     }
     if (!digestToday || digestToday.entityId < yesterday) {
-      alerts.push({ code: 'DIGEST_MISSING', severity: 'INFO', title: 'تقرير أمس لسه ماتحفظش', detail: 'الوظيفة بتشتغل كل 10 دقايق وبتلحق اليوم اللي فات لو الخدمة كانت نايمة.' });
+      alerts.push({
+        code: 'DIGEST_MISSING',
+        severity: 'INFO',
+        title: 'تقرير أمس لسه ماتحفظش',
+        detail: 'الوظيفة بتشتغل كل 10 دقايق وبتلحق اليوم اللي فات لو الخدمة كانت نايمة.',
+      });
     }
 
     return {
@@ -145,7 +179,16 @@ export class AutomationService {
       database: { ok: databaseOk, latencyMs: databaseLatencyMs },
       channels,
       outbox: { queued, dead, retrying, sent24h, failed24h, noChannel24h, lastErrors },
-      reminders: { due24h: remindersDue24h, createdLessThan3hAgo: await this.prisma.booking.count({ where: { status: 'CONFIRMED', confirmedStartAt: { gt: now, lte: in24 }, createdAt: { gt: new Date(now.getTime() - 3 * 3_600_000) } } }) },
+      reminders: {
+        due24h: remindersDue24h,
+        createdLessThan3hAgo: await this.prisma.booking.count({
+          where: {
+            status: 'CONFIRMED',
+            confirmedStartAt: { gt: now, lte: in24 },
+            createdAt: { gt: new Date(now.getTime() - 3 * 3_600_000) },
+          },
+        }),
+      },
       push: { ...channels.push, devices },
       jobs: beats.jobs,
       processStartedAt: beats.startedAt,
@@ -160,7 +203,8 @@ export class AutomationService {
     // `confirmed_start_at` is timestamptz. A naive one has to be read as UTC before it is moved to Cairo, or the
     // day boundary silently shifts by the offset.
     const date = dateIn ?? previousCairoDay();
-    if (!DATE_KEY.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`))) throw new BadRequestException('Invalid date, expected YYYY-MM-DD');
+    if (!DATE_KEY.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`)))
+      throw new BadRequestException('Invalid date, expected YYYY-MM-DD');
 
     const [byCreated, byVisit, places, orgs, patients, notes, top, upcoming] = await Promise.all([
       this.prisma.$queryRaw<Array<{ status: string; n: number }>>(Prisma.sql`
@@ -235,14 +279,22 @@ export class AutomationService {
     if (existing) return false;
     const digest = await this.digest(date);
     await this.prisma.auditLog.create({
-      data: { actorType: 'SYSTEM', action: DIGEST_ACTION, entityType: 'PLATFORM', entityId: date, metadata: digest as unknown as Prisma.InputJsonValue },
+      data: {
+        actorType: 'SYSTEM',
+        action: DIGEST_ACTION,
+        entityType: 'PLATFORM',
+        entityId: date,
+        metadata: digest as unknown as Prisma.InputJsonValue,
+      },
     });
     return true;
   }
 
   async storedDigests(limit = 7): Promise<Array<{ date: string; savedAt: string; digest: DailyDigest }>> {
     const rows = await this.prisma.auditLog.findMany({
-      where: { action: DIGEST_ACTION }, orderBy: { createdAt: 'desc' }, take: Math.min(Math.max(limit, 1), 31),
+      where: { action: DIGEST_ACTION },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(limit, 1), 31),
       select: { entityId: true, createdAt: true, metadata: true },
     });
     return rows.map((r) => ({ date: r.entityId, savedAt: r.createdAt.toISOString(), digest: r.metadata as unknown as DailyDigest }));

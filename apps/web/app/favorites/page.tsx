@@ -14,12 +14,14 @@ export const metadata: Metadata = {
 
 export default async function FavoritesPage() {
   const contact = await getSiteContact();
-  return <main className="shell">
-    <SiteHeader />
-    <PageHead kicker="على جهازك" title="المفضلة" sub="الأماكن اللي حفظتها، من غير حساب ومن غير ما تسجل دخول." />
-    <section className="results-list">
-      <FavoritesList />
-    </section>
-    <SiteFooter contact={contact} />
-  </main>;
+  return (
+    <main className="shell">
+      <SiteHeader />
+      <PageHead kicker="على جهازك" title="المفضلة" sub="الأماكن اللي حفظتها، من غير حساب ومن غير ما تسجل دخول." />
+      <section className="results-list">
+        <FavoritesList />
+      </section>
+      <SiteFooter contact={contact} />
+    </main>
+  );
 }

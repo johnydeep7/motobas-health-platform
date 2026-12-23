@@ -13,7 +13,9 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `in${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
@@ -26,17 +28,36 @@ const submit = async (kind, body) => {
   return { status: res.status, body: await res.json().catch(() => ({})) };
 };
 const contactBody = (over = {}) => ({
-  name: `${tag} أحمد`, phone: '01012345678', message: `${tag} الحجز مش ظاهر عندي`, topic: 'BOOKING', consent: true, elapsedMs: 9000, ...over,
+  name: `${tag} أحمد`,
+  phone: '01012345678',
+  message: `${tag} الحجز مش ظاهر عندي`,
+  topic: 'BOOKING',
+  consent: true,
+  elapsedMs: 9000,
+  ...over,
 });
 const partnerBody = (over = {}) => ({
-  name: `${tag} صيدلية النور`, phone: '01111111111', message: `${tag} صيدلية في السعادة`, partnerType: 'PHARMACY', city: 'السعادة', consent: true, elapsedMs: 9000, ...over,
+  name: `${tag} صيدلية النور`,
+  phone: '01111111111',
+  message: `${tag} صيدلية في السعادة`,
+  partnerType: 'PHARMACY',
+  city: 'السعادة',
+  consent: true,
+  elapsedMs: 9000,
+  ...over,
 });
 const adminCall = (method, p, body) => call(ctx.H, method, p, body);
 
 before(async () => {
   ({ api: API } = await startApi({ env: { INBOUND_MAX_PER_SENDER_PER_HOUR: '1000' } }));
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 });
@@ -135,7 +156,10 @@ test('the inbox is the owner\u2019s alone', async () => {
 });
 
 test('the message he received is in the list, readable, with its type and its reference', async () => {
-  const sent = await submit('partner', partnerBody({ name: `${tag} معمل الحياة`, partnerType: 'LAB', city: 'مطوبس', message: `${tag} معمل تحاليل في شارع المحكمة` }));
+  const sent = await submit(
+    'partner',
+    partnerBody({ name: `${tag} معمل الحياة`, partnerType: 'LAB', city: 'مطوبس', message: `${tag} معمل تحاليل في شارع المحكمة` }),
+  );
   const list = await (await adminCall('GET', '/platform-admin/manage/inbox?kind=PARTNER&status=NEW')).json();
   const row = list.items.find((item) => item.id === sent.body.id);
   assert.ok(row, 'the message is in the inbox');
@@ -175,14 +199,20 @@ test('the badge the panel shows on open counts what is waiting, and names the ne
 
 test('moving a message through the inbox is recorded, with his own words in the audit log', async () => {
   const sent = await submit('contact', contactBody({ name: `${tag} رد`, phone: '01055555555', message: 'محتاج رد' }));
-  const answered = await adminCall('POST', `/platform-admin/manage/inbox/${sent.body.id}/status`, { status: 'ANSWERED', note: 'اتصلت واتحلت' });
+  const answered = await adminCall('POST', `/platform-admin/manage/inbox/${sent.body.id}/status`, {
+    status: 'ANSWERED',
+    note: 'اتصلت واتحلت',
+  });
   assert.equal(answered.status, 200);
   const row = await prisma.inboundMessage.findUnique({ where: { id: sent.body.id } });
   assert.equal(row.status, 'ANSWERED');
   assert.ok(row.answeredAt instanceof Date, 'the panel knows when he answered it');
   assert.equal(row.adminNote, 'اتصلت واتحلت');
 
-  const audit = await prisma.auditLog.findFirst({ where: { entityType: 'InboundMessage', entityId: sent.body.id }, orderBy: { createdAt: 'desc' } });
+  const audit = await prisma.auditLog.findFirst({
+    where: { entityType: 'InboundMessage', entityId: sent.body.id },
+    orderBy: { createdAt: 'desc' },
+  });
   assert.equal(audit.action, 'INBOUND_MESSAGE_STATUS');
   assert.equal(audit.reason, 'اتصلت واتحلت');
   assert.equal(audit.metadata.to, 'ANSWERED');
@@ -197,7 +227,11 @@ test('a note can be kept without changing the status, and an unknown message is 
   assert.equal(row.adminNote, 'هجرب أكلمه بكرة');
 
   assert.equal((await adminCall('POST', `/platform-admin/manage/inbox/${randomUUID()}/status`, { status: 'READ' })).status, 404);
-  assert.equal((await adminCall('POST', `/platform-admin/manage/inbox/${sent.body.id}/status`, { status: 'GONE' })).status, 400, 'a status the inbox does not have is refused');
+  assert.equal(
+    (await adminCall('POST', `/platform-admin/manage/inbox/${sent.body.id}/status`, { status: 'GONE' })).status,
+    400,
+    'a status the inbox does not have is refused',
+  );
 });
 
 test('one address cannot fill the inbox: the sixth message in an hour is refused', async () => {
@@ -211,10 +245,12 @@ test('one address cannot fill the inbox: the sixth message in an hour is refused
   await prisma.rateLimitCounter.deleteMany({ where: { key: { contains: 'public/contact' } } });
   const sender = await prisma.inboundMessage.findFirst({ where: { senderHash: { not: null } }, select: { senderHash: true } });
   await prisma.inboundMessage.deleteMany({ where: { senderHash: sender.senderHash } });
-  const post = (i) => fetch(`${API2}/public/contact`, {
-    method: 'POST', headers: J,
-    body: JSON.stringify(contactBody({ name: `${tag} flood ${i}`, phone: '01077777777', message: `رسالة رقم ${i}` })),
-  });
+  const post = (i) =>
+    fetch(`${API2}/public/contact`, {
+      method: 'POST',
+      headers: J,
+      body: JSON.stringify(contactBody({ name: `${tag} flood ${i}`, phone: '01077777777', message: `رسالة رقم ${i}` })),
+    });
   const statuses = [];
   for (let i = 0; i < 6; i++) statuses.push((await post(i)).status);
   assert.deepEqual(statuses.slice(0, 5), [201, 201, 201, 201, 201]);

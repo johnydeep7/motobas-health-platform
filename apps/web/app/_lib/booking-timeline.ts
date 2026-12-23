@@ -28,7 +28,14 @@ const formatWhen = (iso?: string | null) => {
   if (!iso) return undefined;
   const when = new Date(iso);
   if (Number.isNaN(when.getTime())) return undefined;
-  return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(when);
+  return new Intl.DateTimeFormat('ar-EG', {
+    timeZone: 'Africa/Cairo',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(when);
 };
 
 /** The first moment the record says a given thing happened, if it says it at all. */
@@ -63,18 +70,32 @@ export function timelineSteps(booking: TimelineBooking): TimelineStep[] {
       label: reachedConfirm ? 'العيادة أكدت الميعاد' : 'تأكيد العيادة',
       detail: reachedConfirm
         ? formatWhen(confirmed)
-        : status === 'REJECTED' ? 'العيادة رفضت الطلب' : status === 'EXPIRED' ? 'انتهت صلاحية الطلب قبل التأكيد' : 'مستني رد العيادة',
+        : status === 'REJECTED'
+          ? 'العيادة رفضت الطلب'
+          : status === 'EXPIRED'
+            ? 'انتهت صلاحية الطلب قبل التأكيد'
+            : 'مستني رد العيادة',
       state: reachedConfirm ? 'done' : stopped ? 'stopped' : 'current',
     },
     {
       key: 'visit',
       label: 'ميعادك',
-      detail: status === 'NO_SHOW'
-        ? 'العيادة سجلت إنك محضرش'
-        : status === 'CANCELLED' ? 'الحجز اتلغى' : formatWhen(booking.confirmedStartAt ?? booking.preferredStartAt),
-      state: status === 'NO_SHOW' || status === 'CANCELLED'
-        ? 'stopped'
-        : finished ? 'done' : reachedVisit ? (status === 'CHECKED_IN' ? 'done' : 'current') : 'todo',
+      detail:
+        status === 'NO_SHOW'
+          ? 'العيادة سجلت إنك محضرش'
+          : status === 'CANCELLED'
+            ? 'الحجز اتلغى'
+            : formatWhen(booking.confirmedStartAt ?? booking.preferredStartAt),
+      state:
+        status === 'NO_SHOW' || status === 'CANCELLED'
+          ? 'stopped'
+          : finished
+            ? 'done'
+            : reachedVisit
+              ? status === 'CHECKED_IN'
+                ? 'done'
+                : 'current'
+              : 'todo',
     },
     {
       key: 'done',

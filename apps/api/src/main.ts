@@ -43,16 +43,22 @@ async function bootstrap() {
   const smallBody = express.json({ limit: '100kb' });
   app.use((req: any, res: any, next: (error?: unknown) => void) => {
     const path = String(req.path ?? '');
-    const parse = req.method === 'PATCH' && isDoctorProfileUploadPath(path) ? portraitBody : isPhotoUploadPath(path) ? photoBody : smallBody;
+    const parse =
+      req.method === 'PATCH' && isDoctorProfileUploadPath(path) ? portraitBody : isPhotoUploadPath(path) ? photoBody : smallBody;
     parse(req, res, (error?: { type?: string }) => {
       if (!error) return next();
       if (error.type === 'entity.too.large') {
-        return res.status(413).json({ statusCode: 413, message: 'Request body is too large', messageAr: 'البيانات المرسلة أكبر من المسموح.' });
+        return res
+          .status(413)
+          .json({ statusCode: 413, message: 'Request body is too large', messageAr: 'البيانات المرسلة أكبر من المسموح.' });
       }
       return next(error);
     });
   });
-  const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',').map((origin) => origin.trim()).filter(Boolean);
+  const allowedOrigins = (process.env.WEB_ORIGIN ?? 'http://localhost:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   if (allowedOrigins.includes('*')) throw new Error('WEB_ORIGIN must be an explicit origin allow-list when credentials are enabled');
   const rateMultiplier = Math.max(1, Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) || 1); // test environments only
   const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -64,34 +70,55 @@ async function bootstrap() {
     if (req.method === 'OPTIONS') return next();
     const path = normalizePath(String(req.path ?? ''));
     const now = Date.now();
-    const policy = path === '/api/v1/auth/login' ? { limit: 8, window: 15 * 60_000 }
-      : path === '/api/v1/auth/refresh' ? { limit: 30, window: 15 * 60_000 }
-      : path === '/api/v1/platform-admin/login' ? { limit: 5, window: 15 * 60_000 }
-      : path === '/api/v1/platform-admin/login/totp' ? { limit: 8, window: 15 * 60_000 }
-      : path === '/api/v1/bookings/otp/request' ? { limit: 6, window: 15 * 60_000 }
-      : path === '/api/v1/bookings/otp/verify' ? { limit: 15, window: 15 * 60_000 }
-      : path === '/api/v1/public/clinic-signup' ? { limit: 4, window: 60 * 60_000 }
-      // «حساب المريض»: opening an account is a password and a number, so it is counted like the other sign-ups; signing
-      // in is counted like the staff login. Both are free and need no message channel, which is why they are cheap.
-      : path === '/api/v1/patient/register' ? { limit: 6, window: 60 * 60_000 }
-      : path === '/api/v1/patient/login' ? { limit: 10, window: 15 * 60_000 }
-      // The two public forms. A person writes one message; five an hour from one address is already generous, and
-      // a script that ignores that is stored as spam by the service rather than being refused here.
-      : path === '/api/v1/public/contact' ? { limit: 5, window: 60 * 60_000 }
-      : path === '/api/v1/public/partner' ? { limit: 5, window: 60 * 60_000 }
-      : path === '/api/v1/bookings/challenge' ? { limit: 60, window: 15 * 60_000 }
-      : path === '/api/v1/bookings' ? { limit: 60, window: 15 * 60_000 }
-      : path === '/api/v1/analytics/track' ? { limit: 120, window: 60_000 }
-      : path === '/api/v1/analytics/track-batch' ? { limit: 60, window: 60_000 }
-      : path.startsWith('/api/v1/bookings/manage/') ? { limit: 20, window: 15 * 60_000 }
-      // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
-      // enough that one caller cannot sit on the free instance with a loop.
-      // A patient turns reminders on once or twice per booking; this only stops a script from writing rows.
-      : path.startsWith('/api/v1/public/patient-reminders/') ? { limit: 30, window: 15 * 60_000 }
-      : path.startsWith('/api/v1/directory/') ? { limit: 240, window: 60_000 }
-      // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
-      // and unauthenticated, so it gets a ceiling like the other public reads.
-      : path === '/api/v1/announcements' ? { limit: 120, window: 60_000 } : null;
+    const policy =
+      path === '/api/v1/auth/login'
+        ? { limit: 8, window: 15 * 60_000 }
+        : path === '/api/v1/auth/refresh'
+          ? { limit: 30, window: 15 * 60_000 }
+          : path === '/api/v1/platform-admin/login'
+            ? { limit: 5, window: 15 * 60_000 }
+            : path === '/api/v1/platform-admin/login/totp'
+              ? { limit: 8, window: 15 * 60_000 }
+              : path === '/api/v1/bookings/otp/request'
+                ? { limit: 6, window: 15 * 60_000 }
+                : path === '/api/v1/bookings/otp/verify'
+                  ? { limit: 15, window: 15 * 60_000 }
+                  : path === '/api/v1/public/clinic-signup'
+                    ? { limit: 4, window: 60 * 60_000 }
+                    : // «حساب المريض»: opening an account is a password and a number, so it is counted like the other sign-ups; signing
+                      // in is counted like the staff login. Both are free and need no message channel, which is why they are cheap.
+                      path === '/api/v1/patient/register'
+                      ? { limit: 6, window: 60 * 60_000 }
+                      : path === '/api/v1/patient/login'
+                        ? { limit: 10, window: 15 * 60_000 }
+                        : // The two public forms. A person writes one message; five an hour from one address is already generous, and
+                          // a script that ignores that is stored as spam by the service rather than being refused here.
+                          path === '/api/v1/public/contact'
+                          ? { limit: 5, window: 60 * 60_000 }
+                          : path === '/api/v1/public/partner'
+                            ? { limit: 5, window: 60 * 60_000 }
+                            : path === '/api/v1/bookings/challenge'
+                              ? { limit: 60, window: 15 * 60_000 }
+                              : path === '/api/v1/bookings'
+                                ? { limit: 60, window: 15 * 60_000 }
+                                : path === '/api/v1/analytics/track'
+                                  ? { limit: 120, window: 60_000 }
+                                  : path === '/api/v1/analytics/track-batch'
+                                    ? { limit: 60, window: 60_000 }
+                                    : path.startsWith('/api/v1/bookings/manage/')
+                                      ? { limit: 20, window: 15 * 60_000 }
+                                      : // Public reads: a clinic page makes a handful of these, so the ceiling is high enough for a visitor and low
+                                        // enough that one caller cannot sit on the free instance with a loop.
+                                        // A patient turns reminders on once or twice per booking; this only stops a script from writing rows.
+                                        path.startsWith('/api/v1/public/patient-reminders/')
+                                        ? { limit: 30, window: 15 * 60_000 }
+                                        : path.startsWith('/api/v1/directory/')
+                                          ? { limit: 240, window: 60_000 }
+                                          : // Every page load and every app open asks for the live announcements. One small indexed query, but it is public
+                                            // and unauthenticated, so it gets a ceiling like the other public reads.
+                                            path === '/api/v1/announcements'
+                                            ? { limit: 120, window: 60_000 }
+                                            : null;
     if (policy) {
       const key = `${clientIp(req)}:${path}`;
       const { count, resetInMs } = await rateStore.hit(key, policy.window);
@@ -112,18 +139,34 @@ async function bootstrap() {
     const hasSession = Boolean(req.cookies?.motobas_session);
     const hasAdminSession = Boolean(req.cookies?.motobas_admin_session);
     // Login endpoints carry the password in the body and set fresh cookies, so a stale session cookie (for example a staff session while opening the admin page) must not block them. A patient's own register/login set the same cookies and carry a password too, so they belong to the same group.
-    const isLogin = path === '/api/v1/auth/login' || path === '/api/v1/platform-admin/login' || path === '/api/v1/patient/login' || path === '/api/v1/patient/register';
+    const isLogin =
+      path === '/api/v1/auth/login' ||
+      path === '/api/v1/platform-admin/login' ||
+      path === '/api/v1/patient/login' ||
+      path === '/api/v1/patient/register';
     // Public endpoints never read the session cookie, so a staff/admin cookie left in the same browser must not block a patient booking.
     // A claim is a public write like a booking: no session, no cookie read, rate limited by address. A patient who
     // happens to be signed in, or the owner checking his own site as admin, must not be turned away by CSRF.
     const isClaim = path.startsWith('/api/v1/directory/listings/') && path.endsWith('/claim');
-    const isPublicWrite = path === '/api/v1/bookings' || path.startsWith('/api/v1/bookings/manage/') || path.startsWith('/api/v1/bookings/otp/') || path.startsWith('/api/v1/public/') || isClaim;
+    const isPublicWrite =
+      path === '/api/v1/bookings' ||
+      path.startsWith('/api/v1/bookings/manage/') ||
+      path.startsWith('/api/v1/bookings/otp/') ||
+      path.startsWith('/api/v1/public/') ||
+      isClaim;
     if (unsafeMethods.has(req.method) && !isLogin && !isPublicWrite && (hasSession || hasAdminSession)) {
       const origin = req.get('origin');
-      if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ statusCode: 403, message: 'Untrusted request origin' });
+      if (!origin || !allowedOrigins.includes(origin))
+        return res.status(403).json({ statusCode: 403, message: 'Untrusted request origin' });
       const cookieToken = req.cookies?.motobas_csrf as string | undefined;
       const headerToken = req.get('x-csrf-token') as string | undefined;
-      if (!cookieToken || !headerToken || cookieToken.length !== headerToken.length || cookieToken.length < 32 || !timingSafeEqual(csrfDigest(cookieToken), csrfDigest(headerToken))) {
+      if (
+        !cookieToken ||
+        !headerToken ||
+        cookieToken.length !== headerToken.length ||
+        cookieToken.length < 32 ||
+        !timingSafeEqual(csrfDigest(cookieToken), csrfDigest(headerToken))
+      ) {
         return res.status(403).json({ statusCode: 403, message: 'CSRF validation failed' });
       }
     }

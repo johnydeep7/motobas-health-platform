@@ -13,33 +13,55 @@ import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const H = { 'content-type': 'application/json' };
-let direct; let request;
+let direct;
+let request;
 const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 
-const mkSlot = (capacity = 2, startH = 72) => prisma.availabilitySlot.create({ data: { branchServiceId: direct.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
-const book = async (body) => fetch(API + '/bookings', { method: 'POST', headers: { ...H, 'Idempotency-Key': randomUUID() + randomUUID() }, body: JSON.stringify({ ...body, ...(await consentFor(API)) }) });
+const mkSlot = (capacity = 2, startH = 72) =>
+  prisma.availabilitySlot.create({
+    data: { branchServiceId: direct.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity },
+  });
+const book = async (body) =>
+  fetch(API + '/bookings', {
+    method: 'POST',
+    headers: { ...H, 'Idempotency-Key': randomUUID() + randomUUID() },
+    body: JSON.stringify({ ...body, ...(await consentFor(API)) }),
+  });
 
 before(async () => {
   ({ api: API } = await startApi());
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${randomUUID().slice(0, 6)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
-  const org = await prisma.organization.create({ data: { name: `Patient Clinic ${randomUUID().slice(0, 6)}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'Main', addressLine: 'شارع ١' } });
+  const org = await prisma.organization.create({
+    data: { name: `Patient Clinic ${randomUUID().slice(0, 6)}`, type: 'CLINIC', verificationStatus: 'VERIFIED' },
+  });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'Main', addressLine: 'شارع ١' },
+  });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });
   direct = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
   request = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST' } });
   for (let i = 0; i < 60; i++) {
-    try { const r = await fetch(API + '/health'); if (r.status < 500) break; } catch { /* keep waiting */ }
+    try {
+      const r = await fetch(API + '/health');
+      if (r.status < 500) break;
+    } catch {
+      /* keep waiting */
+    }
     await new Promise((r) => setTimeout(r, 500));
   }
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('the first booking from a number creates one patient record, and the booking points at it', async () => {
   const p = phone();
@@ -57,31 +79,65 @@ test('the first booking from a number creates one patient record, and the bookin
 
 test('a second booking from the same number reuses the record, and the record keeps the name it was made with', async () => {
   const p = phone();
-  const first = await book({ branchServiceId: direct.id, mode: 'DIRECT', patientName: 'أحمد سعيد', patientPhone: p, slotId: (await mkSlot()).id });
+  const first = await book({
+    branchServiceId: direct.id,
+    mode: 'DIRECT',
+    patientName: 'أحمد سعيد',
+    patientPhone: p,
+    slotId: (await mkSlot()).id,
+  });
   assert.equal(first.status, 201);
-  const second = await book({ branchServiceId: direct.id, mode: 'DIRECT', patientName: 'سارة سعيد', patientPhone: p, slotId: (await mkSlot()).id });
+  const second = await book({
+    branchServiceId: direct.id,
+    mode: 'DIRECT',
+    patientName: 'سارة سعيد',
+    patientPhone: p,
+    slotId: (await mkSlot()).id,
+  });
   assert.equal(second.status, 201);
   const profiles = await prisma.patientProfile.findMany({ where: { phone: p } });
   assert.equal(profiles.length, 1, 'one person, one record');
   assert.equal(profiles[0].fullName, 'أحمد سعيد', 'the record is not rewritten by a family member booking from the same phone');
   const bookings = await prisma.booking.findMany({ where: { patientProfileId: profiles[0].id }, orderBy: { createdAt: 'asc' } });
   assert.equal(bookings.length, 2, 'both visits belong to the one record');
-  assert.deepEqual(bookings.map((b) => b.patientNameSnapshot), ['أحمد سعيد', 'سارة سعيد'], 'each visit keeps the name it was booked under');
+  assert.deepEqual(
+    bookings.map((b) => b.patientNameSnapshot),
+    ['أحمد سعيد', 'سارة سعيد'],
+    'each visit keeps the name it was booked under',
+  );
 });
 
 test('two bookings from one number at the same moment still leave one record', async () => {
   const p = phone();
   const slots = await Promise.all([mkSlot(1), mkSlot(1)]);
-  const results = await Promise.all(slots.map((slot) => book({ branchServiceId: direct.id, mode: 'DIRECT', patientName: 'توأم', patientPhone: p, slotId: slot.id })));
-  assert.deepEqual(results.map((r) => r.status), [201, 201], 'both slots are free, so both bookings are made');
+  const results = await Promise.all(
+    slots.map((slot) => book({ branchServiceId: direct.id, mode: 'DIRECT', patientName: 'توأم', patientPhone: p, slotId: slot.id })),
+  );
+  assert.deepEqual(
+    results.map((r) => r.status),
+    [201, 201],
+    'both slots are free, so both bookings are made',
+  );
   assert.equal(await prisma.patientProfile.count({ where: { phone: p } }), 1, 'the advisory lock keeps it to one record');
 });
 
 test('a request booking from the same number lands on the same record as a direct one', async () => {
   const p = phone();
-  const direct1 = await book({ branchServiceId: direct.id, mode: 'DIRECT', patientName: 'نفس الشخص', patientPhone: p, slotId: (await mkSlot()).id });
+  const direct1 = await book({
+    branchServiceId: direct.id,
+    mode: 'DIRECT',
+    patientName: 'نفس الشخص',
+    patientPhone: p,
+    slotId: (await mkSlot()).id,
+  });
   assert.equal(direct1.status, 201);
-  const requested = await book({ branchServiceId: request.id, mode: 'REQUEST', patientName: 'نفس الشخص', patientPhone: p, preferredStartAt: hours(96).toISOString() });
+  const requested = await book({
+    branchServiceId: request.id,
+    mode: 'REQUEST',
+    patientName: 'نفس الشخص',
+    patientPhone: p,
+    preferredStartAt: hours(96).toISOString(),
+  });
   assert.equal(requested.status, 201, 'request booking ' + requested.status);
   const profiles = await prisma.patientProfile.findMany({ where: { phone: p } });
   assert.equal(profiles.length, 1);

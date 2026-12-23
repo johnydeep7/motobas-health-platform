@@ -16,18 +16,28 @@ export default function FavoriteButton({ place }: { place: Omit<FavoritePlace, '
     sync();
     window.addEventListener(FAVORITES_EVENT, sync);
     window.addEventListener('storage', sync);
-    return () => { window.removeEventListener(FAVORITES_EVENT, sync); window.removeEventListener('storage', sync); };
+    return () => {
+      window.removeEventListener(FAVORITES_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, [place.id]);
 
-  return <button
-    type="button"
-    className="fav-button"
-    data-fav-button={place.id}
-    aria-pressed={saved}
-    aria-label={saved ? `شيل ${place.nameAr} من المفضلة` : `حط ${place.nameAr} في المفضلة`}
-    title={saved ? 'محفوظ في المفضلة على الجهاز ده' : 'حفظ في المفضلة على الجهاز ده'}
-    onClick={(event) => { event.preventDefault(); event.stopPropagation(); setSaved(toggleFavorite(place)); }}>
-    <span aria-hidden="true">{saved ? '♥' : '♡'}</span>
-    <span className="fav-button-text">{saved ? 'في المفضلة' : 'المفضلة'}</span>
-  </button>;
+  return (
+    <button
+      type="button"
+      className="fav-button"
+      data-fav-button={place.id}
+      aria-pressed={saved}
+      aria-label={saved ? `شيل ${place.nameAr} من المفضلة` : `حط ${place.nameAr} في المفضلة`}
+      title={saved ? 'محفوظ في المفضلة على الجهاز ده' : 'حفظ في المفضلة على الجهاز ده'}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setSaved(toggleFavorite(place));
+      }}
+    >
+      <span aria-hidden="true">{saved ? '♥' : '♡'}</span>
+      <span className="fav-button-text">{saved ? 'في المفضلة' : 'المفضلة'}</span>
+    </button>
+  );
 }

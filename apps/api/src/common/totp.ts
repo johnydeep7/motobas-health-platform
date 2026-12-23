@@ -68,7 +68,10 @@ export function hotp(secret: string, counter: number, digits = TOTP_DIGITS): str
   return String(binary % 10 ** digits).padStart(digits, '0');
 }
 
-export interface VerifyResult { ok: boolean; counter?: number }
+export interface VerifyResult {
+  ok: boolean;
+  counter?: number;
+}
 
 /**
  * Checks a code against the current step and its immediate neighbours, which absorbs a phone clock that is a few
@@ -77,7 +80,11 @@ export interface VerifyResult { ok: boolean; counter?: number }
  * `lastCounter` makes a code single-use: an attacker who reads a code over someone's shoulder cannot present it
  * again inside the same 30-second window, because the accepted counter is remembered and only higher ones count.
  */
-export function verifyTotp(secret: string, code: string, options: { at?: number; window?: number; lastCounter?: number; stepSeconds?: number } = {}): VerifyResult {
+export function verifyTotp(
+  secret: string,
+  code: string,
+  options: { at?: number; window?: number; lastCounter?: number; stepSeconds?: number } = {},
+): VerifyResult {
   const digitsOnly = String(code ?? '').replace(/\D/g, '');
   if (digitsOnly.length !== TOTP_DIGITS) return { ok: false };
   const step = options.stepSeconds ?? TOTP_STEP_SECONDS;
@@ -99,7 +106,13 @@ export function verifyTotp(secret: string, code: string, options: { at?: number;
 }
 
 /** What an authenticator app needs, as a URI it can also render as a QR code. */
-export function otpauthUri(secret: string, account: string, issuer = 'Motobas', digits = TOTP_DIGITS, stepSeconds = TOTP_STEP_SECONDS): string {
+export function otpauthUri(
+  secret: string,
+  account: string,
+  issuer = 'Motobas',
+  digits = TOTP_DIGITS,
+  stepSeconds = TOTP_STEP_SECONDS,
+): string {
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`;
   const params = new URLSearchParams({ secret, issuer, algorithm: 'SHA1', digits: String(digits), period: String(stepSeconds) });
   return `otpauth://totp/${label}?${params.toString()}`;
@@ -123,6 +136,8 @@ export function generateRecoveryCodes(count = 10): string[] {
 
 /** People type recovery codes with or without the dash, in lower case, sometimes with spaces. */
 export function normalizeRecoveryCode(code: string): string {
-  const clean = String(code ?? '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  const clean = String(code ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z2-7]/g, '');
   return clean.length === 10 ? `${clean.slice(0, 5)}-${clean.slice(5)}` : clean;
 }

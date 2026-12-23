@@ -29,11 +29,15 @@ const cluster = () => new EmbeddedPostgres({ databaseDir: DATA_DIR, user: USER, 
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const portOpen = () => new Promise((resolve) => {
-  const socket = net.connect({ host: '127.0.0.1', port: PORT });
-  socket.once('connect', () => { socket.destroy(); resolve(true); });
-  socket.once('error', () => resolve(false));
-});
+const portOpen = () =>
+  new Promise((resolve) => {
+    const socket = net.connect({ host: '127.0.0.1', port: PORT });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
+  });
 
 async function serve() {
   const pg = cluster();
@@ -45,7 +49,10 @@ async function serve() {
   await client.query(`CREATE DATABASE ${DATABASE}`).catch(() => {});
   await client.end();
   console.log(`throwaway postgres ready on 127.0.0.1:${PORT}`);
-  const stop = async () => { await pg.stop().catch(() => {}); process.exit(0); };
+  const stop = async () => {
+    await pg.stop().catch(() => {});
+    process.exit(0);
+  };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
   setInterval(() => {}, 1 << 30);
@@ -61,7 +68,10 @@ async function up() {
   child.unref();
   await writeFile(PID_FILE, String(child.pid));
   for (let i = 0; i < 120; i++) {
-    if (await portOpen()) { console.log(`throwaway postgres started (pid ${child.pid}, log ${LOG_FILE})`); return; }
+    if (await portOpen()) {
+      console.log(`throwaway postgres started (pid ${child.pid}, log ${LOG_FILE})`);
+      return;
+    }
     await wait(500);
   }
   console.error(`throwaway postgres did not start; read ${LOG_FILE}`);
@@ -70,10 +80,17 @@ async function up() {
 
 async function down() {
   let pid = 0;
-  try { pid = Number(await readFile(PID_FILE, 'utf8')); } catch {}
+  try {
+    pid = Number(await readFile(PID_FILE, 'utf8'));
+  } catch {}
   if (pid) {
-    try { process.kill(pid, 'SIGTERM'); } catch {}
-    for (let i = 0; i < 40; i++) { if (!(await portOpen())) break; await wait(250); }
+    try {
+      process.kill(pid, 'SIGTERM');
+    } catch {}
+    for (let i = 0; i < 40; i++) {
+      if (!(await portOpen())) break;
+      await wait(250);
+    }
     await rm(PID_FILE, { force: true });
   }
   await rm(DATA_DIR, { recursive: true, force: true });

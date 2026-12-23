@@ -12,8 +12,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-let API = ''; const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `pw${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
@@ -32,11 +35,20 @@ async function signIn(identifier, password) {
   const csrf = cookies.find((c) => c.startsWith('motobas_csrf='))?.split('=')[1];
   return { status: r.status, body: await r.json().catch(() => ({})), cookie: cookies.join('; '), csrf };
 }
-const asStaff = (s, method, p, body) => fetch(API + p, { method, headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const asStaff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 
 /** A phone-style sign-in, which is what gives us an access token and a refresh token to revoke. */
 async function signInMobile(identifier, password) {
-  const r = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier, password }) });
+  const r = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ identifier, password }),
+  });
   return { status: r.status, body: await r.json().catch(() => ({})) };
 }
 
@@ -44,33 +56,59 @@ const setPassword = (userId, body) => call(ctx.admin, 'POST', `/platform-admin/m
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN, STAFF_INITIAL_PASSWORD: SHARED_PW } }));
-  await prisma.platformAdmin.create({ data: { email: `admin-${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `admin-${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `admin-${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `admin-${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.admin = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   // A clinic approved by the admin, with the owner account the approval flow hands a password to.
-  const created = await (await call(ctx.admin, 'POST', '/platform-admin/manage/organizations', {
-    name: `Clinic ${tag}`, type: 'CLINIC', status: 'VERIFIED',
-    branch: { villageId: village.id, name: `Br ${tag}`, addressLine: 'شارع ١' },
-    owner: { email: `owner-${tag}@s.test`, displayName: 'Owner One' },
-  })).json();
-  ctx.org = created.organization; ctx.branch = created.branch;
-  ctx.ownerId = created.owner.userId; ctx.ownerEmail = created.owner.email;
-  const member = await (await call(ctx.admin, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members`, {
-    email: `staff-${tag}@s.test`, displayName: 'Staff One', role: 'RECEPTION', branchId: ctx.branch.id, reason: 'تعيين موظف استقبال', temporaryPassword: 'Staff-Own-1234',
-  })).json();
-  ctx.staffId = member.userId; ctx.staffEmail = `staff-${tag}@s.test`;
+  const created = await (
+    await call(ctx.admin, 'POST', '/platform-admin/manage/organizations', {
+      name: `Clinic ${tag}`,
+      type: 'CLINIC',
+      status: 'VERIFIED',
+      branch: { villageId: village.id, name: `Br ${tag}`, addressLine: 'شارع ١' },
+      owner: { email: `owner-${tag}@s.test`, displayName: 'Owner One' },
+    })
+  ).json();
+  ctx.org = created.organization;
+  ctx.branch = created.branch;
+  ctx.ownerId = created.owner.userId;
+  ctx.ownerEmail = created.owner.email;
+  const member = await (
+    await call(ctx.admin, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members`, {
+      email: `staff-${tag}@s.test`,
+      displayName: 'Staff One',
+      role: 'RECEPTION',
+      branchId: ctx.branch.id,
+      reason: 'تعيين موظف استقبال',
+      temporaryPassword: 'Staff-Own-1234',
+    })
+  ).json();
+  ctx.staffId = member.userId;
+  ctx.staffEmail = `staff-${tag}@s.test`;
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
-const auditRows = (userId) => prisma.auditLog.findMany({ where: { entityType: 'User', entityId: userId, action: 'USER_PASSWORD_SET' }, orderBy: { createdAt: 'asc' } });
+const auditRows = (userId) =>
+  prisma.auditLog.findMany({ where: { entityType: 'User', entityId: userId, action: 'USER_PASSWORD_SET' }, orderBy: { createdAt: 'asc' } });
 
 test('the password action needs the platform admin', async () => {
-  assert.equal((await call(J, 'POST', `/platform-admin/manage/users/${ctx.ownerId}/password`, { mode: 'generate', reason: 'بدون صلاحية' })).status, 401);
+  assert.equal(
+    (await call(J, 'POST', `/platform-admin/manage/users/${ctx.ownerId}/password`, { mode: 'generate', reason: 'بدون صلاحية' })).status,
+    401,
+  );
 });
 
 test('a typed password works on the account and is never echoed back', async () => {
@@ -94,7 +132,10 @@ test('a generated password is shown once, and only its hash is stored', async ()
   const body = await r.json();
   assert.equal(body.generated, true);
   assert.match(body.password, /^[A-Za-z0-9!@#$%*\-_=+?]{20,}$/);
-  assert.match(body.password, /[a-z]/); assert.match(body.password, /[A-Z]/); assert.match(body.password, /[0-9]/); assert.match(body.password, /[!@#$%*\-_=+?]/);
+  assert.match(body.password, /[a-z]/);
+  assert.match(body.password, /[A-Z]/);
+  assert.match(body.password, /[0-9]/);
+  assert.match(body.password, /[!@#$%*\-_=+?]/);
 
   const stored = await prisma.user.findUnique({ where: { id: ctx.ownerId }, select: { passwordHash: true } });
   assert.ok(stored.passwordHash.startsWith('$argon2'), 'the password is stored as an argon2 hash');
@@ -141,7 +182,11 @@ test('setting a password ends every open session of that account', async () => {
 
   const changed = await (await setPassword(ctx.ownerId, { mode: 'generate', reason: 'تغيير الباسورد من الإدارة' })).json();
   assert.equal((await fetch(API + '/auth/me', { headers: bearer })).status, 401, 'the open browser/app session is dead');
-  const refreshed = await fetch(API + '/auth/refresh', { method: 'POST', headers: J, body: JSON.stringify({ refreshToken: live.body.refreshToken }) });
+  const refreshed = await fetch(API + '/auth/refresh', {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ refreshToken: live.body.refreshToken }),
+  });
   assert.equal(refreshed.status, 401, 'the refresh token cannot bring it back');
   assert.ok(changed.password);
   ctx.ownerPassword = changed.password;
@@ -152,17 +197,26 @@ test('the owner changes their own password, and the first-sign-in prompt clears'
   assert.equal(session.status, 201);
   assert.equal(session.body.user.passwordChangeRequired, true);
 
-  const wrong = await asStaff(session, 'POST', '/auth/change-password', { currentPassword: 'not-my-password', newPassword: 'My-Own-Pass-2026' });
+  const wrong = await asStaff(session, 'POST', '/auth/change-password', {
+    currentPassword: 'not-my-password',
+    newPassword: 'My-Own-Pass-2026',
+  });
   assert.equal(wrong.status, 401);
 
   const weak = await asStaff(session, 'POST', '/auth/change-password', { currentPassword: ctx.ownerPassword, newPassword: 'short' });
   assert.equal(weak.status, 400);
   assert.match((await weak.json()).message, /12 حرف على الأقل/);
 
-  const same = await asStaff(session, 'POST', '/auth/change-password', { currentPassword: ctx.ownerPassword, newPassword: ctx.ownerPassword });
+  const same = await asStaff(session, 'POST', '/auth/change-password', {
+    currentPassword: ctx.ownerPassword,
+    newPassword: ctx.ownerPassword,
+  });
   assert.equal(same.status, 400);
 
-  const done = await asStaff(session, 'POST', '/auth/change-password', { currentPassword: ctx.ownerPassword, newPassword: 'My-Own-Pass-2026' });
+  const done = await asStaff(session, 'POST', '/auth/change-password', {
+    currentPassword: ctx.ownerPassword,
+    newPassword: 'My-Own-Pass-2026',
+  });
   assert.equal(done.status, 201);
   const me = await (await asStaff(session, 'GET', '/auth/me')).json();
   assert.equal(me.user.passwordChangeRequired, false, 'the prompt is gone once the owner chose their own');
@@ -176,7 +230,10 @@ test('every change is audited with the admin, the account and the time, and neve
   for (const row of rows) {
     assert.equal(row.actorType, 'ADMIN');
     assert.ok(row.createdAt instanceof Date);
-    assert.equal(row.metadata.platformAdminId, (await prisma.platformAdmin.findFirst({ where: { email: `admin-${tag}@s.test` }, select: { id: true } })).id);
+    assert.equal(
+      row.metadata.platformAdminId,
+      (await prisma.platformAdmin.findFirst({ where: { email: `admin-${tag}@s.test` }, select: { id: true } })).id,
+    );
     assert.equal(row.metadata.account, ctx.ownerEmail, 'the row says which account it was');
     assert.ok(['TYPED', 'GENERATED'].includes(row.metadata.source));
     assert.equal(row.metadata.sessionsRevoked, true);

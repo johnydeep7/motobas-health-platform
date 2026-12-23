@@ -5,21 +5,33 @@ import { dismissedAnnouncementIds, rememberAnnouncementDismissed } from '../../a
 import { mockFetch } from '../helpers/fetch';
 
 const bar = {
-  id: 'ann-1', text: 'العيادة مفتوحة الجمعة من ٤ لـ ٨', style: 'BAR', trigger: 'PAGE_LOAD',
-  dismissible: true, button: { label: 'اعرف أكتر', url: 'https://example.com/news' },
+  id: 'ann-1',
+  text: 'العيادة مفتوحة الجمعة من ٤ لـ ٨',
+  style: 'BAR',
+  trigger: 'PAGE_LOAD',
+  dismissible: true,
+  button: { label: 'اعرف أكتر', url: 'https://example.com/news' },
 };
 const modal = {
-  id: 'ann-2', text: 'مياه الشرب مقطوعة عن المنطقة النهاردة', style: 'MODAL', trigger: 'PAGE_LOAD',
-  dismissible: false, button: null,
+  id: 'ann-2',
+  text: 'مياه الشرب مقطوعة عن المنطقة النهاردة',
+  style: 'MODAL',
+  trigger: 'PAGE_LOAD',
+  dismissible: false,
+  button: null,
 };
 const afterBooking = { ...bar, id: 'ann-3', trigger: 'AFTER_BOOKING' };
 
 const announcements = (body: unknown[]) => mockFetch((url) => (url.includes('/announcements') ? { body } : undefined));
 const tracked = (calls: Array<{ url: string; init?: RequestInit }>, type: string) =>
-  calls.filter((c) => c.url.includes('/analytics/track') && JSON.parse(String(c.init?.body)).type === type)
+  calls
+    .filter((c) => c.url.includes('/analytics/track') && JSON.parse(String(c.init?.body)).type === type)
     .map((c) => JSON.parse(String(c.init?.body)).detail);
 
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();

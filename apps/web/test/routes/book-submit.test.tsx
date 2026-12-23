@@ -5,15 +5,22 @@ import { nav, resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
 
 const serviceDetail = {
-  medicalService: { nameAr: 'كشف باطنة' }, preparationInstructions: 'تعالى صايم',
+  medicalService: { nameAr: 'كشف باطنة' },
+  preparationInstructions: 'تعالى صايم',
   branch: { name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', organization: { name: 'عيادة النور' }, village: { nameAr: 'مطوبس' } },
-  onlinePaymentAvailable: false, price: 150, bookingMode: 'DIRECT',
+  onlinePaymentAvailable: false,
+  price: 150,
+  bookingMode: 'DIRECT',
 };
 const slot = { id: 'sl1', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T09:30:00Z', remainingCapacity: 2 };
 const consentNotice = {
-  version: '2026-12-11', title: 'قبل ما تأكد الحجز', intro: 'الحجز عندنا من غير حساب.',
-  points: ['بنبعت الاسم والرقم للعيادة اللي حجزت عندها.'], agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.',
-  privacyPath: '/privacy', privacyLabel: 'سياسة الخصوصية',
+  version: '2026-12-11',
+  title: 'قبل ما تأكد الحجز',
+  intro: 'الحجز عندنا من غير حساب.',
+  points: ['بنبعت الاسم والرقم للعيادة اللي حجزت عندها.'],
+  agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.',
+  privacyPath: '/privacy',
+  privacyLabel: 'سياسة الخصوصية',
 };
 
 function bookingApi(
@@ -68,9 +75,11 @@ describe('book page, after submit', () => {
   it('confirms a direct booking and shows the reference with the management token', async () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
-    const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-      ? { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } }
-      : undefined));
+    const api = bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } }
+        : undefined,
+    );
     render(<BookPage />);
 
     await screen.findByText('كشف باطنة');
@@ -94,16 +103,25 @@ describe('book page, after submit', () => {
     expect(screen.getByText('رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.')).toBeInTheDocument();
 
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
-    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ branchServiceId: 's1', mode: 'DIRECT', slotId: 'sl1', paymentMethod: 'CASH_AT_CLINIC' });
+    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({
+      branchServiceId: 's1',
+      mode: 'DIRECT',
+      slotId: 'sl1',
+      paymentMethod: 'CASH_AT_CLINIC',
+    });
     expect(new Headers(sent?.init?.headers).get('Idempotency-Key')).toBeTruthy();
   });
 
   it('receives a request booking instead of confirming it, and the button asks for a request rather than a confirmation', async () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=REQUEST');
-    const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-      ? { body: { status: 'PENDING', publicReference: 'MTB-9999999999', manageToken: 'tok-zzz' } }
-      : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
+    const api = bookingApi(
+      (url, init) =>
+        init?.method === 'POST' && url.endsWith('/bookings')
+          ? { body: { status: 'PENDING', publicReference: 'MTB-9999999999', manageToken: 'tok-zzz' } }
+          : undefined,
+      { ...serviceDetail, bookingMode: 'REQUEST' },
+    );
     render(<BookPage />);
 
     await screen.findByText('كشف باطنة');
@@ -159,9 +177,13 @@ describe('book page, after submit', () => {
       // 10:20 in Cairo, the hour the patient pressed on the home page.
       const at = '2026-12-13T08:20:00.000Z';
       nav.searchParams = new URLSearchParams(`service=s1&mode=REQUEST&at=${encodeURIComponent(at)}&date=2026-12-13`);
-      const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-        ? { body: { status: 'PENDING', publicReference: 'MTB-5555555555', manageToken: 'tok-time' } }
-        : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
+      const api = bookingApi(
+        (url, init) =>
+          init?.method === 'POST' && url.endsWith('/bookings')
+            ? { body: { status: 'PENDING', publicReference: 'MTB-5555555555', manageToken: 'tok-time' } }
+            : undefined,
+        { ...serviceDetail, bookingMode: 'REQUEST' },
+      );
       render(<BookPage />);
 
       await screen.findByText('كشف باطنة');
@@ -189,10 +211,16 @@ describe('book page, after submit', () => {
       resetNav();
       // A time on the 13th, while the chip the patient picks names the 15th: sending the 13th's hour would book the
       // wrong day.
-      nav.searchParams = new URLSearchParams(`service=s1&mode=REQUEST&at=${encodeURIComponent('2026-12-13T08:20:00.000Z')}&date=2026-12-13`);
-      const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-        ? { body: { status: 'PENDING', publicReference: 'MTB-4444444444', manageToken: 'tok-day2' } }
-        : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
+      nav.searchParams = new URLSearchParams(
+        `service=s1&mode=REQUEST&at=${encodeURIComponent('2026-12-13T08:20:00.000Z')}&date=2026-12-13`,
+      );
+      const api = bookingApi(
+        (url, init) =>
+          init?.method === 'POST' && url.endsWith('/bookings')
+            ? { body: { status: 'PENDING', publicReference: 'MTB-4444444444', manageToken: 'tok-day2' } }
+            : undefined,
+        { ...serviceDetail, bookingMode: 'REQUEST' },
+      );
       render(<BookPage />);
 
       await screen.findByText('كشف باطنة');
@@ -217,9 +245,13 @@ describe('book page, after submit', () => {
     try {
       resetNav();
       nav.searchParams = new URLSearchParams('service=s1&mode=REQUEST');
-      const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-        ? { body: { status: 'PENDING', publicReference: 'MTB-7777777777', manageToken: 'tok-day' } }
-        : undefined), { ...serviceDetail, bookingMode: 'REQUEST' });
+      const api = bookingApi(
+        (url, init) =>
+          init?.method === 'POST' && url.endsWith('/bookings')
+            ? { body: { status: 'PENDING', publicReference: 'MTB-7777777777', manageToken: 'tok-day' } }
+            : undefined,
+        { ...serviceDetail, bookingMode: 'REQUEST' },
+      );
       render(<BookPage />);
 
       await screen.findByText('كشف باطنة');
@@ -276,9 +308,11 @@ describe('book page, after submit', () => {
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     const writeText = vi.fn(async (_text: string) => {});
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-      ? { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } }
-      : undefined));
+    bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } }
+        : undefined,
+    );
     render(<BookPage />);
     await screen.findByText('كشف باطنة');
     fillPatient();
@@ -336,7 +370,8 @@ describe('book page, after submit', () => {
     mockFetch((url, init) => {
       if (url.includes('/bookings/consent')) return { body: consentNotice };
       if (url.includes('/bookings/otp/config')) return { body: { required: true } };
-      if (url.includes('/bookings/otp/request') && init?.method === 'POST') return { status: 409, body: { code: 'TELEGRAM_NOT_LINKED', botUrl: 'https://t.me/motobas_bot' } };
+      if (url.includes('/bookings/otp/request') && init?.method === 'POST')
+        return { status: 409, body: { code: 'TELEGRAM_NOT_LINKED', botUrl: 'https://t.me/motobas_bot' } };
       if (url.includes('/slots')) return { body: { items: [slot] } };
       if (url.includes('/directory/services/s1')) return { body: serviceDetail };
       return { body: {} };
@@ -359,7 +394,8 @@ describe('book page, after submit', () => {
       if (url.includes('/bookings/consent')) return { body: consentNotice };
       if (url.includes('/bookings/otp/config')) return { body: { required: true } };
       if (url.includes('/bookings/otp/request') && init?.method === 'POST') return { body: {} };
-      if (url.includes('/bookings/otp/verify') && init?.method === 'POST') return verified ? { body: { verificationToken: 'vt-1' } } : { status: 400, body: {} };
+      if (url.includes('/bookings/otp/verify') && init?.method === 'POST')
+        return verified ? { body: { verificationToken: 'vt-1' } } : { status: 400, body: {} };
       return undefined;
     });
     render(<BookPage />);
@@ -384,9 +420,11 @@ describe('book page, the booking notice', () => {
   it('will not book until the patient agrees, and sends the version it showed', async () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
-    const api = bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-      ? { body: { status: 'CONFIRMED', publicReference: 'MTB-7777777777', manageToken: 'tok-777' } }
-      : undefined));
+    const api = bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'CONFIRMED', publicReference: 'MTB-7777777777', manageToken: 'tok-777' } }
+        : undefined,
+    );
     render(<BookPage />);
 
     await screen.findByText('كشف باطنة');
@@ -411,9 +449,11 @@ describe('book page, the booking notice', () => {
   it('shows the current notice again when the server says the text changed', async () => {
     resetNav();
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
-    bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings')
-      ? { status: 400, body: { code: 'CONSENT_VERSION_MISMATCH', currentVersion: '2026-12-20' } }
-      : undefined));
+    bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { status: 400, body: { code: 'CONSENT_VERSION_MISMATCH', currentVersion: '2026-12-20' } }
+        : undefined,
+    );
     render(<BookPage />);
 
     await screen.findByText('كشف باطنة');
@@ -433,7 +473,8 @@ describe('book page, the silent booking challenge', () => {
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     const api = bookingApi((url, init) => {
       if (url.endsWith('/bookings/challenge')) return { body: { token, difficulty: 8 } };
-      if (init?.method === 'POST' && url.endsWith('/bookings')) return { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } };
+      if (init?.method === 'POST' && url.endsWith('/bookings'))
+        return { body: { status: 'CONFIRMED', publicReference: 'MTB-1234567890', manageToken: 'tok-abcdef' } };
       return undefined;
     });
     render(<BookPage />);
@@ -456,7 +497,8 @@ describe('book page, the silent booking challenge', () => {
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     const api = bookingApi((url, init) => {
       if (url.endsWith('/bookings/challenge')) return { status: 503, body: {} };
-      if (init?.method === 'POST' && url.endsWith('/bookings')) return { body: { status: 'CONFIRMED', publicReference: 'MTB-5555555555', manageToken: 'tok-abc' } };
+      if (init?.method === 'POST' && url.endsWith('/bookings'))
+        return { body: { status: 'CONFIRMED', publicReference: 'MTB-5555555555', manageToken: 'tok-abc' } };
       return undefined;
     });
     render(<BookPage />);

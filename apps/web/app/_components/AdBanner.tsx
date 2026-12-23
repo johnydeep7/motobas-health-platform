@@ -27,23 +27,23 @@ export default function AdBanner({ ad, space }: { ad: PublicAd; space: 'search' 
   if (broken || !ad.imageUrl || !ad.linkUrl) return null;
   const wide = ad.width > 0 && ad.height > 0 ? { width: ad.width, height: ad.height } : { width: 1200, height: 300 };
   const imageUrl = `/api/v1${ad.imageUrl}`;
-  const srcSet = ad.smallUrl
-    ? `/api/v1${ad.smallUrl} ${ad.smallWidth ?? 640}w, ${imageUrl} ${wide.width}w`
-    : undefined;
-  return <aside className={`ad-space ad-space-${space}`} aria-label={PAID_LABEL_AD}>
-    <a className="ad-link" href={ad.linkUrl} rel="nofollow sponsored noopener" target="_blank">
-      <img
-        src={imageUrl}
-        srcSet={srcSet}
-        sizes="(max-width: 700px) 100vw, 1040px"
-        width={wide.width}
-        height={wide.height}
-        alt={ad.titleAr}
-        loading="lazy"
-        decoding="async"
-        onError={() => setBroken(true)}
-      />
-      <span className="ad-mark ad-mark-on-image">{PAID_LABEL_AD}</span>
-    </a>
-  </aside>;
+  const srcSet = ad.smallUrl ? `/api/v1${ad.smallUrl} ${ad.smallWidth ?? 640}w, ${imageUrl} ${wide.width}w` : undefined;
+  return (
+    <aside className={`ad-space ad-space-${space}`} aria-label={PAID_LABEL_AD}>
+      <a className="ad-link" href={ad.linkUrl} rel="nofollow sponsored noopener" target="_blank">
+        <img
+          src={imageUrl}
+          srcSet={srcSet}
+          sizes="(max-width: 700px) 100vw, 1040px"
+          width={wide.width}
+          height={wide.height}
+          alt={ad.titleAr}
+          loading="lazy"
+          decoding="async"
+          onError={() => setBroken(true)}
+        />
+        <span className="ad-mark ad-mark-on-image">{PAID_LABEL_AD}</span>
+      </a>
+    </aside>
+  );
 }

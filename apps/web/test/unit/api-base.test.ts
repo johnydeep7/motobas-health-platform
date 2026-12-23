@@ -12,7 +12,11 @@ async function load(env: string | undefined, inBrowser: boolean) {
   return import('../../app/_lib/api-base');
 }
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetModules(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
 
 describe('apiBase', () => {
   it('uses the internal API address during server rendering', async () => {

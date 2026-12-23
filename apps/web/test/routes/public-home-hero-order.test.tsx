@@ -33,8 +33,8 @@ const home = (settings: Record<string, unknown> = {}) => {
 };
 
 /** The lines as drawn, top to bottom, read off the rendered block rather than out of the settings object. */
-const drawnLines = (container: HTMLElement) => Array.from(container.querySelectorAll('.home-hero .hero-line'))
-  .map((line) => line.textContent?.trim());
+const drawnLines = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll('.home-hero .hero-line')).map((line) => line.textContent?.trim());
 
 describe('the home page hero: the order of the four lines', () => {
   it('opens with the slogan, then the promise, then the greeting, then the directory line', async () => {
@@ -86,11 +86,7 @@ describe('the home page hero: the order of the four lines', () => {
     home({ greetingAr: '' });
     const { container } = render(await HomePage());
 
-    expect(drawnLines(container)).toEqual([
-      'من البيت للعيادة على ميعاد',
-      'وقتك محفوظ ودورك معروف',
-      'دليل مطوبس الطبي',
-    ]);
+    expect(drawnLines(container)).toEqual(['من البيت للعيادة على ميعاد', 'وقتك محفوظ ودورك معروف', 'دليل مطوبس الطبي']);
     expect(container.querySelector('.home-hero')?.firstElementChild?.tagName).toBe('H1');
   });
 });

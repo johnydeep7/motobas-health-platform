@@ -10,7 +10,14 @@ const bookingId = '0b1d0000-0000-4000-8000-000000000001';
 /** A dispatcher wired to stubs: one BOOKING_CREATED outbox row, one active owner with one registered device. */
 function makeDispatcher({ canDeliver = false, source = 'WEBSITE' } = {}) {
   const calls = { push: [], messages: [], updates: [], undelivered: 0, inbox: 0 };
-  const item = { id: 'row-1', eventKey: `booking-created:${bookingId}`, eventType: 'BOOKING_CREATED', aggregateType: 'BOOKING', aggregateId: bookingId, attemptCount: 0 };
+  const item = {
+    id: 'row-1',
+    eventKey: `booking-created:${bookingId}`,
+    eventType: 'BOOKING_CREATED',
+    aggregateType: 'BOOKING',
+    aggregateId: bookingId,
+    attemptCount: 0,
+  };
   const tx = {
     $queryRaw: async () => [{ id: item.id }],
     notificationOutbox: { updateMany: async () => ({ count: 1 }) },
@@ -19,22 +26,50 @@ function makeDispatcher({ canDeliver = false, source = 'WEBSITE' } = {}) {
     $transaction: async (fn) => fn(tx),
     notificationOutbox: {
       findUnique: async () => item,
-      update: async ({ data }) => { calls.updates.push(data); return item; },
+      update: async ({ data }) => {
+        calls.updates.push(data);
+        return item;
+      },
     },
     booking: {
       findUnique: async () => ({
-        id: bookingId, mode: 'REQUEST', source, branchId: 'branch-1', publicReference: 'MTB-1',
-        patientPhoneSnapshot: '+201200000000', confirmedStartAt: null,
+        id: bookingId,
+        mode: 'REQUEST',
+        source,
+        branchId: 'branch-1',
+        publicReference: 'MTB-1',
+        patientPhoneSnapshot: '+201200000000',
+        confirmedStartAt: null,
         branchService: { doctor: null, branch: { organizationId: 'org-1' } },
       }),
     },
     organizationMembership: { findMany: async () => [{ userId: 'user-1' }] },
     deviceToken: { findMany: async () => [{ token: 'ExponentPushToken[device1]' }], deleteMany: async () => ({ count: 0 }) },
   };
-  const provider = { canDeliver, send: async (m) => { calls.messages.push(m); } };
-  const push = { enabled: true, send: async (messages) => { calls.push.push(...messages); return []; } };
+  const provider = {
+    canDeliver,
+    send: async (m) => {
+      calls.messages.push(m);
+    },
+  };
+  const push = {
+    enabled: true,
+    send: async (messages) => {
+      calls.push.push(...messages);
+      return [];
+    },
+  };
   const heartbeat = { beat: () => {} };
-  const inbox = { recordFromOutbox: async () => { calls.inbox += 1; return true; }, recordUndelivered: async () => { calls.undelivered += 1; return true; } };
+  const inbox = {
+    recordFromOutbox: async () => {
+      calls.inbox += 1;
+      return true;
+    },
+    recordUndelivered: async () => {
+      calls.undelivered += 1;
+      return true;
+    },
+  };
   return { dispatcher: new OutboxDispatcher(prisma, provider, push, heartbeat, inbox), calls };
 }
 

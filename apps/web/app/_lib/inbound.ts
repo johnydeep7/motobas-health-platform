@@ -25,7 +25,6 @@ export const PARTNER_TYPES: Array<{ value: PartnerType; label: string }> = [
   { value: 'OTHER', label: 'غير ذلك' },
 ];
 
-
 /** An Egyptian mobile as people write it, or an international number with a country code. */
 export const PHONE_PATTERN = /^(?:\+?[0-9]{8,15}|0[0-9]{9,10})$/;
 

@@ -18,7 +18,10 @@ export default function TurnPanel({ branchId }: { branchId: string }) {
 
   useEffect(() => {
     const saved = loadSavedBooking();
-    if (!saved) { setChecked(true); return; }
+    if (!saved) {
+      setChecked(true);
+      return;
+    }
     void (async () => {
       const response = await api('/bookings/manage/lookup', 'POST', { publicReference: saved.reference, manageToken: saved.token });
       if (response.ok) {
@@ -30,10 +33,15 @@ export default function TurnPanel({ branchId }: { branchId: string }) {
     })();
   }, [branchId]);
 
-  return <>
-    <QueueBoard branchId={branchId} mode="patient" ownPosition={ownPosition} />
-    {checked && ownPosition === null && <p className="note" data-turn-no-booking>
-      مش لاقيين حجز على الجهاز ده. لو حجزت من جهاز تاني، افتح <a href="/manage-booking">إدارة الحجز</a> واكتب رقم الحجز ورمز الإدارة، وهتشوف دورك هناك.
-    </p>}
-  </>;
+  return (
+    <>
+      <QueueBoard branchId={branchId} mode="patient" ownPosition={ownPosition} />
+      {checked && ownPosition === null && (
+        <p className="note" data-turn-no-booking>
+          مش لاقيين حجز على الجهاز ده. لو حجزت من جهاز تاني، افتح <a href="/manage-booking">إدارة الحجز</a> واكتب رقم الحجز ورمز الإدارة،
+          وهتشوف دورك هناك.
+        </p>
+      )}
+    </>
+  );
 }

@@ -1,16 +1,38 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  SCHEMA_TYPE_BY_KIND, SCHEMA_TYPE_BY_ORG, clip, facilityDescription, facilityJsonLd, facilityMetadata,
-  facilityTitle, jsonLdScript, placeDescription, placeJsonLd, placeMetadata, placeTitle, siteJsonLd, typeLabelOf,
+  SCHEMA_TYPE_BY_KIND,
+  SCHEMA_TYPE_BY_ORG,
+  clip,
+  facilityDescription,
+  facilityJsonLd,
+  facilityMetadata,
+  facilityTitle,
+  jsonLdScript,
+  placeDescription,
+  placeJsonLd,
+  placeMetadata,
+  placeTitle,
+  siteJsonLd,
+  typeLabelOf,
   SHARE_IMAGE,
 } from '../../app/_lib/seo';
 import { siteUrl } from '../../app/_lib/site';
 
 const clinic = {
-  id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520',
-  latitude: 31.2456, longitude: 30.5234,
+  id: 'b1',
+  name: 'الفرع الرئيسي',
+  addressLine: 'شارع الجمهورية',
+  phone: '01004419520',
+  latitude: 31.2456,
+  longitude: 30.5234,
   village: { nameAr: 'مطوبس', district: { nameAr: 'مطوبس', governorate: { nameAr: 'كفر الشيخ' } } },
-  organization: { id: 'o1', name: 'عيادة النور', type: 'CLINIC', description: 'عيادة باطنة وأطفال بفريق من ثلاثة أطباء ومعمل تحاليل داخل العيادة.', logoUrl: 'https://cdn.example/logo.png' },
+  organization: {
+    id: 'o1',
+    name: 'عيادة النور',
+    type: 'CLINIC',
+    description: 'عيادة باطنة وأطفال بفريق من ثلاثة أطباء ومعمل تحاليل داخل العيادة.',
+    logoUrl: 'https://cdn.example/logo.png',
+  },
   hours: [{ weekday: 0, opensAt: '10:00', closesAt: '14:00' }],
   services: [
     { id: 's1', price: 150, currency: 'EGP', medicalService: { nameAr: 'كشف باطنة', description: null } },
@@ -24,13 +46,22 @@ const clinic = {
 };
 
 const place = {
-  id: 'l1', kind: 'PHARMACY', nameAr: 'صيدلية الشفا', specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
-  addressText: 'شارع الجمهورية', phone: '01004419520', latitude: 31.2456, longitude: 30.5234,
+  id: 'l1',
+  kind: 'PHARMACY',
+  nameAr: 'صيدلية الشفا',
+  specialtyAr: 'صيدلية',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع الجمهورية',
+  phone: '01004419520',
+  latitude: 31.2456,
+  longitude: 30.5234,
   verification: 'VERIFIED' as const,
   hours: { note: null, checkedAt: '2026-12-01', days: [{ weekday: 2, closed: false, windows: [{ opensAt: '08:00', closesAt: '23:00' }] }] },
 };
 
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('the site address', () => {
   it('uses the configured domain when there is one', () => {
@@ -80,7 +111,9 @@ describe('facility page metadata', () => {
   it('shows the facility photo in the share card, made absolute', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://motobas-web.onrender.com');
     const meta = facilityMetadata(clinic);
-    expect(meta.openGraph?.images).toEqual([{ url: 'https://motobas-web.onrender.com/api/v1/directory/branches/b1/photos/p1', alt: 'عيادة النور' }]);
+    expect(meta.openGraph?.images).toEqual([
+      { url: 'https://motobas-web.onrender.com/api/v1/directory/branches/b1/photos/p1', alt: 'عيادة النور' },
+    ]);
   });
 });
 
@@ -106,23 +139,44 @@ describe('facility structured data', () => {
   it('carries the name, address, phone, map point and opening hours', () => {
     expect(ld.name).toBe('عيادة النور');
     expect(ld.telephone).toBe('01004419520');
-    expect(ld.address).toEqual({ '@type': 'PostalAddress', streetAddress: 'شارع الجمهورية', addressLocality: 'مطوبس', addressRegion: 'مطوبس', addressCountry: 'EG' });
+    expect(ld.address).toEqual({
+      '@type': 'PostalAddress',
+      streetAddress: 'شارع الجمهورية',
+      addressLocality: 'مطوبس',
+      addressRegion: 'مطوبس',
+      addressCountry: 'EG',
+    });
     expect(ld.geo).toEqual({ '@type': 'GeoCoordinates', latitude: 31.2456, longitude: 30.5234 });
-    expect(ld.openingHoursSpecification).toEqual([{ '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/Sunday', opens: '10:00', closes: '14:00' }]);
+    expect(ld.openingHoursSpecification).toEqual([
+      { '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/Sunday', opens: '10:00', closes: '14:00' },
+    ]);
     expect(ld.url).toMatch(/\/clinic\/b1$/);
   });
 
   it('lists the services and products with their prices', () => {
     const offers = ld.hasOfferCatalog.itemListElement as Array<Record<string, any>>;
     expect(offers).toHaveLength(2);
-    expect(offers[0]).toMatchObject({ name: 'جهاز قياس ضغط', price: 250, priceCurrency: 'EGP', availability: 'https://schema.org/InStock' });
+    expect(offers[0]).toMatchObject({
+      name: 'جهاز قياس ضغط',
+      price: 250,
+      priceCurrency: 'EGP',
+      availability: 'https://schema.org/InStock',
+    });
     expect(offers[1]).toMatchObject({ name: 'كشف باطنة', price: 150 });
     // A price the facility never confirmed stays out of the structured data.
     expect(offers.some((o) => o.name === 'استشارة')).toBe(false);
   });
 
   it('leaves out what the facility never filled in instead of inventing it', () => {
-    const bare = facilityJsonLd({ ...clinic, phone: null, latitude: null, longitude: null, hours: [], services: [], facility: undefined }) as Record<string, any>;
+    const bare = facilityJsonLd({
+      ...clinic,
+      phone: null,
+      latitude: null,
+      longitude: null,
+      hours: [],
+      services: [],
+      facility: undefined,
+    }) as Record<string, any>;
     expect(bare.telephone).toBeUndefined();
     expect(bare.geo).toBeUndefined();
     expect(bare.openingHoursSpecification).toBeUndefined();
@@ -144,7 +198,9 @@ describe('directory place structured data', () => {
     expect(ld['@type']).toBe('Pharmacy');
     expect(ld.name).toBe('صيدلية الشفا');
     expect(ld.address.addressLocality).toBe('مطوبس');
-    expect(ld.openingHoursSpecification).toEqual([{ '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/Tuesday', opens: '08:00', closes: '23:00' }]);
+    expect(ld.openingHoursSpecification).toEqual([
+      { '@type': 'OpeningHoursSpecification', dayOfWeek: 'https://schema.org/Tuesday', opens: '08:00', closes: '23:00' },
+    ]);
   });
 
   it('canonicalises to its own page and keeps the village in the title', () => {

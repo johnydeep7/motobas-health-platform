@@ -12,7 +12,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
 
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `am${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
@@ -26,9 +28,22 @@ let API = '';
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: 'http://localhost:3000', STAFF_INITIAL_PASSWORD: 'Owner-Default-12' } }));
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  for (let i = 0; i < 60; i++) {
+    try {
+      await fetch(API + '/health');
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
   ctx.gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
@@ -36,7 +51,9 @@ before(async () => {
   ctx.village = await prisma.village.create({ data: { districtId: ctx.dist.id, nameAr: `V-${tag}` } });
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('manage endpoints require admin auth', async () => {
   assert.equal((await fetch(API + '/platform-admin/manage/organizations')).status, 401);
@@ -55,46 +72,76 @@ test('the memory reading is administrator-only, and answers with the instance it
 
 test('organization full lifecycle: create with branch and owner, update, status, members, delete blocked by confirm name', async () => {
   const H = ctx.H;
-  const cr = await (await call(H, 'POST', '/platform-admin/manage/organizations', {
-    name: `Org ${tag}`, type: 'CLINIC', status: 'VERIFIED',
-    branch: { villageId: ctx.village.id, name: `Br ${tag}`, addressLine: 'شارع ١', phone: '01000000000' },
-    owner: { email: `owner-${tag}@s.test`, displayName: 'Owner T' },
-  })).json();
+  const cr = await (
+    await call(H, 'POST', '/platform-admin/manage/organizations', {
+      name: `Org ${tag}`,
+      type: 'CLINIC',
+      status: 'VERIFIED',
+      branch: { villageId: ctx.village.id, name: `Br ${tag}`, addressLine: 'شارع ١', phone: '01000000000' },
+      owner: { email: `owner-${tag}@s.test`, displayName: 'Owner T' },
+    })
+  ).json();
   assert.ok(cr.organization.id);
   assert.ok(cr.branch.id);
   assert.equal(cr.owner.temporaryPassword, undefined, 'the platform default password is never echoed back');
-  ctx.org = cr.organization; ctx.branch = cr.branch; ctx.ownerUserId = cr.owner.userId; ctx.ownerEmail = cr.owner.email;
+  ctx.org = cr.organization;
+  ctx.branch = cr.branch;
+  ctx.ownerUserId = cr.owner.userId;
+  ctx.ownerEmail = cr.owner.email;
   // Update
   const up = await call(H, 'PATCH', `/platform-admin/manage/organizations/${ctx.org.id}`, { name: `Org ${tag} جديد` });
   assert.ok(up.ok, 'update org ' + up.status);
   // Status with reason
-  const st = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/status`, { status: 'SUSPENDED', reason: 'اختبار الإيقاف المؤقت' });
+  const st = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/status`, {
+    status: 'SUSPENDED',
+    reason: 'اختبار الإيقاف المؤقت',
+  });
   assert.ok(st.ok);
   // Suspension is carried by the organisation's verification, which is what the public page and the booking endpoint
   // read. The branch and service switches belong to the owner and are left where he put them, so approving again
   // opens the place instead of leaving it dead.
   assert.equal((await prisma.organization.findUnique({ where: { id: ctx.org.id } })).verificationStatus, 'SUSPENDED');
   assert.equal((await prisma.branch.findUnique({ where: { id: ctx.branch.id } })).isActive, true);
-  const re = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/status`, { status: 'VERIFIED', reason: 'إعادة التفعيل بعد المراجعة' });
+  const re = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/status`, {
+    status: 'VERIFIED',
+    reason: 'إعادة التفعيل بعد المراجعة',
+  });
   assert.equal(re.ok, true);
   assert.equal((await prisma.organization.findUnique({ where: { id: ctx.org.id } })).verificationStatus, 'VERIFIED');
   // Members
-  const mm = await (await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members`, {
-    email: `staff-${tag}@s.test`, displayName: 'Staff T', role: 'RECEPTION', branchId: ctx.branch.id, reason: 'تعيين موظف استقبال',
-  })).json();
+  const mm = await (
+    await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members`, {
+      email: `staff-${tag}@s.test`,
+      displayName: 'Staff T',
+      role: 'RECEPTION',
+      branchId: ctx.branch.id,
+      reason: 'تعيين موظف استقبال',
+    })
+  ).json();
   assert.ok(mm.createdAccount);
   assert.equal(mm.temporaryPassword, undefined, 'the platform default password is never echoed back');
-  ctx.membershipId = mm.id; ctx.staffEmail = `staff-${tag}@s.test`;
-  const ms = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members/${mm.id}/status`, { status: 'REVOKED', reason: 'إنهاء التعاقد مع الموظف' });
+  ctx.membershipId = mm.id;
+  ctx.staffEmail = `staff-${tag}@s.test`;
+  const ms = await call(H, 'POST', `/platform-admin/manage/organizations/${ctx.org.id}/members/${mm.id}/status`, {
+    status: 'REVOKED',
+    reason: 'إنهاء التعاقد مع الموظف',
+  });
   assert.ok(ms.ok);
   // A place that belongs to the facility stops being public when the facility goes. The relation is onDelete: SetNull,
   // so before this the listing outlived its owner and stayed published: a clinic that no longer existed was still in
   // /directory.
   const place = await prisma.directoryListing.create({
     data: {
-      key: `del-${tag}`, kind: 'CLINIC', nameAr: `Place ${tag}`, specialtyAr: 'أطفال', villageNameAr: `V-${tag}`,
+      key: `del-${tag}`,
+      kind: 'CLINIC',
+      nameAr: `Place ${tag}`,
+      specialtyAr: 'أطفال',
+      villageNameAr: `V-${tag}`,
       sources: [{ tier: 'OWNER_SIGNUP', label: 'تسجيل صاحب المكان على ميعاد', retrievedAt: new Date().toISOString() }],
-      organizationId: ctx.org.id, verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: 'admin:test',
+      organizationId: ctx.org.id,
+      verificationStatus: 'VERIFIED',
+      verifiedAt: new Date(),
+      verifiedBy: 'admin:test',
     },
   });
   // Approving the organisation already listed it, so count what is actually there rather than assuming the one above.
@@ -104,11 +151,14 @@ test('organization full lifecycle: create with branch and owner, update, status,
   const del = await call(H, 'DELETE', `/platform-admin/manage/organizations/${ctx.org.id}`, { reason: 'حذف تجريبي', confirmName: 'wrong' });
   assert.equal(del.status, 400);
   // Delete guard: member still has non-revoked owner membership but org has no bookings -> allowed
-  const del2 = await call(H, 'DELETE', `/platform-admin/manage/organizations/${ctx.org.id}`, { reason: 'حذف تجريبي', confirmName: `Org ${tag} جديد` });
+  const del2 = await call(H, 'DELETE', `/platform-admin/manage/organizations/${ctx.org.id}`, {
+    reason: 'حذف تجريبي',
+    confirmName: `Org ${tag} جديد`,
+  });
   assert.ok(del2.ok, 'delete org ' + del2.status);
   assert.equal((await del2.json()).listingsHidden, listedBefore, 'the delete says how many places it took with it');
   const placeAfter = await prisma.directoryListing.findUnique({ where: { id: place.id } });
-  assert.equal(placeAfter.verificationStatus, 'SUSPENDED', 'the deleted facility\'s place leaves the directory');
+  assert.equal(placeAfter.verificationStatus, 'SUSPENDED', "the deleted facility's place leaves the directory");
   assert.equal(placeAfter.organizationId, null, 'and no longer points at an organization that is gone');
   assert.equal(await prisma.organization.count({ where: { id: ctx.org.id } }), 0);
   assert.equal(await prisma.branch.count({ where: { id: ctx.branch.id } }), 0);
@@ -119,23 +169,52 @@ test('organization full lifecycle: create with branch and owner, update, status,
 test('catalog services and branch offerings: create, update, delete guards', async () => {
   const H = ctx.H;
   const org = await prisma.organization.create({ data: { name: `Org2 ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: ctx.village.id, name: `Br2 ${tag}`, addressLine: 'شارع ٢' } });
-  const svc = await (await call(H, 'POST', '/platform-admin/manage/medical-services', { nameAr: `خدمة ${tag}`, category: 'CONSULTATION' })).json();
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.village.id, name: `Br2 ${tag}`, addressLine: 'شارع ٢' },
+  });
+  const svc = await (
+    await call(H, 'POST', '/platform-admin/manage/medical-services', { nameAr: `خدمة ${tag}`, category: 'CONSULTATION' })
+  ).json();
   assert.ok(svc.id);
-  const bs = await (await call(H, 'POST', `/platform-admin/manage/branches/${branch.id}/services`, { medicalServiceId: svc.id, bookingMode: 'DIRECT', price: 150, durationMinutes: 20 })).json();
+  const bs = await (
+    await call(H, 'POST', `/platform-admin/manage/branches/${branch.id}/services`, {
+      medicalServiceId: svc.id,
+      bookingMode: 'DIRECT',
+      price: 150,
+      durationMinutes: 20,
+    })
+  ).json();
   assert.ok(bs.id);
   // A booking blocks service delete
-  await prisma.booking.create({ data: {
-    publicReference: `T${tag}1`, patientNameSnapshot: 'مريض', patientPhoneSnapshot: '0100', branchId: branch.id, branchServiceId: bs.id,
-    mode: 'REQUEST', status: 'PENDING', idempotencyKey: `k-${tag}`, manageTokenHash: 'h', manageTokenExpiresAt: new Date(Date.now() + 86400_000),
-  } });
-  const blocked = await call(H, 'DELETE', `/platform-admin/manage/branches/${branch.id}/services/${bs.id}`, { reason: 'حذف تجريبي', confirmName: `خدمة ${tag}` });
+  await prisma.booking.create({
+    data: {
+      publicReference: `T${tag}1`,
+      patientNameSnapshot: 'مريض',
+      patientPhoneSnapshot: '0100',
+      branchId: branch.id,
+      branchServiceId: bs.id,
+      mode: 'REQUEST',
+      status: 'PENDING',
+      idempotencyKey: `k-${tag}`,
+      manageTokenHash: 'h',
+      manageTokenExpiresAt: new Date(Date.now() + 86400_000),
+    },
+  });
+  const blocked = await call(H, 'DELETE', `/platform-admin/manage/branches/${branch.id}/services/${bs.id}`, {
+    reason: 'حذف تجريبي',
+    confirmName: `خدمة ${tag}`,
+  });
   assert.equal(blocked.status, 409);
   // Medical service delete blocked while offerings exist
-  const blocked2 = await call(H, 'DELETE', `/platform-admin/manage/medical-services/${svc.id}`, { reason: 'حذف تجريبي', confirmName: `خدمة ${tag}` });
+  const blocked2 = await call(H, 'DELETE', `/platform-admin/manage/medical-services/${svc.id}`, {
+    reason: 'حذف تجريبي',
+    confirmName: `خدمة ${tag}`,
+  });
   assert.equal(blocked2.status, 409);
   // Update works
-  assert.ok((await call(H, 'PATCH', `/platform-admin/manage/branches/${branch.id}/services/${bs.id}`, { price: 200, bookingMode: 'REQUEST' })).ok);
+  assert.ok(
+    (await call(H, 'PATCH', `/platform-admin/manage/branches/${branch.id}/services/${bs.id}`, { price: 200, bookingMode: 'REQUEST' })).ok,
+  );
   await prisma.branch.delete({ where: { id: branch.id } }).catch(() => {});
   await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
 });
@@ -144,41 +223,102 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
   const H = ctx.H;
   // Specialty + doctor
   const sp = await (await call(H, 'POST', '/platform-admin/manage/specialties', { nameAr: `تخصص ${tag}` })).json();
-  const doc = await (await call(H, 'POST', '/platform-admin/manage/doctors', { fullName: `د ${tag}`, verification: 'VERIFIED', specialtyIds: [sp.id] })).json();
-  assert.equal((await prisma.doctorSpecialty.count({ where: { doctorId: doc.id, specialtyId: sp.id } })), 1);
-  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/doctors/${doc.id}`, { reason: 'حذف تجريبي للطبيب', confirmName: `د ${tag}` })).ok);
-  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/specialties/${sp.id}`, { reason: 'حذف تجريبي للتخصص', confirmName: `تخصص ${tag}` })).ok);
+  const doc = await (
+    await call(H, 'POST', '/platform-admin/manage/doctors', { fullName: `د ${tag}`, verification: 'VERIFIED', specialtyIds: [sp.id] })
+  ).json();
+  assert.equal(await prisma.doctorSpecialty.count({ where: { doctorId: doc.id, specialtyId: sp.id } }), 1);
+  assert.ok(
+    (await call(H, 'DELETE', `/platform-admin/manage/doctors/${doc.id}`, { reason: 'حذف تجريبي للطبيب', confirmName: `د ${tag}` })).ok,
+  );
+  assert.ok(
+    (await call(H, 'DELETE', `/platform-admin/manage/specialties/${sp.id}`, { reason: 'حذف تجريبي للتخصص', confirmName: `تخصص ${tag}` }))
+      .ok,
+  );
   // Places
   const v2 = await (await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: 'قرية الشهداء' })).json();
   assert.ok(v2.id, 'a readable Arabic village name is accepted');
-  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/villages/${v2.id}`, { reason: 'حذف قرية تجريبية', confirmName: 'قرية الشهداء' })).ok);
+  assert.ok(
+    (await call(H, 'DELETE', `/platform-admin/manage/villages/${v2.id}`, { reason: 'حذف قرية تجريبية', confirmName: 'قرية الشهداء' })).ok,
+  );
   // A generated code is refused here too, so the filter never has to hide what the admin path stores.
-  assert.equal((await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: `V2 ${tag}` })).status, 400, 'generated code refused as a village name');
-  const blockedDist = await call(H, 'DELETE', `/platform-admin/manage/districts/${ctx.dist.id}`, { reason: 'حذف مركز تجريبي', confirmName: `D-${tag}` });
+  assert.equal(
+    (await call(H, 'POST', '/platform-admin/manage/villages', { districtId: ctx.dist.id, nameAr: `V2 ${tag}` })).status,
+    400,
+    'generated code refused as a village name',
+  );
+  const blockedDist = await call(H, 'DELETE', `/platform-admin/manage/districts/${ctx.dist.id}`, {
+    reason: 'حذف مركز تجريبي',
+    confirmName: `D-${tag}`,
+  });
   assert.equal(blockedDist.status, 409, 'district with villages cannot be deleted');
   // Listing
-  const ls = await (await call(H, 'POST', '/platform-admin/manage/directory-listings', {
-    kind: 'clinic', nameAr: `مكان ${tag}`, specialtyAr: 'باطنة', villageNameAr: `V-${tag}`, sources: [{ url: 'https://example.com/src', label: 'دليل' }],
-  })).json();
+  const ls = await (
+    await call(H, 'POST', '/platform-admin/manage/directory-listings', {
+      kind: 'clinic',
+      nameAr: `مكان ${tag}`,
+      specialtyAr: 'باطنة',
+      villageNameAr: `V-${tag}`,
+      sources: [{ url: 'https://example.com/src', label: 'دليل' }],
+    })
+  ).json();
   assert.ok(ls.id);
-  assert.ok((await call(H, 'PATCH', `/platform-admin/manage/directory-listings/${ls.id}`, { phone: '0100', reason: 'إضافة التليفون بعد التأكد' })).ok);
-  assert.ok((await call(H, 'DELETE', `/platform-admin/manage/directory-listings/${ls.id}`, { reason: 'حذف مكان تجريبي', confirmName: `مكان ${tag}` })).ok);
+  assert.ok(
+    (await call(H, 'PATCH', `/platform-admin/manage/directory-listings/${ls.id}`, { phone: '0100', reason: 'إضافة التليفون بعد التأكد' }))
+      .ok,
+  );
+  assert.ok(
+    (
+      await call(H, 'DELETE', `/platform-admin/manage/directory-listings/${ls.id}`, {
+        reason: 'حذف مكان تجريبي',
+        confirmName: `مكان ${tag}`,
+      })
+    ).ok,
+  );
   // User status + password reset
-  const u = await prisma.user.create({ data: { email: `user-${tag}@s.test`, displayName: 'User T', passwordHash: await argon2.hash(PW), status: 'ACTIVE' } });
-  const login1 = await fetch(API + '/auth/login', { method: 'POST', headers: J, body: JSON.stringify({ identifier: u.email, password: PW }) });
+  const u = await prisma.user.create({
+    data: { email: `user-${tag}@s.test`, displayName: 'User T', passwordHash: await argon2.hash(PW), status: 'ACTIVE' },
+  });
+  const login1 = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ identifier: u.email, password: PW }),
+  });
   assert.ok(login1.ok);
   const sus = await call(H, 'POST', `/platform-admin/manage/users/${u.id}/status`, { status: 'SUSPENDED', reason: 'إيقاف حساب مخالف' });
   assert.ok(sus.ok);
-  const login2 = await fetch(API + '/auth/login', { method: 'POST', headers: J, body: JSON.stringify({ identifier: u.email, password: PW }) });
+  const login2 = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ identifier: u.email, password: PW }),
+  });
   assert.equal(login2.status, 401, 'suspended user cannot log in');
-  assert.ok((await call(H, 'POST', `/platform-admin/manage/users/${u.id}/password`, { temporaryPassword: 'New-Temporary-99', reason: 'إعادة تعيين بناء على طلب المستخدم' })).ok);
-  const login3 = await fetch(API + '/auth/login', { method: 'POST', headers: J, body: JSON.stringify({ identifier: u.email, password: 'New-Temporary-99' }) });
+  assert.ok(
+    (
+      await call(H, 'POST', `/platform-admin/manage/users/${u.id}/password`, {
+        temporaryPassword: 'New-Temporary-99',
+        reason: 'إعادة تعيين بناء على طلب المستخدم',
+      })
+    ).ok,
+  );
+  const login3 = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({ identifier: u.email, password: 'New-Temporary-99' }),
+  });
   assert.ok(login3.ok, 'user logs in with the reset password');
   // Payments + analytics endpoints answer
   assert.ok((await call(H, 'GET', '/platform-admin/manage/payments?days=7')).ok);
-  const tr = await fetch(API + '/analytics/track-batch', { method: 'POST', headers: J, body: JSON.stringify({ events: [
-    { type: 'PAGE_VIEW', source: 'WEBSITE' }, { type: 'PROVIDER_VIEW', source: 'APP', organizationId: ctx.ownerUserId }, { type: 'CONTACT_TAP', contactKind: 'CALL' },
-  ] }) });
+  const tr = await fetch(API + '/analytics/track-batch', {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({
+      events: [
+        { type: 'PAGE_VIEW', source: 'WEBSITE' },
+        { type: 'PROVIDER_VIEW', source: 'APP', organizationId: ctx.ownerUserId },
+        { type: 'CONTACT_TAP', contactKind: 'CALL' },
+      ],
+    }),
+  });
   assert.ok(tr.ok, 'track ' + tr.status);
   assert.equal((await tr.json()).recorded, 2, 'the ghost organization id is dropped, the other two events are kept');
   const stats = await (await call(H, 'GET', '/platform-admin/manage/analytics?days=7')).json();
@@ -191,7 +331,11 @@ test('doctors, specialties, places, listings, users, payments and analytics', as
 
 test('admin-created owner logs in with the platform default password and can change it', async () => {
   // The admin created this owner without a temporary password in the lifecycle test, so the STAFF_INITIAL_PASSWORD default applies.
-  const login = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }) });
+  const login = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }),
+  });
   assert.ok(login.ok, 'owner logs in with the platform default password, got ' + login.status);
   const session = await login.json();
   const H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + session.accessToken };
@@ -199,18 +343,36 @@ test('admin-created owner logs in with the platform default password and can cha
   assert.equal(bad.status, 401, 'wrong current password rejected');
   const ok = await call(H, 'POST', '/auth/change-password', { currentPassword: 'Owner-Default-12', newPassword: 'Owner-New-Password-21' });
   assert.ok(ok.ok, 'change ' + ok.status);
-  const oldLogin = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }) });
+  const oldLogin = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-Default-12' }),
+  });
   assert.equal(oldLogin.status, 401, 'old password no longer works');
-  const newLogin = await fetch(API + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-New-Password-21' }) });
+  const newLogin = await fetch(API + '/auth/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ identifier: ctx.ownerEmail, password: 'Owner-New-Password-21' }),
+  });
   assert.ok(newLogin.ok, 'login with the new password');
 });
 
 test('admin changes own password and other sessions die', async () => {
   const H = ctx.H;
-  const bad = await call(H, 'POST', '/platform-admin/manage/change-password', { currentPassword: 'nope-nope-nope', newPassword: 'Brand-New-Password-20' });
+  const bad = await call(H, 'POST', '/platform-admin/manage/change-password', {
+    currentPassword: 'nope-nope-nope',
+    newPassword: 'Brand-New-Password-20',
+  });
   assert.equal(bad.status, 401);
-  const ok = await call(H, 'POST', '/platform-admin/manage/change-password', { currentPassword: ADMIN_PW, newPassword: 'Brand-New-Password-20' });
+  const ok = await call(H, 'POST', '/platform-admin/manage/change-password', {
+    currentPassword: ADMIN_PW,
+    newPassword: 'Brand-New-Password-20',
+  });
   assert.ok(ok.ok, 'change ' + ok.status);
-  const relog = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: 'Brand-New-Password-20' }) });
+  const relog = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: 'Brand-New-Password-20' }),
+  });
   assert.ok(relog.ok, 'login with new password');
 });

@@ -19,7 +19,13 @@ export class AuthController {
     const mobile = req.get('x-client-type') === 'mobile';
     const session = await this.auth.login(body.identifier, body.password, mobile, clientIp(req));
     const csrfToken = randomBytes(32).toString('base64url');
-    res.cookie('motobas_csrf', csrfToken, { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1', expires: session.expiresAt });
+    res.cookie('motobas_csrf', csrfToken, {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1',
+      expires: session.expiresAt,
+    });
     res.cookie(COOKIE_NAME, session.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -28,8 +34,12 @@ export class AuthController {
       expires: session.expiresAt,
     });
     // The CSRF token is also returned in the body: a SPA on another origin/path cannot read the API-scoped cookie.
-    return { user: session.user, expiresAt: session.expiresAt.toISOString(), csrfToken, // Native apps send `X-Client-Type: mobile` and get the session token to use as `Authorization: Bearer`. Browsers never get it (stays HttpOnly).
-      ...(mobile ? { accessToken: session.token, refreshToken: (session as { refreshToken?: string }).refreshToken } : {}) };
+    return {
+      user: session.user,
+      expiresAt: session.expiresAt.toISOString(),
+      csrfToken, // Native apps send `X-Client-Type: mobile` and get the session token to use as `Authorization: Bearer`. Browsers never get it (stays HttpOnly).
+      ...(mobile ? { accessToken: session.token, refreshToken: (session as { refreshToken?: string }).refreshToken } : {}),
+    };
   }
 
   /** Native clients only (body token, no cookies). Rotates the refresh token. */
@@ -52,7 +62,8 @@ export class AuthController {
   @UseGuards(SessionAuthGuard)
   @Post('change-password')
   changePassword(@Req() req: AuthenticatedRequest, @Body() body: ChangePasswordDto) {
-    const token = (req.cookies?.[COOKIE_NAME] as string | undefined) ?? /^Bearer (\S+)$/.exec((req as Request).get('authorization') ?? '')?.[1];
+    const token =
+      (req.cookies?.[COOKIE_NAME] as string | undefined) ?? /^Bearer (\S+)$/.exec((req as Request).get('authorization') ?? '')?.[1];
     return this.auth.changePassword(req.authUser!.id, body.currentPassword, body.newPassword, token);
   }
 
@@ -82,7 +93,10 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const bearer = /^Bearer (.+)$/.exec(req.get('authorization') ?? '')?.[1];
     const token = (req.cookies?.[COOKIE_NAME] as string | undefined) ?? bearer;
-    const bodyRefresh = typeof (req.body as { refreshToken?: unknown } | undefined)?.refreshToken === 'string' ? (req.body as { refreshToken: string }).refreshToken : undefined;
+    const bodyRefresh =
+      typeof (req.body as { refreshToken?: unknown } | undefined)?.refreshToken === 'string'
+        ? (req.body as { refreshToken: string }).refreshToken
+        : undefined;
     if (token) await this.auth.logout(token, bodyRefresh);
     else if (bodyRefresh) await this.auth.logoutByRefresh(bodyRefresh);
     res.clearCookie(COOKIE_NAME, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1' });

@@ -18,7 +18,9 @@ import { hashIp } from '../dist/common/security-events.js';
 import * as argon2 from 'argon2';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `dc${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-18';
@@ -29,14 +31,30 @@ const claim = (listingId, body) => call(J, 'POST', `/directory/listings/${listin
 
 before(async () => {
   ({ api: API } = await startApi({ env: { DISABLE_AUTOMATION_JOBS: 'true', PUBLIC_DIRECTORY_ENABLED: 'true' } }));
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const login = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const login = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(login.ok, 'admin login ' + login.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await login.json()).accessToken };
-  const add = (suffix, data = {}) => prisma.directoryListing.create({ data: {
-    key: `${tag}-${suffix}`, kind: 'PHARMACY', nameAr: `صيدلية ${suffix} ${tag}`, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
-    phone: '01000000009', sources: [], verificationStatus: 'VERIFIED', ...data,
-  } });
+  const add = (suffix, data = {}) =>
+    prisma.directoryListing.create({
+      data: {
+        key: `${tag}-${suffix}`,
+        kind: 'PHARMACY',
+        nameAr: `صيدلية ${suffix} ${tag}`,
+        specialtyAr: 'صيدلية',
+        villageNameAr: 'مطوبس',
+        phone: '01000000009',
+        sources: [],
+        verificationStatus: 'VERIFIED',
+        ...data,
+      },
+    });
   ctx.place = await add('a');
   ctx.other = await add('b');
   ctx.rejected = await add('c', { verificationStatus: 'REJECTED' });
@@ -75,10 +93,18 @@ test('a name and a phone number are a request, not a takeover', async () => {
 // and the clinic sign-up already use.
 test('the visitor address is stored as a salted hash, not as a digest of the address', async () => {
   const address = '203.0.113.7';
-  ctx.hashed = await prisma.directoryListing.create({ data: {
-    key: `${tag}-hashed`, kind: 'PHARMACY', nameAr: `صيدلية ${tag}`, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
-    phone: '01000000009', sources: [], verificationStatus: 'VERIFIED',
-  } });
+  ctx.hashed = await prisma.directoryListing.create({
+    data: {
+      key: `${tag}-hashed`,
+      kind: 'PHARMACY',
+      nameAr: `صيدلية ${tag}`,
+      specialtyAr: 'صيدلية',
+      villageNameAr: 'مطوبس',
+      phone: '01000000009',
+      sources: [],
+      verificationStatus: 'VERIFIED',
+    },
+  });
   // A chain with only a public address in it, so the address the API keys on is known here.
   const response = await fetch(`${API}/directory/listings/${ctx.hashed.id}/claim`, {
     method: 'POST',
@@ -120,10 +146,18 @@ test('a patient who happens to be signed in can still send a claim', async () =>
   // The claim endpoint allows five an hour per address and the counter lives in the database, so the earlier tests in
   // this file have already spent most of it. This check is about the CSRF guard, not about the budget.
   await prisma.rateLimitCounter.deleteMany({ where: { key: { contains: 'directory-claim' } } });
-  const place = await prisma.directoryListing.create({ data: {
-    key: `${tag}-signed-in`, kind: 'PHARMACY', nameAr: `صيدلية ${tag}`, specialtyAr: 'صيدلية', villageNameAr: 'مطوبس',
-    phone: '01000000009', sources: [], verificationStatus: 'VERIFIED',
-  } });
+  const place = await prisma.directoryListing.create({
+    data: {
+      key: `${tag}-signed-in`,
+      kind: 'PHARMACY',
+      nameAr: `صيدلية ${tag}`,
+      specialtyAr: 'صيدلية',
+      villageNameAr: 'مطوبس',
+      phone: '01000000009',
+      sources: [],
+      verificationStatus: 'VERIFIED',
+    },
+  });
   const response = await fetch(`${API}/directory/listings/${place.id}/claim`, {
     method: 'POST',
     headers: { ...J, origin: 'http://localhost:3000', cookie: 'motobas_session=a-session-that-is-still-open' },
@@ -140,7 +174,10 @@ test('the owner sees the request and decides it once', async () => {
   assert.equal(mine.contactName, 'أحمد صاحب الصيدلية');
   assert.equal(mine.organization, null, 'there is no organisation to verify: this is a claim on a place');
 
-  const decided = await call(ctx.H, 'POST', `/platform-admin/manage/directory-claims/${mine.id}/decision`, { approve: true, note: 'اتصلت بيه وأكد إنه صاحبها.' });
+  const decided = await call(ctx.H, 'POST', `/platform-admin/manage/directory-claims/${mine.id}/decision`, {
+    approve: true,
+    note: 'اتصلت بيه وأكد إنه صاحبها.',
+  });
   assert.equal(decided.status, 201);
   assert.equal((await decided.json()).status, 'APPROVED');
   const row = await prisma.directoryClaim.findUnique({ where: { id: mine.id } });

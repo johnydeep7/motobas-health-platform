@@ -11,11 +11,19 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
-let API = ''; const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const ctx = {};
 
-const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
@@ -23,16 +31,24 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: 'SEO Clinic', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية' },
+  });
   // A branch the admin has not verified yet: it must never reach the sitemap list.
   const draftOrg = await prisma.organization.create({ data: { name: 'Draft Clinic', type: 'CLINIC' } });
-  const draftBranch = await prisma.branch.create({ data: { organizationId: draftOrg.id, villageId: village.id, name: 'فرع غير موثق', addressLine: 'شارع 2' } });
+  const draftBranch = await prisma.branch.create({
+    data: { organizationId: draftOrg.id, villageId: village.id, name: 'فرع غير موثق', addressLine: 'شارع 2' },
+  });
   const hash = await argon2.hash(TEST_PASSWORD);
-  const user = await prisma.user.create({ data: { email: `seo-${randomUUID().slice(0, 6)}@t.test`, displayName: 'owner', passwordHash: hash, status: 'ACTIVE' } });
+  const user = await prisma.user.create({
+    data: { email: `seo-${randomUUID().slice(0, 6)}@t.test`, displayName: 'owner', passwordHash: hash, status: 'ACTIVE' },
+  });
   await prisma.organizationMembership.create({ data: { userId: user.id, organizationId: org.id, role: 'OWNER', status: 'ACTIVE' } });
   Object.assign(ctx, { org, branch, draftBranch, user });
 });
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('the public place list holds every verified, active facility and nothing else', async () => {
   const r = await fetch(API + '/directory/places');
@@ -50,7 +66,8 @@ test('the public place list holds every verified, active facility and nothing el
 test('the facility fills its address and phone from its own page screen', async () => {
   const s = await login(API, ctx.user.email);
   const r = await staff(s, 'PATCH', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/profile`, {
-    addressLine: 'شارع الجمهورية، أمام مسجد النور', phone: '01004419520',
+    addressLine: 'شارع الجمهورية، أمام مسجد النور',
+    phone: '01004419520',
   });
   assert.equal(r.status, 200);
   const saved = await r.json();
@@ -92,5 +109,8 @@ test('the page screen reports which Google fields are still empty', async () => 
   assert.equal(byKey.phone.done, false, 'the phone was just cleared');
   assert.equal(byKey.location.done, false, 'no map point yet');
   assert.equal(body.seo.values.address, 'شارع الجمهورية، أمام مسجد النور');
-  assert.ok(body.seo.fields.every((f) => f.label && f.hint), 'every field explains what Google needs');
+  assert.ok(
+    body.seo.fields.every((f) => f.label && f.hint),
+    'every field explains what Google needs',
+  );
 });

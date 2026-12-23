@@ -37,7 +37,15 @@ type DayReport = {
   totals?: { bookings?: number; activeBookings?: number; distinctPatients?: number; byStatus?: Record<string, number> };
   bookings?: DayBooking[];
 };
-type Slot = { id: string; startsAt: string; capacity: number; bookedCount: number; status: string; heldUntil?: string | null; holdBookingId?: string | null };
+type Slot = {
+  id: string;
+  startsAt: string;
+  capacity: number;
+  bookedCount: number;
+  status: string;
+  heldUntil?: string | null;
+  holdBookingId?: string | null;
+};
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: Record<string, unknown> }>;
 
@@ -45,7 +53,14 @@ const timeOnly = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', ho
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
 const dayLabel = (key: string, offset: number) => relativeDayLabel(key, offset);
 
-export default function TodayPanel({ call, organizationId, branchId, clinicName, canConfirm = false, onChanged }: {
+export default function TodayPanel({
+  call,
+  organizationId,
+  branchId,
+  clinicName,
+  canConfirm = false,
+  onChanged,
+}: {
   call: Call;
   organizationId: string;
   branchId: string;
@@ -74,19 +89,28 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
 
   const selected = days.find((d) => d.offset === offset) ?? days[1];
 
-  const load = useCallback(async (date: string) => {
-    setLoading(true);
-    const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`);
-    setLoading(false);
-    if (r.ok) setReport(r.data as unknown as DayReport);
-    else { setReport(null); setMsg('مقدرناش نحمّل حجوزات اليوم.'); }
-  }, [branchId, call, organizationId]);
+  const load = useCallback(
+    async (date: string) => {
+      setLoading(true);
+      const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/day?date=${date}`);
+      setLoading(false);
+      if (r.ok) setReport(r.data as unknown as DayReport);
+      else {
+        setReport(null);
+        setMsg('مقدرناش نحمّل حجوزات اليوم.');
+      }
+    },
+    [branchId, call, organizationId],
+  );
 
-  useEffect(() => { void load(selected.key); }, [load, selected.key]);
+  useEffect(() => {
+    void load(selected.key);
+  }, [load, selected.key]);
 
   const act = async (b: DayBooking, action: 'check-in' | 'no-show') => {
     if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
-    setBusyId(b.id); setMsg('');
+    setBusyId(b.id);
+    setMsg('');
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/${action}`, 'POST');
     setBusyId('');
     if (!r.ok) {
@@ -95,9 +119,7 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
       const startsAt = b.confirmedStartAt ? new Date(b.confirmedStartAt).getTime() : null;
       const tooEarly = startsAt !== null && startsAt > Date.now() + 3_600_000;
       if (action === 'check-in') setMsg('مينفعش تسجل الوصول للحجز ده؛ الحجز مش مؤكد.');
-      else setMsg(tooEarly
-        ? 'مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.'
-        : 'مينفعش تسجل الغياب للحجز ده؛ الحجز مش مؤكد.');
+      else setMsg(tooEarly ? 'مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.' : 'مينفعش تسجل الغياب للحجز ده؛ الحجز مش مؤكد.');
       return;
     }
     setMsg(action === 'check-in' ? `اتسجل وصول ${b.patientNameSnapshot}.` : `اتسجل إن ${b.patientNameSnapshot} ماحضرش.`);
@@ -110,24 +132,37 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
 
   const openPicker = async (b: DayBooking, date: string) => {
     setMsg('');
-    if (!date) { setPicker({ booking: b, date: '', slots: [], loading: false }); return; }
+    if (!date) {
+      setPicker({ booking: b, date: '', slots: [], loading: false });
+      return;
+    }
     setPicker({ booking: b, date, slots: [], loading: true });
-    const r = await call(`/organizations/${organizationId}/branches/${branchId}/services/${b.branchServiceId}/schedule/slots?from=${date}&to=${date}`);
+    const r = await call(
+      `/organizations/${organizationId}/branches/${branchId}/services/${b.branchServiceId}/schedule/slots?from=${date}&to=${date}`,
+    );
     // A time kept for the person at the front of that day's waiting list is not free for anyone else, but it is free for
     // the booking it is kept for: this is the screen that confirms them into it.
     const items = r.ok
-      ? (r.data as unknown as Slot[]).filter((s) => s.status === 'OPEN' && new Date(s.startsAt) > new Date()
-        && (s.bookedCount < s.capacity || (!!s.holdBookingId && s.holdBookingId === b.id)))
+      ? (r.data as unknown as Slot[]).filter(
+          (s) =>
+            s.status === 'OPEN' &&
+            new Date(s.startsAt) > new Date() &&
+            (s.bookedCount < s.capacity || (!!s.holdBookingId && s.holdBookingId === b.id)),
+        )
       : [];
     setPicker({ booking: b, date, slots: items, loading: false });
     if (!r.ok) setMsg('مقدرناش نحمّل مواعيد الخدمة.');
   };
 
   const confirmBooking = async (b: DayBooking, slotId: string) => {
-    setBusyId(b.id); setMsg('');
+    setBusyId(b.id);
+    setMsg('');
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/confirm`, 'POST', { slotId });
     setBusyId('');
-    if (!r.ok) { setMsg(r.status === 409 ? 'الميعاد ده مبقاش متاح. اختار ميعاد تاني.' : 'مينفعش تأكد الحجز ده.'); return; }
+    if (!r.ok) {
+      setMsg(r.status === 409 ? 'الميعاد ده مبقاش متاح. اختار ميعاد تاني.' : 'مينفعش تأكد الحجز ده.');
+      return;
+    }
     setPicker(null);
     setMsg(`اتأكد حجز ${b.patientNameSnapshot}.`);
     await load(selected.key);
@@ -135,7 +170,11 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
   };
 
   const reminder = (b: DayBooking) => {
-    const when = b.confirmedStartAt ? timeOnly.format(new Date(b.confirmedStartAt)) : b.preferredStartAt ? timeOnly.format(new Date(b.preferredStartAt)) : '';
+    const when = b.confirmedStartAt
+      ? timeOnly.format(new Date(b.confirmedStartAt))
+      : b.preferredStartAt
+        ? timeOnly.format(new Date(b.preferredStartAt))
+        : '';
     return `تذكير بميعادك في ${clinicName}. رقم الحجز: ${b.publicReference}.${when ? ` الميعاد: ${when}.` : ''}`;
   };
 
@@ -145,11 +184,14 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
    */
   const verifyAccount = async (b: DayBooking) => {
     if (!window.confirm(`تأكيد إن رقم ${b.patientNameSnapshot} بتاع حساب المريض ده؟ المريض لازم يكون قدامك.`)) return;
-    setBusyId(b.id); setMsg('');
+    setBusyId(b.id);
+    setMsg('');
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/verify`, 'POST', { bookingId: b.id });
     setBusyId('');
     if (!r.ok) {
-      setMsg(r.status === 404 ? 'الرقم ده مفيش عليه حساب مريض. لو المريض عمل حساب، اتأكد إنه كتب نفس الرقم.' : 'مقدرناش نأكد الحساب دلوقتي.');
+      setMsg(
+        r.status === 404 ? 'الرقم ده مفيش عليه حساب مريض. لو المريض عمل حساب، اتأكد إنه كتب نفس الرقم.' : 'مقدرناش نأكد الحساب دلوقتي.',
+      );
       return;
     }
     setMsg(`اتأكد حساب ${b.patientNameSnapshot}. هتلاقي كل زياراته في ملفه.`);
@@ -162,11 +204,19 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
    * for a number its own branch served, and the patient has to be in front of it.
    */
   const resetPassword = async (b: DayBooking) => {
-    if (!window.confirm(`تصدر كلمة مرور مؤقتة لحساب ${b.patientNameSnapshot}؟ كلمة المرور القديمة هتبطل، وكل الأجهزة المفتوحة هتخرج.`)) return;
-    setBusyId(b.id); setMsg(''); setIssued(null);
-    const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/reset-password`, 'POST', { bookingId: b.id });
+    if (!window.confirm(`تصدر كلمة مرور مؤقتة لحساب ${b.patientNameSnapshot}؟ كلمة المرور القديمة هتبطل، وكل الأجهزة المفتوحة هتخرج.`))
+      return;
+    setBusyId(b.id);
+    setMsg('');
+    setIssued(null);
+    const r = await call(`/organizations/${organizationId}/branches/${branchId}/patient-account/reset-password`, 'POST', {
+      bookingId: b.id,
+    });
     setBusyId('');
-    if (!r.ok) { setMsg(r.status === 404 ? 'الرقم ده مفيش عليه حساب مريض.' : 'مقدرناش نصدر كلمة مرور مؤقتة دلوقتي.'); return; }
+    if (!r.ok) {
+      setMsg(r.status === 404 ? 'الرقم ده مفيش عليه حساب مريض.' : 'مقدرناش نصدر كلمة مرور مؤقتة دلوقتي.');
+      return;
+    }
     const data = r.data as { name?: string; password?: string };
     setIssued({ name: data.name ?? b.patientNameSnapshot, password: data.password ?? '' });
     setMsg('اصدرت كلمة مرور مؤقتة. المريض لازم يغيّرها أول ما يدخل.');
@@ -175,77 +225,179 @@ export default function TodayPanel({ call, organizationId, branchId, clinicName,
   const day = report?.bookings ?? [];
   const byStatus = report?.totals?.byStatus ?? {};
   const now = Date.now();
-  const next = offset === 0 ? day.find((b) => b.status === 'CONFIRMED' && b.confirmedStartAt && new Date(b.confirmedStartAt).getTime() >= now - 30 * 60_000) : undefined;
+  const next =
+    offset === 0
+      ? day.find((b) => b.status === 'CONFIRMED' && b.confirmedStartAt && new Date(b.confirmedStartAt).getTime() >= now - 30 * 60_000)
+      : undefined;
   // The next patient is the card on top, so the list below carries everybody else: no booking appears twice.
   const rows = next ? day.filter((b) => b.id !== next.id) : day;
   // The day's own actions, drawn once and used by the next-patient card and by every row.
-  const actions = (b: DayBooking, primary: boolean) => <div className="result-meta">
-    {canConfirm && b.status === 'PENDING' && <button type="button" disabled={busyId === b.id} onClick={() => void openPicker(b, askedDay(b))}>تأكيد</button>}
-    {(primary || b.status === 'CONFIRMED') && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'check-in')}>وصل</button>}
-    {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>لم يحضر</button>}
-    <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>اتصل</a>
-    {phoneIsMobile(b.patientPhoneSnapshot) && (primary || ['PENDING', 'CONFIRMED'].includes(b.status)) && <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">تذكير</a>}
-    {canConfirm && b.account?.exists && !b.account.verified && <button type="button" disabled={busyId === b.id} onClick={() => void verifyAccount(b)}>تأكيد حساب المريض</button>}
-    {canConfirm && b.account?.exists && <button type="button" disabled={busyId === b.id} onClick={() => void resetPassword(b)}>كلمة مرور مؤقتة</button>}
-    {b.account?.verified && <span className="chip">حساب موثّق</span>}
-  </div>;
-
-  return <div className="today-screen">
-    <div className="chips" role="group" aria-label="الأيام">
-      {days.map((d) => <button key={d.key} type="button" className={`chip${d.offset === offset ? ' on' : ''}`} aria-pressed={d.offset === offset} onClick={() => { setOffset(d.offset); setMsg(''); setPicker(null); }}>{dayLabel(d.key, d.offset)}</button>)}
+  const actions = (b: DayBooking, primary: boolean) => (
+    <div className="result-meta">
+      {canConfirm && b.status === 'PENDING' && (
+        <button type="button" disabled={busyId === b.id} onClick={() => void openPicker(b, askedDay(b))}>
+          تأكيد
+        </button>
+      )}
+      {(primary || b.status === 'CONFIRMED') && (
+        <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'check-in')}>
+          وصل
+        </button>
+      )}
+      {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && (
+        <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'no-show')}>
+          لم يحضر
+        </button>
+      )}
+      <a className="chip" href={phoneTel(b.patientPhoneSnapshot)}>
+        اتصل
+      </a>
+      {phoneIsMobile(b.patientPhoneSnapshot) && (primary || ['PENDING', 'CONFIRMED'].includes(b.status)) && (
+        <a className="chip" href={whatsappTo(b.patientPhoneSnapshot, reminder(b))} target="_blank" rel="noopener noreferrer">
+          تذكير
+        </a>
+      )}
+      {canConfirm && b.account?.exists && !b.account.verified && (
+        <button type="button" disabled={busyId === b.id} onClick={() => void verifyAccount(b)}>
+          تأكيد حساب المريض
+        </button>
+      )}
+      {canConfirm && b.account?.exists && (
+        <button type="button" disabled={busyId === b.id} onClick={() => void resetPassword(b)}>
+          كلمة مرور مؤقتة
+        </button>
+      )}
+      {b.account?.verified && <span className="chip">حساب موثّق</span>}
     </div>
-    {msg && <p className="manage-message" role="status">{msg}</p>}
-    {issued && <div className="manage-message today-picker">
-      <strong>كلمة مرور مؤقتة لـ {issued.name}</strong>
-      <p className="ltr-inline" dir="ltr" style={{ fontSize: 18, fontWeight: 700 }}>{issued.password}</p>
-      <p>اقراها للمريض أو اكتبها له. مش هتظهر تاني، ولازم يغيّرها أول ما يدخل.</p>
-      <button type="button" className="field-inline" onClick={() => setIssued(null)}>تمام، قفلها</button>
-    </div>}
-    {picker && <div className="manage-message today-picker">
-      <strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong>
-      <DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
-      {picker.loading
-        ? <p>جاري تحميل المواعيد...</p>
-        : picker.slots.length
-          ? <div className="chips today-picker-slots">{picker.slots.map((s) => <button key={s.id} type="button" className="chip" disabled={busyId === picker.booking.id} onClick={() => void confirmBooking(picker.booking, s.id)}>{timeOnly.format(new Date(s.startsAt))}{s.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا' : ''}</button>)}</div>
-          : <p>مفيش مواعيد فاضية في اليوم ده.</p>}
-      <button type="button" className="field-inline" onClick={() => setPicker(null)}>إغلاق</button>
-    </div>}
-    {loading ? <p className="manage-message">جاري تحميل حجوزات اليوم...</p> : <>
-      <p className="today-totals" role="status">
-        {(report?.totals?.activeBookings ?? 0) === 0 ? 'مفيش حجوزات النهارده' : `${arabicDigits(report?.totals?.activeBookings ?? 0)} حجز في اليوم ده`}
-        {byStatus.CHECKED_IN ? ` · وصل ${arabicDigits(byStatus.CHECKED_IN)}` : ''}
-        {byStatus.PENDING ? ` · مستني تأكيد ${arabicDigits(byStatus.PENDING)}` : ''}
-        {byStatus.COMPLETED ? ` · خلصوا ${arabicDigits(byStatus.COMPLETED)}` : ''}
-        {byStatus.NO_SHOW ? ` · ماجوش ${arabicDigits(byStatus.NO_SHOW)}` : ''}
-      </p>
-      {next && <article className="result-card result-card-focus" data-booking={next.id}>
-        <div className="today-head">
-          <h2>الجاي: {next.patientNameSnapshot}</h2>
-          {next.confirmedStartAt && <span className="result-type">{timeOnly.format(new Date(next.confirmedStartAt))}</span>}
+  );
+
+  return (
+    <div className="today-screen">
+      <div className="chips" role="group" aria-label="الأيام">
+        {days.map((d) => (
+          <button
+            key={d.key}
+            type="button"
+            className={`chip${d.offset === offset ? ' on' : ''}`}
+            aria-pressed={d.offset === offset}
+            onClick={() => {
+              setOffset(d.offset);
+              setMsg('');
+              setPicker(null);
+            }}
+          >
+            {dayLabel(d.key, d.offset)}
+          </button>
+        ))}
+      </div>
+      {msg && (
+        <p className="manage-message" role="status">
+          {msg}
+        </p>
+      )}
+      {issued && (
+        <div className="manage-message today-picker">
+          <strong>كلمة مرور مؤقتة لـ {issued.name}</strong>
+          <p className="ltr-inline" dir="ltr" style={{ fontSize: 18, fontWeight: 700 }}>
+            {issued.password}
+          </p>
+          <p>اقراها للمريض أو اكتبها له. مش هتظهر تاني، ولازم يغيّرها أول ما يدخل.</p>
+          <button type="button" className="field-inline" onClick={() => setIssued(null)}>
+            تمام، قفلها
+          </button>
         </div>
-        <p>{next.service}{next.doctor ? ` · د. ${doctorName(next.doctor)}` : ''}</p>
-        <p className="ltr-inline" dir="ltr">{next.patientPhoneSnapshot} · {next.publicReference}</p>
-        {actions(next, true)}
-      </article>}
-      {rows.length ? <div className="results-list">{rows.map((b) => {
-        const start = b.confirmedStartAt ?? b.preferredStartAt;
-        return <article className="result-card" key={b.id} data-booking={b.id}>
-          <div className="today-head">
-            <h2>{b.patientNameSnapshot}</h2>
-            <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
-          </div>
-          <p>{start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}{b.doctor ? ` · د. ${doctorName(b.doctor)}` : ''}</p>
-          <p className="ltr-inline" dir="ltr">{b.patientPhoneSnapshot} · {b.publicReference}</p>
-          {actions(b, false)}
-        </article>;
-      })}</div> : null}
-      {/* The empty state belongs to the whole day, not to the list under the next patient: with one confirmed booking
+      )}
+      {picker && (
+        <div className="manage-message today-picker">
+          <strong>اختار ميعاد لـ {picker.booking.patientNameSnapshot}</strong>
+          <DateField ariaLabel="اليوم" value={picker.date} onChange={(v) => void openPicker(picker.booking, v)} />
+          {picker.loading ? (
+            <p>جاري تحميل المواعيد...</p>
+          ) : picker.slots.length ? (
+            <div className="chips today-picker-slots">
+              {picker.slots.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="chip"
+                  disabled={busyId === picker.booking.id}
+                  onClick={() => void confirmBooking(picker.booking, s.id)}
+                >
+                  {timeOnly.format(new Date(s.startsAt))}
+                  {s.holdBookingId === picker.booking.id ? ' · محجوز مؤقتًا' : ''}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p>مفيش مواعيد فاضية في اليوم ده.</p>
+          )}
+          <button type="button" className="field-inline" onClick={() => setPicker(null)}>
+            إغلاق
+          </button>
+        </div>
+      )}
+      {loading ? (
+        <p className="manage-message">جاري تحميل حجوزات اليوم...</p>
+      ) : (
+        <>
+          <p className="today-totals" role="status">
+            {(report?.totals?.activeBookings ?? 0) === 0
+              ? 'مفيش حجوزات النهارده'
+              : `${arabicDigits(report?.totals?.activeBookings ?? 0)} حجز في اليوم ده`}
+            {byStatus.CHECKED_IN ? ` · وصل ${arabicDigits(byStatus.CHECKED_IN)}` : ''}
+            {byStatus.PENDING ? ` · مستني تأكيد ${arabicDigits(byStatus.PENDING)}` : ''}
+            {byStatus.COMPLETED ? ` · خلصوا ${arabicDigits(byStatus.COMPLETED)}` : ''}
+            {byStatus.NO_SHOW ? ` · ماجوش ${arabicDigits(byStatus.NO_SHOW)}` : ''}
+          </p>
+          {next && (
+            <article className="result-card result-card-focus" data-booking={next.id}>
+              <div className="today-head">
+                <h2>الجاي: {next.patientNameSnapshot}</h2>
+                {next.confirmedStartAt && <span className="result-type">{timeOnly.format(new Date(next.confirmedStartAt))}</span>}
+              </div>
+              <p>
+                {next.service}
+                {next.doctor ? ` · د. ${doctorName(next.doctor)}` : ''}
+              </p>
+              <p className="ltr-inline" dir="ltr">
+                {next.patientPhoneSnapshot} · {next.publicReference}
+              </p>
+              {actions(next, true)}
+            </article>
+          )}
+          {rows.length ? (
+            <div className="results-list">
+              {rows.map((b) => {
+                const start = b.confirmedStartAt ?? b.preferredStartAt;
+                return (
+                  <article className="result-card" key={b.id} data-booking={b.id}>
+                    <div className="today-head">
+                      <h2>{b.patientNameSnapshot}</h2>
+                      <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
+                    </div>
+                    <p>
+                      {start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}
+                      {b.doctor ? ` · د. ${doctorName(b.doctor)}` : ''}
+                    </p>
+                    <p className="ltr-inline" dir="ltr">
+                      {b.patientPhoneSnapshot} · {b.publicReference}
+                    </p>
+                    {actions(b, false)}
+                  </article>
+                );
+              })}
+            </div>
+          ) : null}
+          {/* The empty state belongs to the whole day, not to the list under the next patient: with one confirmed booking
           on the day, the list is empty and the day is not, and saying otherwise told the desk it had nothing. */}
-      {day.length === 0 && <div className="empty-state">
-        <h2>مفيش حجوزات في اليوم ده</h2>
-        <p>الحجوزات الجديدة بتظهر هنا أول ما المريض يحجز، ومعاها إشعار في الجرس. تقدر كمان تسجل حجز تليفون من «حجز تليفون».</p>
-      </div>}
-    </>}
-  </div>;
+          {day.length === 0 && (
+            <div className="empty-state">
+              <h2>مفيش حجوزات في اليوم ده</h2>
+              <p>الحجوزات الجديدة بتظهر هنا أول ما المريض يحجز، ومعاها إشعار في الجرس. تقدر كمان تسجل حجز تليفون من «حجز تليفون».</p>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
 }

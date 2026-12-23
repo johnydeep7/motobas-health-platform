@@ -18,15 +18,23 @@ export function loadSavedBooking(): SavedBooking | null {
     if (!b || typeof b.reference !== 'string' || typeof b.token !== 'string') return null;
     if (!b.reference.trim() || !b.token.trim()) return null;
     return { reference: b.reference, token: b.token, savedAt: typeof b.savedAt === 'string' ? b.savedAt : '' };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export function saveBookingHere(reference: string, token: string) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ reference, token, savedAt: new Date().toISOString() }));
-  } catch { /* private mode or full quota: the booking still works, the patient just types the code next time */ }
+  } catch {
+    /* private mode or full quota: the booking still works, the patient just types the code next time */
+  }
 }
 
 export function forgetSavedBooking() {
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
 }

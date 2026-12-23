@@ -33,11 +33,16 @@ export type FilterableItem = {
 export type Filterable = FilterableItem & { hay: string };
 
 /** Arabic-aware comparison form: no diacritics, alef/ya/ta-marbuta folded, Arabic-Indic digits as Latin ones. */
-export const norm = (s: string) => s.toLowerCase()
-  .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-  .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-  .replace(/\s+/g, ' ').trim();
+export const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Each item with its search line normalized once. */
 export const withHay = <T extends FilterableItem>(items: T[]): Array<T & { hay: string }> =>
@@ -106,7 +111,12 @@ export function suggestionsFor(items: Filterable[], q: string, limit = 6): Sugge
   if (needle.length < 2) return [];
   const out: Suggestion[] = [];
   const seen = new Set<string>();
-  const add = (s: Suggestion) => { if (!seen.has(s.label)) { seen.add(s.label); out.push(s); } };
+  const add = (s: Suggestion) => {
+    if (!seen.has(s.label)) {
+      seen.add(s.label);
+      out.push(s);
+    }
+  };
   const specialties = new Set(items.map((i) => i.specialtyAr).filter(Boolean));
   for (const specialty of specialties) {
     if (out.filter((s) => s.hint === 'تخصص').length >= 2) break;
@@ -144,6 +154,8 @@ export function optionsFor(
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return [...counts.entries()]
-    .sort((a, b) => (dimension === 'kind' ? b[1] - a[1] : dimension === 'village' ? compareVillages(a[0], b[0]) : a[0].localeCompare(b[0], 'ar')))
+    .sort((a, b) =>
+      dimension === 'kind' ? b[1] - a[1] : dimension === 'village' ? compareVillages(a[0], b[0]) : a[0].localeCompare(b[0], 'ar'),
+    )
     .map(([v, count]) => ({ value: v, label: label(v), count }));
 }

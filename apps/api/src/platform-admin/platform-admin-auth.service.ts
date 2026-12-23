@@ -101,9 +101,13 @@ export class PlatformAdminAuthService {
    * count, so a code seen over someone's shoulder is worthless the moment it has been used.
    */
   async completeTotpLogin(challengeToken: string, code: string, ip?: string) {
-    const challenge = typeof challengeToken === 'string' && challengeToken.length >= 32
-      ? await this.prisma.platformAdminLoginChallenge.findUnique({ where: { tokenHash: digest(challengeToken) }, include: { admin: true } })
-      : null;
+    const challenge =
+      typeof challengeToken === 'string' && challengeToken.length >= 32
+        ? await this.prisma.platformAdminLoginChallenge.findUnique({
+            where: { tokenHash: digest(challengeToken) },
+            include: { admin: true },
+          })
+        : null;
     if (!challenge || challenge.expiresAt <= new Date() || challenge.admin.status !== 'ACTIVE') {
       recordSecurityEvent('ADMIN_TOTP_FAILED', '/api/v1/platform-admin/login/totp', ip);
       throw new UnauthorizedException('Sign-in challenge expired; sign in again');
@@ -138,15 +142,29 @@ export class PlatformAdminAuthService {
 
   private async consumeRecoveryCode(adminId: string, code: string): Promise<boolean> {
     if (normalizeRecoveryCode(code).length !== 11) return false;
-    const row = await this.prisma.platformAdminRecoveryCode.findFirst({ where: { adminId, codeHash: codeDigest(code), usedAt: null }, select: { id: true } });
+    const row = await this.prisma.platformAdminRecoveryCode.findFirst({
+      where: { adminId, codeHash: codeDigest(code), usedAt: null },
+      select: { id: true },
+    });
     if (!row) return false;
     // Claim it atomically: two requests presenting the same code must not both get a session.
-    const claimed = await this.prisma.platformAdminRecoveryCode.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
+    const claimed = await this.prisma.platformAdminRecoveryCode.updateMany({
+      where: { id: row.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
     if (claimed.count !== 1) return false;
-    await this.prisma.auditLog.create({ data: {
-      actorType: AuditActorType.ADMIN, action: 'ADMIN_RECOVERY_CODE_USED', entityType: 'PlatformAdmin', entityId: adminId,
-      reason: 'Sign-in with a recovery code', metadata: { platformAdminId: adminId },
-    } }).catch(() => undefined);
+    await this.prisma.auditLog
+      .create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'ADMIN_RECOVERY_CODE_USED',
+          entityType: 'PlatformAdmin',
+          entityId: adminId,
+          reason: 'Sign-in with a recovery code',
+          metadata: { platformAdminId: adminId },
+        },
+      })
+      .catch(() => undefined);
     return true;
   }
 
@@ -173,10 +191,17 @@ export class PlatformAdminAuthService {
     if (admin.totpEnabledAt) throw new BadRequestException('Two-step verification is already on');
     const secret = generateSecret();
     await this.prisma.platformAdmin.update({ where: { id: adminId }, data: { totpSecret: secret } });
-    await this.prisma.auditLog.create({ data: {
-      actorType: AuditActorType.ADMIN, action: 'ADMIN_TOTP_ENROLMENT_STARTED', entityType: 'PlatformAdmin', entityId: adminId,
-      metadata: { platformAdminId: adminId },
-    } }).catch(() => undefined);
+    await this.prisma.auditLog
+      .create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'ADMIN_TOTP_ENROLMENT_STARTED',
+          entityType: 'PlatformAdmin',
+          entityId: adminId,
+          metadata: { platformAdminId: adminId },
+        },
+      })
+      .catch(() => undefined);
     return { secret, otpauthUri: otpauthUri(secret, admin.email), manualEntry: secret.match(/.{1,4}/g)?.join(' ') ?? secret };
   }
 
@@ -195,18 +220,29 @@ export class PlatformAdminAuthService {
     await this.prisma.$transaction([
       this.prisma.platformAdminRecoveryCode.deleteMany({ where: { adminId } }),
       this.prisma.platformAdminRecoveryCode.createMany({ data: codes.map((c) => ({ adminId, codeHash: codeDigest(c) })) }),
-      this.prisma.platformAdmin.update({ where: { id: adminId }, data: { totpEnabledAt: new Date(), totpLastCounter: BigInt(result.counter) } }),
-      this.prisma.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN, action: 'ADMIN_TOTP_ENABLED', entityType: 'PlatformAdmin', entityId: adminId,
-        metadata: { platformAdminId: adminId },
-      } }),
+      this.prisma.platformAdmin.update({
+        where: { id: adminId },
+        data: { totpEnabledAt: new Date(), totpLastCounter: BigInt(result.counter) },
+      }),
+      this.prisma.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'ADMIN_TOTP_ENABLED',
+          entityType: 'PlatformAdmin',
+          entityId: adminId,
+          metadata: { platformAdminId: adminId },
+        },
+      }),
     ]);
     return { enabled: true, recoveryCodes: codes };
   }
 
   /** Turns it off again. Requires a working code, so a stolen session alone cannot remove the factor. */
   async disableTotp(adminId: string, code: string) {
-    const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId }, select: { totpSecret: true, totpEnabledAt: true, totpLastCounter: true } });
+    const admin = await this.prisma.platformAdmin.findUnique({
+      where: { id: adminId },
+      select: { totpSecret: true, totpEnabledAt: true, totpLastCounter: true },
+    });
     if (!admin?.totpEnabledAt) throw new BadRequestException('Two-step verification is not on');
     const digits = String(code ?? '').replace(/\D/g, '');
     let accepted = false;
@@ -223,20 +259,31 @@ export class PlatformAdminAuthService {
       this.prisma.platformAdminRecoveryCode.deleteMany({ where: { adminId } }),
       this.prisma.platformAdminLoginChallenge.deleteMany({ where: { adminId } }),
       this.prisma.platformAdmin.update({ where: { id: adminId }, data: { totpSecret: null, totpEnabledAt: null, totpLastCounter: null } }),
-      this.prisma.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN, action: 'ADMIN_TOTP_DISABLED', entityType: 'PlatformAdmin', entityId: adminId,
-        metadata: { platformAdminId: adminId },
-      } }),
+      this.prisma.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'ADMIN_TOTP_DISABLED',
+          entityType: 'PlatformAdmin',
+          entityId: adminId,
+          metadata: { platformAdminId: adminId },
+        },
+      }),
     ]);
     return { enabled: false };
   }
 
   /** New recovery codes, for when the printed list is lost. The old ones stop working immediately. */
   async regenerateRecoveryCodes(adminId: string, code: string) {
-    const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId }, select: { totpSecret: true, totpEnabledAt: true, totpLastCounter: true } });
+    const admin = await this.prisma.platformAdmin.findUnique({
+      where: { id: adminId },
+      select: { totpSecret: true, totpEnabledAt: true, totpLastCounter: true },
+    });
     if (!admin?.totpEnabledAt || !admin.totpSecret) throw new BadRequestException('Two-step verification is not on');
     const digits = String(code ?? '').replace(/\D/g, '');
-    const result = digits.length === TOTP_DIGITS ? verifyTotp(admin.totpSecret, digits, { lastCounter: Number(admin.totpLastCounter ?? 0) }) : { ok: false as const };
+    const result =
+      digits.length === TOTP_DIGITS
+        ? verifyTotp(admin.totpSecret, digits, { lastCounter: Number(admin.totpLastCounter ?? 0) })
+        : { ok: false as const };
     // A recovery code proves the same thing as a code from the app, so either one may reissue the list.
     const accepted = result.ok ? result : { ok: await this.consumeRecoveryCode(adminId, code), counter: undefined };
     if (!accepted.ok) {
@@ -247,11 +294,18 @@ export class PlatformAdminAuthService {
     await this.prisma.$transaction([
       this.prisma.platformAdminRecoveryCode.deleteMany({ where: { adminId } }),
       this.prisma.platformAdminRecoveryCode.createMany({ data: codes.map((c) => ({ adminId, codeHash: codeDigest(c) })) }),
-      ...(accepted.counter ? [this.prisma.platformAdmin.update({ where: { id: adminId }, data: { totpLastCounter: BigInt(accepted.counter) } })] : []),
-      this.prisma.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN, action: 'ADMIN_RECOVERY_CODES_REGENERATED', entityType: 'PlatformAdmin', entityId: adminId,
-        metadata: { platformAdminId: adminId },
-      } }),
+      ...(accepted.counter
+        ? [this.prisma.platformAdmin.update({ where: { id: adminId }, data: { totpLastCounter: BigInt(accepted.counter) } })]
+        : []),
+      this.prisma.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'ADMIN_RECOVERY_CODES_REGENERATED',
+          entityType: 'PlatformAdmin',
+          entityId: adminId,
+          metadata: { platformAdminId: adminId },
+        },
+      }),
     ]);
     return { recoveryCodes: codes };
   }
@@ -267,10 +321,17 @@ export class PlatformAdminAuthService {
     const [windowRows, dayRows, topRoutes, totp] = await Promise.all([
       this.prisma.securityEvent.groupBy({ by: ['kind'], where: { bucketStart: { gte: windowStart } }, _sum: { count: true } }),
       this.prisma.securityEvent.groupBy({ by: ['kind'], where: { bucketStart: { gte: dayStart } }, _sum: { count: true } }),
-      this.prisma.securityEvent.groupBy({ by: ['route'], where: { bucketStart: { gte: dayStart } }, _sum: { count: true }, orderBy: { _sum: { count: 'desc' } }, take: 5 }),
+      this.prisma.securityEvent.groupBy({
+        by: ['route'],
+        where: { bucketStart: { gte: dayStart } },
+        _sum: { count: true },
+        orderBy: { _sum: { count: 'desc' } },
+        take: 5,
+      }),
       this.totpState(adminId),
     ]);
-    const sum = (rows: Array<{ kind: string; _sum: { count: number | null } }>) => Object.fromEntries(rows.map((r) => [r.kind, Number(r._sum.count ?? 0)]));
+    const sum = (rows: Array<{ kind: string; _sum: { count: number | null } }>) =>
+      Object.fromEntries(rows.map((r) => [r.kind, Number(r._sum.count ?? 0)]));
     const counts = sum(windowRows) as Partial<Record<SecurityEventKind, number>>;
     const last24h = sum(dayRows) as Partial<Record<SecurityEventKind, number>>;
 
@@ -281,7 +342,8 @@ export class PlatformAdminAuthService {
       },
       ADMIN_LOGIN_FAILED: {
         title: 'محاولات دخول على حساب الإدارة',
-        detail: (n, limit, w) => `${n} محاولة فاشلة على دخول الإدارة في آخر ${w} دقيقة (الحد ${limit}). الحساب ده بيفتح بيانات كل العيادات.`,
+        detail: (n, limit, w) =>
+          `${n} محاولة فاشلة على دخول الإدارة في آخر ${w} دقيقة (الحد ${limit}). الحساب ده بيفتح بيانات كل العيادات.`,
       },
       LOGIN_LOCKED: {
         title: 'حسابات اتقفلت بعد محاولات فاشلة',
@@ -293,7 +355,8 @@ export class PlatformAdminAuthService {
       },
       RATE_LIMITED: {
         title: 'طلبات مرفوضة كتير',
-        detail: (n, limit, w) => `${n} طلب اترفض بحد السرعة في آخر ${w} دقيقة (الحد ${limit}). يمكن فيه محاولة إغراق أو سكربت بيلف على الموقع.`,
+        detail: (n, limit, w) =>
+          `${n} طلب اترفض بحد السرعة في آخر ${w} دقيقة (الحد ${limit}). يمكن فيه محاولة إغراق أو سكربت بيلف على الموقع.`,
       },
     };
 
@@ -302,7 +365,14 @@ export class PlatformAdminAuthService {
       const n = counts[kind] ?? 0;
       if (!limit || n < limit) return [];
       const copy = titles[kind];
-      return [{ code: kind, severity: kind === 'ADMIN_LOGIN_FAILED' || kind === 'ADMIN_TOTP_FAILED' ? 'ERROR' : 'WARNING', title: copy.title, detail: copy.detail(n, limit, thresholds.windowMinutes) }];
+      return [
+        {
+          code: kind,
+          severity: kind === 'ADMIN_LOGIN_FAILED' || kind === 'ADMIN_TOTP_FAILED' ? 'ERROR' : 'WARNING',
+          title: copy.title,
+          detail: copy.detail(n, limit, thresholds.windowMinutes),
+        },
+      ];
     });
 
     return {
@@ -318,8 +388,10 @@ export class PlatformAdminAuthService {
   }
 
   async logout(token?: string) {
-    if (token) await this.prisma.platformAdminSession.updateMany({
-      where: { tokenHash: digest(token), revokedAt: null }, data: { revokedAt: new Date() },
-    });
+    if (token)
+      await this.prisma.platformAdminSession.updateMany({
+        where: { tokenHash: digest(token), revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
   }
 }

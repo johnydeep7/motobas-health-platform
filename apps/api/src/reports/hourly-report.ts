@@ -19,7 +19,10 @@ export type HourlyWindow = { from: string; to: string };
 export type HourlyPoint = { hour: number; bookings: number; active: number };
 
 export type HourlyReport = {
-  from: string; to: string; days: number; clamped: boolean;
+  from: string;
+  to: string;
+  days: number;
+  clamped: boolean;
   totals: { bookings: number; active: number };
   byHour: HourlyPoint[];
   byWeekday: Array<{ weekday: number; nameAr: string; bookings: number }>;
@@ -41,9 +44,10 @@ const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 :
  */
 export function clampWindow(rangeIn: { from?: string; to?: string }, now = new Date()): HourlyWindow & { clamped: boolean } {
   const today = cairoDayKey(now);
-  const asked = isKey(rangeIn.from) && isKey(rangeIn.to)
-    ? { from: rangeIn.from! <= rangeIn.to! ? rangeIn.from! : rangeIn.to!, to: rangeIn.from! <= rangeIn.to! ? rangeIn.to! : rangeIn.from! }
-    : { from: keyShift(today, -(HOURLY_DEFAULT_DAYS - 1)), to: today };
+  const asked =
+    isKey(rangeIn.from) && isKey(rangeIn.to)
+      ? { from: rangeIn.from! <= rangeIn.to! ? rangeIn.from! : rangeIn.to!, to: rangeIn.from! <= rangeIn.to! ? rangeIn.to! : rangeIn.from! }
+      : { from: keyShift(today, -(HOURLY_DEFAULT_DAYS - 1)), to: today };
   // A window that ends in the future would count nothing for those days and read as a drop: end it today.
   const to = asked.to > today ? today : asked.to;
   const from = span(asked.from, to) > HOURLY_MAX_DAYS ? keyShift(to, -(HOURLY_MAX_DAYS - 1)) : asked.from;
@@ -52,7 +56,10 @@ export function clampWindow(rangeIn: { from?: string; to?: string }, now = new D
 
 /** The grouping itself. Every hour is listed, so a quiet hour is visible as a zero rather than missing. */
 export function buildHourlyReport(rows: HourlyRow[], window: HourlyWindow, truncated: boolean): HourlyReport {
-  const inRange = rows.filter((r) => { const key = cairoDayKey(r.at); return key >= window.from && key <= window.to; });
+  const inRange = rows.filter((r) => {
+    const key = cairoDayKey(r.at);
+    return key >= window.from && key <= window.to;
+  });
   const active = inRange.filter((r) => ACTIVE.has(r.status));
   const grid: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
   for (const row of active) grid[new Date(`${cairoDayKey(row.at)}T12:00:00Z`).getUTCDay()][cairoHour(row.at)] += 1;

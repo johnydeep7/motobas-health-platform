@@ -8,24 +8,41 @@ vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' })
 // keeps the wiring honest - what the map is handed is what the page computed - without drawing anything.
 vi.mock('../../app/_components/DirectoryMap', () => ({
   default: ({ places }: { places: Array<{ villageNameAr: string; coordinatePrecision?: string }> }) => (
-    <div data-dir-map data-count={places.length} data-villages={places.map((p) => p.villageNameAr).join('|')}
-      data-approx={places.filter((p) => p.coordinatePrecision === 'approximate').length} />
+    <div
+      data-dir-map
+      data-count={places.length}
+      data-villages={places.map((p) => p.villageNameAr).join('|')}
+      data-approx={places.filter((p) => p.coordinatePrecision === 'approximate').length}
+    />
   ),
 }));
 
 const place = (id: string, nameAr: string, villageNameAr: string, latitude: number | null, longitude: number | null) => ({
-  id, kind: 'PHARMACY', nameAr, specialtyAr: 'صيدلية', villageNameAr, addressText: null, phone: '01004419520',
-  verification: 'VERIFIED' as const, openNow: null, hours: null, latitude, longitude,
+  id,
+  kind: 'PHARMACY',
+  nameAr,
+  specialtyAr: 'صيدلية',
+  villageNameAr,
+  addressText: null,
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  openNow: null,
+  hours: null,
+  latitude,
+  longitude,
 });
 
 // The owner's map switch is on for these cases: with it off the toggle does not exist at all, which the last test covers.
-const listings = (items: unknown[], switches: Record<string, boolean> = { DIRECTORY_MAP: true }) => mockFetch((url) => {
-  if (url.includes('/public/features')) return { body: { switches } };
-  if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'صيدلية': items }, verified: items.length, unverified: 0 } };
-  return undefined;
-});
+const listings = (items: unknown[], switches: Record<string, boolean> = { DIRECTORY_MAP: true }) =>
+  mockFetch((url) => {
+    if (url.includes('/public/features')) return { body: { switches } };
+    if (url.includes('/directory/listings')) return { body: { bySpecialty: { صيدلية: items }, verified: items.length, unverified: 0 } };
+    return undefined;
+  });
 
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('the directory map', () => {
   it('hands the map only the places that carry a coordinate', async () => {
@@ -38,7 +55,11 @@ describe('the directory map', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
     fireEvent.click(container.querySelector('[data-dir-view-map]') as HTMLElement);
-    const map = await waitFor(() => { const el = container.querySelector('[data-dir-map]'); expect(el).not.toBeNull(); return el as HTMLElement; });
+    const map = await waitFor(() => {
+      const el = container.querySelector('[data-dir-map]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
     expect(map.getAttribute('data-count')).toBe('2');
     expect(map.getAttribute('data-villages')).toBe('مطوبس|الروضة');
     // The place without a coordinate is still in the list, which the map never replaces.
@@ -58,15 +79,16 @@ describe('the directory map', () => {
 
   it('obeys the filters, because the map draws the same places as the list', async () => {
     vi.stubEnv('PUBLIC_DIRECTORY_ENABLED', 'true');
-    listings([
-      place('a', 'صيدلية النور', 'مطوبس', 31.4231, 30.9876),
-      place('c', 'صيدلية الرحمة', 'الروضة', 31.25, 30.75),
-    ]);
+    listings([place('a', 'صيدلية النور', 'مطوبس', 31.4231, 30.9876), place('c', 'صيدلية الرحمة', 'الروضة', 31.25, 30.75)]);
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
     fireEvent.change(container.querySelector('#dir-q') as HTMLElement, { target: { value: 'الرحمة' } });
     fireEvent.click(container.querySelector('[data-dir-view-map]') as HTMLElement);
-    const map = await waitFor(() => { const el = container.querySelector('[data-dir-map]'); expect(el).not.toBeNull(); return el as HTMLElement; });
+    const map = await waitFor(() => {
+      const el = container.querySelector('[data-dir-map]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
     expect(map.getAttribute('data-count')).toBe('1');
     expect(map.getAttribute('data-villages')).toBe('الروضة');
   });
@@ -91,7 +113,11 @@ describe('what the map is told about a point', () => {
     const { container } = render(await DirectoryPage({ searchParams: Promise.resolve({}) }));
 
     fireEvent.click(container.querySelector('[data-dir-view-map]') as HTMLElement);
-    const map = await waitFor(() => { const el = container.querySelector('[data-dir-map]'); expect(el).not.toBeNull(); return el as HTMLElement; });
+    const map = await waitFor(() => {
+      const el = container.querySelector('[data-dir-map]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
     expect(map.getAttribute('data-approx')).toBe('1');
   });
 });

@@ -8,14 +8,20 @@
  */
 export type ShrunkImage = { data: string; mimeType: 'image/jpeg'; width: number; height: number };
 
-async function decode(file: File | Blob): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void } | null> {
+async function decode(
+  file: File | Blob,
+): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void } | null> {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (bitmap) return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close?.() };
   const url = URL.createObjectURL(file);
   return await new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight, release: () => URL.revokeObjectURL(url) });
-    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.onload = () =>
+      resolve({ source: img, width: img.naturalWidth, height: img.naturalHeight, release: () => URL.revokeObjectURL(url) });
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
     img.src = url;
   });
 }
@@ -31,9 +37,13 @@ export async function shrinkImage(file: File | Blob, maxEdge: number, quality: n
   const width = Math.max(1, Math.round(decoded.width * scale));
   const height = Math.max(1, Math.round(decoded.height * scale));
   const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) { decoded.release(); return null; }
+  if (!ctx) {
+    decoded.release();
+    return null;
+  }
   // A white ground, so a transparent PNG does not turn black once it becomes a JPEG.
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);

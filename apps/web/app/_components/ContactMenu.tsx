@@ -12,17 +12,28 @@ import { channelHref, type ContactChannel } from '../_lib/site-contact';
  */
 export default function ContactMenu({ label, channels }: { label: string; channels: ContactChannel[] }) {
   const shown = channels.filter((channel) => channel.enabled && channelHref(channel).href);
-  return <details className="nav-contact">
-    <summary>{label}</summary>
-    <div className="nav-contact-menu" aria-label={label}>
-      <a className="nav-contact-page" href="/contact">صفحة التواصل والرسائل</a>
-      {shown.map((channel) => {
-        const { href, ltr, external } = channelHref(channel);
-        return <a key={channel.id} href={href} dir={ltr ? 'ltr' : undefined}
-          target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
-          {channel.label}
-        </a>;
-      })}
-    </div>
-  </details>;
+  return (
+    <details className="nav-contact">
+      <summary>{label}</summary>
+      <div className="nav-contact-menu" aria-label={label}>
+        <a className="nav-contact-page" href="/contact">
+          صفحة التواصل والرسائل
+        </a>
+        {shown.map((channel) => {
+          const { href, ltr, external } = channelHref(channel);
+          return (
+            <a
+              key={channel.id}
+              href={href}
+              dir={ltr ? 'ltr' : undefined}
+              target={external ? '_blank' : undefined}
+              rel={external ? 'noopener noreferrer' : undefined}
+            >
+              {channel.label}
+            </a>
+          );
+        })}
+      </div>
+    </details>
+  );
 }

@@ -6,35 +6,128 @@ import { adminPanelFetch } from '../helpers/admin-panel';
 type Reply = { status?: number; body?: unknown };
 
 const org = {
-  id: 'o1', name: 'عيادة النور', type: 'CLINIC', verificationStatus: 'VERIFIED', paymentDestination: 'CLINIC', paymentAccount: null,
-  branches: [{ id: 'b1', name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', isActive: true, village: { id: 'v1', nameAr: 'مطوبس', district: { id: 'd1', nameAr: 'مطوبس' } }, services: [] }],
+  id: 'o1',
+  name: 'عيادة النور',
+  type: 'CLINIC',
+  verificationStatus: 'VERIFIED',
+  paymentDestination: 'CLINIC',
+  paymentAccount: null,
+  branches: [
+    {
+      id: 'b1',
+      name: 'الفرع الرئيسي',
+      addressLine: 'شارع الجمهورية',
+      isActive: true,
+      village: { id: 'v1', nameAr: 'مطوبس', district: { id: 'd1', nameAr: 'مطوبس' } },
+      services: [],
+    },
+  ],
   _count: { memberships: 2 },
 };
-const doctor = { id: 'd1', fullName: 'سارة أحمد', verification: 'UNVERIFIED', credentialRef: 'MED-1', professionalBio: null, specialties: [{ specialty: { id: 'sp1', nameAr: 'باطنة' } }], organizationLinks: [{ isActive: true, branch: { id: 'b1', name: 'الفرع الرئيسي', organization: { id: 'o1', name: 'عيادة النور' } } }], _count: { services: 2 } };
+const doctor = {
+  id: 'd1',
+  fullName: 'سارة أحمد',
+  verification: 'UNVERIFIED',
+  credentialRef: 'MED-1',
+  professionalBio: null,
+  specialties: [{ specialty: { id: 'sp1', nameAr: 'باطنة' } }],
+  organizationLinks: [{ isActive: true, branch: { id: 'b1', name: 'الفرع الرئيسي', organization: { id: 'o1', name: 'عيادة النور' } } }],
+  _count: { services: 2 },
+};
 const listing = {
-  id: 'l1', kind: 'CLINIC', nameAr: 'عيادة الرحمة', specialtyAr: 'أطفال', villageNameAr: 'مطوبس', addressText: 'شارع البحر',
-  phone: '01000000000', notes: null, verificationStatus: 'UNVERIFIED', organization: null,
-  sources: [{ label: 'دليل مطوبس', url: 'https://example.com/listing' }], hours: [],
+  id: 'l1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة الرحمة',
+  specialtyAr: 'أطفال',
+  villageNameAr: 'مطوبس',
+  addressText: 'شارع البحر',
+  phone: '01000000000',
+  notes: null,
+  verificationStatus: 'UNVERIFIED',
+  organization: null,
+  sources: [{ label: 'دليل مطوبس', url: 'https://example.com/listing' }],
+  hours: [],
 };
 const payment = {
-  id: 'p1', status: 'PAID', amountCents: 15000, currency: 'EGP', provider: 'paymob', destination: 'CLINIC',
-  paidAt: '2026-12-06T10:00:00Z', createdAt: '2026-12-06T09:50:00Z', bookingReference: 'MTB-1234567890',
-  bookingStatus: 'CONFIRMED', serviceName: 'كشف باطنة', branchName: 'الفرع الرئيسي', organizationName: 'عيادة النور',
+  id: 'p1',
+  status: 'PAID',
+  amountCents: 15000,
+  currency: 'EGP',
+  provider: 'paymob',
+  destination: 'CLINIC',
+  paidAt: '2026-12-06T10:00:00Z',
+  createdAt: '2026-12-06T09:50:00Z',
+  bookingReference: 'MTB-1234567890',
+  bookingStatus: 'CONFIRMED',
+  serviceName: 'كشف باطنة',
+  branchName: 'الفرع الرئيسي',
+  organizationName: 'عيادة النور',
 };
 
 const booking = {
-  id: 'bk1', publicReference: 'MTB-93CBDD753B', patientNameSnapshot: 'سارة محمود', patientPhoneSnapshot: '+201004419520',
-  status: 'CONFIRMED', mode: 'DIRECT', source: 'WEBSITE', preferredStartAt: null, confirmedStartAt: '2026-12-09T08:30:00Z',
-  confirmedEndAt: '2026-12-09T09:00:00Z', operationalNote: null, cancellationReason: null, createdAt: '2026-12-08T20:00:00Z',
-  paymentMethod: 'CASH_AT_CLINIC', payment: null, branch: { id: 'b1', name: 'الفرع الرئيسي', phone: '01000000000' },
-  clinic: { id: 'o1', name: 'عيادة النور' }, service: 'كشف باطنة', doctor: 'سارة أحمد', price: 150, currency: 'EGP',
+  id: 'bk1',
+  publicReference: 'MTB-93CBDD753B',
+  patientNameSnapshot: 'سارة محمود',
+  patientPhoneSnapshot: '+201004419520',
+  status: 'CONFIRMED',
+  mode: 'DIRECT',
+  source: 'WEBSITE',
+  preferredStartAt: null,
+  confirmedStartAt: '2026-12-09T08:30:00Z',
+  confirmedEndAt: '2026-12-09T09:00:00Z',
+  operationalNote: null,
+  cancellationReason: null,
+  createdAt: '2026-12-08T20:00:00Z',
+  paymentMethod: 'CASH_AT_CLINIC',
+  payment: null,
+  branch: { id: 'b1', name: 'الفرع الرئيسي', phone: '01000000000' },
+  clinic: { id: 'o1', name: 'عيادة النور' },
+  service: 'كشف باطنة',
+  doctor: 'سارة أحمد',
+  price: 150,
+  currency: 'EGP',
 };
 
 /** Traffic in every shape the analytics tab reads, so the tab's table and totals both have rows. */
-const ANALYTICS = { days: 30, totals: { pageViews: { WEBSITE: 120, APP: 40 }, providerViews: {}, contactTaps: { CALL: 9, WHATSAPP: 4, DIRECTIONS: 2 }, bookings: { bySourceStatus: [{ source: 'WEBSITE', status: 'CONFIRMED', count: 3 }] } }, perOrganization: [{ organizationId: 'o1', name: 'عيادة النور', views: 12, contactTaps: { CALL: 2 } }], perListing: [{ directoryListingId: 'l1', name: 'عيادة الرحمة', events: 5 }], bookingsPerOrganization: [{ organizationId: 'o1', name: 'عيادة النور', bookings: 5, confirmed: 4 }] };
+const ANALYTICS = {
+  days: 30,
+  totals: {
+    pageViews: { WEBSITE: 120, APP: 40 },
+    providerViews: {},
+    contactTaps: { CALL: 9, WHATSAPP: 4, DIRECTIONS: 2 },
+    bookings: { bySourceStatus: [{ source: 'WEBSITE', status: 'CONFIRMED', count: 3 }] },
+  },
+  perOrganization: [{ organizationId: 'o1', name: 'عيادة النور', views: 12, contactTaps: { CALL: 2 } }],
+  perListing: [{ directoryListingId: 'l1', name: 'عيادة الرحمة', events: 5 }],
+  bookingsPerOrganization: [{ organizationId: 'o1', name: 'عيادة النور', bookings: 5, confirmed: 4 }],
+};
 
 const panel = (overrides?: (url: string, init?: RequestInit) => Reply | undefined) =>
-  adminPanelFetch({ organizations: [org], doctors: [doctor], specialties: [{ id: 'sp1', key: 'internal', nameAr: 'باطنة', nameEn: 'Internal', aliases: ['باطنة'], kind: 'SPECIALITY', sortOrder: 10, isActive: true, _count: { doctors: 1 } }], listings: { items: [listing] }, payments: { payments: [payment] }, bookings: { count: 1, bookings: [booking] }, analytics: ANALYTICS, users: [] }, overrides);
+  adminPanelFetch(
+    {
+      organizations: [org],
+      doctors: [doctor],
+      specialties: [
+        {
+          id: 'sp1',
+          key: 'internal',
+          nameAr: 'باطنة',
+          nameEn: 'Internal',
+          aliases: ['باطنة'],
+          kind: 'SPECIALITY',
+          sortOrder: 10,
+          isActive: true,
+          _count: { doctors: 1 },
+        },
+      ],
+      listings: { items: [listing] },
+      payments: { payments: [payment] },
+      bookings: { count: 1, bookings: [booking] },
+      analytics: ANALYTICS,
+      users: [],
+    },
+    overrides,
+  );
 
 describe('the panel sections are addresses', () => {
   it('opens the section named in the address, and every section is a link with its own address', async () => {
@@ -51,7 +144,11 @@ describe('the panel sections are addresses', () => {
 
 describe('admin panel tabs', () => {
   it('adds a doctor and shows the account it created', async () => {
-    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/doctors') ? { body: { account: { email: 'sara@example.com', temporaryPassword: 'Temp-12345678' } } } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'POST' && url.endsWith('/platform-admin/manage/doctors')
+        ? { body: { account: { email: 'sara@example.com', temporaryPassword: 'Temp-12345678' } } }
+        : undefined,
+    );
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('link', { name: 'الأطباء' }));
@@ -67,7 +164,9 @@ describe('admin panel tabs', () => {
   });
 
   it('verifies a doctor through the reason button', async () => {
-    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/doctors/d1/review') ? { body: {} } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'POST' && url.endsWith('/platform-admin/doctors/d1/review') ? { body: {} } : undefined,
+    );
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('link', { name: 'الأطباء' }));
@@ -78,7 +177,10 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/doctors/d1/review'))).toBe(true));
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/doctors/d1/review'))?.init?.body))).toEqual({ decision: 'VERIFIED', reason: 'الترخيص مطابق' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/doctors/d1/review'))?.init?.body))).toEqual({
+      decision: 'VERIFIED',
+      reason: 'الترخيص مطابق',
+    });
   });
 
   it('adds a specialty', async () => {
@@ -133,10 +235,28 @@ describe('admin panel tabs', () => {
   });
 
   it('says a village has no branches instead of printing a zero', async () => {
-    panel((url) => (url.endsWith('/platform-admin/manage/places') ? { body: [{ id: 'g1', nameAr: 'كفر الشيخ', districts: [{ id: 'd1', nameAr: 'مطوبس', villages: [
-      { id: 'v1', nameAr: 'مطوبس', _count: { branches: 0 } },
-      { id: 'v2', nameAr: 'الروضة', _count: { branches: 3 } },
-    ] }] }] } : undefined));
+    panel((url) =>
+      url.endsWith('/platform-admin/manage/places')
+        ? {
+            body: [
+              {
+                id: 'g1',
+                nameAr: 'كفر الشيخ',
+                districts: [
+                  {
+                    id: 'd1',
+                    nameAr: 'مطوبس',
+                    villages: [
+                      { id: 'v1', nameAr: 'مطوبس', _count: { branches: 0 } },
+                      { id: 'v2', nameAr: 'الروضة', _count: { branches: 3 } },
+                    ],
+                  },
+                ],
+              },
+            ],
+          }
+        : undefined,
+    );
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('link', { name: 'القرى والمراكز' }));
@@ -193,7 +313,9 @@ describe('admin panel tabs', () => {
   });
 
   it('changes the admin password from the account tab', async () => {
-    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/change-password') ? { body: {} } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'POST' && url.endsWith('/platform-admin/manage/change-password') ? { body: {} } : undefined,
+    );
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('link', { name: 'حسابي وكلمة المرور' }));
@@ -211,7 +333,11 @@ describe('admin panel tabs', () => {
   });
 
   it('lists every booking, searches it and cancels one so its time is free again', async () => {
-    const api = panel((url, init) => (init?.method === 'POST' && url.endsWith('/platform-admin/manage/bookings/bk1/cancel') ? { body: { id: 'bk1', status: 'CANCELLED' } } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'POST' && url.endsWith('/platform-admin/manage/bookings/bk1/cancel')
+        ? { body: { id: 'bk1', status: 'CANCELLED' } }
+        : undefined,
+    );
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
@@ -233,7 +359,9 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
 
     await waitFor(() => expect(api.calls.some((c) => c.url.endsWith('/manage/bookings/bk1/cancel'))).toBe(true));
-    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/manage/bookings/bk1/cancel'))?.init?.body))).toEqual({ reason: 'المريض طلب التأجيل' });
+    expect(JSON.parse(String(api.calls.find((c) => c.url.endsWith('/manage/bookings/bk1/cancel'))?.init?.body))).toEqual({
+      reason: 'المريض طلب التأجيل',
+    });
     expect(await screen.findByText('اتلغى الحجز ورجع الميعاد متاح.')).toBeInTheDocument();
   });
 
@@ -257,9 +385,23 @@ describe('admin panel tabs', () => {
   });
 
   it('produces the agreement the patient gave on a booking, with who took it and the text', async () => {
-    const api = panel((url) => (url.endsWith('/manage/bookings/bk1/consent')
-      ? { body: { bookingId: 'bk1', publicReference: 'MTB-93CBDD753B', consent: { version: '2026-12-11', textAr: 'قبل ما تأكد الحجز\n\nالحجز عندنا من غير حساب.', channel: 'PHONE', acceptedAt: '2026-12-11T20:00:00Z', attestedBy: { id: 'u1', displayName: 'منى الاستقبال' } } } }
-      : undefined));
+    const api = panel((url) =>
+      url.endsWith('/manage/bookings/bk1/consent')
+        ? {
+            body: {
+              bookingId: 'bk1',
+              publicReference: 'MTB-93CBDD753B',
+              consent: {
+                version: '2026-12-11',
+                textAr: 'قبل ما تأكد الحجز\n\nالحجز عندنا من غير حساب.',
+                channel: 'PHONE',
+                acceptedAt: '2026-12-11T20:00:00Z',
+                attestedBy: { id: 'u1', displayName: 'منى الاستقبال' },
+              },
+            },
+          }
+        : undefined,
+    );
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
@@ -273,7 +415,9 @@ describe('admin panel tabs', () => {
   });
 
   it('deletes a booking only after its reference is typed', async () => {
-    const api = panel((url, init) => (init?.method === 'DELETE' && url.endsWith('/platform-admin/manage/bookings/bk1') ? { body: { id: 'bk1', deleted: true } } : undefined));
+    const api = panel((url, init) =>
+      init?.method === 'DELETE' && url.endsWith('/platform-admin/manage/bookings/bk1') ? { body: { id: 'bk1', deleted: true } } : undefined,
+    );
     render(<ManagePage />);
     await screen.findByText('المنشآت (1)');
     fireEvent.click(screen.getByRole('link', { name: 'الحجوزات' }));
@@ -285,7 +429,10 @@ describe('admin panel tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
 
     await waitFor(() => expect(api.calls.some((c) => c.init?.method === 'DELETE' && c.url.endsWith('/manage/bookings/bk1'))).toBe(true));
-    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'DELETE')?.init?.body))).toEqual({ reason: 'حجز تجربة اتساب', confirmName: 'MTB-93CBDD753B' });
+    expect(JSON.parse(String(api.calls.find((c) => c.init?.method === 'DELETE')?.init?.body))).toEqual({
+      reason: 'حجز تجربة اتساب',
+      confirmName: 'MTB-93CBDD753B',
+    });
     expect(await screen.findByText('اتحذف الحجز.')).toBeInTheDocument();
   });
 });

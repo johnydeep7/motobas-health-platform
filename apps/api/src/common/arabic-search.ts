@@ -35,7 +35,11 @@ export function matchesArabicQuery(haystack: string, query: string): boolean {
  * which is true but useless. The place's own identity comes before where it happens to sit.
  */
 export type RankFields = {
-  name?: string | null; specialty?: string | null; kind?: string | null; village?: string | null; address?: string | null;
+  name?: string | null;
+  specialty?: string | null;
+  kind?: string | null;
+  village?: string | null;
+  address?: string | null;
 };
 
 export function matchRank(fields: RankFields, query: string): number | null {

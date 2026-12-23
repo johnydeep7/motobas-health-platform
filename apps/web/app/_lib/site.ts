@@ -30,5 +30,6 @@ export function publicUrl(pathOrUrl: string): string {
  * `latest` address on purpose, so publishing a newer build is publishing a release whose asset is named app.apk and
  * every download from the site follows it with no code change. NEXT_PUBLIC_ANDROID_APK_URL overrides it.
  */
-export const ANDROID_APK_URL = (process.env.NEXT_PUBLIC_ANDROID_APK_URL ?? '').trim()
-  || 'https://github.com/johnydeep7/motobas-health-platform/releases/latest/download/app.apk';
+export const ANDROID_APK_URL =
+  (process.env.NEXT_PUBLIC_ANDROID_APK_URL ?? '').trim() ||
+  'https://github.com/johnydeep7/motobas-health-platform/releases/latest/download/app.apk';

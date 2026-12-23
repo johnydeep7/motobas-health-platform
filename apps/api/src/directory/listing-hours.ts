@@ -31,11 +31,19 @@ export function normalizeClock(value: unknown): string | null {
 export function toPublicHours(rows: HoursRow[], note: string | null | undefined, checkedAt?: Date | null): PublicHours {
   const noteText = (note ?? '').trim();
   if (!rows.length && !noteText) return null;
-  const days: DayHours[] = Array.from({ length: 7 }, (_, weekday) => ({ weekday, closed: false, state: 'UNKNOWN' as DayState, windows: [] }));
+  const days: DayHours[] = Array.from({ length: 7 }, (_, weekday) => ({
+    weekday,
+    closed: false,
+    state: 'UNKNOWN' as DayState,
+    windows: [],
+  }));
   for (const row of rows) {
     if (!Number.isInteger(row.weekday) || row.weekday < 0 || row.weekday > 6) continue;
     const day = days[row.weekday];
-    if (row.isClosed) { day.closed = true; continue; }
+    if (row.isClosed) {
+      day.closed = true;
+      continue;
+    }
     if (row.opensAt && row.closesAt) day.windows.push({ opensAt: row.opensAt, closesAt: row.closesAt, endsNextDay: row.endsNextDay });
   }
   for (const day of days) {

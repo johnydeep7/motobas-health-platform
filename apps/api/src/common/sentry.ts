@@ -17,7 +17,8 @@ import * as Sentry from '@sentry/node';
  */
 
 /** What counts as a bot, a crawler or an uptime monitor rather than a patient. */
-const BOT_AGENT = /(bot|crawler|spider|slurp|scrap|curl|wget|httpclient|python-requests|go-http-client|java\/|libwww|headless|phantomjs|uptime|pingdom|monitor|preview|facebookexternalhit|slackbot|telegrambot|whatsapp|bingbot|googlebot|yandex|baidu|ahrefs|semrush|datadog|newrelic|lighthouse|pagespeed)/i;
+const BOT_AGENT =
+  /(bot|crawler|spider|slurp|scrap|curl|wget|httpclient|python-requests|go-http-client|java\/|libwww|headless|phantomjs|uptime|pingdom|monitor|preview|facebookexternalhit|slackbot|telegrambot|whatsapp|bingbot|googlebot|yandex|baidu|ahrefs|semrush|datadog|newrelic|lighthouse|pagespeed)/i;
 
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
 /** A run of ten or more digits, optionally spaced or dashed: the shape of a phone number, never of a line number. */
@@ -58,7 +59,16 @@ export function startErrorTracking(): boolean {
     // Nothing that could identify a patient leaves the server. The SDK would otherwise attach the user, cookies,
     // headers, request bodies, query strings and even the local variables of each stack frame, and a local named
     // `patientName` or `phone` is exactly the kind of thing that would ride along without anyone choosing it.
-    dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false, databaseQueryData: false, queues: false },
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      stackFrameVariables: false,
+      databaseQueryData: false,
+      queues: false,
+    },
     maxBreadcrumbs: 15,
     initialScope: { tags: { runtime: 'server', service: 'motobas-api' } },
     beforeSend(event) {

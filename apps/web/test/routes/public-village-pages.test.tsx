@@ -7,14 +7,28 @@ import { mockFetch, urls } from '../helpers/fetch';
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 
 const place = (id: string, nameAr: string, specialtyAr: string, extra: Record<string, unknown> = {}) => ({
-  id, kind: 'PHARMACY', nameAr, specialtyAr, villageNameAr: 'إبيانة', addressText: null, phone: '01004419520',
-  verification: 'VERIFIED' as const, openNow: null, hours: null, ...extra,
+  id,
+  kind: 'PHARMACY',
+  nameAr,
+  specialtyAr,
+  villageNameAr: 'إبيانة',
+  addressText: null,
+  phone: '01004419520',
+  verification: 'VERIFIED' as const,
+  openNow: null,
+  hours: null,
+  ...extra,
 });
 
 /** The API as a village page sees it: that village's places, the village list, and the owner's switches. */
-function api(opts: { items: unknown[]; villages?: Array<{ nameAr: string; count: number; verified: number }>; switches?: Record<string, boolean> }) {
+function api(opts: {
+  items: unknown[];
+  villages?: Array<{ nameAr: string; count: number; verified: number }>;
+  switches?: Record<string, boolean>;
+}) {
   return mockFetch((url) => {
-    if (url.includes('/directory/listings')) return { body: { bySpecialty: { 'صيدلية': opts.items }, verified: opts.items.length, unverified: 0 } };
+    if (url.includes('/directory/listings'))
+      return { body: { bySpecialty: { صيدلية: opts.items }, verified: opts.items.length, unverified: 0 } };
     if (url.includes('/directory/village-pages')) return { body: { count: (opts.villages ?? []).length, items: opts.villages ?? [] } };
     if (url.includes('/public/features')) return { body: { switches: opts.switches ?? {} } };
     return undefined;
@@ -27,7 +41,10 @@ const villages = [
   { nameAr: 'الجزيرة الخضراء', count: 2, verified: 0 },
 ];
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe('a village page in the directory', () => {
   it('is a page of its own: the village in the heading, its places, and a way back to the directory', async () => {

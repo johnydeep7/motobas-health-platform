@@ -7,7 +7,9 @@ import { readFavorites, toggleFavorite } from '../../app/_lib/favorites';
 const place = { id: 'p1', nameAr: 'عيادة أمان', kind: 'CLINIC', specialtyAr: 'أسنان', villageNameAr: 'مطوبس' };
 
 describe('زرار المفضلة', () => {
-  beforeEach(() => { localStorage.clear(); });
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
   it('starts unsaved, saves on the first tap and removes on the second', () => {
     render(<FavoriteButton place={place} />);
@@ -31,7 +33,9 @@ describe('زرار المفضلة', () => {
 });
 
 describe('صفحة المفضلة', () => {
-  beforeEach(() => { localStorage.clear(); });
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
   it('says there is nothing saved yet, and how to save something', () => {
     render(<FavoritesList />);

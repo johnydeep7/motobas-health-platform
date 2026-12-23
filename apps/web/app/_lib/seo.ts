@@ -27,7 +27,12 @@ export type SeoClinic = {
   village: { nameAr: string; district: { nameAr: string; governorate?: { nameAr: string } } };
   organization: { id: string; name: string; type: string; description: string | null; logoUrl: string | null };
   hours: HourRow[];
-  services: Array<{ id: string; price: number | string | null; currency: string | null; medicalService: { nameAr: string; description: string | null } }>;
+  services: Array<{
+    id: string;
+    price: number | string | null;
+    currency: string | null;
+    medicalService: { nameAr: string; description: string | null };
+  }>;
   facility?: {
     photos: Array<{ id: string; url: string }>;
     items: Array<{ id: string; nameAr: string; description: string | null; price: number | null; currency: string; isAvailable: boolean }>;
@@ -37,7 +42,11 @@ export type SeoClinic = {
 
 /** A directory place (gathered from public sources, maybe not linked to a facility account yet). */
 export type PlaceHourWindow = { opensAt: string; closesAt: string; endsNextDay?: boolean };
-export type PlaceHours = { note: string | null; checkedAt: string | null; days: Array<{ weekday: number; closed: boolean; windows: PlaceHourWindow[] }> };
+export type PlaceHours = {
+  note: string | null;
+  checkedAt: string | null;
+  days: Array<{ weekday: number; closed: boolean; windows: PlaceHourWindow[] }>;
+};
 
 export type SeoPlace = {
   id: string;
@@ -75,7 +84,18 @@ export type PlaceBooking = {
   hours?: { source: 'published' | 'profile' | 'public'; days: PlaceHours['days'] } | null;
   /** «مفتوح دلوقتي», read off the same rows as `hours`. */
   openNow?: 'OPEN' | 'CLOSED' | 'UNKNOWN' | null;
-  services: Array<{ id: string; name: string; doctor: string | null; bookingMode: string; bookingState?: string; price: number | null; priceVerified?: boolean; currency: string; durationMinutes: number | null; slots?: Array<{ id: string; startsAt: string; remaining: number }> }>;
+  services: Array<{
+    id: string;
+    name: string;
+    doctor: string | null;
+    bookingMode: string;
+    bookingState?: string;
+    price: number | null;
+    priceVerified?: boolean;
+    currency: string;
+    durationMinutes: number | null;
+    slots?: Array<{ id: string; startsAt: string; remaining: number }>;
+  }>;
 };
 
 /** The schema.org type of a facility, by what kind of place it is. */
@@ -195,10 +215,7 @@ export function facilityJsonLd(c: SeoClinic): Record<string, unknown> {
   const url = absoluteUrl(`/clinic/${c.id}`);
   const shape = facilityShape(c.organization.type);
   const hours = clinicHours(c);
-  const images = [
-    ...(c.facility?.photos ?? []).map((p) => publicUrl(p.url)),
-    ...(c.organization.logoUrl ? [c.organization.logoUrl] : []),
-  ];
+  const images = [...(c.facility?.photos ?? []).map((p) => publicUrl(p.url)), ...(c.organization.logoUrl ? [c.organization.logoUrl] : [])];
   const items = (c.facility?.items ?? []).filter((i) => i.price !== null && i.price !== undefined);
   const priced = c.services.filter((s) => s.price !== null && s.price !== undefined && Number.isFinite(Number(s.price)));
   const offers = [
@@ -243,13 +260,18 @@ export function facilityJsonLd(c: SeoClinic): Record<string, unknown> {
     ...(prices.length ? { priceRange: `${Math.min(...prices)}–${Math.max(...prices)} جنيه` } : {}),
     ...(specialties.length ? { knowsAbout: specialties } : {}),
     ...(offers.length
-      ? { hasOfferCatalog: { '@type': 'OfferCatalog', name: shape === 'PRODUCTS' ? 'المنتجات والأسعار' : 'الخدمات والأسعار', itemListElement: offers } }
+      ? {
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            name: shape === 'PRODUCTS' ? 'المنتجات والأسعار' : 'الخدمات والأسعار',
+            itemListElement: offers,
+          },
+        }
       : {}),
   };
 }
 
 // ---------------------------------------------------------------- directory place page
-
 
 export function kindLabelOf(kind: string | null | undefined): string {
   return (kind && KIND_AR[kind]) || 'مكان طبي';
@@ -334,12 +356,14 @@ export function placeJsonLd(p: SeoPlace, booking?: PlaceBooking | null): Record<
   const days = booking?.hours?.days ?? p.hours?.days ?? [];
   const hours = days
     .filter((d) => !d.closed && d.windows.length > 0)
-    .flatMap((d) => d.windows.map((w) => ({
-      '@type': 'OpeningHoursSpecification',
-      dayOfWeek: `https://schema.org/${WEEKDAY_SCHEMA[d.weekday] ?? 'Sunday'}`,
-      opens: w.opensAt,
-      closes: w.closesAt,
-    })));
+    .flatMap((d) =>
+      d.windows.map((w) => ({
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: `https://schema.org/${WEEKDAY_SCHEMA[d.weekday] ?? 'Sunday'}`,
+        opens: w.opensAt,
+        closes: w.closesAt,
+      })),
+    );
   const priced = (booking?.services ?? []).filter((s) => s.price !== null);
   // A Decimal can arrive as a string; only a real number goes into the structured data.
   const lat = p.latitude === null || p.latitude === undefined ? null : Number(p.latitude);
@@ -428,7 +452,8 @@ export function siteJsonLd(): Record<string, unknown> {
 
 export function directoryMetadata(): Metadata {
   const title = 'دكاترة وعيادات مطوبس وقراها';
-  const description = 'دكاترة وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في مطوبس وقراها، بعناوينهم وتليفوناتهم ومواعيد العمل، والمواعيد المتاحة للحجز.';
+  const description =
+    'دكاترة وعيادات وصيدليات ومعامل تحاليل ومراكز أشعة في مطوبس وقراها، بعناوينهم وتليفوناتهم ومواعيد العمل، والمواعيد المتاحة للحجز.';
   const url = absoluteUrl('/directory');
   return {
     title,
@@ -489,7 +514,10 @@ export function villageJsonLd(nameAr: string, places: SeoPlace[]): Record<string
       '@type': 'ItemList',
       numberOfItems: places.length,
       itemListElement: places.slice(0, 200).map((p, i) => ({
-        '@type': 'ListItem', position: i + 1, url: absoluteUrl(`/directory/place/${p.id}`), name: p.nameAr,
+        '@type': 'ListItem',
+        position: i + 1,
+        url: absoluteUrl(`/directory/place/${p.id}`),
+        name: p.nameAr,
       })),
     },
   };

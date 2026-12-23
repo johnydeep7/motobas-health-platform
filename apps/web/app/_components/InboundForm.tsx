@@ -31,7 +31,7 @@ type Props = {
 export default function InboundForm({ kind, submitLabel, successTitle, successLines, defaultTopic, defaultPartnerType }: Props) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [choice, setChoice] = useState<string>(kind === 'contact' ? defaultTopic ?? 'BOOKING' : defaultPartnerType ?? 'CLINIC');
+  const [choice, setChoice] = useState<string>(kind === 'contact' ? (defaultTopic ?? 'BOOKING') : (defaultPartnerType ?? 'CLINIC'));
   const [city, setCity] = useState('');
   const [message, setMessage] = useState('');
   const [consent, setConsent] = useState(false);
@@ -45,11 +45,26 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (name.trim().length < 2) { setError('اكتب اسمك.'); return; }
-    if (!PHONE_PATTERN.test(cleanPhone(phone))) { setError('اكتب رقم موبايل صحيح، مثل 01012345678.'); return; }
-    if (kind === 'partner' && city.trim().length < 2) { setError('اكتب المدينة أو القرية.'); return; }
-    if (message.trim().length < 4) { setError('اكتب رسالتك في الخانة (4 أحرف على الأقل).'); return; }
-    if (!consent) { setError('يجب الموافقة على حفظ رسالتك للرد عليك.'); return; }
+    if (name.trim().length < 2) {
+      setError('اكتب اسمك.');
+      return;
+    }
+    if (!PHONE_PATTERN.test(cleanPhone(phone))) {
+      setError('اكتب رقم موبايل صحيح، مثل 01012345678.');
+      return;
+    }
+    if (kind === 'partner' && city.trim().length < 2) {
+      setError('اكتب المدينة أو القرية.');
+      return;
+    }
+    if (message.trim().length < 4) {
+      setError('اكتب رسالتك في الخانة (4 أحرف على الأقل).');
+      return;
+    }
+    if (!consent) {
+      setError('يجب الموافقة على حفظ رسالتك للرد عليك.');
+      return;
+    }
     setBusy(true);
     try {
       const body: Record<string, unknown> = {
@@ -61,17 +76,25 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
         elapsedMs: Date.now() - shownAt.current,
       };
       if (kind === 'contact') body.topic = choice;
-      else { body.partnerType = choice; body.city = city.trim(); }
+      else {
+        body.partnerType = choice;
+        body.city = city.trim();
+      }
       const res = await fetch(`${apiBase}/public/${kind}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       const data = (await res.json().catch(() => ({}))) as { reference?: string };
-      if (res.ok && data.reference) { setDone({ reference: data.reference }); return; }
-      setError(res.status === 429
-        ? 'وصلتنا رسائل كثيرة من الجهاز نفسه في وقت قصير. حاول بعد ساعة، أو أرسل على البريد أدناه.'
-        : 'لم تصل الرسالة. راجع البيانات وحاول مرة أخرى، أو أرسل على البريد أدناه.');
+      if (res.ok && data.reference) {
+        setDone({ reference: data.reference });
+        return;
+      }
+      setError(
+        res.status === 429
+          ? 'وصلتنا رسائل كثيرة من الجهاز نفسه في وقت قصير. حاول بعد ساعة، أو أرسل على البريد أدناه.'
+          : 'لم تصل الرسالة. راجع البيانات وحاول مرة أخرى، أو أرسل على البريد أدناه.',
+      );
     } catch {
       setError('حدثت مشكلة في الاتصال. حاول مرة أخرى، أو أرسل على البريد أدناه.');
     } finally {
@@ -80,51 +103,147 @@ export default function InboundForm({ kind, submitLabel, successTitle, successLi
   }
 
   if (done) {
-    return <div className="manage-panel" role="status" aria-live="polite">
-      <p className="eyebrow">تم الإرسال</p>
-      <h2>{successTitle}</h2>
-      <p>رقم المتابعة: <strong dir="ltr">{done.reference}</strong></p>
-      <p>احتفظ به للسؤال عن الرسالة عند الحاجة.</p>
-      <ul>{successLines.map((line) => <li key={line}>{line}</li>)}</ul>
-      <p><a href="/">الرجوع للصفحة الرئيسية</a></p>
-    </div>;
+    return (
+      <div className="manage-panel" role="status" aria-live="polite">
+        <p className="eyebrow">تم الإرسال</p>
+        <h2>{successTitle}</h2>
+        <p>
+          رقم المتابعة: <strong dir="ltr">{done.reference}</strong>
+        </p>
+        <p>احتفظ به للسؤال عن الرسالة عند الحاجة.</p>
+        <ul>
+          {successLines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <p>
+          <a href="/">الرجوع للصفحة الرئيسية</a>
+        </p>
+      </div>
+    );
   }
 
-  return <form className="manage-form manage-panel" onSubmit={submit} noValidate>
-    <h2>{kind === 'contact' ? 'أرسل رسالتك' : 'قدّم طلب الشراكة'}</h2>
+  return (
+    <form className="manage-form manage-panel" onSubmit={submit} noValidate>
+      <h2>{kind === 'contact' ? 'أرسل رسالتك' : 'قدّم طلب الشراكة'}</h2>
 
-    <label htmlFor={`${kind}-name`}>الاسم</label>
-    <input id={`${kind}-name`} name="name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      <label htmlFor={`${kind}-name`}>الاسم</label>
+      <input
+        id={`${kind}-name`}
+        name="name"
+        autoComplete="name"
+        required
+        minLength={2}
+        maxLength={80}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
 
-    <label htmlFor={`${kind}-phone`}>رقم الموبايل (الذي سنرد عليه)</label>
-    <input id={`${kind}-phone`} name="phone" dir="ltr" inputMode="tel" autoComplete="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01xxxxxxxxx" />
+      <label htmlFor={`${kind}-phone`}>رقم الموبايل (الذي سنرد عليه)</label>
+      <input
+        id={`${kind}-phone`}
+        name="phone"
+        dir="ltr"
+        inputMode="tel"
+        autoComplete="tel"
+        required
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+        placeholder="01xxxxxxxxx"
+      />
 
-    <label htmlFor={`${kind}-choice`}>{kind === 'contact' ? 'نوع المشكلة' : 'نوع الشريك'}</label>
-    <select id={`${kind}-choice`} name={kind === 'contact' ? 'topic' : 'partnerType'} value={choice} onChange={(e) => setChoice(e.target.value)}>
-      {(kind === 'contact' ? CONTACT_TOPICS : PARTNER_TYPES).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-    </select>
+      <label htmlFor={`${kind}-choice`}>{kind === 'contact' ? 'نوع المشكلة' : 'نوع الشريك'}</label>
+      <select
+        id={`${kind}-choice`}
+        name={kind === 'contact' ? 'topic' : 'partnerType'}
+        value={choice}
+        onChange={(e) => setChoice(e.target.value)}
+      >
+        {(kind === 'contact' ? CONTACT_TOPICS : PARTNER_TYPES).map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
 
-    {kind === 'partner' && <>
-      <label htmlFor="partner-city">المدينة أو القرية</label>
-      <input id="partner-city" name="city" required minLength={2} maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} placeholder="مطوبس، السعادة، ..." />
-    </>}
+      {kind === 'partner' && (
+        <>
+          <label htmlFor="partner-city">المدينة أو القرية</label>
+          <input
+            id="partner-city"
+            name="city"
+            required
+            minLength={2}
+            maxLength={80}
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="مطوبس، السعادة، ..."
+          />
+        </>
+      )}
 
-    <label htmlFor={`${kind}-message`}>{kind === 'contact' ? 'رسالتك' : 'ملاحظات عن المكان أو الشراكة'}</label>
-    <textarea id={`${kind}-message`} name="message" required minLength={4} maxLength={2000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)}
-      placeholder={kind === 'contact' ? 'اكتب المشكلة بالتفصيل، وإذا كان فيها رقم حجز فاكتبه.' : 'اسم المكان، والتخصص أو الخدمات، ومواعيد العمل إن أردت.'} />
+      <label htmlFor={`${kind}-message`}>{kind === 'contact' ? 'رسالتك' : 'ملاحظات عن المكان أو الشراكة'}</label>
+      <textarea
+        id={`${kind}-message`}
+        name="message"
+        required
+        minLength={4}
+        maxLength={2000}
+        rows={5}
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        placeholder={
+          kind === 'contact'
+            ? 'اكتب المشكلة بالتفصيل، وإذا كان فيها رقم حجز فاكتبه.'
+            : 'اسم المكان، والتخصص أو الخدمات، ومواعيد العمل إن أردت.'
+        }
+      />
 
-    {/* The honeypot: off-screen, hidden from assistive tech, and never announced as a field. */}
-    <div aria-hidden="true" style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)', whiteSpace: 'nowrap', border: 0 }}>
-      <label htmlFor={`${kind}-website`}>الموقع</label>
-      <input id={`${kind}-website`} name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
-    </div>
+      {/* The honeypot: off-screen, hidden from assistive tech, and never announced as a field. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          padding: 0,
+          margin: -1,
+          overflow: 'hidden',
+          clip: 'rect(0 0 0 0)',
+          clipPath: 'inset(50%)',
+          whiteSpace: 'nowrap',
+          border: 0,
+        }}
+      >
+        <label htmlFor={`${kind}-website`}>الموقع</label>
+        <input
+          id={`${kind}-website`}
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+        />
+      </div>
 
-    <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 400 }}>
-      <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ minHeight: 0, width: 22, height: 22, marginTop: 4 }} />
-      <span>أوافق على حفظ الاسم والرقم والرسالة للرد عليّ. وتُحذف البيانات إذا طلبت ذلك.</span>
-    </label>
+      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontWeight: 400 }}>
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          style={{ minHeight: 0, width: 22, height: 22, marginTop: 4 }}
+        />
+        <span>أوافق على حفظ الاسم والرقم والرسالة للرد عليّ. وتُحذف البيانات إذا طلبت ذلك.</span>
+      </label>
 
-    <button type="submit" disabled={busy}>{busy ? 'جارٍ الإرسال...' : submitLabel}</button>
-    {error && <p className="manage-message" role="alert">{error}</p>}
-  </form>;
+      <button type="submit" disabled={busy}>
+        {busy ? 'جارٍ الإرسال...' : submitLabel}
+      </button>
+      {error && (
+        <p className="manage-message" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
 }

@@ -10,8 +10,15 @@ import FacilityCard from '../../app/_components/FacilityCard';
 const soon = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
 const place = {
-  id: 'p1', kind: 'CLINIC', nameAr: 'عيادة درغام لطب الأسنان', specialtyAr: 'أسنان', villageNameAr: 'السعادة',
-  addressText: 'قرية السعادة', phone: '+201027736901', verification: 'VERIFIED' as const, openNow: 'OPEN' as const,
+  id: 'p1',
+  kind: 'CLINIC',
+  nameAr: 'عيادة درغام لطب الأسنان',
+  specialtyAr: 'أسنان',
+  villageNameAr: 'السعادة',
+  addressText: 'قرية السعادة',
+  phone: '+201027736901',
+  verification: 'VERIFIED' as const,
+  openNow: 'OPEN' as const,
   nextSlotAt: soon,
   nearestSlot: { id: 'slot-1', startsAt: soon, serviceId: 'svc-1', serviceNameAr: 'كشف أسنان', price: null, currency: 'EGP' },
   nextSlots: [{ id: 'slot-1', startsAt: soon, serviceId: 'svc-1', serviceNameAr: 'كشف أسنان', price: null, currency: 'EGP' }],
@@ -100,11 +107,20 @@ describe('the suggestion list and the results under it', () => {
     const { default: DirectoryFilterBar } = await import('../../app/_components/DirectoryFilterBar');
     const { render: r } = await import('@testing-library/react');
     const { fireEvent: f, screen: s } = await import('@testing-library/react');
-    r(<DirectoryFilterBar
-      value={{ kind: '', specialty: '', village: '', openOnly: false, q: 'أسن' }}
-      onChange={() => undefined} onReset={() => undefined}
-      kinds={[]} specialties={[]} villages={[]} openCount={0} shown={1} total={1}
-      suggestions={() => [{ patch: { specialty: 'أسنان', q: '' }, label: 'أسنان', hint: 'تخصص' }]} />);
+    r(
+      <DirectoryFilterBar
+        value={{ kind: '', specialty: '', village: '', openOnly: false, q: 'أسن' }}
+        onChange={() => undefined}
+        onReset={() => undefined}
+        kinds={[]}
+        specialties={[]}
+        villages={[]}
+        openCount={0}
+        shown={1}
+        total={1}
+        suggestions={() => [{ patch: { specialty: 'أسنان', q: '' }, label: 'أسنان', hint: 'تخصص' }]}
+      />,
+    );
     f.focus(s.getByRole('combobox'));
     expect(s.getByRole('listbox')).toBeTruthy();
     f.scroll(window);

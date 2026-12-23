@@ -28,10 +28,22 @@ test('every word has to match, and an unrelated word matches nothing', () => {
   assert.ok(matchesArabicQuery('صيدلية النور', '   '));
 });
 
-test('a query ranks the place\'s own identity above where it happens to sit', () => {
+test("a query ranks the place's own identity above where it happens to sit", () => {
   const pharmacy = { name: 'صيدلية د. إيهاب نعينع', specialty: 'صيدلية', kind: 'صيدلية صيدليات', village: 'مطوبس', address: 'شارع الموقف' };
-  const dentist = { name: 'Horus Dental Clinic', specialty: 'أسنان', kind: 'عيادة مركز طبي', village: 'مطوبس', address: 'امام صيدليه مها الحوشي' };
-  const lab = { name: 'معمل نورالاسلام', specialty: 'تحاليل طبية', kind: 'معمل معامل تحاليل مختبر', village: 'مطوبس', address: 'شارع الجيش' };
+  const dentist = {
+    name: 'Horus Dental Clinic',
+    specialty: 'أسنان',
+    kind: 'عيادة مركز طبي',
+    village: 'مطوبس',
+    address: 'امام صيدليه مها الحوشي',
+  };
+  const lab = {
+    name: 'معمل نورالاسلام',
+    specialty: 'تحاليل طبية',
+    kind: 'معمل معامل تحاليل مختبر',
+    village: 'مطوبس',
+    address: 'شارع الجيش',
+  };
 
   assert.equal(matchRank(pharmacy, 'صيدلية'), 0, 'the pharmacy is its own name');
   assert.equal(matchRank(dentist, 'صيدلية'), 4, 'the dentist only mentions one in his address');

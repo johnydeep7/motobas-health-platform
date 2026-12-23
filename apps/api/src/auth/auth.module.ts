@@ -4,5 +4,9 @@ import { AuthService } from './auth.service';
 import { SessionAuthGuard } from './guards/session-auth.guard';
 import { OrganizationMembershipGuard } from './guards/organization-membership.guard';
 
-@Module({ controllers: [AuthController], providers: [AuthService, SessionAuthGuard, OrganizationMembershipGuard], exports: [AuthService, SessionAuthGuard, OrganizationMembershipGuard] })
+@Module({
+  controllers: [AuthController],
+  providers: [AuthService, SessionAuthGuard, OrganizationMembershipGuard],
+  exports: [AuthService, SessionAuthGuard, OrganizationMembershipGuard],
+})
 export class AuthModule {}
