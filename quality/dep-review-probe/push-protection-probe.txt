@@ -1,5 +1,5 @@
-# Push protection probe. The value below is the example access key id published in the AWS
-# documentation; it is not a credential and it opens nothing. It is here only to check that
-# GitHub refuses a push containing something shaped like an AWS access key.
+# Push protection probe. The token below is a fabricated string in the shape of a classic GitHub
+# personal access token. It was never issued by GitHub and authenticates nothing. It is here only
+# to check that GitHub refuses a push that contains something shaped like a live credential.
 
-aws_access_key_id = AKIAIOSFODNN7EXAMPLE
+GITHUB_TOKEN_PROBE=ghp_9Xk2mQ7vT4bR8wL1nZ6yH3cF5dS0gA2eJpKu
