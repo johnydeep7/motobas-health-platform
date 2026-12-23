@@ -140,6 +140,19 @@ export class BookingAcceptanceDto {
   @IsOptional() @IsString() @MaxLength(500) reason?: string;
 }
 
+/**
+ * «الإلغاء قبل الميعاد»: how many hours before the appointment this clinic's patients can still cancel online.
+ * `null` puts the clinic back on the platform default (two hours), which is what a clinic that never chose gets.
+ */
+export class CancelCutoffDto {
+  @ValidateIf((o: CancelCutoffDto) => o.hours !== null)
+  @IsInt({ message: 'اكتب عدد ساعات صحيح' })
+  @Min(0, { message: 'أقل قيمة صفر ساعة' })
+  @Max(168, { message: 'أقصى قيمة ١٦٨ ساعة' })
+  hours!: number | null;
+  @IsOptional() @IsString() @MaxLength(500) reason?: string;
+}
+
 export class BranchServiceCreateDto {
   @IsUUID() medicalServiceId!: string;
   @IsOptional() @IsUUID() doctorId?: string;
