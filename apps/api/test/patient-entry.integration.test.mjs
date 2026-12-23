@@ -19,7 +19,7 @@ import { consentFor } from './helpers/consent.mjs';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
 let API = '';
@@ -282,6 +282,80 @@ test('Google and email open nothing until they are linked from inside the file',
     },
   );
   assert.ok([400, 401].includes(badGoogle.status), `bad google: ${badGoogle.status}`);
+});
+
+test("the file's own doors: devices, links and the refusals around them", async () => {
+  await prisma.featureSwitch.update({ where: { key: 'PATIENT_ACCOUNT' }, data: { isEnabled: true } });
+  // Nobody signed in: the list of devices and the links are not public.
+  assert.equal((await call('GET', '/patient/devices')).status, 401);
+  assert.equal((await call('GET', '/patient/identities')).status, 401);
+
+  const { phone, bookingId } = await patientWithBooking();
+  const issued = await issueCode(bookingId);
+  const opened = await call('POST', '/patient/verify/clinic/confirm', { phone, code: issued.code });
+  const { csrfToken } = await opened.clone().json();
+  const cookies = cookiesFrom(opened);
+  const write = { cookie: cookies, origin: ORIGIN, 'x-csrf-token': csrfToken };
+
+  // Nothing linked yet, and a device that is not ours cannot be signed out.
+  const links = await (await call('GET', '/patient/identities', undefined, { cookie: cookies })).json();
+  assert.equal(links.count, 0);
+  const stranger = await call('DELETE', `/patient/devices/${randomUUID()}`, undefined, write);
+  assert.equal(stranger.status, 404, 'a device that is not in the list is not found');
+
+  // An email can only be linked with a code, and the code is asked for from inside the file.
+  const off = await call('POST', '/patient/identities/email/start', { email: `p-${tag}@s.test` }, write);
+  assert.equal(off.status, 400, 'no mailer, no code, and the page is told plainly');
+
+  // The row the mailer would have written: the same hash, the same window.
+  const email = `p-${tag}@s.test`;
+  const code = '654321';
+  const account = await prisma.patientAccount.findUnique({ where: { phone } });
+  await prisma.patientCode.create({
+    data: {
+      kind: 'EMAIL',
+      phone,
+      accountId: account.id,
+      email,
+      codeHash: createHash('sha256').update(code).digest('hex'),
+      expiresAt: new Date(Date.now() + 10 * 60_000),
+    },
+  });
+  const wrong = await call('POST', '/patient/identities/email/confirm', { email, code: '000000' }, write);
+  assert.equal(wrong.status, 401);
+  const linked = await call('POST', '/patient/identities/email/confirm', { email, code }, write);
+  assert.equal(linked.status, 201, JSON.stringify(await linked.clone().json()));
+  const after = await (await call('GET', '/patient/identities', undefined, { cookie: cookies })).json();
+  assert.equal(after.count, 1);
+  assert.equal(after.identities[0].email, email);
+
+  // A Google account that is not real links nothing; and an unlinked id is not found.
+  const badGoogle = await call('POST', '/patient/identities/google', { credential: 'not-a-token' }, write);
+  assert.equal(badGoogle.status, 400);
+  const gone = await call('DELETE', `/patient/identities/${randomUUID()}`, undefined, write);
+  assert.equal(gone.status, 404);
+  const unlinked = await call('DELETE', `/patient/identities/${after.identities[0].id}`, undefined, write);
+  assert.equal(unlinked.status, 200, JSON.stringify(await unlinked.clone().json()));
+  assert.equal((await (await call('GET', '/patient/identities', undefined, { cookie: cookies })).json()).count, 0);
+});
+
+test('a cancelled booking has no code, and a number with no booking is never told which', async () => {
+  await prisma.featureSwitch.update({ where: { key: 'PATIENT_ACCOUNT' }, data: { isEnabled: true } });
+  const { bookingId } = await patientWithBooking();
+  await prisma.booking.update({ where: { id: bookingId }, data: { status: 'CANCELLED' } });
+  const refused = await call(
+    'POST',
+    `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/patient-code`,
+    { bookingId },
+    { cookie: ctx.staff.cookie, origin: ORIGIN, 'x-csrf-token': ctx.staff.csrf },
+  );
+  assert.equal(refused.status, 400, 'a cancelled booking gets no code');
+
+  // A number that is not a number never opens a file, and never says anything about who does have one.
+  const junk = await call('POST', '/patient/entry', { phone: 'abc' });
+  const junkBody = await junk.json();
+  assert.equal(junkBody.opened, false, `junk phone: ${junk.status}`);
+  assert.ok(!/مفيش حساب|مش موجود/.test(JSON.stringify(junkBody)), 'nothing that tells a stranger which numbers have a file');
 });
 
 test('booking without an account still works', async () => {
