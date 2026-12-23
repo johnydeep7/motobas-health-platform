@@ -8,14 +8,21 @@ import { WEEKDAYS } from './labels';
 
 import type { Json, Listing, EField } from './types';
 import { api } from './reads';
+import { validationAr } from '../../_lib/validation-ar';
 
 // Every section's reads go through the shared cache in ./reads: one answer per question, joined while it is on its
 // way, dropped by any write. That file says why.
 export { api, forgetReads, onSessionLost, prefetchReads, openPanel } from './reads';
 
 /** The API's own Arabic message when it sent one, otherwise a plain failure line. */
-export const errOf = (data: Json) =>
-  (typeof data.message === 'string' ? data.message : Array.isArray(data.message) ? String(data.message[0]) : '') || 'العملية فشلت.';
+export const errOf = (data: Json) => {
+  // The API sends Arabic of its own when it has it; otherwise a field rule named in English, which is what the
+  // screen would otherwise show him. Either way what he reads is Arabic.
+  const own = typeof data.messageAr === 'string' ? data.messageAr.trim() : '';
+  if (own) return own;
+  const raw = typeof data.message === 'string' ? data.message : Array.isArray(data.message) ? String(data.message[0]) : '';
+  return validationAr(raw) || 'العملية فشلت.';
+};
 
 /**
  * `name` is what the admin is asked to type. `accepts` widens that to every identifier the row shows (email, phone,
