@@ -61,6 +61,14 @@ function keep(path: string, result: PanelResult, started: number) {
   kept.set(path, { at: Date.now(), result });
 }
 
+/** A dead session must not look like an empty panel: the first 401 sends the panel back to the login screen. */
+let lost: () => void = () => undefined;
+
+/** Registered by the panel, which knows what to show when the session behind it has expired. */
+export function onSessionLost(handler: () => void) {
+  lost = handler;
+}
+
 export const api: PanelCall = async (path, method = 'GET', body) => {
   if (method !== 'GET') {
     // A write changes what the next read should say, so nothing kept survives it. The login and logout are writes
@@ -72,7 +80,11 @@ export const api: PanelCall = async (path, method = 'GET', body) => {
     if (result.ok) await revalidateSiteSettings().catch(() => undefined);
     return result;
   }
-  if (!isRead(method, path)) return raw(path, method, body);
+  if (!isRead(method, path)) {
+    const result = await raw(path, method, body);
+    if (result.status === 401) lost();
+    return result;
+  }
   const hit = kept.get(path);
   if (hit && Date.now() - hit.at < FRESH_MS) return hit.result;
   const already = running.get(path);
@@ -82,6 +94,7 @@ export const api: PanelCall = async (path, method = 'GET', body) => {
     (result) => {
       running.delete(path);
       if (result.ok) keep(path, result, started);
+      else if (result.status === 401) lost();
       return result;
     },
     (error: unknown) => {
