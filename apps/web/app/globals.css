@@ -1010,8 +1010,11 @@ html{font-size:var(--fs-body)}
 .clinic-page .clinic-hero .eyebrow{background:none;border:0;padding:0;color:var(--c-on-grad-soft);letter-spacing:0;font-size:var(--fs-micro)}
 .clinic-page .clinic-hero .place-head-address,.clinic-page .clinic-hero .place-head-status{color:var(--c-on-grad-soft)}
 .clinic-page .clinic-hero .place-head-status.is-open{color:var(--c-on-grad)}
-.clinic-page .clinic-hero .btn-ghost{background:transparent;color:var(--c-on-grad);border-color:var(--c-on-grad-soft)}
-.clinic-page .clinic-hero .btn-ghost:hover{background:color-mix(in srgb,var(--c-on-grad) 14%,transparent);border-color:var(--c-on-grad)}
+/* The two secondary actions on the band are filled, not outlined: a 1px light outline on the teal gradient reads
+   as a faint box at phone size and the button loses its shape. A white fill with brand-900 text separates the
+   control from the band by luminance (8.88:1 for the shape) and takes the label to 12.41:1. */
+.clinic-page .clinic-hero .btn-ghost{background:var(--c-surface);color:var(--c-brand-900);border-color:var(--c-surface)}
+.clinic-page .clinic-hero .btn-ghost:hover{background:var(--c-brand-50);border-color:var(--c-brand-100)}
 .clinic-page .stack-card>h2,.clinic-page .clinic-grid .result-card>h2{font-size:var(--fs-h2);line-height:var(--lh-h2)}
 .clinic-page .clinic-hours tbody tr:nth-child(even){background:transparent}
 .clinic-page .clinic-hours tr.today{background:var(--c-brand-50)}
