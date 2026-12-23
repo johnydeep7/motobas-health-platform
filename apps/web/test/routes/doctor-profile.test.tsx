@@ -12,7 +12,17 @@ vi.mock('../../app/_actions/revalidate-site', () => ({ revalidateSiteSettings: a
 const doctor = (over: Record<string, unknown> = {}) => ({
   id: 'd1',
   fullName: 'مني حسن سعد',
+  professionalBio: null,
+  credentialRef: null,
+  photoUrl: null,
+  incomeBasis: 'PER_VISIT',
+  incomeSharePercent: null,
+  userId: null,
+  user: null,
   verification: 'VERIFIED',
+  specialties: [{ specialty: { id: 's1', nameAr: 'أطفال' } }],
+  organizationLinks: [],
+  _count: { services: 0 },
   ...over,
 });
 
