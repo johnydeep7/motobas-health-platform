@@ -30,7 +30,10 @@ export type SubmissionMeta = { ip: string | null; userAgent?: string | null };
  */
 @Injectable()
 export class InboundService {
-  constructor(private readonly prisma: PrismaService, private readonly adminPush: AdminPushService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly adminPush: AdminPushService,
+  ) {}
 
   /**
    * The sender's address as a stable, non-reversible handle. It is used for one thing: recognising that the same
@@ -60,8 +63,8 @@ export class InboundService {
 
     // The contact form always carries a topic and the partner form always carries a type; the panel sorts on them, so
     // a missing one would silently land in the wrong list. Unknown values were already refused by the DTO.
-    const topic = kind === 'CONTACT' ? dto.topic ?? 'OTHER' : null;
-    const partnerType = kind === 'PARTNER' ? dto.partnerType ?? 'OTHER' : null;
+    const topic = kind === 'CONTACT' ? (dto.topic ?? 'OTHER') : null;
+    const partnerType = kind === 'PARTNER' ? (dto.partnerType ?? 'OTHER') : null;
     const city = kind === 'PARTNER' ? dto.city?.trim() || null : null;
     if (kind === 'PARTNER' && !city) throw new BadRequestException('اكتب المدينة أو القرية.');
 
@@ -72,17 +75,32 @@ export class InboundService {
     // positive costs him one glance in the spam list instead of a lost partner.
     let score = 0;
     const reasons: string[] = [];
-    if ((dto.honeypot ?? '').trim() !== '') { score += 100; reasons.push('حقل مخفي ممتلئ'); }
-    if (dto.elapsedMs !== undefined && dto.elapsedMs < MIN_FILL_MS) { score += 60; reasons.push('اترسلت أسرع من إنسان'); }
+    if ((dto.honeypot ?? '').trim() !== '') {
+      score += 100;
+      reasons.push('حقل مخفي ممتلئ');
+    }
+    if (dto.elapsedMs !== undefined && dto.elapsedMs < MIN_FILL_MS) {
+      score += 60;
+      reasons.push('اترسلت أسرع من إنسان');
+    }
     // A phone that is a run of one digit, or a message with no Arabic or Latin letter in it, is what a script sends.
-    if (/^(\+?)(\d)\2{5,}$/.test(phone.replace(/\D/g, ''))) { score += 40; reasons.push('رقم غير واقعي'); }
+    if (/^(\+?)(\d)\2{5,}$/.test(phone.replace(/\D/g, ''))) {
+      score += 40;
+      reasons.push('رقم غير واقعي');
+    }
     // A message with no letter in it at all cannot be answered, so it is enough on its own to keep it out of the inbox.
-    if (!/[\u0600-\u06FFa-zA-Z]/.test(message)) { score += 50; reasons.push('رسالة من غير كلام'); }
+    if (!/[\u0600-\u06FFa-zA-Z]/.test(message)) {
+      score += 50;
+      reasons.push('رسالة من غير كلام');
+    }
 
     const recentFromSender = senderHash
       ? await this.prisma.inboundMessage.count({ where: { senderHash, createdAt: { gte: new Date(now.getTime() - 60 * 60_000) } } })
       : 0;
-    if (recentFromSender >= maxPerSenderPerHour()) { score += 80; reasons.push('رسائل كتير من نفس المصدر'); }
+    if (recentFromSender >= maxPerSenderPerHour()) {
+      score += 80;
+      reasons.push('رسائل كتير من نفس المصدر');
+    }
 
     // The same person pressing send twice (a slow connection, a double tap) is one message. This is checked after the
     // spam scoring because a duplicate is not spam: it is the same message, and it must not fill the inbox twice.
@@ -96,7 +114,13 @@ export class InboundService {
 
     const row = await this.prisma.inboundMessage.create({
       data: {
-        kind, name, phone, city, partnerType, topic, message,
+        kind,
+        name,
+        phone,
+        city,
+        partnerType,
+        topic,
+        message,
         status: score >= 50 ? 'SPAM' : 'NEW',
         spamScore: score,
         spamReason: reasons.length ? reasons.join('، ').slice(0, 200) : null,
@@ -139,8 +163,21 @@ export class InboundService {
       orderBy: { createdAt: 'desc' },
       take,
       select: {
-        id: true, kind: true, name: true, phone: true, city: true, partnerType: true, topic: true, message: true,
-        status: true, adminNote: true, spamScore: true, spamReason: true, readAt: true, answeredAt: true, createdAt: true,
+        id: true,
+        kind: true,
+        name: true,
+        phone: true,
+        city: true,
+        partnerType: true,
+        topic: true,
+        message: true,
+        status: true,
+        adminNote: true,
+        spamScore: true,
+        spamReason: true,
+        readAt: true,
+        answeredAt: true,
+        createdAt: true,
       },
     });
     const [byStatus, byKind] = await Promise.all([
@@ -187,17 +224,20 @@ export class InboundService {
     if (dto.note !== undefined) data.adminNote = dto.note.trim() || null;
     return this.prisma.$transaction(async (tx: Tx) => {
       const updated = await tx.inboundMessage.update({
-        where: { id }, data,
+        where: { id },
+        data,
         select: { id: true, status: true, adminNote: true, readAt: true, answeredAt: true },
       });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'INBOUND_MESSAGE_STATUS',
-        entityType: 'InboundMessage',
-        entityId: id,
-        reason: (dto.note ?? '').trim().slice(0, 500) || `تغيير حالة رسالة إلى ${dto.status}`,
-        metadata: { platformAdminId: adminId, from: current.status, to: dto.status, name: current.name, kind: current.kind },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'INBOUND_MESSAGE_STATUS',
+          entityType: 'InboundMessage',
+          entityId: id,
+          reason: (dto.note ?? '').trim().slice(0, 500) || `تغيير حالة رسالة إلى ${dto.status}`,
+          metadata: { platformAdminId: adminId, from: current.status, to: dto.status, name: current.name, kind: current.kind },
+        },
+      });
       return updated;
     });
   }
@@ -211,7 +251,8 @@ export class InboundService {
    */
   async remove(adminId: string, id: string, dto: InboundDeleteDto) {
     const current = await this.prisma.inboundMessage.findUnique({
-      where: { id }, select: { id: true, kind: true, status: true },
+      where: { id },
+      select: { id: true, kind: true, status: true },
     });
     if (!current) throw new NotFoundException('Message not found');
     const reference = this.reference(current.id);
@@ -219,14 +260,16 @@ export class InboundService {
       throw new BadRequestException('The tracking number does not match; nothing was deleted');
     }
     return this.prisma.$transaction(async (tx: Tx) => {
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'INBOUND_MESSAGE_DELETED',
-        entityType: 'InboundMessage',
-        entityId: id,
-        reason: (dto.reason ?? '').trim().slice(0, 500) || 'حذف رسالة بناءً على طلب صاحبها',
-        metadata: { platformAdminId: adminId, reference, kind: current.kind, previousStatus: current.status },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'INBOUND_MESSAGE_DELETED',
+          entityType: 'InboundMessage',
+          entityId: id,
+          reason: (dto.reason ?? '').trim().slice(0, 500) || 'حذف رسالة بناءً على طلب صاحبها',
+          metadata: { platformAdminId: adminId, reference, kind: current.kind, previousStatus: current.status },
+        },
+      });
       await tx.inboundMessage.delete({ where: { id } });
       return { deleted: true, reference };
     });
@@ -237,15 +280,21 @@ export class InboundService {
     const current = await this.prisma.inboundMessage.findUnique({ where: { id }, select: { id: true, name: true } });
     if (!current) throw new NotFoundException('Message not found');
     return this.prisma.$transaction(async (tx: Tx) => {
-      const updated = await tx.inboundMessage.update({ where: { id }, data: { adminNote: dto.note.trim() }, select: { id: true, adminNote: true } });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'INBOUND_MESSAGE_NOTE',
-        entityType: 'InboundMessage',
-        entityId: id,
-        reason: dto.note.trim().slice(0, 500),
-        metadata: { platformAdminId: adminId, name: current.name },
-      } });
+      const updated = await tx.inboundMessage.update({
+        where: { id },
+        data: { adminNote: dto.note.trim() },
+        select: { id: true, adminNote: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'INBOUND_MESSAGE_NOTE',
+          entityType: 'InboundMessage',
+          entityId: id,
+          reason: dto.note.trim().slice(0, 500),
+          metadata: { platformAdminId: adminId, name: current.name },
+        },
+      });
       return updated;
     });
   }

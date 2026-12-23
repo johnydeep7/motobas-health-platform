@@ -15,7 +15,9 @@ export type AdPlacement = 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER';
 
 /** Today in Cairo as YYYY-MM-DD: an ad's dates follow the town's day, not the server's. */
 /** A date-only column read at UTC midnight, the same way the offers read theirs. */
-function dayValue(ymd: string): Date { return new Date(`${ymd}T00:00:00.000Z`); }
+function dayValue(ymd: string): Date {
+  return new Date(`${ymd}T00:00:00.000Z`);
+}
 
 /** One space holds one ad at a time; the rest wait, so a slot can never become a wall of banners. */
 const MAX_PER_PLACEMENT = 6;
@@ -37,9 +39,21 @@ export class AdsService {
   }
 
   private shape(row: {
-    id: string; placement: string; titleAr: string; linkUrl: string; imageWidth: number; imageHeight: number;
-    smallWidth: number | null; smallHeight: number | null; smallData: Uint8Array | null;
-    startsOn: Date | null; endsOn: Date | null; isActive: boolean; position: number; updatedAt: Date; createdAt: Date;
+    id: string;
+    placement: string;
+    titleAr: string;
+    linkUrl: string;
+    imageWidth: number;
+    imageHeight: number;
+    smallWidth: number | null;
+    smallHeight: number | null;
+    smallData: Uint8Array | null;
+    startsOn: Date | null;
+    endsOn: Date | null;
+    isActive: boolean;
+    position: number;
+    updatedAt: Date;
+    createdAt: Date;
     imageByteSize: number;
   }) {
     const version = row.updatedAt.getTime();
@@ -75,10 +89,7 @@ export class AdsService {
       where: {
         placement,
         isActive: true,
-        AND: [
-          { OR: [{ startsOn: null }, { startsOn: { lte: today } }] },
-          { OR: [{ endsOn: null }, { endsOn: { gte: today } }] },
-        ],
+        AND: [{ OR: [{ startsOn: null }, { startsOn: { lte: today } }] }, { OR: [{ endsOn: null }, { endsOn: { gte: today } }] }],
       },
       orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
       take: 1,
@@ -91,7 +102,11 @@ export class AdsService {
     const row = await this.prisma.adSlot.findUnique({
       where: { id },
       select: {
-        imageMimeType: true, imageData: true, smallMimeType: true, smallData: true, isActive: true,
+        imageMimeType: true,
+        imageData: true,
+        smallMimeType: true,
+        smallData: true,
+        isActive: true,
       },
     });
     if (!row) throw new NotFoundException('Ad not found');
@@ -110,11 +125,16 @@ export class AdsService {
   }
 
   private audited(adminId: string, action: string, id: string, reason?: string | null, metadata?: Prisma.InputJsonValue) {
-    return this.prisma.auditLog.create({ data: {
-      actorType: AuditActorType.ADMIN, action, entityType: 'AdSlot', entityId: id,
-      reason: reason?.slice(0, 500) ?? null,
-      metadata: { platformAdminId: adminId, ...(metadata as Record<string, unknown> | undefined) },
-    } });
+    return this.prisma.auditLog.create({
+      data: {
+        actorType: AuditActorType.ADMIN,
+        action,
+        entityType: 'AdSlot',
+        entityId: id,
+        reason: reason?.slice(0, 500) ?? null,
+        metadata: { platformAdminId: adminId, ...(metadata as Record<string, unknown> | undefined) },
+      },
+    });
   }
 
   async create(adminId: string, dto: AdCreateDto) {
@@ -166,17 +186,30 @@ export class AdsService {
         ...(dto.endsOn !== undefined ? { endsOn: dto.endsOn ? dayValue(dto.endsOn) : null } : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
         ...(dto.position !== undefined ? { position: dto.position } : {}),
-        ...(image ? {
-          imageMimeType: image.mimeType, imageByteSize: image.buffer.length,
-          imageWidth: image.width ?? 0, imageHeight: image.height ?? 0, imageData: new Uint8Array(image.buffer),
-        } : {}),
-        ...(small ? {
-          smallMimeType: small.mimeType, smallByteSize: small.buffer.length,
-          smallWidth: small.width ?? null, smallHeight: small.height ?? null, smallData: new Uint8Array(small.buffer),
-        } : {}),
+        ...(image
+          ? {
+              imageMimeType: image.mimeType,
+              imageByteSize: image.buffer.length,
+              imageWidth: image.width ?? 0,
+              imageHeight: image.height ?? 0,
+              imageData: new Uint8Array(image.buffer),
+            }
+          : {}),
+        ...(small
+          ? {
+              smallMimeType: small.mimeType,
+              smallByteSize: small.buffer.length,
+              smallWidth: small.width ?? null,
+              smallHeight: small.height ?? null,
+              smallData: new Uint8Array(small.buffer),
+            }
+          : {}),
       },
     });
-    await this.audited(adminId, 'AD_UPDATED', id, dto.reason, { fields: Object.keys(dto).filter((k) => k !== 'reason'), imageReplaced: Boolean(image) });
+    await this.audited(adminId, 'AD_UPDATED', id, dto.reason, {
+      fields: Object.keys(dto).filter((k) => k !== 'reason'),
+      imageReplaced: Boolean(image),
+    });
     return this.shape(row);
   }
 

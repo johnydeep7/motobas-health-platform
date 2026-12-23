@@ -23,7 +23,12 @@ test('a path that only looks like a photo route does not', () => {
 test('case, doubled slashes and a trailing slash all reach the same route, so they all match', () => {
   assert.equal(isPhotoUploadPath(`${BRANCH.toUpperCase()}/PHOTOS`), true);
   assert.equal(isPhotoUploadPath(`${BRANCH}/photos/`), true);
-  assert.equal(isPhotoUploadPath(`/api//v1//organizations//c9a0caa4-2f9d-4c90-86f3-37911684e18d//branches//26a4a98e-5a98-4abf-a40e-a2ed878a6e06//photos`), true);
+  assert.equal(
+    isPhotoUploadPath(
+      `/api//v1//organizations//c9a0caa4-2f9d-4c90-86f3-37911684e18d//branches//26a4a98e-5a98-4abf-a40e-a2ed878a6e06//photos`,
+    ),
+    true,
+  );
 });
 
 test('the normalized path is what the router acts on', () => {

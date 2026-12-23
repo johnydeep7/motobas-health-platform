@@ -32,8 +32,10 @@ export class DirectoryServicesService {
 
   async listPublicServices(filters: { query?: string; villageId?: string; category?: string }) {
     const q = filters.query?.trim();
-    const category = filters.category && Object.values(ServiceCategory).includes(filters.category as ServiceCategory)
-      ? filters.category as ServiceCategory : undefined;
+    const category =
+      filters.category && Object.values(ServiceCategory).includes(filters.category as ServiceCategory)
+        ? (filters.category as ServiceCategory)
+        : undefined;
     // The words are matched after folding both sides (see idsMatchingText), so the row filter is by id rather than by
     // a `contains` that compares one spelling of the letters.
     const matching = q ? await this.idsMatchingText(q, filters.villageId, category) : null;
@@ -58,15 +60,40 @@ export class DirectoryServicesService {
       orderBy: [{ medicalService: { nameAr: 'asc' } }, { branch: { name: 'asc' } }],
       take: 50,
       select: {
-        id: true, bookingMode: true, durationMinutes: true, price: true, currency: true, acceptsOnlinePayment: true, priceVerifiedAt: true,
+        id: true,
+        bookingMode: true,
+        durationMinutes: true,
+        price: true,
+        currency: true,
+        acceptsOnlinePayment: true,
+        priceVerifiedAt: true,
         medicalService: { select: { nameAr: true, category: true, description: true } },
-        branch: { select: {
-          id: true, organizationId: true, name: true, addressLine: true, phone: true,
-          village: { select: { nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } } },
-          organization: { select: { name: true, type: true, isFeatured: true } },
-          photos: { orderBy: [{ isCover: 'desc' as const }, { position: 'asc' as const }], take: 1, select: { id: true, thumbByteSize: true } },
-        } },
-        doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, publicProfileEnabled: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+        branch: {
+          select: {
+            id: true,
+            organizationId: true,
+            name: true,
+            addressLine: true,
+            phone: true,
+            village: { select: { nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } } },
+            organization: { select: { name: true, type: true, isFeatured: true } },
+            photos: {
+              orderBy: [{ isCover: 'desc' as const }, { position: 'asc' as const }],
+              take: 1,
+              select: { id: true, thumbByteSize: true },
+            },
+          },
+        },
+        doctor: {
+          select: {
+            id: true,
+            fullName: true,
+            professionalBio: true,
+            verification: true,
+            publicProfileEnabled: true,
+            specialties: { select: { specialty: { select: { nameAr: true } } } },
+          },
+        },
       },
     });
     const nextSlots = await this.nextSlotMap(rows.map((r) => r.id));
@@ -80,20 +107,32 @@ export class DirectoryServicesService {
       const { isFeatured, ...organization } = branch.organization;
       const photo = photos[0];
       return {
-        ...r, branch: { ...branch, organization },
+        ...r,
+        branch: { ...branch, organization },
         price: priceForPatient({ price: r.price, priceVerifiedAt }),
-        onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: r.price, priceVerifiedAt }, onlineOrgs.has(r.branch.organizationId)),
-        nextSlotAt, bookingState: publicBookingState(r.bookingMode, nextSlotAt),
-        ...(features.FACILITY_CARD ? {
-          photoUrl: features.FACILITY_CARD_PHOTO && photo ? this.facility.photoPath(branch.id, photo.id) : null,
-          photoThumbUrl: features.FACILITY_CARD_PHOTO && photo ? this.facility.photoPath(branch.id, photo.id, photo.thumbByteSize ? 'thumb' : 'full') : null,
-          isFeatured: features.FEATURED_PLACEMENT ? isFeatured : false,
-        } : {}),
+        onlinePaymentAvailable: this.payments.canPayOnline(
+          { acceptsOnlinePayment, price: r.price, priceVerifiedAt },
+          onlineOrgs.has(r.branch.organizationId),
+        ),
+        nextSlotAt,
+        bookingState: publicBookingState(r.bookingMode, nextSlotAt),
+        ...(features.FACILITY_CARD
+          ? {
+              photoUrl: features.FACILITY_CARD_PHOTO && photo ? this.facility.photoPath(branch.id, photo.id) : null,
+              photoThumbUrl:
+                features.FACILITY_CARD_PHOTO && photo
+                  ? this.facility.photoPath(branch.id, photo.id, photo.thumbByteSize ? 'thumb' : 'full')
+                  : null,
+              isFeatured: features.FEATURED_PLACEMENT ? isFeatured : false,
+            }
+          : {}),
       };
     });
     // A pinned facility leads the results while the switch is on; otherwise the order is exactly what it was.
     if (features.FEATURED_PLACEMENT) {
-      items.sort((a, b) => Number((b as { isFeatured?: boolean }).isFeatured ?? false) - Number((a as { isFeatured?: boolean }).isFeatured ?? false));
+      items.sort(
+        (a, b) => Number((b as { isFeatured?: boolean }).isFeatured ?? false) - Number((a as { isFeatured?: boolean }).isFeatured ?? false),
+      );
     }
     return { items, count: rows.length, limit: 50 };
   }
@@ -109,22 +148,42 @@ export class DirectoryServicesService {
     const listing = await this.prisma.directoryListing.findUnique({
       where: { id },
       select: {
-        id: true, organizationId: true, isPublished: true, hoursNote: true, hoursCheckedAt: true,
-        hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
+        id: true,
+        organizationId: true,
+        isPublished: true,
+        hoursNote: true,
+        hoursCheckedAt: true,
+        hours: {
+          orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }],
+          select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true },
+        },
       },
     });
     // A place the owner has switched off is not on the site, so its booking strip is not either.
     if (!listing || !listing.isPublished) throw new NotFoundException('Listing not found');
     if (!listing.organizationId) return { linked: false, services: [] };
-    const org = await this.prisma.organization.findUnique({ where: { id: listing.organizationId }, select: { id: true, name: true, verificationStatus: true } });
+    const org = await this.prisma.organization.findUnique({
+      where: { id: listing.organizationId },
+      select: { id: true, name: true, verificationStatus: true },
+    });
     if (!org) return { linked: false, services: [] };
-    const now = new Date(); const until = new Date(now.getTime() + 14 * 86_400_000);
+    const now = new Date();
+    const until = new Date(now.getTime() + 14 * 86_400_000);
     const rows = await this.prisma.branchService.findMany({
       where: { isActive: true, branch: { isActive: true, organizationId: org.id } },
       orderBy: [{ price: 'asc' }],
       take: 40,
-      select: { id: true, bookingMode: true, price: true, priceVerifiedAt: true, currency: true, durationMinutes: true,
-        medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } }, branch: { select: { id: true, name: true } } },
+      select: {
+        id: true,
+        bookingMode: true,
+        price: true,
+        priceVerifiedAt: true,
+        currency: true,
+        durationMinutes: true,
+        medicalService: { select: { nameAr: true } },
+        doctor: { select: { fullName: true } },
+        branch: { select: { id: true, name: true } },
+      },
     });
     // The place's own page (catalogue, offers, photos) lives on a branch, so a linked place points at its branches even
     // when it has nothing to book yet: a pharmacy still has products to show.
@@ -132,17 +191,37 @@ export class DirectoryServicesService {
       where: { organizationId: org.id, isActive: true },
       orderBy: { name: 'asc' },
       select: {
-        id: true, name: true,
-        hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, opensAt: true, closesAt: true } },
+        id: true,
+        name: true,
+        hours: {
+          orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }],
+          select: { weekday: true, opensAt: true, closesAt: true },
+        },
       },
     });
-    const slots = rows.length ? await this.prisma.availabilitySlot.findMany({
-      where: { branchServiceId: { in: rows.map((r) => r.id) }, status: 'OPEN', startsAt: { gt: now, lt: until } },
-      orderBy: { startsAt: 'asc' }, take: 400,
-      select: { id: true, branchServiceId: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(now) },
-    }) : [];
+    const slots = rows.length
+      ? await this.prisma.availabilitySlot.findMany({
+          where: { branchServiceId: { in: rows.map((r) => r.id) }, status: 'OPEN', startsAt: { gt: now, lt: until } },
+          orderBy: { startsAt: 'asc' },
+          take: 400,
+          select: {
+            id: true,
+            branchServiceId: true,
+            startsAt: true,
+            endsAt: true,
+            capacity: true,
+            bookedCount: true,
+            _count: liveHoldCount(now),
+          },
+        })
+      : [];
     const byService = new Map<string, typeof slots>();
-    for (const slot of slots) { if (!slotHasRoom(slot)) continue; const list = byService.get(slot.branchServiceId) ?? []; if (list.length < 8) list.push(slot); byService.set(slot.branchServiceId, list); }
+    for (const slot of slots) {
+      if (!slotHasRoom(slot)) continue;
+      const list = byService.get(slot.branchServiceId) ?? [];
+      if (list.length < 8) list.push(slot);
+      byService.set(slot.branchServiceId, list);
+    }
     return {
       linked: true,
       organization: { id: org.id, name: org.name, verification: org.verificationStatus },
@@ -150,8 +229,14 @@ export class DirectoryServicesService {
       doctors: await this.doctorProfiles.atOrganization(org.id),
       ...(await this.placeHours(listing, branches, now)),
       services: rows.map((r) => ({
-        id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, branch: r.branch.name, branchId: r.branch.id,
-        bookingMode: r.bookingMode, currency: r.currency, durationMinutes: r.durationMinutes,
+        id: r.id,
+        name: r.medicalService.nameAr,
+        doctor: r.doctor?.fullName ?? null,
+        branch: r.branch.name,
+        branchId: r.branch.id,
+        bookingMode: r.bookingMode,
+        currency: r.currency,
+        durationMinutes: r.durationMinutes,
         // The clinic's own price for its service is the only source of a price. Until the clinic confirms it, the
         // patient is handed no number at all and reads the one unconfirmed sentence instead — the same one the
         // clinic page, the service page and the booking-tracking page show.
@@ -173,20 +258,32 @@ export class DirectoryServicesService {
    * picked one branch's closing time would be wrong about the others.
    */
   private async placeHours(
-    listing: { hoursNote: string | null; hoursCheckedAt: Date | null; hours: Array<{ weekday: number; isClosed: boolean; opensAt: string | null; closesAt: string | null; endsNextDay: boolean }> },
+    listing: {
+      hoursNote: string | null;
+      hoursCheckedAt: Date | null;
+      hours: Array<{ weekday: number; isClosed: boolean; opensAt: string | null; closesAt: string | null; endsNextDay: boolean }>;
+    },
     branches: Array<{ id: string; hours: Array<{ weekday: number; opensAt: string; closesAt: string }> }>,
     now: Date,
   ) {
-    const own = branches.length === 1
-      ? hoursToShow(await this.facility.publishedHours(branches[0].id, now), branches[0].hours)
-      : { rows: [], source: 'none' as const };
+    const own =
+      branches.length === 1
+        ? hoursToShow(await this.facility.publishedHours(branches[0].id, now), branches[0].hours)
+        : { rows: [], source: 'none' as const };
     const publicHours = toPublicHours(listing.hours, listing.hoursNote, listing.hoursCheckedAt);
     const hours = own.rows.length
       ? {
           source: own.source,
-          days: toPublicHours(own.rows.map((r) => ({ weekday: r.weekday, isClosed: false, opensAt: r.opensAt, closesAt: r.closesAt, endsNextDay: false })), null, null)?.days ?? [],
+          days:
+            toPublicHours(
+              own.rows.map((r) => ({ weekday: r.weekday, isClosed: false, opensAt: r.opensAt, closesAt: r.closesAt, endsNextDay: false })),
+              null,
+              null,
+            )?.days ?? [],
         }
-      : publicHours ? { source: 'public' as const, days: publicHours.days } : null;
+      : publicHours
+        ? { source: 'public' as const, days: publicHours.days }
+        : null;
     return { hours, openNow: hours ? openStateNow(hours.days, now) : null };
   }
 
@@ -211,14 +308,21 @@ export class DirectoryServicesService {
     if (!words.length) return [];
     // The same folding on the stored side, done by the database: lower case, no diacritics or tatweel, one spelling of
     // alef/ya/ta marbuta. Written as an expression rather than a column so nothing has to be added to the schema yet.
-    const folded = (column: string) => Prisma.raw(
-      `translate(lower(regexp_replace(coalesce(${column}, ''), '[ً-ٰ]', '', 'g')), 'أإآٱىة', 'اااايه')`,
-    );
+    const folded = (column: string) =>
+      Prisma.raw(`translate(lower(regexp_replace(coalesce(${column}, ''), '[ً-ٰ]', '', 'g')), 'أإآٱىة', 'اااايه')`);
     const fields = [
-      folded('ms.name_ar'), folded('b.name'), folded('v.name_ar'),
-      folded('d.name_ar'), folded('o.name'), folded('doc.full_name'),
+      folded('ms.name_ar'),
+      folded('b.name'),
+      folded('v.name_ar'),
+      folded('d.name_ar'),
+      folded('o.name'),
+      folded('doc.full_name'),
     ];
-    const anyFieldHas = (word: string) => Prisma.sql`(${Prisma.join(fields.map((field) => Prisma.sql`${field} LIKE ${`%${word}%`}`), ' OR ')})`;
+    const anyFieldHas = (word: string) =>
+      Prisma.sql`(${Prisma.join(
+        fields.map((field) => Prisma.sql`${field} LIKE ${`%${word}%`}`),
+        ' OR ',
+      )})`;
     const rows = await this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT bs.id::text AS id
       FROM ${Prisma.raw(sqlTable('branch_services'))} bs
@@ -268,14 +372,48 @@ export class DirectoryServicesService {
     const row = await this.prisma.branchService.findFirst({
       where: { id: serviceId },
       select: {
-        id: true, branchId: true, isActive: true, bookingMode: true, durationMinutes: true, homeCollectionAvailable: true, acceptsOnlinePayment: true, preparationInstructions: true, price: true, currency: true, priceVerifiedAt: true,
+        id: true,
+        branchId: true,
+        isActive: true,
+        bookingMode: true,
+        durationMinutes: true,
+        homeCollectionAvailable: true,
+        acceptsOnlinePayment: true,
+        preparationInstructions: true,
+        price: true,
+        currency: true,
+        priceVerifiedAt: true,
         medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
-        branch: { select: { id: true, name: true, addressLine: true, phone: true, directions: true, organizationId: true,
-          latitude: true, longitude: true, photoUrls: true, isActive: true,
-          hours: { orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }], select: { weekday: true, opensAt: true, closesAt: true } },
-          village: { select: { nameAr: true, district: { select: { nameAr: true } } } },
-          organization: { select: { name: true, type: true, verifiedAt: true, description: true, logoUrl: true, verificationStatus: true } } } },
-        doctor: { select: { fullName: true, professionalBio: true, verification: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+        branch: {
+          select: {
+            id: true,
+            name: true,
+            addressLine: true,
+            phone: true,
+            directions: true,
+            organizationId: true,
+            latitude: true,
+            longitude: true,
+            photoUrls: true,
+            isActive: true,
+            hours: {
+              orderBy: [{ weekday: 'asc' as const }, { opensAt: 'asc' as const }],
+              select: { weekday: true, opensAt: true, closesAt: true },
+            },
+            village: { select: { nameAr: true, district: { select: { nameAr: true } } } },
+            organization: {
+              select: { name: true, type: true, verifiedAt: true, description: true, logoUrl: true, verificationStatus: true },
+            },
+          },
+        },
+        doctor: {
+          select: {
+            fullName: true,
+            professionalBio: true,
+            verification: true,
+            specialties: { select: { specialty: { select: { nameAr: true } } } },
+          },
+        },
       },
     });
     // The same rule the booking endpoint applies: a service the platform switched off is not a page and not a booking.
@@ -283,13 +421,22 @@ export class DirectoryServicesService {
     const next = await this.nextSlotMap([row.id]);
     const { price, priceVerifiedAt, isActive: _isActive, medicalService, branch: branchRow, doctor, ...rest } = row;
     const orgRow = await this.prisma.branch.findUniqueOrThrow({ where: { id: row.branchId }, select: { organizationId: true } });
-    const onlinePaymentAvailable = this.payments.canPayOnline({ acceptsOnlinePayment: row.acceptsOnlinePayment, price, priceVerifiedAt }, (await this.payments.organizationsWithOnline([orgRow.organizationId])).has(orgRow.organizationId));
+    const onlinePaymentAvailable = this.payments.canPayOnline(
+      { acceptsOnlinePayment: row.acceptsOnlinePayment, price, priceVerifiedAt },
+      (await this.payments.organizationsWithOnline([orgRow.organizationId])).has(orgRow.organizationId),
+    );
     // The rule's own fields decided whether this page exists, so they are not part of what it says: the offering's
     // switch, the service's switch, the branch's switch and the doctor's verification are dropped here.
     const { isActive: _branchActive, organization, ...branchRest } = branchRow;
     const branch = {
       ...branchRest,
-      organization: { name: organization.name, type: organization.type, verifiedAt: organization.verifiedAt, description: organization.description, logoUrl: organization.logoUrl },
+      organization: {
+        name: organization.name,
+        type: organization.type,
+        verifiedAt: organization.verifiedAt,
+        description: organization.description,
+        logoUrl: organization.logoUrl,
+      },
       latitude: branchRest.latitude === null ? null : Number(branchRest.latitude),
       longitude: branchRest.longitude === null ? null : Number(branchRest.longitude),
     };
@@ -298,7 +445,11 @@ export class DirectoryServicesService {
       ...rest,
       medicalService: { nameAr: medicalService.nameAr, category: medicalService.category, description: medicalService.description },
       doctor: doctor ? { fullName: doctor.fullName, professionalBio: doctor.professionalBio, specialties: doctor.specialties } : doctor,
-      branch, onlinePaymentAvailable, price: priceForPatient({ price, priceVerifiedAt }), priceVerifiedAt, nextSlotAt,
+      branch,
+      onlinePaymentAvailable,
+      price: priceForPatient({ price, priceVerifiedAt }),
+      priceVerifiedAt,
+      nextSlotAt,
       bookingState: publicBookingState(row.bookingMode, nextSlotAt),
     };
   }
@@ -313,7 +464,14 @@ export class DirectoryServicesService {
     const branch = await this.prisma.branch.findFirst({
       where: { id: branchId, isActive: true, organization: { verificationStatus: VerificationStatus.VERIFIED } },
       select: {
-        id: true, name: true, addressLine: true, phone: true, directions: true, latitude: true, longitude: true, photoUrls: true,
+        id: true,
+        name: true,
+        addressLine: true,
+        phone: true,
+        directions: true,
+        latitude: true,
+        longitude: true,
+        photoUrls: true,
         village: { select: { nameAr: true, district: { select: { nameAr: true, governorate: { select: { nameAr: true } } } } } },
         organization: { select: { id: true, name: true, type: true, description: true, logoUrl: true, verifiedAt: true } },
         hours: { orderBy: [{ weekday: 'asc' }, { opensAt: 'asc' }], select: { weekday: true, opensAt: true, closesAt: true } },
@@ -323,15 +481,41 @@ export class DirectoryServicesService {
           // clinic's list is small enough to read and filter here instead of writing the rule a second time in SQL.
           orderBy: { medicalService: { nameAr: 'asc' } },
           select: {
-            id: true, isActive: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true, acceptsOnlinePayment: true,
+            id: true,
+            isActive: true,
+            bookingMode: true,
+            durationMinutes: true,
+            price: true,
+            currency: true,
+            priceVerifiedAt: true,
+            acceptsOnlinePayment: true,
             medicalService: { select: { nameAr: true, category: true, description: true, isActive: true } },
             branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } },
-            doctor: { select: { id: true, fullName: true, professionalBio: true, verification: true, publicProfileEnabled: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } },
+            doctor: {
+              select: {
+                id: true,
+                fullName: true,
+                professionalBio: true,
+                verification: true,
+                publicProfileEnabled: true,
+                specialties: { select: { specialty: { select: { nameAr: true } } } },
+              },
+            },
           },
         },
         doctorLinks: {
           where: { isActive: true, doctor: { verification: VerificationStatus.VERIFIED } },
-          select: { doctor: { select: { id: true, fullName: true, professionalBio: true, publicProfileEnabled: true, specialties: { select: { specialty: { select: { nameAr: true } } } } } } },
+          select: {
+            doctor: {
+              select: {
+                id: true,
+                fullName: true,
+                professionalBio: true,
+                publicProfileEnabled: true,
+                specialties: { select: { specialty: { select: { nameAr: true } } } },
+              },
+            },
+          },
         },
       },
     });
@@ -342,32 +526,66 @@ export class DirectoryServicesService {
     // The facility's own content: catalogue, running offers, uploaded photos and the hours its published
     // schedule adds up to. Shaped by the place's type, so a pharmacy page leads with products.
     const facilityPage = await this.facility.publicPage(branch.id, branch.organization.type);
-    const services = bookable.map(({ acceptsOnlinePayment, priceVerifiedAt, isActive: _isActive, medicalService, branch: _serviceBranch, doctor, ...sv }) => {
-      const nextSlotAt = nextSlots.get(sv.id) ?? null;
-      return {
-        ...sv,
-        // The rule's own fields decided that this offering is here at all, so they are not part of what the page says.
-        medicalService: { nameAr: medicalService.nameAr, category: medicalService.category, description: medicalService.description },
-        doctor: doctor ? { id: doctor.id, fullName: doctor.fullName, professionalBio: doctor.professionalBio, specialties: doctor.specialties } : doctor,
-        price: priceForPatient({ price: sv.price, priceVerifiedAt }),
-        priceVerifiedAt,
-        onlinePaymentAvailable: this.payments.canPayOnline({ acceptsOnlinePayment, price: sv.price, priceVerifiedAt }, onlineOrgs.has(branch.organization.id)),
-        nextSlotAt, bookingState: publicBookingState(sv.bookingMode, nextSlotAt),
-      };
-    });
+    const services = bookable.map(
+      ({ acceptsOnlinePayment, priceVerifiedAt, isActive: _isActive, medicalService, branch: _serviceBranch, doctor, ...sv }) => {
+        const nextSlotAt = nextSlots.get(sv.id) ?? null;
+        return {
+          ...sv,
+          // The rule's own fields decided that this offering is here at all, so they are not part of what the page says.
+          medicalService: { nameAr: medicalService.nameAr, category: medicalService.category, description: medicalService.description },
+          doctor: doctor
+            ? { id: doctor.id, fullName: doctor.fullName, professionalBio: doctor.professionalBio, specialties: doctor.specialties }
+            : doctor,
+          price: priceForPatient({ price: sv.price, priceVerifiedAt }),
+          priceVerifiedAt,
+          onlinePaymentAvailable: this.payments.canPayOnline(
+            { acceptsOnlinePayment, price: sv.price, priceVerifiedAt },
+            onlineOrgs.has(branch.organization.id),
+          ),
+          nextSlotAt,
+          bookingState: publicBookingState(sv.bookingMode, nextSlotAt),
+        };
+      },
+    );
     // A doctor can be linked to the branch without a bookable service yet; list each verified doctor once.
-    const doctors = new Map<string, { id: string; fullName: string; professionalBio: string | null; specialties: string[]; publicProfileEnabled: boolean }>();
-    const addDoctor = (d: { id: string; fullName: string; professionalBio: string | null; publicProfileEnabled: boolean; specialties: { specialty: { nameAr: string } }[] } | null) => {
-      if (d && !doctors.has(d.id)) doctors.set(d.id, { id: d.id, fullName: d.fullName, professionalBio: d.professionalBio, publicProfileEnabled: d.publicProfileEnabled, specialties: d.specialties.map((x) => x.specialty.nameAr) });
+    const doctors = new Map<
+      string,
+      { id: string; fullName: string; professionalBio: string | null; specialties: string[]; publicProfileEnabled: boolean }
+    >();
+    const addDoctor = (
+      d: {
+        id: string;
+        fullName: string;
+        professionalBio: string | null;
+        publicProfileEnabled: boolean;
+        specialties: { specialty: { nameAr: string } }[];
+      } | null,
+    ) => {
+      if (d && !doctors.has(d.id))
+        doctors.set(d.id, {
+          id: d.id,
+          fullName: d.fullName,
+          professionalBio: d.professionalBio,
+          publicProfileEnabled: d.publicProfileEnabled,
+          specialties: d.specialties.map((x) => x.specialty.nameAr),
+        });
     };
     branch.doctorLinks.forEach((l) => addDoctor(l.doctor));
     bookable.forEach((sv) => addDoctor(sv.doctor));
     return {
-      id: branch.id, name: branch.name, addressLine: branch.addressLine, phone: branch.phone, directions: branch.directions,
+      id: branch.id,
+      name: branch.name,
+      addressLine: branch.addressLine,
+      phone: branch.phone,
+      directions: branch.directions,
       latitude: branch.latitude === null ? null : Number(branch.latitude),
       longitude: branch.longitude === null ? null : Number(branch.longitude),
-      photoUrls: branch.photoUrls, village: branch.village, organization: branch.organization, hours: branch.hours,
-      doctors: [...doctors.values()], services,
+      photoUrls: branch.photoUrls,
+      village: branch.village,
+      organization: branch.organization,
+      hours: branch.hours,
+      doctors: [...doctors.values()],
+      services,
       facility: facilityPage,
     };
   }
@@ -385,7 +603,9 @@ export class DirectoryServicesService {
     const service = await this.prisma.branchService.findFirst({
       where: { id: serviceId },
       select: {
-        id: true, bookingMode: true, isActive: true,
+        id: true,
+        bookingMode: true,
+        isActive: true,
         medicalService: { select: { isActive: true } },
         doctor: { select: { verification: true } },
         branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } },
@@ -395,7 +615,9 @@ export class DirectoryServicesService {
     if (!service || !serviceIsBookable(service) || service.bookingMode === 'CONTACT_ONLY') return { serviceId, date: dateText, items: [] };
     const slots = await this.prisma.availabilitySlot.findMany({
       where: {
-        branchServiceId: serviceId, status: 'OPEN', startsAt: { gte: startUtc, lt: endUtc, gt: new Date() },
+        branchServiceId: serviceId,
+        status: 'OPEN',
+        startsAt: { gte: startUtc, lt: endUtc, gt: new Date() },
       },
       orderBy: { startsAt: 'asc' },
       select: { id: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true, _count: liveHoldCount(new Date()) },
@@ -403,12 +625,16 @@ export class DirectoryServicesService {
     // A time kept for the person at the front of that day's waiting list is not offered here, so a patient never picks a
     // time the booking endpoint would then refuse. It comes back on its own when the keep ends.
     return {
-      serviceId, date: dateText,
-      items: slots.filter(slot => slotHasRoom(slot)).map(slot => ({
-        id: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt,
-        remainingCapacity: slotSeatsLeft(slot),
-      })),
+      serviceId,
+      date: dateText,
+      items: slots
+        .filter((slot) => slotHasRoom(slot))
+        .map((slot) => ({
+          id: slot.id,
+          startsAt: slot.startsAt,
+          endsAt: slot.endsAt,
+          remainingCapacity: slotSeatsLeft(slot),
+        })),
     };
   }
-
 }

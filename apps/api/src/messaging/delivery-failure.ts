@@ -11,7 +11,10 @@
  */
 export class RecipientNotReachableError extends Error {
   /** `provider` names the channel that refused, for the operator reading the log: 'telegram', 'webhook', and so on. */
-  constructor(readonly provider: string, message: string) {
+  constructor(
+    readonly provider: string,
+    message: string,
+  ) {
     super(message);
     this.name = 'RecipientNotReachableError';
   }

@@ -19,7 +19,9 @@ import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = '';
 const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 const ctx = {};
@@ -27,10 +29,25 @@ const phone = () => '+2015' + String(Math.floor(Math.random() * 1e8)).padStart(8
 const hours = (h) => new Date(Date.now() + h * 3600_000);
 const key = () => randomUUID() + randomUUID();
 const post = (p, body, extra = {}) => fetch(API + p, { method: 'POST', headers: { ...J, ...extra }, body: JSON.stringify(body) });
-const staff = (s, method, p, body) => fetch(API + p, { method, headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 const notice = () => fetch(API + '/bookings/consent').then((r) => r.json());
-const mkSlot = (serviceId, h = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: serviceId, slotKey: randomUUID(), startsAt: hours(h), endsAt: hours(h + 0.5), capacity: 1 } });
-const bookBody = (serviceId, slotId, extra = {}) => ({ branchServiceId: serviceId, mode: 'DIRECT', patientName: 'مريض الموافقة', patientPhone: phone(), slotId, ...extra });
+const mkSlot = (serviceId, h = 48) =>
+  prisma.availabilitySlot.create({
+    data: { branchServiceId: serviceId, slotKey: randomUUID(), startsAt: hours(h), endsAt: hours(h + 0.5), capacity: 1 },
+  });
+const bookBody = (serviceId, slotId, extra = {}) => ({
+  branchServiceId: serviceId,
+  mode: 'DIRECT',
+  patientName: 'مريض الموافقة',
+  patientPhone: phone(),
+  slotId,
+  ...extra,
+});
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
@@ -47,17 +64,35 @@ before(async () => {
   };
   Object.assign(ctx, await mkClinic('Consent Clinic'), await mkClinic('Other Clinic').then((o) => ({ other: o })));
 
-  const reception = await prisma.user.create({ data: { email: `consent-${randomUUID().slice(0, 6)}@t.test`, displayName: 'Reception', passwordHash: await argon2.hash(TEST_PASSWORD), status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
+  const reception = await prisma.user.create({
+    data: {
+      email: `consent-${randomUUID().slice(0, 6)}@t.test`,
+      displayName: 'Reception',
+      passwordHash: await argon2.hash(TEST_PASSWORD),
+      status: 'ACTIVE',
+    },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: reception.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
   ctx.reception = reception;
 
-  await prisma.platformAdmin.create({ data: { email: `consent-admin-${randomUUID().slice(0, 6)}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
+  await prisma.platformAdmin.create({
+    data: {
+      email: `consent-admin-${randomUUID().slice(0, 6)}@s.test`,
+      displayName: 'A',
+      passwordHash: await argon2.hash(ADMIN_PW),
+      status: 'ACTIVE',
+    },
+  });
   const adminEmail = (await prisma.platformAdmin.findFirst({ where: { displayName: 'A' }, orderBy: { createdAt: 'desc' } })).email;
   const lr = await post('/platform-admin/login', { email: adminEmail, password: ADMIN_PW }, { 'x-client-type': 'mobile' });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.admin = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 });
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('the notice is served to anyone, before there is any booking', async () => {
   const r = await fetch(API + '/bookings/consent');
@@ -85,14 +120,20 @@ test('a public booking without the agreement is refused and creates nothing', as
   assert.equal(await prisma.booking.count(), before, 'no booking was created');
   assert.equal(await prisma.bookingConsent.count({ where: { booking: { branchServiceId: ctx.service.id } } }), 0);
   // An unchecked box is not an agreement either.
-  const no = await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: false, consentVersion: (await notice()).version }), { 'Idempotency-Key': key() });
+  const no = await post(
+    '/bookings',
+    bookBody(ctx.service.id, slot.id, { consentAccepted: false, consentVersion: (await notice()).version }),
+    { 'Idempotency-Key': key() },
+  );
   assert.equal(no.status, 400);
   assert.equal((await no.json()).code, 'CONSENT_REQUIRED');
 });
 
 test('an agreement to an older version of the text is refused, and says which version is current', async () => {
   const slot = await mkSlot(ctx.service.id);
-  const r = await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: '2020-01-01' }), { 'Idempotency-Key': key() });
+  const r = await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: '2020-01-01' }), {
+    'Idempotency-Key': key(),
+  });
   assert.equal(r.status, 400);
   const body = await r.json();
   assert.equal(body.code, 'CONSENT_VERSION_MISMATCH');
@@ -104,7 +145,9 @@ test('the agreement is stored with the booking: the version, the exact text, and
   const n = await notice();
   const slot = await mkSlot(ctx.service.id);
   const started = Date.now();
-  const r = await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), { 'Idempotency-Key': key() });
+  const r = await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), {
+    'Idempotency-Key': key(),
+  });
   assert.equal(r.status, 201, await r.clone().text());
   const created = await r.json();
   const row = await prisma.bookingConsent.findUnique({ where: { bookingId: created.id } });
@@ -134,11 +177,22 @@ test('a phone booking without the receptionist attesting the patient agreed is r
   const session = await login(API, ctx.reception.email, TEST_PASSWORD);
   const slot = await mkSlot(ctx.service.id);
   const before = await prisma.booking.count();
-  const r = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, { branchServiceId: ctx.service.id, slotId: slot.id, patientName: 'مريض تليفون', patientPhone: phone() });
+  const r = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, {
+    branchServiceId: ctx.service.id,
+    slotId: slot.id,
+    patientName: 'مريض تليفون',
+    patientPhone: phone(),
+  });
   assert.equal(r.status, 400);
   assert.equal((await r.json()).code, 'CONSENT_REQUIRED');
   assert.equal(await prisma.booking.count(), before, 'no booking was created');
-  const unchecked = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, { branchServiceId: ctx.service.id, slotId: slot.id, patientName: 'مريض تليفون', patientPhone: phone(), consentAttested: false });
+  const unchecked = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, {
+    branchServiceId: ctx.service.id,
+    slotId: slot.id,
+    patientName: 'مريض تليفون',
+    patientPhone: phone(),
+    consentAttested: false,
+  });
   assert.equal(unchecked.status, 400);
 });
 
@@ -147,7 +201,13 @@ test('a phone booking records the receptionist attestation: who took it, the sam
   const session = await login(API, ctx.reception.email, TEST_PASSWORD);
   const slot = await mkSlot(ctx.service.id);
   const started = Date.now();
-  const r = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, { branchServiceId: ctx.service.id, slotId: slot.id, patientName: 'مريض تليفون', patientPhone: phone(), consentAttested: true });
+  const r = await staff(session, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/phone-booking`, {
+    branchServiceId: ctx.service.id,
+    slotId: slot.id,
+    patientName: 'مريض تليفون',
+    patientPhone: phone(),
+    consentAttested: true,
+  });
   assert.equal(r.status, 201, await r.clone().text());
   const created = await r.json();
   const row = await prisma.bookingConsent.findUnique({ where: { bookingId: created.id } });
@@ -168,7 +228,11 @@ test('a phone booking records the receptionist attestation: who took it, the sam
 test('the clinic can produce the agreement later, and only for its own bookings', async () => {
   const n = await notice();
   const slot = await mkSlot(ctx.service.id);
-  const created = await (await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), { 'Idempotency-Key': key() })).json();
+  const created = await (
+    await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), {
+      'Idempotency-Key': key(),
+    })
+  ).json();
   const session = await login(API, ctx.reception.email, TEST_PASSWORD);
 
   const read = await staff(session, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${created.id}/consent`);
@@ -183,16 +247,28 @@ test('the clinic can produce the agreement later, and only for its own bookings'
 
   // A booking that belongs to another clinic is not visible through this clinic's staff session.
   const otherSlot = await mkSlot(ctx.other.service.id);
-  const otherBooking = await (await post('/bookings', bookBody(ctx.other.service.id, otherSlot.id, { consentAccepted: true, consentVersion: n.version }), { 'Idempotency-Key': key() })).json();
+  const otherBooking = await (
+    await post('/bookings', bookBody(ctx.other.service.id, otherSlot.id, { consentAccepted: true, consentVersion: n.version }), {
+      'Idempotency-Key': key(),
+    })
+  ).json();
   const crossed = await staff(session, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${otherBooking.id}/consent`);
   assert.equal(crossed.status, 404);
-  assert.equal((await fetch(API + `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${created.id}/consent`)).status, 401, 'no session, no record');
+  assert.equal(
+    (await fetch(API + `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${created.id}/consent`)).status,
+    401,
+    'no session, no record',
+  );
 });
 
 test('the platform owner can produce it too, for any booking on the platform', async () => {
   const n = await notice();
   const slot = await mkSlot(ctx.service.id);
-  const created = await (await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), { 'Idempotency-Key': key() })).json();
+  const created = await (
+    await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), {
+      'Idempotency-Key': key(),
+    })
+  ).json();
   const read = await fetch(API + `/platform-admin/manage/bookings/${created.id}/consent`, { headers: ctx.admin });
   assert.equal(read.status, 200);
   assert.equal((await read.json()).consent.version, n.version);
@@ -202,7 +278,11 @@ test('the platform owner can produce it too, for any booking on the platform', a
 test('erasing the patient keeps the agreement, which names no one', async () => {
   const n = await notice();
   const slot = await mkSlot(ctx.service.id);
-  const created = await (await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), { 'Idempotency-Key': key() })).json();
+  const created = await (
+    await post('/bookings', bookBody(ctx.service.id, slot.id, { consentAccepted: true, consentVersion: n.version }), {
+      'Idempotency-Key': key(),
+    })
+  ).json();
   const erased = await post('/bookings/manage/erase', { publicReference: created.publicReference, manageToken: created.manageToken });
   assert.equal(erased.status, 201);
   const row = await prisma.bookingConsent.findUnique({ where: { bookingId: created.id } });

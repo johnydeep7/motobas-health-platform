@@ -15,7 +15,9 @@ export class AdminBookingPushController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  status(@Req() req: PlatformAdminRequest) { return this.push.status(req.platformAdmin!.id); }
+  status(@Req() req: PlatformAdminRequest) {
+    return this.push.status(req.platformAdmin!.id);
+  }
 
   @Post('subscribe')
   @HttpCode(201)
@@ -35,5 +37,7 @@ export class AdminBookingPushController {
   @Post('test')
   @HttpCode(201)
   @Header('Cache-Control', 'no-store')
-  test(@Req() req: PlatformAdminRequest) { return this.push.sendTest(req.platformAdmin!.id); }
+  test(@Req() req: PlatformAdminRequest) {
+    return this.push.sendTest(req.platformAdmin!.id);
+  }
 }

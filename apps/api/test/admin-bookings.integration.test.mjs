@@ -13,38 +13,68 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { consentFor } from './helpers/consent.mjs';
 
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `ab${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-17';
 const ctx = {};
 
-const call = (H, method, p, body, extra) => fetch(API + p, { method, headers: { ...H, ...(extra ?? {}) }, body: body ? JSON.stringify(body) : undefined });
+const call = (H, method, p, body, extra) =>
+  fetch(API + p, { method, headers: { ...H, ...(extra ?? {}) }, body: body ? JSON.stringify(body) : undefined });
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 const hours = (h) => new Date(Date.now() + h * 3600_000);
-const mkSlot = (capacity = 1, startH = 72) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
-const book = async (slotId, name = 'مريض اختبار') => call(J, 'POST', '/bookings', { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: phone(), slotId, ...(await consentFor(API)) }, { 'Idempotency-Key': randomUUID() + randomUUID() });
+const mkSlot = (capacity = 1, startH = 72) =>
+  prisma.availabilitySlot.create({
+    data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity },
+  });
+const book = async (slotId, name = 'مريض اختبار') =>
+  call(
+    J,
+    'POST',
+    '/bookings',
+    { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: phone(), slotId, ...(await consentFor(API)) },
+    { 'Idempotency-Key': randomUUID() + randomUUID() },
+  );
 
 let API = '';
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: 'http://localhost:3000' } }));
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'Admin', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  for (let i = 0; i < 60; i++) {
+    try {
+      await fetch(API + '/health');
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'Admin', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   ctx.org = await prisma.organization.create({ data: { name: `Clinic ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: ctx.org.id, villageId: village.id, name: `Branch ${tag}`, addressLine: 'شارع الاختبار' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: ctx.org.id, villageId: village.id, name: `Branch ${tag}`, addressLine: 'شارع الاختبار' },
+  });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
   ctx.service = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('the admin bookings list needs an administrator', async () => {
   assert.equal((await fetch(API + '/platform-admin/manage/bookings')).status, 401);
@@ -53,7 +83,9 @@ test('the admin bookings list needs an administrator', async () => {
 test('the admin finds any booking by reference, patient phone and clinic', async () => {
   const slot = await mkSlot();
   const created = await (await book(slot.id, 'سارة محمود')).json();
-  const list = await (await call(ctx.H, 'GET', `/platform-admin/manage/bookings?search=${encodeURIComponent(created.publicReference)}`)).json();
+  const list = await (
+    await call(ctx.H, 'GET', `/platform-admin/manage/bookings?search=${encodeURIComponent(created.publicReference)}`)
+  ).json();
   assert.equal(list.count, 1);
   const row = list.bookings[0];
   assert.equal(row.id, created.id);
@@ -62,9 +94,13 @@ test('the admin finds any booking by reference, patient phone and clinic', async
   assert.equal(row.branch.name, `Branch ${tag}`);
   assert.equal(row.service, `كشف ${tag}`);
   // The patient's phone and the clinic name find it too.
-  const byPhone = await (await call(ctx.H, 'GET', `/platform-admin/manage/bookings?search=${encodeURIComponent(row.patientPhoneSnapshot)}`)).json();
+  const byPhone = await (
+    await call(ctx.H, 'GET', `/platform-admin/manage/bookings?search=${encodeURIComponent(row.patientPhoneSnapshot)}`)
+  ).json();
   assert.ok(byPhone.bookings.some((b) => b.id === created.id));
-  const byClinic = await (await call(ctx.H, 'GET', `/platform-admin/manage/bookings?search=${encodeURIComponent(`Clinic ${tag}`)}&organizationId=${ctx.org.id}`)).json();
+  const byClinic = await (
+    await call(ctx.H, 'GET', `/platform-admin/manage/bookings?search=${encodeURIComponent(`Clinic ${tag}`)}&organizationId=${ctx.org.id}`)
+  ).json();
   assert.ok(byClinic.bookings.some((b) => b.id === created.id));
   // The view itself is audited, without patient data in the entry.
   const audit = await prisma.auditLog.findFirst({ where: { action: 'BOOKINGS_ADMIN_VIEWED' }, orderBy: { createdAt: 'desc' } });
@@ -97,24 +133,60 @@ test('the admin cancels a booking and the time is bookable again', async () => {
 test('deleting is refused while the booking holds a time or took money, and works after cancelling', async () => {
   const slot = await mkSlot(1, 144);
   const created = await (await book(slot.id, 'مريض الحذف')).json();
-  const confirmed = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: created.publicReference });
+  const confirmed = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, {
+    reason: 'حجز تجربة اتساب',
+    confirmName: created.publicReference,
+  });
   assert.equal(confirmed.status, 409, 'a confirmed booking cannot be deleted before it is cancelled');
   assert.ok(await prisma.booking.findUnique({ where: { id: created.id } }), 'still there');
 
-  const wrongName = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: 'MTB-WRONG' });
+  const wrongName = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, {
+    reason: 'حجز تجربة اتساب',
+    confirmName: 'MTB-WRONG',
+  });
   assert.equal(wrongName.status, 400);
 
   await call(ctx.H, 'POST', `/platform-admin/manage/bookings/${created.id}/cancel`, { reason: 'تنظيف حجز تجربة' });
-  const paid = await prisma.payment.create({ data: { bookingId: created.id, provider: 'paymob', destination: 'CLINIC', amountCents: 15000, currency: 'EGP', status: 'PAID', expiresAt: hours(1), paidAt: new Date() } });
-  const withMoney = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: created.publicReference });
+  const paid = await prisma.payment.create({
+    data: {
+      bookingId: created.id,
+      provider: 'paymob',
+      destination: 'CLINIC',
+      amountCents: 15000,
+      currency: 'EGP',
+      status: 'PAID',
+      expiresAt: hours(1),
+      paidAt: new Date(),
+    },
+  });
+  const withMoney = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, {
+    reason: 'حجز تجربة اتساب',
+    confirmName: created.publicReference,
+  });
   assert.equal(withMoney.status, 409, 'a booking with a recorded payment is kept');
   await prisma.payment.delete({ where: { id: paid.id } });
-  const pending = await prisma.payment.create({ data: { bookingId: created.id, provider: 'paymob', destination: 'CLINIC', amountCents: 15000, currency: 'EGP', status: 'PENDING', expiresAt: hours(1) } });
-  const withPending = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: created.publicReference });
+  const pending = await prisma.payment.create({
+    data: {
+      bookingId: created.id,
+      provider: 'paymob',
+      destination: 'CLINIC',
+      amountCents: 15000,
+      currency: 'EGP',
+      status: 'PENDING',
+      expiresAt: hours(1),
+    },
+  });
+  const withPending = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, {
+    reason: 'حجز تجربة اتساب',
+    confirmName: created.publicReference,
+  });
   assert.equal(withPending.status, 409, 'a pending payment keeps the booking too, until it fails');
   await prisma.payment.delete({ where: { id: pending.id } });
 
-  const deleted = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, { reason: 'حجز تجربة اتساب', confirmName: created.publicReference });
+  const deleted = await call(ctx.H, 'DELETE', `/platform-admin/manage/bookings/${created.id}`, {
+    reason: 'حجز تجربة اتساب',
+    confirmName: created.publicReference,
+  });
   assert.ok(deleted.ok, 'delete ' + deleted.status);
   assert.equal(await prisma.booking.findUnique({ where: { id: created.id } }), null);
   assert.equal((await prisma.availabilitySlot.findUnique({ where: { id: slot.id } })).bookedCount, 0);
@@ -128,16 +200,30 @@ test('status and date filters narrow the list, and a bad status is refused', asy
   const slot = await mkSlot(1, 168);
   const created = await (await book(slot.id)).json();
   await call(ctx.H, 'POST', `/platform-admin/manage/bookings/${created.id}/cancel`, { reason: 'اختبار الفلاتر' });
-  const cancelled = await (await call(ctx.H, 'GET', `/platform-admin/manage/bookings?status=CANCELLED&organizationId=${ctx.org.id}&limit=200`)).json();
+  const cancelled = await (
+    await call(ctx.H, 'GET', `/platform-admin/manage/bookings?status=CANCELLED&organizationId=${ctx.org.id}&limit=200`)
+  ).json();
   assert.ok(cancelled.bookings.some((b) => b.id === created.id));
   assert.ok(cancelled.bookings.every((b) => b.status === 'CANCELLED'));
-  const confirmedOnly = await (await call(ctx.H, 'GET', `/platform-admin/manage/bookings?status=CONFIRMED&organizationId=${ctx.org.id}&limit=200`)).json();
-  assert.equal(confirmedOnly.bookings.some((b) => b.id === created.id), false);
+  const confirmedOnly = await (
+    await call(ctx.H, 'GET', `/platform-admin/manage/bookings?status=CONFIRMED&organizationId=${ctx.org.id}&limit=200`)
+  ).json();
+  assert.equal(
+    confirmedOnly.bookings.some((b) => b.id === created.id),
+    false,
+  );
   const today = new Date().toISOString().slice(0, 10);
   const far = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
-  const inRange = await (await call(ctx.H, 'GET', `/platform-admin/manage/bookings?from=${today}&to=${far}&organizationId=${ctx.org.id}&limit=200`)).json();
+  const inRange = await (
+    await call(ctx.H, 'GET', `/platform-admin/manage/bookings?from=${today}&to=${far}&organizationId=${ctx.org.id}&limit=200`)
+  ).json();
   assert.ok(inRange.bookings.some((b) => b.id === created.id));
-  const outside = await (await call(ctx.H, 'GET', `/platform-admin/manage/bookings?from=${far}&organizationId=${ctx.org.id}&limit=200`)).json();
-  assert.equal(outside.bookings.some((b) => b.id === created.id), false);
+  const outside = await (
+    await call(ctx.H, 'GET', `/platform-admin/manage/bookings?from=${far}&organizationId=${ctx.org.id}&limit=200`)
+  ).json();
+  assert.equal(
+    outside.bookings.some((b) => b.id === created.id),
+    false,
+  );
   assert.equal((await call(ctx.H, 'GET', '/platform-admin/manage/bookings?status=NOPE')).status, 400);
 });

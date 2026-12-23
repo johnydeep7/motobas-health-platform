@@ -49,13 +49,19 @@ export function reminderDecision(start: Date, now: Date, cairoMinute: number): R
   // The last stretch wins when both apply: "بعد ساعة" is the more useful thing to read.
   if (warm && hoursAhead >= HOUR_WINDOW.from && hoursAhead <= HOUR_WINDOW.to) return { kind: 'HOUR', reason: 'window' };
   const eveningSlot = cairoMinute >= EVENING_FROM_MINUTE && cairoMinute < EVENING_TO_MINUTE;
-  if (eveningSlot && hoursAhead >= EVENING_LEAD_HOURS.from && hoursAhead <= EVENING_LEAD_HOURS.to) return { kind: 'EVENING', reason: 'window' };
+  if (eveningSlot && hoursAhead >= EVENING_LEAD_HOURS.from && hoursAhead <= EVENING_LEAD_HOURS.to)
+    return { kind: 'EVENING', reason: 'window' };
   return { kind: null, reason: warm || eveningSlot ? 'not-due' : 'quiet-hours' };
 }
 
 /** Minutes since midnight in Cairo (0–1439), the clock every clinic in Mutubas runs on. */
 export function cairoMinuteOfDay(now: Date): number {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
   return hour * 60 + minute;

@@ -42,11 +42,15 @@ export function hasLeadingZeroBits(digest: Buffer, bits: number): boolean {
   const whole = bits >> 3;
   const rest = bits & 7;
   for (let i = 0; i < whole; i += 1) if (digest[i] !== 0) return false;
-  if (rest !== 0 && (digest[whole] >> (8 - rest)) !== 0) return false;
+  if (rest !== 0 && digest[whole] >> (8 - rest) !== 0) return false;
   return true;
 }
 
-export interface IssuedChallenge { token: string; difficulty: number; expiresInMs: number }
+export interface IssuedChallenge {
+  token: string;
+  difficulty: number;
+  expiresInMs: number;
+}
 
 export function issueChallenge(now = Date.now(), difficulty = CHALLENGE_DIFFICULTY): IssuedChallenge {
   const payload = `v1.${now + CHALLENGE_TTL_MS}.${difficulty}.${randomBytes(9).toString('base64url')}`;
@@ -68,7 +72,8 @@ export function verifyChallenge(token?: string, solution?: string, now = Date.no
   if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return { ok: false, reason: 'signature' };
   const expiresAt = Number(exp);
   const difficulty = Number(difficultyText);
-  if (!Number.isSafeInteger(expiresAt) || !Number.isInteger(difficulty) || difficulty < 1 || difficulty > 30) return { ok: false, reason: 'malformed' };
+  if (!Number.isSafeInteger(expiresAt) || !Number.isInteger(difficulty) || difficulty < 1 || difficulty > 30)
+    return { ok: false, reason: 'malformed' };
   if (expiresAt < now) return { ok: false, reason: 'expired' };
   if (!/^\d{1,10}$/.test(solution)) return { ok: false, reason: 'unsolved' };
   const digest = createHash('sha256').update(`${token}.${solution}`).digest();

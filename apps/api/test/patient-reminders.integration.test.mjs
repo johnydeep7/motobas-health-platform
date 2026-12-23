@@ -14,8 +14,11 @@ import webPush from 'web-push';
 import { consentFor } from './helpers/consent.mjs';
 import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
-let API = ''; const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = {};
 const keys = webPush.generateVAPIDKeys();
@@ -23,17 +26,40 @@ process.env.WEB_PUSH_PUBLIC_KEY = keys.publicKey;
 process.env.WEB_PUSH_PRIVATE_KEY = keys.privateKey;
 const phone = () => '+2012' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 
-const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined });
-const publicPost = (p, body) => fetch(API + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : method === 'POST' ? '{}' : undefined,
+  });
+const publicPost = (p, body) =>
+  fetch(API + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
-const mkSlot = (branchServiceId, hours) => prisma.availabilitySlot.create({ data: { branchServiceId, slotKey: randomUUID(), startsAt: new Date(Date.now() + hours * 3_600_000), endsAt: new Date(Date.now() + hours * 3_600_000 + 1_800_000), capacity: 1 } });
+const mkSlot = (branchServiceId, hours) =>
+  prisma.availabilitySlot.create({
+    data: {
+      branchServiceId,
+      slotKey: randomUUID(),
+      startsAt: new Date(Date.now() + hours * 3_600_000),
+      endsAt: new Date(Date.now() + hours * 3_600_000 + 1_800_000),
+      capacity: 1,
+    },
+  });
 
 /** A confirmed booking with its management token, the way the booking page creates one. */
 async function directBooking(serviceId) {
   const slot = await mkSlot(serviceId, 70);
   const r = await fetch(API + '/bookings', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() },
-    body: JSON.stringify({ branchServiceId: serviceId, mode: 'DIRECT', slotId: slot.id, patientName: 'مريض تذكير', patientPhone: phone(), ...(await consentFor(API)) }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() },
+    body: JSON.stringify({
+      branchServiceId: serviceId,
+      mode: 'DIRECT',
+      slotId: slot.id,
+      patientName: 'مريض تذكير',
+      patientPhone: phone(),
+      ...(await consentFor(API)),
+    }),
   });
   const body = await r.json();
   assert.ok(body.publicReference && body.manageToken, `${r.status} ${JSON.stringify(body)}`);
@@ -42,39 +68,72 @@ async function directBooking(serviceId) {
 
 async function requestBooking(serviceId) {
   const r = await fetch(API + '/bookings', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() },
-    body: JSON.stringify({ branchServiceId: serviceId, mode: 'REQUEST', patientName: 'مريض طلب', patientPhone: phone(), preferredStartAt: new Date(Date.now() + 72 * 3_600_000).toISOString(), ...(await consentFor(API)) }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'idempotency-key': randomUUID() + randomUUID() },
+    body: JSON.stringify({
+      branchServiceId: serviceId,
+      mode: 'REQUEST',
+      patientName: 'مريض طلب',
+      patientPhone: phone(),
+      preferredStartAt: new Date(Date.now() + 72 * 3_600_000).toISOString(),
+      ...(await consentFor(API)),
+    }),
   });
   const body = await r.json();
   assert.ok(body.publicReference, `${r.status} ${JSON.stringify(body)}`);
   return body;
 }
 
-const subscription = () => ({ endpoint: `https://push.example/${randomUUID()}`, keys: { p256dh: 'B' + 'a'.repeat(86), auth: 'b'.repeat(22) } });
+const subscription = () => ({
+  endpoint: `https://push.example/${randomUUID()}`,
+  keys: { p256dh: 'B' + 'a'.repeat(86), auth: 'b'.repeat(22) },
+});
 
 before(async () => {
-  ({ api: API } = await startApi({ env: {
-    DISABLE_PATIENT_REMINDERS: 'true', DISABLE_AUTOMATION_JOBS: 'true', MESSAGING_PROVIDER: 'console', WEB_ORIGIN: ORIGIN,
-    WEB_PUSH_PUBLIC_KEY: keys.publicKey, WEB_PUSH_PRIVATE_KEY: keys.privateKey,
-  } }));
+  ({ api: API } = await startApi({
+    env: {
+      DISABLE_PATIENT_REMINDERS: 'true',
+      DISABLE_AUTOMATION_JOBS: 'true',
+      MESSAGING_PROVIDER: 'console',
+      WEB_ORIGIN: ORIGIN,
+      WEB_PUSH_PUBLIC_KEY: keys.publicKey,
+      WEB_PUSH_PRIVATE_KEY: keys.privateKey,
+    },
+  }));
   const gov = await prisma.governorate.create({ data: { nameAr: `ك-${randomUUID().slice(0, 8)}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'م' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'م' } });
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف باطنة', category: 'CONSULTATION' } });
   const org = await prisma.organization.create({ data: { name: 'عيادة النور', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const other = await prisma.organization.create({ data: { name: 'عيادة تانية', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520' } });
-  const otherBranch = await prisma.branch.create({ data: { organizationId: other.id, villageId: village.id, name: 'فرع برة', addressLine: 'شارع تاني' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01004419520' },
+  });
+  const otherBranch = await prisma.branch.create({
+    data: { organizationId: other.id, villageId: village.id, name: 'فرع برة', addressLine: 'شارع تاني' },
+  });
   const hash = await argon2.hash(TEST_PASSWORD);
-  const reception = await prisma.user.create({ data: { email: `rec-${randomUUID().slice(0, 6)}@t.test`, displayName: 'rec', passwordHash: hash, status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
-  const outsider = await prisma.user.create({ data: { email: `out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: hash, status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: outsider.id, organizationId: other.id, branchId: otherBranch.id, role: 'RECEPTION', status: 'ACTIVE' } });
-  const direct = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 30 } });
+  const reception = await prisma.user.create({
+    data: { email: `rec-${randomUUID().slice(0, 6)}@t.test`, displayName: 'rec', passwordHash: hash, status: 'ACTIVE' },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: reception.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
+  const outsider = await prisma.user.create({
+    data: { email: `out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: hash, status: 'ACTIVE' },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: outsider.id, organizationId: other.id, branchId: otherBranch.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
+  const direct = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 30 },
+  });
   const request = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'REQUEST' } });
   Object.assign(ctx, { org, branch, otherBranch, reception, outsider, direct, request });
 });
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('the browser is told whether this server can send reminders, and with which public key', async () => {
   const r = await fetch(API + '/public/patient-reminders/config');
@@ -84,26 +143,46 @@ test('the browser is told whether this server can send reminders, and with which
   assert.equal(body.publicKey, keys.publicKey);
 });
 
-test('a subscription needs the booking\'s own management token', async () => {
+test("a subscription needs the booking's own management token", async () => {
   const booking = await directBooking(ctx.direct.id);
-  const wrong = await publicPost('/public/patient-reminders/subscribe', { publicReference: booking.publicReference, manageToken: 'x'.repeat(48), subscription: subscription() });
+  const wrong = await publicPost('/public/patient-reminders/subscribe', {
+    publicReference: booking.publicReference,
+    manageToken: 'x'.repeat(48),
+    subscription: subscription(),
+  });
   assert.equal(wrong.status, 401);
-  const unknown = await publicPost('/public/patient-reminders/subscribe', { publicReference: 'MTB-0000000000', manageToken: booking.manageToken, subscription: subscription() });
+  const unknown = await publicPost('/public/patient-reminders/subscribe', {
+    publicReference: 'MTB-0000000000',
+    manageToken: booking.manageToken,
+    subscription: subscription(),
+  });
   assert.equal(unknown.status, 401);
 });
 
 test('an endpoint that is not an https push service is refused', async () => {
   const booking = await directBooking(ctx.direct.id);
-  const r = await publicPost('/public/patient-reminders/subscribe', { publicReference: booking.publicReference, manageToken: booking.manageToken, subscription: { endpoint: 'http://insecure.example/push', keys: { p256dh: 'B' + 'a'.repeat(86), auth: 'b'.repeat(22) } } });
+  const r = await publicPost('/public/patient-reminders/subscribe', {
+    publicReference: booking.publicReference,
+    manageToken: booking.manageToken,
+    subscription: { endpoint: 'http://insecure.example/push', keys: { p256dh: 'B' + 'a'.repeat(86), auth: 'b'.repeat(22) } },
+  });
   assert.equal(r.status, 400);
 });
 
 test('a patient turns reminders on, and the same browser does not become a second row', async () => {
   const booking = await directBooking(ctx.direct.id);
   const sub = subscription();
-  const first = await publicPost('/public/patient-reminders/subscribe', { publicReference: booking.publicReference, manageToken: booking.manageToken, subscription: sub });
+  const first = await publicPost('/public/patient-reminders/subscribe', {
+    publicReference: booking.publicReference,
+    manageToken: booking.manageToken,
+    subscription: sub,
+  });
   assert.equal(first.status, 201, JSON.stringify(await first.json()));
-  const again = await publicPost('/public/patient-reminders/subscribe', { publicReference: booking.publicReference, manageToken: booking.manageToken, subscription: sub });
+  const again = await publicPost('/public/patient-reminders/subscribe', {
+    publicReference: booking.publicReference,
+    manageToken: booking.manageToken,
+    subscription: sub,
+  });
   assert.equal(again.status, 201);
   const rows = await prisma.patientPushSubscription.findMany({ where: { endpoint: sub.endpoint } });
   assert.equal(rows.length, 1);
@@ -114,8 +193,16 @@ test('a patient turns reminders on, and the same browser does not become a secon
 test('turning reminders off forgets the browser', async () => {
   const booking = await directBooking(ctx.direct.id);
   const sub = subscription();
-  await publicPost('/public/patient-reminders/subscribe', { publicReference: booking.publicReference, manageToken: booking.manageToken, subscription: sub });
-  const off = await publicPost('/public/patient-reminders/unsubscribe', { publicReference: booking.publicReference, manageToken: booking.manageToken, endpoint: sub.endpoint });
+  await publicPost('/public/patient-reminders/subscribe', {
+    publicReference: booking.publicReference,
+    manageToken: booking.manageToken,
+    subscription: sub,
+  });
+  const off = await publicPost('/public/patient-reminders/unsubscribe', {
+    publicReference: booking.publicReference,
+    manageToken: booking.manageToken,
+    endpoint: sub.endpoint,
+  });
   assert.equal(off.status, 201);
   assert.equal(await prisma.patientPushSubscription.count({ where: { endpoint: sub.endpoint } }), 0);
 });
@@ -128,12 +215,22 @@ test('sending is a clean skip with no browser subscribed, on a cancelled booking
   assert.equal(service.enabled, true);
 
   const lonely = await directBooking(ctx.direct.id);
-  const lonelyRow = await prisma.booking.findUnique({ where: { publicReference: lonely.publicReference }, select: { id: true, confirmedStartAt: true } });
+  const lonelyRow = await prisma.booking.findUnique({
+    where: { publicReference: lonely.publicReference },
+    select: { id: true, confirmedStartAt: true },
+  });
   assert.equal(await service.send(lonelyRow.id, 'EVENING'), 0);
 
   const booked = await directBooking(ctx.direct.id);
-  const row = await prisma.booking.findUnique({ where: { publicReference: booked.publicReference }, select: { id: true, confirmedStartAt: true } });
-  await publicPost('/public/patient-reminders/subscribe', { publicReference: booked.publicReference, manageToken: booked.manageToken, subscription: subscription() });
+  const row = await prisma.booking.findUnique({
+    where: { publicReference: booked.publicReference },
+    select: { id: true, confirmedStartAt: true },
+  });
+  await publicPost('/public/patient-reminders/subscribe', {
+    publicReference: booked.publicReference,
+    manageToken: booked.manageToken,
+    subscription: subscription(),
+  });
   // Already reminded for this very appointment: nothing is due, so nothing is sent and nothing is retried.
   await prisma.patientPushSubscription.updateMany({ where: { bookingId: row.id }, data: { eveningRemindedFor: row.confirmedStartAt } });
   assert.equal(await service.send(row.id, 'EVENING'), 0);
@@ -158,7 +255,13 @@ test('«وصل» marks the patient as arrived, once, and only for a confirmed bo
   assert.equal(twice.status, 201);
   assert.equal(twiceBody.status, 'CHECKED_IN');
 
-  const day = await (await staff(s, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/day?date=${new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(Date.now() + 70 * 3_600_000))}`)).json();
+  const day = await (
+    await staff(
+      s,
+      'GET',
+      `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/day?date=${new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(Date.now() + 70 * 3_600_000))}`,
+    )
+  ).json();
   const onDay = day.bookings.find((b) => b.id === id);
   assert.ok(onDay, 'the day screen shows the arrival');
   assert.equal(onDay.status, 'CHECKED_IN');
@@ -173,7 +276,11 @@ test('another clinic cannot check a booking in', async () => {
   const booking = await directBooking(ctx.direct.id);
   const id = (await prisma.booking.findUnique({ where: { publicReference: booking.publicReference }, select: { id: true } })).id;
   const s = await login(API, (await prisma.user.findUnique({ where: { id: ctx.outsider.id } })).email);
-  const r = await staff(s, 'POST', `/bookings/organizations/${ctx.otherBranch.organizationId}/branches/${ctx.otherBranch.id}/${id}/check-in`);
+  const r = await staff(
+    s,
+    'POST',
+    `/bookings/organizations/${ctx.otherBranch.organizationId}/branches/${ctx.otherBranch.id}/${id}/check-in`,
+  );
   assert.ok(r.status === 403 || r.status === 404, `got ${r.status}`);
   assert.notEqual((await prisma.booking.findUnique({ where: { id }, select: { status: true } })).status, 'CHECKED_IN');
 });

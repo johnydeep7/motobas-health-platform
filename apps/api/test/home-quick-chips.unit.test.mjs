@@ -5,12 +5,15 @@ import assert from 'node:assert/strict';
 import { CHIP_SECTIONS, DEFAULT_CHIPS, MAX_CHIPS, chipHref, normalizeChip } from '../dist/homepage/homepage.defaults.js';
 
 test('the four words that were live keep exactly the links they had', () => {
-  assert.deepEqual(DEFAULT_CHIPS.map((chip) => [chip.label, chipHref(chip)]), [
-    ['مواعيد النهاردة', '#today-slots'],
-    ['مفتوح الآن', '#open-now'],
-    ['أسنان', `/search?q=${encodeURIComponent('أسنان')}`],
-    ['معامل التحاليل', `/search?q=${encodeURIComponent('معامل التحاليل')}`],
-  ]);
+  assert.deepEqual(
+    DEFAULT_CHIPS.map((chip) => [chip.label, chipHref(chip)]),
+    [
+      ['مواعيد النهاردة', '#today-slots'],
+      ['مفتوح الآن', '#open-now'],
+      ['أسنان', `/search?q=${encodeURIComponent('أسنان')}`],
+      ['معامل التحاليل', `/search?q=${encodeURIComponent('معامل التحاليل')}`],
+    ],
+  );
   assert.ok(DEFAULT_CHIPS.every((chip) => chip.enabled));
   assert.equal(MAX_CHIPS, 8);
 });
@@ -21,17 +24,33 @@ test('every section a word may jump to is a section the page carries', () => {
 });
 
 test('a row from the older panel reads back as a section, a search or a link', () => {
-  assert.deepEqual(normalizeChip({ label: 'مفتوح الآن', href: '#open-now' }),
-    { label: 'مفتوح الآن', kind: 'section', target: 'open-now', enabled: true });
-  assert.deepEqual(normalizeChip({ label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` }),
-    { label: 'أسنان', kind: 'search', target: 'أسنان', enabled: true });
-  assert.deepEqual(normalizeChip({ label: 'تواصل', href: '/contact' }),
-    { label: 'تواصل', kind: 'link', target: '/contact', enabled: true });
+  assert.deepEqual(normalizeChip({ label: 'مفتوح الآن', href: '#open-now' }), {
+    label: 'مفتوح الآن',
+    kind: 'section',
+    target: 'open-now',
+    enabled: true,
+  });
+  assert.deepEqual(normalizeChip({ label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` }), {
+    label: 'أسنان',
+    kind: 'search',
+    target: 'أسنان',
+    enabled: true,
+  });
+  assert.deepEqual(normalizeChip({ label: 'تواصل', href: '/contact' }), {
+    label: 'تواصل',
+    kind: 'link',
+    target: '/contact',
+    enabled: true,
+  });
 });
 
 test('a word he hid stays in the list, off', () => {
-  assert.deepEqual(normalizeChip({ label: 'أسنان', kind: 'search', target: 'أسنان', enabled: false }),
-    { label: 'أسنان', kind: 'search', target: 'أسنان', enabled: false });
+  assert.deepEqual(normalizeChip({ label: 'أسنان', kind: 'search', target: 'أسنان', enabled: false }), {
+    label: 'أسنان',
+    kind: 'search',
+    target: 'أسنان',
+    enabled: false,
+  });
 });
 
 test('a word that points nowhere is not a word', () => {

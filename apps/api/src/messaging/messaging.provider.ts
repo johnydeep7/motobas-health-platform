@@ -6,7 +6,12 @@ import { TelegramService } from './telegram.service';
 export { RecipientNotReachableError } from './delivery-failure';
 
 export type MessageChannel = 'WHATSAPP' | 'SMS';
-export interface OutboundMessage { to: string; text: string; channel: MessageChannel; kind: 'OTP' | 'NOTIFICATION'; }
+export interface OutboundMessage {
+  to: string;
+  text: string;
+  channel: MessageChannel;
+  kind: 'OTP' | 'NOTIFICATION';
+}
 
 /**
  * Pluggable delivery. MESSAGING_PROVIDER = console | webhook | telegram | none
@@ -20,7 +25,9 @@ export interface OutboundMessage { to: string; text: string; channel: MessageCha
 export class MessagingProvider {
   private readonly logger = new Logger('Messaging');
   constructor(private readonly telegram: TelegramService) {}
-  get name(): string { return process.env.MESSAGING_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'none' : 'console'); }
+  get name(): string {
+    return process.env.MESSAGING_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'none' : 'console');
+  }
 
   /** True when a patient message can actually leave the building on the configured provider. */
   get canDeliver(): boolean {
@@ -41,14 +48,20 @@ export class MessagingProvider {
       if (!url) throw new Error('MESSAGING_WEBHOOK_URL is not set');
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', ...(process.env.MESSAGING_WEBHOOK_SECRET ? { authorization: `Bearer ${process.env.MESSAGING_WEBHOOK_SECRET}` } : {}) },
+        headers: {
+          'content-type': 'application/json',
+          ...(process.env.MESSAGING_WEBHOOK_SECRET ? { authorization: `Bearer ${process.env.MESSAGING_WEBHOOK_SECRET}` } : {}),
+        },
         body: JSON.stringify(message),
         signal: AbortSignal.timeout(10_000),
       });
       if (!res.ok) throw new Error(`messaging webhook responded ${res.status}`);
       return;
     }
-    if (provider === 'telegram') { await this.telegram.sendToPhone(message.to, message.text); return; }
+    if (provider === 'telegram') {
+      await this.telegram.sendToPhone(message.to, message.text);
+      return;
+    }
     throw new Error('No messaging provider configured (set MESSAGING_PROVIDER)');
   }
 }

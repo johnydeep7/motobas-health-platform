@@ -1,9 +1,15 @@
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsDateString, IsEnum, IsOptional, IsString, Length, Matches, MaxLength, IsUUID } from 'class-validator';
 
-export enum PublicBookingMode { DIRECT = 'DIRECT', REQUEST = 'REQUEST' }
+export enum PublicBookingMode {
+  DIRECT = 'DIRECT',
+  REQUEST = 'REQUEST',
+}
 
-export enum PublicPaymentMethod { CASH_AT_CLINIC = 'CASH_AT_CLINIC', ONLINE = 'ONLINE' }
+export enum PublicPaymentMethod {
+  CASH_AT_CLINIC = 'CASH_AT_CLINIC',
+  ONLINE = 'ONLINE',
+}
 
 export class CreateBookingDto {
   @IsOptional() @IsEnum(PublicPaymentMethod) paymentMethod?: PublicPaymentMethod;
@@ -14,7 +20,10 @@ export class CreateBookingDto {
   @IsOptional() @IsString() @Length(16, 128) idempotencyKey?: string;
   // Apps send an empty string when phone verification is switched off; treat it as "not provided".
   @Transform(({ value }) => (value === '' || value === null ? undefined : value))
-  @IsOptional() @IsString() @Length(32, 100) verificationToken?: string;
+  @IsOptional()
+  @IsString()
+  @Length(32, 100)
+  verificationToken?: string;
   @IsOptional() @IsUUID() slotId?: string;
   @IsOptional() @IsDateString() preferredStartAt?: string;
   @IsOptional() @IsString() @MaxLength(300) operationalNote?: string;

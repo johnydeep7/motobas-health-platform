@@ -12,7 +12,9 @@ export class PatientPushController {
 
   @Get('config')
   @Header('Cache-Control', 'no-store')
-  config() { return this.push.config(); }
+  config() {
+    return this.push.config();
+  }
 
   @Post('subscribe')
   @Header('Cache-Control', 'no-store')

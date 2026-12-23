@@ -19,34 +19,59 @@ export class SchedulingController {
   }
 
   @Post('rules')
-  createRule(@Req() req: AuthenticatedRequest, @Param('organizationId') orgId: string,
-    @Param('branchId') branchId: string, @Param('serviceId') serviceId: string, @Body() body: CreateScheduleRuleDto) {
+  createRule(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') orgId: string,
+    @Param('branchId') branchId: string,
+    @Param('serviceId') serviceId: string,
+    @Body() body: CreateScheduleRuleDto,
+  ) {
     return this.scheduling.createRule(req.authUser!.id, orgId, branchId, serviceId, body);
   }
 
-
   @Delete('rules/:ruleId')
-  deactivateRule(@Req() req: AuthenticatedRequest, @Param('organizationId') orgId: string,
-    @Param('branchId') branchId: string, @Param('serviceId') serviceId: string, @Param('ruleId') ruleId: string) {
+  deactivateRule(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') orgId: string,
+    @Param('branchId') branchId: string,
+    @Param('serviceId') serviceId: string,
+    @Param('ruleId') ruleId: string,
+  ) {
     return this.scheduling.deactivateRule(req.authUser!.id, orgId, branchId, serviceId, ruleId);
   }
 
   @Post('exceptions')
-  createException(@Req() req: AuthenticatedRequest, @Param('organizationId') orgId: string,
-    @Param('branchId') branchId: string, @Param('serviceId') serviceId: string, @Body() body: CreateScheduleExceptionDto) {
+  createException(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') orgId: string,
+    @Param('branchId') branchId: string,
+    @Param('serviceId') serviceId: string,
+    @Body() body: CreateScheduleExceptionDto,
+  ) {
     return this.scheduling.createException(req.authUser!.id, orgId, branchId, serviceId, body);
   }
 
   @Post('slots/generate')
-  generateSlots(@Req() req: AuthenticatedRequest, @Param('organizationId') orgId: string,
-    @Param('branchId') branchId: string, @Param('serviceId') serviceId: string, @Body() body: GenerateSlotsDto) {
+  generateSlots(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') orgId: string,
+    @Param('branchId') branchId: string,
+    @Param('serviceId') serviceId: string,
+    @Body() body: GenerateSlotsDto,
+  ) {
     return this.scheduling.generateSlots(req.authUser!.id, orgId, branchId, serviceId, body);
   }
 
   @Get('slots')
   @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION', 'DOCTOR')
-  listSlots(@Param('organizationId') orgId: string, @Param('branchId') branchId: string,
-    @Param('serviceId') serviceId: string, @Query('from') from?: string, @Query('to') to?: string, @Query('date') date?: string) {
+  listSlots(
+    @Param('organizationId') orgId: string,
+    @Param('branchId') branchId: string,
+    @Param('serviceId') serviceId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('date') date?: string,
+  ) {
     const start = from ?? date;
     if (!start) throw new BadRequestException('Provide date, or from and to (YYYY-MM-DD)');
     return this.scheduling.listSlots(orgId, branchId, serviceId, start, to ?? start);

@@ -16,6 +16,10 @@ export class NavItemDto {
  * change of order in this list and nothing else. Items left out are simply not in the header.
  */
 export class UpdateSiteNavDto {
-  @IsArray() @ArrayMinSize(1, { message: 'سيب عنصر واحد على الأقل في الناف بار.' }) @ArrayMaxSize(6)
-  @ValidateNested({ each: true }) @Type(() => NavItemDto) items!: NavItemDto[];
+  @IsArray()
+  @ArrayMinSize(1, { message: 'سيب عنصر واحد على الأقل في الناف بار.' })
+  @ArrayMaxSize(6)
+  @ValidateNested({ each: true })
+  @Type(() => NavItemDto)
+  items!: NavItemDto[];
 }

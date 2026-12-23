@@ -37,10 +37,16 @@ export class AnnouncementsService {
   constructor(private readonly prisma: PrismaService) {}
 
   private audit(tx: Tx, adminId: string, action: string, id: string, reason?: string, metadata?: Record<string, unknown>) {
-    return tx.auditLog.create({ data: {
-      actorType: AuditActorType.ADMIN, action, entityType: 'Announcement', entityId: id,
-      reason: reason?.slice(0, 500), metadata: { platformAdminId: adminId, ...metadata },
-    } });
+    return tx.auditLog.create({
+      data: {
+        actorType: AuditActorType.ADMIN,
+        action,
+        entityType: 'Announcement',
+        entityId: id,
+        reason: reason?.slice(0, 500),
+        metadata: { platformAdminId: adminId, ...metadata },
+      },
+    });
   }
 
   /**
@@ -54,10 +60,7 @@ export class AnnouncementsService {
       where: {
         isActive: true,
         audience: { in: [audience, 'BOTH'] },
-        AND: [
-          { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
-          { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
-        ],
+        AND: [{ OR: [{ startsAt: null }, { startsAt: { lte: now } }] }, { OR: [{ endsAt: null }, { endsAt: { gte: now } }] }],
       },
       orderBy: { createdAt: 'desc' },
       take: MAX_LIVE_ANNOUNCEMENTS,
@@ -84,16 +87,29 @@ export class AnnouncementsService {
       orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
       take: 200,
       select: {
-        id: true, bodyAr: true, audience: true, style: true, trigger: true, buttonLabel: true, buttonUrl: true,
-        startsAt: true, endsAt: true, isActive: true, dismissible: true, createdAt: true, updatedAt: true,
+        id: true,
+        bodyAr: true,
+        audience: true,
+        style: true,
+        trigger: true,
+        buttonLabel: true,
+        buttonUrl: true,
+        startsAt: true,
+        endsAt: true,
+        isActive: true,
+        dismissible: true,
+        createdAt: true,
+        updatedAt: true,
       },
     });
     const since = new Date(Date.now() - COUNTED_DAYS * 86_400_000);
-    const counts = rows.length ? await this.prisma.analyticsEvent.groupBy({
-      by: ['type', 'detail'],
-      where: { type: { in: ANNOUNCEMENT_EVENT_TYPES }, detail: { in: rows.map((r) => r.id) }, createdAt: { gte: since } },
-      _count: { _all: true },
-    }) : [];
+    const counts = rows.length
+      ? await this.prisma.analyticsEvent.groupBy({
+          by: ['type', 'detail'],
+          where: { type: { in: ANNOUNCEMENT_EVENT_TYPES }, detail: { in: rows.map((r) => r.id) }, createdAt: { gte: since } },
+          _count: { _all: true },
+        })
+      : [];
     const stat = (id: string) => ({
       seen: counts.find((c) => c.detail === id && c.type === 'ANNOUNCEMENT_VIEW')?._count._all ?? 0,
       dismissed: counts.find((c) => c.detail === id && c.type === 'ANNOUNCEMENT_DISMISS')?._count._all ?? 0,
@@ -109,13 +125,25 @@ export class AnnouncementsService {
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.announcement.create({
         data: {
-          bodyAr, audience: dto.audience ?? 'BOTH', style: dto.style ?? 'BAR', trigger: dto.trigger ?? 'PAGE_LOAD',
-          buttonLabel, buttonUrl, startsAt, endsAt,
-          isActive: dto.isActive ?? true, dismissible: dto.dismissible ?? true,
+          bodyAr,
+          audience: dto.audience ?? 'BOTH',
+          style: dto.style ?? 'BAR',
+          trigger: dto.trigger ?? 'PAGE_LOAD',
+          buttonLabel,
+          buttonUrl,
+          startsAt,
+          endsAt,
+          isActive: dto.isActive ?? true,
+          dismissible: dto.dismissible ?? true,
         },
         select: { id: true, bodyAr: true, audience: true, style: true, trigger: true, isActive: true },
       });
-      await this.audit(tx, adminId, 'ANNOUNCEMENT_CREATED', created.id, 'إعلان جديد من لوحة التحكم', { bodyAr, audience: created.audience, style: created.style, trigger: created.trigger });
+      await this.audit(tx, adminId, 'ANNOUNCEMENT_CREATED', created.id, 'إعلان جديد من لوحة التحكم', {
+        bodyAr,
+        audience: created.audience,
+        style: created.style,
+        trigger: created.trigger,
+      });
       return created;
     });
   }
@@ -152,10 +180,27 @@ export class AnnouncementsService {
     }
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.announcement.update({
-        where: { id }, data,
-        select: { id: true, bodyAr: true, audience: true, style: true, trigger: true, buttonLabel: true, buttonUrl: true, startsAt: true, endsAt: true, isActive: true, dismissible: true },
+        where: { id },
+        data,
+        select: {
+          id: true,
+          bodyAr: true,
+          audience: true,
+          style: true,
+          trigger: true,
+          buttonLabel: true,
+          buttonUrl: true,
+          startsAt: true,
+          endsAt: true,
+          isActive: true,
+          dismissible: true,
+        },
       });
-      await this.audit(tx, adminId, 'ANNOUNCEMENT_UPDATED', id, 'تعديل إعلان من لوحة التحكم', { bodyAr: updated.bodyAr, audience: updated.audience, style: updated.style });
+      await this.audit(tx, adminId, 'ANNOUNCEMENT_UPDATED', id, 'تعديل إعلان من لوحة التحكم', {
+        bodyAr: updated.bodyAr,
+        audience: updated.audience,
+        style: updated.style,
+      });
       return updated;
     });
   }
@@ -165,10 +210,19 @@ export class AnnouncementsService {
     const current = await this.prisma.announcement.findUnique({ where: { id }, select: { id: true, bodyAr: true, isActive: true } });
     if (!current) throw new NotFoundException('Announcement not found');
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.announcement.update({ where: { id }, data: { isActive: dto.active }, select: { id: true, bodyAr: true, isActive: true } });
-      await this.audit(tx, adminId, dto.active ? 'ANNOUNCEMENT_ACTIVATED' : 'ANNOUNCEMENT_DEACTIVATED', id,
+      const updated = await tx.announcement.update({
+        where: { id },
+        data: { isActive: dto.active },
+        select: { id: true, bodyAr: true, isActive: true },
+      });
+      await this.audit(
+        tx,
+        adminId,
+        dto.active ? 'ANNOUNCEMENT_ACTIVATED' : 'ANNOUNCEMENT_DEACTIVATED',
+        id,
         dto.reason?.trim() || (dto.active ? 'تشغيل الإعلان من لوحة التحكم' : 'إيقاف الإعلان من لوحة التحكم'),
-        { bodyAr: current.bodyAr, previousActive: current.isActive, newActive: dto.active });
+        { bodyAr: current.bodyAr, previousActive: current.isActive, newActive: dto.active },
+      );
       return updated;
     });
   }

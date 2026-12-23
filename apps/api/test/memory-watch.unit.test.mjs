@@ -5,11 +5,26 @@ import assert from 'node:assert/strict';
 import { startMemoryWatch } from '../dist/common/memory-watch.js';
 
 const report = (usedMb, threads = 11) => ({
-  container: { usedMb, peakMb: usedMb, limitMb: 512, source: 'cgroup-v2', headroomMb: 512 - usedMb, breakdown: { anonMb: usedMb - 20, fileMb: 20, kernelMb: 1 } },
-  api: { rssMb: usedMb - 30, heapUsedMb: 60, heapTotalMb: 62, externalMb: 5, arrayBuffersMb: 0.3,
+  container: {
+    usedMb,
+    peakMb: usedMb,
+    limitMb: 512,
+    source: 'cgroup-v2',
+    headroomMb: 512 - usedMb,
+    breakdown: { anonMb: usedMb - 20, fileMb: 20, kernelMb: 1 },
+  },
+  api: {
+    rssMb: usedMb - 30,
+    heapUsedMb: 60,
+    heapTotalMb: 62,
+    externalMb: 5,
+    arrayBuffersMb: 0.3,
     v8: { totalHeapMb: 62, codeMb: 2, mallocedMb: 1, peakMallocedMb: 78, externalMb: 5 },
-    process: { rssMb: usedMb - 30, pssMb: usedMb - 32, anonymousMb: usedMb - 60, privateDirtyMb: usedMb - 60, swapMb: 0, threads } },
-  uptimeSeconds: 120, node: 'v22.24.0', at: new Date().toISOString(),
+    process: { rssMb: usedMb - 30, pssMb: usedMb - 32, anonymousMb: usedMb - 60, privateDirtyMb: usedMb - 60, swapMb: 0, threads },
+  },
+  uptimeSeconds: 120,
+  node: 'v22.24.0',
+  at: new Date().toISOString(),
 });
 
 /** Run the watchdog over a fixed sequence of readings and collect what it logged. */

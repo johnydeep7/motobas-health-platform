@@ -21,7 +21,9 @@ export class AuthService {
   // Brute-force guard, keyed on the address and the account together. See LoginThrottle: an account-wide hard lock
   // let a stranger lock a clinic out of its own panel by failing ten logins every quarter of an hour.
   private readonly throttle = new LoginThrottle();
-  private loginKey(identifier: string) { return identifier.trim().toLowerCase(); }
+  private loginKey(identifier: string) {
+    return identifier.trim().toLowerCase();
+  }
 
   async login(identifier: string, password: string, mobile = false, address = '') {
     const lockKey = this.loginKey(identifier);
@@ -37,8 +39,27 @@ export class AuthService {
     const normalized = identifier.trim().toLowerCase();
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: { equals: normalized, mode: 'insensitive' } }, { phone: identifier.trim() }] },
-      select: { id: true, email: true, phone: true, displayName: true, passwordHash: true, status: true, passwordChangeRequired: true,
-        memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, status: true, branch: { select: { name: true } }, organization: { select: { name: true, type: true, verificationStatus: true } } } } },
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        displayName: true,
+        passwordHash: true,
+        status: true,
+        passwordChangeRequired: true,
+        memberships: {
+          where: { status: 'ACTIVE' },
+          select: {
+            id: true,
+            organizationId: true,
+            branchId: true,
+            role: true,
+            status: true,
+            branch: { select: { name: true } },
+            organization: { select: { name: true, type: true, verificationStatus: true } },
+          },
+        },
+      },
     });
     if (!user || user.status !== 'ACTIVE' || !user.passwordHash) {
       await argon2.verify(await DUMMY_HASH, password).catch(() => false); // equalize timing, avoid user enumeration
@@ -47,7 +68,11 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
     const valid = await argon2.verify(user.passwordHash, password).catch(() => false);
-    if (!valid) { this.throttle.noteFailure(lockKey, address); recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', address); throw new UnauthorizedException('Invalid credentials'); }
+    if (!valid) {
+      this.throttle.noteFailure(lockKey, address);
+      recordSecurityEvent('LOGIN_FAILED', '/api/v1/auth/login', address);
+      throw new UnauthorizedException('Invalid credentials');
+    }
     this.throttle.noteSuccess(lockKey, address);
 
     const { passwordHash: _passwordHash, memberships, ...rest } = user;
@@ -80,12 +105,24 @@ export class AuthService {
   async sessionForUser(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, phone: true, displayName: true, passwordChangeRequired: true,
-        memberships: { where: { status: 'ACTIVE' }, select: { id: true, organizationId: true, branchId: true, role: true, branch: { select: { name: true } } } } },
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        displayName: true,
+        passwordChangeRequired: true,
+        memberships: {
+          where: { status: 'ACTIVE' },
+          select: { id: true, organizationId: true, branchId: true, role: true, branch: { select: { name: true } } },
+        },
+      },
     });
     if (!user) throw new UnauthorizedException('Account not found');
     const { memberships, ...rest } = user;
-    return { ...(await this.issueBrowserSession(userId)), user: { ...rest, memberships: memberships.map(({ branch, ...m }) => ({ ...m, branchName: branch?.name ?? null })) } };
+    return {
+      ...(await this.issueBrowserSession(userId)),
+      user: { ...rest, memberships: memberships.map(({ branch, ...m }) => ({ ...m, branchName: branch?.name ?? null })) },
+    };
   }
 
   /**
@@ -103,19 +140,30 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + MOBILE_ACCESS_MINUTES * 60_000);
     await this.prisma.$transaction([
       this.prisma.authSession.create({ data: { userId, tokenHash: hashToken(token), expiresAt, familyId } }),
-      this.prisma.refreshToken.create({ data: { userId, familyId, tokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + REFRESH_DAYS * 86_400_000) } }),
+      this.prisma.refreshToken.create({
+        data: { userId, familyId, tokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + REFRESH_DAYS * 86_400_000) },
+      }),
     ]);
     return { token, expiresAt, refreshToken };
   }
 
   /** Rotates the refresh token. Presenting an already-rotated token means theft or a replay: revoke the whole family. */
   async refresh(refreshToken: string) {
-    const row = await this.prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(refreshToken) }, include: { user: { select: { status: true } } } });
+    const row = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash: hashToken(refreshToken) },
+      include: { user: { select: { status: true } } },
+    });
     if (!row || row.user.status !== 'ACTIVE') throw new UnauthorizedException('Invalid refresh token');
-    if (row.revokedAt) { await this.revokeFamily(row.familyId); throw new UnauthorizedException('Invalid refresh token'); }
+    if (row.revokedAt) {
+      await this.revokeFamily(row.familyId);
+      throw new UnauthorizedException('Invalid refresh token');
+    }
     if (row.expiresAt <= new Date()) throw new UnauthorizedException('Invalid refresh token');
     const claimed = await this.prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
-    if (claimed.count !== 1) { await this.revokeFamily(row.familyId); throw new UnauthorizedException('Invalid refresh token'); }
+    if (claimed.count !== 1) {
+      await this.revokeFamily(row.familyId);
+      throw new UnauthorizedException('Invalid refresh token');
+    }
     await this.prisma.authSession.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
     return this.issueMobileSession(row.userId, row.familyId);
   }
@@ -138,7 +186,10 @@ export class AuthService {
    * the answer states it instead of silently refusing. A successful change clears the first-sign-in prompt.
    */
   async changePassword(userId: string, currentPassword: string, newPassword: string, currentToken?: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, email: true, displayName: true, passwordHash: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, displayName: true, passwordHash: true },
+    });
     if (!user?.passwordHash) throw new UnauthorizedException('Invalid credentials');
     const valid = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!valid) throw new UnauthorizedException('Invalid credentials');
@@ -147,14 +198,26 @@ export class AuthService {
     if (newPassword === currentPassword) throw new BadRequestException('كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.');
     const now = new Date();
     await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: await argon2.hash(newPassword), passwordChangeRequired: false } }),
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: await argon2.hash(newPassword), passwordChangeRequired: false },
+      }),
       // A password the patient chose themselves ends the temporary one's reach: nobody at a clinic has seen this one,
       // so the account stops being scoped to the clinic that issued the old password and reads the whole file again.
-      this.prisma.patientAccount.updateMany({ where: { userId: user.id }, data: {
-        tempPasswordIssuedAt: null, tempPasswordIssuedByUserId: null, tempPasswordIssuedBranchId: null, tempPasswordIssuedOrganizationId: null,
-      } }),
+      this.prisma.patientAccount.updateMany({
+        where: { userId: user.id },
+        data: {
+          tempPasswordIssuedAt: null,
+          tempPasswordIssuedByUserId: null,
+          tempPasswordIssuedBranchId: null,
+          tempPasswordIssuedOrganizationId: null,
+        },
+      }),
       // Revoke every other browser session and all mobile refresh tokens; the session that changed the password stays.
-      this.prisma.authSession.updateMany({ where: { userId: user.id, revokedAt: null, ...(currentToken ? { tokenHash: { not: hashToken(currentToken) } } : {}) }, data: { revokedAt: now } }),
+      this.prisma.authSession.updateMany({
+        where: { userId: user.id, revokedAt: null, ...(currentToken ? { tokenHash: { not: hashToken(currentToken) } } : {}) },
+        data: { revokedAt: now },
+      }),
       this.prisma.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } }),
     ]);
     return { success: true };
@@ -168,20 +231,42 @@ export class AuthService {
   async deletionImpact(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, memberships: { where: { status: 'ACTIVE' }, select: { organizationId: true, role: true, organization: { select: { name: true } } } } },
+      select: {
+        id: true,
+        memberships: {
+          where: { status: 'ACTIVE' },
+          select: { organizationId: true, role: true, organization: { select: { name: true } } },
+        },
+      },
     });
     if (!user) throw new UnauthorizedException('Session expired or invalid');
     const blockers: Array<{ code: string; organizationName: string; message: string }> = [];
     for (const membership of user.memberships.filter((m) => m.role === 'OWNER')) {
-      const otherOwners = await this.prisma.organizationMembership.count({ where: { organizationId: membership.organizationId, role: 'OWNER', status: 'ACTIVE', userId: { not: userId } } });
+      const otherOwners = await this.prisma.organizationMembership.count({
+        where: { organizationId: membership.organizationId, role: 'OWNER', status: 'ACTIVE', userId: { not: userId } },
+      });
       if (otherOwners > 0) continue;
       const clinicName = membership.organization.name;
       const live = await this.prisma.booking.count({
-        where: { branchService: { branch: { organizationId: membership.organizationId } }, status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] }, OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null, preferredStartAt: { gte: new Date() } }] },
+        where: {
+          branchService: { branch: { organizationId: membership.organizationId } },
+          status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] },
+          OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null, preferredStartAt: { gte: new Date() } }],
+        },
       });
-      blockers.push(live > 0
-        ? { code: 'SOLE_OWNER_WITH_LIVE_BOOKINGS', organizationName: clinicName, message: `إنت المالك الوحيد لـ«${clinicName}» وفيه ${live} حجز جاي على العيادة. لو الحساب اتمسح، الحجوزات دي هتفضل من غير مالك. انقل ملكية العيادة لحساب تاني، أو كلم الدعم.` }
-        : { code: 'SOLE_OWNER', organizationName: clinicName, message: `إنت المالك الوحيد لـ«${clinicName}». حذف الحساب بيسيب العيادة من غير مالك. انقل الملكية لحساب تاني، أو كلم الدعم.` });
+      blockers.push(
+        live > 0
+          ? {
+              code: 'SOLE_OWNER_WITH_LIVE_BOOKINGS',
+              organizationName: clinicName,
+              message: `إنت المالك الوحيد لـ«${clinicName}» وفيه ${live} حجز جاي على العيادة. لو الحساب اتمسح، الحجوزات دي هتفضل من غير مالك. انقل ملكية العيادة لحساب تاني، أو كلم الدعم.`,
+            }
+          : {
+              code: 'SOLE_OWNER',
+              organizationName: clinicName,
+              message: `إنت المالك الوحيد لـ«${clinicName}». حذف الحساب بيسيب العيادة من غير مالك. انقل الملكية لحساب تاني، أو كلم الدعم.`,
+            },
+      );
     }
     return {
       canDelete: blockers.length === 0,
@@ -201,13 +286,25 @@ export class AuthService {
       const first = impact.blockers[0];
       throw new ConflictException({ code: first.code, message: first.message, blockers: impact.blockers });
     }
-    return this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
-      if (!user) throw new UnauthorizedException('Session expired or invalid');
-      await tx.auditLog.create({ data: { actorUserId: null, actorType: 'SYSTEM', action: 'USER_ACCOUNT_DELETED', entityType: 'USER', entityId: userId, metadata: { deletedBy: 'SELF_SERVICE' } } });
-      await tx.user.delete({ where: { id: userId } });
-      return { deleted: true };
-    }, { timeout: 10000 });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
+        if (!user) throw new UnauthorizedException('Session expired or invalid');
+        await tx.auditLog.create({
+          data: {
+            actorUserId: null,
+            actorType: 'SYSTEM',
+            action: 'USER_ACCOUNT_DELETED',
+            entityType: 'USER',
+            entityId: userId,
+            metadata: { deletedBy: 'SELF_SERVICE' },
+          },
+        });
+        await tx.user.delete({ where: { id: userId } });
+        return { deleted: true };
+      },
+      { timeout: 10000 },
+    );
   }
 
   async logout(token: string, refreshToken?: string) {

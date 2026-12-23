@@ -39,8 +39,23 @@ export function generateStrongPassword(): string {
  * drops digits and symbols, so "Password1234" and "P@ssw0rd2026" are caught as well as the bare word.
  */
 const OBVIOUS = new Set([
-  'password', 'passwd', 'passw0rd', 'qwerty', 'qwertyuiop', 'iloveyou', 'admin', 'administrator',
-  'welcome', 'letmein', 'motobas', 'clinic', 'doctor', 'monkey', 'dragon', 'football', 'abc123',
+  'password',
+  'passwd',
+  'passw0rd',
+  'qwerty',
+  'qwertyuiop',
+  'iloveyou',
+  'admin',
+  'administrator',
+  'welcome',
+  'letmein',
+  'motobas',
+  'clinic',
+  'doctor',
+  'monkey',
+  'dragon',
+  'football',
+  'abc123',
 ]);
 
 /**
@@ -67,7 +82,8 @@ export function passwordProblem(password: string, identity?: { email?: string | 
   if (email && lower === email) return 'كلمة المرور مش ممكن تكون نفس الإيميل. اختار واحدة تانية.';
   if (email) {
     const localPart = email.split('@')[0];
-    if (localPart.length >= MIN_PASSWORD_LENGTH && lower === localPart) return 'كلمة المرور مش ممكن تكون نفس اسم الإيميل. اختار واحدة تانية.';
+    if (localPart.length >= MIN_PASSWORD_LENGTH && lower === localPart)
+      return 'كلمة المرور مش ممكن تكون نفس اسم الإيميل. اختار واحدة تانية.';
   }
   const name = identity?.displayName?.trim().toLowerCase();
   if (name && name.length >= MIN_PASSWORD_LENGTH && lower === name) return 'كلمة المرور مش ممكن تكون نفس الاسم. اختار واحدة تانية.';

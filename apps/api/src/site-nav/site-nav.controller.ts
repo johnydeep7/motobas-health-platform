@@ -13,7 +13,9 @@ export class SiteNavPublicController {
 
   @Get()
   @Header('Cache-Control', `public, max-age=${SITE_NAV_CACHE_SECONDS}`)
-  async read() { return { items: await this.nav.read() }; }
+  async read() {
+    return { items: await this.nav.read() };
+  }
 }
 
 /** His side: read every item with the page it opens, and save the list. Guarded and audited like every panel action. */
@@ -24,7 +26,9 @@ export class SiteNavAdminController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  read() { return this.nav.readForAdmin(); }
+  read() {
+    return this.nav.readForAdmin();
+  }
 
   @Patch()
   @Header('Cache-Control', 'no-store')

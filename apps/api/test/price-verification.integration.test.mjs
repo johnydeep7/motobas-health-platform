@@ -22,12 +22,21 @@ import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 let API = '';
 const ORIGIN = 'http://localhost:3000';
 const ADMIN_PW = 'Admin-Correct-Horse-16';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const ctx = {};
 
-const staff = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
-const admin = (method, p, body) => fetch(API + p, { method, headers: { ...ctx.adminH, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-const publicService = async (id) => (await (await fetch(API + `/directory/clinics/${ctx.branch.id}`)).json()).services.find((s) => s.id === id);
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+const admin = (method, p, body) =>
+  fetch(API + p, { method, headers: { ...ctx.adminH, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+const publicService = async (id) =>
+  (await (await fetch(API + `/directory/clinics/${ctx.branch.id}`)).json()).services.find((s) => s.id === id);
 const seoField = async (s, key) => {
   const body = await (await staff(s, 'GET', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/page`)).json();
   return body.seo.fields.find((f) => f.key === key);
@@ -39,25 +48,42 @@ before(async () => {
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${suffix}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${suffix}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${suffix}` } });
-  const org = await prisma.organization.create({ data: { name: `Price Clinic ${suffix}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01000000000' } });
-  const user = await prisma.user.create({ data: { email: `price-${suffix}@t.test`, displayName: 'owner', passwordHash: await argon2.hash(TEST_PASSWORD), status: 'ACTIVE' } });
+  const org = await prisma.organization.create({
+    data: { name: `Price Clinic ${suffix}`, type: 'CLINIC', verificationStatus: 'VERIFIED' },
+  });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع الجمهورية', phone: '01000000000' },
+  });
+  const user = await prisma.user.create({
+    data: { email: `price-${suffix}@t.test`, displayName: 'owner', passwordHash: await argon2.hash(TEST_PASSWORD), status: 'ACTIVE' },
+  });
   await prisma.organizationMembership.create({ data: { userId: user.id, organizationId: org.id, role: 'OWNER', status: 'ACTIVE' } });
 
   const adminEmail = `price-admin-${suffix}@s.test`;
-  await prisma.platformAdmin.create({ data: { email: adminEmail, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-client-type': 'mobile' }, body: JSON.stringify({ email: adminEmail, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: adminEmail, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: adminEmail, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.adminH = { 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
   Object.assign(ctx, { org, branch, user });
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('a price the clinic saves reaches patients, and the Google checklist stops calling it missing', async () => {
   const s = await login(API, ctx.user.email);
   const created = await staff(s, 'POST', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/services`, {
-    serviceName: `كشف أطفال ${randomUUID().slice(0, 6)}`, durationMinutes: 20, price: 100, bookingMode: 'REQUEST',
+    serviceName: `كشف أطفال ${randomUUID().slice(0, 6)}`,
+    durationMinutes: 20,
+    price: 100,
+    bookingMode: 'REQUEST',
   });
   assert.ok(created.ok, 'create ' + created.status);
   const svc = await created.json();
@@ -80,7 +106,11 @@ test('a price the clinic saves reaches patients, and the Google checklist stops 
 
 test('the clinic changing its price confirms the new number too', async () => {
   const s = await login(API, ctx.user.email);
-  const r = await staff(s, 'PATCH', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/services/${ctx.serviceId}`, { price: 120, durationMinutes: 20, bookingMode: 'REQUEST' });
+  const r = await staff(s, 'PATCH', `/organizations/${ctx.org.id}/branches/${ctx.branch.id}/services/${ctx.serviceId}`, {
+    price: 120,
+    durationMinutes: 20,
+    bookingMode: 'REQUEST',
+  });
   assert.equal(r.status, 200);
   const row = await prisma.branchService.findUnique({ where: { id: ctx.serviceId }, select: { price: true, priceVerifiedAt: true } });
   assert.equal(Number(row.price), 120);

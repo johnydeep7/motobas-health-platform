@@ -14,26 +14,38 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `slot${randomUUID().slice(0, 8)}`;
 const ctx = {};
 const inMinutes = (minutes) => new Date(Date.now() + minutes * 60_000);
 
 async function slot(branchServiceId, minutes, seats = {}) {
-  return prisma.availabilitySlot.create({ data: {
-    branchServiceId, slotKey: `${tag}-${randomUUID()}`,
-    startsAt: inMinutes(minutes), endsAt: inMinutes(minutes + 20),
-    capacity: seats.capacity ?? 1, bookedCount: seats.bookedCount ?? 0,
-  } });
+  return prisma.availabilitySlot.create({
+    data: {
+      branchServiceId,
+      slotKey: `${tag}-${randomUUID()}`,
+      startsAt: inMinutes(minutes),
+      endsAt: inMinutes(minutes + 20),
+      capacity: seats.capacity ?? 1,
+      bookedCount: seats.bookedCount ?? 0,
+    },
+  });
 }
 
 /**
  * A hold, placed `from` minutes ago and running out `to` minutes from now. The database refuses a window longer than
  * thirty minutes and refuses one that ends before it starts, so an expired hold has to have been placed in the past.
  */
-const hold = (slotId, from, to) => prisma.slotHold.create({ data: {
-  slotId, createdAt: inMinutes(from), expiresAt: inMinutes(to),
-} });
+const hold = (slotId, from, to) =>
+  prisma.slotHold.create({
+    data: {
+      slotId,
+      createdAt: inMinutes(from),
+      expiresAt: inMinutes(to),
+    },
+  });
 
 before(async () => {
   ({ api: API } = await startApi({}));
@@ -41,14 +53,26 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `قرية-${tag}` } });
   const org = await prisma.organization.create({ data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' } });
-  ctx.gov = gov; ctx.dist = dist; ctx.village = village; ctx.org = org; ctx.branch = branch;
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' },
+  });
+  ctx.gov = gov;
+  ctx.dist = dist;
+  ctx.village = village;
+  ctx.org = org;
+  ctx.branch = branch;
 
   const service = async (label) => {
     const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}-${label}`, category: 'CONSULTATION' } });
-    const bs = await prisma.branchService.create({ data: {
-      branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', price: 100, currency: 'EGP',
-    } });
+    const bs = await prisma.branchService.create({
+      data: {
+        branchId: branch.id,
+        medicalServiceId: ms.id,
+        bookingMode: 'DIRECT',
+        price: 100,
+        currency: 'EGP',
+      },
+    });
     return { ms, bs };
   };
 

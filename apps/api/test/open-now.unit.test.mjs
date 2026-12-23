@@ -19,7 +19,11 @@ test('the clock is Cairo wall time, weekday included', () => {
 
 test('the day starts at Cairo midnight, not UTC midnight', () => {
   assert.equal(cairoDayStart(new Date('2026-12-11T08:30:00Z')).toISOString(), '2026-12-10T22:00:00.000Z');
-  assert.equal(cairoDayStart(new Date('2026-12-10T22:30:00Z')).toISOString(), '2026-12-10T22:00:00.000Z', 'just after midnight is the same day');
+  assert.equal(
+    cairoDayStart(new Date('2026-12-10T22:30:00Z')).toISOString(),
+    '2026-12-10T22:00:00.000Z',
+    'just after midnight is the same day',
+  );
   assert.equal(cairoDayStart(new Date('2026-07-15T08:30:00Z')).toISOString(), '2026-07-14T21:00:00.000Z', 'summer time');
 });
 
@@ -51,7 +55,7 @@ test('a place with no published hours has no open state at all', () => {
   assert.equal(openStateNow([], new Date()), null);
 });
 
-test('the day is Cairo\'s day, not the UTC date of Cairo midnight', () => {
+test("the day is Cairo's day, not the UTC date of Cairo midnight", () => {
   // 22:30 UTC on 10 December is 00:30 on 11 December in Cairo: the day a patient is living in.
   assert.equal(cairoDate(new Date('2026-12-10T22:30:00Z')), '2026-12-11');
   assert.equal(cairoDate(new Date('2026-12-11T09:00:00Z')), '2026-12-11');

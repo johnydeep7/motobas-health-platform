@@ -10,7 +10,9 @@ import { randomUUID } from 'node:crypto';
 import { consentFor } from './helpers/consent.mjs';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = randomUUID().slice(0, 8);
 const ctx = {};
 
@@ -20,29 +22,60 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   const lab = await prisma.organization.create({ data: { name: `Lab ${tag}`, type: 'LABORATORY', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: lab.id, villageId: village.id, name: 'Main', addressLine: 'x', phone: '+201000000000' } });
-  const tests = await Promise.all(['CBC', 'Liver', 'Home visit'].map((name) => prisma.medicalService.create({ data: { nameAr: `${name}-${tag}`, category: 'LAB_TEST' } })));
-  const svc = (bookingMode, i, durationMinutes = 15) => prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: tests[i].id, bookingMode, durationMinutes } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: lab.id, villageId: village.id, name: 'Main', addressLine: 'x', phone: '+201000000000' },
+  });
+  const tests = await Promise.all(
+    ['CBC', 'Liver', 'Home visit'].map((name) =>
+      prisma.medicalService.create({ data: { nameAr: `${name}-${tag}`, category: 'LAB_TEST' } }),
+    ),
+  );
+  const svc = (bookingMode, i, durationMinutes = 15) =>
+    prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: tests[i].id, bookingMode, durationMinutes } });
   ctx.bookable = await svc('DIRECT', 0);
   ctx.noSlots = await svc('DIRECT', 1);
   ctx.request = await svc('REQUEST', 2);
-  ctx.contact = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: tests[2].id, bookingMode: 'CONTACT_ONLY' } });
-  ctx.branch = branch; ctx.lab = lab;
+  ctx.contact = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: tests[2].id, bookingMode: 'CONTACT_ONLY' },
+  });
+  ctx.branch = branch;
+  ctx.lab = lab;
   // One open slot for the bookable service, tomorrow morning Cairo time.
   const start = new Date(Date.now() + 20 * 3600_000);
-  await prisma.availabilitySlot.create({ data: {
-    branchServiceId: ctx.bookable.id, slotKey: `slot-${tag}`, startsAt: start, endsAt: new Date(start.getTime() + 15 * 60_000),
-    capacity: 1, bookedCount: 0, status: 'OPEN',
-  } });
-  ctx.listing = await prisma.directoryListing.create({ data: {
-    key: `listing-${tag}`, kind: 'LAB', nameAr: `معمل ${tag}`, specialtyAr: 'تحاليل طبية', villageNameAr: `V-${tag}`,
-    phone: '+201000000000', sources: [{ url: 'https://example.test/source' }], organizationId: lab.id, verificationStatus: 'VERIFIED',
-  } });
+  await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: ctx.bookable.id,
+      slotKey: `slot-${tag}`,
+      startsAt: start,
+      endsAt: new Date(start.getTime() + 15 * 60_000),
+      capacity: 1,
+      bookedCount: 0,
+      status: 'OPEN',
+    },
+  });
+  ctx.listing = await prisma.directoryListing.create({
+    data: {
+      key: `listing-${tag}`,
+      kind: 'LAB',
+      nameAr: `معمل ${tag}`,
+      specialtyAr: 'تحاليل طبية',
+      villageNameAr: `V-${tag}`,
+      phone: '+201000000000',
+      sources: [{ url: 'https://example.test/source' }],
+      organizationId: lab.id,
+      verificationStatus: 'VERIFIED',
+    },
+  });
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
-const getJson = async (p) => { const r = await fetch(API + p); return { status: r.status, body: await r.json() }; };
+const getJson = async (p) => {
+  const r = await fetch(API + p);
+  return { status: r.status, body: await r.json() };
+};
 const byId = (services, id) => services.find((s) => s.id === id);
 
 test('a laboratory page says what each test can actually do', async () => {
@@ -74,9 +107,17 @@ test('search and the service page report it too, so no screen offers a dead form
 });
 
 test('the API still refuses a booking the page would never have offered', async () => {
-  const r = await fetch(API + '/bookings', { method: 'POST', headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() }, body: JSON.stringify({
-    branchServiceId: ctx.contact.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: '+201000000001', verificationToken: 'x',
-    ...(await consentFor(API)),
-  }) });
+  const r = await fetch(API + '/bookings', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'Idempotency-Key': randomUUID() },
+    body: JSON.stringify({
+      branchServiceId: ctx.contact.id,
+      mode: 'DIRECT',
+      patientName: 'Test Patient',
+      patientPhone: '+201000000001',
+      verificationToken: 'x',
+      ...(await consentFor(API)),
+    }),
+  });
   assert.ok(r.status === 400 || r.status === 404, `contact-only booking is refused, got ${r.status}`);
 });

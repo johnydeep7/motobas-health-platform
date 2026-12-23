@@ -9,9 +9,19 @@ import { AnalyticsService } from './analytics.service';
  * the bookings. `detail` carries the announcement id, a step or the words someone searched for.
  */
 const TYPES = [
-  'PAGE_VIEW', 'PROVIDER_VIEW', 'CONTACT_TAP', 'ANNOUNCEMENT_VIEW', 'ANNOUNCEMENT_DISMISS', 'ANNOUNCEMENT_CLICK',
-  'INSTALL_TAP', 'APP_INSTALLED', 'SAVED_BOOKING_OPEN',
-  'SEARCH', 'PLACE_VIEW', 'BOOKING_STARTED', 'BOOKING_CONFIRMED',
+  'PAGE_VIEW',
+  'PROVIDER_VIEW',
+  'CONTACT_TAP',
+  'ANNOUNCEMENT_VIEW',
+  'ANNOUNCEMENT_DISMISS',
+  'ANNOUNCEMENT_CLICK',
+  'INSTALL_TAP',
+  'APP_INSTALLED',
+  'SAVED_BOOKING_OPEN',
+  'SEARCH',
+  'PLACE_VIEW',
+  'BOOKING_STARTED',
+  'BOOKING_CONFIRMED',
 ] as const;
 const SOURCES = ['WEBSITE', 'APP'] as const;
 const CONTACT_KINDS = ['CALL', 'WHATSAPP', 'DIRECTIONS'] as const;
@@ -27,7 +37,9 @@ export class TrackEventDto {
   @IsOptional() @IsIn(CHANNELS as unknown as string[]) channel?: (typeof CHANNELS)[number];
   @IsOptional() @IsString() @MaxLength(200) path?: string;
   /** Which announcement, install prompt, booking step or search this belongs to. An id, a step name or the words typed. */
-  @IsOptional() @IsString() @MaxLength(80)
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
   @ValidateIf((o: TrackEventDto) => o.type !== 'SEARCH')
   @Matches(/^[A-Za-z0-9:_.-]{1,80}$/)
   detail?: string;
@@ -39,7 +51,9 @@ export class AnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}
 
   @Post('track')
-  track(@Body() body: TrackEventDto) { return this.analytics.track(body); }
+  track(@Body() body: TrackEventDto) {
+    return this.analytics.track(body);
+  }
 
   /** Batched variant so one page view with several taps stays one request. */
   @Post('track-batch')

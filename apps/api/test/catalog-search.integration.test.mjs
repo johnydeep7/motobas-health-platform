@@ -10,7 +10,9 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `cat${randomUUID().slice(0, 8)}`;
 const ctx = {};
 
@@ -24,12 +26,25 @@ async function makePharmacy({ published, suffix }) {
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}${suffix}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}${suffix}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}${suffix}` } });
-  const org = await prisma.organization.create({ data: { name: `صيدلية ${tag}${suffix}`, type: 'PHARMACY', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' } });
-  const listing = await prisma.directoryListing.create({ data: {
-    key: `${tag}-${suffix}`, kind: 'PHARMACY', nameAr: `صيدلية ${tag}${suffix}`, specialtyAr: 'صيدلية', villageNameAr: `V-${tag}${suffix}`,
-    sources: [{ url: 'https://example.test/source' }], organizationId: org.id, verificationStatus: 'VERIFIED', isPublished: published,
-  } });
+  const org = await prisma.organization.create({
+    data: { name: `صيدلية ${tag}${suffix}`, type: 'PHARMACY', verificationStatus: 'VERIFIED' },
+  });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' },
+  });
+  const listing = await prisma.directoryListing.create({
+    data: {
+      key: `${tag}-${suffix}`,
+      kind: 'PHARMACY',
+      nameAr: `صيدلية ${tag}${suffix}`,
+      specialtyAr: 'صيدلية',
+      villageNameAr: `V-${tag}${suffix}`,
+      sources: [{ url: 'https://example.test/source' }],
+      organizationId: org.id,
+      verificationStatus: 'VERIFIED',
+      isPublished: published,
+    },
+  });
   const item = (data) => prisma.facilityItem.create({ data: { branchId: branch.id, ...data } });
   return { org, branch, listing, item };
 }
@@ -41,7 +56,13 @@ before(async () => {
 
   // What the pharmacy filled in for itself: a medicine, one written with a hamza, one it hid, and a category.
   ctx.panadol = await ctx.open.item({ nameAr: 'بانادول ٥٠٠ مجم', categoryAr: 'مسكن', price: 25, currency: 'EGP', isAvailable: true });
-  ctx.augmentin = await ctx.open.item({ nameAr: 'أموكسيل ٢٥٠ مجم', categoryAr: 'مضاد حيوي', price: 40, currency: 'EGP', isAvailable: false });
+  ctx.augmentin = await ctx.open.item({
+    nameAr: 'أموكسيل ٢٥٠ مجم',
+    categoryAr: 'مضاد حيوي',
+    price: 40,
+    currency: 'EGP',
+    isAvailable: false,
+  });
   ctx.hidden = await ctx.open.item({ nameAr: 'فولتارين جيل', categoryAr: 'مسكن', price: 60, currency: 'EGP', isVisible: false });
   // The same words in a place the owner took off the site: it must not answer for them.
   ctx.offsite = await ctx.closed.item({ nameAr: 'بانادول ٥٠٠ مجم', categoryAr: 'مسكن', price: 20, currency: 'EGP' });
@@ -80,7 +101,11 @@ test('the patient spelling does not have to match the stored one', async () => {
 test('an item the pharmacy hid, and a place the owner took off the site, answer nothing', async () => {
   assert.equal((await catalog('فولتارين')).body.count, 0, 'a hidden item stays hidden');
   const offsite = await catalog('بانادول');
-  assert.equal(offsite.body.items.filter((i) => i.place.listingId === ctx.closed.listing.id).length, 0, 'a place that is off the site takes its catalog with it');
+  assert.equal(
+    offsite.body.items.filter((i) => i.place.listingId === ctx.closed.listing.id).length,
+    0,
+    'a place that is off the site takes its catalog with it',
+  );
 });
 
 test('a category finds what the pharmacy files under it, after the names', async () => {

@@ -12,10 +12,18 @@ import * as argon2 from 'argon2';
 import { login, TEST_PASSWORD as PW } from './helpers/auth.mjs';
 import { consentFor } from './helpers/consent.mjs';
 
-let API = ''; const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const ctx = {};
-const call = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const call = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
 
 before(async () => {
@@ -24,22 +32,48 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: 'عيادة الأطباء', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع' },
+  });
   const hash = await argon2.hash(PW);
   const mkUser = async (name, role) => {
-    const u = await prisma.user.create({ data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' } });
-    await prisma.organizationMembership.create({ data: { userId: u.id, organizationId: org.id, branchId: role === 'RECEPTION' || role === 'DOCTOR' ? branch.id : null, role, status: 'ACTIVE' } });
+    const u = await prisma.user.create({
+      data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' },
+    });
+    await prisma.organizationMembership.create({
+      data: {
+        userId: u.id,
+        organizationId: org.id,
+        branchId: role === 'RECEPTION' || role === 'DOCTOR' ? branch.id : null,
+        role,
+        status: 'ACTIVE',
+      },
+    });
     return u;
   };
   const owner = await mkUser('owner', 'OWNER');
   const reception = await mkUser('reception', 'RECEPTION');
   const userA = await mkUser('doctor-a', 'DOCTOR');
   const userB = await mkUser('doctor-b', 'DOCTOR');
-  const doctorA = await prisma.doctorProfile.create({ data: { userId: userA.id, fullName: 'سارة أحمد', verification: 'VERIFIED', organizationLinks: { create: { branchId: branch.id } } } });
-  const doctorB = await prisma.doctorProfile.create({ data: { userId: userB.id, fullName: 'كريم فؤاد', verification: 'VERIFIED', organizationLinks: { create: { branchId: branch.id } } } });
+  const doctorA = await prisma.doctorProfile.create({
+    data: { userId: userA.id, fullName: 'سارة أحمد', verification: 'VERIFIED', organizationLinks: { create: { branchId: branch.id } } },
+  });
+  const doctorB = await prisma.doctorProfile.create({
+    data: { userId: userB.id, fullName: 'كريم فؤاد', verification: 'VERIFIED', organizationLinks: { create: { branchId: branch.id } } },
+  });
   const svc = await prisma.medicalService.create({ data: { nameAr: `كشف-${randomUUID().slice(0, 6)}`, category: 'CONSULTATION' } });
   // The service's own doctor is the default the public booking lands on.
-  const offering = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: svc.id, bookingMode: 'DIRECT', doctorId: doctorA.id, price: 150, priceVerifiedAt: new Date(), isActive: true } });
+  const offering = await prisma.branchService.create({
+    data: {
+      branchId: branch.id,
+      medicalServiceId: svc.id,
+      bookingMode: 'DIRECT',
+      doctorId: doctorA.id,
+      price: 150,
+      priceVerifiedAt: new Date(),
+      isActive: true,
+    },
+  });
   Object.assign(ctx, { org, branch, owner, reception, userA, userB, doctorA, doctorB, offering });
   ctx.ownerSession = await login(API, owner.email);
   ctx.receptionSession = await login(API, reception.email);
@@ -47,15 +81,31 @@ before(async () => {
   ctx.bSession = await login(API, userB.email);
 });
 
-after(async () => { await prisma.$disconnect(); });
-
-const slotFor = (serviceId, hoursAhead = 48) => prisma.availabilitySlot.create({
-  data: { branchServiceId: serviceId, slotKey: randomUUID(), startsAt: new Date(Date.now() + hoursAhead * 3600_000), endsAt: new Date(Date.now() + (hoursAhead + 0.5) * 3600_000) },
+after(async () => {
+  await prisma.$disconnect();
 });
+
+const slotFor = (serviceId, hoursAhead = 48) =>
+  prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: serviceId,
+      slotKey: randomUUID(),
+      startsAt: new Date(Date.now() + hoursAhead * 3600_000),
+      endsAt: new Date(Date.now() + (hoursAhead + 0.5) * 3600_000),
+    },
+  });
 const book = async (slotId, name = 'منى حسن') => {
   const r = await fetch(API + '/bookings', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ branchServiceId: ctx.offering.id, mode: 'DIRECT', patientName: name, patientPhone: phone(), slotId, ...(await consentFor(API)) }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      branchServiceId: ctx.offering.id,
+      mode: 'DIRECT',
+      patientName: name,
+      patientPhone: phone(),
+      slotId,
+      ...(await consentFor(API)),
+    }),
   });
   if (r.status !== 201) throw new Error(`booking failed: ${r.status} ${await r.text()}`);
   return r.json();
@@ -68,16 +118,19 @@ test('a public booking lands on the service default doctor', async () => {
   assert.equal(row.doctorId, ctx.doctorA.id);
 });
 
-test('each doctor sees his own bookings and never the other doctor\'s', async () => {
+test("each doctor sees his own bookings and never the other doctor's", async () => {
   const slot = await slotFor(ctx.offering.id);
   const booking = await book(slot.id, 'مريض دكتورة سارة');
   const a = await call(ctx.aSession, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}`);
   assert.equal(a.status, 200);
   const aList = (await a.json()).bookings;
-  assert.ok(aList.some((b) => b.id === booking.id), 'doctor A sees his own booking');
+  assert.ok(
+    aList.some((b) => b.id === booking.id),
+    'doctor A sees his own booking',
+  );
   const b = await call(ctx.bSession, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}`);
   const bList = (await b.json()).bookings;
-  assert.ok(!bList.some((x) => x.id === booking.id), 'doctor B never sees doctor A\'s booking');
+  assert.ok(!bList.some((x) => x.id === booking.id), "doctor B never sees doctor A's booking");
 
   // His own page reads the same book: what is ahead of him is his, and it is not on the other doctor's page.
   const aOwn = (await (await call(ctx.aSession, 'GET', '/me/doctor/bookings?filter=upcoming')).json()).bookings;
@@ -91,13 +144,20 @@ test('each doctor sees his own bookings and never the other doctor\'s', async ()
 test('reception hands the visit to another doctor, and both books follow', async () => {
   const slot = await slotFor(ctx.offering.id);
   const booking = await book(slot.id, 'مريض هيتحول');
-  const r = await call(ctx.receptionSession, 'PATCH', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${booking.id}/doctor`, { doctorId: ctx.doctorB.id });
+  const r = await call(
+    ctx.receptionSession,
+    'PATCH',
+    `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${booking.id}/doctor`,
+    { doctorId: ctx.doctorB.id },
+  );
   assert.equal(r.status, 200);
   const row = await prisma.booking.findUnique({ where: { id: booking.id }, select: { doctorId: true } });
   assert.equal(row.doctorId, ctx.doctorB.id);
 
-  const aList = (await (await call(ctx.aSession, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}`)).json()).bookings;
-  const bList = (await (await call(ctx.bSession, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}`)).json()).bookings;
+  const aList = (await (await call(ctx.aSession, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}`)).json())
+    .bookings;
+  const bList = (await (await call(ctx.bSession, 'GET', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}`)).json())
+    .bookings;
   assert.ok(!aList.some((b) => b.id === booking.id));
   assert.ok(bList.some((b) => b.id === booking.id));
   // The move is in the booking's own history, not only in the current row.
@@ -108,11 +168,18 @@ test('reception hands the visit to another doctor, and both books follow', async
 test('a doctor cannot reassign, and a doctor of another branch cannot be picked', async () => {
   const slot = await slotFor(ctx.offering.id);
   const booking = await book(slot.id);
-  const denied = await call(ctx.aSession, 'PATCH', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${booking.id}/doctor`, { doctorId: ctx.doctorB.id });
+  const denied = await call(ctx.aSession, 'PATCH', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${booking.id}/doctor`, {
+    doctorId: ctx.doctorB.id,
+  });
   assert.equal(denied.status, 403);
 
   const stranger = await prisma.doctorProfile.create({ data: { fullName: 'دكتور فرع تاني' } });
-  const wrong = await call(ctx.receptionSession, 'PATCH', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${booking.id}/doctor`, { doctorId: stranger.id });
+  const wrong = await call(
+    ctx.receptionSession,
+    'PATCH',
+    `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${booking.id}/doctor`,
+    { doctorId: stranger.id },
+  );
   assert.equal(wrong.status, 400);
 });
 
@@ -122,7 +189,14 @@ test('income is one number from one setting: per visit, then a share', async () 
   for (const name of ['مريض الدخل', 'مريض تاني']) {
     const slot = await slotFor(ctx.offering.id, 30);
     const b = await book(slot.id, name);
-    await prisma.booking.update({ where: { id: b.id }, data: { status: 'COMPLETED', confirmedStartAt: new Date(Date.now() - 3 * 3600_000), confirmedEndAt: new Date(Date.now() - 2.5 * 3600_000) } });
+    await prisma.booking.update({
+      where: { id: b.id },
+      data: {
+        status: 'COMPLETED',
+        confirmedStartAt: new Date(Date.now() - 3 * 3600_000),
+        confirmedEndAt: new Date(Date.now() - 2.5 * 3600_000),
+      },
+    });
   }
 
   const perVisit = await (await call(ctx.aSession, 'GET', '/me/doctor/summary')).json();
@@ -146,14 +220,27 @@ test('a patient rates the visit, the doctor answers, and nobody else can', async
   const slot = await slotFor(ctx.offering.id, 24);
   const booking = await book(slot.id, 'أحمد محمود');
   // The visit happened: the clinic closed it, and its time is in the past.
-  await prisma.booking.update({ where: { id: booking.id }, data: { status: 'COMPLETED', confirmedStartAt: new Date(Date.now() - 2 * 3600_000), confirmedEndAt: new Date(Date.now() - 1.5 * 3600_000) } });
+  await prisma.booking.update({
+    where: { id: booking.id },
+    data: {
+      status: 'COMPLETED',
+      confirmedStartAt: new Date(Date.now() - 2 * 3600_000),
+      confirmedEndAt: new Date(Date.now() - 1.5 * 3600_000),
+    },
+  });
 
   const before = await (await call(ctx.aSession, 'GET', '/me/doctor/summary')).json();
   assert.equal(before.reviews.count, 0);
 
   const rated = await fetch(API + '/bookings/manage/review', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ publicReference: booking.publicReference, manageToken: booking.manageToken, rating: 5, comment: 'دكتورة محترمة والانتظار قصير' }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      publicReference: booking.publicReference,
+      manageToken: booking.manageToken,
+      rating: 5,
+      comment: 'دكتورة محترمة والانتظار قصير',
+    }),
   });
   if (rated.status !== 201) throw new Error(`review failed: ${rated.status} ${await rated.text()}`);
   const review = await rated.json();
@@ -161,7 +248,8 @@ test('a patient rates the visit, the doctor answers, and nobody else can', async
 
   // The same visit cannot be rated twice.
   const again = await fetch(API + '/bookings/manage/review', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ publicReference: booking.publicReference, manageToken: booking.manageToken, rating: 3 }),
   });
   assert.equal(again.status, 409);
@@ -179,15 +267,24 @@ test('a patient rates the visit, the doctor answers, and nobody else can', async
 test('the platform admin can take a review down, and it leaves every list and average', async () => {
   const review = await prisma.visitReview.findFirst({ where: { doctorId: ctx.doctorA.id }, select: { id: true } });
   assert.ok(review, 'a review exists from the test above');
-  const admin = await prisma.platformAdmin.create({ data: { email: `adm-${randomUUID().slice(0, 6)}@t.test`, displayName: 'A', passwordHash: await argon2.hash(PW), status: 'ACTIVE' } });
-  const token = (await (await fetch(API + '/platform-admin/login', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-client-type': 'mobile' },
-    body: JSON.stringify({ email: admin.email, password: PW }),
-  })).json()).accessToken;
-  const manage = (path, method, body) => fetch(API + path, {
-    method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
+  const admin = await prisma.platformAdmin.create({
+    data: { email: `adm-${randomUUID().slice(0, 6)}@t.test`, displayName: 'A', passwordHash: await argon2.hash(PW), status: 'ACTIVE' },
   });
+  const token = (
+    await (
+      await fetch(API + '/platform-admin/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-client-type': 'mobile' },
+        body: JSON.stringify({ email: admin.email, password: PW }),
+      })
+    ).json()
+  ).accessToken;
+  const manage = (path, method, body) =>
+    fetch(API + path, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
 
   const hidden = await manage(`/platform-admin/manage/reviews/${review.id}/hide`, 'POST', { reason: 'كلام خارج الموضوع' });
   assert.equal(hidden.status, 201, await hidden.text());
@@ -203,7 +300,10 @@ test('the platform admin can take a review down, and it leaves every list and av
   const back = await manage(`/platform-admin/manage/reviews/${review.id}/unhide`, 'POST', {});
   assert.equal(back.status, 201);
   const after = await (await call(ctx.ownerSession, 'GET', `/organizations/${ctx.org.id}/reviews`)).json();
-  assert.ok(after.items.some((r) => r.id === review.id), 'putting it back restores it');
+  assert.ok(
+    after.items.some((r) => r.id === review.id),
+    'putting it back restores it',
+  );
 });
 
 test('the clinic reads what patients said, per doctor, and only its own', async () => {
@@ -224,7 +324,11 @@ test('the clinic reads what patients said, per doctor, and only its own', async 
 test('a doctor added from the team screen lands linked to a profile', async () => {
   const email = `new-doctor-${randomUUID().slice(0, 6)}@t.test`;
   const r = await call(ctx.ownerSession, 'POST', `/organizations/${ctx.org.id}/members`, {
-    email, displayName: 'دكتور جديد', role: 'DOCTOR', branchId: ctx.branch.id, temporaryPassword: 'Temp-Password-9',
+    email,
+    displayName: 'دكتور جديد',
+    role: 'DOCTOR',
+    branchId: ctx.branch.id,
+    temporaryPassword: 'Temp-Password-9',
   });
   if (r.status !== 201) throw new Error(`member failed: ${r.status} ${await r.text()}`);
   const body = await r.json();

@@ -10,20 +10,29 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `hb${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-17';
 const ctx = {};
 let API = '';
 
-const call = (method, path, body, H = ctx.H) => fetch(API + path, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
-const publicBlocks = async () => (await (await fetch(`${API}/public/home/blocks`)).json());
+const call = (method, path, body, H = ctx.H) =>
+  fetch(API + path, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
+const publicBlocks = async () => await (await fetch(`${API}/public/home/blocks`)).json();
 
 before(async () => {
   ({ api: API } = await startApi());
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 });
@@ -37,7 +46,10 @@ after(async () => {
 
 test('the panel writes an «الأفضل» line, and the page and the app read it back', async () => {
   const created = await call('POST', '/platform-admin/manage/home-blocks/highlights', {
-    titleAr: `أفضل عيادة ${tag}`, bodyAr: 'كشف سريع ودور معروف', linkUrl: '/directory', paidLabelAr: 'مميز',
+    titleAr: `أفضل عيادة ${tag}`,
+    bodyAr: 'كشف سريع ودور معروف',
+    linkUrl: '/directory',
+    paidLabelAr: 'مميز',
   });
   assert.equal(created.status, 201, await created.clone().text());
   const row = await created.json();
@@ -52,11 +64,21 @@ test('the panel writes an «الأفضل» line, and the page and the app read i
 
 test('a hidden entry stays in the panel and leaves every patient surface', async () => {
   const created = await (await call('POST', '/platform-admin/manage/home-blocks/highlights', { titleAr: `مخفي ${tag}` })).json();
-  const hidden = await call('PATCH', `/platform-admin/manage/home-blocks/highlights/${created.id}`, { titleAr: `مخفي ${tag}`, isActive: false });
+  const hidden = await call('PATCH', `/platform-admin/manage/home-blocks/highlights/${created.id}`, {
+    titleAr: `مخفي ${tag}`,
+    isActive: false,
+  });
   assert.ok(hidden.ok, 'hide ' + hidden.status);
-  assert.equal((await publicBlocks()).highlights.some((h) => h.id === created.id), false, 'a hidden entry is not shown');
+  assert.equal(
+    (await publicBlocks()).highlights.some((h) => h.id === created.id),
+    false,
+    'a hidden entry is not shown',
+  );
   const panel = await (await call('GET', '/platform-admin/manage/home-blocks')).json();
-  assert.ok(panel.highlights.some((h) => h.id === created.id), 'the panel still holds it, so he can bring it back');
+  assert.ok(
+    panel.highlights.some((h) => h.id === created.id),
+    'the panel still holds it, so he can bring it back',
+  );
 });
 
 test('the order he drags the list into is the order the page draws', async () => {
@@ -74,7 +96,10 @@ test('the order he drags the list into is the order the page draws', async () =>
 
 test('a comment is only on the page because he wrote it there', async () => {
   const created = await call('POST', '/platform-admin/manage/home-blocks/testimonials', {
-    nameAr: `أم ${tag}`, quoteAr: 'دخلت في ميعادي والانتظار كان قصير.', sourceAr: 'عيادة النور', rating: 5,
+    nameAr: `أم ${tag}`,
+    quoteAr: 'دخلت في ميعادي والانتظار كان قصير.',
+    sourceAr: 'عيادة النور',
+    rating: 5,
   });
   assert.equal(created.status, 201, await created.clone().text());
   const row = await created.json();
@@ -86,19 +111,34 @@ test('a comment is only on the page because he wrote it there', async () => {
 });
 
 test('a title can never carry a script as its link', async () => {
-  const bad = await call('POST', '/platform-admin/manage/home-blocks/highlights', { titleAr: `خبيث ${tag}`, linkUrl: 'javascript:alert(1)' });
+  const bad = await call('POST', '/platform-admin/manage/home-blocks/highlights', {
+    titleAr: `خبيث ${tag}`,
+    linkUrl: 'javascript:alert(1)',
+  });
   assert.equal(bad.status, 400, 'a javascript link is refused on the way in');
-  const badImage = await call('POST', '/platform-admin/manage/home-blocks/highlights', { titleAr: `خبيث ٢ ${tag}`, imageUrl: 'data:text/html,<script>' });
+  const badImage = await call('POST', '/platform-admin/manage/home-blocks/highlights', {
+    titleAr: `خبيث ٢ ${tag}`,
+    imageUrl: 'data:text/html,<script>',
+  });
   assert.equal(badImage.status, 400);
 });
 
 test('deleting needs the exact words he is deleting', async () => {
   const created = await (await call('POST', '/platform-admin/manage/home-blocks/highlights', { titleAr: `للحذف ${tag}` })).json();
-  const wrong = await call('DELETE', `/platform-admin/manage/home-blocks/highlights/${created.id}`, { reason: 'مسح تجربة', confirmName: 'اسم تاني' });
+  const wrong = await call('DELETE', `/platform-admin/manage/home-blocks/highlights/${created.id}`, {
+    reason: 'مسح تجربة',
+    confirmName: 'اسم تاني',
+  });
   assert.equal(wrong.status, 400);
-  const right = await call('DELETE', `/platform-admin/manage/home-blocks/highlights/${created.id}`, { reason: 'مسح تجربة', confirmName: `للحذف ${tag}` });
+  const right = await call('DELETE', `/platform-admin/manage/home-blocks/highlights/${created.id}`, {
+    reason: 'مسح تجربة',
+    confirmName: `للحذف ${tag}`,
+  });
   assert.ok(right.ok, 'delete ' + right.status);
-  assert.equal((await publicBlocks()).highlights.some((h) => h.id === created.id), false);
+  assert.equal(
+    (await publicBlocks()).highlights.some((h) => h.id === created.id),
+    false,
+  );
 });
 
 test('the public answer carries nothing about who is reading it, and no panel-only fields', async () => {

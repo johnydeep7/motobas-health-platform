@@ -10,7 +10,9 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `op${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ctx = {};
@@ -21,14 +23,29 @@ const get = (path) => fetch(API + path, { headers: ctx.H });
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: 'http://localhost:3000' } }));
-  for (let i = 0; i < 60; i++) { try { await fetch(API + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 500)); } }
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  for (let i = 0; i < 60; i++) {
+    try {
+      await fetch(API + '/health');
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('the opening answer is administrator-only', async () => {
   assert.equal((await fetch(API + '/platform-admin/opening')).status, 401);
@@ -43,7 +60,7 @@ test('the control panel opens on one answer carrying the same rows its sections 
   assert.equal(body.health.authenticated, true);
   assert.equal(body.health.admin.email, `${tag}@s.test`);
   assert.ok(body.alerts && 'security' in body.alerts && 'inbox' in body.alerts, 'both banners are in the answer');
-  assert.equal(body.review, undefined, 'the other page\'s rows are not paid for here');
+  assert.equal(body.review, undefined, "the other page's rows are not paid for here");
 
   const [organizations, places, medicalServices, doctors] = await Promise.all([
     get('/platform-admin/manage/organizations').then((x) => x.json()),
@@ -76,10 +93,18 @@ test('the verification page opens on one answer carrying its three queues', asyn
 });
 
 test('every endpoint the answer is composed of still answers on its own', async () => {
-  for (const path of ['/platform-admin/health', '/platform-admin/dashboard', '/platform-admin/review-queues',
-    '/platform-admin/branches', '/platform-admin/manage/organizations', '/platform-admin/manage/places',
-    '/platform-admin/manage/medical-services', '/platform-admin/manage/doctors', '/platform-admin/security/status',
-    '/platform-admin/manage/inbox/unread']) {
+  for (const path of [
+    '/platform-admin/health',
+    '/platform-admin/dashboard',
+    '/platform-admin/review-queues',
+    '/platform-admin/branches',
+    '/platform-admin/manage/organizations',
+    '/platform-admin/manage/places',
+    '/platform-admin/manage/medical-services',
+    '/platform-admin/manage/doctors',
+    '/platform-admin/security/status',
+    '/platform-admin/manage/inbox/unread',
+  ]) {
     const r = await get(path);
     assert.equal(r.status, 200, path + ' still answers ' + r.status);
   }

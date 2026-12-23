@@ -10,7 +10,13 @@ import { CreateBranchServiceDto, UpdateBranchServiceDto } from './dto/create-bra
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
 import { UpdateBranchProfileDto } from './dto/update-branch-profile.dto';
-import { FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto } from '../facility/facility.dto';
+import {
+  FacilityItemCreateDto,
+  FacilityItemUpdateDto,
+  FacilityOfferCreateDto,
+  FacilityOfferUpdateDto,
+  FacilityPhotoUploadDto,
+} from '../facility/facility.dto';
 import { FacilityPageService } from '../facility/facility.service';
 import { DoctorDashboardService } from './doctor-dashboard.service';
 import { SubmissionsService } from '../submissions/submissions.service';
@@ -78,7 +84,12 @@ export class OrganizationsController {
   @Post(':organizationId/branches/:branchId/doctors')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  createDoctor(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: CreateDoctorDto) {
+  createDoctor(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: CreateDoctorDto,
+  ) {
     return this.organizations.createDoctor(req.authUser!.id, organizationId, branchId, body);
   }
 
@@ -93,7 +104,12 @@ export class OrganizationsController {
   @Patch(':organizationId/branches/:branchId/profile')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async updateBranchProfile(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: UpdateBranchProfileDto) {
+  async updateBranchProfile(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: UpdateBranchProfileDto,
+  ) {
     // While the owner has the review switch on, an edit is a request to him, not a publication. Saving straight to
     // the live rows here would be a way around his approval, so this refuses instead of quietly publishing.
     if (await this.submissions.reviewOn()) {
@@ -112,7 +128,13 @@ export class OrganizationsController {
   @Patch(':organizationId/branches/:branchId/services/:serviceId')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  updateBranchService(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('serviceId') serviceId: string, @Body() body: UpdateBranchServiceDto) {
+  updateBranchService(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('serviceId') serviceId: string,
+    @Body() body: UpdateBranchServiceDto,
+  ) {
     return this.organizations.updateBranchService(req.authUser!.id, organizationId, branchId, serviceId, body);
   }
 
@@ -163,7 +185,12 @@ export class OrganizationsController {
   @Post(':organizationId/branches/:branchId/items')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async createItem(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: FacilityItemCreateDto) {
+  async createItem(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: FacilityItemCreateDto,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.createItem(branchId, body, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -171,7 +198,13 @@ export class OrganizationsController {
   @Patch(':organizationId/branches/:branchId/items/:itemId')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async updateItem(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('itemId') itemId: string, @Body() body: FacilityItemUpdateDto) {
+  async updateItem(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('itemId') itemId: string,
+    @Body() body: FacilityItemUpdateDto,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.updateItem(branchId, itemId, body, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -179,7 +212,12 @@ export class OrganizationsController {
   @Delete(':organizationId/branches/:branchId/items/:itemId')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async deleteItem(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('itemId') itemId: string) {
+  async deleteItem(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('itemId') itemId: string,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.deleteItem(branchId, itemId, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -187,7 +225,12 @@ export class OrganizationsController {
   @Post(':organizationId/branches/:branchId/offers')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async createOffer(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: FacilityOfferCreateDto) {
+  async createOffer(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: FacilityOfferCreateDto,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.createOffer(branchId, body, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -195,7 +238,13 @@ export class OrganizationsController {
   @Patch(':organizationId/branches/:branchId/offers/:offerId')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async updateOffer(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('offerId') offerId: string, @Body() body: FacilityOfferUpdateDto) {
+  async updateOffer(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('offerId') offerId: string,
+    @Body() body: FacilityOfferUpdateDto,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.updateOffer(branchId, offerId, body, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -203,7 +252,12 @@ export class OrganizationsController {
   @Delete(':organizationId/branches/:branchId/offers/:offerId')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async deleteOffer(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('offerId') offerId: string) {
+  async deleteOffer(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('offerId') offerId: string,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.deleteOffer(branchId, offerId, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -219,7 +273,12 @@ export class OrganizationsController {
   @Post(':organizationId/branches/:branchId/photos')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async addPhoto(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: FacilityPhotoUploadDto) {
+  async addPhoto(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: FacilityPhotoUploadDto,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.addPhoto(branchId, body, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -227,7 +286,12 @@ export class OrganizationsController {
   @Delete(':organizationId/branches/:branchId/photos/:photoId')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async deletePhoto(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('photoId') photoId: string) {
+  async deletePhoto(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('photoId') photoId: string,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.deletePhoto(branchId, photoId, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -236,7 +300,12 @@ export class OrganizationsController {
   @Post(':organizationId/branches/:branchId/photos/:photoId/cover')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  async setPhotoCover(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Param('photoId') photoId: string) {
+  async setPhotoCover(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('photoId') photoId: string,
+  ) {
     await this.organizations.assertBranch(organizationId, branchId);
     return this.facility.setCover(branchId, photoId, { kind: 'USER', userId: req.authUser!.id });
   }
@@ -251,13 +320,26 @@ export class OrganizationsController {
   @Patch(':organizationId/members/:membershipId')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  setMemberStatus(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('membershipId') membershipId: string, @Body() body: UpdateMemberDto) {
-    return this.organizations.setMemberStatus(req.authUser!.id, this.actorRole(req, organizationId), organizationId, membershipId, body.status);
+  setMemberStatus(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('membershipId') membershipId: string,
+    @Body() body: UpdateMemberDto,
+  ) {
+    return this.organizations.setMemberStatus(
+      req.authUser!.id,
+      this.actorRole(req, organizationId),
+      organizationId,
+      membershipId,
+      body.status,
+    );
   }
 
   /** The guard already allowed the call; this names which clinic-wide role the caller holds for the service rules. */
   private actorRole(req: AuthenticatedRequest, organizationId: string): MembershipRole {
-    const m = req.authUser!.memberships.find((x) => x.organizationId === organizationId && x.branchId === null && (x.role === 'OWNER' || x.role === 'MANAGER'));
+    const m = req.authUser!.memberships.find(
+      (x) => x.organizationId === organizationId && x.branchId === null && (x.role === 'OWNER' || x.role === 'MANAGER'),
+    );
     return (m?.role ?? 'MANAGER') as MembershipRole;
   }
 }

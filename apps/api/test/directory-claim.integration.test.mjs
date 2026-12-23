@@ -12,7 +12,9 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `dc${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const PW = 'Correct-Horse-9';
@@ -23,24 +25,44 @@ const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: 
 
 function claimBody(overrides = {}) {
   return {
-    ownerName: 'صاحب المكان', identifier: `owner-${randomUUID().slice(0, 8)}@s.test`, password: PW,
-    clinicName: 'عيادة النور', type: 'CLINIC', villageId: ctx.village.id, addressLine: 'شارع الجمهورية',
+    ownerName: 'صاحب المكان',
+    identifier: `owner-${randomUUID().slice(0, 8)}@s.test`,
+    password: PW,
+    clinicName: 'عيادة النور',
+    type: 'CLINIC',
+    villageId: ctx.village.id,
+    addressLine: 'شارع الجمهورية',
     ...overrides,
   };
 }
 
 async function newListing(extra = {}) {
-  return prisma.directoryListing.create({ data: {
-    key: `${tag}-${randomUUID().slice(0, 8)}`, kind: 'CLINIC', nameAr: `مكان ${tag}`, specialtyAr: 'باطنة',
-    villageNameAr: `V-${tag}`, addressText: 'شارع الجمهورية', phone: null, sources: [], verificationStatus: 'VERIFIED',
-    ...extra,
-  } });
+  return prisma.directoryListing.create({
+    data: {
+      key: `${tag}-${randomUUID().slice(0, 8)}`,
+      kind: 'CLINIC',
+      nameAr: `مكان ${tag}`,
+      specialtyAr: 'باطنة',
+      villageNameAr: `V-${tag}`,
+      addressText: 'شارع الجمهورية',
+      phone: null,
+      sources: [],
+      verificationStatus: 'VERIFIED',
+      ...extra,
+    },
+  });
 }
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: 'http://localhost:3000' } }));
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
   ctx.gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
@@ -48,11 +70,18 @@ before(async () => {
   ctx.village = await prisma.village.create({ data: { districtId: ctx.dist.id, nameAr: `V-${tag}` } });
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('a claim creates a pending organisation and nothing is linked or published yet', async () => {
   ctx.listing = await newListing();
-  const res = await call(J, 'POST', '/public/clinic-signup', claimBody({ directoryListingId: ctx.listing.id, phone: '01000000001', specialtyAr: 'باطنة', claimMessage: 'العيادة بتاعتي' }));
+  const res = await call(
+    J,
+    'POST',
+    '/public/clinic-signup',
+    claimBody({ directoryListingId: ctx.listing.id, phone: '01000000001', specialtyAr: 'باطنة', claimMessage: 'العيادة بتاعتي' }),
+  );
   const text = await res.text();
   assert.equal(res.status, 201, text);
   const body = JSON.parse(text);
@@ -111,7 +140,10 @@ test('a place that already has an owner cannot be claimed', async () => {
 });
 
 test('approving the organisation links the place, fills its missing phone, and closes the claim', async () => {
-  const res = await call(ctx.H, 'POST', `/platform-admin/manage/organizations/${ctx.claimOrgId}/status`, { status: 'VERIFIED', reason: 'الطلب اتأكد بالتليفون والمكان بتاعه' });
+  const res = await call(ctx.H, 'POST', `/platform-admin/manage/organizations/${ctx.claimOrgId}/status`, {
+    status: 'VERIFIED',
+    reason: 'الطلب اتأكد بالتليفون والمكان بتاعه',
+  });
   const text = await res.text();
   assert.equal(res.status, 201, text);
   const body = JSON.parse(text);
@@ -128,7 +160,10 @@ test('approving the organisation links the place, fills its missing phone, and c
   assert.ok(claim.decidedAt);
   assert.equal(claim.decidedBy, (await prisma.platformAdmin.findFirst({ where: { email: `${tag}@s.test` } })).id);
 
-  const audit = await prisma.auditLog.findFirst({ where: { action: 'DIRECTORY_CLAIM_APPROVED', entityId: ctx.listing.id }, orderBy: { createdAt: 'desc' } });
+  const audit = await prisma.auditLog.findFirst({
+    where: { action: 'DIRECTORY_CLAIM_APPROVED', entityId: ctx.listing.id },
+    orderBy: { createdAt: 'desc' },
+  });
   assert.ok(audit, 'the approval is audited');
   assert.equal(audit.metadata.linked, true);
 });
@@ -144,7 +179,10 @@ test('the place page is now the clinic page: the public directory links it', asy
 test('rejecting a claim closes the organisation and leaves the place unlinked', async () => {
   const listing = await newListing({ phone: '01000000005' });
   const created = await (await call(J, 'POST', '/public/clinic-signup', claimBody({ directoryListingId: listing.id }))).json();
-  const res = await call(ctx.H, 'POST', `/platform-admin/manage/organizations/${created.organizationId}/status`, { status: 'REJECTED', reason: 'مش صاحب المكان' });
+  const res = await call(ctx.H, 'POST', `/platform-admin/manage/organizations/${created.organizationId}/status`, {
+    status: 'REJECTED',
+    reason: 'مش صاحب المكان',
+  });
   const text = await res.text();
   assert.equal(res.status, 201, text);
   assert.equal(JSON.parse(text).claim.linked, false);
@@ -159,8 +197,13 @@ test('rejecting a claim closes the organisation and leaves the place unlinked', 
 
 test('the review page approval path settles a claim the same way', async () => {
   const listing = await newListing();
-  const created = await (await call(J, 'POST', '/public/clinic-signup', claimBody({ directoryListingId: listing.id, phone: '01000000007' }))).json();
-  const res = await call(ctx.H, 'POST', `/platform-admin/organizations/${created.organizationId}/review`, { decision: 'VERIFIED', reason: 'اتأكد من صاحب المكان' });
+  const created = await (
+    await call(J, 'POST', '/public/clinic-signup', claimBody({ directoryListingId: listing.id, phone: '01000000007' }))
+  ).json();
+  const res = await call(ctx.H, 'POST', `/platform-admin/organizations/${created.organizationId}/review`, {
+    decision: 'VERIFIED',
+    reason: 'اتأكد من صاحب المكان',
+  });
   assert.equal(res.status, 201, await res.text());
   const linked = await prisma.directoryListing.findUnique({ where: { id: listing.id } });
   assert.equal(linked.organizationId, created.organizationId);

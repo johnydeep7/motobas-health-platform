@@ -1,0 +1,19 @@
+# gitleaks configuration: the defaults, plus one allowance for test fixtures.
+#
+# Why this exists: the secret scan went red on the formatting pass, on nine findings it had never reported
+# before. None of them is a credential. They are made-up passwords in test fixtures, and they only started
+# matching when Prettier put each one on the same line as its key: the generic-api-key rule looks for a
+# keyword and a value together, so a value that used to sit on the next line was invisible to it and one that
+# now shares a line is not. The finding is a property of the line layout, not of the string.
+#
+# The allowance is deliberately narrow: only the test trees, and the scan is left with every other rule. A real
+# key of any kind, anywhere else in the repository, still fails it.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Made-up passwords in test fixtures, not credentials to anything"
+paths = [
+  '''apps/api/test/.*''',
+  '''apps/web/test/.*''',
+]

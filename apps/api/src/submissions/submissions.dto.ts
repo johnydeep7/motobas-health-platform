@@ -1,6 +1,20 @@
 import { Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
 } from 'class-validator';
 import { PHONE_INPUT } from '../common/phone-input';
 
@@ -8,7 +22,17 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 const HTTPS = /^https:\/\/[^\s]+$/i;
 
 /** The kinds of place the platform knows, the same list the admin panel offers. */
-export const SUBMISSION_TYPES = ['CLINIC', 'INDIVIDUAL_PRACTICE', 'LABORATORY', 'RADIOLOGY', 'PHARMACY', 'HOSPITAL', 'MEDICAL_COMPLEX', 'OPTICS', 'MEDICAL_SUPPLIES'] as const;
+export const SUBMISSION_TYPES = [
+  'CLINIC',
+  'INDIVIDUAL_PRACTICE',
+  'LABORATORY',
+  'RADIOLOGY',
+  'PHARMACY',
+  'HOSPITAL',
+  'MEDICAL_COMPLEX',
+  'OPTICS',
+  'MEDICAL_SUPPLIES',
+] as const;
 
 /** One opening-hours block, e.g. Sunday 10:00-14:00. A day may have more than one block. */
 export class SubmissionHourDto {
@@ -39,7 +63,8 @@ export class SubmissionBranchDto {
 export class SubmissionServiceDto {
   @IsOptional() @IsUUID() id?: string;
   @IsOptional() @IsString() @Length(2, 180) nameAr?: string;
-  @IsOptional() @IsIn(['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER']) category?: 'CONSULTATION' | 'LAB_TEST' | 'RADIOLOGY_EXAM' | 'OTHER';
+  @IsOptional() @IsIn(['CONSULTATION', 'LAB_TEST', 'RADIOLOGY_EXAM', 'OTHER']) category?:
+    'CONSULTATION' | 'LAB_TEST' | 'RADIOLOGY_EXAM' | 'OTHER';
   @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(1_000_000) price?: number | null;
   @IsOptional() @IsInt() @Min(5) @Max(480) durationMinutes?: number | null;
   @IsOptional() @IsBoolean() isActive?: boolean;
@@ -49,7 +74,12 @@ export class SubmissionServiceDto {
 export class FacilitySubmissionDto {
   @IsOptional() @ValidateNested() @Type(() => SubmissionOrganizationDto) organization?: SubmissionOrganizationDto;
   @IsOptional() @ValidateNested() @Type(() => SubmissionBranchDto) branch?: SubmissionBranchDto;
-  @IsOptional() @IsArray() @ArrayMaxSize(60) @ValidateNested({ each: true }) @Type(() => SubmissionServiceDto) services?: SubmissionServiceDto[];
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ValidateNested({ each: true })
+  @Type(() => SubmissionServiceDto)
+  services?: SubmissionServiceDto[];
   /** A line from the facility to the owner, e.g. "المواعيد اتغيرت من أول الشهر". */
   @IsOptional() @IsString() @MaxLength(600) note?: string;
 }

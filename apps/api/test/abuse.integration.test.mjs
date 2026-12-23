@@ -14,7 +14,9 @@ import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
 const SERVICE_CEILING = 20; // high enough that the other tests never touch it, low enough to exercise it
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = {};
 const J = { 'content-type': 'application/json' };
@@ -29,19 +31,37 @@ const solve = (token, difficulty) => {
     const whole = difficulty >> 3;
     const rest = difficulty & 7;
     let ok = true;
-    for (let i = 0; i < whole; i += 1) if (digest[i] !== 0) { ok = false; break; }
-    if (ok && rest !== 0 && (digest[whole] >> (8 - rest)) !== 0) ok = false;
+    for (let i = 0; i < whole; i += 1)
+      if (digest[i] !== 0) {
+        ok = false;
+        break;
+      }
+    if (ok && rest !== 0 && digest[whole] >> (8 - rest) !== 0) ok = false;
     if (ok) return String(nonce);
   }
 };
 const challenge = async () => (await fetch(API + '/bookings/challenge')).json();
-const answered = async () => { const c = await challenge(); return { 'x-motobas-challenge': c.token, 'x-motobas-solution': solve(c.token, c.difficulty) }; };
-const mkSlot = (serviceId, capacity = 1, startH = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: serviceId, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity } });
-const book = async (serviceId, slotId, extra = {}) => fetch(API + '/bookings', {
-  method: 'POST',
-  headers: { ...J, 'Idempotency-Key': key(), ...extra },
-  body: JSON.stringify({ branchServiceId: serviceId, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId, ...(await consentFor(API)) }),
-});
+const answered = async () => {
+  const c = await challenge();
+  return { 'x-motobas-challenge': c.token, 'x-motobas-solution': solve(c.token, c.difficulty) };
+};
+const mkSlot = (serviceId, capacity = 1, startH = 48) =>
+  prisma.availabilitySlot.create({
+    data: { branchServiceId: serviceId, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity },
+  });
+const book = async (serviceId, slotId, extra = {}) =>
+  fetch(API + '/bookings', {
+    method: 'POST',
+    headers: { ...J, 'Idempotency-Key': key(), ...extra },
+    body: JSON.stringify({
+      branchServiceId: serviceId,
+      mode: 'DIRECT',
+      patientName: 'Test Patient',
+      patientPhone: phone(),
+      slotId,
+      ...(await consentFor(API)),
+    }),
+  });
 
 let API = '';
 
@@ -63,7 +83,9 @@ before(async () => {
   ctx.main = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
   ctx.ceiling = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
 });
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('the challenge endpoint hands out a signed, short-lived puzzle', async () => {
   const c = await challenge();
@@ -140,12 +162,23 @@ test('one service cannot take more than its hourly ceiling of created bookings, 
   const over = await fetch(API + '/bookings', {
     method: 'POST',
     headers: { ...J, 'Idempotency-Key': key(), 'x-forwarded-for': '198.51.100.200', ...(await answered()) },
-    body: JSON.stringify({ branchServiceId: ctx.ceiling.id, mode: 'DIRECT', patientName: 'Test Patient', patientPhone: phone(), slotId: slot.id, ...(await consentFor(API)) }),
+    body: JSON.stringify({
+      branchServiceId: ctx.ceiling.id,
+      mode: 'DIRECT',
+      patientName: 'Test Patient',
+      patientPhone: phone(),
+      slotId: slot.id,
+      ...(await consentFor(API)),
+    }),
   });
   assert.equal(over.status, 429);
   const body = await over.json();
   assert.match(body.messageAr, /حجوزات كتير/);
-  assert.equal(await prisma.booking.count({ where: { branchServiceId: ctx.ceiling.id } }), SERVICE_CEILING, 'nothing was created over the ceiling');
+  assert.equal(
+    await prisma.booking.count({ where: { branchServiceId: ctx.ceiling.id } }),
+    SERVICE_CEILING,
+    'nothing was created over the ceiling',
+  );
 });
 
 test('a challenge that has already expired is treated as no challenge, not as an error', async () => {

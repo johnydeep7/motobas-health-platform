@@ -18,19 +18,25 @@ export type PushResult = { sent: number; skipped: 'disabled' | 'no-device' | 'fa
 export class AdminPushService {
   private readonly logger = new Logger('AdminPush');
 
-  constructor(private readonly prisma: PrismaService, private readonly push: PushProvider) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly push: PushProvider,
+  ) {}
 
   async inboundArrived(message: InboundAlert): Promise<PushResult> {
     try {
       if (!this.push.enabled) return { sent: 0, skipped: 'disabled' };
       const devices = await this.prisma.platformAdminDeviceToken.findMany({ select: { token: true } });
       if (!devices.length) return { sent: 0, skipped: 'no-device' };
-      const dead = await this.push.send(devices.map((device) => ({
-        to: device.token,
-        title: 'دليل مطوبس الطبي',
-        body: message.kind === 'PARTNER' ? 'طلب شراكة جديد على الموقع. افتح اللوحة تقراه.' : 'رسالة جديدة على الموقع. افتح اللوحة تقراها.',
-        data: { type: 'inbound', id: message.id, kind: message.kind },
-      })));
+      const dead = await this.push.send(
+        devices.map((device) => ({
+          to: device.token,
+          title: 'دليل مطوبس الطبي',
+          body:
+            message.kind === 'PARTNER' ? 'طلب شراكة جديد على الموقع. افتح اللوحة تقراه.' : 'رسالة جديدة على الموقع. افتح اللوحة تقراها.',
+          data: { type: 'inbound', id: message.id, kind: message.kind },
+        })),
+      );
       if (dead.length) await this.prisma.platformAdminDeviceToken.deleteMany({ where: { token: { in: dead } } });
       return { sent: devices.length - dead.length, skipped: null };
     } catch (e) {

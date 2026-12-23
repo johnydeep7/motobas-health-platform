@@ -20,7 +20,9 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tag = `sp${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
@@ -37,13 +39,23 @@ const setFeatured = (on) => call(ctx.H, 'PATCH', '/platform-admin/manage/feature
 const mine = (items) => items.filter((p) => p.nameAr.endsWith(tag));
 const place = async (id) => {
   const data = await listings();
-  return Object.values(data.bySpecialty ?? {}).flat().find((p) => p.id === id);
+  return Object.values(data.bySpecialty ?? {})
+    .flat()
+    .find((p) => p.id === id);
 };
 
 before(async () => {
-  ({ api: API } = await startApi({ env: { DISABLE_AUTOMATION_JOBS: 'true', WEB_ORIGIN: 'http://localhost:3000', PUBLIC_DIRECTORY_ENABLED: 'true' } }));
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const login = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  ({ api: API } = await startApi({
+    env: { DISABLE_AUTOMATION_JOBS: 'true', WEB_ORIGIN: 'http://localhost:3000', PUBLIC_DIRECTORY_ENABLED: 'true' },
+  }));
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const login = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(login.ok, 'admin login ' + login.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await login.json()).accessToken };
 
@@ -52,21 +64,41 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   const org = await prisma.organization.create({ data: { name: `Org ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: `Br ${tag}`, addressLine: 'شارع ١', phone: '01000000000' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: `Br ${tag}`, addressLine: 'شارع ١', phone: '01000000000' },
+  });
   const service = await prisma.medicalService.create({ data: { nameAr: `خدمة ${tag}`, category: 'CONSULTATION' } });
-  const offering = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: service.id, bookingMode: 'DIRECT', price: 100 } });
+  const offering = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: service.id, bookingMode: 'DIRECT', price: 100 },
+  });
   const start = new Date(Date.now() + 24 * 3600_000);
-  await prisma.availabilitySlot.create({ data: {
-    branchServiceId: offering.id, slotKey: `${tag}-slot-1`, startsAt: start, endsAt: new Date(start.getTime() + 20 * 60_000),
-    status: 'OPEN', capacity: 1, bookedCount: 0,
-  } });
-  ctx.org = org; ctx.branch = branch; ctx.offering = offering;
+  await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: offering.id,
+      slotKey: `${tag}-slot-1`,
+      startsAt: start,
+      endsAt: new Date(start.getTime() + 20 * 60_000),
+      status: 'OPEN',
+      capacity: 1,
+      bookedCount: 0,
+    },
+  });
+  ctx.org = org;
+  ctx.branch = branch;
+  ctx.offering = offering;
 
   const add = async (suffix, data) => {
-    const row = await prisma.directoryListing.create({ data: {
-      key: `${tag}-${suffix}`, kind: 'CLINIC', villageNameAr: `V-${tag}`, phone: '01000000000', sources: [],
-      verificationStatus: 'VERIFIED', ...data,
-    } });
+    const row = await prisma.directoryListing.create({
+      data: {
+        key: `${tag}-${suffix}`,
+        kind: 'CLINIC',
+        villageNameAr: `V-${tag}`,
+        phone: '01000000000',
+        sources: [],
+        verificationStatus: 'VERIFIED',
+        ...data,
+      },
+    });
     ctx.places[suffix] = row;
     return row;
   };
@@ -114,14 +146,25 @@ test('on, one group gathers the labels that mean the same speciality, and counts
   assert.equal(byKey.get('children')?.nameAr, 'أطفال');
   // The shared test database holds other places too, so the count is at least this test's four spellings of one speciality.
   assert.ok((byKey.get('children')?.count ?? 0) >= 4, 'the four spellings are one speciality');
-  assert.equal(index.items.some((i) => i.nameAr === 'تخصص غير محدد'), false, 'a label that means "nobody said" is no speciality');
+  assert.equal(
+    index.items.some((i) => i.nameAr === 'تخصص غير محدد'),
+    false,
+    'a label that means "nobody said" is no speciality',
+  );
   // The index is the whole taxonomy, not only the part with a place in it: «علاج طبيعي» is a section a patient can pick
   // on a day when nobody practises it here yet, and it carries a count of zero rather than disappearing.
   assert.equal(byKey.get('physio')?.nameAr, 'علاج طبيعي');
   assert.equal(typeof byKey.get('physio')?.count, 'number');
-  assert.ok(index.items.some((i) => i.count === 0), 'a section with nothing in it is still a section');
+  assert.ok(
+    index.items.some((i) => i.count === 0),
+    'a section with nothing in it is still a section',
+  );
   // A label nobody defined is not a choice: it never becomes a section of its own, it is handed back as needing one.
-  assert.equal(index.items.some((i) => i.nameAr === `تخصص ${tag}`), false, 'a label nobody defined is not a speciality');
+  assert.equal(
+    index.items.some((i) => i.nameAr === `تخصص ${tag}`),
+    false,
+    'a label nobody defined is not a speciality',
+  );
   const unsorted = await listings();
   assert.ok((unsorted.needsSpecialtyCount ?? 0) >= 1, 'the place whose speciality nobody set is flagged, not sectioned');
   // And the order is the owner's: the sections keep the order he gave them, whatever else the shared database holds.
@@ -133,13 +176,22 @@ test('the group parameter narrows the directory to that speciality, whatever wor
   const kids = await listings('?group=children');
   const own = mine(Object.values(kids.bySpecialty).flat());
   assert.deepEqual(own.map((p) => p.nameAr).sort(), [`أ ألف ${tag}`, `ب باء ${tag}`, `ح حاء ${tag}`, `ز زاي ${tag}`].sort());
-  for (const p of Object.values(kids.bySpecialty).flat()) assert.equal(p.specialtyGroupKey, 'children', 'every place in the answer is in that speciality');
+  for (const p of Object.values(kids.bySpecialty).flat())
+    assert.equal(p.specialtyGroupKey, 'children', 'every place in the answer is in that speciality');
   // The answer carries its own sections, so a page can head them with the group's name.
-  assert.deepEqual(kids.groups.map((g) => g.key), ['children']);
+  assert.deepEqual(
+    kids.groups.map((g) => g.key),
+    ['children'],
+  );
   // A place whose speciality nobody set has no section and no key of its own: it is listed, flagged, and set from the panel.
   const other = await listings(`?group=${encodeURIComponent(`other-تخصص-${tag}`)}`);
-  assert.equal(Object.values(other.bySpecialty).flat().some((p) => p.specialtyAr.startsWith('تخصص') && p.nameAr.endsWith(tag)), false,
-    'a place whose speciality nobody set is never a section a patient can ask for');
+  assert.equal(
+    Object.values(other.bySpecialty)
+      .flat()
+      .some((p) => p.specialtyAr.startsWith('تخصص') && p.nameAr.endsWith(tag)),
+    false,
+    'a place whose speciality nobody set is never a section a patient can ask for',
+  );
   // A key that matches nothing is an empty answer, not the whole directory.
   const none = await listings('?group=nobody-defined-this');
   assert.equal(none.count, 0);
@@ -150,7 +202,9 @@ test('inside a group the pin leads only while the owner pin switch is on', async
   const on = await setFeatured(true);
   assert.ok(on.ok, 'switch ' + on.status);
   const pinnedRun = await listings('?group=children');
-  const orderOn = mine(Object.values(pinnedRun.bySpecialty).flat()).map((p) => Object.keys(ctx.places).find((k) => ctx.places[k].id === p.id));
+  const orderOn = mine(Object.values(pinnedRun.bySpecialty).flat()).map((p) =>
+    Object.keys(ctx.places).find((k) => ctx.places[k].id === p.id),
+  );
   assert.deepEqual(orderOn, ['kids-featured', 'kids-bookable', 'kids-hamza', 'kids-zain']);
   const pinned = mine(Object.values(pinnedRun.bySpecialty).flat())[0];
   assert.equal(pinned.isFeatured, true, 'the switch is on, so the pin is published');
@@ -166,7 +220,9 @@ test('inside a group the pin leads only while the owner pin switch is on', async
   const off = await setFeatured(false);
   assert.ok(off.ok, 'switch ' + off.status);
   const plainRun = await listings('?group=children');
-  const orderOff = mine(Object.values(plainRun.bySpecialty).flat()).map((p) => Object.keys(ctx.places).find((k) => ctx.places[k].id === p.id));
+  const orderOff = mine(Object.values(plainRun.bySpecialty).flat()).map((p) =>
+    Object.keys(ctx.places).find((k) => ctx.places[k].id === p.id),
+  );
   assert.equal(orderOff[0], 'kids-bookable', 'the bookable place leads on its own merit, not the pin');
   assert.notEqual(orderOff[0], 'kids-featured', 'with the switch off the pin does not lead');
   for (const p of mine(Object.values(plainRun.bySpecialty).flat())) {

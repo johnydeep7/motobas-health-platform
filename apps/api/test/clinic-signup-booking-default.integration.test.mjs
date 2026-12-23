@@ -19,29 +19,41 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `sd${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const OWNER_PW = 'Correct-Horse-9';
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 const ctx = {};
 
-const call = (method, path, body, token) => fetch(API + path, {
-  method, headers: { ...J, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-  body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
-});
+const call = (method, path, body, token) =>
+  fetch(API + path, {
+    method,
+    headers: { ...J, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
+  });
 
 async function signUp(name, extra = {}) {
   const identifier = `owner-${randomUUID().slice(0, 8)}@s.test`;
   const res = await call('POST', '/public/clinic-signup', {
-    ownerName: 'صاحب العيادة', identifier, password: OWNER_PW, clinicName: name,
-    type: 'CLINIC', villageId: ctx.village.id, addressLine: 'شارع الجمهورية', ...extra,
+    ownerName: 'صاحب العيادة',
+    identifier,
+    password: OWNER_PW,
+    clinicName: name,
+    type: 'CLINIC',
+    villageId: ctx.village.id,
+    addressLine: 'شارع الجمهورية',
+    ...extra,
   });
   const text = await res.text();
   assert.equal(res.status, 201, text);
   const body = JSON.parse(text);
   const login = await fetch(API + '/auth/login', {
-    method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier, password: OWNER_PW }),
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ identifier, password: OWNER_PW }),
   });
   assert.ok(login.ok, `owner login ${login.status}`);
   const token = (await login.json()).accessToken;
@@ -56,27 +68,43 @@ before(async () => {
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   ctx.village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
-  await prisma.platformAdmin.create({ data: { email: `adm-${tag}@s.test`, displayName: 'المالك', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
+  await prisma.platformAdmin.create({
+    data: { email: `adm-${tag}@s.test`, displayName: 'المالك', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
   const admin = await fetch(API + '/platform-admin/login', {
-    method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `adm-${tag}@s.test`, password: ADMIN_PW }),
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `adm-${tag}@s.test`, password: ADMIN_PW }),
   });
   assert.ok(admin.ok, 'admin login ' + admin.status);
   ctx.adminToken = (await admin.json()).accessToken;
   ctx.clinic = await signUp(`عيادة تسجيل ${tag}`);
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 test('a self-registered clinic starts on «يحتاج تأكيد من العيادة»', async () => {
-  const org = await prisma.organization.findUnique({ where: { id: ctx.clinic.organizationId }, select: { bookingAcceptance: true, verificationStatus: true } });
+  const org = await prisma.organization.findUnique({
+    where: { id: ctx.clinic.organizationId },
+    select: { bookingAcceptance: true, verificationStatus: true },
+  });
   assert.equal(org.verificationStatus, 'PENDING', 'it is still waiting for review');
   assert.equal(org.bookingAcceptance, 'CONFIRM', 'the facility carries the confirm policy from the first second');
 });
 
 test('a service the owner adds without choosing a mode waits for the clinic to confirm', async () => {
-  const res = await call('POST', `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`, {
-    serviceName: `كشف باطنة ${tag}`, durationMinutes: 20, price: 150,
-  }, ctx.clinic.token);
+  const res = await call(
+    'POST',
+    `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`,
+    {
+      serviceName: `كشف باطنة ${tag}`,
+      durationMinutes: 20,
+      price: 150,
+    },
+    ctx.clinic.token,
+  );
   const text = await res.text();
   assert.equal(res.status, 201, text);
   const created = JSON.parse(text);
@@ -86,42 +114,83 @@ test('a service the owner adds without choosing a mode waits for the clinic to c
 });
 
 test('the owner can still choose an instant booking for one service', async () => {
-  const res = await call('POST', `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`, {
-    serviceName: `كشف أطفال ${tag}`, bookingMode: 'DIRECT', durationMinutes: 15,
-  }, ctx.clinic.token);
+  const res = await call(
+    'POST',
+    `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`,
+    {
+      serviceName: `كشف أطفال ${tag}`,
+      bookingMode: 'DIRECT',
+      durationMinutes: 15,
+    },
+    ctx.clinic.token,
+  );
   assert.equal(res.status, 201);
   assert.equal((await res.json()).bookingMode, 'DIRECT', 'an explicit choice is respected');
 });
 
 test('the admin switch still flips a self-registered clinic, and new services follow the facility', async () => {
-  const toAuto = await call('PATCH', `/platform-admin/manage/organizations/${ctx.clinic.organizationId}/booking-acceptance`, { acceptance: 'AUTO' }, ctx.adminToken);
+  const toAuto = await call(
+    'PATCH',
+    `/platform-admin/manage/organizations/${ctx.clinic.organizationId}/booking-acceptance`,
+    { acceptance: 'AUTO' },
+    ctx.adminToken,
+  );
   assert.equal(toAuto.status, 200, JSON.stringify(await toAuto.clone().json()));
   assert.equal((await toAuto.json()).servicesChanged, 2, 'both bookable services move');
   const first = await prisma.branchService.findUnique({ where: { id: ctx.firstServiceId }, select: { bookingMode: true } });
   assert.equal(first.bookingMode, 'DIRECT', 'the switch still works');
 
-  const follows = await call('POST', `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`, {
-    serviceName: `تحاليل ${tag}`, durationMinutes: 10,
-  }, ctx.clinic.token);
+  const follows = await call(
+    'POST',
+    `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`,
+    {
+      serviceName: `تحاليل ${tag}`,
+      durationMinutes: 10,
+    },
+    ctx.clinic.token,
+  );
   assert.equal(follows.status, 201);
   assert.equal((await follows.json()).bookingMode, 'DIRECT', 'a service added after the switch follows the facility');
 
-  const toConfirm = await call('PATCH', `/platform-admin/manage/organizations/${ctx.clinic.organizationId}/booking-acceptance`, { acceptance: 'CONFIRM' }, ctx.adminToken);
+  const toConfirm = await call(
+    'PATCH',
+    `/platform-admin/manage/organizations/${ctx.clinic.organizationId}/booking-acceptance`,
+    { acceptance: 'CONFIRM' },
+    ctx.adminToken,
+  );
   assert.equal(toConfirm.status, 200);
-  const again = await call('POST', `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`, {
-    serviceName: `أشعة ${tag}`, durationMinutes: 10,
-  }, ctx.clinic.token);
+  const again = await call(
+    'POST',
+    `/organizations/${ctx.clinic.organizationId}/branches/${ctx.clinic.branchId}/services`,
+    {
+      serviceName: `أشعة ${tag}`,
+      durationMinutes: 10,
+    },
+    ctx.clinic.token,
+  );
   assert.equal(again.status, 201);
   assert.equal((await again.json()).bookingMode, 'REQUEST', 'and follows it back');
 });
 
 test('a facility that never stated a policy keeps its own services as they are', async () => {
   const org = await prisma.organization.create({ data: { name: `قديمة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: ctx.village.id, name: `Br ${tag}`, addressLine: 'شارع ١' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: ctx.village.id, name: `Br ${tag}`, addressLine: 'شارع ١' },
+  });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف قديم ${tag}`, category: 'CONSULTATION' } });
-  const direct = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 20 } });
-  assert.equal((await prisma.organization.findUnique({ where: { id: org.id } })).bookingAcceptance, null, 'nothing is written over an existing facility');
-  assert.equal((await prisma.branchService.findUnique({ where: { id: direct.id } })).bookingMode, 'DIRECT', 'its instant booking stays instant');
+  const direct = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 20 },
+  });
+  assert.equal(
+    (await prisma.organization.findUnique({ where: { id: org.id } })).bookingAcceptance,
+    null,
+    'nothing is written over an existing facility',
+  );
+  assert.equal(
+    (await prisma.branchService.findUnique({ where: { id: direct.id } })).bookingMode,
+    'DIRECT',
+    'its instant booking stays instant',
+  );
 
   await prisma.branchService.deleteMany({ where: { branchId: branch.id } });
   await prisma.branch.delete({ where: { id: branch.id } });

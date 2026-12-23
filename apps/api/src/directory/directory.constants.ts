@@ -12,9 +12,13 @@ export const KIND_SEARCH_LABEL: Record<string, string> = {
   MEDICAL_SUPPLIES: 'مستلزمات طبية',
 };
 /** The day a time falls on in Cairo's clock, as yyyy-mm-dd: the unit a patient picks a day in. */
-export const cairoDayKey = (d: Date): string => new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
-}).format(d);
+export const cairoDayKey = (d: Date): string =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
 
 /** One open time a patient can act on, with the few words the card's sheet says before it confirms. */
 export type CardSlot = {
@@ -44,6 +48,12 @@ export type PlaceCardExtras = {
 };
 /** A place with nothing to add: no photo and nothing bookable. The card renders exactly its name, kind and area. */
 export const NO_CARD: PlaceCardExtras = {
-  photoUrl: null, photoThumbUrl: null, nextSlotAt: null, bookingServiceId: null, bookingMode: null,
-  nextSlots: [], nearestSlot: null, openDays: [],
+  photoUrl: null,
+  photoThumbUrl: null,
+  nextSlotAt: null,
+  bookingServiceId: null,
+  bookingMode: null,
+  nextSlots: [],
+  nearestSlot: null,
+  openDays: [],
 };

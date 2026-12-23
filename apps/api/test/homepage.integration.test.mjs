@@ -10,7 +10,9 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `hp${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-17';
@@ -20,7 +22,7 @@ let listingId = '';
 let branchId = '';
 
 const call = (H, method, p, body) => fetch(API + p, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
-const page = async () => (await (await fetch(`${API}/public/homepage`)).json());
+const page = async () => await (await fetch(`${API}/public/homepage`)).json();
 const save = async (body) => {
   const res = await call(ctx.H, 'PATCH', '/platform-admin/manage/homepage', body);
   return { status: res.status, body: await res.json().catch(() => ({})) };
@@ -28,61 +30,124 @@ const save = async (body) => {
 
 before(async () => {
   ({ api: API } = await startApi());
-  await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(API + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 
   // One place in the town, one in a village, one with no phone. Open around the clock so «مفتوح الآن» has something
   // true to say whenever the suite runs, rather than depending on the hour the tests happen to start.
-  const inTown = await prisma.directoryListing.create({ data: {
-    key: `${tag}-town`, kind: 'CLINIC', nameAr: 'عيادة اختبار الرئيسية', specialtyAr: 'أسنان',
-    villageNameAr: 'مطوبس', phone: '01000000000', sources: [],
-  } });
+  const inTown = await prisma.directoryListing.create({
+    data: {
+      key: `${tag}-town`,
+      kind: 'CLINIC',
+      nameAr: 'عيادة اختبار الرئيسية',
+      specialtyAr: 'أسنان',
+      villageNameAr: 'مطوبس',
+      phone: '01000000000',
+      sources: [],
+    },
+  });
   listingId = inTown.id;
   for (let weekday = 0; weekday < 7; weekday += 1) {
-    await prisma.directoryListingHours.create({ data: { listingId: inTown.id, weekday, isClosed: false, opensAt: '00:00', closesAt: '23:59', endsNextDay: false } });
+    await prisma.directoryListingHours.create({
+      data: { listingId: inTown.id, weekday, isClosed: false, opensAt: '00:00', closesAt: '23:59', endsNextDay: false },
+    });
   }
-  await prisma.directoryListing.create({ data: {
-    key: `${tag}-village`, kind: 'PHARMACY', nameAr: 'صيدلية اختبار القرية', specialtyAr: 'صيدليات',
-    villageNameAr: `قرية-${tag}`, phone: null, sources: [],
-  } });
+  await prisma.directoryListing.create({
+    data: {
+      key: `${tag}-village`,
+      kind: 'PHARMACY',
+      nameAr: 'صيدلية اختبار القرية',
+      specialtyAr: 'صيدليات',
+      villageNameAr: `قرية-${tag}`,
+      phone: null,
+      sources: [],
+    },
+  });
 
   const org = await prisma.organization.create({ data: { name: `Homepage Test ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const gov = await prisma.governorate.create({ data: { nameAr: `محافظة-${tag}` } });
   const district = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `مركز-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: district.id, nameAr: `قرية-${tag}` } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' },
+  });
   const tomorrow = new Date(Date.now() + 7 * 86_400_000);
   // A running offer with both prices, one with a single price, and one that already ended.
-  await prisma.facilityOffer.create({ data: { branchId: branch.id, titleAr: `عرض كامل ${tag}`, endsOn: tomorrow, priceBefore: 300, priceAfter: 200 } });
-  await prisma.facilityOffer.create({ data: { branchId: branch.id, titleAr: `عرض ناقص ${tag}`, endsOn: tomorrow, priceBefore: 300, priceAfter: null } });
-  await prisma.facilityOffer.create({ data: { branchId: branch.id, titleAr: `عرض منتهي ${tag}`, endsOn: new Date(Date.now() - 7 * 86_400_000), priceBefore: 100, priceAfter: 50 } });
+  await prisma.facilityOffer.create({
+    data: { branchId: branch.id, titleAr: `عرض كامل ${tag}`, endsOn: tomorrow, priceBefore: 300, priceAfter: 200 },
+  });
+  await prisma.facilityOffer.create({
+    data: { branchId: branch.id, titleAr: `عرض ناقص ${tag}`, endsOn: tomorrow, priceBefore: 300, priceAfter: null },
+  });
+  await prisma.facilityOffer.create({
+    data: {
+      branchId: branch.id,
+      titleAr: `عرض منتهي ${tag}`,
+      endsOn: new Date(Date.now() - 7 * 86_400_000),
+      priceBefore: 100,
+      priceAfter: 50,
+    },
+  });
 
   // One bookable service with a free appointment inside the horizon and one that is already taken, so the section can
   // be checked against the same table the booking page reads rather than against a fixture.
   const service = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
-  const offering = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: service.id, bookingMode: 'DIRECT', durationMinutes: 20 } });
+  const offering = await prisma.branchService.create({
+    data: { branchId: branch.id, medicalServiceId: service.id, bookingMode: 'DIRECT', durationMinutes: 20 },
+  });
   branchId = branch.id;
   const free = new Date(Date.now() + 26 * 3_600_000);
-  await prisma.availabilitySlot.create({ data: {
-    branchServiceId: offering.id, slotKey: `${tag}-free`, startsAt: free, endsAt: new Date(free.getTime() + 1_200_000), capacity: 1, bookedCount: 0, status: 'OPEN',
-  } });
+  await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: offering.id,
+      slotKey: `${tag}-free`,
+      startsAt: free,
+      endsAt: new Date(free.getTime() + 1_200_000),
+      capacity: 1,
+      bookedCount: 0,
+      status: 'OPEN',
+    },
+  });
   const taken = new Date(free.getTime() + 1_200_000);
-  await prisma.availabilitySlot.create({ data: {
-    branchServiceId: offering.id, slotKey: `${tag}-taken`, startsAt: taken, endsAt: new Date(taken.getTime() + 1_200_000), capacity: 1, bookedCount: 1, status: 'OPEN',
-  } });
+  await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: offering.id,
+      slotKey: `${tag}-taken`,
+      startsAt: taken,
+      endsAt: new Date(taken.getTime() + 1_200_000),
+      capacity: 1,
+      bookedCount: 1,
+      status: 'OPEN',
+    },
+  });
 
   // Six confirmed bookings this month, so the booking figure is above its minimum and the only thing that can keep it
   // off the page is the switch itself.
   for (let i = 0; i < 6; i += 1) {
-    await prisma.booking.create({ data: {
-      publicReference: `${tag}-${i}`, patientNameSnapshot: 'اختبار', patientPhoneSnapshot: '01000000000',
-      // REQUEST and confirmed: the database refuses a DIRECT booking with no slot, and this one is only here to be
-      // counted.
-      branchId: branch.id, branchServiceId: offering.id, status: 'CONFIRMED', mode: 'REQUEST',
-      idempotencyKey: `${tag}-key-${i}`, manageTokenHash: 'test-hash', manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
-    } });
+    await prisma.booking.create({
+      data: {
+        publicReference: `${tag}-${i}`,
+        patientNameSnapshot: 'اختبار',
+        patientPhoneSnapshot: '01000000000',
+        // REQUEST and confirmed: the database refuses a DIRECT booking with no slot, and this one is only here to be
+        // counted.
+        branchId: branch.id,
+        branchServiceId: offering.id,
+        status: 'CONFIRMED',
+        mode: 'REQUEST',
+        idempotencyKey: `${tag}-key-${i}`,
+        manageTokenHash: 'test-hash',
+        manageTokenExpiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
   }
 });
 
@@ -114,7 +179,10 @@ test('with no settings row the page still renders the approved wording', async (
   assert.equal(body.settings.greetingAr, 'كن حامدا فقد سمع الله لمن حمده');
   assert.equal(body.settings.kickerAr, 'دليل مطوبس الطبي');
   assert.equal(body.settings.searchPlaceholderAr, 'أسنان، معمل تحاليل، صيدلية');
-  assert.deepEqual(body.settings.sections.map((s) => s.key), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq']);
+  assert.deepEqual(
+    body.settings.sections.map((s) => s.key),
+    ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'stats', 'steps', 'partner', 'faq'],
+  );
 });
 
 test('every figure is counted from the data, and the town is not counted as a village', async () => {
@@ -131,10 +199,12 @@ test('the booking line is off by default, with bookings well above the minimum b
   await prisma.homepageSettings.deleteMany({ where: { id: 'home' } });
   const now = new Date();
   // A day of slack at the start of the month, so this window always contains the one the API counts with.
-  const counted = await prisma.booking.count({ where: {
-    createdAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000) },
-    status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
-  } });
+  const counted = await prisma.booking.count({
+    where: {
+      createdAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 86_400_000) },
+      status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
+    },
+  });
   assert.ok(counted >= 6, 'the seeded bookings are above the minimum');
   const body = await page();
   assert.equal(body.stats.minBookings, 5);
@@ -145,7 +215,10 @@ test('the booking line is off by default, with bookings well above the minimum b
   assert.ok(body.stats.villages >= 1, 'the villages are still counted');
   assert.ok(body.stats.publishedHours >= 1, 'the published hours are still counted');
   assert.ok(body.stats.bookableClinics >= 1, 'the bookable clinics are still counted');
-  assert.ok(body.stats.tiles.some((tile) => tile.key === 'places'), 'and the strip still carries them');
+  assert.ok(
+    body.stats.tiles.some((tile) => tile.key === 'places'),
+    'and the strip still carries them',
+  );
 });
 
 test('the booking line comes back when he turns it on, and the minimum still applies on top', async () => {
@@ -231,7 +304,10 @@ test('what he saves is what the page shows, and the order he sends is the order 
   // The pharmacy in the village is now outside the kinds he allowed, so it cannot enter the section.
   assert.ok(body.openNow.items.every((item) => item.kind === 'CLINIC'));
   // Every change is in the audit log, with who made it.
-  const audit = await prisma.auditLog.findFirst({ where: { entityType: 'HomepageSettings', action: 'HOMEPAGE_UPDATED' }, orderBy: { createdAt: 'desc' } });
+  const audit = await prisma.auditLog.findFirst({
+    where: { entityType: 'HomepageSettings', action: 'HOMEPAGE_UPDATED' },
+    orderBy: { createdAt: 'desc' },
+  });
   assert.ok(audit, 'the save is audited');
 });
 
@@ -241,7 +317,12 @@ test('a link that is not a site path or https is refused', async () => {
 });
 
 test('a section cannot appear twice in the order', async () => {
-  const res = await save({ sections: [{ key: 'stats', enabled: true, limit: 3 }, { key: 'stats', enabled: true, limit: 3 }] });
+  const res = await save({
+    sections: [
+      { key: 'stats', enabled: true, limit: 3 },
+      { key: 'stats', enabled: true, limit: 3 },
+    ],
+  });
   assert.equal(res.status, 400);
 });
 
@@ -252,15 +333,29 @@ test('a section missing from the save comes back with its approved default inste
   assert.equal(keys[0], 'stats', 'the order he sent leads');
   // The rest keep the approved order behind it, so a section added to the code later appears without a migration and a
   // half-filled save can never leave the page with one lonely block.
-  assert.deepEqual(keys.slice(1), ['widget', 'blocks', 'featured', 'specialties', 'slots', 'openNow', 'banner', 'offers', 'steps', 'partner', 'faq']);
+  assert.deepEqual(keys.slice(1), [
+    'widget',
+    'blocks',
+    'featured',
+    'specialties',
+    'slots',
+    'openNow',
+    'banner',
+    'offers',
+    'steps',
+    'partner',
+    'faq',
+  ]);
   assert.ok(body.settings.sections.every((section) => section.enabled === true));
 });
 
 test('a section he switched off stays off, and its own settings survive the round trip', async () => {
-  await save({ sections: [
-    { key: 'openNow', enabled: false, limit: 2, minCards: 2, laterHours: 4, kinds: ['LAB'] },
-    { key: 'stats', enabled: true, limit: 3, minBookings: 9 },
-  ] });
+  await save({
+    sections: [
+      { key: 'openNow', enabled: false, limit: 2, minCards: 2, laterHours: 4, kinds: ['LAB'] },
+      { key: 'stats', enabled: true, limit: 3, minBookings: 9 },
+    ],
+  });
   const body = await page();
   const openNow = body.settings.sections.find((s) => s.key === 'openNow');
   assert.equal(openNow.enabled, false);
@@ -289,14 +384,26 @@ test('«مواعيد متاحة النهاردة» offers the clinic its real fr
 });
 
 test('the strip carries no phone-count tile, and a tile he switched off is not drawn', async () => {
-  await save({ sections: [{ key: 'stats', enabled: true, limit: 4, tiles: [
-    { key: 'places', enabled: true, labelAr: 'مكان في الدليل' },
-    { key: 'villages', enabled: false },
-    { key: 'hours', enabled: true },
-    { key: 'bookable', enabled: true },
-  ] }] });
+  await save({
+    sections: [
+      {
+        key: 'stats',
+        enabled: true,
+        limit: 4,
+        tiles: [
+          { key: 'places', enabled: true, labelAr: 'مكان في الدليل' },
+          { key: 'villages', enabled: false },
+          { key: 'hours', enabled: true },
+          { key: 'bookable', enabled: true },
+        ],
+      },
+    ],
+  });
   const body = await page();
-  assert.deepEqual(body.stats.tiles.map((tile) => tile.key), ['places', 'hours', 'bookable']);
+  assert.deepEqual(
+    body.stats.tiles.map((tile) => tile.key),
+    ['places', 'hours', 'bookable'],
+  );
   assert.equal(body.stats.tiles[0].labelAr, 'مكان في الدليل');
 });
 
@@ -336,19 +443,24 @@ test('a horizon that leaves the free appointment out hides the section instead o
 });
 
 test('the quick words are his: what each says, what it does, its order, and whether it shows', async () => {
-  await save({ quickChips: [
-    { label: 'عروض', kind: 'section', target: 'offers', enabled: true },
-    { label: 'صيدلية', kind: 'search', target: 'صيدلية', enabled: true },
-    { label: 'تواصل', kind: 'link', target: '/contact', enabled: true },
-    { label: 'مخفي', kind: 'search', target: 'مخفي', enabled: false },
-  ] });
+  await save({
+    quickChips: [
+      { label: 'عروض', kind: 'section', target: 'offers', enabled: true },
+      { label: 'صيدلية', kind: 'search', target: 'صيدلية', enabled: true },
+      { label: 'تواصل', kind: 'link', target: '/contact', enabled: true },
+      { label: 'مخفي', kind: 'search', target: 'مخفي', enabled: false },
+    ],
+  });
   const chips = (await page()).settings.quickChips;
-  assert.deepEqual(chips.map((chip) => [chip.label, chip.kind, chip.target, chip.enabled, chip.href]), [
-    ['عروض', 'section', 'offers', true, '#offers'],
-    ['صيدلية', 'search', 'صيدلية', true, `/search?q=${encodeURIComponent('صيدلية')}`],
-    ['تواصل', 'link', '/contact', true, '/contact'],
-    ['مخفي', 'search', 'مخفي', false, `/search?q=${encodeURIComponent('مخفي')}`],
-  ]);
+  assert.deepEqual(
+    chips.map((chip) => [chip.label, chip.kind, chip.target, chip.enabled, chip.href]),
+    [
+      ['عروض', 'section', 'offers', true, '#offers'],
+      ['صيدلية', 'search', 'صيدلية', true, `/search?q=${encodeURIComponent('صيدلية')}`],
+      ['تواصل', 'link', '/contact', true, '/contact'],
+      ['مخفي', 'search', 'مخفي', false, `/search?q=${encodeURIComponent('مخفي')}`],
+    ],
+  );
 });
 
 test('a word that points nowhere is refused, and the words he had stay as they were', async () => {
@@ -368,24 +480,32 @@ test('the four words stored by the older panel read back as the same four links'
   // Exactly what the previous panel wrote: a label and a ready-made address, with no kind.
   await prisma.homepageSettings.upsert({
     where: { id: 'home' },
-    create: { id: 'home', quickChips: [
-      { label: 'مواعيد النهاردة', href: '#today-slots' },
-      { label: 'مفتوح الآن', href: '#open-now' },
-      { label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` },
-      { label: 'معامل التحاليل', href: `/search?q=${encodeURIComponent('معامل التحاليل')}` },
-    ] },
-    update: { quickChips: [
-      { label: 'مواعيد النهاردة', href: '#today-slots' },
-      { label: 'مفتوح الآن', href: '#open-now' },
-      { label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` },
-      { label: 'معامل التحاليل', href: `/search?q=${encodeURIComponent('معامل التحاليل')}` },
-    ] },
+    create: {
+      id: 'home',
+      quickChips: [
+        { label: 'مواعيد النهاردة', href: '#today-slots' },
+        { label: 'مفتوح الآن', href: '#open-now' },
+        { label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` },
+        { label: 'معامل التحاليل', href: `/search?q=${encodeURIComponent('معامل التحاليل')}` },
+      ],
+    },
+    update: {
+      quickChips: [
+        { label: 'مواعيد النهاردة', href: '#today-slots' },
+        { label: 'مفتوح الآن', href: '#open-now' },
+        { label: 'أسنان', href: `/search?q=${encodeURIComponent('أسنان')}` },
+        { label: 'معامل التحاليل', href: `/search?q=${encodeURIComponent('معامل التحاليل')}` },
+      ],
+    },
   });
   const chips = (await page()).settings.quickChips;
-  assert.deepEqual(chips.map((chip) => [chip.label, chip.kind, chip.href]), [
-    ['مواعيد النهاردة', 'section', '#today-slots'],
-    ['مفتوح الآن', 'section', '#open-now'],
-    ['أسنان', 'search', `/search?q=${encodeURIComponent('أسنان')}`],
-    ['معامل التحاليل', 'search', `/search?q=${encodeURIComponent('معامل التحاليل')}`],
-  ]);
+  assert.deepEqual(
+    chips.map((chip) => [chip.label, chip.kind, chip.href]),
+    [
+      ['مواعيد النهاردة', 'section', '#today-slots'],
+      ['مفتوح الآن', 'section', '#open-now'],
+      ['أسنان', 'search', `/search?q=${encodeURIComponent('أسنان')}`],
+      ['معامل التحاليل', 'search', `/search?q=${encodeURIComponent('معامل التحاليل')}`],
+    ],
+  );
 });

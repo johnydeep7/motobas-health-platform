@@ -5,5 +5,9 @@ import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 
-@Module({ controllers: [PaymentsController], providers: [PaymentsService, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard], exports: [PaymentsService] })
+@Module({
+  controllers: [PaymentsController],
+  providers: [PaymentsService, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard],
+  exports: [PaymentsService],
+})
 export class PaymentsModule {}

@@ -11,18 +11,27 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 
 let live = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `rs${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-17';
 const ctx = {};
-const call = (base, H, method, p, body) => fetch(base + p, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
+const call = (base, H, method, p, body) =>
+  fetch(base + p, { method, headers: H, body: body === undefined ? undefined : JSON.stringify(body) });
 const adminCall = (method, p, body) => call(live, ctx.H, method, p, body);
 
 before(async () => {
   ({ api: live } = await startApi({}));
-  ctx.admin = await prisma.platformAdmin.create({ data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' } });
-  const lr = await fetch(live + '/platform-admin/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }) });
+  ctx.admin = await prisma.platformAdmin.create({
+    data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
+  });
+  const lr = await fetch(live + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: `${tag}@s.test`, password: ADMIN_PW }),
+  });
   assert.ok(lr.ok, 'admin login ' + lr.status);
   ctx.H = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await lr.json()).accessToken };
 });
@@ -52,7 +61,10 @@ test('he switches two reports off, the clinic screen stops seeing them, and the 
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()).hidden, ['forecast', 'peak']);
   assert.deepEqual(await (await call(live, J, 'GET', '/public/report-switches')).json(), { hidden: ['forecast', 'peak'] });
-  const audit = await prisma.auditLog.findFirst({ where: { action: 'REPORT_SWITCHES_UPDATED', entityType: 'ReportSettings' }, orderBy: { createdAt: 'desc' } });
+  const audit = await prisma.auditLog.findFirst({
+    where: { action: 'REPORT_SWITCHES_UPDATED', entityType: 'ReportSettings' },
+    orderBy: { createdAt: 'desc' },
+  });
   assert.ok(audit, 'the change was audited');
   assert.deepEqual(audit.metadata.to, ['forecast', 'peak']);
 });
@@ -67,7 +79,11 @@ test('the panel lists every report with the words it shows', async () => {
 test('a report that does not exist is refused, and duplicates collapse', async () => {
   assert.equal((await adminCall('PATCH', '/platform-admin/manage/report-switches', { hidden: ['nonsense'] })).status, 400);
   assert.equal((await adminCall('PATCH', '/platform-admin/manage/report-switches', { hidden: 'forecast' })).status, 400);
-  assert.deepEqual(await (await call(live, J, 'GET', '/public/report-switches')).json(), { hidden: ['forecast', 'peak'] }, 'a refused save changed nothing');
+  assert.deepEqual(
+    await (await call(live, J, 'GET', '/public/report-switches')).json(),
+    { hidden: ['forecast', 'peak'] },
+    'a refused save changed nothing',
+  );
   const deduped = await adminCall('PATCH', '/platform-admin/manage/report-switches', { hidden: ['today', 'today'] });
   assert.equal(deduped.status, 200);
   assert.deepEqual((await deduped.json()).hidden, ['today']);
@@ -88,27 +104,57 @@ async function fixtureOrg(suffix) {
   const district = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: district.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: `عيادة ${tag}${suffix}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' } });
-  const owner = await prisma.user.create({ data: { email: `owner-${tag}-${suffix}@test.invalid`, displayName: 'مالك', passwordHash: await argon2.hash(password), status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: owner.id, organizationId: org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' } });
-  const reception = await prisma.user.create({ data: { email: `rec-${tag}-${suffix}@test.invalid`, displayName: 'استقبال', passwordHash: await argon2.hash(password), status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: reception.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
-  const token = async (email) => (await successLogin(email, password));
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' },
+  });
+  const owner = await prisma.user.create({
+    data: {
+      email: `owner-${tag}-${suffix}@test.invalid`,
+      displayName: 'مالك',
+      passwordHash: await argon2.hash(password),
+      status: 'ACTIVE',
+    },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: owner.id, organizationId: org.id, branchId: null, role: 'OWNER', status: 'ACTIVE' },
+  });
+  const reception = await prisma.user.create({
+    data: {
+      email: `rec-${tag}-${suffix}@test.invalid`,
+      displayName: 'استقبال',
+      passwordHash: await argon2.hash(password),
+      status: 'ACTIVE',
+    },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: reception.id, organizationId: org.id, branchId: branch.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
+  const token = async (email) => await successLogin(email, password);
   return { org, owner, reception, ownerToken: await token(owner.email), receptionToken: await token(reception.email) };
 }
 
 async function successLogin(email, password) {
-  const res = await fetch(live + '/auth/login', { method: 'POST', headers: { ...J, 'x-client-type': 'mobile' }, body: JSON.stringify({ identifier: email, password }) });
+  const res = await fetch(live + '/auth/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ identifier: email, password }),
+  });
   assert.ok(res.ok, 'login ' + res.status);
   return (await res.json()).accessToken;
 }
 
-test('each clinic hides reports for itself, and the owner\'s list stays the ceiling', async () => {
+test("each clinic hides reports for itself, and the owner's list stays the ceiling", async () => {
   const a = await fixtureOrg('a');
   const b = await fixtureOrg('b');
   const staff = (token) => ({ ...J, authorization: 'Bearer ' + token });
-  const read = async (token, orgId) => (await fetch(`${live}/bookings/organizations/${orgId}/report-switches`, { headers: staff(token) })).json();
-  const save = (token, orgId, hidden) => fetch(`${live}/bookings/organizations/${orgId}/report-switches`, { method: 'PATCH', headers: staff(token), body: JSON.stringify({ hidden }) });
+  const read = async (token, orgId) =>
+    (await fetch(`${live}/bookings/organizations/${orgId}/report-switches`, { headers: staff(token) })).json();
+  const save = (token, orgId, hidden) =>
+    fetch(`${live}/bookings/organizations/${orgId}/report-switches`, {
+      method: 'PATCH',
+      headers: staff(token),
+      body: JSON.stringify({ hidden }),
+    });
 
   // Nothing saved anywhere: every clinic sees everything the owner allows.
   assert.deepEqual(await read(a.ownerToken, a.org.id), { hidden: [], locked: [], own: [], aimed: [] });
@@ -133,7 +179,10 @@ test('each clinic hides reports for itself, and the owner\'s list stays the ceil
   assert.match(JSON.stringify(await refused.json()), /مقفول/);
 
   // A branch member reads the clinic's list but does not change it: the list is the clinic's, not one branch's.
-  assert.equal((await fetch(`${live}/bookings/organizations/${a.org.id}/report-switches`, { headers: staff(a.receptionToken) })).status, 200);
+  assert.equal(
+    (await fetch(`${live}/bookings/organizations/${a.org.id}/report-switches`, { headers: staff(a.receptionToken) })).status,
+    200,
+  );
   assert.equal((await save(a.receptionToken, a.org.id, ['stats'])).status, 403);
 
   // A clinic that saves an empty list is back to exactly what the owner allows.

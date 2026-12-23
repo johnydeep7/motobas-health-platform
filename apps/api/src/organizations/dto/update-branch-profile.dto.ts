@@ -1,5 +1,18 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { PHONE_INPUT } from '../../common/phone-input';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -21,7 +34,13 @@ export class BranchHourInput {
 export class UpdateBranchProfileDto {
   @IsOptional() @IsString() @MaxLength(1200) organizationDescription?: string | null;
   @IsOptional() @IsString() @MaxLength(500) @Matches(HTTPS, { message: 'logoUrl must be an https link' }) logoUrl?: string | null;
-  @IsOptional() @IsArray() @ArrayMaxSize(6) @IsString({ each: true }) @MaxLength(500, { each: true }) @Matches(HTTPS, { each: true, message: 'photoUrls must be https links' }) photoUrls?: string[];
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  @Matches(HTTPS, { each: true, message: 'photoUrls must be https links' })
+  photoUrls?: string[];
   @IsOptional() @IsString() @Length(2, 300) addressLine?: string | null;
   @IsOptional() @IsString() @Matches(PHONE_INPUT, { message: 'phone must be digits, spaces or + only' }) phone?: string | null;
   @IsOptional() @IsString() @MaxLength(500) directions?: string | null;

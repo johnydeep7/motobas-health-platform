@@ -26,7 +26,12 @@ export class SubmissionsController {
   @Post(':organizationId/branches/:branchId/profile-submission')
   @UseGuards(OrganizationMembershipGuard)
   @OrganizationRoles(...MANAGEMENT_ROLES)
-  submit(@Req() req: AuthenticatedRequest, @Param('organizationId') organizationId: string, @Param('branchId') branchId: string, @Body() body: FacilitySubmissionDto) {
+  submit(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Body() body: FacilitySubmissionDto,
+  ) {
     return this.submissions.submit(req.authUser!.id, organizationId, branchId, body);
   }
 }

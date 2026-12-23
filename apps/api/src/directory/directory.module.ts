@@ -10,5 +10,17 @@ import { PublicDoctorProfilesService } from '../doctor-profiles/public-doctor-pr
 import { SpecialtyTaxonomyService } from './specialty-taxonomy.service';
 import { CatalogSearchService } from './catalog-search.service';
 
-@Module({ imports: [PaymentsModule, FacilityModule, GrowthModule], controllers: [DirectoryController], providers: [PublicDoctorProfilesService, DirectoryServicesService, DirectoryListingsService, DirectoryClaimsService, SpecialtyTaxonomyService, CatalogSearchService], exports: [DirectoryClaimsService, SpecialtyTaxonomyService, CatalogSearchService] })
+@Module({
+  imports: [PaymentsModule, FacilityModule, GrowthModule],
+  controllers: [DirectoryController],
+  providers: [
+    PublicDoctorProfilesService,
+    DirectoryServicesService,
+    DirectoryListingsService,
+    DirectoryClaimsService,
+    SpecialtyTaxonomyService,
+    CatalogSearchService,
+  ],
+  exports: [DirectoryClaimsService, SpecialtyTaxonomyService, CatalogSearchService],
+})
 export class DirectoryModule {}
