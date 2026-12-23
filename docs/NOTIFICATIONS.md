@@ -11,6 +11,8 @@ Two rules shape the design:
   keep in sync. A row's `event_key` is derived from the outbox event, so a replay cannot duplicate an item.
 - **The clinic's own scope.** An item belongs to the clinic (organization) and the branch where it happened. A member
   tied to one branch sees that branch; a clinic-wide member (`branch_id` null on their membership) sees every branch.
+- **Since they joined.** A member sees the items that arrived while they were on the team: the bell counts from
+  their membership's `createdAt`, so someone added to the clinic today does not open it to the whole backlog as unread.
 
 ## What lands in the bell
 

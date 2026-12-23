@@ -175,6 +175,28 @@ test('a new booking reaches the branch reception and the clinic-wide manager, no
   );
 });
 
+test('a member who joins later does not inherit the clinic backlog as unread', async () => {
+  const hash = await argon2.hash(TEST_PASSWORD);
+  const email = `late-${randomUUID().slice(0, 6)}@t.test`;
+  const late = await prisma.user.create({ data: { email, displayName: 'late', passwordHash: hash, status: 'ACTIVE' } });
+  await prisma.organizationMembership.create({
+    data: { userId: late.id, organizationId: ctx.org.id, branchId: ctx.bA.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
+  const s = await login(API, email);
+  const seen = await inboxOf(s, `?organizationId=${ctx.org.id}`);
+  assert.equal(seen.unreadCount, 0, 'the clinic backlog is not the new member unread');
+  assert.equal(seen.items.length, 0);
+
+  // Work that happens after they joined does reach them.
+  const { dispatcher, ps } = await makeDispatcher();
+  const b = await requestBooking(ctx.svcA.id, 'مريض بعد الانضمام');
+  await dispatcher.dispatchBatch(500);
+  await ps.$disconnect();
+  const after = await inboxOf(s, `?organizationId=${ctx.org.id}`);
+  assert.equal(after.unreadCount, 1);
+  assert.equal(after.items[0].bookingId, b.id);
+});
+
 test('replaying the outbox does not duplicate an item', async () => {
   const { dispatcher, ps } = await makeDispatcher();
   const b = await requestBooking(ctx.svcA.id, 'سعاد فتحي');
