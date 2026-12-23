@@ -20,7 +20,10 @@ const seedPath = ['../api/src/common/specialty-groups.ts', 'apps/api/src/common/
   .map((from) => join(process.cwd(), from))
   .find((path) => existsSync(path));
 const seed = readFileSync(seedPath ?? '', 'utf8');
-const SEEDED = [...seed.matchAll(/\{ key: '([a-z-]+)', nameAr:/g)].map((match) => match[1]);
+// The pattern tolerates a line break between the fields: this reads the seed's source, and how that source is laid
+// out is the formatter's business, not this test's. Prettier splitting one entry over several lines once made this
+// find sixteen of thirty-seven sections and fail, which is a fact about the layout rather than about the seed.
+const SEEDED = [...seed.matchAll(/\{\s*key: '([a-z-]+)',\s*nameAr:/g)].map((match) => match[1]);
 
 const mark = (key: string) => render(<SpecialtyIcon name={key} />).container.querySelector('svg') as SVGElement;
 
