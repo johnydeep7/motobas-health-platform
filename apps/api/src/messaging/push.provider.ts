@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-export interface PushMessage { to: string; title: string; body: string; data?: Record<string, string>; }
+export interface PushMessage {
+  to: string;
+  title: string;
+  body: string;
+  data?: Record<string, string>;
+}
 
 /**
  * Push delivery for staff devices. PUSH_PROVIDER = none | console | expo
@@ -14,8 +19,12 @@ export interface PushMessage { to: string; title: string; body: string; data?: R
 @Injectable()
 export class PushProvider {
   private readonly logger = new Logger('Push');
-  get name(): string { return process.env.PUSH_PROVIDER ?? 'expo'; }
-  get enabled(): boolean { return this.name !== 'none'; }
+  get name(): string {
+    return process.env.PUSH_PROVIDER ?? 'expo';
+  }
+  get enabled(): boolean {
+    return this.name !== 'none';
+  }
 
   /** Returns the tokens Expo reported as no longer registered, so callers can delete them. */
   async send(messages: PushMessage[]): Promise<string[]> {
@@ -31,13 +40,21 @@ export class PushProvider {
         const chunk = messages.slice(i, i + 100);
         const res = await fetch(process.env.EXPO_PUSH_URL ?? 'https://exp.host/--/api/v2/push/send', {
           method: 'POST',
-          headers: { 'content-type': 'application/json', accept: 'application/json', ...(process.env.EXPO_ACCESS_TOKEN ? { authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` } : {}) },
-          body: JSON.stringify(chunk.map((m) => ({ to: m.to, title: m.title, body: m.body, data: m.data, sound: 'default', channelId: 'default' }))),
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json',
+            ...(process.env.EXPO_ACCESS_TOKEN ? { authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` } : {}),
+          },
+          body: JSON.stringify(
+            chunk.map((m) => ({ to: m.to, title: m.title, body: m.body, data: m.data, sound: 'default', channelId: 'default' })),
+          ),
           signal: AbortSignal.timeout(10_000),
         });
         if (!res.ok) throw new Error(`expo push responded ${res.status}`);
         const json = (await res.json()) as { data?: Array<{ status: string; details?: { error?: string } }> };
-        json.data?.forEach((t, idx) => { if (t.status === 'error' && t.details?.error === 'DeviceNotRegistered') dead.push(chunk[idx].to); });
+        json.data?.forEach((t, idx) => {
+          if (t.status === 'error' && t.details?.error === 'DeviceNotRegistered') dead.push(chunk[idx].to);
+        });
       }
       return dead;
     }

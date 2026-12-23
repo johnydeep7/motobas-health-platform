@@ -41,7 +41,8 @@ export async function settleDirectoryClaim(
     where: { organizationId, status: 'PENDING' },
     orderBy: { createdAt: 'desc' },
     select: {
-      id: true, submittedPlacePhone: true,
+      id: true,
+      submittedPlacePhone: true,
       listing: { select: { id: true, nameAr: true, phone: true, organizationId: true } },
     },
   });
@@ -79,7 +80,11 @@ export async function settleDirectoryClaim(
       entityId: claim.listing.id,
       reason: actor.reason?.trim() || null,
       metadata: {
-        claimId: claim.id, organizationId, listingName: claim.listing.nameAr, linked, phoneFilled,
+        claimId: claim.id,
+        organizationId,
+        listingName: claim.listing.nameAr,
+        linked,
+        phoneFilled,
         ...(actor.type === 'ADMIN' ? { platformAdminId: actor.id } : {}),
       },
     },

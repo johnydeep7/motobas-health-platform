@@ -2,7 +2,10 @@ import Redis from 'ioredis';
 import { Pool } from 'pg';
 import { sqlTable } from './db-schema';
 
-export interface RateResult { count: number; resetInMs: number; }
+export interface RateResult {
+  count: number;
+  resetInMs: number;
+}
 export interface RateStore {
   hit(key: string, windowMs: number): Promise<RateResult>;
   /** The current count without counting this call: used where only finished work should fill the bucket. */
@@ -15,7 +18,10 @@ export class MemoryRateStore implements RateStore {
   async hit(key: string, windowMs: number): Promise<RateResult> {
     const now = Date.now();
     let b = this.buckets.get(key);
-    if (!b || b.resetAt <= now) { b = { count: 1, resetAt: now + windowMs }; this.buckets.set(key, b); } else b.count += 1;
+    if (!b || b.resetAt <= now) {
+      b = { count: 1, resetAt: now + windowMs };
+      this.buckets.set(key, b);
+    } else b.count += 1;
     if (this.buckets.size > 10000) for (const [k, v] of this.buckets) if (v.resetAt <= now) this.buckets.delete(k);
     return { count: b.count, resetInMs: b.resetAt - now };
   }
@@ -38,20 +44,36 @@ export class RedisRateStore implements RateStore {
   private readonly redis: Redis;
   private readonly fallback = new MemoryRateStore();
   private lastWarn = 0;
-  constructor(url: string, private readonly warn: (msg: string) => void = console.warn) {
+  constructor(
+    url: string,
+    private readonly warn: (msg: string) => void = console.warn,
+  ) {
     this.redis = new Redis(url, { maxRetriesPerRequest: 1, enableOfflineQueue: false, connectTimeout: 2000, lazyConnect: false });
-    this.redis.on('error', (e) => { if (Date.now() - this.lastWarn > 30_000) { this.lastWarn = Date.now(); this.warn(`redis rate-limit store error: ${e.message}; using in-process counters`); } });
+    this.redis.on('error', (e) => {
+      if (Date.now() - this.lastWarn > 30_000) {
+        this.lastWarn = Date.now();
+        this.warn(`redis rate-limit store error: ${e.message}; using in-process counters`);
+      }
+    });
   }
   async hit(key: string, windowMs: number): Promise<RateResult> {
     try {
       const [count, ttl] = (await this.redis.eval(LUA, 1, `mtb:rl:${key}`, String(windowMs))) as [number, number];
       return { count, resetInMs: ttl };
-    } catch { return this.fallback.hit(key, windowMs); }
+    } catch {
+      return this.fallback.hit(key, windowMs);
+    }
   }
   async peek(key: string): Promise<number> {
-    try { return Number(await this.redis.get(`mtb:rl:${key}`)) || 0; } catch { return this.fallback.peek(key); }
+    try {
+      return Number(await this.redis.get(`mtb:rl:${key}`)) || 0;
+    } catch {
+      return this.fallback.peek(key);
+    }
   }
-  async close() { this.redis.disconnect(); }
+  async close() {
+    this.redis.disconnect();
+  }
 }
 
 /*
@@ -93,11 +115,22 @@ export class PostgresRateStore implements RateStore {
   private ready?: Promise<void>;
   private lastWarn = 0;
   private readonly pruneTimer: NodeJS.Timeout;
-  constructor(connectionString: string, private readonly warn: (msg: string) => void = console.warn) {
-    this.pool = new Pool({ connectionString, max: 2, connectionTimeoutMillis: 5_000, idleTimeoutMillis: 30_000, options: '-c timezone=UTC' });
+  constructor(
+    connectionString: string,
+    private readonly warn: (msg: string) => void = console.warn,
+  ) {
+    this.pool = new Pool({
+      connectionString,
+      max: 2,
+      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: 30_000,
+      options: '-c timezone=UTC',
+    });
     this.pool.on('error', (e) => this.warnOnce(`rate-limit store connection error: ${e.message}; using in-process counters`));
     // Expired rows are useless; a slow sweep keeps the table to the size of the live windows.
-    this.pruneTimer = setInterval(() => { void this.prune(); }, 10 * 60_000);
+    this.pruneTimer = setInterval(() => {
+      void this.prune();
+    }, 10 * 60_000);
     this.pruneTimer.unref?.();
   }
 
@@ -139,7 +172,10 @@ export class PostgresRateStore implements RateStore {
   async hit(key: string, windowMs: number): Promise<RateResult> {
     try {
       await this.ensure();
-      const { rows } = await this.pool.query<{ count: number; reset_in_ms: number }>(HIT_SQL, [key, String(Math.max(1, Math.round(windowMs)))]);
+      const { rows } = await this.pool.query<{ count: number; reset_in_ms: number }>(HIT_SQL, [
+        key,
+        String(Math.max(1, Math.round(windowMs))),
+      ]);
       const row = rows[0];
       if (!row) throw new Error('rate-limit upsert returned no row');
       return { count: Number(row.count), resetInMs: Number(row.reset_in_ms) };
@@ -160,7 +196,12 @@ export class PostgresRateStore implements RateStore {
   }
 
   private async prune(): Promise<void> {
-    try { await this.ensure(); await this.pool.query(PRUNE_SQL); } catch { /* the sweep is best effort; rows also expire by comparison */ }
+    try {
+      await this.ensure();
+      await this.pool.query(PRUNE_SQL);
+    } catch {
+      /* the sweep is best effort; rows also expire by comparison */
+    }
   }
 
   async close() {

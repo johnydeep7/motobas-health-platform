@@ -18,7 +18,13 @@ import { sqlTable } from './db-schema';
  */
 export type SecurityEventKind = 'LOGIN_FAILED' | 'ADMIN_LOGIN_FAILED' | 'LOGIN_LOCKED' | 'ADMIN_TOTP_FAILED' | 'RATE_LIMITED';
 
-export const SECURITY_EVENT_KINDS: SecurityEventKind[] = ['LOGIN_FAILED', 'ADMIN_LOGIN_FAILED', 'LOGIN_LOCKED', 'ADMIN_TOTP_FAILED', 'RATE_LIMITED'];
+export const SECURITY_EVENT_KINDS: SecurityEventKind[] = [
+  'LOGIN_FAILED',
+  'ADMIN_LOGIN_FAILED',
+  'LOGIN_LOCKED',
+  'ADMIN_TOTP_FAILED',
+  'RATE_LIMITED',
+];
 
 export interface SecurityThresholds {
   /** How far back a count looks. */
@@ -57,7 +63,9 @@ export function loadSecurityThresholds(): SecurityThresholds {
       const alertOn = parsed.alertOn ?? {};
       if (!Number.isFinite(windowMinutes) || windowMinutes <= 0) continue;
       return { windowMinutes, alertOn: { ...FALLBACK_THRESHOLDS.alertOn, ...alertOn } };
-    } catch { /* a broken file must not stop the API from starting */ }
+    } catch {
+      /* a broken file must not stop the API from starting */
+    }
   }
   return FALLBACK_THRESHOLDS;
 }
@@ -83,12 +91,21 @@ const DEFAULT_FLUSH_MS = 10_000;
 /** Beyond this many distinct buckets in one flush the rest are folded together, so the write stays one statement. */
 const MAX_BUCKETS = 300;
 
-interface Bucket { kind: SecurityEventKind; route: string; ipHash: string; bucketStart: number; count: number }
+interface Bucket {
+  kind: SecurityEventKind;
+  route: string;
+  ipHash: string;
+  bucketStart: number;
+  count: number;
+}
 
 /** Addresses are stored as a salted hash: enough to tell one caller from another, not a log of who visited. */
 export function hashIp(ip?: string): string {
   if (!ip) return '';
-  return createHash('sha256').update(`${process.env.SECURITY_EVENT_SALT ?? 'motobas-security'}:${ip}`).digest('hex').slice(0, 32);
+  return createHash('sha256')
+    .update(`${process.env.SECURITY_EVENT_SALT ?? 'motobas-security'}:${ip}`)
+    .digest('hex')
+    .slice(0, 32);
 }
 
 export class SecurityEventLog {
@@ -100,12 +117,23 @@ export class SecurityEventLog {
   private dropped = 0;
   private readonly flushMs: number;
 
-  constructor(private readonly connectionString: string | undefined, private readonly warn: (m: string) => void = console.warn) {
+  constructor(
+    private readonly connectionString: string | undefined,
+    private readonly warn: (m: string) => void = console.warn,
+  ) {
     this.flushMs = Math.max(50, Number(process.env.SECURITY_EVENT_FLUSH_MS ?? DEFAULT_FLUSH_MS) || DEFAULT_FLUSH_MS);
     if (!connectionString) return;
-    this.pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 5_000, idleTimeoutMillis: 30_000, options: '-c timezone=UTC' });
+    this.pool = new Pool({
+      connectionString,
+      max: 1,
+      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: 30_000,
+      options: '-c timezone=UTC',
+    });
     this.pool.on('error', (e) => this.warnOnce(`security-event store connection error: ${e.message}`));
-    this.timer = setInterval(() => { void this.flush(); }, this.flushMs);
+    this.timer = setInterval(() => {
+      void this.flush();
+    }, this.flushMs);
     this.timer.unref?.();
   }
 
@@ -122,8 +150,14 @@ export class SecurityEventLog {
     const ipHash = hashIp(ip);
     const key = `${kind}|${route}|${ipHash}|${bucketStart}`;
     const existing = this.buckets.get(key);
-    if (existing) { existing.count += 1; return; }
-    if (this.buckets.size >= MAX_BUCKETS) { this.dropped += 1; return; }
+    if (existing) {
+      existing.count += 1;
+      return;
+    }
+    if (this.buckets.size >= MAX_BUCKETS) {
+      this.dropped += 1;
+      return;
+    }
     this.buckets.set(key, { kind, route: route.slice(0, 120), ipHash, bucketStart, count: 1 });
   }
 
@@ -159,7 +193,10 @@ export class SecurityEventLog {
     if (!this.pool || this.buckets.size === 0) return;
     const rows = [...this.buckets.values()];
     this.buckets.clear();
-    if (this.dropped > 0) this.warnOnce(`${this.dropped} security events were dropped without being recorded (more than ${MAX_BUCKETS} distinct buckets in one flush)`);
+    if (this.dropped > 0)
+      this.warnOnce(
+        `${this.dropped} security events were dropped without being recorded (more than ${MAX_BUCKETS} distinct buckets in one flush)`,
+      );
     this.dropped = 0;
     const values: unknown[] = [];
     const tuples = rows.map((row, index) => {
@@ -199,5 +236,7 @@ export function getSecurityEventLog(): SecurityEventLog {
 export function recordSecurityEvent(kind: SecurityEventKind, route: string, ip?: string): void {
   try {
     getSecurityEventLog().record(kind, route, ip);
-  } catch { /* never let logging break the request */ }
+  } catch {
+    /* never let logging break the request */
+  }
 }

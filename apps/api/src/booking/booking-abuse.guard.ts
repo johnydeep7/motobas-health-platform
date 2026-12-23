@@ -51,9 +51,13 @@ export const serviceHourKey = (branchServiceId: string) => `booking-service-hour
 const APP_USER_AGENT = /okhttp|exponent|expo|reactnative|react-native|motobas-android/i;
 
 export function isAppRequest(headers: Record<string, unknown>): boolean {
-  const type = String(headers['x-client-type'] ?? '').trim().toLowerCase();
+  const type = String(headers['x-client-type'] ?? '')
+    .trim()
+    .toLowerCase();
   if (type === 'mobile' || type === 'app' || type === 'android' || type === 'ios') return true;
-  const client = String(headers['x-motobas-client'] ?? '').trim().toLowerCase();
+  const client = String(headers['x-motobas-client'] ?? '')
+    .trim()
+    .toLowerCase();
   if (client.startsWith('app') || client.startsWith('mobile')) return true;
   return APP_USER_AGENT.test(String(headers['user-agent'] ?? ''));
 }
@@ -61,12 +65,16 @@ export function isAppRequest(headers: Record<string, unknown>): boolean {
 /** Tests raise every ceiling through this, the same knob the rest of the API uses. */
 const multiplier = () => Math.max(1, Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1) || 1);
 
-const refusal = (retryAfterSeconds: number, messageAr: string) => new HttpException({
-  statusCode: HttpStatus.TOO_MANY_REQUESTS,
-  message: 'Too many booking attempts; try again shortly',
-  messageAr,
-  retryAfterSeconds,
-}, HttpStatus.TOO_MANY_REQUESTS);
+const refusal = (retryAfterSeconds: number, messageAr: string) =>
+  new HttpException(
+    {
+      statusCode: HttpStatus.TOO_MANY_REQUESTS,
+      message: 'Too many booking attempts; try again shortly',
+      messageAr,
+      retryAfterSeconds,
+    },
+    HttpStatus.TOO_MANY_REQUESTS,
+  );
 
 @Injectable()
 export class BookingAbuseGuard implements CanActivate {
@@ -88,7 +96,10 @@ export class BookingAbuseGuard implements CanActivate {
     // The second opinion, and only ever an upgrade: a confirmed token earns the widest ceiling, and a missing,
     // forged, expired or unverifiable one leaves the caller on the tier the challenge already decided. A booking is
     // never refused because of this layer, so every branch below keeps the booking possible.
-    const turnstile = await checkTurnstile(String((req.body as { turnstileToken?: string } | undefined)?.turnstileToken ?? ''), clientIp(req));
+    const turnstile = await checkTurnstile(
+      String((req.body as { turnstileToken?: string } | undefined)?.turnstileToken ?? ''),
+      clientIp(req),
+    );
     if (turnstile === 'passed') tier = 'TURNSTILE';
     else if (turnstile === 'failed') {
       // A token Cloudflare rejects is the one thing here that is evidence of a bot rather than of a slow phone:

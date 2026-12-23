@@ -14,7 +14,13 @@ import { sqlTable } from '../common/db-schema';
 export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OutboxDispatcher.name);
   private timer?: NodeJS.Timeout;
-  constructor(private readonly prisma: PrismaService, private readonly provider: MessagingProvider, private readonly push: PushProvider, private readonly heartbeat: JobHeartbeatService, private readonly inbox: StaffInboxService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly provider: MessagingProvider,
+    private readonly push: PushProvider,
+    private readonly heartbeat: JobHeartbeatService,
+    private readonly inbox: StaffInboxService,
+  ) {}
 
   onModuleInit() {
     if (process.env.DISABLE_OUTBOX_DISPATCHER === 'true') return;
@@ -40,7 +46,10 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
       this.kickTimer = undefined;
       void this.dispatchBatch()
         .then((sent) => this.heartbeat.beat('notification-outbox', true, `kicked, sent ${sent}`))
-        .catch((e) => { this.heartbeat.beat('notification-outbox', false, (e as Error).message); this.logger.error(e); });
+        .catch((e) => {
+          this.heartbeat.beat('notification-outbox', false, (e as Error).message);
+          this.logger.error(e);
+        });
     }, delayMs);
     this.kickTimer.unref();
   }
@@ -50,7 +59,11 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
     try {
       const queued = await this.enqueueReminders();
       const sent = await this.dispatchBatch();
-      this.heartbeat.beat('notification-outbox', true, `queued ${queued}, sent ${sent}${this.provider.canDeliver ? '' : ' (no channel configured)'}`);
+      this.heartbeat.beat(
+        'notification-outbox',
+        true,
+        `queued ${queued}, sent ${sent}${this.provider.canDeliver ? '' : ' (no channel configured)'}`,
+      );
     } catch (e) {
       this.heartbeat.beat('notification-outbox', false, (e as Error).message);
       this.logger.error(e);
@@ -76,12 +89,21 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
         confirmedStartAt: { gt: now, lte: new Date(now.getTime() + hours * 3_600_000) },
         createdAt: { lte: new Date(now.getTime() - minAgeHours * 3_600_000) },
       },
-      select: { id: true, confirmedStartAt: true }, take: 200,
+      select: { id: true, confirmedStartAt: true },
+      take: 200,
     });
     let n = 0;
     for (const b of due) {
       const r = await this.prisma.notificationOutbox.createMany({
-        data: [{ eventKey: `BOOKING_REMINDER:${b.id}:${b.confirmedStartAt!.getTime()}`, eventType: 'BOOKING_REMINDER', aggregateType: 'BOOKING', aggregateId: b.id, payload: {} }],
+        data: [
+          {
+            eventKey: `BOOKING_REMINDER:${b.id}:${b.confirmedStartAt!.getTime()}`,
+            eventType: 'BOOKING_REMINDER',
+            aggregateType: 'BOOKING',
+            aggregateId: b.id,
+            payload: {},
+          },
+        ],
         skipDuplicates: true,
       });
       n += r.count;
@@ -99,7 +121,8 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
         ORDER BY created_at LIMIT ${limit} FOR UPDATE SKIP LOCKED`);
       const ids = claimed.map((r) => r.id);
       // Push availability forward so concurrent dispatchers skip these rows while we send.
-      if (ids.length) await tx.notificationOutbox.updateMany({ where: { id: { in: ids } }, data: { availableAt: new Date(Date.now() + 2 * 60_000) } });
+      if (ids.length)
+        await tx.notificationOutbox.updateMany({ where: { id: { in: ids } }, data: { availableAt: new Date(Date.now() + 2 * 60_000) } });
       return ids;
     });
     for (const id of rows) {
@@ -118,21 +141,37 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
       // so the operations panel can say plainly that patient messages have nowhere to go, and the clinic's bell can
       // tell staff to call the patient.
       if (!this.provider.canDeliver) {
-        await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: NO_CHANNEL } });
+        await this.prisma.notificationOutbox.update({
+          where: { id },
+          data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: NO_CHANNEL },
+        });
         await this.inbox.recordUndelivered(item, NO_CHANNEL).catch((e) => this.logger.warn(`staff inbox: ${(e as Error).message}`));
         continue;
       }
       try {
         if (item.aggregateType === 'BOOKING' && PATIENT_TEMPLATES[item.eventType]) {
-          const b = await this.prisma.booking.findUnique({ where: { id: item.aggregateId }, select: { publicReference: true, patientPhoneSnapshot: true, confirmedStartAt: true } });
+          const b = await this.prisma.booking.findUnique({
+            where: { id: item.aggregateId },
+            select: { publicReference: true, patientPhoneSnapshot: true, confirmedStartAt: true },
+          });
           // A booking whose patient erased their details carries a placeholder instead of a number. Nothing is sent,
           // and the row is still marked processed below so it does not retry for ever.
           if (b && isDeliverablePhone(b.patientPhoneSnapshot)) {
-            const when = b.confirmedStartAt ? `الميعاد: ${b.confirmedStartAt.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}.` : '';
-            await this.provider.send({ to: b.patientPhoneSnapshot, channel: 'WHATSAPP', kind: 'NOTIFICATION', text: PATIENT_TEMPLATES[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim() });
+            const when = b.confirmedStartAt
+              ? `الميعاد: ${b.confirmedStartAt.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })}.`
+              : '';
+            await this.provider.send({
+              to: b.patientPhoneSnapshot,
+              channel: 'WHATSAPP',
+              kind: 'NOTIFICATION',
+              text: PATIENT_TEMPLATES[item.eventType].replace('{ref}', b.publicReference).replace('{when}', when).trim(),
+            });
           }
         }
-        await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: null } });
+        await this.prisma.notificationOutbox.update({
+          where: { id },
+          data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: null },
+        });
         sent += 1;
       } catch (e) {
         // "This patient cannot be reached on the configured channel" is the provider's own answer, whatever the
@@ -140,9 +179,22 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
         const unreachable = e instanceof RecipientNotReachableError ? e : null;
         const reason = unreachable ? `patient not reachable on ${unreachable.provider}` : String((e as Error).message);
         await this.inbox.recordUndelivered(item, reason).catch((err) => this.logger.warn(`staff inbox: ${(err as Error).message}`));
-        if (unreachable) { await this.prisma.notificationOutbox.update({ where: { id }, data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: reason } }); continue; }
+        if (unreachable) {
+          await this.prisma.notificationOutbox.update({
+            where: { id },
+            data: { processedAt: new Date(), attemptCount: { increment: 1 }, lastError: reason },
+          });
+          continue;
+        }
         const attempts = item.attemptCount + 1;
-        await this.prisma.notificationOutbox.update({ where: { id }, data: { attemptCount: attempts, lastError: String((e as Error).message).slice(0, 500), availableAt: new Date(Date.now() + Math.min(2 ** attempts, 60) * 60_000) } });
+        await this.prisma.notificationOutbox.update({
+          where: { id },
+          data: {
+            attemptCount: attempts,
+            lastError: String((e as Error).message).slice(0, 500),
+            availableAt: new Date(Date.now() + Math.min(2 ** attempts, 60) * 60_000),
+          },
+        });
       }
     }
     return sent;
@@ -151,16 +203,36 @@ export class OutboxDispatcher implements OnModuleInit, OnModuleDestroy {
   /** Best-effort: never blocks or retries the patient message. */
   private async pushToStaff(bookingId: string) {
     if (!this.push.enabled) return;
-    const b = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, mode: true, branchId: true, branchService: { select: { doctor: { select: { userId: true } }, branch: { select: { organizationId: true } } } } } });
+    const b = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        id: true,
+        mode: true,
+        branchId: true,
+        branchService: { select: { doctor: { select: { userId: true } }, branch: { select: { organizationId: true } } } },
+      },
+    });
     if (!b) return;
     const members = await this.prisma.organizationMembership.findMany({
-      where: { organizationId: b.branchService.branch.organizationId, status: 'ACTIVE', OR: [{ branchId: null }, { branchId: b.branchId }], role: { in: ['OWNER', 'MANAGER', 'RECEPTION'] } },
+      where: {
+        organizationId: b.branchService.branch.organizationId,
+        status: 'ACTIVE',
+        OR: [{ branchId: null }, { branchId: b.branchId }],
+        role: { in: ['OWNER', 'MANAGER', 'RECEPTION'] },
+      },
       select: { userId: true },
     });
     const userIds = new Set(members.map((m) => m.userId));
     if (b.branchService.doctor?.userId) userIds.add(b.branchService.doctor.userId);
     const devices = await this.prisma.deviceToken.findMany({ where: { userId: { in: [...userIds] } }, select: { token: true } });
-    const dead = await this.push.send(devices.map((d) => ({ to: d.token, title: b.mode === 'REQUEST' ? 'طلب حجز جديد' : 'حجز جديد', body: 'افتح التطبيق لمراجعة التفاصيل.', data: { type: 'booking', bookingId: b.id } })));
+    const dead = await this.push.send(
+      devices.map((d) => ({
+        to: d.token,
+        title: b.mode === 'REQUEST' ? 'طلب حجز جديد' : 'حجز جديد',
+        body: 'افتح التطبيق لمراجعة التفاصيل.',
+        data: { type: 'booking', bookingId: b.id },
+      })),
+    );
     if (dead.length) await this.prisma.deviceToken.deleteMany({ where: { token: { in: dead } } });
   }
 }

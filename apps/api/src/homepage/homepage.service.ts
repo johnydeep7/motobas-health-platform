@@ -11,9 +11,28 @@ import { SpecialtyTaxonomyService } from '../directory/specialty-taxonomy.servic
 import { publicListingWhere } from '../directory/listing-visibility';
 import { HomeBlocksService, type HomeBlocks } from './home-blocks.controller';
 import {
-  DEFAULT_CHIPS, DEFAULT_FAQS, DEFAULT_GREETING, DEFAULT_HEADLINE, DEFAULT_KICKER, DEFAULT_RANKING_NOTE, DEFAULT_SECTIONS,
-  DEFAULT_SEARCH_PLACEHOLDER, DEFAULT_SUBLINE, DEFAULT_TILES, DEFAULT_TRUST_LINE, HOMEPAGE_ID, MAX_CHIPS, SECTION_KEYS,
-  STAT_TILE_KEYS, STAT_TILE_LABELS, chipHref, isSafeHref, normalizeChip, type HomepageSection, type QuickChip, type SectionKey,
+  DEFAULT_CHIPS,
+  DEFAULT_FAQS,
+  DEFAULT_GREETING,
+  DEFAULT_HEADLINE,
+  DEFAULT_KICKER,
+  DEFAULT_RANKING_NOTE,
+  DEFAULT_SECTIONS,
+  DEFAULT_SEARCH_PLACEHOLDER,
+  DEFAULT_SUBLINE,
+  DEFAULT_TILES,
+  DEFAULT_TRUST_LINE,
+  HOMEPAGE_ID,
+  MAX_CHIPS,
+  SECTION_KEYS,
+  STAT_TILE_KEYS,
+  STAT_TILE_LABELS,
+  chipHref,
+  isSafeHref,
+  normalizeChip,
+  type HomepageSection,
+  type QuickChip,
+  type SectionKey,
   type StatTileKey,
 } from './homepage.defaults';
 import type { HomepageSectionDto, UpdateHomepageDto } from './homepage.dto';
@@ -67,7 +86,11 @@ export type HomepageStats = {
 };
 
 export type OpenNowCard = {
-  id: string; nameAr: string; specialtyAr: string; villageNameAr: string; kind: string;
+  id: string;
+  nameAr: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  kind: string;
   /** The published number, so «اتصل» is a real call and not a second trip to the place page. */
   phone: string | null;
   /** «يقفل ١٠:٠٠ م» while it is open, «يفتح ١٠:٠٠ ص» while the section is in its later-today state. */
@@ -118,7 +141,12 @@ export type HomepageSlots = {
 
 /** One place the owner put in «المتميزين», with the label a paid one carries. */
 export type FeaturedCard = {
-  id: string; nameAr: string; kind: string; specialtyAr: string; villageNameAr: string; href: string;
+  id: string;
+  nameAr: string;
+  kind: string;
+  specialtyAr: string;
+  villageNameAr: string;
+  href: string;
   /** «مميز» for a paid placement. Never printed on a place he did not mark. */
   labelAr: string | null;
 };
@@ -229,7 +257,8 @@ function readSections(value: Prisma.JsonValue | null | undefined): HomepageSecti
     if (typeof row.minBookings === 'number') section.minBookings = row.minBookings;
     if (typeof row.showBookings === 'boolean') section.showBookings = row.showBookings;
     if (typeof row.laterHours === 'number') section.laterHours = row.laterHours;
-    if (typeof row.horizonHours === 'number' && Number.isInteger(row.horizonHours) && row.horizonHours >= 1) section.horizonHours = Math.min(row.horizonHours, MAX_HORIZON_HOURS);
+    if (typeof row.horizonHours === 'number' && Number.isInteger(row.horizonHours) && row.horizonHours >= 1)
+      section.horizonHours = Math.min(row.horizonHours, MAX_HORIZON_HOURS);
     if (Array.isArray(row.kinds)) section.kinds = row.kinds.map(String);
     if (Array.isArray(row.steps)) section.steps = row.steps.map(String).filter(Boolean);
     if (key === 'stats') section.tiles = readTiles(row.tiles);
@@ -326,8 +355,12 @@ export class HomepageService {
       this.prisma.homepageSettings.findUnique({
         where: { id: HOMEPAGE_ID },
         select: {
-          updatedAt: true, featuredSlotPriceEgp: true, bannerPriceEgp: true, bookingFeeEgp: true,
-          bookingFeeCapEgp: true, freeBookingUntilClinics: true,
+          updatedAt: true,
+          featuredSlotPriceEgp: true,
+          bannerPriceEgp: true,
+          bookingFeeEgp: true,
+          bookingFeeCapEgp: true,
+          freeBookingUntilClinics: true,
         },
       }),
     ]);
@@ -358,7 +391,13 @@ export class HomepageService {
     for (const field of ['headlineAr', 'sublineAr', 'kickerAr', 'searchPlaceholderAr', 'trustLineAr', 'rankingNoteAr'] as const) {
       if (dto[field] !== undefined) data[field] = (dto[field] ?? '').trim() || null;
     }
-    for (const field of ['featuredSlotPriceEgp', 'bannerPriceEgp', 'bookingFeeEgp', 'bookingFeeCapEgp', 'freeBookingUntilClinics'] as const) {
+    for (const field of [
+      'featuredSlotPriceEgp',
+      'bannerPriceEgp',
+      'bookingFeeEgp',
+      'bookingFeeCapEgp',
+      'freeBookingUntilClinics',
+    ] as const) {
       if (dto[field] !== undefined) data[field] = dto[field] ?? null;
     }
     if (dto.quickChips !== undefined) {
@@ -415,7 +454,11 @@ export class HomepageService {
           entityType: 'HomepageSettings',
           entityId: HOMEPAGE_ID,
           reason: 'تعديل الصفحة الرئيسية من لوحة التحكم',
-          metadata: { platformAdminId: adminId, from: before as unknown as Prisma.InputJsonValue, to: this.view(saved) as unknown as Prisma.InputJsonValue },
+          metadata: {
+            platformAdminId: adminId,
+            from: before as unknown as Prisma.InputJsonValue,
+            to: this.view(saved) as unknown as Prisma.InputJsonValue,
+          },
         },
       });
       return saved;
@@ -458,7 +501,17 @@ export class HomepageService {
     return out;
   }
 
-  private view(row: { greetingAr?: string | null; headlineAr: string | null; sublineAr: string | null; kickerAr?: string | null; searchPlaceholderAr: string | null; quickChips: Prisma.JsonValue; sections: Prisma.JsonValue; trustLineAr: string | null; rankingNoteAr: string | null }): HomepageSettingsView {
+  private view(row: {
+    greetingAr?: string | null;
+    headlineAr: string | null;
+    sublineAr: string | null;
+    kickerAr?: string | null;
+    searchPlaceholderAr: string | null;
+    quickChips: Prisma.JsonValue;
+    sections: Prisma.JsonValue;
+    trustLineAr: string | null;
+    rankingNoteAr: string | null;
+  }): HomepageSettingsView {
     const text = (value: string | null, fallback: string) => (value ?? '').trim() || fallback;
     return {
       // Unset (a row written before this line existed) reads as the approved greeting; an empty string means he cleared
@@ -485,8 +538,14 @@ export class HomepageService {
     const listings = await this.prisma.directoryListing.findMany({
       where: publicListingWhere(),
       select: {
-        id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, phone: true,
-        hoursNote: true, hoursCheckedAt: true,
+        id: true,
+        kind: true,
+        nameAr: true,
+        specialtyAr: true,
+        villageNameAr: true,
+        phone: true,
+        hoursNote: true,
+        hoursCheckedAt: true,
         hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
       },
     });
@@ -497,12 +556,14 @@ export class HomepageService {
     // month of test bookings cannot reach a visitor.
     const showBookings = section('stats').showBookings === true;
     const monthStart = this.cairoMonthStart(now);
-    const bookingsThisMonth = showBookings ? await this.prisma.booking.count({
-      where: {
-        createdAt: { gte: monthStart },
-        status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
-      },
-    }) : 0;
+    const bookingsThisMonth = showBookings
+      ? await this.prisma.booking.count({
+          where: {
+            createdAt: { gte: monthStart },
+            status: { in: ['CONFIRMED', 'CHECKED_IN', 'COMPLETED'] },
+          },
+        })
+      : 0;
 
     const openNow = this.openNow(listings, section('openNow'), now);
 
@@ -556,14 +617,15 @@ export class HomepageService {
     // «المتميزين»: the places he marked, in the order he gave them. A paid one carries its label; a place he never
     // marked is not here at all, so nothing looks paid that is not.
     const featuredLimit = Math.max(0, section('featured').limit);
-    const featuredRows = featuredLimit > 0
-      ? await this.prisma.directoryListing.findMany({
-        where: { isFeatured: true, ...publicListingWhere() },
-        orderBy: [{ featuredRank: 'asc' }, { nameAr: 'asc' }],
-        take: featuredLimit,
-        select: { id: true, nameAr: true, kind: true, specialtyAr: true, villageNameAr: true, organizationId: true },
-      })
-      : [];
+    const featuredRows =
+      featuredLimit > 0
+        ? await this.prisma.directoryListing.findMany({
+            where: { isFeatured: true, ...publicListingWhere() },
+            orderBy: [{ featuredRank: 'asc' }, { nameAr: 'asc' }],
+            take: featuredLimit,
+            select: { id: true, nameAr: true, kind: true, specialtyAr: true, villageNameAr: true, organizationId: true },
+          })
+        : [];
     const featured: FeaturedCard[] = featuredRows.map((row) => ({
       id: row.id,
       nameAr: row.nameAr,
@@ -598,17 +660,28 @@ export class HomepageService {
       orderBy: { startsAt: 'asc' },
       take: 500,
       select: {
-        id: true, startsAt: true, capacity: true, bookedCount: true,
+        id: true,
+        startsAt: true,
+        capacity: true,
+        bookedCount: true,
         // Seats a hold is keeping for the person at the front of that day's waiting list are not free seats.
         _count: liveHoldCount(now),
         branchService: {
           select: {
-            id: true, isActive: true, bookingMode: true, durationMinutes: true, price: true, currency: true, priceVerifiedAt: true,
+            id: true,
+            isActive: true,
+            bookingMode: true,
+            durationMinutes: true,
+            price: true,
+            currency: true,
+            priceVerifiedAt: true,
             medicalService: { select: { nameAr: true, isActive: true } },
             doctor: { select: { verification: true } },
             branch: {
               select: {
-                id: true, isActive: true, village: { select: { nameAr: true } },
+                id: true,
+                isActive: true,
+                village: { select: { nameAr: true } },
                 organization: { select: { name: true, type: true, verificationStatus: true } },
               },
             },
@@ -689,7 +762,17 @@ export class HomepageService {
    * opening later today; when neither holds, it says so and the page leaves it out rather than showing an empty shell.
    */
   private openNow(
-    listings: Array<{ id: string; kind: string; nameAr: string; specialtyAr: string; villageNameAr: string; phone: string | null; hoursNote: string | null; hoursCheckedAt: Date | null; hours: Array<{ weekday: number; isClosed: boolean; opensAt: string | null; closesAt: string | null; endsNextDay: boolean }> }>,
+    listings: Array<{
+      id: string;
+      kind: string;
+      nameAr: string;
+      specialtyAr: string;
+      villageNameAr: string;
+      phone: string | null;
+      hoursNote: string | null;
+      hoursCheckedAt: Date | null;
+      hours: Array<{ weekday: number; isClosed: boolean; opensAt: string | null; closesAt: string | null; endsNextDay: boolean }>;
+    }>,
     section: HomepageSection,
     now: Date,
   ): HomepagePayload['openNow'] {
@@ -707,12 +790,16 @@ export class HomepageService {
     const open = prepared
       .filter((p): p is typeof p & { days: DayHours[] } => !!p.days && p.state === 'OPEN')
       .map((p) => ({ p, window: openWindow(p.days, now) }))
-      .filter((x): x is { p: typeof prepared[number] & { days: DayHours[] }; window: { closesAt: string } } => !!x.window)
+      .filter((x): x is { p: (typeof prepared)[number] & { days: DayHours[] }; window: { closesAt: string } } => !!x.window)
       .sort((a, b) => toMinutes(a.window.closesAt) - toMinutes(b.window.closesAt))
       .slice(0, limit)
       .map(({ p, window }) => ({
-        id: p.listing.id, nameAr: p.listing.nameAr, specialtyAr: p.listing.specialtyAr,
-        villageNameAr: p.listing.villageNameAr, kind: p.listing.kind, phone: (p.listing.phone ?? '').trim() || null,
+        id: p.listing.id,
+        nameAr: p.listing.nameAr,
+        specialtyAr: p.listing.specialtyAr,
+        villageNameAr: p.listing.villageNameAr,
+        kind: p.listing.kind,
+        phone: (p.listing.phone ?? '').trim() || null,
         clock: clockAr(window.closesAt),
       }));
 
@@ -721,12 +808,16 @@ export class HomepageService {
     const later = prepared
       .filter((p): p is typeof p & { days: DayHours[] } => !!p.days && p.state === 'CLOSED')
       .map((p) => ({ p, opensAt: opensLater(p.days, now, laterHours) }))
-      .filter((x): x is { p: typeof prepared[number] & { days: DayHours[] }; opensAt: string } => !!x.opensAt)
+      .filter((x): x is { p: (typeof prepared)[number] & { days: DayHours[] }; opensAt: string } => !!x.opensAt)
       .sort((a, b) => toMinutes(a.opensAt) - toMinutes(b.opensAt))
       .slice(0, limit)
       .map(({ p, opensAt }) => ({
-        id: p.listing.id, nameAr: p.listing.nameAr, specialtyAr: p.listing.specialtyAr,
-        villageNameAr: p.listing.villageNameAr, kind: p.listing.kind, phone: (p.listing.phone ?? '').trim() || null,
+        id: p.listing.id,
+        nameAr: p.listing.nameAr,
+        specialtyAr: p.listing.specialtyAr,
+        villageNameAr: p.listing.villageNameAr,
+        kind: p.listing.kind,
+        phone: (p.listing.phone ?? '').trim() || null,
         clock: clockAr(opensAt),
       }));
 
@@ -750,8 +841,15 @@ export class HomepageService {
       orderBy: [{ endsOn: 'asc' }, { createdAt: 'desc' }],
       take: limit,
       select: {
-        id: true, titleAr: true, details: true, priceBefore: true, priceAfter: true, endsOn: true,
-        branch: { select: { id: true, name: true, village: { select: { nameAr: true } }, organization: { select: { name: true, type: true } } } },
+        id: true,
+        titleAr: true,
+        details: true,
+        priceBefore: true,
+        priceAfter: true,
+        endsOn: true,
+        branch: {
+          select: { id: true, name: true, village: { select: { nameAr: true } }, organization: { select: { name: true, type: true } } },
+        },
       },
     });
     return rows.map((row) => {

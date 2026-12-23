@@ -13,7 +13,9 @@ export class ReportSwitchesPublicController {
 
   @Get()
   @Header('Cache-Control', `public, max-age=${REPORT_SWITCHES_CACHE_SECONDS}`)
-  read() { return this.settings.read(); }
+  read() {
+    return this.settings.read();
+  }
 }
 
 /** His side: read the list with the words the panel uses, and save a change. Guarded and audited. */
@@ -24,7 +26,9 @@ export class ReportSwitchesAdminController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  read() { return this.settings.readForAdmin(); }
+  read() {
+    return this.settings.readForAdmin();
+  }
 
   @Patch()
   @Header('Cache-Control', 'no-store')
@@ -41,7 +45,11 @@ export class ReportSwitchesAdminController {
 
   @Patch('organization/:organizationId')
   @Header('Cache-Control', 'no-store')
-  updateForOrganization(@Req() req: PlatformAdminRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string, @Body() body: UpdateReportSwitchesDto) {
+  updateForOrganization(
+    @Req() req: PlatformAdminRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body() body: UpdateReportSwitchesDto,
+  ) {
     return this.settings.updateLockedForOrganization(req.platformAdmin!.id, organizationId, body.hidden);
   }
 }

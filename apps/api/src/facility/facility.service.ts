@@ -3,7 +3,11 @@ import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { decodeImagePayload, hasImageSignature, IMAGE_MIME, MAX_IMAGE_BYTES } from '../common/image-payload';
 import {
-  FacilityItemCreateDto, FacilityItemUpdateDto, FacilityOfferCreateDto, FacilityOfferUpdateDto, FacilityPhotoUploadDto,
+  FacilityItemCreateDto,
+  FacilityItemUpdateDto,
+  FacilityOfferCreateDto,
+  FacilityOfferUpdateDto,
+  FacilityPhotoUploadDto,
 } from './facility.dto';
 import { cairoDayKey } from '@motobas/contracts';
 
@@ -24,13 +28,17 @@ export type FacilityShape = 'SERVICES' | 'TESTS' | 'PRODUCTS' | 'DEPARTMENTS';
 export function facilityShapeFor(type: string): FacilityShape {
   switch (type) {
     case 'LABORATORY':
-    case 'RADIOLOGY': return 'TESTS';
+    case 'RADIOLOGY':
+      return 'TESTS';
     case 'PHARMACY':
     case 'OPTICS':
-    case 'MEDICAL_SUPPLIES': return 'PRODUCTS';
+    case 'MEDICAL_SUPPLIES':
+      return 'PRODUCTS';
     case 'HOSPITAL':
-    case 'MEDICAL_COMPLEX': return 'DEPARTMENTS';
-    default: return 'SERVICES';
+    case 'MEDICAL_COMPLEX':
+      return 'DEPARTMENTS';
+    default:
+      return 'SERVICES';
   }
 }
 
@@ -56,13 +64,25 @@ export class FacilityPageService {
     return branch;
   }
 
-  private audit(tx: Tx, actor: Actor, action: string, entityType: string, entityId: string, reason?: string, metadata?: Record<string, unknown>) {
-    return tx.auditLog.create({ data: {
-      ...(actor.kind === 'USER' ? { actorUserId: actor.userId, actorType: AuditActorType.USER } : { actorType: AuditActorType.ADMIN }),
-      action, entityType, entityId,
-      reason: reason?.slice(0, 500) ?? null,
-      metadata: { ...(actor.kind === 'ADMIN' ? { platformAdminId: actor.adminId } : {}), ...metadata },
-    } });
+  private audit(
+    tx: Tx,
+    actor: Actor,
+    action: string,
+    entityType: string,
+    entityId: string,
+    reason?: string,
+    metadata?: Record<string, unknown>,
+  ) {
+    return tx.auditLog.create({
+      data: {
+        ...(actor.kind === 'USER' ? { actorUserId: actor.userId, actorType: AuditActorType.USER } : { actorType: AuditActorType.ADMIN }),
+        action,
+        entityType,
+        entityId,
+        reason: reason?.slice(0, 500) ?? null,
+        metadata: { ...(actor.kind === 'ADMIN' ? { platformAdminId: actor.adminId } : {}), ...metadata },
+      },
+    });
   }
 
   private cleanText(value: string | null | undefined, max: number): string | null {
@@ -90,7 +110,17 @@ export class FacilityPageService {
     const rows = await this.prisma.facilityItem.findMany({
       where: { branchId },
       orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-      select: { id: true, nameAr: true, description: true, categoryAr: true, price: true, currency: true, isAvailable: true, isVisible: true, position: true },
+      select: {
+        id: true,
+        nameAr: true,
+        description: true,
+        categoryAr: true,
+        price: true,
+        currency: true,
+        isAvailable: true,
+        isVisible: true,
+        position: true,
+      },
     });
     return rows.map((r) => ({ ...r, price: r.price === null ? null : Number(r.price) }));
   }
@@ -99,7 +129,11 @@ export class FacilityPageService {
     await this.assertBranch(branchId);
     const count = await this.prisma.facilityItem.count({ where: { branchId } });
     if (count >= MAX_ITEMS) throw new BadRequestException(`A facility can keep up to ${MAX_ITEMS} items`);
-    const last = await this.prisma.facilityItem.findFirst({ where: { branchId }, orderBy: { position: 'desc' }, select: { position: true } });
+    const last = await this.prisma.facilityItem.findFirst({
+      where: { branchId },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
     return this.prisma.$transaction(async (tx) => {
       const item = await tx.facilityItem.create({
         data: {
@@ -156,7 +190,10 @@ export class FacilityPageService {
       select: { id: true, titleAr: true, details: true, startsOn: true, endsOn: true, isVisible: true },
     });
     return rows.map((r) => ({
-      id: r.id, titleAr: r.titleAr, details: r.details, isVisible: r.isVisible,
+      id: r.id,
+      titleAr: r.titleAr,
+      details: r.details,
+      isVisible: r.isVisible,
       startsOn: r.startsOn === null ? null : r.startsOn.toISOString().slice(0, 10),
       endsOn: r.endsOn === null ? null : r.endsOn.toISOString().slice(0, 10),
     }));
@@ -170,8 +207,12 @@ export class FacilityPageService {
     return this.prisma.$transaction(async (tx) => {
       const offer = await tx.facilityOffer.create({
         data: {
-          branchId, titleAr: this.cleanText(dto.titleAr, 160)!, details: this.cleanText(dto.details, 400),
-          startsOn: start, endsOn: end, isVisible: dto.isVisible ?? true,
+          branchId,
+          titleAr: this.cleanText(dto.titleAr, 160)!,
+          details: this.cleanText(dto.details, 400),
+          startsOn: start,
+          endsOn: end,
+          isVisible: dto.isVisible ?? true,
         },
         select: { id: true },
       });
@@ -218,10 +259,19 @@ export class FacilityPageService {
 
   async listPhotos(branchId: string) {
     const rows = await this.prisma.branchPhoto.findMany({
-      where: { branchId }, orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }],
+      where: { branchId },
+      orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }],
       select: {
-        id: true, position: true, width: true, height: true, byteSize: true, createdAt: true, isCover: true,
-        thumbByteSize: true, thumbWidth: true, thumbHeight: true,
+        id: true,
+        position: true,
+        width: true,
+        height: true,
+        byteSize: true,
+        createdAt: true,
+        isCover: true,
+        thumbByteSize: true,
+        thumbWidth: true,
+        thumbHeight: true,
       },
     });
     return rows.map(({ thumbByteSize, ...r }) => ({
@@ -241,24 +291,38 @@ export class FacilityPageService {
     const bytes = Math.floor((dto.data.length * 3) / 4);
     if (bytes > MAX_PHOTO_BYTES) throw new BadRequestException('The photo is too large; it must be under 1.4 MB');
     let buffer: Buffer;
-    try { buffer = Buffer.from(dto.data, 'base64'); } catch { throw new BadRequestException('The photo data is not valid base64'); }
+    try {
+      buffer = Buffer.from(dto.data, 'base64');
+    } catch {
+      throw new BadRequestException('The photo data is not valid base64');
+    }
     if (buffer.length < 100) throw new BadRequestException('The photo data is empty');
     if (buffer.length > MAX_PHOTO_BYTES) throw new BadRequestException('The photo is too large; it must be under 1.4 MB');
     // The bytes must really be the image the browser said they were, so a page can never serve something else.
     if (!hasImageSignature(buffer, dto.mimeType)) throw new BadRequestException('The photo data does not match its type');
     // The small copy is optional and only ever a convenience: a photo without one still uploads and still shows.
     const thumb = dto.thumb ? decodeImagePayload(dto.thumb, { label: 'The small photo' }) : null;
-    const last = await this.prisma.branchPhoto.findFirst({ where: { branchId }, orderBy: { position: 'desc' }, select: { position: true } });
+    const last = await this.prisma.branchPhoto.findFirst({
+      where: { branchId },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
     // The first photo a facility uploads becomes its cover, so a card has something to show without extra steps.
     const hasCover = await this.prisma.branchPhoto.count({ where: { branchId, isCover: true } });
     return this.prisma.$transaction(async (tx) => {
       const photo = await tx.branchPhoto.create({
         data: {
-          branchId, mimeType: dto.mimeType, byteSize: buffer.length, data: new Uint8Array(buffer),
-          width: dto.width ?? null, height: dto.height ?? null,
+          branchId,
+          mimeType: dto.mimeType,
+          byteSize: buffer.length,
+          data: new Uint8Array(buffer),
+          width: dto.width ?? null,
+          height: dto.height ?? null,
           isCover: hasCover === 0,
-          thumbMimeType: thumb?.mimeType ?? null, thumbByteSize: thumb?.buffer.length ?? null,
-          thumbWidth: thumb?.width ?? null, thumbHeight: thumb?.height ?? null,
+          thumbMimeType: thumb?.mimeType ?? null,
+          thumbByteSize: thumb?.buffer.length ?? null,
+          thumbWidth: thumb?.width ?? null,
+          thumbHeight: thumb?.height ?? null,
           thumbData: thumb ? new Uint8Array(thumb.buffer) : null,
           position: dto.position ?? (last?.position ?? -1) + 1,
         },
@@ -266,8 +330,11 @@ export class FacilityPageService {
       });
       await this.audit(tx, actor, 'BRANCH_PHOTO_ADDED', 'BranchPhoto', photo.id, undefined, { branchId, byteSize: buffer.length });
       return {
-        id: photo.id, url: this.photoPath(branchId, photo.id), byteSize: buffer.length,
-        isCover: photo.isCover, thumbUrl: photo.thumbByteSize ? this.photoPath(branchId, photo.id, 'thumb') : null,
+        id: photo.id,
+        url: this.photoPath(branchId, photo.id),
+        byteSize: buffer.length,
+        isCover: photo.isCover,
+        thumbUrl: photo.thumbByteSize ? this.photoPath(branchId, photo.id, 'thumb') : null,
       };
     });
   }
@@ -326,7 +393,10 @@ export class FacilityPageService {
     const branch = await this.prisma.branch.findUnique({
       where: { id: branchId },
       select: {
-        addressLine: true, phone: true, latitude: true, longitude: true,
+        addressLine: true,
+        phone: true,
+        latitude: true,
+        longitude: true,
         organization: { select: { description: true } },
         hours: { select: { weekday: true } },
       },
@@ -337,12 +407,37 @@ export class FacilityPageService {
       this.prisma.facilityItem.count({ where: { branchId, price: { not: null } } }),
     ]);
     const fields = [
-      { key: 'about', label: 'تعريف بالمكان', hint: 'جملتين عن المكان. بتظهر تحت اسم المكان في نتايج جوجل.', done: (branch.organization.description ?? '').trim().length >= 40 },
-      { key: 'address', label: 'العنوان', hint: 'الشارع والقرية. جوجل بيستخدمه عشان المكان يظهر في البحث عن المنطقة.', done: branch.addressLine.trim().length >= 5 },
+      {
+        key: 'about',
+        label: 'تعريف بالمكان',
+        hint: 'جملتين عن المكان. بتظهر تحت اسم المكان في نتايج جوجل.',
+        done: (branch.organization.description ?? '').trim().length >= 40,
+      },
+      {
+        key: 'address',
+        label: 'العنوان',
+        hint: 'الشارع والقرية. جوجل بيستخدمه عشان المكان يظهر في البحث عن المنطقة.',
+        done: branch.addressLine.trim().length >= 5,
+      },
       { key: 'phone', label: 'تليفون', hint: 'الرقم اللي المرضى بيكلموه. جوجل بيعرضه مع نتيجة البحث.', done: !!branch.phone },
-      { key: 'location', label: 'الموقع على الخريطة', hint: 'الإحداثيات من لينك جوجل ماب. بيها المكان بيظهر على خرائط البحث.', done: branch.latitude !== null && branch.longitude !== null },
-      { key: 'hours', label: 'مواعيد العمل', hint: 'أيام وساعات العمل. جوجل بيعرض «مفتوح دلوقتي» من المواعيد دي.', done: branch.hours.length > 0 },
-      { key: 'prices', label: 'خدمات أو منتجات بأسعارها', hint: 'كل خدمة أو منتج بسعره. الأسعار دي اللي بتظهر في نتيجة البحث.', done: pricedServices + pricedItems > 0 },
+      {
+        key: 'location',
+        label: 'الموقع على الخريطة',
+        hint: 'الإحداثيات من لينك جوجل ماب. بيها المكان بيظهر على خرائط البحث.',
+        done: branch.latitude !== null && branch.longitude !== null,
+      },
+      {
+        key: 'hours',
+        label: 'مواعيد العمل',
+        hint: 'أيام وساعات العمل. جوجل بيعرض «مفتوح دلوقتي» من المواعيد دي.',
+        done: branch.hours.length > 0,
+      },
+      {
+        key: 'prices',
+        label: 'خدمات أو منتجات بأسعارها',
+        hint: 'كل خدمة أو منتج بسعره. الأسعار دي اللي بتظهر في نتيجة البحث.',
+        done: pricedServices + pricedItems > 0,
+      },
     ];
     return {
       fields,
@@ -373,7 +468,11 @@ export class FacilityPageService {
         orderBy: [{ createdAt: 'desc' }],
         select: { id: true, titleAr: true, details: true, startsOn: true, endsOn: true },
       }),
-      this.prisma.branchPhoto.findMany({ where: { branchId }, orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }], select: { id: true, isCover: true, thumbByteSize: true } }),
+      this.prisma.branchPhoto.findMany({
+        where: { branchId },
+        orderBy: [{ isCover: 'desc' }, { position: 'asc' }, { createdAt: 'asc' }],
+        select: { id: true, isCover: true, thumbByteSize: true },
+      }),
     ]);
     const todayYmd = today;
     const publishedHours = await this.publishedHours(branchId, now);
@@ -386,11 +485,15 @@ export class FacilityPageService {
         isCover: p.isCover,
       })),
       items: items.map((i) => ({ ...i, price: i.price === null ? null : Number(i.price) })),
-      offers: offers.filter((o) => this.offerIsRunning(o, todayYmd)).map((o) => ({
-        id: o.id, titleAr: o.titleAr, details: o.details,
-        startsOn: o.startsOn === null ? null : o.startsOn.toISOString().slice(0, 10),
-        endsOn: o.endsOn === null ? null : o.endsOn.toISOString().slice(0, 10),
-      })),
+      offers: offers
+        .filter((o) => this.offerIsRunning(o, todayYmd))
+        .map((o) => ({
+          id: o.id,
+          titleAr: o.titleAr,
+          details: o.details,
+          startsOn: o.startsOn === null ? null : o.startsOn.toISOString().slice(0, 10),
+          endsOn: o.endsOn === null ? null : o.endsOn.toISOString().slice(0, 10),
+        })),
       publishedHours,
       hasPublishedSchedule: publishedHours.length > 0,
     };
@@ -414,8 +517,14 @@ export class FacilityPageService {
     for (const rule of rules) {
       if (rule.effectiveTo !== null && rule.effectiveTo.toISOString().slice(0, 10) < todayYmd) continue;
       const cur = published.get(rule.weekday);
-      if (!cur) { published.set(rule.weekday, { opensAt: rule.startTime, closesAt: rule.endTime }); continue; }
-      published.set(rule.weekday, { opensAt: rule.startTime < cur.opensAt ? rule.startTime : cur.opensAt, closesAt: rule.endTime > cur.closesAt ? rule.endTime : cur.closesAt });
+      if (!cur) {
+        published.set(rule.weekday, { opensAt: rule.startTime, closesAt: rule.endTime });
+        continue;
+      }
+      published.set(rule.weekday, {
+        opensAt: rule.startTime < cur.opensAt ? rule.startTime : cur.opensAt,
+        closesAt: rule.endTime > cur.closesAt ? rule.endTime : cur.closesAt,
+      });
     }
     return [...published.entries()].map(([weekday, h]) => ({ weekday, ...h })).sort((a, b) => a.weekday - b.weekday);
   }

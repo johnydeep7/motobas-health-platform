@@ -19,15 +19,19 @@ import * as argon2 from 'argon2';
 import { TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `ba${randomUUID().slice(0, 8)}`;
 const ctx = {};
 const J = { 'content-type': 'application/json' };
 
-const call = (method, path, body, token = ctx.token) => fetch(API + path, {
-  method, headers: { ...J, ...(token ? { authorization: `Bearer ${token}` } : {}) },
-  body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
-});
+const call = (method, path, body, token = ctx.token) =>
+  fetch(API + path, {
+    method,
+    headers: { ...J, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body ? JSON.stringify(body) : method === 'GET' ? undefined : '{}',
+  });
 
 before(async () => {
   ({ api: API } = await startApi({ env: { DISABLE_AUTOMATION_JOBS: 'true' } }));
@@ -38,18 +42,33 @@ before(async () => {
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
   const mkOrg = async (name) => {
     const org = await prisma.organization.create({ data: { name: `${name} ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-    const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: `Br ${name}`, addressLine: 'شارع ١' } });
+    const branch = await prisma.branch.create({
+      data: { organizationId: org.id, villageId: village.id, name: `Br ${name}`, addressLine: 'شارع ١' },
+    });
     return { org, branch };
   };
-  const A = await mkOrg('A'); const B = await mkOrg('B');
-  const direct = await prisma.branchService.create({ data: { branchId: A.branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 20 } });
-  const contact = await prisma.branchService.create({ data: { branchId: A.branch.id, medicalServiceId: ms.id, bookingMode: 'CONTACT_ONLY' } });
-  const other = await prisma.branchService.create({ data: { branchId: B.branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 20 } });
-  const admin = await prisma.platformAdmin.create({ data: {
-    email: `adm-${tag}@s.test`, displayName: 'المالك', passwordHash: hash, status: 'ACTIVE',
-  } });
+  const A = await mkOrg('A');
+  const B = await mkOrg('B');
+  const direct = await prisma.branchService.create({
+    data: { branchId: A.branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 20 },
+  });
+  const contact = await prisma.branchService.create({
+    data: { branchId: A.branch.id, medicalServiceId: ms.id, bookingMode: 'CONTACT_ONLY' },
+  });
+  const other = await prisma.branchService.create({
+    data: { branchId: B.branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT', durationMinutes: 20 },
+  });
+  const admin = await prisma.platformAdmin.create({
+    data: {
+      email: `adm-${tag}@s.test`,
+      displayName: 'المالك',
+      passwordHash: hash,
+      status: 'ACTIVE',
+    },
+  });
   const login = await fetch(API + '/platform-admin/login', {
-    method: 'POST', headers: { ...J, 'x-client-type': 'mobile' },
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
     body: JSON.stringify({ email: admin.email, password: TEST_PASSWORD }),
   });
   const body = await login.json();
@@ -63,7 +82,9 @@ after(async () => {
   await prisma.branch.deleteMany({ where: { organizationId: { in: orgs } } });
   await prisma.organization.deleteMany({ where: { id: { in: orgs } } });
   await prisma.medicalService.delete({ where: { id: ctx.ms.id } });
-  await prisma.auditLog.deleteMany({ where: { entityType: 'Organization', entityId: { in: orgs }, action: 'ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED' } });
+  await prisma.auditLog.deleteMany({
+    where: { entityType: 'Organization', entityId: { in: orgs }, action: 'ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED' },
+  });
   await prisma.platformAdmin.delete({ where: { id: ctx.admin.id } });
   await prisma.$disconnect();
 });
@@ -83,11 +104,18 @@ test('the switch turns every bookable service of one facility into requests, and
   assert.equal((await prisma.organization.findUnique({ where: { id: ctx.A.org.id } })).bookingAcceptance, 'CONFIRM');
 
   const audit = await prisma.auditLog.findFirst({
-    where: { action: 'ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED', entityId: ctx.A.org.id }, orderBy: { createdAt: 'desc' },
+    where: { action: 'ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED', entityId: ctx.A.org.id },
+    orderBy: { createdAt: 'desc' },
   });
   assert.ok(audit, 'the change is audited');
   assert.equal(audit.entityType, 'Organization');
-  assert.deepEqual((audit.metadata ?? {}), { platformAdminId: ctx.admin.id, acceptance: 'CONFIRM', bookingMode: 'REQUEST', servicesChanged: 1, name: ctx.A.org.name });
+  assert.deepEqual(audit.metadata ?? {}, {
+    platformAdminId: ctx.admin.id,
+    acceptance: 'CONFIRM',
+    bookingMode: 'REQUEST',
+    servicesChanged: 1,
+    name: ctx.A.org.name,
+  });
 });
 
 test('switching back to automatic confirms instantly again, and a service added later follows the facility', async () => {
@@ -99,7 +127,8 @@ test('switching back to automatic confirms instantly again, and a service added 
 
   // The policy is what a new service inherits, so a facility that chose «تلقائي» does not quietly grow request-only services.
   const created = await call('POST', `/platform-admin/manage/branches/${ctx.A.branch.id}/services`, {
-    medicalServiceId: ctx.ms.id, durationMinutes: 15,
+    medicalServiceId: ctx.ms.id,
+    durationMinutes: 15,
   });
   const body = await created.json();
   assert.equal(created.status, 201, JSON.stringify(body));
@@ -119,7 +148,9 @@ test('an unknown facility, an unknown value and an anonymous caller are refused'
   const bad = await call('PATCH', `/platform-admin/manage/organizations/${ctx.A.org.id}/booking-acceptance`, { acceptance: 'MAYBE' });
   assert.equal(bad.status, 400);
   const anonymous = await fetch(API + `/platform-admin/manage/organizations/${ctx.A.org.id}/booking-acceptance`, {
-    method: 'PATCH', headers: J, body: JSON.stringify({ acceptance: 'AUTO' }),
+    method: 'PATCH',
+    headers: J,
+    body: JSON.stringify({ acceptance: 'AUTO' }),
   });
   assert.equal(anonymous.status, 401);
 });

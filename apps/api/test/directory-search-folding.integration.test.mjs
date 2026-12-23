@@ -14,7 +14,9 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `fold${randomUUID().slice(0, 8)}`;
 const ctx = {};
 
@@ -28,14 +30,26 @@ async function makeService({ serviceName, verified = true, villageName, suffix }
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}${suffix}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}${suffix}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: villageName ?? `V-${tag}${suffix}` } });
-  const org = await prisma.organization.create({ data: {
-    name: `عيادة ${tag}${suffix}`, type: 'CLINIC', verificationStatus: verified ? 'VERIFIED' : 'UNVERIFIED',
-  } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' } });
+  const org = await prisma.organization.create({
+    data: {
+      name: `عيادة ${tag}${suffix}`,
+      type: 'CLINIC',
+      verificationStatus: verified ? 'VERIFIED' : 'UNVERIFIED',
+    },
+  });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' },
+  });
   const service = await prisma.medicalService.create({ data: { nameAr: serviceName, category: 'CONSULTATION' } });
-  const branchService = await prisma.branchService.create({ data: {
-    branchId: branch.id, medicalServiceId: service.id, bookingMode: 'REQUEST', price: 100, currency: 'EGP',
-  } });
+  const branchService = await prisma.branchService.create({
+    data: {
+      branchId: branch.id,
+      medicalServiceId: service.id,
+      bookingMode: 'REQUEST',
+      price: 100,
+      currency: 'EGP',
+    },
+  });
   return { gov, dist, village, org, branch, service, branchService };
 }
 

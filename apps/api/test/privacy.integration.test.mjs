@@ -16,7 +16,9 @@ import path from 'node:path';
 import { consentFor } from './helpers/consent.mjs';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const H = { 'content-type': 'application/json' };
 const ctx = {};
@@ -30,7 +32,12 @@ const del = (p, bearer) => fetch(API + p, { method: 'DELETE', headers: bearer ? 
 before(async () => {
   ({ api: API } = await startApi({ stdio: 'inherit' }));
   for (let i = 0; i < 40; i += 1) {
-    try { const r = await fetch(API + '/health'); if (r.status < 500) break; } catch { /* server still starting */ }
+    try {
+      const r = await fetch(API + '/health');
+      if (r.status < 500) break;
+    } catch {
+      /* server still starting */
+    }
     await new Promise((r) => setTimeout(r, 500));
   }
   const gov = await prisma.governorate.create({ data: { nameAr: `كفر الشيخ-${randomUUID().slice(0, 8)}` } });
@@ -42,12 +49,21 @@ before(async () => {
   const ms = await prisma.medicalService.create({ data: { nameAr: 'كشف', category: 'CONSULTATION' } });
   ctx.service = await prisma.branchService.create({ data: { branchId: ctx.branch.id, medicalServiceId: ms.id, bookingMode: 'DIRECT' } });
 });
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
-const mkSlot = async (startH = 48) => prisma.availabilitySlot.create({ data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity: 1 } });
+const mkSlot = async (startH = 48) =>
+  prisma.availabilitySlot.create({
+    data: { branchServiceId: ctx.service.id, slotKey: randomUUID(), startsAt: hours(startH), endsAt: hours(startH + 0.5), capacity: 1 },
+  });
 const book = async (p = phone(), name = 'Test Patient') => {
   const slot = await mkSlot();
-  const r = await post('/bookings', { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: p, slotId: slot.id, ...(await consentFor(API)) }, { 'Idempotency-Key': key() });
+  const r = await post(
+    '/bookings',
+    { branchServiceId: ctx.service.id, mode: 'DIRECT', patientName: name, patientPhone: p, slotId: slot.id, ...(await consentFor(API)) },
+    { 'Idempotency-Key': key() },
+  );
   assert.equal(r.status, 201);
   return { ...(await r.json()), phone: p, name };
 };
@@ -82,12 +98,22 @@ test('the patient profile and every message surface lose the name and the number
   const row = await prisma.booking.findUnique({ where: { publicReference: b.publicReference } });
   const profile = await prisma.patientProfile.create({ data: { fullName: 'Test Patient', phone: b.phone } });
   await prisma.booking.update({ where: { id: row.id }, data: { patientProfileId: profile.id } });
-  const note = await prisma.staffNotification.create({ data: {
-    organizationId: ctx.org.id, branchId: ctx.branch.id, bookingId: row.id, type: 'BOOKING_CREATED', eventKey: `test:${row.id}`,
-    data: { bookingId: row.id, patientName: 'Test Patient', publicReference: row.publicReference, serviceName: 'كشف', when: null },
-  } });
-  await prisma.notificationLog.create({ data: { bookingId: row.id, channel: 'WHATSAPP', eventType: 'BOOKING_CREATED', destinationMasked: '*******' + b.phone.slice(-3) } });
-  await prisma.consentRecord.create({ data: { phone: b.phone, purpose: 'SERVICE_MESSAGES', channel: 'WHATSAPP', state: 'GRANTED', policyVersion: '1', source: 'APP' } });
+  const note = await prisma.staffNotification.create({
+    data: {
+      organizationId: ctx.org.id,
+      branchId: ctx.branch.id,
+      bookingId: row.id,
+      type: 'BOOKING_CREATED',
+      eventKey: `test:${row.id}`,
+      data: { bookingId: row.id, patientName: 'Test Patient', publicReference: row.publicReference, serviceName: 'كشف', when: null },
+    },
+  });
+  await prisma.notificationLog.create({
+    data: { bookingId: row.id, channel: 'WHATSAPP', eventType: 'BOOKING_CREATED', destinationMasked: '*******' + b.phone.slice(-3) },
+  });
+  await prisma.consentRecord.create({
+    data: { phone: b.phone, purpose: 'SERVICE_MESSAGES', channel: 'WHATSAPP', state: 'GRANTED', policyVersion: '1', source: 'APP' },
+  });
 
   assert.equal((await erase(b)).status, 201);
 
@@ -103,7 +129,10 @@ test('the patient profile and every message surface lose the name and the number
 test('a queued reminder cannot go out after the number is gone', async () => {
   const b = await book();
   const row = await prisma.booking.findUnique({ where: { publicReference: b.publicReference } });
-  assert.ok(await prisma.notificationOutbox.count({ where: { aggregateId: row.id, processedAt: null } }) > 0, 'a confirmation is queued at booking time');
+  assert.ok(
+    (await prisma.notificationOutbox.count({ where: { aggregateId: row.id, processedAt: null } })) > 0,
+    'a confirmation is queued at booking time',
+  );
   assert.equal((await erase(b)).status, 201);
   assert.equal(await prisma.notificationOutbox.count({ where: { aggregateId: row.id, processedAt: null } }), 0, 'the queue is cleared');
 
@@ -133,7 +162,14 @@ test('one patient erasing does not touch another booking', async () => {
 // ---------- the staff member ----------
 
 async function staffUser(role, orgId, password = 'Passw0rd!12345') {
-  const user = await prisma.user.create({ data: { email: `staff-${randomUUID()}@example.test`, displayName: 'Staff Member', status: 'ACTIVE', passwordHash: await argon2.hash(password) } });
+  const user = await prisma.user.create({
+    data: {
+      email: `staff-${randomUUID()}@example.test`,
+      displayName: 'Staff Member',
+      status: 'ACTIVE',
+      passwordHash: await argon2.hash(password),
+    },
+  });
   await prisma.organizationMembership.create({ data: { userId: user.id, organizationId: orgId, role, status: 'ACTIVE' } });
   const login = await post('/auth/login', { identifier: user.email, password }, { 'X-Client-Type': 'mobile' });
   assert.equal(login.status, 201);
@@ -158,7 +194,11 @@ test('a sole owner with a live booking is refused, in words the app can show', a
   assert.equal(reason.code, 'SOLE_OWNER_WITH_LIVE_BOOKINGS');
   assert.ok(reason.message.length > 20, 'the app shows this sentence to the person');
   assert.equal(await prisma.user.count({ where: { id: owner.user.id } }), 1, 'nothing was deleted');
-  assert.equal((await prisma.booking.findUnique({ where: { publicReference: live.publicReference } })).status, 'CONFIRMED', 'the live booking is untouched');
+  assert.equal(
+    (await prisma.booking.findUnique({ where: { publicReference: live.publicReference } })).status,
+    'CONFIRMED',
+    'the live booking is untouched',
+  );
 });
 
 test('once the clinic has a second owner the account can go, and everything that identifies it goes with it', async () => {

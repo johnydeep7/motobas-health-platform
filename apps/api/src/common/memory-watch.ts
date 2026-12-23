@@ -44,12 +44,14 @@ export function startMemoryWatch(
     // Growth only. A drop is the kernel giving memory back - after a boot peak settles, for instance - and a line
     // about it is noise in the one instrument this box has.
     if (delta < jumpMb && used < alertMb) return;
-    logger.warn(`memory-watch used=${used}MB delta=${delta}MB peak=${report.container.peakMb}MB limit=${report.container.limitMb}MB ` +
-      `container(anon=${report.container.breakdown.anonMb} file=${report.container.breakdown.fileMb} kernel=${report.container.breakdown.kernelMb}) ` +
-      `api(rss=${report.api.rssMb} heap=${report.api.heapUsedMb} heapTotal=${report.api.heapTotalMb} external=${report.api.externalMb} ` +
-      `arrayBuffers=${report.api.arrayBuffersMb} v8malloced=${report.api.v8.mallocedMb} v8peakMalloced=${report.api.v8.peakMallocedMb}) ` +
-      `process(anon=${report.api.process.anonymousMb} privateDirty=${report.api.process.privateDirtyMb} swap=${report.api.process.swapMb} ` +
-      `threads=${report.api.process.threads}) uptime=${report.uptimeSeconds}s`);
+    logger.warn(
+      `memory-watch used=${used}MB delta=${delta}MB peak=${report.container.peakMb}MB limit=${report.container.limitMb}MB ` +
+        `container(anon=${report.container.breakdown.anonMb} file=${report.container.breakdown.fileMb} kernel=${report.container.breakdown.kernelMb}) ` +
+        `api(rss=${report.api.rssMb} heap=${report.api.heapUsedMb} heapTotal=${report.api.heapTotalMb} external=${report.api.externalMb} ` +
+        `arrayBuffers=${report.api.arrayBuffersMb} v8malloced=${report.api.v8.mallocedMb} v8peakMalloced=${report.api.v8.peakMallocedMb}) ` +
+        `process(anon=${report.api.process.anonymousMb} privateDirty=${report.api.process.privateDirtyMb} swap=${report.api.process.swapMb} ` +
+        `threads=${report.api.process.threads}) uptime=${report.uptimeSeconds}s`,
+    );
   }, everyMs);
   timer.unref?.();
   return () => clearInterval(timer);

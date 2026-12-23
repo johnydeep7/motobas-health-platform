@@ -17,7 +17,10 @@ export type ReportScope = { organizationId?: string; branchId?: string };
  */
 @Injectable()
 export class ReportsService {
-  constructor(private readonly prisma: PrismaService, private readonly features: FeaturesService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly features: FeaturesService,
+  ) {}
 
   /**
    * The bookings that already exist, grouped by the hour of the Cairo day they sit in. Bounded twice: the window is at
@@ -43,14 +46,16 @@ export class ReportsService {
       window,
       truncated,
     );
-    await this.prisma.auditLog.create({ data: {
-      action: 'HOURLY_REPORT_VIEWED',
-      entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
-      entityId: scope.branchId ?? scope.organizationId ?? 'all',
-      actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.USER,
-      actorUserId: actor.type === 'USER' ? actor.id : null,
-      metadata: { from: window.from, to: window.to, clamped: window.clamped, truncated },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'HOURLY_REPORT_VIEWED',
+        entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
+        entityId: scope.branchId ?? scope.organizationId ?? 'all',
+        actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.USER,
+        actorUserId: actor.type === 'USER' ? actor.id : null,
+        metadata: { from: window.from, to: window.to, clamped: window.clamped, truncated },
+      },
+    });
     return { enabled: true as const, ...report, clamped: window.clamped };
   }
 }

@@ -23,7 +23,8 @@ import { ERASED_NAME } from '../booking/booking.service';
  * merged or back-filled: the record is a read of the bookings that exist.
  */
 export const PATIENT_CONSENT_VERSION = 'patient-account-2026-12-22';
-export const PATIENT_CONSENT_AR = 'بحساب المريض في «ميعاد» بوافق إن كل زيارة اتعملت برقم موبايلي تظهر في ملف واحد عندي، والملف ده أنا بس اللي بشوفه. العيادة هي اللي بتأكد الرقم وأنا قدامها، والملف ما بيتفتحش قبل كده. كل عيادة بتشوف زياراتها هي بس، ومحدش في عيادة بيشوف ملاحظات عيادة تانية. وأنا أقدر أمسح حسابي في أي وقت.';
+export const PATIENT_CONSENT_AR =
+  'بحساب المريض في «ميعاد» بوافق إن كل زيارة اتعملت برقم موبايلي تظهر في ملف واحد عندي، والملف ده أنا بس اللي بشوفه. العيادة هي اللي بتأكد الرقم وأنا قدامها، والملف ما بيتفتحش قبل كده. كل عيادة بتشوف زياراتها هي بس، ومحدش في عيادة بيشوف ملاحظات عيادة تانية. وأنا أقدر أمسح حسابي في أي وقت.';
 
 type VerifyTarget = { organizationId: string; branchId: string };
 
@@ -45,7 +46,11 @@ export class PatientService {
 
   /** What the page needs before anybody signs in: whether the feature is open, and the words being agreed to. */
   async publicStatus() {
-    return { enabled: await this.features.isOn('PATIENT_ACCOUNT'), consentVersion: PATIENT_CONSENT_VERSION, consentTextAr: PATIENT_CONSENT_AR };
+    return {
+      enabled: await this.features.isOn('PATIENT_ACCOUNT'),
+      consentVersion: PATIENT_CONSENT_VERSION,
+      consentTextAr: PATIENT_CONSENT_AR,
+    };
   }
 
   /**
@@ -58,7 +63,11 @@ export class PatientService {
     const fullName = (input.fullName ?? '').trim().slice(0, 120);
     if (fullName.length < 2) throw new BadRequestException('اكتب اسمك زي ما هو في الحجز.');
     let phone: string;
-    try { phone = normalizePhone((input.phone ?? '').trim()); } catch { throw new BadRequestException('اكتب رقم موبايل صحيح، مثال 01012345678.'); }
+    try {
+      phone = normalizePhone((input.phone ?? '').trim());
+    } catch {
+      throw new BadRequestException('اكتب رقم موبايل صحيح، مثال 01012345678.');
+    }
     const problem = passwordProblem(input.password ?? '', { displayName: fullName });
     if (problem) throw new BadRequestException(problem);
     // One login per number, whoever it belongs to. A staff account on the same number is refused the same way: the
@@ -70,7 +79,14 @@ export class PatientService {
       const created = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({ data: { phone, displayName: fullName, passwordHash, status: 'ACTIVE' }, select: { id: true } });
         const account = await tx.patientAccount.create({
-          data: { userId: user.id, phone, fullName, consentVersion: PATIENT_CONSENT_VERSION, consentTextAr: PATIENT_CONSENT_AR, consentedAt: new Date() },
+          data: {
+            userId: user.id,
+            phone,
+            fullName,
+            consentVersion: PATIENT_CONSENT_VERSION,
+            consentTextAr: PATIENT_CONSENT_AR,
+            consentedAt: new Date(),
+          },
           select: { id: true },
         });
         return { userId: user.id, accountId: account.id };
@@ -90,7 +106,11 @@ export class PatientService {
   async login(phoneInput: string, password: string, address: string) {
     await this.requireEnabled();
     let phone: string;
-    try { phone = normalizePhone((phoneInput ?? '').trim()); } catch { throw new BadRequestException('اكتب رقم موبايل صحيح.'); }
+    try {
+      phone = normalizePhone((phoneInput ?? '').trim());
+    } catch {
+      throw new BadRequestException('اكتب رقم موبايل صحيح.');
+    }
     const session = await this.auth.login(phone, password, false, address);
     const account = await this.prisma.patientAccount.findUnique({ where: { userId: session.user.id }, select: { id: true } });
     if (!account) {
@@ -110,8 +130,17 @@ export class PatientService {
     const account = await this.prisma.patientAccount.findUnique({
       where: { userId },
       select: {
-        id: true, fullName: true, phone: true, verifiedAt: true, verifiedBranchId: true, createdAt: true, consentVersion: true,
-        tempPasswordIssuedAt: true, tempPasswordIssuedBranchId: true, tempPasswordIssuedOrganizationId: true, resetsSeenAt: true,
+        id: true,
+        fullName: true,
+        phone: true,
+        verifiedAt: true,
+        verifiedBranchId: true,
+        createdAt: true,
+        consentVersion: true,
+        tempPasswordIssuedAt: true,
+        tempPasswordIssuedBranchId: true,
+        tempPasswordIssuedOrganizationId: true,
+        resetsSeenAt: true,
         user: { select: { passwordChangeRequired: true } },
       },
     });
@@ -146,25 +175,34 @@ export class PatientService {
       select: { createdAt: true, metadata: true },
     });
     if (rows.length === 0) return [];
-    const resets = await Promise.all(rows.map(async (row) => {
-      const meta = (row.metadata ?? {}) as { branchId?: string | null; organizationId?: string | null };
-      const clinic = meta.branchId ? await this.clinicName(meta.branchId) : null;
-      return {
-        at: row.createdAt.toISOString(),
-        clinicName: clinic?.branchName ?? null,
-        // A reset the panel did carries no clinic: it is the platform's own way back in, and it says so.
-        facilityName: clinic?.facilityName ?? null,
-      };
-    }));
+    const resets = await Promise.all(
+      rows.map(async (row) => {
+        const meta = (row.metadata ?? {}) as { branchId?: string | null; organizationId?: string | null };
+        const clinic = meta.branchId ? await this.clinicName(meta.branchId) : null;
+        return {
+          at: row.createdAt.toISOString(),
+          clinicName: clinic?.branchName ?? null,
+          // A reset the panel did carries no clinic: it is the platform's own way back in, and it says so.
+          facilityName: clinic?.facilityName ?? null,
+        };
+      }),
+    );
     await this.prisma.patientAccount.update({ where: { id: accountId }, data: { resetsSeenAt: new Date() } });
     return resets;
   }
 
   /** The clinic whose temporary password the account is running on, for the patient to read on the page. */
-  private async temporaryIssuer(account: { tempPasswordIssuedAt: Date | null; tempPasswordIssuedBranchId: string | null; tempPasswordIssuedOrganizationId: string | null }) {
+  private async temporaryIssuer(account: {
+    tempPasswordIssuedAt: Date | null;
+    tempPasswordIssuedBranchId: string | null;
+    tempPasswordIssuedOrganizationId: string | null;
+  }) {
     if (!account.tempPasswordIssuedAt) return null;
     const branch = account.tempPasswordIssuedBranchId
-      ? await this.prisma.branch.findUnique({ where: { id: account.tempPasswordIssuedBranchId }, select: { name: true, organization: { select: { name: true } } } })
+      ? await this.prisma.branch.findUnique({
+          where: { id: account.tempPasswordIssuedBranchId },
+          select: { name: true, organization: { select: { name: true } } },
+        })
       : null;
     return {
       facilityName: branch?.organization.name ?? null,
@@ -184,14 +222,29 @@ export class PatientService {
     const account = await this.prisma.patientAccount.findUnique({
       where: { userId },
       select: {
-        phone: true, verifiedAt: true, verifiedBranchId: true,
-        tempPasswordIssuedAt: true, tempPasswordIssuedBranchId: true, tempPasswordIssuedOrganizationId: true,
+        phone: true,
+        verifiedAt: true,
+        verifiedBranchId: true,
+        tempPasswordIssuedAt: true,
+        tempPasswordIssuedBranchId: true,
+        tempPasswordIssuedOrganizationId: true,
         user: { select: { passwordChangeRequired: true } },
       },
     });
     if (!account) throw new NotFoundException('Patient account not found');
     if (!account.verifiedAt) {
-      return { verified: false, verifiedAt: null, verifiedClinic: null, temporaryPassword: false, temporaryIssuedBy: null, count: 0, clinics: 0, firstVisitAt: null, lastVisitAt: null, visits: [] };
+      return {
+        verified: false,
+        verifiedAt: null,
+        verifiedClinic: null,
+        temporaryPassword: false,
+        temporaryIssuedBy: null,
+        count: 0,
+        clinics: 0,
+        firstVisitAt: null,
+        lastVisitAt: null,
+        visits: [],
+      };
     }
     // A temporary password the desk handed over is a password the desk knows. While the account runs on it, the record
     // is the visits of the clinic that issued it and nothing else — which is exactly what that clinic already sees. The
@@ -200,43 +253,66 @@ export class PatientService {
     const issuingOrganizationId = temporary ? account.tempPasswordIssuedOrganizationId : null;
     if (temporary && !issuingOrganizationId) {
       return {
-        verified: true, verifiedAt: account.verifiedAt, verifiedClinic: await this.clinicName(account.verifiedBranchId),
-        temporaryPassword: true, temporaryIssuedBy: await this.temporaryIssuer(account),
-        count: 0, clinics: 0, firstVisitAt: null, lastVisitAt: null, visits: [],
+        verified: true,
+        verifiedAt: account.verifiedAt,
+        verifiedClinic: await this.clinicName(account.verifiedBranchId),
+        temporaryPassword: true,
+        temporaryIssuedBy: await this.temporaryIssuer(account),
+        count: 0,
+        clinics: 0,
+        firstVisitAt: null,
+        lastVisitAt: null,
+        visits: [],
       };
     }
     const rows = await this.prisma.booking.findMany({
       where: {
-        patientPhoneSnapshot: account.phone, patientNameSnapshot: { not: ERASED_NAME },
+        patientPhoneSnapshot: account.phone,
+        patientNameSnapshot: { not: ERASED_NAME },
         ...(issuingOrganizationId ? { branchService: { branch: { organizationId: issuingOrganizationId } } } : {}),
       },
       take: 300,
       select: {
-        publicReference: true, patientNameSnapshot: true, status: true, mode: true, createdAt: true,
-        confirmedStartAt: true, preferredStartAt: true,
-        branchService: { select: { price: true, priceVerifiedAt: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { id: true, name: true } } } } } },
+        publicReference: true,
+        patientNameSnapshot: true,
+        status: true,
+        mode: true,
+        createdAt: true,
+        confirmedStartAt: true,
+        preferredStartAt: true,
+        branchService: {
+          select: {
+            price: true,
+            priceVerifiedAt: true,
+            currency: true,
+            medicalService: { select: { nameAr: true } },
+            branch: { select: { name: true, organization: { select: { id: true, name: true } } } },
+          },
+        },
         doctor: { select: { fullName: true } },
         visitNote: { select: { bodyAr: true, updatedAt: true } },
       },
     });
-    const visits = rows.map((row) => ({
-      publicReference: row.publicReference,
-      patientName: row.patientNameSnapshot,
-      status: row.status,
-      mode: row.mode,
-      at: (row.confirmedStartAt ?? row.preferredStartAt ?? row.createdAt).toISOString(),
-      createdAt: row.createdAt.toISOString(),
-      facilityId: row.branchService.branch.organization.id,
-      facilityName: row.branchService.branch.organization.name,
-      clinicName: row.branchService.branch.name,
-      serviceName: row.branchService.medicalService.nameAr,
-      doctorName: row.doctor?.fullName ?? null,
-      price: priceForPatient(row.branchService),
-      priceUnverified: priceIsUnverified(row.branchService),
-      currency: row.branchService.currency,
-      // A note is written only about a visit that happened; a booking still ahead has none.
-      note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt.toISOString() } : null,
-    })).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+    const visits = rows
+      .map((row) => ({
+        publicReference: row.publicReference,
+        patientName: row.patientNameSnapshot,
+        status: row.status,
+        mode: row.mode,
+        at: (row.confirmedStartAt ?? row.preferredStartAt ?? row.createdAt).toISOString(),
+        createdAt: row.createdAt.toISOString(),
+        facilityId: row.branchService.branch.organization.id,
+        facilityName: row.branchService.branch.organization.name,
+        clinicName: row.branchService.branch.name,
+        serviceName: row.branchService.medicalService.nameAr,
+        doctorName: row.doctor?.fullName ?? null,
+        price: priceForPatient(row.branchService),
+        priceUnverified: priceIsUnverified(row.branchService),
+        currency: row.branchService.currency,
+        // A note is written only about a visit that happened; a booking still ahead has none.
+        note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt.toISOString() } : null,
+      }))
+      .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
     const facilities = new Set(visits.map((v) => v.facilityId));
     return {
       verified: true,
@@ -281,9 +357,15 @@ export class PatientService {
   async lookupForClinic(target: VerifyTarget, phoneInput: string) {
     await this.requireEnabled();
     let phone: string;
-    try { phone = normalizePhone((phoneInput ?? '').trim()); } catch { throw new BadRequestException('اكتب رقم موبايل صحيح.'); }
+    try {
+      phone = normalizePhone((phoneInput ?? '').trim());
+    } catch {
+      throw new BadRequestException('اكتب رقم موبايل صحيح.');
+    }
     const account = await this.prisma.patientAccount.findUnique({ where: { phone }, select: { fullName: true, verifiedAt: true } });
-    const served = await this.prisma.booking.count({ where: { patientPhoneSnapshot: phone, branchId: target.branchId, patientNameSnapshot: { not: ERASED_NAME } } });
+    const served = await this.prisma.booking.count({
+      where: { patientPhoneSnapshot: phone, branchId: target.branchId, patientNameSnapshot: { not: ERASED_NAME } },
+    });
     if (!account) return { exists: false, canConfirm: false, verified: false, name: null };
     return { exists: true, canConfirm: served > 0, verified: !!account.verifiedAt, name: account.fullName };
   }
@@ -308,13 +390,22 @@ export class PatientService {
       if (booking.patientNameSnapshot === ERASED_NAME) throw new ConflictException('الحجز ده اتمسحت منه بيانات المريض.');
       phone = booking.patientPhoneSnapshot;
     } else if (input.phone) {
-      try { phone = normalizePhone(input.phone.trim()); } catch { throw new BadRequestException('اكتب رقم موبايل صحيح.'); }
+      try {
+        phone = normalizePhone(input.phone.trim());
+      } catch {
+        throw new BadRequestException('اكتب رقم موبايل صحيح.');
+      }
     } else {
       throw new BadRequestException('اختار الحجز اللي المريض واقف عليه.');
     }
-    const account = await this.prisma.patientAccount.findUnique({ where: { phone }, select: { id: true, fullName: true, verifiedAt: true } });
+    const account = await this.prisma.patientAccount.findUnique({
+      where: { phone },
+      select: { id: true, fullName: true, verifiedAt: true },
+    });
     if (!account) throw new NotFoundException('الرقم ده مفيش عليه حساب مريض. لو المريض عمل حساب، اتأكد إنه كتب نفس الرقم.');
-    const served = await this.prisma.booking.count({ where: { patientPhoneSnapshot: phone, branchId: target.branchId, patientNameSnapshot: { not: ERASED_NAME } } });
+    const served = await this.prisma.booking.count({
+      where: { patientPhoneSnapshot: phone, branchId: target.branchId, patientNameSnapshot: { not: ERASED_NAME } },
+    });
     if (served === 0) throw new ForbiddenException('الرقم ده مالوش زيارة في الفرع ده، فمينفعش يتأكد من هنا.');
     if (account.verifiedAt) return { verified: true, alreadyVerified: true, name: account.fullName };
     await this.prisma.$transaction(async (tx) => {
@@ -322,10 +413,15 @@ export class PatientService {
         where: { id: account.id },
         data: { verifiedAt: new Date(), verifiedByUserId: actorUserId, verifiedBranchId: target.branchId },
       });
-      await tx.auditLog.create({ data: {
-        actorUserId, action: 'PATIENT_ACCOUNT_VERIFIED', entityType: 'PatientAccount', entityId: account.id,
-        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3) },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorUserId,
+          action: 'PATIENT_ACCOUNT_VERIFIED',
+          entityType: 'PatientAccount',
+          entityId: account.id,
+          metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3) },
+        },
+      });
     });
     return { verified: true, alreadyVerified: false, name: account.fullName };
   }
@@ -337,8 +433,15 @@ export class PatientService {
   async unverifyForClinic(actorUserId: string, target: VerifyTarget, input: { phone?: string }) {
     await this.requireEnabled();
     let phone: string;
-    try { phone = normalizePhone((input.phone ?? '').trim()); } catch { throw new BadRequestException('اكتب رقم موبايل صحيح.'); }
-    const account = await this.prisma.patientAccount.findUnique({ where: { phone }, select: { id: true, verifiedAt: true, verifiedBranchId: true } });
+    try {
+      phone = normalizePhone((input.phone ?? '').trim());
+    } catch {
+      throw new BadRequestException('اكتب رقم موبايل صحيح.');
+    }
+    const account = await this.prisma.patientAccount.findUnique({
+      where: { phone },
+      select: { id: true, verifiedAt: true, verifiedBranchId: true },
+    });
     if (!account) throw new NotFoundException('الرقم ده مفيش عليه حساب مريض.');
     if (!account.verifiedAt) return { verified: false, alreadyUnverified: true };
     const branch = account.verifiedBranchId
@@ -346,11 +449,19 @@ export class PatientService {
       : null;
     if (!branch || branch.organizationId !== target.organizationId) throw new ForbiddenException('التأكيد ده مش من عيادتك، فمينفعش تلغيه.');
     await this.prisma.$transaction(async (tx) => {
-      await tx.patientAccount.update({ where: { id: account.id }, data: { verifiedAt: null, verifiedByUserId: null, verifiedBranchId: null } });
-      await tx.auditLog.create({ data: {
-        actorUserId, action: 'PATIENT_ACCOUNT_UNVERIFIED', entityType: 'PatientAccount', entityId: account.id,
-        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone.slice(-3) },
-      } });
+      await tx.patientAccount.update({
+        where: { id: account.id },
+        data: { verifiedAt: null, verifiedByUserId: null, verifiedBranchId: null },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId,
+          action: 'PATIENT_ACCOUNT_UNVERIFIED',
+          entityType: 'PatientAccount',
+          entityId: account.id,
+          metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone.slice(-3) },
+        },
+      });
     });
     return { verified: false, alreadyUnverified: false };
   }
@@ -376,13 +487,19 @@ export class PatientService {
       if (booking.patientNameSnapshot === ERASED_NAME) throw new ConflictException('الحجز ده اتمسحت منه بيانات المريض.');
       phone = booking.patientPhoneSnapshot;
     } else if (input.phone) {
-      try { phone = normalizePhone(input.phone.trim()); } catch { throw new BadRequestException('اكتب رقم موبايل صحيح.'); }
+      try {
+        phone = normalizePhone(input.phone.trim());
+      } catch {
+        throw new BadRequestException('اكتب رقم موبايل صحيح.');
+      }
     } else {
       throw new BadRequestException('اختار الحجز اللي المريض واقف عليه.');
     }
     const account = await this.prisma.patientAccount.findUnique({ where: { phone }, select: { id: true, userId: true, fullName: true } });
     if (!account) throw new NotFoundException('الرقم ده مفيش عليه حساب مريض.');
-    const served = await this.prisma.booking.count({ where: { patientPhoneSnapshot: phone, branchId: target.branchId, patientNameSnapshot: { not: ERASED_NAME } } });
+    const served = await this.prisma.booking.count({
+      where: { patientPhoneSnapshot: phone, branchId: target.branchId, patientNameSnapshot: { not: ERASED_NAME } },
+    });
     if (served === 0) throw new ForbiddenException('الرقم ده مالوش زيارة في الفرع ده، فمينفعش يتعمل من هنا.');
     const password = generateStrongPassword();
     const passwordHash = await argon2.hash(password);
@@ -391,20 +508,37 @@ export class PatientService {
       await tx.user.update({ where: { id: account.userId }, data: { passwordHash, passwordChangeRequired: true } });
       // The account remembers which clinic handed this password over. It is the desk's password as much as the
       // patient's, so it opens this clinic's visits only, until the patient replaces it with one of their own.
-      await tx.patientAccount.update({ where: { id: account.id }, data: {
-        tempPasswordIssuedAt: now, tempPasswordIssuedByUserId: actorUserId,
-        tempPasswordIssuedBranchId: target.branchId, tempPasswordIssuedOrganizationId: target.organizationId,
-      } });
+      await tx.patientAccount.update({
+        where: { id: account.id },
+        data: {
+          tempPasswordIssuedAt: now,
+          tempPasswordIssuedByUserId: actorUserId,
+          tempPasswordIssuedBranchId: target.branchId,
+          tempPasswordIssuedOrganizationId: target.organizationId,
+        },
+      });
       // A reset is also the answer to "somebody else is in my account": every open session ends with it.
       await tx.authSession.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
-      await tx.auditLog.create({ data: {
-        actorUserId, action: 'PATIENT_ACCOUNT_PASSWORD_RESET', entityType: 'PatientAccount', entityId: account.id,
-        metadata: { branchId: target.branchId, organizationId: target.organizationId, phoneTail: phone!.slice(-3), temporaryScope: 'ISSUING_CLINIC_ONLY' },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorUserId,
+          action: 'PATIENT_ACCOUNT_PASSWORD_RESET',
+          entityType: 'PatientAccount',
+          entityId: account.id,
+          metadata: {
+            branchId: target.branchId,
+            organizationId: target.organizationId,
+            phoneTail: phone!.slice(-3),
+            temporaryScope: 'ISSUING_CLINIC_ONLY',
+          },
+        },
+      });
     });
     return {
-      name: account.fullName, password, passwordChangeRequired: true,
+      name: account.fullName,
+      password,
+      passwordChangeRequired: true,
       // What the desk may tell the patient: this password opens their visits at this clinic, and their own password
       // opens the rest.
       temporaryScope: await this.clinicName(target.branchId),
@@ -414,7 +548,10 @@ export class PatientService {
   /** «الفرع الرئيسي - عيادة د. مني»: the clinic a confirmation came from, for the patient to read. */
   private async clinicName(branchId: string | null) {
     if (!branchId) return null;
-    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { name: true, organization: { select: { name: true } } } });
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { name: true, organization: { select: { name: true } } },
+    });
     if (!branch) return null;
     return { branchName: branch.name, facilityName: branch.organization.name };
   }

@@ -1,6 +1,17 @@
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min, ValidateNested,
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
 } from 'class-validator';
 import { MAX_CHIPS, PLACE_KINDS, SECTION_KEYS, STAT_TILE_KEYS } from './homepage.defaults';
 
@@ -72,7 +83,12 @@ export class UpdateHomepageDto {
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) kickerAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(160) searchPlaceholderAr?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(MAX_CHIPS) @ValidateNested({ each: true }) @Type(() => QuickChipDto) quickChips?: QuickChipDto[];
-  @IsOptional() @IsArray() @ArrayMaxSize(SECTION_KEYS.length) @ValidateNested({ each: true }) @Type(() => HomepageSectionDto) sections?: HomepageSectionDto[];
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(SECTION_KEYS.length)
+  @ValidateNested({ each: true })
+  @Type(() => HomepageSectionDto)
+  sections?: HomepageSectionDto[];
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(300) trustLineAr?: string;
   @IsOptional() @Transform(trimmed) @IsString() @MaxLength(400) rankingNoteAr?: string;
 

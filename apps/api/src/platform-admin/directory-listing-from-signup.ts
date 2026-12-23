@@ -89,7 +89,10 @@ export function samePlaceName(a: string, b: string): boolean {
   if (!x || !y) return false;
   if (x === y) return true;
   const heads = (value: string): string[] => {
-    const parts = value.split(/[-–—،,|/]+/).map(foldPlaceName).filter(Boolean);
+    const parts = value
+      .split(/[-–—،,|/]+/)
+      .map(foldPlaceName)
+      .filter(Boolean);
     return parts.slice(1).map((_, i) => parts.slice(0, i + 1).join(' '));
   };
   return heads(a).includes(y) || heads(b).includes(x);
@@ -107,20 +110,36 @@ export async function publishSignupListing(
   const org = await tx.organization.findUnique({
     where: { id: organizationId },
     select: {
-      id: true, name: true, type: true, verificationStatus: true, specialtyAr: true,
-      branches: { where: { isActive: true }, orderBy: { name: 'asc' }, take: 1, select: { addressLine: true, phone: true, village: { select: { nameAr: true } } } },
+      id: true,
+      name: true,
+      type: true,
+      verificationStatus: true,
+      specialtyAr: true,
+      branches: {
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+        take: 1,
+        select: { addressLine: true, phone: true, village: { select: { nameAr: true } } },
+      },
     },
   });
   if (!org || org.verificationStatus !== 'VERIFIED') return null;
 
   // One listing per facility: a second approval, or a place that was linked by a claim, is not listed again. A place
   // that was hidden when the facility was suspended comes back with it, because the same decision now says it is live.
-  const already = await tx.directoryListing.findFirst({ where: { organizationId }, select: { id: true, nameAr: true, verificationStatus: true } });
+  const already = await tx.directoryListing.findFirst({
+    where: { organizationId },
+    select: { id: true, nameAr: true, verificationStatus: true },
+  });
   if (already) {
     if (already.verificationStatus === 'SUSPENDED') {
       await tx.directoryListing.update({
         where: { id: already.id },
-        data: { verificationStatus: 'VERIFIED', verifiedAt: new Date(), verifiedBy: `${actor.type === 'ADMIN' ? 'admin' : 'system'}:${actor.id}`.slice(0, 60) },
+        data: {
+          verificationStatus: 'VERIFIED',
+          verifiedAt: new Date(),
+          verifiedBy: `${actor.type === 'ADMIN' ? 'admin' : 'system'}:${actor.id}`.slice(0, 60),
+        },
       });
       await audit(tx, actor, 'DIRECTORY_LISTING_RESTORED_ON_APPROVAL', already.id, { organizationId, listingName: already.nameAr });
     }
@@ -163,7 +182,9 @@ export async function publishSignupListing(
       select: { id: true, nameAr: true },
     });
     await audit(tx, actor, 'DIRECTORY_LISTING_LINKED_ON_SIGNUP', updated.id, {
-      organizationId, listingName: updated.nameAr, matchedBy: 'NAME_AND_VILLAGE',
+      organizationId,
+      listingName: updated.nameAr,
+      matchedBy: 'NAME_AND_VILLAGE',
     });
     return { listingId: updated.id, listingName: updated.nameAr, created: false, linked: true };
   }
@@ -174,7 +195,10 @@ export async function publishSignupListing(
       // the page, the card cannot read its photos or next slot, and a second approval would list the place again.
       organizationId,
       key: `signup-${kind.toLowerCase()}-${organizationId.slice(0, 8)}`,
-      kind, nameAr: org.name.trim().slice(0, 200), specialtyAr, villageNameAr,
+      kind,
+      nameAr: org.name.trim().slice(0, 200),
+      specialtyAr,
+      villageNameAr,
       addressText: branch?.addressLine?.trim().slice(0, 300) || null,
       phone: branch?.phone?.trim() || null,
       sources: [source],
@@ -188,16 +212,29 @@ export async function publishSignupListing(
     select: { id: true, nameAr: true },
   });
   await audit(tx, actor, 'DIRECTORY_LISTING_CREATED_ON_SIGNUP', created.id, {
-    organizationId, listingName: created.nameAr, kind, specialtyAr, villageNameAr,
+    organizationId,
+    listingName: created.nameAr,
+    kind,
+    specialtyAr,
+    villageNameAr,
   });
   return { listingId: created.id, listingName: created.nameAr, created: true, linked: true };
 }
 
-function audit(tx: Prisma.TransactionClient, actor: SignupListingActor, action: string, listingId: string, metadata: Record<string, unknown>) {
+function audit(
+  tx: Prisma.TransactionClient,
+  actor: SignupListingActor,
+  action: string,
+  listingId: string,
+  metadata: Record<string, unknown>,
+) {
   return tx.auditLog.create({
     data: {
       actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.SYSTEM,
-      action, entityType: 'DirectoryListing', entityId: listingId, metadata: metadata as Prisma.InputJsonValue,
+      action,
+      entityType: 'DirectoryListing',
+      entityId: listingId,
+      metadata: metadata as Prisma.InputJsonValue,
     },
   });
 }
@@ -224,7 +261,9 @@ export async function hideListingsForOrganization(
     await tx.auditLog.create({
       data: {
         actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.SYSTEM,
-        action: 'DIRECTORY_LISTING_HIDDEN_WITH_FACILITY', entityType: 'DirectoryListing', entityId: listing.id,
+        action: 'DIRECTORY_LISTING_HIDDEN_WITH_FACILITY',
+        entityType: 'DirectoryListing',
+        entityId: listing.id,
         reason: reason?.slice(0, 500) ?? null,
         metadata: { organizationId, listingName: listing.nameAr } as Prisma.InputJsonValue,
       },

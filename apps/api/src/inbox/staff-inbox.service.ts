@@ -77,12 +77,30 @@ export class StaffInboxService {
     if (item.aggregateType !== 'BOOKING') return false;
     const facts = await this.bookingFacts(item.aggregateId);
     if (!facts) return false;
-    return this.insert(`undelivered:${item.eventKey}`, 'MESSAGE_UNDELIVERED', facts, { ...facts, eventType: item.eventType, failure: reason.slice(0, 80) });
+    return this.insert(`undelivered:${item.eventKey}`, 'MESSAGE_UNDELIVERED', facts, {
+      ...facts,
+      eventType: item.eventType,
+      failure: reason.slice(0, 80),
+    });
   }
 
-  private async insert(eventKey: string, type: 'BOOKING_CREATED' | 'BOOKING_CANCELLED' | 'BOOKING_RESCHEDULED' | 'BOOKING_REMINDER' | 'MESSAGE_UNDELIVERED', facts: { organizationId: string; branchId: string; bookingId: string }, data: Record<string, unknown>) {
+  private async insert(
+    eventKey: string,
+    type: 'BOOKING_CREATED' | 'BOOKING_CANCELLED' | 'BOOKING_RESCHEDULED' | 'BOOKING_REMINDER' | 'MESSAGE_UNDELIVERED',
+    facts: { organizationId: string; branchId: string; bookingId: string },
+    data: Record<string, unknown>,
+  ) {
     const written = await this.prisma.staffNotification.createMany({
-      data: [{ eventKey: eventKey.slice(0, 180), type, organizationId: facts.organizationId, branchId: facts.branchId, bookingId: facts.bookingId, data: data as Prisma.InputJsonValue }],
+      data: [
+        {
+          eventKey: eventKey.slice(0, 180),
+          type,
+          organizationId: facts.organizationId,
+          branchId: facts.branchId,
+          bookingId: facts.bookingId,
+          data: data as Prisma.InputJsonValue,
+        },
+      ],
       skipDuplicates: true,
     });
     return written.count === 1;
@@ -93,9 +111,24 @@ export class StaffInboxService {
     const b = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       select: {
-        id: true, publicReference: true, patientNameSnapshot: true, status: true, mode: true,
-        preferredStartAt: true, confirmedStartAt: true, cancellationReason: true, branchId: true,
-        branchService: { select: { price: true, currency: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } }, branch: { select: { name: true, organizationId: true, organization: { select: { name: true } } } } } },
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        status: true,
+        mode: true,
+        preferredStartAt: true,
+        confirmedStartAt: true,
+        cancellationReason: true,
+        branchId: true,
+        branchService: {
+          select: {
+            price: true,
+            currency: true,
+            medicalService: { select: { nameAr: true } },
+            doctor: { select: { fullName: true } },
+            branch: { select: { name: true, organizationId: true, organization: { select: { name: true } } } },
+          },
+        },
       },
     });
     if (!b) return null;
@@ -119,7 +152,11 @@ export class StaffInboxService {
   }
 
   private async previousStartAt(bookingId: string): Promise<Date | null> {
-    const event = await this.prisma.bookingEvent.findFirst({ where: { bookingId, eventType: 'BOOKING_RESCHEDULED' }, orderBy: { createdAt: 'desc' }, select: { metadata: true } });
+    const event = await this.prisma.bookingEvent.findFirst({
+      where: { bookingId, eventType: 'BOOKING_RESCHEDULED' },
+      orderBy: { createdAt: 'desc' },
+      select: { metadata: true },
+    });
     const value = (event?.metadata as { previousStartAt?: string } | null)?.previousStartAt;
     return value ? new Date(value) : null;
   }
@@ -141,28 +178,55 @@ export class StaffInboxService {
       case 'BOOKING_CANCELLED':
         return { title: 'حجز اتلغى', body: [patient, ref, d.reason ? `السبب: ${String(d.reason)}` : ''].filter(Boolean).join(' · ') };
       case 'BOOKING_RESCHEDULED':
-        return { title: 'ميعاد الحجز اتغيّر', body: [patient, previous ? `كان ${previous}` : '', at ? `بقى ${at}` : ''].filter(Boolean).join(' · ') };
+        return {
+          title: 'ميعاد الحجز اتغيّر',
+          body: [patient, previous ? `كان ${previous}` : '', at ? `بقى ${at}` : ''].filter(Boolean).join(' · '),
+        };
       case 'BOOKING_REMINDER':
         return { title: 'تذكير بميعاد قريب', body: [patient, where].filter(Boolean).join(' · ') };
       case 'MESSAGE_UNDELIVERED':
-        return { title: 'رسالة ما وصلتش للمريض', body: [patient, ref, 'مقدرناش نبعتله رسالة الحجز، كلّمه على الرقم اللي في الحجز'].filter(Boolean).join(' · ') };
+        return {
+          title: 'رسالة ما وصلتش للمريض',
+          body: [patient, ref, 'مقدرناش نبعتله رسالة الحجز، كلّمه على الرقم اللي في الحجز'].filter(Boolean).join(' · '),
+        };
       default:
         return { title: 'تحديث على حجز', body: [patient, where].filter(Boolean).join(' · ') };
     }
   }
 
-  private view(row: { id: string; type: string; createdAt: Date; data: Prisma.JsonValue; bookingId: string | null; organizationId: string; branchId: string | null; reads: Array<{ readAt: Date }> }): StaffNotificationView {
+  private view(row: {
+    id: string;
+    type: string;
+    createdAt: Date;
+    data: Prisma.JsonValue;
+    bookingId: string | null;
+    organizationId: string;
+    branchId: string | null;
+    reads: Array<{ readAt: Date }>;
+  }): StaffNotificationView {
     const data = (row.data ?? {}) as Record<string, unknown>;
     const { title, body } = this.render(row);
     return {
-      id: row.id, type: row.type, title, body, createdAt: row.createdAt.toISOString(), read: row.reads.length > 0,
-      bookingId: row.bookingId, publicReference: (data.publicReference as string) ?? null,
-      organizationId: row.organizationId, branchId: row.branchId, data,
+      id: row.id,
+      type: row.type,
+      title,
+      body,
+      createdAt: row.createdAt.toISOString(),
+      read: row.reads.length > 0,
+      bookingId: row.bookingId,
+      publicReference: (data.publicReference as string) ?? null,
+      organizationId: row.organizationId,
+      branchId: row.branchId,
+      data,
     };
   }
 
   /** Which notifications a member may see. Empty when they belong to no clinic. */
-  private visibility(user: { memberships: Membership[] }, organizationId?: string, branchId?: string): Prisma.StaffNotificationWhereInput[] {
+  private visibility(
+    user: { memberships: Membership[] },
+    organizationId?: string,
+    branchId?: string,
+  ): Prisma.StaffNotificationWhereInput[] {
     const memberships = user.memberships.filter((m) => !organizationId || m.organizationId === organizationId);
     if (organizationId && !memberships.length) throw new ForbiddenException('Not a member of this clinic');
     return memberships.map((m) => ({
@@ -173,7 +237,10 @@ export class StaffInboxService {
     }));
   }
 
-  private where(user: { id: string; memberships: Membership[] }, q: { organizationId?: string; branchId?: string; unreadOnly?: boolean; before?: string }): Prisma.StaffNotificationWhereInput {
+  private where(
+    user: { id: string; memberships: Membership[] },
+    q: { organizationId?: string; branchId?: string; unreadOnly?: boolean; before?: string },
+  ): Prisma.StaffNotificationWhereInput {
     const or = this.visibility(user, q.organizationId, q.branchId);
     return {
       ...(or.length ? { OR: or } : { id: '00000000-0000-0000-0000-000000000000' }),
@@ -182,16 +249,32 @@ export class StaffInboxService {
     };
   }
 
-  async list(user: { id: string; memberships: Membership[] }, q: { organizationId?: string; branchId?: string; unreadOnly?: boolean; before?: string; limit?: number }) {
+  async list(
+    user: { id: string; memberships: Membership[] },
+    q: { organizationId?: string; branchId?: string; unreadOnly?: boolean; before?: string; limit?: number },
+  ) {
     const take = Math.min(Math.max(Number.isFinite(q.limit) ? Math.trunc(q.limit as number) : 30, 1), 100);
     if (q.before && Number.isNaN(Date.parse(q.before))) throw new BadRequestException('before must be an ISO timestamp');
     const where = this.where(user, q);
     const [rows, unreadCount] = await Promise.all([
       this.prisma.staffNotification.findMany({
-        where, orderBy: { createdAt: 'desc' }, take,
-        select: { id: true, type: true, createdAt: true, data: true, bookingId: true, organizationId: true, branchId: true, reads: { where: { userId: user.id }, select: { readAt: true } } },
+        where,
+        orderBy: { createdAt: 'desc' },
+        take,
+        select: {
+          id: true,
+          type: true,
+          createdAt: true,
+          data: true,
+          bookingId: true,
+          organizationId: true,
+          branchId: true,
+          reads: { where: { userId: user.id }, select: { readAt: true } },
+        },
       }),
-      this.prisma.staffNotification.count({ where: { ...this.where(user, { ...q, before: undefined }), reads: { none: { userId: user.id } } } }),
+      this.prisma.staffNotification.count({
+        where: { ...this.where(user, { ...q, before: undefined }), reads: { none: { userId: user.id } } },
+      }),
     ]);
     return {
       unreadCount,
@@ -201,12 +284,17 @@ export class StaffInboxService {
   }
 
   async count(user: { id: string; memberships: Membership[] }, organizationId?: string) {
-    const unread = await this.prisma.staffNotification.count({ where: { ...this.where(user, { organizationId }), reads: { none: { userId: user.id } } } });
+    const unread = await this.prisma.staffNotification.count({
+      where: { ...this.where(user, { organizationId }), reads: { none: { userId: user.id } } },
+    });
     return { unread };
   }
 
   async markRead(user: { id: string; memberships: Membership[] }, id: string) {
-    const row = await this.prisma.staffNotification.findFirst({ where: { AND: [{ id }, { OR: this.visibility(user) }] }, select: { id: true } });
+    const row = await this.prisma.staffNotification.findFirst({
+      where: { AND: [{ id }, { OR: this.visibility(user) }] },
+      select: { id: true },
+    });
     if (!row) throw new NotFoundException('Notification not found');
     await this.prisma.staffNotificationRead.createMany({ data: [{ notificationId: id, userId: user.id }], skipDuplicates: true });
     const unread = await this.prisma.staffNotification.count({ where: { ...this.where(user, {}), reads: { none: { userId: user.id } } } });
@@ -217,9 +305,17 @@ export class StaffInboxService {
   async markAllRead(user: { id: string; memberships: Membership[] }, q: { organizationId?: string; branchId?: string }) {
     const rows = await this.prisma.staffNotification.findMany({
       where: { ...this.where(user, { ...q, unreadOnly: true }), reads: { none: { userId: user.id } } },
-      select: { id: true }, take: 500,
+      select: { id: true },
+      take: 500,
     });
-    if (rows.length) await this.prisma.staffNotificationRead.createMany({ data: rows.map((r) => ({ notificationId: r.id, userId: user.id })), skipDuplicates: true });
-    return { marked: rows.length, unreadCount: await this.prisma.staffNotification.count({ where: { ...this.where(user, {}), reads: { none: { userId: user.id } } } }) };
+    if (rows.length)
+      await this.prisma.staffNotificationRead.createMany({
+        data: rows.map((r) => ({ notificationId: r.id, userId: user.id })),
+        skipDuplicates: true,
+      });
+    return {
+      marked: rows.length,
+      unreadCount: await this.prisma.staffNotification.count({ where: { ...this.where(user, {}), reads: { none: { userId: user.id } } } }),
+    };
   }
 }

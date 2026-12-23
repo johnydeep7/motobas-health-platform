@@ -24,7 +24,9 @@ test('an approximate note with no named basis still says it is approximate', () 
 });
 
 test('a Maps listing link is an exact point and needs no warning', () => {
-  const reading = readCoordinatePrecision('Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2982888,30.5226655 (address as shown on Maps: أعلى معمل الشرق)');
+  const reading = readCoordinatePrecision(
+    'Source is a Google Maps listing (coordinates link). Maps coordinates: 31.2982888,30.5226655 (address as shown on Maps: أعلى معمل الشرق)',
+  );
   assert.equal(reading.precision, 'exact');
   assert.equal(reading.basisAr, null);
 });

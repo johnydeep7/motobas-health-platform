@@ -16,7 +16,9 @@ import * as argon2 from 'argon2';
 
 let API = '';
 let LIMIT_API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const totp = await import(path.join(root, 'dist/common/totp.js'));
 const tag = `sc${randomUUID().slice(0, 8)}`;
@@ -25,22 +27,24 @@ const ctx = {};
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 
 // The two instances differ only in the rate limit, so the helper hands back a different server for each.
-const start = async (env = {}) => startApi({
-  env: {
-    DISABLE_AUTOMATION_JOBS: 'true',
-    WEB_ORIGIN: 'http://localhost:3000',
-    // Events are buffered for a few seconds in production; the test asks for a flush it can wait for.
-    SECURITY_EVENT_FLUSH_MS: '120',
-    ...env,
-  },
-});
+const start = async (env = {}) =>
+  startApi({
+    env: {
+      DISABLE_AUTOMATION_JOBS: 'true',
+      WEB_ORIGIN: 'http://localhost:3000',
+      // Events are buffered for a few seconds in production; the test asks for a flush it can wait for.
+      SECURITY_EVENT_FLUSH_MS: '120',
+      ...env,
+    },
+  });
 
 const post = (base, p, body, headers = J) => fetch(base + p, { method: 'POST', headers, body: JSON.stringify(body ?? {}) });
 const get = (base, p, token) => fetch(base + p, { headers: token ? { authorization: `Bearer ${token}` } : {} });
 
 /** Mobile login returns a bearer token, which keeps these calls out of the cookie/CSRF path the browser uses. */
 const adminLogin = (base, email, password) => post(base, '/platform-admin/login', { email, password }, { ...J, 'x-client-type': 'mobile' });
-const adminLoginTotp = (base, challenge, code) => post(base, '/platform-admin/login/totp', { challenge, code }, { ...J, 'x-client-type': 'mobile' });
+const adminLoginTotp = (base, challenge, code) =>
+  post(base, '/platform-admin/login/totp', { challenge, code }, { ...J, 'x-client-type': 'mobile' });
 
 /** The event log is written from a buffer, so give the flush a moment rather than sleeping a fixed second. */
 async function waitForEvents(where, minimum, timeoutMs = 8000) {
@@ -119,11 +123,21 @@ test('enrolment hands out a secret and, only after a working code, ten recovery 
   const meanwhile = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
   assert.equal(meanwhile.totpRequired, undefined, 'a pending enrolment does not change the sign-in yet');
 
-  const wrong = await post(API, '/platform-admin/security/totp/confirm', { code: '000000' }, { ...J, authorization: `Bearer ${login.accessToken}` });
+  const wrong = await post(
+    API,
+    '/platform-admin/security/totp/confirm',
+    { code: '000000' },
+    { ...J, authorization: `Bearer ${login.accessToken}` },
+  );
   assert.equal(wrong.status, 401, 'a code that does not match the secret is refused');
   assert.equal(await prisma.platformAdminRecoveryCode.count({ where: { adminId: ctx.admin.id } }), 0, 'no codes before confirmation');
 
-  const confirm = await post(API, '/platform-admin/security/totp/confirm', { code: code(enrolment.secret) }, { ...J, authorization: `Bearer ${login.accessToken}` });
+  const confirm = await post(
+    API,
+    '/platform-admin/security/totp/confirm',
+    { code: code(enrolment.secret) },
+    { ...J, authorization: `Bearer ${login.accessToken}` },
+  );
   assert.equal(confirm.status, 201);
   const confirmed = await confirm.json();
   assert.equal(confirmed.recoveryCodes.length, 10);
@@ -139,7 +153,7 @@ test('once enrolled, the password alone buys only a challenge and a wrong code i
   assert.equal(body.totpRequired, true);
   assert.ok(body.challenge && body.challenge.length >= 32);
   assert.equal(body.accessToken, undefined, 'no session before the second factor');
-  assert.equal(await prisma.platformAdminSession.count({ where: { adminId: ctx.admin.id, revokedAt: null } }) > 0, true);
+  assert.equal((await prisma.platformAdminSession.count({ where: { adminId: ctx.admin.id, revokedAt: null } })) > 0, true);
 
   const wrong = await adminLoginTotp(API, body.challenge, '000000');
   assert.equal(wrong.status, 401);
@@ -197,11 +211,20 @@ test('recovery codes can be reissued, and the old list dies with it', async () =
   // A session is opened with one recovery code, and the reissue is authorised by another: both are single use.
   const login = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
   const session = await (await adminLoginTotp(API, login.challenge, ctx.recoveryCodes[1])).json();
-  const r = await post(API, '/platform-admin/security/recovery-codes', { code: ctx.recoveryCodes[2] }, { ...J, authorization: `Bearer ${session.accessToken}` });
+  const r = await post(
+    API,
+    '/platform-admin/security/recovery-codes',
+    { code: ctx.recoveryCodes[2] },
+    { ...J, authorization: `Bearer ${session.accessToken}` },
+  );
   assert.equal(r.status, 201);
   const fresh = (await r.json()).recoveryCodes;
   assert.equal(fresh.length, 10);
-  assert.equal(fresh.some((c) => ctx.recoveryCodes.includes(c)), false, 'the new list is a new list');
+  assert.equal(
+    fresh.some((c) => ctx.recoveryCodes.includes(c)),
+    false,
+    'the new list is a new list',
+  );
 
   const login2 = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
   assert.equal((await adminLoginTotp(API, login2.challenge, ctx.recoveryCodes[3])).status, 401, 'an old code is refused');
@@ -213,11 +236,24 @@ test('recovery codes can be reissued, and the old list dies with it', async () =
 test('turning it off needs a working code, and then the password alone is enough again', async () => {
   const login = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
   const session = await (await adminLoginTotp(API, login.challenge, ctx.recoveryCodes[0])).json();
-  const wrong = await post(API, '/platform-admin/security/totp/disable', { code: 'ZZZZZ-ZZZZZ' }, { ...J, authorization: `Bearer ${session.accessToken}` });
+  const wrong = await post(
+    API,
+    '/platform-admin/security/totp/disable',
+    { code: 'ZZZZZ-ZZZZZ' },
+    { ...J, authorization: `Bearer ${session.accessToken}` },
+  );
   assert.equal(wrong.status, 401, 'a session alone cannot remove the factor');
-  assert.notEqual(await prisma.platformAdmin.findUnique({ where: { id: ctx.admin.id }, select: { totpEnabledAt: true } }).then((a) => a.totpEnabledAt), null);
+  assert.notEqual(
+    await prisma.platformAdmin.findUnique({ where: { id: ctx.admin.id }, select: { totpEnabledAt: true } }).then((a) => a.totpEnabledAt),
+    null,
+  );
 
-  const off = await post(API, '/platform-admin/security/totp/disable', { code: ctx.recoveryCodes[1] }, { ...J, authorization: `Bearer ${session.accessToken}` });
+  const off = await post(
+    API,
+    '/platform-admin/security/totp/disable',
+    { code: ctx.recoveryCodes[1] },
+    { ...J, authorization: `Bearer ${session.accessToken}` },
+  );
   assert.equal(off.status, 201);
   const after = await (await adminLogin(API, ctx.admin.email, ADMIN_PW)).json();
   assert.equal(after.totpRequired, undefined);

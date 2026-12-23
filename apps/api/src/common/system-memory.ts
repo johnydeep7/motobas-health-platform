@@ -30,8 +30,17 @@ export interface ContainerMemory {
   source: 'cgroup-v2' | 'cgroup-v1' | 'unavailable';
 }
 
-const V2 = { current: '/sys/fs/cgroup/memory.current', peak: '/sys/fs/cgroup/memory.peak', limit: '/sys/fs/cgroup/memory.max', stat: '/sys/fs/cgroup/memory.stat' };
-const V1 = { current: '/sys/fs/cgroup/memory/memory.usage_in_bytes', peak: '/sys/fs/cgroup/memory/memory.max_usage_in_bytes', limit: '/sys/fs/cgroup/memory/memory.limit_in_bytes' };
+const V2 = {
+  current: '/sys/fs/cgroup/memory.current',
+  peak: '/sys/fs/cgroup/memory.peak',
+  limit: '/sys/fs/cgroup/memory.max',
+  stat: '/sys/fs/cgroup/memory.stat',
+};
+const V1 = {
+  current: '/sys/fs/cgroup/memory/memory.usage_in_bytes',
+  peak: '/sys/fs/cgroup/memory/memory.max_usage_in_bytes',
+  limit: '/sys/fs/cgroup/memory/memory.limit_in_bytes',
+};
 
 const readText: FileReader = (path) => readFileSync(path, 'utf8').trim();
 
@@ -116,7 +125,7 @@ export function readProcessBreakdown(read: FileReader = readText): ProcessBreakd
     if (!rollup) return null;
     const match = rollup.match(new RegExp(`^${name}:\\s+(\\d+) kB$`, 'm'));
     if (!match) return null;
-    return Math.round((Number(match[1]) * 1024 / MB) * 10) / 10;
+    return Math.round(((Number(match[1]) * 1024) / MB) * 10) / 10;
   };
   const threadsMatch = status?.match(/^Threads:\s+(\d+)$/m);
   return {
@@ -134,7 +143,10 @@ const round = (bytes: number) => Math.round((bytes / MB) * 10) / 10;
 export interface SystemMemory {
   container: ContainerMemory & { headroomMb: number | null; breakdown: ContainerBreakdown };
   api: {
-    rssMb: number; heapUsedMb: number; heapTotalMb: number; externalMb: number;
+    rssMb: number;
+    heapUsedMb: number;
+    heapTotalMb: number;
+    externalMb: number;
     /** Buffers and typed arrays the JS heap does not own. A leak here is invisible in heapUsed. */
     arrayBuffersMb: number;
     /** What V8 says it holds outside the object heap: compiled code, its own malloc, external memory. */
@@ -150,9 +162,8 @@ export function systemMemory(read: FileReader = readText): SystemMemory {
   const container = readContainerMemory(read);
   const usage = process.memoryUsage();
   const heap = v8.getHeapStatistics();
-  const headroomMb = container.limitMb !== null && container.usedMb !== null
-    ? Math.round((container.limitMb - container.usedMb) * 10) / 10
-    : null;
+  const headroomMb =
+    container.limitMb !== null && container.usedMb !== null ? Math.round((container.limitMb - container.usedMb) * 10) / 10 : null;
   return {
     container: { ...container, headroomMb, breakdown: readContainerBreakdown(read) },
     api: {

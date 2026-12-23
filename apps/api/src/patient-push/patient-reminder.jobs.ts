@@ -27,7 +27,11 @@ export class PatientReminderJobs implements OnModuleInit, OnModuleDestroy {
   /** Skips already logged in this process, so a ten-minute cadence does not repeat the same line every pass. */
   private readonly loggedSkips = new Set<string>();
 
-  constructor(private readonly prisma: PrismaService, private readonly push: PatientPushService, private readonly heartbeat: JobHeartbeatService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly push: PatientPushService,
+    private readonly heartbeat: JobHeartbeatService,
+  ) {}
 
   onModuleInit() {
     if (process.env.DISABLE_PATIENT_REMINDERS === 'true') return;

@@ -1,5 +1,34 @@
-import { BadRequestException, Body, Controller, Delete, Get, Header, Injectable, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUrl, IsUUID, Length, Max, MaxLength, Min } from 'class-validator';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Injectable,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+  Length,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/platform-admin.guard';
@@ -15,7 +44,14 @@ import { DeleteDto } from '../platform-admin/dto/manage.dto';
  * The same rows reach the web home and the app from one answer, so the two surfaces cannot disagree.
  */
 export type HomeBlocks = {
-  highlights: Array<{ id: string; titleAr: string; bodyAr: string | null; imageUrl: string | null; linkUrl: string | null; paidLabelAr: string | null }>;
+  highlights: Array<{
+    id: string;
+    titleAr: string;
+    bodyAr: string | null;
+    imageUrl: string | null;
+    linkUrl: string | null;
+    paidLabelAr: string | null;
+  }>;
   testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }>;
 };
 
@@ -119,9 +155,10 @@ export class HomeBlocksService {
   /** The order he dragged them into, written in one step so no half-reordered list is ever shown to a patient. */
   async reorder(adminId: string, dto: BlocksReorderDto) {
     const ids = [...new Set(dto.ids)];
-    const found = dto.list === 'highlights'
-      ? await this.prisma.homeHighlight.count({ where: { id: { in: ids } } })
-      : await this.prisma.homeTestimonial.count({ where: { id: { in: ids } } });
+    const found =
+      dto.list === 'highlights'
+        ? await this.prisma.homeHighlight.count({ where: { id: { in: ids } } })
+        : await this.prisma.homeTestimonial.count({ where: { id: { in: ids } } });
     if (found !== ids.length) throw new NotFoundException('One of these rows no longer exists');
     return this.prisma.$transaction(async (tx) => {
       for (const [index, id] of ids.entries()) {
@@ -192,13 +229,20 @@ export class HomeBlocksService {
   }
 
   private async mustExist(model: 'homeHighlight' | 'homeTestimonial', id: string) {
-    const found = model === 'homeHighlight'
-      ? await this.prisma.homeHighlight.findUnique({ where: { id }, select: { id: true } })
-      : await this.prisma.homeTestimonial.findUnique({ where: { id }, select: { id: true } });
+    const found =
+      model === 'homeHighlight'
+        ? await this.prisma.homeHighlight.findUnique({ where: { id }, select: { id: true } })
+        : await this.prisma.homeTestimonial.findUnique({ where: { id }, select: { id: true } });
     if (!found) throw new NotFoundException('Not found');
   }
 
-  private audit(tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0], adminId: string, action: string, entityId: string, metadata: Record<string, unknown>) {
+  private audit(
+    tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
+    adminId: string,
+    action: string,
+    entityId: string,
+    metadata: Record<string, unknown>,
+  ) {
     return tx.auditLog.create({
       data: {
         actorType: AuditActorType.ADMIN,
@@ -219,7 +263,9 @@ export class HomeBlocksPublicController {
 
   @Get()
   @Header('Cache-Control', 'public, max-age=60')
-  read() { return this.blocks.public(); }
+  read() {
+    return this.blocks.public();
+  }
 }
 
 /** His side of the same rows: every row, add, edit, hide, reorder, delete. Guarded and audited like every panel action. */
@@ -230,10 +276,14 @@ export class HomeBlocksAdminController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  list() { return this.blocks.list(); }
+  list() {
+    return this.blocks.list();
+  }
 
   @Post('highlights')
-  createHighlight(@Req() req: PlatformAdminRequest, @Body() body: HighlightDto) { return this.blocks.createHighlight(req.platformAdmin!.id, body); }
+  createHighlight(@Req() req: PlatformAdminRequest, @Body() body: HighlightDto) {
+    return this.blocks.createHighlight(req.platformAdmin!.id, body);
+  }
 
   @Patch('highlights/:id')
   updateHighlight(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: HighlightDto) {
@@ -241,7 +291,9 @@ export class HomeBlocksAdminController {
   }
 
   @Post('testimonials')
-  createTestimonial(@Req() req: PlatformAdminRequest, @Body() body: TestimonialDto) { return this.blocks.createTestimonial(req.platformAdmin!.id, body); }
+  createTestimonial(@Req() req: PlatformAdminRequest, @Body() body: TestimonialDto) {
+    return this.blocks.createTestimonial(req.platformAdmin!.id, body);
+  }
 
   @Patch('testimonials/:id')
   updateTestimonial(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: TestimonialDto) {
@@ -249,10 +301,17 @@ export class HomeBlocksAdminController {
   }
 
   @Post('reorder')
-  reorder(@Req() req: PlatformAdminRequest, @Body() body: BlocksReorderDto) { return this.blocks.reorder(req.platformAdmin!.id, body); }
+  reorder(@Req() req: PlatformAdminRequest, @Body() body: BlocksReorderDto) {
+    return this.blocks.reorder(req.platformAdmin!.id, body);
+  }
 
   @Delete(':list/:id')
-  remove(@Req() req: PlatformAdminRequest, @Param('list') list: 'highlights' | 'testimonials', @Param('id', new ParseUUIDPipe()) id: string, @Body() body: DeleteDto) {
+  remove(
+    @Req() req: PlatformAdminRequest,
+    @Param('list') list: 'highlights' | 'testimonials',
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: DeleteDto,
+  ) {
     if (list !== 'highlights' && list !== 'testimonials') throw new BadRequestException('Unknown list');
     return this.blocks.remove(req.platformAdmin!.id, list, id, body);
   }

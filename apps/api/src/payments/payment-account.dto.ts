@@ -8,4 +8,6 @@ export class PaymentAccountDto {
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(10) integrationIds!: Array<number | string>;
 }
 
-export class PaymentDestinationDto { @IsIn(['CLINIC', 'PLATFORM']) destination!: 'CLINIC' | 'PLATFORM'; }
+export class PaymentDestinationDto {
+  @IsIn(['CLINIC', 'PLATFORM']) destination!: 'CLINIC' | 'PLATFORM';
+}

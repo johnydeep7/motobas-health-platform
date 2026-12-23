@@ -13,12 +13,19 @@ import { login, TEST_PASSWORD } from './helpers/auth.mjs';
 
 let API = '';
 const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const tag = `wl${randomUUID().slice(0, 8)}`;
 const J = { 'content-type': 'application/json' };
 const ctx = {};
 /** The desk, signed in the way a browser is. */
-const staff = (s, method, p, body) => fetch(API + p, { method, headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const staff = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { ...J, cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 /** What a patient's booking page reads for a day. */
 const dayList = async (date) => {
   const r = await fetch(`${API}/directory/services/${ctx.service.id}/slots?date=${date}`);
@@ -27,7 +34,8 @@ const dayList = async (date) => {
 };
 
 /** A Cairo day key a few days ahead, so the slot is always in the future. */
-const dayKey = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const dayKey = (d) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
@@ -35,24 +43,47 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   ctx.org = await prisma.organization.create({ data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  ctx.branch = await prisma.branch.create({ data: { organizationId: ctx.org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' } });
+  ctx.branch = await prisma.branch.create({
+    data: { organizationId: ctx.org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع' },
+  });
   const svc = await prisma.medicalService.create({ data: { nameAr: `كشف-${tag}`, category: 'CONSULTATION' } });
   ctx.service = await prisma.branchService.create({ data: { branchId: ctx.branch.id, medicalServiceId: svc.id, bookingMode: 'DIRECT' } });
   ctx.startsAt = new Date(Date.now() + 3 * 24 * 3600_000);
   ctx.endsAt = new Date(ctx.startsAt.getTime() + 30 * 60_000);
-  ctx.slot = await prisma.availabilitySlot.create({ data: {
-    branchServiceId: ctx.service.id, slotKey: `${tag}-slot`, startsAt: ctx.startsAt, endsAt: ctx.endsAt, capacity: 1, bookedCount: 0,
-  } });
+  ctx.slot = await prisma.availabilitySlot.create({
+    data: {
+      branchServiceId: ctx.service.id,
+      slotKey: `${tag}-slot`,
+      startsAt: ctx.startsAt,
+      endsAt: ctx.endsAt,
+      capacity: 1,
+      bookedCount: 0,
+    },
+  });
   // The appointment that holds the slot, booked the way a patient books it, so the test holds its management token.
-  const made = await fetch(`${API}/bookings`, { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() }, body: JSON.stringify({
-    branchServiceId: ctx.service.id, mode: 'DIRECT', slotId: ctx.slot.id, patientName: 'صاحب الميعاد', patientPhone: '01000000001',
-    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION, paymentMethod: 'CASH_AT_CLINIC',
-  }) });
+  const made = await fetch(`${API}/bookings`, {
+    method: 'POST',
+    headers: { ...J, 'idempotency-key': randomUUID() },
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      mode: 'DIRECT',
+      slotId: ctx.slot.id,
+      patientName: 'صاحب الميعاد',
+      patientPhone: '01000000001',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+      paymentMethod: 'CASH_AT_CLINIC',
+    }),
+  });
   assert.ok(made.ok, 'the booking was created: ' + made.status);
   ctx.booking = await made.json();
   // The desk account this file confirms with: a receptionist of the same clinic, signed in over HTTP.
-  const deskUser = await prisma.user.create({ data: { email: `desk-${tag}@t.test`, displayName: 'الاستقبال', passwordHash: await argon2.hash(TEST_PASSWORD), status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: deskUser.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
+  const deskUser = await prisma.user.create({
+    data: { email: `desk-${tag}@t.test`, displayName: 'الاستقبال', passwordHash: await argon2.hash(TEST_PASSWORD), status: 'ACTIVE' },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: deskUser.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
   ctx.desk = await login(API, deskUser.email);
 });
 
@@ -68,10 +99,18 @@ after(async () => {
 });
 
 test('a patient can join the waiting list for a full day, and is told their place', async () => {
-  const r = await fetch(`${API}/bookings/waitlist`, { method: 'POST', headers: J, body: JSON.stringify({
-    branchServiceId: ctx.service.id, dayKey: dayKey(ctx.startsAt), patientName: 'والدة أحمد', patientPhone: '01000000002',
-    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION,
-  }) });
+  const r = await fetch(`${API}/bookings/waitlist`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      dayKey: dayKey(ctx.startsAt),
+      patientName: 'والدة أحمد',
+      patientPhone: '01000000002',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+    }),
+  });
   const raw = await r.text();
   assert.equal(r.status, 201, `waitlist join answered ${r.status}: ${raw.slice(0, 400)}`);
   const body = JSON.parse(raw);
@@ -82,24 +121,50 @@ test('a patient can join the waiting list for a full day, and is told their plac
 });
 
 test('a second patient queues behind the first, and a day key that is not a day is refused', async () => {
-  const r = await fetch(`${API}/bookings/waitlist`, { method: 'POST', headers: J, body: JSON.stringify({
-    branchServiceId: ctx.service.id, dayKey: dayKey(ctx.startsAt), patientName: 'أب تاني', patientPhone: '01000000003',
-    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION,
-  }) });
+  const r = await fetch(`${API}/bookings/waitlist`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      dayKey: dayKey(ctx.startsAt),
+      patientName: 'أب تاني',
+      patientPhone: '01000000003',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+    }),
+  });
   assert.equal((await r.json()).position, 2);
-  const bad = await fetch(`${API}/bookings/waitlist`, { method: 'POST', headers: J, body: JSON.stringify({
-    branchServiceId: ctx.service.id, dayKey: 'بكرة', patientName: 'اسم', patientPhone: '01000000004', consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION,
-  }) });
+  const bad = await fetch(`${API}/bookings/waitlist`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      dayKey: 'بكرة',
+      patientName: 'اسم',
+      patientPhone: '01000000004',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+    }),
+  });
   assert.equal(bad.status, 400);
 });
 
 test('when the slot is cancelled the first in line gets it, as a request the clinic still confirms', async () => {
-  const cancel = await fetch(`${API}/bookings/manage/cancel`, { method: 'POST', headers: J, body: JSON.stringify({
-    publicReference: ctx.booking.publicReference, manageToken: ctx.booking.manageToken, reason: 'ظرف طارئ',
-  }) });
+  const cancel = await fetch(`${API}/bookings/manage/cancel`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({
+      publicReference: ctx.booking.publicReference,
+      manageToken: ctx.booking.manageToken,
+      reason: 'ظرف طارئ',
+    }),
+  });
   assert.ok(cancel.ok, 'the patient cancelled: ' + cancel.status);
 
-  const first = await prisma.slotWaitlistEntry.findFirst({ where: { branchServiceId: ctx.service.id, dayKey: dayKey(ctx.startsAt) }, orderBy: { createdAt: 'asc' } });
+  const first = await prisma.slotWaitlistEntry.findFirst({
+    where: { branchServiceId: ctx.service.id, dayKey: dayKey(ctx.startsAt) },
+    orderBy: { createdAt: 'asc' },
+  });
   assert.equal(first.status, 'CLAIMED', 'the first in line was handed the slot');
   assert.ok(first.bookingId, 'the hand-over points at the booking it made');
   ctx.handedBookingId = first.bookingId;
@@ -128,14 +193,28 @@ test('the freed time is kept for the first in line: not offered to anyone, and r
 
   // The patient's own day list no longer offers the time, so nobody picks it and is refused afterwards.
   const offered = await dayList(dayKey(ctx.startsAt));
-  assert.equal(offered.some((s) => s.id === ctx.slot.id), false, 'the kept time is not on the day list');
+  assert.equal(
+    offered.some((s) => s.id === ctx.slot.id),
+    false,
+    'the kept time is not on the day list',
+  );
 
   // A stranger who still holds the id is refused, and no booking is written.
   const before = await prisma.booking.count({ where: { branchId: ctx.branch.id } });
-  const r = await fetch(`${API}/bookings`, { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() }, body: JSON.stringify({
-    branchServiceId: ctx.service.id, mode: 'DIRECT', slotId: ctx.slot.id, patientName: 'واحد تاني', patientPhone: '01000000009',
-    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION, paymentMethod: 'CASH_AT_CLINIC',
-  }) });
+  const r = await fetch(`${API}/bookings`, {
+    method: 'POST',
+    headers: { ...J, 'idempotency-key': randomUUID() },
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      mode: 'DIRECT',
+      slotId: ctx.slot.id,
+      patientName: 'واحد تاني',
+      patientPhone: '01000000009',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+      paymentMethod: 'CASH_AT_CLINIC',
+    }),
+  });
   const refused = await r.text();
   assert.equal(r.status, 409, 'the kept time is not bookable by anyone else: ' + refused.slice(0, 300));
   assert.equal(await prisma.booking.count({ where: { branchId: ctx.branch.id } }), before, 'nothing was written');
@@ -155,11 +234,24 @@ test('when the quarter of an hour runs out the time goes back to everyone, and t
 
   // Bookable by anyone again, without anything having swept the table: the deadline is part of every query.
   const offered = await dayList(dayKey(ctx.startsAt));
-  assert.ok(offered.some((s) => s.id === ctx.slot.id), 'the time is on the day list again');
-  const r = await fetch(`${API}/bookings`, { method: 'POST', headers: { ...J, 'idempotency-key': randomUUID() }, body: JSON.stringify({
-    branchServiceId: ctx.service.id, mode: 'DIRECT', slotId: ctx.slot.id, patientName: 'واحد تاني', patientPhone: '01000000009',
-    consentAccepted: true, consentVersion: BOOKING_CONSENT_VERSION, paymentMethod: 'CASH_AT_CLINIC',
-  }) });
+  assert.ok(
+    offered.some((s) => s.id === ctx.slot.id),
+    'the time is on the day list again',
+  );
+  const r = await fetch(`${API}/bookings`, {
+    method: 'POST',
+    headers: { ...J, 'idempotency-key': randomUUID() },
+    body: JSON.stringify({
+      branchServiceId: ctx.service.id,
+      mode: 'DIRECT',
+      slotId: ctx.slot.id,
+      patientName: 'واحد تاني',
+      patientPhone: '01000000009',
+      consentAccepted: true,
+      consentVersion: BOOKING_CONSENT_VERSION,
+      paymentMethod: 'CASH_AT_CLINIC',
+    }),
+  });
   const raw = await r.text();
   assert.equal(r.status, 201, 'a stranger took the time after the keep ran out: ' + raw.slice(0, 300));
   ctx.strangerBooking = JSON.parse(raw);
@@ -181,9 +273,15 @@ test('when the quarter of an hour runs out the time goes back to everyone, and t
 
 test('the desk confirms the person in line into the time kept for them, and the keep becomes their booking', async () => {
   // The stranger who took the time gives it up, so it is freed again with the next person in line waiting for the day.
-  const cancel = await fetch(`${API}/bookings/manage/cancel`, { method: 'POST', headers: J, body: JSON.stringify({
-    publicReference: ctx.strangerBooking.publicReference, manageToken: ctx.strangerBooking.manageToken, reason: 'مش هقدر أجي',
-  }) });
+  const cancel = await fetch(`${API}/bookings/manage/cancel`, {
+    method: 'POST',
+    headers: J,
+    body: JSON.stringify({
+      publicReference: ctx.strangerBooking.publicReference,
+      manageToken: ctx.strangerBooking.manageToken,
+      reason: 'مش هقدر أجي',
+    }),
+  });
   assert.ok(cancel.ok, 'the stranger cancelled: ' + cancel.status);
   const second = await prisma.slotWaitlistEntry.findFirst({ where: { branchServiceId: ctx.service.id, patientPhone: '+201000000003' } });
   assert.equal(second.status, 'CLAIMED', 'the second in line was handed the time');
@@ -192,7 +290,12 @@ test('the desk confirms the person in line into the time kept for them, and the 
   assert.equal(hold.bookingId, second.bookingId);
 
   // The desk picks exactly that time for exactly that request.
-  const confirmed = await staff(ctx.desk, 'POST', `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${second.bookingId}/confirm`, { slotId: ctx.slot.id });
+  const confirmed = await staff(
+    ctx.desk,
+    'POST',
+    `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/${second.bookingId}/confirm`,
+    { slotId: ctx.slot.id },
+  );
   const confirmedRaw = await confirmed.text();
   assert.equal(confirmed.status, 201, 'the desk confirmed the request into its kept time: ' + confirmedRaw.slice(0, 400));
 
@@ -208,5 +311,8 @@ test('the desk confirms the person in line into the time kept for them, and the 
 
   // And the day list now hides it for the real reason: it is booked.
   const offered = await dayList(dayKey(ctx.startsAt));
-  assert.equal(offered.some((s) => s.id === ctx.slot.id), false);
+  assert.equal(
+    offered.some((s) => s.id === ctx.slot.id),
+    false,
+  );
 });

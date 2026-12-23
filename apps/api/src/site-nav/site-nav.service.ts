@@ -1,7 +1,16 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { DEFAULT_NAV, NAV_ITEM_IDS, NAV_ITEM_LABELS, NAV_TARGETS, SITE_NAV_ID, isNavItemId, type NavItem, type NavItemId } from './site-nav.defaults';
+import {
+  DEFAULT_NAV,
+  NAV_ITEM_IDS,
+  NAV_ITEM_LABELS,
+  NAV_TARGETS,
+  SITE_NAV_ID,
+  isNavItemId,
+  type NavItem,
+  type NavItemId,
+} from './site-nav.defaults';
 import type { UpdateSiteNavDto } from './site-nav.dto';
 import { invalidatePublicCache } from '../common/public-cache';
 
@@ -73,14 +82,20 @@ export class SiteNavService {
         create: { id: SITE_NAV_ID, items: items as unknown as Prisma.InputJsonValue, updatedBy: adminId },
         update: { items: items as unknown as Prisma.InputJsonValue, updatedBy: adminId },
       });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'SITE_NAV_UPDATED',
-        entityType: 'SiteNavSettings',
-        entityId: SITE_NAV_ID,
-        reason: 'تعديل روابط الناف بار وترتيبها',
-        metadata: { platformAdminId: adminId, from: before.items as unknown as Prisma.InputJsonValue, to: items as unknown as Prisma.InputJsonValue },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'SITE_NAV_UPDATED',
+          entityType: 'SiteNavSettings',
+          entityId: SITE_NAV_ID,
+          reason: 'تعديل روابط الناف بار وترتيبها',
+          metadata: {
+            platformAdminId: adminId,
+            from: before.items as unknown as Prisma.InputJsonValue,
+            to: items as unknown as Prisma.InputJsonValue,
+          },
+        },
+      });
       return row;
     });
     invalidatePublicCache();

@@ -1,7 +1,14 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
-import { AuditActorType, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
+import {
+  AuditActorType,
+  MembershipRole,
+  MembershipStatus,
+  PaymentStatus,
+  UserStatus,
+  VerificationStatus,
+} from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
@@ -12,10 +19,35 @@ import { decodeImagePayload } from '../common/image-payload';
 import { DoctorPublicProfileDto, MAX_DOCTOR_PHOTO_BYTES } from '../doctor-profiles/doctor-profile.dto';
 import { invalidatePublicCache } from '../common/public-cache';
 import type {
-  AdminPasswordDto, AdminProfileDto, BranchSeedDto, BranchServiceCreateDto, BranchServiceUpdateDto, BranchUpdateDto, DeleteDto,
-  DistrictDto, DistrictUpdateDto, DoctorCreateDto, DoctorUpdateDto, ListingCreateDto, ListingHoursDto, ListingUpdateDto, MedicalServiceDto,
-  MedicalServiceUpdateDto, MemberAddDto, MemberStatusDto, OrganizationCreateDto, OrganizationStatusDto, OrganizationUpdateDto,
-  ReasonDto, SpecialtyDto, SpecialtyReorderDto, UserPasswordDto, UserStatusDto, UserUpdateDto, VillageDto, VillageUpdateDto,
+  AdminPasswordDto,
+  AdminProfileDto,
+  BranchSeedDto,
+  BranchServiceCreateDto,
+  BranchServiceUpdateDto,
+  BranchUpdateDto,
+  DeleteDto,
+  DistrictDto,
+  DistrictUpdateDto,
+  DoctorCreateDto,
+  DoctorUpdateDto,
+  ListingCreateDto,
+  ListingHoursDto,
+  ListingUpdateDto,
+  MedicalServiceDto,
+  MedicalServiceUpdateDto,
+  MemberAddDto,
+  MemberStatusDto,
+  OrganizationCreateDto,
+  OrganizationStatusDto,
+  OrganizationUpdateDto,
+  ReasonDto,
+  SpecialtyDto,
+  SpecialtyReorderDto,
+  UserPasswordDto,
+  UserStatusDto,
+  UserUpdateDto,
+  VillageDto,
+  VillageUpdateDto,
 } from './dto/manage.dto';
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -34,11 +66,25 @@ type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 export class AdminManageService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private audit(tx: Tx, adminId: string, action: string, entityType: string, entityId: string, reason?: string, metadata?: Record<string, unknown>) {
-    return tx.auditLog.create({ data: {
-      actorType: AuditActorType.ADMIN, action, entityType, entityId,
-      reason: reason?.slice(0, 500), metadata: { platformAdminId: adminId, ...metadata },
-    } });
+  private audit(
+    tx: Tx,
+    adminId: string,
+    action: string,
+    entityType: string,
+    entityId: string,
+    reason?: string,
+    metadata?: Record<string, unknown>,
+  ) {
+    return tx.auditLog.create({
+      data: {
+        actorType: AuditActorType.ADMIN,
+        action,
+        entityType,
+        entityId,
+        reason: reason?.slice(0, 500),
+        metadata: { platformAdminId: adminId, ...metadata },
+      },
+    });
   }
 
   private assertConfirm(confirmName: string, actual: string) {
@@ -56,17 +102,56 @@ export class AdminManageService {
 
   // ---------- Organizations ----------
   listOrganizations() {
-    return this.prisma.organization.findMany({ orderBy: { createdAt: 'desc' }, take: 300, select: {
-      id: true, name: true, type: true, specialtyAr: true, verificationStatus: true, verifiedAt: true, lastReviewedAt: true, createdAt: true, bookingAcceptance: true,
-      paymentDestination: true, paymentAccount: { select: { id: true } },
-      branches: { orderBy: { name: 'asc' }, select: { id: true, name: true, addressLine: true, isActive: true, phone: true, directions: true,
-        village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
-        services: { orderBy: { isActive: 'asc' }, select: { id: true, isActive: true, bookingMode: true, price: true, priceVerifiedAt: true, currency: true, durationMinutes: true,
-          capacity: true, bufferMinutes: true, homeCollectionAvailable: true, acceptsOnlinePayment: true, preparationInstructions: true,
-          medicalService: { select: { id: true, nameAr: true } }, doctor: { select: { id: true, fullName: true, verification: true } },
-          _count: { select: { bookings: true } } } } } },
-      _count: { select: { memberships: true } },
-    } });
+    return this.prisma.organization.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 300,
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        specialtyAr: true,
+        verificationStatus: true,
+        verifiedAt: true,
+        lastReviewedAt: true,
+        createdAt: true,
+        bookingAcceptance: true,
+        paymentDestination: true,
+        paymentAccount: { select: { id: true } },
+        branches: {
+          orderBy: { name: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            addressLine: true,
+            isActive: true,
+            phone: true,
+            directions: true,
+            village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true } } } },
+            services: {
+              orderBy: { isActive: 'asc' },
+              select: {
+                id: true,
+                isActive: true,
+                bookingMode: true,
+                price: true,
+                priceVerifiedAt: true,
+                currency: true,
+                durationMinutes: true,
+                capacity: true,
+                bufferMinutes: true,
+                homeCollectionAvailable: true,
+                acceptsOnlinePayment: true,
+                preparationInstructions: true,
+                medicalService: { select: { id: true, nameAr: true } },
+                doctor: { select: { id: true, fullName: true, verification: true } },
+                _count: { select: { bookings: true } },
+              },
+            },
+          },
+        },
+        _count: { select: { memberships: true } },
+      },
+    });
   }
 
   /**
@@ -86,7 +171,10 @@ export class AdminManageService {
       });
       await tx.organization.update({ where: { id: organizationId }, data: { bookingAcceptance: acceptance } });
       await this.audit(tx, adminId, 'ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED', 'Organization', organizationId, reason, {
-        acceptance, bookingMode: mode, servicesChanged: changed.count, name: org.name,
+        acceptance,
+        bookingMode: mode,
+        servicesChanged: changed.count,
+        name: org.name,
       });
       return { acceptance, servicesChanged: changed.count };
     });
@@ -95,41 +183,72 @@ export class AdminManageService {
   async createOrganization(adminId: string, dto: OrganizationCreateDto) {
     const status = dto.status ?? 'UNVERIFIED';
     return this.prisma.$transaction(async (tx) => {
-      const org = await tx.organization.create({ data: {
-        name: dto.name.trim(), type: dto.type, verificationStatus: status,
-        verifiedAt: status === 'VERIFIED' ? new Date() : null, lastReviewedAt: status === 'VERIFIED' ? new Date() : null,
-      } });
+      const org = await tx.organization.create({
+        data: {
+          name: dto.name.trim(),
+          type: dto.type,
+          verificationStatus: status,
+          verifiedAt: status === 'VERIFIED' ? new Date() : null,
+          lastReviewedAt: status === 'VERIFIED' ? new Date() : null,
+        },
+      });
       let branch = null;
       if (dto.branch) {
         const village = await tx.village.findUnique({ where: { id: dto.branch.villageId }, select: { id: true } });
         if (!village) throw new BadRequestException('Unknown village');
-        branch = await tx.branch.create({ data: {
-          organizationId: org.id, villageId: dto.branch.villageId, name: dto.branch.name.trim(), addressLine: dto.branch.addressLine.trim(),
-          directions: dto.branch.directions, phone: dto.branch.phone,
-          latitude: dto.branch.latitude, longitude: dto.branch.longitude,
-        } });
+        branch = await tx.branch.create({
+          data: {
+            organizationId: org.id,
+            villageId: dto.branch.villageId,
+            name: dto.branch.name.trim(),
+            addressLine: dto.branch.addressLine.trim(),
+            directions: dto.branch.directions,
+            phone: dto.branch.phone,
+            latitude: dto.branch.latitude,
+            longitude: dto.branch.longitude,
+          },
+        });
       }
       let owner: { userId: string; email: string; temporaryPassword?: string } | null = null;
       if (dto.owner) {
         const email = dto.owner.email.trim().toLowerCase();
         const existing = await tx.user.findUnique({ where: { email }, select: { id: true } });
         if (existing) {
-          await tx.organizationMembership.create({ data: { userId: existing.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
+          await tx.organizationMembership.create({
+            data: { userId: existing.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE },
+          });
           owner = { userId: existing.id, email };
         } else {
           const temporaryPassword = dto.owner.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword();
           const typed = dto.owner.temporaryPassword ? passwordProblem(dto.owner.temporaryPassword, { email }) : null;
           if (typed) throw new BadRequestException(typed);
-          const user = await tx.user.create({ data: {
-            email, displayName: (dto.owner.displayName ?? dto.name).trim(), passwordHash: await argon2.hash(temporaryPassword), status: UserStatus.ACTIVE,
-            passwordChangeRequired: true,
-          } });
-          await tx.organizationMembership.create({ data: { userId: user.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
+          const user = await tx.user.create({
+            data: {
+              email,
+              displayName: (dto.owner.displayName ?? dto.name).trim(),
+              passwordHash: await argon2.hash(temporaryPassword),
+              status: UserStatus.ACTIVE,
+              passwordChangeRequired: true,
+            },
+          });
+          await tx.organizationMembership.create({
+            data: { userId: user.id, organizationId: org.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE },
+          });
           // A password the caller supplied (or the platform default) is never echoed back.
-          owner = { userId: user.id, email, ...((dto.owner.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD) ? {} : { temporaryPassword }) };
+          owner = {
+            userId: user.id,
+            email,
+            ...(dto.owner.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD ? {} : { temporaryPassword }),
+          };
         }
       }
-      await this.audit(tx, adminId, 'ORGANIZATION_CREATED', 'Organization', org.id, undefined, { name: org.name, type: org.type, status, withBranch: !!branch, withOwner: !!owner });
+      await this.audit(tx, adminId, 'ORGANIZATION_CREATED', 'Organization', org.id, undefined, {
+        name: org.name,
+        type: org.type,
+        status,
+        withBranch: !!branch,
+        withOwner: !!owner,
+      });
       return { organization: org, branch, owner };
     });
   }
@@ -155,11 +274,14 @@ export class AdminManageService {
     const current = await this.prisma.organization.findUnique({ where: { id }, select: { id: true, verificationStatus: true } });
     if (!current) throw new NotFoundException('Organization not found');
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.organization.update({ where: { id }, data: {
-        verificationStatus: dto.status as VerificationStatus,
-        verifiedAt: dto.status === 'VERIFIED' ? new Date() : null,
-        lastReviewedAt: new Date(),
-      } });
+      const updated = await tx.organization.update({
+        where: { id },
+        data: {
+          verificationStatus: dto.status as VerificationStatus,
+          verifiedAt: dto.status === 'VERIFIED' ? new Date() : null,
+          lastReviewedAt: new Date(),
+        },
+      });
       // The facility's verification is the one switch that decides whether it takes bookings at all: the public page,
       // the slots, the nearest-appointment strip and the booking endpoint all ask serviceIsBookable, which reads it.
       // A suspension therefore stops bookings by itself, and an approval opens them again.
@@ -170,30 +292,36 @@ export class AdminManageService {
       // facility. The owner's switches are his; this one is the platform's.
       const bookingsOpen = dto.status === 'VERIFIED';
       // A place that asked for its page is linked (and a missing phone filled) by this same approval, never earlier.
-      const claim = dto.status === 'VERIFIED' || dto.status === 'REJECTED'
-        ? await settleDirectoryClaim(tx, id, dto.status, { type: 'ADMIN', id: adminId, reason: dto.reason })
-        : null;
+      const claim =
+        dto.status === 'VERIFIED' || dto.status === 'REJECTED'
+          ? await settleDirectoryClaim(tx, id, dto.status, { type: 'ADMIN', id: adminId, reason: dto.reason })
+          : null;
       // A facility that did not claim an existing place is listed in the directory by the same approval, so a place
       // that signs itself up is visible where patients browse instead of only on its own page. A claim already
       // linked its place, and publishSignupListing leaves that alone.
       const listing = dto.status === 'VERIFIED' ? await publishSignupListing(tx, id, { type: 'ADMIN', id: adminId }) : null;
       // A facility the platform rejects or suspends stops being a place in the directory in the same action, so the
       // two never disagree: no live listing with nothing behind it.
-      const hidden = dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
-        ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
-        : 0;
+      const hidden =
+        dto.status === 'REJECTED' || dto.status === 'SUSPENDED'
+          ? await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason)
+          : 0;
       await this.audit(tx, adminId, `ORGANIZATION_STATUS_${dto.status}`, 'Organization', id, dto.reason, {
         previousStatus: current.verificationStatus,
         // What this decision did to the place as a patient sees it: whether it takes bookings, and how many directory
         // listings came or went with it.
-        bookingsOpen, listingsHidden: hidden,
+        bookingsOpen,
+        listingsHidden: hidden,
       });
       return { ...updated, claim, listing, listingsHidden: hidden, bookingsOpen };
     });
   }
 
   async deleteOrganization(adminId: string, id: string, dto: DeleteDto) {
-    const org = await this.prisma.organization.findUnique({ where: { id }, select: { id: true, name: true, branches: { select: { id: true } } } });
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+      select: { id: true, name: true, branches: { select: { id: true } } },
+    });
     if (!org) throw new NotFoundException('Organization not found');
     this.assertConfirm(dto.confirmName, org.name);
     const bookings = await this.prisma.booking.count({ where: { branchService: { branch: { organizationId: id } } } });
@@ -206,7 +334,11 @@ export class AdminManageService {
       const listingsHidden = await hideListingsForOrganization(tx, id, { type: 'ADMIN', id: adminId }, dto.reason);
       await tx.branch.deleteMany({ where: { organizationId: id } });
       await tx.organization.delete({ where: { id } });
-      await this.audit(tx, adminId, 'ORGANIZATION_DELETED', 'Organization', id, dto.reason, { name: org.name, branchesRemoved: org.branches.length, listingsHidden });
+      await this.audit(tx, adminId, 'ORGANIZATION_DELETED', 'Organization', id, dto.reason, {
+        name: org.name,
+        branchesRemoved: org.branches.length,
+        listingsHidden,
+      });
       return { deleted: true, listingsHidden };
     });
   }
@@ -218,10 +350,18 @@ export class AdminManageService {
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
     if (!village) throw new BadRequestException('Unknown village');
     return this.prisma.$transaction(async (tx) => {
-      const branch = await tx.branch.create({ data: {
-        organizationId, villageId: dto.villageId, name: dto.name.trim(), addressLine: dto.addressLine.trim(),
-        directions: dto.directions, phone: dto.phone, latitude: dto.latitude, longitude: dto.longitude,
-      } });
+      const branch = await tx.branch.create({
+        data: {
+          organizationId,
+          villageId: dto.villageId,
+          name: dto.name.trim(),
+          addressLine: dto.addressLine.trim(),
+          directions: dto.directions,
+          phone: dto.phone,
+          latitude: dto.latitude,
+          longitude: dto.longitude,
+        },
+      });
       await this.audit(tx, adminId, 'BRANCH_CREATED', 'Branch', branch.id, undefined, { organizationId, name: branch.name });
       return branch;
     });
@@ -235,7 +375,8 @@ export class AdminManageService {
       if (!village) throw new BadRequestException('Unknown village');
     }
     const data: Record<string, unknown> = {};
-    for (const key of ['villageId', 'directions', 'phone', 'latitude', 'longitude'] as const) if (dto[key] !== undefined) data[key] = dto[key];
+    for (const key of ['villageId', 'directions', 'phone', 'latitude', 'longitude'] as const)
+      if (dto[key] !== undefined) data[key] = dto[key];
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.addressLine !== undefined) data.addressLine = dto.addressLine.trim();
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
@@ -261,16 +402,35 @@ export class AdminManageService {
 
   // ---------- Medical services (catalog) ----------
   listMedicalServices() {
-    return this.prisma.medicalService.findMany({ orderBy: [{ category: 'asc' }, { nameAr: 'asc' }], take: 500,
-      select: { id: true, nameAr: true, nameEn: true, category: true, description: true, isActive: true, _count: { select: { offerings: true } } } });
+    return this.prisma.medicalService.findMany({
+      orderBy: [{ category: 'asc' }, { nameAr: 'asc' }],
+      take: 500,
+      select: {
+        id: true,
+        nameAr: true,
+        nameEn: true,
+        category: true,
+        description: true,
+        isActive: true,
+        _count: { select: { offerings: true } },
+      },
+    });
   }
 
   async createMedicalService(adminId: string, dto: MedicalServiceDto) {
     return this.prisma.$transaction(async (tx) => {
-      const service = await tx.medicalService.create({ data: {
-        nameAr: dto.nameAr.trim(), nameEn: dto.nameEn, category: dto.category, description: dto.description,
-      } });
-      await this.audit(tx, adminId, 'MEDICAL_SERVICE_CREATED', 'MedicalService', service.id, undefined, { nameAr: service.nameAr, category: service.category });
+      const service = await tx.medicalService.create({
+        data: {
+          nameAr: dto.nameAr.trim(),
+          nameEn: dto.nameEn,
+          category: dto.category,
+          description: dto.description,
+        },
+      });
+      await this.audit(tx, adminId, 'MEDICAL_SERVICE_CREATED', 'MedicalService', service.id, undefined, {
+        nameAr: service.nameAr,
+        category: service.category,
+      });
       return service;
     });
   }
@@ -304,7 +464,10 @@ export class AdminManageService {
 
   // ---------- Branch services (offerings) ----------
   async createBranchService(adminId: string, branchId: string, dto: BranchServiceCreateDto) {
-    const branch = await this.prisma.branch.findUnique({ where: { id: branchId }, select: { id: true, organization: { select: { bookingAcceptance: true } } } });
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { id: true, organization: { select: { bookingAcceptance: true } } },
+    });
     if (!branch) throw new NotFoundException('Branch not found');
     const medical = await this.prisma.medicalService.findUnique({ where: { id: dto.medicalServiceId }, select: { id: true } });
     if (!medical) throw new BadRequestException('Unknown medical service');
@@ -313,14 +476,27 @@ export class AdminManageService {
       if (!doctor) throw new BadRequestException('Unknown doctor');
     }
     return this.prisma.$transaction(async (tx) => {
-      const offering = await tx.branchService.create({ data: {
-        branchId, medicalServiceId: dto.medicalServiceId, doctorId: dto.doctorId ?? null,
-        // A service added to a facility that already chose a policy follows it instead of quietly defaulting to REQUEST.
-        bookingMode: dto.bookingMode ?? (branch.organization.bookingAcceptance === 'AUTO' ? 'DIRECT' : 'REQUEST'), durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
-        capacity: dto.capacity ?? 1, price: dto.price, preparationInstructions: dto.preparationInstructions,
-        homeCollectionAvailable: dto.homeCollectionAvailable ?? false, acceptsOnlinePayment: dto.acceptsOnlinePayment ?? false,
-      } });
-      await this.audit(tx, adminId, 'BRANCH_SERVICE_CREATED', 'BranchService', offering.id, undefined, { branchId, medicalServiceId: dto.medicalServiceId, doctorId: dto.doctorId ?? null });
+      const offering = await tx.branchService.create({
+        data: {
+          branchId,
+          medicalServiceId: dto.medicalServiceId,
+          doctorId: dto.doctorId ?? null,
+          // A service added to a facility that already chose a policy follows it instead of quietly defaulting to REQUEST.
+          bookingMode: dto.bookingMode ?? (branch.organization.bookingAcceptance === 'AUTO' ? 'DIRECT' : 'REQUEST'),
+          durationMinutes: dto.durationMinutes,
+          bufferMinutes: dto.bufferMinutes ?? 0,
+          capacity: dto.capacity ?? 1,
+          price: dto.price,
+          preparationInstructions: dto.preparationInstructions,
+          homeCollectionAvailable: dto.homeCollectionAvailable ?? false,
+          acceptsOnlinePayment: dto.acceptsOnlinePayment ?? false,
+        },
+      });
+      await this.audit(tx, adminId, 'BRANCH_SERVICE_CREATED', 'BranchService', offering.id, undefined, {
+        branchId,
+        medicalServiceId: dto.medicalServiceId,
+        doctorId: dto.doctorId ?? null,
+      });
       return offering;
     });
   }
@@ -333,7 +509,16 @@ export class AdminManageService {
       if (!doctor) throw new BadRequestException('Unknown doctor');
     }
     const data: Record<string, unknown> = {};
-    for (const key of ['bookingMode', 'durationMinutes', 'bufferMinutes', 'capacity', 'price', 'preparationInstructions', 'homeCollectionAvailable', 'acceptsOnlinePayment'] as const) {
+    for (const key of [
+      'bookingMode',
+      'durationMinutes',
+      'bufferMinutes',
+      'capacity',
+      'price',
+      'preparationInstructions',
+      'homeCollectionAvailable',
+      'acceptsOnlinePayment',
+    ] as const) {
       if (dto[key] !== undefined) data[key] = dto[key];
     }
     // The platform admin has the final say on a price. An explicit switch wins; otherwise a price the admin types here
@@ -351,15 +536,20 @@ export class AdminManageService {
   }
 
   async deleteBranchService(adminId: string, branchId: string, serviceId: string, dto: DeleteDto) {
-    const offering = await this.prisma.branchService.findFirst({ where: { id: serviceId, branchId },
-      select: { id: true, medicalService: { select: { nameAr: true } } } });
+    const offering = await this.prisma.branchService.findFirst({
+      where: { id: serviceId, branchId },
+      select: { id: true, medicalService: { select: { nameAr: true } } },
+    });
     if (!offering) throw new NotFoundException('Branch service not found');
     this.assertConfirm(dto.confirmName, offering.medicalService.nameAr);
     const bookings = await this.prisma.booking.count({ where: { branchServiceId: serviceId } });
     if (bookings > 0) throw new ConflictException(`Cannot delete: ${bookings} bookings reference this service. Deactivate it instead.`);
     return this.prisma.$transaction(async (tx) => {
       await tx.branchService.delete({ where: { id: serviceId } });
-      await this.audit(tx, adminId, 'BRANCH_SERVICE_DELETED', 'BranchService', serviceId, dto.reason, { branchId, nameAr: offering.medicalService.nameAr });
+      await this.audit(tx, adminId, 'BRANCH_SERVICE_DELETED', 'BranchService', serviceId, dto.reason, {
+        branchId,
+        nameAr: offering.medicalService.nameAr,
+      });
       return { deleted: true };
     });
   }
@@ -375,13 +565,27 @@ export class AdminManageService {
       orderBy: [{ createdAt: 'desc' }],
       take: 200,
       select: {
-        id: true, rating: true, comment: true, patientLabel: true, createdAt: true,
-        replyText: true, repliedAt: true, hiddenAt: true, hiddenReason: true,
+        id: true,
+        rating: true,
+        comment: true,
+        patientLabel: true,
+        createdAt: true,
+        replyText: true,
+        repliedAt: true,
+        hiddenAt: true,
+        hiddenReason: true,
         doctor: { select: { id: true, fullName: true } },
-        booking: { select: {
-          publicReference: true,
-          branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true, organization: { select: { id: true, name: true } } } } } },
-        } },
+        booking: {
+          select: {
+            publicReference: true,
+            branchService: {
+              select: {
+                medicalService: { select: { nameAr: true } },
+                branch: { select: { name: true, organization: { select: { id: true, name: true } } } },
+              },
+            },
+          },
+        },
       },
     });
   }
@@ -392,7 +596,10 @@ export class AdminManageService {
       const review = await tx.visitReview.findUnique({ where: { id: reviewId }, select: { id: true, hiddenAt: true, rating: true } });
       if (!review) throw new NotFoundException('Review not found');
       if (review.hiddenAt) return { id: review.id, hidden: true, unchanged: true };
-      await tx.visitReview.update({ where: { id: review.id }, data: { hiddenAt: new Date(), hiddenById: adminId, hiddenReason: reason.slice(0, 300) } });
+      await tx.visitReview.update({
+        where: { id: review.id },
+        data: { hiddenAt: new Date(), hiddenById: adminId, hiddenReason: reason.slice(0, 300) },
+      });
       await this.audit(tx, adminId, 'VISIT_REVIEW_HIDDEN', 'VisitReview', review.id, reason, { rating: review.rating });
       return { id: review.id, hidden: true, unchanged: false };
     });
@@ -412,26 +619,46 @@ export class AdminManageService {
 
   // ---------- Doctors ----------
   listDoctors() {
-    return this.prisma.doctorProfile.findMany({ orderBy: { fullName: 'asc' }, take: 500, select: {
-      id: true, fullName: true, professionalBio: true, credentialRef: true, verification: true, userId: true,
-      photoUrl: true, incomeBasis: true, incomeSharePercent: true, publicProfileEnabled: true,
-      user: { select: { id: true, email: true, displayName: true, status: true } },
-      specialties: { select: { specialty: { select: { id: true, nameAr: true } } } },
-      organizationLinks: { select: { isActive: true, branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } } },
-      _count: { select: { services: true } },
-    } });
+    return this.prisma.doctorProfile.findMany({
+      orderBy: { fullName: 'asc' },
+      take: 500,
+      select: {
+        id: true,
+        fullName: true,
+        professionalBio: true,
+        credentialRef: true,
+        verification: true,
+        userId: true,
+        photoUrl: true,
+        incomeBasis: true,
+        incomeSharePercent: true,
+        publicProfileEnabled: true,
+        user: { select: { id: true, email: true, displayName: true, status: true } },
+        specialties: { select: { specialty: { select: { id: true, nameAr: true } } } },
+        organizationLinks: {
+          select: { isActive: true, branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } },
+        },
+        _count: { select: { services: true } },
+      },
+    });
   }
 
   async createDoctor(adminId: string, dto: DoctorCreateDto) {
     return this.prisma.$transaction(async (tx) => {
-      const doctor = await tx.doctorProfile.create({ data: {
-        fullName: cleanDoctorName(dto.fullName), professionalBio: dto.professionalBio, credentialRef: dto.credentialRef,
-        photoUrl: dto.photoUrl?.trim() || null,
-        verification: dto.verification ?? 'UNVERIFIED',
-        ...(dto.defaultAppointmentMinutes ? { defaultAppointmentMinutes: dto.defaultAppointmentMinutes } : {}),
-      } });
-      if (dto.specialtyIds?.length) await tx.doctorSpecialty.createMany({ data: dto.specialtyIds.map((specialtyId) => ({ doctorId: doctor.id, specialtyId })) });
-      if (dto.branchIds?.length) await tx.doctorOrganizationLink.createMany({ data: dto.branchIds.map((branchId) => ({ doctorId: doctor.id, branchId })) });
+      const doctor = await tx.doctorProfile.create({
+        data: {
+          fullName: cleanDoctorName(dto.fullName),
+          professionalBio: dto.professionalBio,
+          credentialRef: dto.credentialRef,
+          photoUrl: dto.photoUrl?.trim() || null,
+          verification: dto.verification ?? 'UNVERIFIED',
+          ...(dto.defaultAppointmentMinutes ? { defaultAppointmentMinutes: dto.defaultAppointmentMinutes } : {}),
+        },
+      });
+      if (dto.specialtyIds?.length)
+        await tx.doctorSpecialty.createMany({ data: dto.specialtyIds.map((specialtyId) => ({ doctorId: doctor.id, specialtyId })) });
+      if (dto.branchIds?.length)
+        await tx.doctorOrganizationLink.createMany({ data: dto.branchIds.map((branchId) => ({ doctorId: doctor.id, branchId })) });
       // The doctor's own login: the profile gets a user account and a DOCTOR membership, so they sign in and edit their own data.
       let account: { userId: string; email: string; temporaryPassword?: string } | null = null;
       if (dto.email) {
@@ -449,22 +676,44 @@ export class AdminManageService {
             if (problem) throw new BadRequestException(problem);
           }
           temporaryPassword = dto.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword();
-          user = await tx.user.create({ data: {
-            email, displayName: (dto.accountName ?? dto.fullName).trim(), passwordHash: await argon2.hash(temporaryPassword), status: UserStatus.ACTIVE,
-            passwordChangeRequired: true,
-          }, select: { id: true, doctorProfile: { select: { id: true } } } });
+          user = await tx.user.create({
+            data: {
+              email,
+              displayName: (dto.accountName ?? dto.fullName).trim(),
+              passwordHash: await argon2.hash(temporaryPassword),
+              status: UserStatus.ACTIVE,
+              passwordChangeRequired: true,
+            },
+            select: { id: true, doctorProfile: { select: { id: true } } },
+          });
         } else if (user.doctorProfile && user.doctorProfile.id !== doctor.id) {
           throw new BadRequestException('This email already has a doctor profile');
         }
         await tx.doctorProfile.update({ where: { id: doctor.id }, data: { userId: user.id } });
         if (dto.organizationId) {
-          const already = await tx.organizationMembership.findFirst({ where: { userId: user.id, organizationId: dto.organizationId, branchId: dto.branchId ?? null, role: MembershipRole.DOCTOR }, select: { id: true } });
-          if (!already) await tx.organizationMembership.create({ data: { userId: user.id, organizationId: dto.organizationId, branchId: dto.branchId ?? null, role: MembershipRole.DOCTOR, status: MembershipStatus.ACTIVE } });
+          const already = await tx.organizationMembership.findFirst({
+            where: { userId: user.id, organizationId: dto.organizationId, branchId: dto.branchId ?? null, role: MembershipRole.DOCTOR },
+            select: { id: true },
+          });
+          if (!already)
+            await tx.organizationMembership.create({
+              data: {
+                userId: user.id,
+                organizationId: dto.organizationId,
+                branchId: dto.branchId ?? null,
+                role: MembershipRole.DOCTOR,
+                status: MembershipStatus.ACTIVE,
+              },
+            });
         }
         // A password the admin typed (or the platform default) is never echoed back.
-        account = { userId: user.id, email, ...((dto.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD) ? {} : { temporaryPassword }) };
+        account = { userId: user.id, email, ...(dto.temporaryPassword || process.env.STAFF_INITIAL_PASSWORD ? {} : { temporaryPassword }) };
       }
-      await this.audit(tx, adminId, 'DOCTOR_CREATED', 'DoctorProfile', doctor.id, undefined, { fullName: doctor.fullName, verification: doctor.verification, withLogin: !!account });
+      await this.audit(tx, adminId, 'DOCTOR_CREATED', 'DoctorProfile', doctor.id, undefined, {
+        fullName: doctor.fullName,
+        verification: doctor.verification,
+        withLogin: !!account,
+      });
       // Flat doctor fields plus the login that was created: callers read the doctor directly and the account separately.
       return { ...doctor, account };
     });
@@ -484,10 +733,13 @@ export class AdminManageService {
       if (Object.keys(data).length) await tx.doctorProfile.update({ where: { id }, data });
       if (dto.specialtyIds) {
         await tx.doctorSpecialty.deleteMany({ where: { doctorId: id } });
-        if (dto.specialtyIds.length) await tx.doctorSpecialty.createMany({ data: dto.specialtyIds.map((specialtyId) => ({ doctorId: id, specialtyId })) });
+        if (dto.specialtyIds.length)
+          await tx.doctorSpecialty.createMany({ data: dto.specialtyIds.map((specialtyId) => ({ doctorId: id, specialtyId })) });
       }
       if (!Object.keys(data).length && !dto.specialtyIds) throw new BadRequestException('Nothing to update');
-      await this.audit(tx, adminId, 'DOCTOR_UPDATED', 'DoctorProfile', id, undefined, { changes: { ...data, ...(dto.specialtyIds ? { specialtyIds: dto.specialtyIds } : {}) } });
+      await this.audit(tx, adminId, 'DOCTOR_UPDATED', 'DoctorProfile', id, undefined, {
+        changes: { ...data, ...(dto.specialtyIds ? { specialtyIds: dto.specialtyIds } : {}) },
+      });
       return { id, updated: true };
     });
   }
@@ -509,16 +761,27 @@ export class AdminManageService {
   }
 
   async readDoctorPublicProfile(id: string) {
-    const record = await this.prisma.doctorProfile.findUnique({ where: { id }, select: {
-      verification: true, publicBio: true, publicProfileEnabled: true, yearsExperience: true,
-      publicCredentials: true, publicSections: true, publicPhoto: { select: { updatedAt: true } },
-      specialties: { select: { specialtyId: true } },
-    } });
+    const record = await this.prisma.doctorProfile.findUnique({
+      where: { id },
+      select: {
+        verification: true,
+        publicBio: true,
+        publicProfileEnabled: true,
+        yearsExperience: true,
+        publicCredentials: true,
+        publicSections: true,
+        publicPhoto: { select: { updatedAt: true } },
+        specialties: { select: { specialtyId: true } },
+      },
+    });
     if (!record) throw new NotFoundException('الطبيب غير موجود.');
     return {
       verification: record.verification,
-      published: record.publicProfileEnabled, publicBio: record.publicBio ?? '', yearsExperience: record.yearsExperience,
-      credentials: record.publicCredentials, sections: record.publicSections,
+      published: record.publicProfileEnabled,
+      publicBio: record.publicBio ?? '',
+      yearsExperience: record.yearsExperience,
+      credentials: record.publicCredentials,
+      sections: record.publicSections,
       specialtyIds: record.specialties.map((row) => row.specialtyId),
       photoVersion: record.publicPhoto?.updatedAt.getTime() ?? null,
     };
@@ -527,25 +790,43 @@ export class AdminManageService {
   async updateDoctorPublicProfile(adminId: string, id: string, dto: DoctorPublicProfileDto) {
     let photo: ReturnType<typeof decodeImagePayload> | undefined;
     if (dto.photo) {
-      try { photo = decodeImagePayload(dto.photo, { maxBytes: MAX_DOCTOR_PHOTO_BYTES }); }
-      catch { throw new BadRequestException('الصورة لازم تكون JPEG أو PNG أو WebP وبحجم أقل من ١٥٠ كيلوبايت بعد التصغير.'); }
+      try {
+        photo = decodeImagePayload(dto.photo, { maxBytes: MAX_DOCTOR_PHOTO_BYTES });
+      } catch {
+        throw new BadRequestException('الصورة لازم تكون JPEG أو PNG أو WebP وبحجم أقل من ١٥٠ كيلوبايت بعد التصغير.');
+      }
     }
     const specialtyIds = [...new Set(dto.specialtyIds)];
     await this.prisma.$transaction(async (tx) => {
       const record = await tx.doctorProfile.findUnique({ where: { id }, select: { verification: true } });
       if (!record) throw new NotFoundException('الطبيب غير موجود.');
       if (dto.published && record.verification !== 'VERIFIED') throw new BadRequestException('وثّق الطبيب قبل نشر صفحته للمرضى.');
-      if (specialtyIds.length && await tx.specialty.count({ where: { id: { in: specialtyIds } } }) !== specialtyIds.length) {
+      if (specialtyIds.length && (await tx.specialty.count({ where: { id: { in: specialtyIds } } })) !== specialtyIds.length) {
         throw new BadRequestException('أحد التخصصات غير موجود. افتح المحرر من جديد.');
       }
-      await tx.doctorProfile.update({ where: { id }, data: {
-        publicProfileEnabled: dto.published, publicBio: dto.publicBio || null, yearsExperience: dto.yearsExperience,
-        publicCredentials: dto.credentials.map((x) => ({ kind: x.kind, title: x.title, issuer: x.issuer, year: x.year, isVisible: x.isVisible })),
-        publicSections: dto.sections.map((x) => ({ heading: x.heading, body: x.body, isVisible: x.isVisible })),
-        specialties: { deleteMany: { specialtyId: { notIn: specialtyIds } }, createMany: {
-          data: specialtyIds.map((specialtyId) => ({ specialtyId })), skipDuplicates: true,
-        } },
-      } });
+      await tx.doctorProfile.update({
+        where: { id },
+        data: {
+          publicProfileEnabled: dto.published,
+          publicBio: dto.publicBio || null,
+          yearsExperience: dto.yearsExperience,
+          publicCredentials: dto.credentials.map((x) => ({
+            kind: x.kind,
+            title: x.title,
+            issuer: x.issuer,
+            year: x.year,
+            isVisible: x.isVisible,
+          })),
+          publicSections: dto.sections.map((x) => ({ heading: x.heading, body: x.body, isVisible: x.isVisible })),
+          specialties: {
+            deleteMany: { specialtyId: { notIn: specialtyIds } },
+            createMany: {
+              data: specialtyIds.map((specialtyId) => ({ specialtyId })),
+              skipDuplicates: true,
+            },
+          },
+        },
+      });
       if (photo) {
         const data = { imageData: new Uint8Array(photo.buffer), mimeType: photo.mimeType };
         await tx.doctorProfilePhoto.upsert({ where: { doctorId: id }, create: { doctorId: id, ...data }, update: data });
@@ -553,7 +834,9 @@ export class AdminManageService {
         await tx.doctorProfilePhoto.deleteMany({ where: { doctorId: id } });
       }
       await this.audit(tx, adminId, 'DOCTOR_PUBLIC_PROFILE_UPDATED', 'DoctorProfile', id, undefined, {
-        published: dto.published, credentials: dto.credentials.length, sections: dto.sections.length,
+        published: dto.published,
+        credentials: dto.credentials.length,
+        sections: dto.sections.length,
         photo: photo ? 'replaced' : dto.photo === null ? 'removed' : 'unchanged',
       });
     });
@@ -575,7 +858,8 @@ export class AdminManageService {
     return this.prisma.$transaction(async (tx) => {
       const link = await tx.doctorOrganizationLink.upsert({
         where: { doctorId_branchId: { doctorId, branchId } },
-        create: { doctorId, branchId }, update: { isActive: true },
+        create: { doctorId, branchId },
+        update: { isActive: true },
       });
       await this.audit(tx, adminId, 'DOCTOR_LINKED', 'DoctorProfile', doctorId, undefined, { branchId });
       return link;
@@ -583,7 +867,10 @@ export class AdminManageService {
   }
 
   async unlinkDoctor(adminId: string, doctorId: string, branchId: string, dto: ReasonDto) {
-    const link = await this.prisma.doctorOrganizationLink.findUnique({ where: { doctorId_branchId: { doctorId, branchId } }, select: { id: true } });
+    const link = await this.prisma.doctorOrganizationLink.findUnique({
+      where: { doctorId_branchId: { doctorId, branchId } },
+      select: { id: true },
+    });
     if (!link) throw new NotFoundException('Link not found');
     return this.prisma.$transaction(async (tx) => {
       await tx.doctorOrganizationLink.delete({ where: { id: link.id } });
@@ -597,10 +884,17 @@ export class AdminManageService {
     if (!doctor) throw new NotFoundException('Doctor not found');
     // The name is stored without its "د." title, but the admin reads it on screen as "د. <name>", so the confirmation accepts either form.
     this.assertConfirm(cleanDoctorName(dto.confirmName), doctor.fullName);
-    const upcoming = await this.prisma.booking.count({ where: {
-      branchService: { doctorId: id }, status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] }, OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }],
-    } });
-    if (upcoming > 0) throw new ConflictException(`Cannot delete: ${upcoming} upcoming bookings reference this doctor. Cancel them or mark the doctor rejected instead.`);
+    const upcoming = await this.prisma.booking.count({
+      where: {
+        branchService: { doctorId: id },
+        status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] },
+        OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null }],
+      },
+    });
+    if (upcoming > 0)
+      throw new ConflictException(
+        `Cannot delete: ${upcoming} upcoming bookings reference this doctor. Cancel them or mark the doctor rejected instead.`,
+      );
     return this.prisma.$transaction(async (tx) => {
       await tx.branchService.updateMany({ where: { doctorId: id }, data: { doctorId: null, isActive: false } });
       await tx.doctorProfile.delete({ where: { id } });
@@ -618,7 +912,17 @@ export class AdminManageService {
     return this.prisma.specialty.findMany({
       orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
       take: 500,
-      select: { id: true, key: true, nameAr: true, nameEn: true, aliases: true, kind: true, sortOrder: true, isActive: true, _count: { select: { doctors: true } } },
+      select: {
+        id: true,
+        key: true,
+        nameAr: true,
+        nameEn: true,
+        aliases: true,
+        kind: true,
+        sortOrder: true,
+        isActive: true,
+        _count: { select: { doctors: true } },
+      },
     });
   }
 
@@ -639,7 +943,10 @@ export class AdminManageService {
           isActive: dto.isActive ?? true,
         },
       });
-      await this.audit(tx, adminId, 'SPECIALTY_CREATED', 'Specialty', specialty.id, undefined, { nameAr: specialty.nameAr, key: specialty.key });
+      await this.audit(tx, adminId, 'SPECIALTY_CREATED', 'Specialty', specialty.id, undefined, {
+        nameAr: specialty.nameAr,
+        key: specialty.key,
+      });
       return specialty;
     });
   }
@@ -663,7 +970,10 @@ export class AdminManageService {
           ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
         },
       });
-      await this.audit(tx, adminId, 'SPECIALTY_UPDATED', 'Specialty', id, undefined, { nameAr: updated.nameAr, isActive: updated.isActive });
+      await this.audit(tx, adminId, 'SPECIALTY_UPDATED', 'Specialty', id, undefined, {
+        nameAr: updated.nameAr,
+        isActive: updated.isActive,
+      });
       return updated;
     });
   }
@@ -703,10 +1013,19 @@ export class AdminManageService {
     const [rows, grouped] = await Promise.all([
       this.prisma.directoryClaim.findMany({
         where: wanted ? { status: wanted } : {},
-        orderBy: { createdAt: 'desc' }, take: 200,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
         select: {
-          id: true, status: true, contactName: true, contactPhone: true, contactEmail: true,
-          submittedPlacePhone: true, specialtyAr: true, message: true, createdAt: true, decidedAt: true,
+          id: true,
+          status: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          submittedPlacePhone: true,
+          specialtyAr: true,
+          message: true,
+          createdAt: true,
+          decidedAt: true,
           listing: { select: { id: true, nameAr: true, kind: true, villageNameAr: true, phone: true, organizationId: true } },
           organization: { select: { id: true, name: true, verificationStatus: true } },
           user: { select: { id: true, displayName: true, email: true, phone: true } },
@@ -730,27 +1049,63 @@ export class AdminManageService {
   }
 
   async createDirectoryListing(adminId: string, dto: ListingCreateDto) {
-    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
-      const listing = await tx.directoryListing.create({ data: {
-        key: `manual-${randomBytes(6).toString('hex')}`,
-        kind: dto.kind.toUpperCase(), nameAr: dto.nameAr.trim(), specialtyAr: dto.specialtyAr.trim(), villageNameAr: dto.villageNameAr.trim(),
-        addressText: dto.addressText, latitude: dto.latitude, longitude: dto.longitude, phone: dto.phone, notes: dto.notes,
-        sources: dto.sources as object[],
-      } });
-      await this.audit(tx, adminId, 'DIRECTORY_LISTING_CREATED', 'DirectoryListing', listing.id, undefined, { nameAr: listing.nameAr, kind: listing.kind });
-      return listing;
-    }));
+    return this.directoryWrite(
+      this.prisma.$transaction(async (tx) => {
+        const listing = await tx.directoryListing.create({
+          data: {
+            key: `manual-${randomBytes(6).toString('hex')}`,
+            kind: dto.kind.toUpperCase(),
+            nameAr: dto.nameAr.trim(),
+            specialtyAr: dto.specialtyAr.trim(),
+            villageNameAr: dto.villageNameAr.trim(),
+            addressText: dto.addressText,
+            latitude: dto.latitude,
+            longitude: dto.longitude,
+            phone: dto.phone,
+            notes: dto.notes,
+            sources: dto.sources as object[],
+          },
+        });
+        await this.audit(tx, adminId, 'DIRECTORY_LISTING_CREATED', 'DirectoryListing', listing.id, undefined, {
+          nameAr: listing.nameAr,
+          kind: listing.kind,
+        });
+        return listing;
+      }),
+    );
   }
 
   /** Listings with the organisation they are linked to, so the admin can see and correct a wrong match. */
   async listDirectoryListings() {
     const rows = await this.prisma.directoryListing.findMany({
-      orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }], take: 500,
-      select: { id: true, kind: true, nameAr: true, specialtyAr: true, villageNameAr: true, addressText: true, phone: true, notes: true, sources: true,
-        verificationStatus: true, isPublished: true, isFeatured: true, organizationId: true, organization: { select: { id: true, name: true } },
-        hoursNote: true, hoursCheckedAt: true, hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } } },
+      orderBy: [{ specialtyAr: 'asc' }, { nameAr: 'asc' }],
+      take: 500,
+      select: {
+        id: true,
+        kind: true,
+        nameAr: true,
+        specialtyAr: true,
+        villageNameAr: true,
+        addressText: true,
+        phone: true,
+        notes: true,
+        sources: true,
+        verificationStatus: true,
+        isPublished: true,
+        isFeatured: true,
+        organizationId: true,
+        organization: { select: { id: true, name: true } },
+        hoursNote: true,
+        hoursCheckedAt: true,
+        hours: { select: { weekday: true, isClosed: true, opensAt: true, closesAt: true, endsNextDay: true } },
+      },
     });
-    return { items: rows.map(({ hours, hoursNote, hoursCheckedAt, ...row }) => ({ ...row, hours: toPublicHours(hours, hoursNote, hoursCheckedAt) })) };
+    return {
+      items: rows.map(({ hours, hoursNote, hoursCheckedAt, ...row }) => ({
+        ...row,
+        hours: toPublicHours(hours, hoursNote, hoursCheckedAt),
+      })),
+    };
   }
 
   /** Links a place to the organisation that owns it. Never automatic: an admin decides, and the reason is audited. */
@@ -761,22 +1116,36 @@ export class AdminManageService {
     ]);
     if (!listing) throw new NotFoundException('Listing not found');
     if (!org) throw new NotFoundException('Organization not found');
-    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
-      await tx.directoryListing.update({ where: { id }, data: { organizationId } });
-      await this.audit(tx, adminId, 'DIRECTORY_LISTING_LINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, organization: org.name, previousOrganizationId: listing.organizationId });
-      return { id, organizationId, organization: org.name };
-    }));
+    return this.directoryWrite(
+      this.prisma.$transaction(async (tx) => {
+        await tx.directoryListing.update({ where: { id }, data: { organizationId } });
+        await this.audit(tx, adminId, 'DIRECTORY_LISTING_LINKED', 'DirectoryListing', id, reason, {
+          listing: listing.nameAr,
+          organization: org.name,
+          previousOrganizationId: listing.organizationId,
+        });
+        return { id, organizationId, organization: org.name };
+      }),
+    );
   }
 
   async unlinkDirectoryListing(adminId: string, id: string, reason: string) {
-    const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, organizationId: true } });
+    const listing = await this.prisma.directoryListing.findUnique({
+      where: { id },
+      select: { id: true, nameAr: true, organizationId: true },
+    });
     if (!listing) throw new NotFoundException('Listing not found');
     if (!listing.organizationId) return { id, organizationId: null };
-    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
-      await tx.directoryListing.update({ where: { id }, data: { organizationId: null } });
-      await this.audit(tx, adminId, 'DIRECTORY_LISTING_UNLINKED', 'DirectoryListing', id, reason, { listing: listing.nameAr, previousOrganizationId: listing.organizationId });
-      return { id, organizationId: null };
-    }));
+    return this.directoryWrite(
+      this.prisma.$transaction(async (tx) => {
+        await tx.directoryListing.update({ where: { id }, data: { organizationId: null } });
+        await this.audit(tx, adminId, 'DIRECTORY_LISTING_UNLINKED', 'DirectoryListing', id, reason, {
+          listing: listing.nameAr,
+          previousOrganizationId: listing.organizationId,
+        });
+        return { id, organizationId: null };
+      }),
+    );
   }
 
   async updateDirectoryListing(adminId: string, id: string, dto: ListingUpdateDto) {
@@ -788,11 +1157,13 @@ export class AdminManageService {
     if (typeof data.kind === 'string') data.kind = data.kind.toUpperCase();
     if (sources) data.sources = sources;
     if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
-    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
-      const updated = await tx.directoryListing.update({ where: { id }, data });
-      await this.audit(tx, adminId, 'DIRECTORY_LISTING_UPDATED', 'DirectoryListing', id, reason, { changes: Object.keys(data) });
-      return updated;
-    }));
+    return this.directoryWrite(
+      this.prisma.$transaction(async (tx) => {
+        const updated = await tx.directoryListing.update({ where: { id }, data });
+        await this.audit(tx, adminId, 'DIRECTORY_LISTING_UPDATED', 'DirectoryListing', id, reason, { changes: Object.keys(data) });
+        return updated;
+      }),
+    );
   }
 
   /**
@@ -800,25 +1171,46 @@ export class AdminManageService {
    * only takes the place out of the directory (and its page), so the owner can put it back with one click.
    */
   async setDirectoryListingVisibility(adminId: string, id: string, active: boolean, reason?: string) {
-    const current = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true, isPublished: true, verificationStatus: true } });
+    const current = await this.prisma.directoryListing.findUnique({
+      where: { id },
+      select: { id: true, nameAr: true, isPublished: true, verificationStatus: true },
+    });
     if (!current) throw new NotFoundException('Listing not found');
     // A switch already in that state is not a change: nothing is written and nothing is audited.
     if (current.isPublished === active) return { id, isPublished: active, verificationStatus: current.verificationStatus };
     // A rejected, suspended or still-in-review place is held back by its review state, not by the switch. Putting it
     // back online is a decision to show it, so the review state goes back to «لسه مش متأكد» in the same step and the
     // audit log records the state it came from.
-    const heldBack = current.verificationStatus !== VerificationStatus.VERIFIED && current.verificationStatus !== VerificationStatus.UNVERIFIED;
+    const heldBack =
+      current.verificationStatus !== VerificationStatus.VERIFIED && current.verificationStatus !== VerificationStatus.UNVERIFIED;
     const restored = active && heldBack;
-    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
-      const updated = await tx.directoryListing.update({ where: { id }, data: {
-        isPublished: active,
-        ...(restored ? { verificationStatus: VerificationStatus.UNVERIFIED, verifiedAt: null, verifiedBy: null } : {}),
-      } });
-      await this.audit(tx, adminId, active ? 'DIRECTORY_LISTING_ACTIVATED' : 'DIRECTORY_LISTING_DEACTIVATED', 'DirectoryListing', id,
-        reason?.trim() || (active ? 'إظهار المكان على الموقع من لوحة التحكم' : 'إخفاء المكان من الموقع من لوحة التحكم'),
-        { listing: current.nameAr, previousPublished: current.isPublished, newPublished: active, verificationStatus: current.verificationStatus, ...(restored ? { restoredFrom: current.verificationStatus } : {}) });
-      return updated;
-    }));
+    return this.directoryWrite(
+      this.prisma.$transaction(async (tx) => {
+        const updated = await tx.directoryListing.update({
+          where: { id },
+          data: {
+            isPublished: active,
+            ...(restored ? { verificationStatus: VerificationStatus.UNVERIFIED, verifiedAt: null, verifiedBy: null } : {}),
+          },
+        });
+        await this.audit(
+          tx,
+          adminId,
+          active ? 'DIRECTORY_LISTING_ACTIVATED' : 'DIRECTORY_LISTING_DEACTIVATED',
+          'DirectoryListing',
+          id,
+          reason?.trim() || (active ? 'إظهار المكان على الموقع من لوحة التحكم' : 'إخفاء المكان من الموقع من لوحة التحكم'),
+          {
+            listing: current.nameAr,
+            previousPublished: current.isPublished,
+            newPublished: active,
+            verificationStatus: current.verificationStatus,
+            ...(restored ? { restoredFrom: current.verificationStatus } : {}),
+          },
+        );
+        return updated;
+      }),
+    );
   }
 
   /**
@@ -831,33 +1223,52 @@ export class AdminManageService {
     const { note, rows } = normalizeHoursInput(dto);
     // The admin has just read or entered these hours, so the page can show how fresh they are.
     const checkedAt = rows.length ? new Date() : null;
-    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
-      await tx.directoryListingHours.deleteMany({ where: { listingId: id } });
-      if (rows.length) await tx.directoryListingHours.createMany({ data: rows.map((row) => ({ ...row, listingId: id })) });
-      await tx.directoryListing.update({ where: { id }, data: { hoursNote: note, hoursCheckedAt: checkedAt } });
-      await this.audit(tx, adminId, 'DIRECTORY_LISTING_HOURS_UPDATED', 'DirectoryListing', id, dto.reason, { listing: listing.nameAr, storedRows: rows.length, note });
-      return { id, hours: toPublicHours(rows, note, checkedAt) };
-    }));
+    return this.directoryWrite(
+      this.prisma.$transaction(async (tx) => {
+        await tx.directoryListingHours.deleteMany({ where: { listingId: id } });
+        if (rows.length) await tx.directoryListingHours.createMany({ data: rows.map((row) => ({ ...row, listingId: id })) });
+        await tx.directoryListing.update({ where: { id }, data: { hoursNote: note, hoursCheckedAt: checkedAt } });
+        await this.audit(tx, adminId, 'DIRECTORY_LISTING_HOURS_UPDATED', 'DirectoryListing', id, dto.reason, {
+          listing: listing.nameAr,
+          storedRows: rows.length,
+          note,
+        });
+        return { id, hours: toPublicHours(rows, note, checkedAt) };
+      }),
+    );
   }
 
   async deleteDirectoryListing(adminId: string, id: string, dto: DeleteDto) {
     const listing = await this.prisma.directoryListing.findUnique({ where: { id }, select: { id: true, nameAr: true } });
     if (!listing) throw new NotFoundException('Listing not found');
     this.assertConfirm(dto.confirmName, listing.nameAr);
-    return this.directoryWrite(this.prisma.$transaction(async (tx) => {
-      await tx.directoryListing.delete({ where: { id } });
-      await this.audit(tx, adminId, 'DIRECTORY_LISTING_DELETED', 'DirectoryListing', id, dto.reason, { nameAr: listing.nameAr });
-      return { deleted: true };
-    }));
+    return this.directoryWrite(
+      this.prisma.$transaction(async (tx) => {
+        await tx.directoryListing.delete({ where: { id } });
+        await this.audit(tx, adminId, 'DIRECTORY_LISTING_DELETED', 'DirectoryListing', id, dto.reason, { nameAr: listing.nameAr });
+        return { deleted: true };
+      }),
+    );
   }
 
   // ---------- Places (governorates / districts / villages) ----------
   listPlaces() {
-    return this.prisma.governorate.findMany({ orderBy: { nameAr: 'asc' }, select: {
-      id: true, nameAr: true, nameEn: true,
-      districts: { orderBy: { nameAr: 'asc' }, select: { id: true, nameAr: true,
-        villages: { orderBy: { nameAr: 'asc' }, select: { id: true, nameAr: true, _count: { select: { branches: true } } } } } },
-    } });
+    return this.prisma.governorate.findMany({
+      orderBy: { nameAr: 'asc' },
+      select: {
+        id: true,
+        nameAr: true,
+        nameEn: true,
+        districts: {
+          orderBy: { nameAr: 'asc' },
+          select: {
+            id: true,
+            nameAr: true,
+            villages: { orderBy: { nameAr: 'asc' }, select: { id: true, nameAr: true, _count: { select: { branches: true } } } },
+          },
+        },
+      },
+    });
   }
 
   async createDistrict(adminId: string, dto: DistrictDto) {
@@ -866,7 +1277,10 @@ export class AdminManageService {
     if (!gov) throw new BadRequestException('Unknown governorate');
     return this.prisma.$transaction(async (tx) => {
       const district = await tx.district.create({ data: { governorateId: dto.governorateId, nameAr: dto.nameAr.trim() } });
-      await this.audit(tx, adminId, 'DISTRICT_CREATED', 'District', district.id, undefined, { nameAr: district.nameAr, governorateId: dto.governorateId });
+      await this.audit(tx, adminId, 'DISTRICT_CREATED', 'District', district.id, undefined, {
+        nameAr: district.nameAr,
+        governorateId: dto.governorateId,
+      });
       return district;
     });
   }
@@ -914,7 +1328,10 @@ export class AdminManageService {
     if (!district) throw new BadRequestException('Unknown district');
     return this.prisma.$transaction(async (tx) => {
       const village = await tx.village.create({ data: { districtId: dto.districtId, nameAr: dto.nameAr.trim() } });
-      await this.audit(tx, adminId, 'VILLAGE_CREATED', 'Village', village.id, undefined, { nameAr: village.nameAr, districtId: dto.districtId });
+      await this.audit(tx, adminId, 'VILLAGE_CREATED', 'Village', village.id, undefined, {
+        nameAr: village.nameAr,
+        districtId: dto.districtId,
+      });
       return village;
     });
   }
@@ -953,12 +1370,21 @@ export class AdminManageService {
 
   // ---------- Users ----------
   listUsers() {
-    return this.prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: 300, select: {
-      id: true, email: true, phone: true, displayName: true, status: true, createdAt: true,
-      memberships: { select: { id: true, role: true, status: true, organization: { select: { id: true, name: true } } } },
-      doctorProfile: { select: { id: true, fullName: true } },
-      patientProfile: { select: { id: true } },
-    } });
+    return this.prisma.user.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 300,
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        displayName: true,
+        status: true,
+        createdAt: true,
+        memberships: { select: { id: true, role: true, status: true, organization: { select: { id: true, name: true } } } },
+        doctorProfile: { select: { id: true, fullName: true } },
+        patientProfile: { select: { id: true } },
+      },
+    });
   }
 
   // ---------- Patient accounts ----------
@@ -971,25 +1397,48 @@ export class AdminManageService {
     const q = (query ?? '').trim();
     const rows = await this.prisma.patientAccount.findMany({
       where: q ? { OR: [{ fullName: { contains: q, mode: 'insensitive' } }, { phone: { contains: q } }] } : {},
-      orderBy: { createdAt: 'desc' }, take: 300,
-      select: { id: true, fullName: true, phone: true, verifiedAt: true, verifiedBranchId: true, createdAt: true, user: { select: { id: true, status: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 300,
+      select: {
+        id: true,
+        fullName: true,
+        phone: true,
+        verifiedAt: true,
+        verifiedBranchId: true,
+        createdAt: true,
+        user: { select: { id: true, status: true } },
+      },
     });
     if (!rows.length) return { count: 0, accounts: [] };
     const branchIds = [...new Set(rows.map((r) => r.verifiedBranchId).filter((id): id is string => !!id))];
     const branches = branchIds.length
-      ? await this.prisma.branch.findMany({ where: { id: { in: branchIds } }, select: { id: true, name: true, organization: { select: { name: true } } } })
+      ? await this.prisma.branch.findMany({
+          where: { id: { in: branchIds } },
+          select: { id: true, name: true, organization: { select: { name: true } } },
+        })
       : [];
     const branchById = new Map(branches.map((b) => [b.id, b]));
-    const counts = await this.prisma.booking.groupBy({ by: ['patientPhoneSnapshot'], where: { patientPhoneSnapshot: { in: rows.map((r) => r.phone) } }, _count: { _all: true } });
+    const counts = await this.prisma.booking.groupBy({
+      by: ['patientPhoneSnapshot'],
+      where: { patientPhoneSnapshot: { in: rows.map((r) => r.phone) } },
+      _count: { _all: true },
+    });
     const visitsByPhone = new Map(counts.map((c) => [c.patientPhoneSnapshot, c._count._all]));
     return {
       count: rows.length,
       accounts: rows.map((r) => ({
-        id: r.id, fullName: r.fullName, phoneTail: r.phone.slice(-3), phoneMasked: `${'•'.repeat(Math.max(0, r.phone.length - 3))}${r.phone.slice(-3)}`,
-        verified: !!r.verifiedAt, verifiedAt: r.verifiedAt,
+        id: r.id,
+        fullName: r.fullName,
+        phoneTail: r.phone.slice(-3),
+        phoneMasked: `${'•'.repeat(Math.max(0, r.phone.length - 3))}${r.phone.slice(-3)}`,
+        verified: !!r.verifiedAt,
+        verifiedAt: r.verifiedAt,
         verifiedBy: r.verifiedAt ? (r.verifiedBranchId ? (branchById.get(r.verifiedBranchId)?.name ?? null) : 'لوحة الإدارة') : null,
         verifiedFacility: r.verifiedBranchId ? (branchById.get(r.verifiedBranchId)?.organization.name ?? null) : null,
-        visits: visitsByPhone.get(r.phone) ?? 0, accountStatus: r.user.status, userId: r.user.id, createdAt: r.createdAt,
+        visits: visitsByPhone.get(r.phone) ?? 0,
+        accountStatus: r.user.status,
+        userId: r.user.id,
+        createdAt: r.createdAt,
       })),
     };
   }
@@ -1000,7 +1449,10 @@ export class AdminManageService {
     if (!account) throw new NotFoundException('Patient account not found');
     if (account.verifiedAt) return { verified: true, alreadyVerified: true };
     return this.prisma.$transaction(async (tx) => {
-      await tx.patientAccount.update({ where: { id }, data: { verifiedAt: new Date(), verifiedByUserId: adminId, verifiedBranchId: null } });
+      await tx.patientAccount.update({
+        where: { id },
+        data: { verifiedAt: new Date(), verifiedByUserId: adminId, verifiedBranchId: null },
+      });
       await this.audit(tx, adminId, 'PATIENT_ACCOUNT_VERIFIED', 'PatientAccount', id, undefined, { source: 'ADMIN' });
       return { verified: true, alreadyVerified: false };
     });
@@ -1011,7 +1463,10 @@ export class AdminManageService {
    * the way back in when no clinic is at hand; the clinic's own screen does the same thing with a served visit as proof.
    */
   async resetPatientAccountPassword(adminId: string, id: string, reason: string) {
-    const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, userId: true, fullName: true, phone: true } });
+    const account = await this.prisma.patientAccount.findUnique({
+      where: { id },
+      select: { id: true, userId: true, fullName: true, phone: true },
+    });
     if (!account) throw new NotFoundException('Patient account not found');
     const password = generateStrongPassword();
     const passwordHash = await argon2.hash(password);
@@ -1020,13 +1475,22 @@ export class AdminManageService {
       // The panel's reset has no clinic behind it, so it names none: the account runs on a temporary password whose
       // issuer is the platform, and its record stays closed until the patient chooses a password of their own. Nothing
       // to widen to, so nothing to leak.
-      await tx.patientAccount.update({ where: { id: account.id }, data: {
-        tempPasswordIssuedAt: new Date(), tempPasswordIssuedByUserId: null, tempPasswordIssuedBranchId: null, tempPasswordIssuedOrganizationId: null,
-      } });
+      await tx.patientAccount.update({
+        where: { id: account.id },
+        data: {
+          tempPasswordIssuedAt: new Date(),
+          tempPasswordIssuedByUserId: null,
+          tempPasswordIssuedBranchId: null,
+          tempPasswordIssuedOrganizationId: null,
+        },
+      });
       const now = new Date();
       await tx.authSession.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
       await tx.refreshToken.updateMany({ where: { userId: account.userId, revokedAt: null }, data: { revokedAt: now } });
-      await this.audit(tx, adminId, 'PATIENT_ACCOUNT_PASSWORD_RESET', 'PatientAccount', id, reason, { source: 'ADMIN', phoneTail: account.phone.slice(-3) });
+      await this.audit(tx, adminId, 'PATIENT_ACCOUNT_PASSWORD_RESET', 'PatientAccount', id, reason, {
+        source: 'ADMIN',
+        phoneTail: account.phone.slice(-3),
+      });
     });
     return { name: account.fullName, password, passwordChangeRequired: true };
   }
@@ -1048,7 +1512,10 @@ export class AdminManageService {
    * them, exactly as deleting a staff account leaves a clinic's bookings alone.
    */
   async deletePatientAccount(adminId: string, id: string, reason: string) {
-    const account = await this.prisma.patientAccount.findUnique({ where: { id }, select: { id: true, userId: true, fullName: true, phone: true } });
+    const account = await this.prisma.patientAccount.findUnique({
+      where: { id },
+      select: { id: true, userId: true, fullName: true, phone: true },
+    });
     if (!account) throw new NotFoundException('Patient account not found');
     return this.prisma.$transaction(async (tx) => {
       await tx.authSession.deleteMany({ where: { userId: account.userId } });
@@ -1111,16 +1578,24 @@ export class AdminManageService {
   }
 
   async deleteUser(adminId: string, id: string, dto: DeleteDto) {
-    const user = await this.prisma.user.findUnique({ where: { id }, select: {
-      id: true, displayName: true, email: true, phone: true,
-      memberships: { where: { status: { not: MembershipStatus.REVOKED } }, select: { id: true } },
-      patientProfile: { select: { id: true } }, doctorProfile: { select: { id: true } },
-    } });
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        phone: true,
+        memberships: { where: { status: { not: MembershipStatus.REVOKED } }, select: { id: true } },
+        patientProfile: { select: { id: true } },
+        doctorProfile: { select: { id: true } },
+      },
+    });
     if (!user) throw new NotFoundException('User not found');
     const identity = user.email ?? user.phone ?? user.displayName;
     this.assertConfirmAny(dto.confirmName, [user.email, user.phone, user.displayName]);
     if (user.memberships.length) throw new ConflictException('Cannot delete: user still has clinic memberships. Revoke them first.');
-    if (user.patientProfile) throw new ConflictException('Cannot delete: user has a patient profile with booking history. Suspend instead.');
+    if (user.patientProfile)
+      throw new ConflictException('Cannot delete: user has a patient profile with booking history. Suspend instead.');
     if (user.doctorProfile) throw new ConflictException('Cannot delete: user has a doctor profile. Delete the doctor profile first.');
     return this.prisma.$transaction(async (tx) => {
       await tx.user.delete({ where: { id } });
@@ -1132,15 +1607,31 @@ export class AdminManageService {
   // ---------- Organization members ----------
   async listMembers(organizationId: string) {
     const rows = await this.prisma.organizationMembership.findMany({
-      where: { organizationId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, role: true, status: true, createdAt: true, revokedAt: true,
+      where: { organizationId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        revokedAt: true,
         branch: { select: { id: true, name: true } },
-        user: { select: { id: true, displayName: true, email: true, phone: true, status: true } } },
+        user: { select: { id: true, displayName: true, email: true, phone: true, status: true } },
+      },
     });
     return rows.map((r) => ({
-      id: r.id, role: r.role, status: r.status, createdAt: r.createdAt, revokedAt: r.revokedAt,
-      branchId: r.branch?.id ?? null, branchName: r.branch?.name ?? null,
-      userId: r.user.id, displayName: r.user.displayName, email: r.user.email, phone: r.user.phone, userStatus: r.user.status,
+      id: r.id,
+      role: r.role,
+      status: r.status,
+      createdAt: r.createdAt,
+      revokedAt: r.revokedAt,
+      branchId: r.branch?.id ?? null,
+      branchName: r.branch?.name ?? null,
+      userId: r.user.id,
+      displayName: r.user.displayName,
+      email: r.user.email,
+      phone: r.user.phone,
+      userStatus: r.user.status,
     }));
   }
 
@@ -1154,46 +1645,83 @@ export class AdminManageService {
     }
     const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (!existing && !dto.displayName) throw new BadRequestException('A new account needs a display name');
-    const temporaryPassword = existing ? undefined : (dto.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword());
+    const temporaryPassword = existing
+      ? undefined
+      : (dto.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword());
     return this.prisma.$transaction(async (tx) => {
-      const user = existing ?? await tx.user.create({ data: {
-        email, displayName: dto.displayName!.trim(), passwordHash: await argon2.hash(temporaryPassword!), status: UserStatus.ACTIVE,
-        passwordChangeRequired: true,
-      } });
-      const current = await tx.organizationMembership.findFirst({ where: { userId: user.id, organizationId, role: dto.role as MembershipRole, branchId: dto.branchId ?? null }, select: { id: true, status: true } });
+      const user =
+        existing ??
+        (await tx.user.create({
+          data: {
+            email,
+            displayName: dto.displayName!.trim(),
+            passwordHash: await argon2.hash(temporaryPassword!),
+            status: UserStatus.ACTIVE,
+            passwordChangeRequired: true,
+          },
+        }));
+      const current = await tx.organizationMembership.findFirst({
+        where: { userId: user.id, organizationId, role: dto.role as MembershipRole, branchId: dto.branchId ?? null },
+        select: { id: true, status: true },
+      });
       if (current && current.status !== MembershipStatus.REVOKED) throw new ConflictException('Already a member with this role');
       const data = { status: MembershipStatus.ACTIVE, revokedAt: null };
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
-        : await tx.organizationMembership.create({ data: { ...data, userId: user.id, organizationId, role: dto.role as MembershipRole, branchId: dto.branchId ?? null } });
-      await this.audit(tx, adminId, current ? 'MEMBER_REACTIVATED' : 'MEMBER_ADDED', 'OrganizationMembership', membership.id, dto.reason,
-        { organizationId, role: dto.role, newAccount: !existing });
-      return { id: membership.id, userId: user.id, role: membership.role, status: membership.status, createdAccount: !existing,
+        : await tx.organizationMembership.create({
+            data: { ...data, userId: user.id, organizationId, role: dto.role as MembershipRole, branchId: dto.branchId ?? null },
+          });
+      await this.audit(tx, adminId, current ? 'MEMBER_REACTIVATED' : 'MEMBER_ADDED', 'OrganizationMembership', membership.id, dto.reason, {
+        organizationId,
+        role: dto.role,
+        newAccount: !existing,
+      });
+      return {
+        id: membership.id,
+        userId: user.id,
+        role: membership.role,
+        status: membership.status,
+        createdAccount: !existing,
         // A caller-supplied or platform-default password is never echoed back.
-        ...((temporaryPassword && !dto.temporaryPassword && !process.env.STAFF_INITIAL_PASSWORD) ? { temporaryPassword } : {}) };
+        ...(temporaryPassword && !dto.temporaryPassword && !process.env.STAFF_INITIAL_PASSWORD ? { temporaryPassword } : {}),
+      };
     });
   }
 
   async setMemberStatus(adminId: string, organizationId: string, membershipId: string, dto: MemberStatusDto) {
-    const membership = await this.prisma.organizationMembership.findFirst({ where: { id: membershipId, organizationId },
-      select: { id: true, role: true, status: true, userId: true } });
+    const membership = await this.prisma.organizationMembership.findFirst({
+      where: { id: membershipId, organizationId },
+      select: { id: true, role: true, status: true, userId: true },
+    });
     if (!membership) throw new NotFoundException('Member not found in this clinic');
     if (membership.role === MembershipRole.OWNER && dto.status === 'REVOKED') {
-      const owners = await this.prisma.organizationMembership.count({ where: { organizationId, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
+      const owners = await this.prisma.organizationMembership.count({
+        where: { organizationId, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE },
+      });
       if (owners <= 1) throw new BadRequestException('The clinic needs at least one active owner');
     }
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.organizationMembership.update({ where: { id: membership.id }, data: {
-        status: dto.status === 'ACTIVE' ? MembershipStatus.ACTIVE : MembershipStatus.REVOKED,
-        revokedAt: dto.status === 'REVOKED' ? new Date() : null,
-      } });
+      const updated = await tx.organizationMembership.update({
+        where: { id: membership.id },
+        data: {
+          status: dto.status === 'ACTIVE' ? MembershipStatus.ACTIVE : MembershipStatus.REVOKED,
+          revokedAt: dto.status === 'REVOKED' ? new Date() : null,
+        },
+      });
       if (dto.status === 'REVOKED') {
         const now = new Date();
         await tx.authSession.updateMany({ where: { userId: membership.userId, revokedAt: null }, data: { revokedAt: now } });
         await tx.refreshToken.updateMany({ where: { userId: membership.userId, revokedAt: null }, data: { revokedAt: now } });
       }
-      await this.audit(tx, adminId, dto.status === 'REVOKED' ? 'MEMBER_ACCESS_REVOKED' : 'MEMBER_ACCESS_RESTORED', 'OrganizationMembership', membership.id, dto.reason,
-        { organizationId, role: membership.role });
+      await this.audit(
+        tx,
+        adminId,
+        dto.status === 'REVOKED' ? 'MEMBER_ACCESS_REVOKED' : 'MEMBER_ACCESS_RESTORED',
+        'OrganizationMembership',
+        membership.id,
+        dto.reason,
+        { organizationId, role: membership.role },
+      );
       return updated;
     });
   }
@@ -1205,25 +1733,57 @@ export class AdminManageService {
     const rows = await this.prisma.payment.findMany({
       where: {
         createdAt: { gte: since },
-        ...(status && ['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUND_DUE', 'REFUNDED'].includes(status) ? { status: status as PaymentStatus } : {}),
+        ...(status && ['PENDING', 'PAID', 'FAILED', 'EXPIRED', 'REFUND_DUE', 'REFUNDED'].includes(status)
+          ? { status: status as PaymentStatus }
+          : {}),
         ...(organizationId ? { booking: { branchService: { branch: { organizationId } } } } : {}),
       },
-      orderBy: { createdAt: 'desc' }, take: 200,
-      select: { id: true, provider: true, providerRef: true, destination: true, status: true, amountCents: true, currency: true, paidAt: true, createdAt: true,
-        booking: { select: { publicReference: true, status: true,
-          branchService: { select: {
-            medicalService: { select: { nameAr: true } },
-            branch: { select: { name: true, organization: { select: { id: true, name: true } } } } } } } } },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      select: {
+        id: true,
+        provider: true,
+        providerRef: true,
+        destination: true,
+        status: true,
+        amountCents: true,
+        currency: true,
+        paidAt: true,
+        createdAt: true,
+        booking: {
+          select: {
+            publicReference: true,
+            status: true,
+            branchService: {
+              select: {
+                medicalService: { select: { nameAr: true } },
+                branch: { select: { name: true, organization: { select: { id: true, name: true } } } },
+              },
+            },
+          },
+        },
+      },
     });
-    return { days: d, payments: rows.map((p) => ({
-      id: p.id, provider: p.provider, providerRef: p.providerRef, destination: p.destination,
-      status: p.status, paidAt: p.paidAt, createdAt: p.createdAt,
-      amountCents: p.amountCents, currency: p.currency,
-      bookingReference: p.booking.publicReference, bookingStatus: p.booking.status,
-      serviceName: p.booking.branchService.medicalService.nameAr,
-      branchName: p.booking.branchService.branch.name, organizationId: p.booking.branchService.branch.organization.id,
-      organizationName: p.booking.branchService.branch.organization.name,
-    })) };
+    return {
+      days: d,
+      payments: rows.map((p) => ({
+        id: p.id,
+        provider: p.provider,
+        providerRef: p.providerRef,
+        destination: p.destination,
+        status: p.status,
+        paidAt: p.paidAt,
+        createdAt: p.createdAt,
+        amountCents: p.amountCents,
+        currency: p.currency,
+        bookingReference: p.booking.publicReference,
+        bookingStatus: p.booking.status,
+        serviceName: p.booking.branchService.medicalService.nameAr,
+        branchName: p.booking.branchService.branch.name,
+        organizationId: p.booking.branchService.branch.organization.id,
+        organizationName: p.booking.branchService.branch.organization.name,
+      })),
+    };
   }
 
   // ---------- Admin's own password ----------
@@ -1244,7 +1804,11 @@ export class AdminManageService {
       if (clash) throw new ConflictException('Phone already used by another user');
     }
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.user.update({ where: { id }, data, select: { id: true, displayName: true, email: true, phone: true, status: true } });
+      const updated = await tx.user.update({
+        where: { id },
+        data,
+        select: { id: true, displayName: true, email: true, phone: true, status: true },
+      });
       await this.audit(tx, adminId, 'USER_UPDATED', 'User', id, dto.reason, { changes: Object.keys(data) });
       return updated;
     });
@@ -1253,7 +1817,8 @@ export class AdminManageService {
   async updateAdminProfile(adminId: string, dto: AdminProfileDto) {
     const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId } });
     if (!admin || admin.status !== 'ACTIVE') throw new UnauthorizedException('Administrator not found');
-    if (!(await argon2.verify(admin.passwordHash, dto.currentPassword).catch(() => false))) throw new UnauthorizedException('Current password is incorrect');
+    if (!(await argon2.verify(admin.passwordHash, dto.currentPassword).catch(() => false)))
+      throw new UnauthorizedException('Current password is incorrect');
     const data: Record<string, unknown> = {};
     if (dto.displayName !== undefined) data.displayName = dto.displayName.trim();
     if (dto.email !== undefined) data.email = dto.email.trim().toLowerCase();
@@ -1272,13 +1837,16 @@ export class AdminManageService {
   async changeAdminPassword(adminId: string, currentToken: string | undefined, dto: AdminPasswordDto) {
     const admin = await this.prisma.platformAdmin.findUnique({ where: { id: adminId } });
     if (!admin || admin.status !== 'ACTIVE') throw new UnauthorizedException('Administrator not found');
-    if (!(await argon2.verify(admin.passwordHash, dto.currentPassword).catch(() => false))) throw new UnauthorizedException('Current password is incorrect');
+    if (!(await argon2.verify(admin.passwordHash, dto.currentPassword).catch(() => false)))
+      throw new UnauthorizedException('Current password is incorrect');
     const passwordHash = await argon2.hash(dto.newPassword);
     await this.prisma.$transaction(async (tx) => {
       await tx.platformAdmin.update({ where: { id: adminId }, data: { passwordHash } });
-      if (currentToken) await tx.platformAdminSession.updateMany({
-        where: { adminId, revokedAt: null, tokenHash: { not: digest(currentToken) } }, data: { revokedAt: new Date() },
-      });
+      if (currentToken)
+        await tx.platformAdminSession.updateMany({
+          where: { adminId, revokedAt: null, tokenHash: { not: digest(currentToken) } },
+          data: { revokedAt: new Date() },
+        });
       await this.audit(tx, adminId, 'ADMIN_PASSWORD_CHANGED', 'PlatformAdmin', adminId);
     });
     return { changed: true };

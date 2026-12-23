@@ -45,14 +45,22 @@ export class InboundAdminController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  list(@Query('kind') kind?: string, @Query('status') status?: string, @Query('q') q?: string, @Query('before') before?: string, @Query('limit') limit?: string) {
+  list(
+    @Query('kind') kind?: string,
+    @Query('status') status?: string,
+    @Query('q') q?: string,
+    @Query('before') before?: string,
+    @Query('limit') limit?: string,
+  ) {
     return this.inbound.list({ kind, status, q, before, limit: limit ? Number(limit) : undefined });
   }
 
   /** What the panel shows on open: the number waiting and the newest one. */
   @Get('unread')
   @Header('Cache-Control', 'no-store')
-  unread() { return this.inbound.unread(); }
+  unread() {
+    return this.inbound.unread();
+  }
 
   @Post(':id/status')
   @HttpCode(200)

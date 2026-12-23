@@ -2,7 +2,14 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { contrastRatio } from './contrast';
-import { APPEARANCE_CONTRAST, APPEARANCE_LABELS, DEFAULT_APPEARANCE, SITE_APPEARANCE_ID, type AppearanceKey, type SiteAppearance } from './site-appearance.defaults';
+import {
+  APPEARANCE_CONTRAST,
+  APPEARANCE_LABELS,
+  DEFAULT_APPEARANCE,
+  SITE_APPEARANCE_ID,
+  type AppearanceKey,
+  type SiteAppearance,
+} from './site-appearance.defaults';
 import type { UpdateSiteAppearanceDto } from './site-appearance.dto';
 import { invalidatePublicCache } from '../common/public-cache';
 
@@ -57,7 +64,10 @@ export class SiteAppearanceService {
     for (const key of KEYS) {
       const raw = dto[key];
       if (raw === undefined) continue;
-      if (raw === null || raw === '') { next[key] = DEFAULT_APPEARANCE[key]; continue; }
+      if (raw === null || raw === '') {
+        next[key] = DEFAULT_APPEARANCE[key];
+        continue;
+      }
       const value = normalise(raw);
       const rule = APPEARANCE_CONTRAST[key];
       const ratio = contrastRatio(value, rule.against);
@@ -68,8 +78,13 @@ export class SiteAppearanceService {
 
     const data: Prisma.SiteAppearanceSettingsUpdateInput = {
       updatedBy: adminId,
-      brandColor: next.brandColor, brandDarkColor: next.brandDarkColor, accentColor: next.accentColor,
-      pageColor: next.pageColor, bandColor: next.bandColor, gradientStart: next.gradientStart, gradientEnd: next.gradientEnd,
+      brandColor: next.brandColor,
+      brandDarkColor: next.brandDarkColor,
+      accentColor: next.accentColor,
+      pageColor: next.pageColor,
+      bandColor: next.bandColor,
+      gradientStart: next.gradientStart,
+      gradientEnd: next.gradientEnd,
       logoUrl: next.logoUrl,
     };
     await this.prisma.$transaction(async (tx) => {
@@ -78,14 +93,20 @@ export class SiteAppearanceService {
         create: { id: SITE_APPEARANCE_ID, ...data } as Prisma.SiteAppearanceSettingsCreateInput,
         update: data,
       });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'SITE_APPEARANCE_UPDATED',
-        entityType: 'SiteAppearanceSettings',
-        entityId: SITE_APPEARANCE_ID,
-        reason: 'تعديل ألوان الموقع والشعار',
-        metadata: { platformAdminId: adminId, from: before as unknown as Prisma.InputJsonValue, to: next as unknown as Prisma.InputJsonValue },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'SITE_APPEARANCE_UPDATED',
+          entityType: 'SiteAppearanceSettings',
+          entityId: SITE_APPEARANCE_ID,
+          reason: 'تعديل ألوان الموقع والشعار',
+          metadata: {
+            platformAdminId: adminId,
+            from: before as unknown as Prisma.InputJsonValue,
+            to: next as unknown as Prisma.InputJsonValue,
+          },
+        },
+      });
     });
     invalidatePublicCache();
     return this.readForAdmin();

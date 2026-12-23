@@ -29,7 +29,11 @@ export class DirectoryClaimsService {
     if (name.length < 2 || name.length > 120) throw new BadRequestException({ messageAr: 'اكتب اسمك.' });
     // normalizePhone also rejects a number that is not a real shape; both answers say the same thing to the patient.
     let phone: string;
-    try { phone = normalizePhone((input.phone ?? '').trim()); } catch { throw new BadRequestException({ messageAr: 'اكتب رقم موبايل صحيح.' }); }
+    try {
+      phone = normalizePhone((input.phone ?? '').trim());
+    } catch {
+      throw new BadRequestException({ messageAr: 'اكتب رقم موبايل صحيح.' });
+    }
     if (!isDeliverablePhone(phone)) throw new BadRequestException({ messageAr: 'اكتب رقم موبايل صحيح.' });
     // A salted hash (common/security-events), not a digest of the address: an IPv4 address has four billion values, so
     // a plain digest is the address to anyone holding the table. This one still tells one sender from another, which is
@@ -38,33 +42,63 @@ export class DirectoryClaimsService {
     // A person who taps it five times in an hour is not five claims.
     const { count } = await getRateStore((m) => console.warn(m)).hit(`directory-claim:${ipHash}`, 60 * 60_000);
     if (count > 5) throw new BadRequestException('محاولات كتير. جرّب بعد شوية.');
-    const open = await this.prisma.directoryClaim.findFirst({ where: { listingId, status: DirectoryClaimStatus.PENDING }, select: { id: true } });
-    if (open) return { status: 'ALREADY_PENDING' as const, messageAr: 'في طلب للمكان ده مستلم وبيتراجع. لو انت اللي بعته، استنى مكالمتنا.' };
-    const claim = await this.prisma.directoryClaim.create({ data: {
-      listingId, contactName: name, contactPhone: phone, message: (input.message ?? '').trim().slice(0, 600) || null,
-      submittedPlacePhone: listing.phone ?? null, specialtyAr: listing.specialtyAr, ipHash,
-    }, select: { id: true } });
-    await this.prisma.auditLog.create({ data: {
-      action: 'DIRECTORY_CLAIM_SUBMITTED', entityType: 'DirectoryListing', entityId: listingId,
-      actorType: AuditActorType.SYSTEM, metadata: { claimId: claim.id, listingName: listing.nameAr },
-    } });
+    const open = await this.prisma.directoryClaim.findFirst({
+      where: { listingId, status: DirectoryClaimStatus.PENDING },
+      select: { id: true },
+    });
+    if (open)
+      return { status: 'ALREADY_PENDING' as const, messageAr: 'في طلب للمكان ده مستلم وبيتراجع. لو انت اللي بعته، استنى مكالمتنا.' };
+    const claim = await this.prisma.directoryClaim.create({
+      data: {
+        listingId,
+        contactName: name,
+        contactPhone: phone,
+        message: (input.message ?? '').trim().slice(0, 600) || null,
+        submittedPlacePhone: listing.phone ?? null,
+        specialtyAr: listing.specialtyAr,
+        ipHash,
+      },
+      select: { id: true },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'DIRECTORY_CLAIM_SUBMITTED',
+        entityType: 'DirectoryListing',
+        entityId: listingId,
+        actorType: AuditActorType.SYSTEM,
+        metadata: { claimId: claim.id, listingName: listing.nameAr },
+      },
+    });
     return { status: 'RECEIVED' as const, messageAr: 'وصلنا طلبك. هنشوف المكان ده فعلًا بتاعك ونتواصل معاك على الرقم اللي كتبته.' };
   }
 
   /** The owner's decision on a claim that has no account behind it yet: it records who he spoke to, and when. */
   async decide(adminId: string, claimId: string, approve: boolean, note?: string) {
-    const claim = await this.prisma.directoryClaim.findUnique({ where: { id: claimId }, select: { id: true, status: true, listingId: true, organizationId: true } });
+    const claim = await this.prisma.directoryClaim.findUnique({
+      where: { id: claimId },
+      select: { id: true, status: true, listingId: true, organizationId: true },
+    });
     if (!claim) throw new NotFoundException('Claim not found');
     if (claim.status !== DirectoryClaimStatus.PENDING) throw new BadRequestException('الطلب ده اتقرر قبل كده.');
-    const saved = await this.prisma.directoryClaim.update({ where: { id: claimId }, data: {
-      status: approve ? DirectoryClaimStatus.APPROVED : DirectoryClaimStatus.REJECTED,
-      decidedBy: adminId, decidedAt: new Date(),
-      message: undefined,
-    }, select: { id: true, status: true, decidedAt: true } });
-    await this.prisma.auditLog.create({ data: {
-      action: approve ? 'DIRECTORY_CLAIM_APPROVED' : 'DIRECTORY_CLAIM_REJECTED', entityType: 'DirectoryListing', entityId: claim.listingId,
-      actorType: AuditActorType.ADMIN, metadata: { claimId, platformAdminId: adminId, note: (note ?? '').slice(0, 200) },
-    } });
+    const saved = await this.prisma.directoryClaim.update({
+      where: { id: claimId },
+      data: {
+        status: approve ? DirectoryClaimStatus.APPROVED : DirectoryClaimStatus.REJECTED,
+        decidedBy: adminId,
+        decidedAt: new Date(),
+        message: undefined,
+      },
+      select: { id: true, status: true, decidedAt: true },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        action: approve ? 'DIRECTORY_CLAIM_APPROVED' : 'DIRECTORY_CLAIM_REJECTED',
+        entityType: 'DirectoryListing',
+        entityId: claim.listingId,
+        actorType: AuditActorType.ADMIN,
+        metadata: { claimId, platformAdminId: adminId, note: (note ?? '').slice(0, 200) },
+      },
+    });
     return saved;
   }
 }

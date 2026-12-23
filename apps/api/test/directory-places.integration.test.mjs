@@ -10,8 +10,11 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 
 let API = '';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
-let junkVillage; let realVillage;
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
+let junkVillage;
+let realVillage;
 
 before(async () => {
   ({ api: API } = await startApi({ stdio: 'inherit', env: { DISABLE_OUTBOX_DISPATCHER: undefined } }));
@@ -37,7 +40,10 @@ test('public area filter hides a generated code and keeps the readable village',
   const res = await fetch(API + '/directory/areas');
   assert.equal(res.status, 200);
   const { items } = await res.json();
-  assert.ok(items.some((i) => i.id === realVillage.id), 'readable village is listed');
+  assert.ok(
+    items.some((i) => i.id === realVillage.id),
+    'readable village is listed',
+  );
   assert.ok(!items.some((i) => i.id === junkVillage.id), 'code-named village is hidden');
   for (const item of items) {
     assert.match(item.nameAr, /[\u0621-\u064A]/, `area name is readable: ${item.nameAr}`);
@@ -52,7 +58,10 @@ test('public booking-village filter hides a generated code and keeps the readabl
   const res = await fetch(API + '/directory/villages');
   assert.equal(res.status, 200);
   const { items } = await res.json();
-  assert.ok(items.some((i) => i.id === realVillage.id), 'readable village is listed');
+  assert.ok(
+    items.some((i) => i.id === realVillage.id),
+    'readable village is listed',
+  );
   assert.ok(!items.some((i) => i.id === junkVillage.id), 'code-named village is hidden');
   for (const item of items) {
     assert.ok(item.nameAr.trim().length >= 3, `village name is not a single letter: ${item.nameAr}`);

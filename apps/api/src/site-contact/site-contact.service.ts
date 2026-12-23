@@ -37,15 +37,23 @@ function readLines(value: Prisma.JsonValue | null | undefined): ContactLineDto[]
     .slice(0, 6);
 }
 
-const isChannelType = (value: unknown): value is ChannelType => typeof value === 'string' && (CHANNEL_TYPES as readonly string[]).includes(value);
+const isChannelType = (value: unknown): value is ChannelType =>
+  typeof value === 'string' && (CHANNEL_TYPES as readonly string[]).includes(value);
 
 /** One channel as the panel sent it, cleaned: the WhatsApp number as the digits wa.me needs, everything else trimmed. */
 function cleanChannel(row: Prisma.JsonObject, index: number): ContactChannel | null {
   if (!isChannelType(row.type)) return null;
-  const label = String(row.label ?? '').trim().slice(0, 40);
-  const raw = String(row.value ?? '').trim().slice(0, 200);
+  const label = String(row.label ?? '')
+    .trim()
+    .slice(0, 40);
+  const raw = String(row.value ?? '')
+    .trim()
+    .slice(0, 200);
   if (!label || !raw) return null;
-  const id = String(row.id ?? '').trim().slice(0, 40) || `${row.type}-${index}`;
+  const id =
+    String(row.id ?? '')
+      .trim()
+      .slice(0, 40) || `${row.type}-${index}`;
   const value = row.type === 'whatsapp' ? raw.replace(/\D/g, '') : raw;
   return { id, type: row.type, label, value, enabled: row.enabled !== false };
 }
@@ -65,12 +73,19 @@ function readChannels(value: Prisma.JsonValue | null | undefined): ContactChanne
  * The list a row that predates the editor reads as: the three columns he saved before, and the lines he wrote himself.
  * That way the menu is populated the day this ships instead of asking him to type his own number again.
  */
-function deriveChannels(row: { publicEmail: string | null; publicPhone: string | null; whatsappNumber: string | null; extraLines: Prisma.JsonValue | null }): ContactChannel[] {
+function deriveChannels(row: {
+  publicEmail: string | null;
+  publicPhone: string | null;
+  whatsappNumber: string | null;
+  extraLines: Prisma.JsonValue | null;
+}): ContactChannel[] {
   const rows: ContactChannel[] = [];
   if (row.whatsappNumber) rows.push({ id: 'whatsapp', type: 'whatsapp', label: 'واتساب', value: row.whatsappNumber, enabled: true });
   if (row.publicPhone) rows.push({ id: 'phone', type: 'phone', label: 'اتصال', value: row.publicPhone, enabled: true });
   if (row.publicEmail) rows.push({ id: 'email', type: 'email', label: 'البريد الإلكتروني', value: row.publicEmail, enabled: true });
-  readLines(row.extraLines).forEach((line, index) => rows.push({ id: `line-${index}`, type: 'link', label: line.label, value: line.value, enabled: true }));
+  readLines(row.extraLines).forEach((line, index) =>
+    rows.push({ id: `line-${index}`, type: 'link', label: line.label, value: line.value, enabled: true }),
+  );
   return rows;
 }
 
@@ -109,8 +124,15 @@ export class SiteContactService {
     if (!row) return EMPTY;
     const extraLines = readLines(row.extraLines);
     const stored = readChannels(row.channels);
-    const channels = (stored ?? deriveChannels({ publicEmail: row.publicEmail ?? null, publicPhone: row.publicPhone ?? null, whatsappNumber: row.whatsappNumber ?? null, extraLines: row.extraLines }))
-      .filter((channel) => channel.enabled);
+    const channels = (
+      stored ??
+      deriveChannels({
+        publicEmail: row.publicEmail ?? null,
+        publicPhone: row.publicPhone ?? null,
+        whatsappNumber: row.whatsappNumber ?? null,
+        extraLines: row.extraLines,
+      })
+    ).filter((channel) => channel.enabled);
     return {
       publicEmail: row.publicEmail ?? null,
       publicPhone: row.publicPhone ?? null,
@@ -130,7 +152,16 @@ export class SiteContactService {
     const stored = readChannels(row?.channels ?? null);
     return {
       ...settings,
-      channels: stored ?? (row ? deriveChannels({ publicEmail: row.publicEmail ?? null, publicPhone: row.publicPhone ?? null, whatsappNumber: row.whatsappNumber ?? null, extraLines: row.extraLines }) : []),
+      channels:
+        stored ??
+        (row
+          ? deriveChannels({
+              publicEmail: row.publicEmail ?? null,
+              publicPhone: row.publicPhone ?? null,
+              whatsappNumber: row.whatsappNumber ?? null,
+              extraLines: row.extraLines,
+            })
+          : []),
       devices,
     };
   }
@@ -182,27 +213,35 @@ export class SiteContactService {
         where: { id: SETTINGS_ID },
         create: {
           id: SETTINGS_ID,
-          publicEmail: data.publicEmail as string | null ?? null,
-          publicPhone: data.publicPhone as string | null ?? null,
-          whatsappNumber: data.whatsappNumber as string | null ?? null,
+          publicEmail: (data.publicEmail as string | null) ?? null,
+          publicPhone: (data.publicPhone as string | null) ?? null,
+          whatsappNumber: (data.whatsappNumber as string | null) ?? null,
           extraLines: (data.extraLines ?? []) as Prisma.InputJsonValue,
           channels: (channels ?? []) as Prisma.InputJsonValue,
           updatedBy: adminId,
         },
         update: data,
       });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'SITE_CONTACT_UPDATED',
-        entityType: 'SiteContactSettings',
-        entityId: SETTINGS_ID,
-        reason: 'تعديل بيانات التواصل الظاهرة على الموقع',
-        metadata: { platformAdminId: adminId, from: { ...before, devices: undefined } as unknown as Prisma.InputJsonValue, to: {
-          publicEmail: saved.publicEmail, publicPhone: saved.publicPhone, publicWhatsapp: saved.whatsappNumber,
-          extraLines: readLines(saved.extraLines),
-          channels: readChannels(saved.channels) ?? [],
-        } as unknown as Prisma.InputJsonValue },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'SITE_CONTACT_UPDATED',
+          entityType: 'SiteContactSettings',
+          entityId: SETTINGS_ID,
+          reason: 'تعديل بيانات التواصل الظاهرة على الموقع',
+          metadata: {
+            platformAdminId: adminId,
+            from: { ...before, devices: undefined } as unknown as Prisma.InputJsonValue,
+            to: {
+              publicEmail: saved.publicEmail,
+              publicPhone: saved.publicPhone,
+              publicWhatsapp: saved.whatsappNumber,
+              extraLines: readLines(saved.extraLines),
+              channels: readChannels(saved.channels) ?? [],
+            } as unknown as Prisma.InputJsonValue,
+          },
+        },
+      });
       return saved;
     });
     invalidatePublicCache();

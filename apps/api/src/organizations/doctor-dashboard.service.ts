@@ -48,16 +48,27 @@ const WINDOW_DAYS = 30;
  */
 @Injectable()
 export class DoctorDashboardService {
-  constructor(private readonly prisma: PrismaService, private readonly features: FeaturesService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly features: FeaturesService,
+  ) {}
 
   private async profile(userId: string) {
     const doctor = await this.prisma.doctorProfile.findUnique({
       where: { userId },
       select: {
-        id: true, fullName: true, photoUrl: true, professionalBio: true, verification: true,
-        incomeBasis: true, incomeSharePercent: true,
+        id: true,
+        fullName: true,
+        photoUrl: true,
+        professionalBio: true,
+        verification: true,
+        incomeBasis: true,
+        incomeSharePercent: true,
         specialties: { select: { specialty: { select: { nameAr: true } } } },
-        organizationLinks: { where: { isActive: true }, select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } } },
+        organizationLinks: {
+          where: { isActive: true },
+          select: { branch: { select: { id: true, name: true, organization: { select: { id: true, name: true } } } } },
+        },
       },
     });
     if (!doctor) throw new NotFoundException('No doctor profile is linked to this account');
@@ -82,30 +93,57 @@ export class DoctorDashboardService {
       orderBy: [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }],
       take: 3000,
       select: {
-        id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true,
-        confirmedStartAt: true, preferredStartAt: true,
-        branchService: { select: { price: true, currency: true, medicalService: { select: { nameAr: true } }, branch: { select: { id: true, name: true, organizationId: true } } } },
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        patientPhoneSnapshot: true,
+        status: true,
+        mode: true,
+        confirmedStartAt: true,
+        preferredStartAt: true,
+        branchService: {
+          select: {
+            price: true,
+            currency: true,
+            medicalService: { select: { nameAr: true } },
+            branch: { select: { id: true, name: true, organizationId: true } },
+          },
+        },
       },
     });
 
     const at = (r: { confirmedStartAt: Date | null; preferredStartAt: Date | null }) => r.confirmedStartAt ?? r.preferredStartAt;
-    const inDay = (r: (typeof rows)[number]) => { const t = at(r); return !!t && t >= dayStart && t < dayEnd; };
+    const inDay = (r: (typeof rows)[number]) => {
+      const t = at(r);
+      return !!t && t >= dayStart && t < dayEnd;
+    };
     const todayRows = rows.filter(inDay);
     const today = todayRows.map((r) => ({
-      id: r.id, publicReference: r.publicReference, patientName: r.patientNameSnapshot,
+      id: r.id,
+      publicReference: r.publicReference,
+      patientName: r.patientNameSnapshot,
       // The last three digits are enough for the doctor to know which patient it is; the full number stays with
       // reception, and on a screen that gets screenshotted it is not there to be forwarded.
       phoneTail: r.patientPhoneSnapshot.slice(-3),
-      time: at(r), status: r.status, mode: r.mode, checkedIn: r.status === 'CHECKED_IN',
-      service: r.branchService.medicalService.nameAr, branch: r.branchService.branch.name,
-      branchId: r.branchService.branch.id, organizationId: r.branchService.branch.organizationId,
+      time: at(r),
+      status: r.status,
+      mode: r.mode,
+      checkedIn: r.status === 'CHECKED_IN',
+      service: r.branchService.medicalService.nameAr,
+      branch: r.branchService.branch.name,
+      branchId: r.branchService.branch.id,
+      organizationId: r.branchService.branch.organizationId,
     }));
 
     const completed = rows.filter((r) => r.status === 'COMPLETED');
     const weekStart = new Date(dayStart.getTime() - 6 * DAY_MS);
     const count = (list: (typeof rows)[number][], status: string) => list.filter((r) => r.status === status).length;
-    const revenueOf = (list: (typeof rows)[number][]) => list.reduce((sum, r) => sum + (r.branchService.price ? Number(r.branchService.price) : 0), 0);
-    const weekCompleted = completed.filter((r) => { const t = at(r); return !!t && t >= weekStart && t < dayEnd; });
+    const revenueOf = (list: (typeof rows)[number][]) =>
+      list.reduce((sum, r) => sum + (r.branchService.price ? Number(r.branchService.price) : 0), 0);
+    const weekCompleted = completed.filter((r) => {
+      const t = at(r);
+      return !!t && t >= weekStart && t < dayEnd;
+    });
     const todayCompleted = completed.filter(inDay);
 
     // The patients who came back to him: everyone he saw, with how often, and when the last time was.
@@ -126,7 +164,11 @@ export class DoctorDashboardService {
     const returning = patients.filter((p) => p.visits >= 2);
 
     const monthRevenue = revenueOf(completed);
-    const income = doctorIncome(doctor.incomeBasis, doctor.incomeSharePercent, completed.map((r) => (r.branchService.price ? Number(r.branchService.price) : 0)));
+    const income = doctorIncome(
+      doctor.incomeBasis,
+      doctor.incomeSharePercent,
+      completed.map((r) => (r.branchService.price ? Number(r.branchService.price) : 0)),
+    );
 
     const reviews = await this.prisma.visitReview.findMany({
       where: { doctorId: doctor.id, hiddenAt: null },
@@ -134,14 +176,26 @@ export class DoctorDashboardService {
       take: 20,
       select: { id: true, rating: true, comment: true, patientLabel: true, createdAt: true, replyText: true, repliedAt: true },
     });
-    const ratingAgg = await this.prisma.visitReview.aggregate({ where: { doctorId: doctor.id, hiddenAt: null }, _avg: { rating: true }, _count: { _all: true } });
+    const ratingAgg = await this.prisma.visitReview.aggregate({
+      where: { doctorId: doctor.id, hiddenAt: null },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
 
     return {
       date,
       doctor: {
-        id: doctor.id, fullName: doctor.fullName, photoUrl: doctor.photoUrl, verification: doctor.verification,
+        id: doctor.id,
+        fullName: doctor.fullName,
+        photoUrl: doctor.photoUrl,
+        verification: doctor.verification,
         specialties: doctor.specialties.map((s) => s.specialty.nameAr),
-        branches: doctor.organizationLinks.map((l) => ({ id: l.branch.id, name: l.branch.name, clinic: l.branch.organization.name, organizationId: l.branch.organization.id })),
+        branches: doctor.organizationLinks.map((l) => ({
+          id: l.branch.id,
+          name: l.branch.name,
+          clinic: l.branch.organization.name,
+          organizationId: l.branch.organization.id,
+        })),
       },
       today: {
         bookings: today.length,
@@ -181,14 +235,26 @@ export class DoctorDashboardService {
       where: {
         doctorId: doctor.id,
         ...(filter === 'upcoming'
-          ? { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] }, OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null, preferredStartAt: { gte: new Date() } }] }
+          ? {
+              status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] },
+              OR: [{ confirmedStartAt: { gte: new Date() } }, { confirmedStartAt: null, preferredStartAt: { gte: new Date() } }],
+            }
           : { OR: [{ status: { in: ['COMPLETED', 'NO_SHOW', 'CANCELLED'] } }, { confirmedStartAt: { lt: new Date() } }] }),
       },
-      orderBy: filter === 'upcoming' ? [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }] : [{ confirmedStartAt: 'desc' }, { preferredStartAt: 'desc' }],
+      orderBy:
+        filter === 'upcoming'
+          ? [{ confirmedStartAt: 'asc' }, { preferredStartAt: 'asc' }]
+          : [{ confirmedStartAt: 'desc' }, { preferredStartAt: 'desc' }],
       take: 100,
       select: {
-        id: true, publicReference: true, patientNameSnapshot: true, patientPhoneSnapshot: true, status: true, mode: true,
-        confirmedStartAt: true, preferredStartAt: true,
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        patientPhoneSnapshot: true,
+        status: true,
+        mode: true,
+        confirmedStartAt: true,
+        preferredStartAt: true,
         branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
         visitNote: { select: { bodyAr: true, updatedAt: true } },
       },
@@ -196,10 +262,18 @@ export class DoctorDashboardService {
     return {
       count: rows.length,
       bookings: rows.map((r) => ({
-        id: r.id, publicReference: r.publicReference, patientName: r.patientNameSnapshot, phoneTail: r.patientPhoneSnapshot.slice(-3),
-        status: r.status, mode: r.mode, time: r.confirmedStartAt ?? r.preferredStartAt, checkedIn: r.status === 'CHECKED_IN',
-        service: r.branchService.medicalService.nameAr, branch: r.branchService.branch.name,
-        note: r.visitNote?.bodyAr ?? null, noteUpdatedAt: r.visitNote?.updatedAt ?? null,
+        id: r.id,
+        publicReference: r.publicReference,
+        patientName: r.patientNameSnapshot,
+        phoneTail: r.patientPhoneSnapshot.slice(-3),
+        status: r.status,
+        mode: r.mode,
+        time: r.confirmedStartAt ?? r.preferredStartAt,
+        checkedIn: r.status === 'CHECKED_IN',
+        service: r.branchService.medicalService.nameAr,
+        branch: r.branchService.branch.name,
+        note: r.visitNote?.bodyAr ?? null,
+        noteUpdatedAt: r.visitNote?.updatedAt ?? null,
       })),
       dayEnd: dayEnd.toISOString(),
     };
@@ -215,7 +289,10 @@ export class DoctorDashboardService {
     const readable = (await this.features.isOn('VISIT_LOG')) || (await this.features.isOn('PATIENT_ACCOUNT'));
     if (!readable) throw new NotFoundException('Visit log is not enabled');
     const doctor = await this.profile(userId);
-    const booking = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, doctorId: true, branchId: true, status: true } });
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: { id: true, doctorId: true, branchId: true, status: true },
+    });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
     if (booking.status !== 'COMPLETED') throw new ConflictException('A note is written after the visit is completed');
@@ -227,9 +304,15 @@ export class DoctorDashboardService {
       update: { bodyAr: body, doctorId: doctor.id, branchId: booking.branchId },
       select: { id: true, bookingId: true, bodyAr: true, updatedAt: true },
     });
-    await this.prisma.auditLog.create({ data: {
-      actorUserId: userId, action: 'VISIT_NOTE_SAVED', entityType: 'VisitNote', entityId: saved.id, metadata: { bookingId: booking.id },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        actorUserId: userId,
+        action: 'VISIT_NOTE_SAVED',
+        entityType: 'VisitNote',
+        entityId: saved.id,
+        metadata: { bookingId: booking.id },
+      },
+    });
     return saved;
   }
 
@@ -241,9 +324,15 @@ export class DoctorDashboardService {
     if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
     const removed = await this.prisma.visitNote.deleteMany({ where: { bookingId: booking.id, doctorId: doctor.id } });
     if (removed.count) {
-      await this.prisma.auditLog.create({ data: {
-        actorUserId: userId, action: 'VISIT_NOTE_CLEARED', entityType: 'VisitNote', entityId: booking.id, metadata: { bookingId: booking.id },
-      } });
+      await this.prisma.auditLog.create({
+        data: {
+          actorUserId: userId,
+          action: 'VISIT_NOTE_CLEARED',
+          entityType: 'VisitNote',
+          entityId: booking.id,
+          metadata: { bookingId: booking.id },
+        },
+      });
     }
     return { cleared: removed.count > 0 };
   }
@@ -260,9 +349,15 @@ export class DoctorDashboardService {
       data: { replyText: reply || null, repliedAt: reply ? new Date() : null },
       select: { id: true, replyText: true, repliedAt: true },
     });
-    await this.prisma.auditLog.create({ data: {
-      actorUserId: userId, action: 'VISIT_REVIEW_REPLIED', entityType: 'VisitReview', entityId: review.id, metadata: { cleared: !reply },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        actorUserId: userId,
+        action: 'VISIT_REVIEW_REPLIED',
+        entityType: 'VisitReview',
+        entityId: review.id,
+        metadata: { cleared: !reply },
+      },
+    });
     return updated;
   }
 
@@ -278,9 +373,17 @@ export class DoctorDashboardService {
       orderBy: { createdAt: 'desc' },
       take: 100,
       select: {
-        id: true, rating: true, comment: true, patientLabel: true, createdAt: true, replyText: true, repliedAt: true,
+        id: true,
+        rating: true,
+        comment: true,
+        patientLabel: true,
+        createdAt: true,
+        replyText: true,
+        repliedAt: true,
         doctor: { select: { id: true, fullName: true } },
-        booking: { select: { branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } } } },
+        booking: {
+          select: { branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } } },
+        },
       },
     });
     const agg = await this.prisma.visitReview.aggregate({ where, _avg: { rating: true }, _count: { _all: true } });
@@ -304,7 +407,7 @@ export class DoctorDashboardService {
       doctors: grouped
         .map((g) => ({
           id: g.doctorId,
-          fullName: g.doctorId ? nameOf.get(g.doctorId) ?? 'طبيب' : 'من غير دكتور',
+          fullName: g.doctorId ? (nameOf.get(g.doctorId) ?? 'طبيب') : 'من غير دكتور',
           count: g._count._all,
           average: g._avg.rating === null ? null : Math.round(g._avg.rating * 10) / 10,
         }))

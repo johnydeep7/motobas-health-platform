@@ -25,19 +25,21 @@ export class SpecialtyTaxonomyService {
   /** Every section a patient can choose, in the order the owner put them in. */
   async nodes(): Promise<SpecialtyNode[]> {
     if (this.cache && Date.now() - this.cache.at < SpecialtyTaxonomyService.TTL_MS) return this.cache.nodes;
-    const rows = await this.prisma.specialty.findMany({
-      where: { isActive: true },
-      orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
-      select: { key: true, nameAr: true, aliases: true, kind: true, sortOrder: true },
-    }).catch(() => []);
+    const rows = await this.prisma.specialty
+      .findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
+        select: { key: true, nameAr: true, aliases: true, kind: true, sortOrder: true },
+      })
+      .catch(() => []);
     const nodes: SpecialtyNode[] = rows.length
       ? rows.map((row) => ({
-        key: row.key,
-        nameAr: row.nameAr,
-        aliases: row.aliases ?? [],
-        kind: row.kind === 'PLACE_TYPE' ? 'PLACE_TYPE' as const : 'SPECIALITY' as const,
-        sortOrder: row.sortOrder,
-      }))
+          key: row.key,
+          nameAr: row.nameAr,
+          aliases: row.aliases ?? [],
+          kind: row.kind === 'PLACE_TYPE' ? ('PLACE_TYPE' as const) : ('SPECIALITY' as const),
+          sortOrder: row.sortOrder,
+        }))
       : SPECIALTY_GROUPS;
     this.cache = { at: Date.now(), nodes };
     return nodes;

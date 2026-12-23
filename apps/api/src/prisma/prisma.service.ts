@@ -10,6 +10,10 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     // offset, so the database session must run in UTC or stored instants shift.
     super({ adapter: new PrismaPg(new Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
   }
-  async onModuleInit() { await this.$connect(); }
-  async onModuleDestroy() { await this.$disconnect(); }
+  async onModuleInit() {
+    await this.$connect();
+  }
+  async onModuleDestroy() {
+    await this.$disconnect();
+  }
 }

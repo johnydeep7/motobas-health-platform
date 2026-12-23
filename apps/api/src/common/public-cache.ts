@@ -34,7 +34,11 @@ export const PUBLIC_READ_CACHE_CONTROL = 'no-store';
 export const DEFAULT_PUBLIC_CACHE_TTL_MS = 30_000;
 const MAX_ENTRIES = 100;
 
-export interface PublicCacheStats { hits: number; misses: number; entries: number }
+export interface PublicCacheStats {
+  hits: number;
+  misses: number;
+  entries: number;
+}
 
 export class PublicCache {
   private readonly entries = new Map<string, { value: unknown; expiresAt: number }>();
@@ -42,12 +46,19 @@ export class PublicCache {
   private hits = 0;
   private misses = 0;
 
-  constructor(private readonly ttlMs: number, private readonly enabled = true) {}
+  constructor(
+    private readonly ttlMs: number,
+    private readonly enabled = true,
+  ) {}
 
-  stats(): PublicCacheStats { return { hits: this.hits, misses: this.misses, entries: this.entries.size }; }
+  stats(): PublicCacheStats {
+    return { hits: this.hits, misses: this.misses, entries: this.entries.size };
+  }
 
   /** Drop every entry now: a write has landed, so the next read must ask the database rather than the copy. */
-  clear() { this.entries.clear(); }
+  clear() {
+    this.entries.clear();
+  }
 
   /**
    * `cacheable: false` answers from the database every time and stores nothing: for a read whose key is free text the
@@ -57,13 +68,21 @@ export class PublicCache {
     if (!this.enabled || this.ttlMs <= 0 || options.cacheable === false) return load();
     const now = Date.now();
     const hit = this.entries.get(key);
-    if (hit && hit.expiresAt > now) { this.hits += 1; return hit.value as T; }
+    if (hit && hit.expiresAt > now) {
+      this.hits += 1;
+      return hit.value as T;
+    }
     const running = this.inFlight.get(key) as Promise<T> | undefined;
     if (running) return running;
     this.misses += 1;
     const promise = load()
-      .then((value) => { this.store(key, value); return value; })
-      .finally(() => { this.inFlight.delete(key); });
+      .then((value) => {
+        this.store(key, value);
+        return value;
+      })
+      .finally(() => {
+        this.inFlight.delete(key);
+      });
     this.inFlight.set(key, promise);
     return promise;
   }
@@ -99,7 +118,11 @@ export function getPublicCache(): PublicCache {
  * answered, so the next visitor and the next sitemap request see the change instead of a copy from up to a TTL ago.
  * The TTL stays as the backstop for a write this process never saw; it is not the invalidation.
  */
-export function invalidatePublicCache(): void { getPublicCache().clear(); }
+export function invalidatePublicCache(): void {
+  getPublicCache().clear();
+}
 
 /** Test helper: forget the process-wide cache so the next call builds a fresh one. */
-export function resetPublicCacheForTests() { shared = undefined; }
+export function resetPublicCacheForTests() {
+  shared = undefined;
+}

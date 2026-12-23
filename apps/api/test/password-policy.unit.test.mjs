@@ -14,7 +14,10 @@ test('a generated password is long, mixed and never repeats itself', () => {
   for (let i = 0; i < 200; i += 1) {
     const pw = generateStrongPassword();
     assert.ok(pw.length >= 20, `generated password is ${pw.length} characters`);
-    assert.match(pw, /[a-z]/); assert.match(pw, /[A-Z]/); assert.match(pw, /[0-9]/); assert.match(pw, /[!@#$%*\-_=+?]/);
+    assert.match(pw, /[a-z]/);
+    assert.match(pw, /[A-Z]/);
+    assert.match(pw, /[0-9]/);
+    assert.match(pw, /[!@#$%*\-_=+?]/);
     assert.equal(passwordProblem(pw), null, 'the generator can never produce something the rule refuses');
     // Characters that are read off a screen and typed into a phone are left out on purpose.
     assert.doesNotMatch(pw, /[lIO01]/);

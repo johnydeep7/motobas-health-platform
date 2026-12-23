@@ -26,7 +26,8 @@ export class SchedulingService {
   async listRules(organizationId: string, branchId: string, serviceId: string) {
     await this.assertService(organizationId, branchId, serviceId);
     return this.prisma.scheduleRule.findMany({
-      where: { branchServiceId: serviceId }, orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
+      where: { branchServiceId: serviceId },
+      orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
     });
   }
 
@@ -42,30 +43,45 @@ export class SchedulingService {
     const rules = await this.prisma.scheduleRule.findMany({
       where: { branchServiceId: serviceId, weekday: dto.weekday, isActive: true },
     });
-    const overlaps = rules.some(rule => {
+    const overlaps = rules.some((rule) => {
       const existingFrom = rule.effectiveFrom;
       const existingTo = rule.effectiveTo ?? new Date('9999-12-31T00:00:00.000Z');
       const newTo = to ?? new Date('9999-12-31T00:00:00.000Z');
       const datesOverlap = from <= existingTo && existingFrom <= newTo;
-      const timesOverlap = minutesOfDay(dto.startTime) < minutesOfDay(rule.endTime) &&
-        minutesOfDay(rule.startTime) < minutesOfDay(dto.endTime);
+      const timesOverlap =
+        minutesOfDay(dto.startTime) < minutesOfDay(rule.endTime) && minutesOfDay(rule.startTime) < minutesOfDay(dto.endTime);
       return datesOverlap && timesOverlap;
     });
     if (overlaps) throw new ConflictException('This rule overlaps an active schedule rule');
     try {
-      const rule = await this.prisma.scheduleRule.create({ data: {
-        branchServiceId: serviceId, weekday: dto.weekday, startTime: dto.startTime, endTime: dto.endTime,
-        effectiveFrom: from, effectiveTo: to, isActive: dto.isActive ?? true,
-      } });
-      await this.prisma.auditLog.create({ data: {
-        actorUserId: userId, actorType: AuditActorType.USER, action: 'SCHEDULE_RULE_CREATED',
-        entityType: 'ScheduleRule', entityId: rule.id,
-      } });
+      const rule = await this.prisma.scheduleRule.create({
+        data: {
+          branchServiceId: serviceId,
+          weekday: dto.weekday,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          effectiveFrom: from,
+          effectiveTo: to,
+          isActive: dto.isActive ?? true,
+        },
+      });
+      await this.prisma.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'SCHEDULE_RULE_CREATED',
+          entityType: 'ScheduleRule',
+          entityId: rule.id,
+        },
+      });
       return rule;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if ((error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
-          message.includes('schedule_rules_no_overlap') || message.includes('23P01')) {
+      if (
+        (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') ||
+        message.includes('schedule_rules_no_overlap') ||
+        message.includes('23P01')
+      ) {
         throw new ConflictException('This schedule rule duplicates or overlaps an active rule');
       }
       throw error;
@@ -79,23 +95,30 @@ export class SchedulingService {
     const updated = await this.prisma.scheduleRule.update({ where: { id: ruleId }, data: { isActive: false } });
     const rangeEnd = updated.effectiveTo ? addDays(updated.effectiveTo, 1) : addDays(new Date(), 61);
     const candidates = await this.prisma.availabilitySlot.findMany({
-      where: { branchServiceId: serviceId, startsAt: {
-        gte: localDateTimeToUtc(updated.effectiveFrom.toISOString().slice(0, 10), '00:00'),
-        lt: updated.effectiveTo
-          ? localDateTimeToUtc(addDays(updated.effectiveTo, 1).toISOString().slice(0, 10), '00:00')
-          : rangeEnd,
-      } },
+      where: {
+        branchServiceId: serviceId,
+        startsAt: {
+          gte: localDateTimeToUtc(updated.effectiveFrom.toISOString().slice(0, 10), '00:00'),
+          lt: updated.effectiveTo ? localDateTimeToUtc(addDays(updated.effectiveTo, 1).toISOString().slice(0, 10), '00:00') : rangeEnd,
+        },
+      },
       select: { id: true, startsAt: true },
     });
     const formatter = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      timeZone: 'Africa/Cairo',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
     });
     const weekdayIndex: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-    const matchingIds = candidates.filter(slot => {
-      const parts = Object.fromEntries(formatter.formatToParts(slot.startsAt).map(part => [part.type, part.value]));
-      const time = `${parts.hour}:${parts.minute}`;
-      return weekdayIndex[parts.weekday] === updated.weekday && time >= updated.startTime && time < updated.endTime;
-    }).map(slot => slot.id);
+    const matchingIds = candidates
+      .filter((slot) => {
+        const parts = Object.fromEntries(formatter.formatToParts(slot.startsAt).map((part) => [part.type, part.value]));
+        const time = `${parts.hour}:${parts.minute}`;
+        return weekdayIndex[parts.weekday] === updated.weekday && time >= updated.startTime && time < updated.endTime;
+      })
+      .map((slot) => slot.id);
     if (matchingIds.length) {
       await this.prisma.availabilitySlot.updateMany({
         where: { id: { in: matchingIds }, bookedCount: 0 },
@@ -106,11 +129,16 @@ export class SchedulingService {
         data: { status: 'CLOSED' },
       });
     }
-    await this.prisma.auditLog.create({ data: {
-      actorUserId: userId, actorType: AuditActorType.USER, action: 'SCHEDULE_RULE_DEACTIVATED',
-      entityType: 'ScheduleRule', entityId: ruleId,
-      metadata: { futureSlotsClosed: matchingIds.length },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        actorUserId: userId,
+        actorType: AuditActorType.USER,
+        action: 'SCHEDULE_RULE_DEACTIVATED',
+        entityType: 'ScheduleRule',
+        entityId: ruleId,
+        metadata: { futureSlotsClosed: matchingIds.length },
+      },
+    });
     return { rule: updated, futureSlotsClosed: matchingIds.length };
   }
 
@@ -126,11 +154,17 @@ export class SchedulingService {
     }
     const startUtc = localDateTimeToUtc(dto.date, '00:00');
     const endUtc = localDateTimeToUtc(addDays(date, 1).toISOString().slice(0, 10), '00:00');
-    const exception = await this.prisma.$transaction(async tx => {
+    const exception = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.scheduleException.upsert({
         where: { branchServiceId_date: { branchServiceId: serviceId, date } },
-        create: { branchServiceId: serviceId, date, isClosed: dto.isClosed, startTime: dto.startTime,
-          endTime: dto.endTime, reason: dto.reason?.trim() },
+        create: {
+          branchServiceId: serviceId,
+          date,
+          isClosed: dto.isClosed,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          reason: dto.reason?.trim(),
+        },
         update: { isClosed: dto.isClosed, startTime: dto.startTime, endTime: dto.endTime, reason: dto.reason?.trim() },
       });
       // Previously generated, unbooked slots must not survive a changed exception.
@@ -142,14 +176,20 @@ export class SchedulingService {
         where: { branchServiceId: serviceId, startsAt: { gte: startUtc, lt: endUtc }, bookedCount: { gt: 0 } },
         data: { status: 'CLOSED' },
       });
-      await tx.auditLog.create({ data: {
-        actorUserId: userId, actorType: AuditActorType.USER, action: 'SCHEDULE_EXCEPTION_SET',
-        entityType: 'ScheduleException', entityId: saved.id,
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'SCHEDULE_EXCEPTION_SET',
+          entityType: 'ScheduleException',
+          entityId: saved.id,
+        },
+      });
       return saved;
     });
-    const regenerated = dto.isClosed ? { attempted: 0, inserted: 0, skippedExisting: 0 } :
-      await this.generateSlots(userId, organizationId, branchId, serviceId, { fromDate: dto.date, toDate: dto.date });
+    const regenerated = dto.isClosed
+      ? { attempted: 0, inserted: 0, skippedExisting: 0 }
+      : await this.generateSlots(userId, organizationId, branchId, serviceId, { fromDate: dto.date, toDate: dto.date });
     return { exception, regenerated };
   }
 
@@ -163,9 +203,16 @@ export class SchedulingService {
       this.prisma.scheduleRule.findMany({ where: { branchServiceId: serviceId, isActive: true } }),
       this.prisma.scheduleException.findMany({ where: { branchServiceId: serviceId, date: { gte: from, lte: to } } }),
     ]);
-    const exceptionByDate = new Map(exceptions.map(e => [e.date.toISOString().slice(0, 10), e]));
+    const exceptionByDate = new Map(exceptions.map((e) => [e.date.toISOString().slice(0, 10), e]));
     const now = Date.now();
-    const rows: Array<{ branchServiceId: string; doctorId: string | null; slotKey: string; startsAt: Date; endsAt: Date; capacity: number }> = [];
+    const rows: Array<{
+      branchServiceId: string;
+      doctorId: string | null;
+      slotKey: string;
+      startsAt: Date;
+      endsAt: Date;
+      capacity: number;
+    }> = [];
     for (let day = 0; day < dayCount; day++) {
       const dateObj = addDays(from, day);
       const dateText = dateObj.toISOString().slice(0, 10);
@@ -174,9 +221,11 @@ export class SchedulingService {
       if (exception?.isClosed) continue;
       const windows = exception
         ? [{ startTime: exception.startTime!, endTime: exception.endTime! }]
-        : rules.filter(rule => rule.weekday === weekday &&
-            rule.effectiveFrom <= dateObj && (!rule.effectiveTo || rule.effectiveTo >= dateObj))
-          .map(rule => ({ startTime: rule.startTime, endTime: rule.endTime }));
+        : rules
+            .filter(
+              (rule) => rule.weekday === weekday && rule.effectiveFrom <= dateObj && (!rule.effectiveTo || rule.effectiveTo >= dateObj),
+            )
+            .map((rule) => ({ startTime: rule.startTime, endTime: rule.endTime }));
       for (const window of windows) {
         const startMinute = minutesOfDay(window.startTime);
         const endMinute = minutesOfDay(window.endTime);
@@ -192,7 +241,9 @@ export class SchedulingService {
             branchServiceId: serviceId,
             doctorId: service.doctorId,
             slotKey: `${serviceId}:${startsAt.toISOString()}`,
-            startsAt, endsAt, capacity: service.capacity,
+            startsAt,
+            endsAt,
+            capacity: service.capacity,
           });
         }
       }
@@ -201,10 +252,10 @@ export class SchedulingService {
     let result: { count: number };
     let reopened = 0;
     try {
-      const inserted = await this.prisma.$transaction(async tx => {
+      const inserted = await this.prisma.$transaction(async (tx) => {
         if (!rows.length) return { count: 0 };
         const reopenedResult = await tx.availabilitySlot.updateMany({
-          where: { slotKey: { in: rows.map(row => row.slotKey) }, status: 'CLOSED', bookedCount: 0 },
+          where: { slotKey: { in: rows.map((row) => row.slotKey) }, status: 'CLOSED', bookedCount: 0 },
           data: { status: 'OPEN', doctorId: service.doctorId, capacity: service.capacity },
         });
         reopened = reopenedResult.count;
@@ -215,17 +266,25 @@ export class SchedulingService {
       // PostgreSQL exclusion violation: same doctor already has an overlapping slot
       // in another service. Prisma wraps this as a constraint error.
       const message = error instanceof Error ? error.message : String(error);
-      if (message.includes('availability_slots_no_doctor_overlap') ||
-          message.includes('schedule_rules_no_overlap') || message.includes('23P01')) {
+      if (
+        message.includes('availability_slots_no_doctor_overlap') ||
+        message.includes('schedule_rules_no_overlap') ||
+        message.includes('23P01')
+      ) {
         throw new ConflictException('This doctor already has an overlapping schedule in another service');
       }
       throw error;
     }
-    await this.prisma.auditLog.create({ data: {
-      actorUserId: userId, actorType: AuditActorType.USER, action: 'AVAILABILITY_SLOTS_GENERATED',
-      entityType: 'BranchService', entityId: serviceId,
-      metadata: { fromDate: dto.fromDate, toDate: dto.toDate, attempted: rows.length, inserted: result.count },
-    } });
+    await this.prisma.auditLog.create({
+      data: {
+        actorUserId: userId,
+        actorType: AuditActorType.USER,
+        action: 'AVAILABILITY_SLOTS_GENERATED',
+        entityType: 'BranchService',
+        entityId: serviceId,
+        metadata: { fromDate: dto.fromDate, toDate: dto.toDate, attempted: rows.length, inserted: result.count },
+      },
+    });
     return { attempted: rows.length, inserted: result.count, reopened, skippedExisting: rows.length - result.count - reopened };
   }
 
@@ -242,12 +301,21 @@ export class SchedulingService {
       where: { branchServiceId: serviceId, startsAt: { gte: startUtc, lt: endUtc } },
       orderBy: { startsAt: 'asc' },
       select: {
-        id: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true, status: true,
+        id: true,
+        startsAt: true,
+        endsAt: true,
+        capacity: true,
+        bookedCount: true,
+        status: true,
         // A time kept for the person at the front of that day's waiting list. The desk still sees it, because the desk is
         // the one who confirms that person into it; heldUntil and holdBookingId say whose it is and until when.
         holds: { where: liveHold(now), take: 1, select: { bookingId: true, expiresAt: true } },
       },
     });
-    return rows.map(({ holds, ...slot }) => ({ ...slot, heldUntil: holds[0]?.expiresAt ?? null, holdBookingId: holds[0]?.bookingId ?? null }));
+    return rows.map(({ holds, ...slot }) => ({
+      ...slot,
+      heldUntil: holds[0]?.expiresAt ?? null,
+      holdBookingId: holds[0]?.bookingId ?? null,
+    }));
   }
 }

@@ -48,12 +48,21 @@ export class DirectoryController {
   }
 
   @Get('listings')
-  listings(@Res({ passthrough: true }) res: Response, @Query('specialty') specialty?: string, @Query('village') village?: string, @Query('kind') kind?: string, @Query('q') q?: string, @Query('group') group?: string) {
+  listings(
+    @Res({ passthrough: true }) res: Response,
+    @Query('specialty') specialty?: string,
+    @Query('village') village?: string,
+    @Query('kind') kind?: string,
+    @Query('q') q?: string,
+    @Query('group') group?: string,
+  ) {
     const search = (q ?? '').trim();
     const key = `listings:${specialty ?? ''}:${village ?? ''}:${kind ?? ''}:${group ?? ''}:${search}`;
     // A typed search is answered from the database every time and never stored: one key per phrase anyone types is
     // the only thing here that grows without a ceiling. Every filter-only listing is still cached for the TTL.
-    return this.readThrough(res, key, () => this.placeListings.listPublicListings({ specialty, village, kind, q, group }), { cacheable: !search });
+    return this.readThrough(res, key, () => this.placeListings.listPublicListings({ specialty, village, kind, q, group }), {
+      cacheable: !search,
+    });
   }
 
   /**
@@ -62,17 +71,25 @@ export class DirectoryController {
    */
   @Post('listings/:id/claim')
   @Header('Cache-Control', 'no-store')
-  claimPlace(@Req() req: Request, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: { name?: string; phone?: string; message?: string }) {
+  claimPlace(
+    @Req() req: Request,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: { name?: string; phone?: string; message?: string },
+  ) {
     return this.claims.submit(id, { name: body?.name ?? '', phone: body?.phone ?? '', message: body?.message }, clientIp(req));
   }
 
   /** Every village the directory holds a place in, with how many, so each one has a page of its own. */
   @Get('village-pages')
-  villagePages(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'village-pages', () => this.placeListings.listVillagePages()); }
+  villagePages(@Res({ passthrough: true }) res: Response) {
+    return this.readThrough(res, 'village-pages', () => this.placeListings.listVillagePages());
+  }
 
   /** The speciality index: every group a patient can pick, with how many places are in it today. */
   @Get('specialties')
-  specialties(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'specialties', () => this.placeListings.listSpecialties()); }
+  specialties(@Res({ passthrough: true }) res: Response) {
+    return this.readThrough(res, 'specialties', () => this.placeListings.listSpecialties());
+  }
 
   /** «أقرب ميعاد النهاردة»: the next bookable slots of today, one per service. */
   @Get('today-slots')
@@ -84,13 +101,19 @@ export class DirectoryController {
 
   /** What a visitor can book at this place, once an admin has linked it to an organisation. */
   @Get('listings/:id/booking')
-  listingBooking(@Param('id', new ParseUUIDPipe()) id: string) { return this.directory.listingBooking(id); }
+  listingBooking(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.directory.listingBooking(id);
+  }
 
   @Get('villages')
-  villages(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'villages', () => this.placeListings.listVillages()); }
+  villages(@Res({ passthrough: true }) res: Response) {
+    return this.readThrough(res, 'villages', () => this.placeListings.listVillages());
+  }
 
   @Get('areas')
-  areas(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'areas', () => this.placeListings.listAreas()); }
+  areas(@Res({ passthrough: true }) res: Response) {
+    return this.readThrough(res, 'areas', () => this.placeListings.listAreas());
+  }
 
   @Get('doctors')
   @Header('Cache-Control', 'no-store')
@@ -100,7 +123,9 @@ export class DirectoryController {
 
   @Get('doctors/:id')
   @Header('Cache-Control', 'no-store')
-  doctorProfile(@Param('id', new ParseUUIDPipe()) id: string) { return this.doctorProfiles.detail(id); }
+  doctorProfile(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.doctorProfiles.detail(id);
+  }
 
   @Get('doctors/:id/portrait')
   async doctorPortrait(@Param('id', new ParseUUIDPipe()) id: string, @Res() res: Response) {
@@ -109,15 +134,24 @@ export class DirectoryController {
 
   /** Public page of one clinic: what the clinic publishes, its doctors and its bookable services. */
   @Get('clinics/:branchId')
-  getClinic(@Param('branchId', new ParseUUIDPipe()) branchId: string) { return this.directory.getPublicClinic(branchId); }
+  getClinic(@Param('branchId', new ParseUUIDPipe()) branchId: string) {
+    return this.directory.getPublicClinic(branchId);
+  }
 
   /** Every facility with a public page, for the sitemap. */
   @Get('places')
-  places(@Res({ passthrough: true }) res: Response) { return this.readThrough(res, 'places', () => this.placeListings.listPublicPlaces()); }
+  places(@Res({ passthrough: true }) res: Response) {
+    return this.readThrough(res, 'places', () => this.placeListings.listPublicPlaces());
+  }
 
   /** One photo a facility uploaded for its page. Cached hard: a photo never changes once it is stored. */
   @Get('branches/:branchId/photos/:photoId')
-  async photo(@Param('branchId', new ParseUUIDPipe()) branchId: string, @Param('photoId', new ParseUUIDPipe()) photoId: string, @Query('size') size: string | undefined, @Res() res: Response) {
+  async photo(
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('photoId', new ParseUUIDPipe()) photoId: string,
+    @Query('size') size: string | undefined,
+    @Res() res: Response,
+  ) {
     const photo = await this.facility.readPhoto(branchId, photoId, size === 'thumb' ? 'thumb' : 'full');
     res.setHeader('Content-Type', photo.mimeType);
     res.setHeader('Content-Length', String(photo.data.length));
@@ -127,10 +161,17 @@ export class DirectoryController {
   }
 
   @Get('services/:serviceId')
-  getService(@Param('serviceId', new ParseUUIDPipe()) serviceId: string) { return this.directory.getPublicService(serviceId); }
+  getService(@Param('serviceId', new ParseUUIDPipe()) serviceId: string) {
+    return this.directory.getPublicService(serviceId);
+  }
 
   @Get('services')
-  listServices(@Res({ passthrough: true }) res: Response, @Query('q') query?: string, @Query('villageId', new ParseUUIDPipe({ optional: true })) villageId?: string, @Query('category') category?: string) {
+  listServices(
+    @Res({ passthrough: true }) res: Response,
+    @Query('q') query?: string,
+    @Query('villageId', new ParseUUIDPipe({ optional: true })) villageId?: string,
+    @Query('category') category?: string,
+  ) {
     const search = (query ?? '').trim();
     const key = `services:${villageId ?? ''}:${category ?? ''}:${search}`;
     // Same rule as the listing search: a phrase someone typed is never held in the process.

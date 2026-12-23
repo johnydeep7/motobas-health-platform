@@ -14,7 +14,10 @@ const COOKIE_NAME = 'motobas_session';
  */
 @Controller('patient')
 export class PatientController {
-  constructor(private readonly patients: PatientService, private readonly auth: AuthService) {}
+  constructor(
+    private readonly patients: PatientService,
+    private readonly auth: AuthService,
+  ) {}
 
   /**
    * The page asks this before drawing anything, so a closed feature looks closed instead of failing on submit. It also
@@ -29,7 +32,10 @@ export class PatientController {
   /** Opening an account signs the person in straight away: one step, not two. */
   @Post('register')
   @Header('Cache-Control', 'no-store')
-  async register(@Body() body: { fullName?: string; phone?: string; password?: string; consentAccepted?: boolean }, @Res({ passthrough: true }) res: Response) {
+  async register(
+    @Body() body: { fullName?: string; phone?: string; password?: string; consentAccepted?: boolean },
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const created = await this.patients.register(body);
     const session = await this.auth.sessionForUser(created.userId);
     return { user: session.user, ...this.attachCookies(res, session.token, session.expiresAt) };
@@ -73,8 +79,20 @@ export class PatientController {
    */
   private attachCookies(res: Response, token: string, expiresAt: Date) {
     const csrfToken = randomBytes(32).toString('base64url');
-    res.cookie('motobas_csrf', csrfToken, { httpOnly: false, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1', expires: expiresAt });
-    res.cookie(COOKIE_NAME, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/v1', expires: expiresAt });
+    res.cookie('motobas_csrf', csrfToken, {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1',
+      expires: expiresAt,
+    });
+    res.cookie(COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1',
+      expires: expiresAt,
+    });
     return { csrfToken, expiresAt: expiresAt.toISOString() };
   }
 }

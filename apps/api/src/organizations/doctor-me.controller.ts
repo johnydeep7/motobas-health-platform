@@ -1,4 +1,19 @@
-import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { DoctorDashboardService } from './doctor-dashboard.service';
 import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-auth.guard';
@@ -19,7 +34,11 @@ class UpdateDoctorMeDto {
 @Controller('me/doctor')
 @UseGuards(SessionAuthGuard)
 export class DoctorMeController {
-  constructor(private readonly prisma: PrismaService, private readonly scheduling: SchedulingService, private readonly dashboard: DoctorDashboardService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly scheduling: SchedulingService,
+    private readonly dashboard: DoctorDashboardService,
+  ) {}
 
   /**
    * The doctor's own page: his day, his numbers, the patients who come back to him and what they said about him.
@@ -93,20 +112,39 @@ export class DoctorMeController {
   async get(@Req() req: AuthenticatedRequest) {
     const doctor = await this.prisma.doctorProfile.findUnique({
       where: { userId: req.authUser!.id },
-      select: { id: true, fullName: true, professionalBio: true, photoUrl: true, defaultAppointmentMinutes: true, verification: true,
+      select: {
+        id: true,
+        fullName: true,
+        professionalBio: true,
+        photoUrl: true,
+        defaultAppointmentMinutes: true,
+        verification: true,
         specialties: { select: { specialty: { select: { nameAr: true } } } },
-        services: { orderBy: { id: 'asc' }, select: { id: true, isActive: true, bookingMode: true, durationMinutes: true, capacity: true,
-          medicalService: { select: { nameAr: true } },
-          branch: { select: { id: true, name: true, isActive: true, organization: { select: { name: true } } } },
-          schedules: { where: { isActive: true }, orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }], select: { id: true, weekday: true, startTime: true, endTime: true, effectiveFrom: true, effectiveTo: true } },
-        } },
+        services: {
+          orderBy: { id: 'asc' },
+          select: {
+            id: true,
+            isActive: true,
+            bookingMode: true,
+            durationMinutes: true,
+            capacity: true,
+            medicalService: { select: { nameAr: true } },
+            branch: { select: { id: true, name: true, isActive: true, organization: { select: { name: true } } } },
+            schedules: {
+              where: { isActive: true },
+              orderBy: [{ weekday: 'asc' }, { startTime: 'asc' }],
+              select: { id: true, weekday: true, startTime: true, endTime: true, effectiveFrom: true, effectiveTo: true },
+            },
+          },
+        },
       },
     });
     if (!doctor) throw new NotFoundException('No doctor profile is linked to this account');
     const now = new Date();
     const slots = await this.prisma.availabilitySlot.findMany({
       where: { doctorId: doctor.id, startsAt: { gt: now, lt: new Date(now.getTime() + 14 * 86_400_000) }, status: 'OPEN' },
-      orderBy: { startsAt: 'asc' }, take: 60,
+      orderBy: { startsAt: 'asc' },
+      take: 60,
       select: { id: true, branchServiceId: true, startsAt: true, endsAt: true, capacity: true, bookedCount: true },
     });
     return { ...doctor, upcomingSlots: slots };
@@ -129,7 +167,17 @@ export class DoctorMeController {
     ];
     await this.prisma.$transaction([
       this.prisma.doctorProfile.update({ where: { id: doctor.id }, data }),
-      ...actions.map((action) => this.prisma.auditLog.create({ data: { actorUserId: req.authUser!.id, action, entityType: 'DoctorProfile', entityId: doctor.id, metadata: { fields: Object.keys(data) } } })),
+      ...actions.map((action) =>
+        this.prisma.auditLog.create({
+          data: {
+            actorUserId: req.authUser!.id,
+            action,
+            entityType: 'DoctorProfile',
+            entityId: doctor.id,
+            metadata: { fields: Object.keys(data) },
+          },
+        }),
+      ),
     ]);
     return { ok: true };
   }

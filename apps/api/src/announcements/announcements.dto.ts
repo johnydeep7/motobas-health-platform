@@ -26,7 +26,12 @@ export class AnnouncementCreateDto {
   /** PAGE_LOAD shows it as the page opens; AFTER_BOOKING waits until the visitor has booked, on a phone only. */
   @IsOptional() @IsIn(TRIGGERS as unknown as string[]) trigger?: (typeof TRIGGERS)[number];
   @IsOptional() @Transform(blankToUndefined) @IsString() @MaxLength(60) buttonLabel?: string;
-  @IsOptional() @Transform(blankToUndefined) @IsString() @MaxLength(500) @Matches(BUTTON_URL_PATTERN, { message: 'buttonUrl must be an http(s) link' }) buttonUrl?: string;
+  @IsOptional()
+  @Transform(blankToUndefined)
+  @IsString()
+  @MaxLength(500)
+  @Matches(BUTTON_URL_PATTERN, { message: 'buttonUrl must be an http(s) link' })
+  buttonUrl?: string;
   @IsOptional() @Transform(blankToUndefined) @IsDateString() startsAt?: string;
   @IsOptional() @Transform(blankToUndefined) @IsDateString() endsAt?: string;
   @IsOptional() @IsBoolean() isActive?: boolean;
@@ -39,7 +44,12 @@ export class AnnouncementUpdateDto {
   @IsOptional() @IsIn(STYLES as unknown as string[]) style?: (typeof STYLES)[number];
   @IsOptional() @IsIn(TRIGGERS as unknown as string[]) trigger?: (typeof TRIGGERS)[number];
   @IsOptional() @Transform(blankToNull) @IsString() @MaxLength(60) buttonLabel?: string | null;
-  @IsOptional() @Transform(blankToNull) @IsString() @MaxLength(500) @Matches(BUTTON_URL_PATTERN, { message: 'buttonUrl must be an http(s) link' }) buttonUrl?: string | null;
+  @IsOptional()
+  @Transform(blankToNull)
+  @IsString()
+  @MaxLength(500)
+  @Matches(BUTTON_URL_PATTERN, { message: 'buttonUrl must be an http(s) link' })
+  buttonUrl?: string | null;
   @IsOptional() @Transform(blankToNull) @IsDateString() startsAt?: string | null;
   @IsOptional() @Transform(blankToNull) @IsDateString() endsAt?: string | null;
   @IsOptional() @IsBoolean() isActive?: boolean;

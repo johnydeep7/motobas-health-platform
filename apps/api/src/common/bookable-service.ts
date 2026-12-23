@@ -25,9 +25,11 @@ export type BookableService = {
 
 /** True when every switch is on and every verification is done: the only condition under which a patient may book. */
 export function serviceIsBookable(service: BookableService): boolean {
-  return service.isActive
-    && service.medicalService.isActive
-    && service.branch.isActive
-    && service.branch.organization.verificationStatus === 'VERIFIED'
-    && (!service.doctor || service.doctor.verification === 'VERIFIED');
+  return (
+    service.isActive &&
+    service.medicalService.isActive &&
+    service.branch.isActive &&
+    service.branch.organization.verificationStatus === 'VERIFIED' &&
+    (!service.doctor || service.doctor.verification === 'VERIFIED')
+  );
 }

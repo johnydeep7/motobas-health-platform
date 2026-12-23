@@ -14,10 +14,11 @@ export class OrganizationMembershipGuard implements CanActivate {
     const branchId = req.params.branchId ? String(req.params.branchId) : null;
     if (!organizationId || !req.authUser) throw new ForbiddenException('Organization context required');
 
-    const allowed = req.authUser.memberships.some(m =>
-      m.organizationId === organizationId &&
-      roles.includes(m.role) &&
-      (branchId ? (m.branchId === null || m.branchId === branchId) : m.branchId === null),
+    const allowed = req.authUser.memberships.some(
+      (m) =>
+        m.organizationId === organizationId &&
+        roles.includes(m.role) &&
+        (branchId ? m.branchId === null || m.branchId === branchId : m.branchId === null),
     );
     if (!allowed) throw new ForbiddenException('Insufficient organization permissions');
     return true;

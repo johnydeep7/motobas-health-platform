@@ -14,17 +14,27 @@ export class OrganizationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async createOrganization(userId: string, dto: CreateOrganizationDto) {
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       // Same default as the public sign-up: a facility created here has not been verified, so it starts on
       // «يحتاج تأكيد من العيادة» and its services inherit that policy.
       const organization = await tx.organization.create({ data: { name: dto.name.trim(), type: dto.type, bookingAcceptance: 'CONFIRM' } });
-      await tx.organizationMembership.create({ data: {
-        userId, organizationId: organization.id, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE,
-      } });
-      await tx.auditLog.create({ data: {
-        actorUserId: userId, actorType: AuditActorType.USER, action: 'ORGANIZATION_CREATED',
-        entityType: 'Organization', entityId: organization.id,
-      } });
+      await tx.organizationMembership.create({
+        data: {
+          userId,
+          organizationId: organization.id,
+          role: MembershipRole.OWNER,
+          status: MembershipStatus.ACTIVE,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'ORGANIZATION_CREATED',
+          entityType: 'Organization',
+          entityId: organization.id,
+        },
+      });
       return { ...organization, membershipRole: MembershipRole.OWNER };
     });
   }
@@ -40,15 +50,31 @@ export class OrganizationsService {
    * keeps the final say: it can un-confirm or re-confirm any price from «المنشآت والفروع».
    */
   async updateBranchService(userId: string, organizationId: string, branchId: string, serviceId: string, dto: UpdateBranchServiceDto) {
-    const svc = await this.prisma.branchService.findFirst({ where: { id: serviceId, branchId, branch: { organizationId } }, select: { id: true } });
+    const svc = await this.prisma.branchService.findFirst({
+      where: { id: serviceId, branchId, branch: { organizationId } },
+      select: { id: true },
+    });
     if (!svc) throw new NotFoundException('Service not found in this branch');
     await this.prisma.$transaction(async (tx) => {
-      await tx.branchService.update({ where: { id: serviceId }, data: {
-        bookingMode: dto.bookingMode, durationMinutes: dto.durationMinutes,
-        price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
-        ...(dto.price === undefined ? {} : { priceVerifiedAt: new Date() }),
-      } });
-      await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_SERVICE_UPDATED', entityType: 'BranchService', entityId: serviceId, metadata: { fields: Object.keys(dto) } } });
+      await tx.branchService.update({
+        where: { id: serviceId },
+        data: {
+          bookingMode: dto.bookingMode,
+          durationMinutes: dto.durationMinutes,
+          price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
+          ...(dto.price === undefined ? {} : { priceVerifiedAt: new Date() }),
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'BRANCH_SERVICE_UPDATED',
+          entityType: 'BranchService',
+          entityId: serviceId,
+          metadata: { fields: Object.keys(dto) },
+        },
+      });
     });
     return { id: serviceId, updated: true };
   }
@@ -58,9 +84,25 @@ export class OrganizationsService {
     const rows = await this.prisma.branchService.findMany({
       where: { branchId, branch: { organizationId } },
       orderBy: { id: 'asc' },
-      select: { id: true, isActive: true, price: true, bookingMode: true, durationMinutes: true, medicalService: { select: { nameAr: true } }, doctor: { select: { fullName: true } } },
+      select: {
+        id: true,
+        isActive: true,
+        price: true,
+        bookingMode: true,
+        durationMinutes: true,
+        medicalService: { select: { nameAr: true } },
+        doctor: { select: { fullName: true } },
+      },
     });
-    return rows.map((r) => ({ id: r.id, name: r.medicalService.nameAr, doctor: r.doctor?.fullName ?? null, bookingMode: r.bookingMode, durationMinutes: r.durationMinutes, isActive: r.isActive, price: r.price === null ? null : Number(r.price) }));
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.medicalService.nameAr,
+      doctor: r.doctor?.fullName ?? null,
+      bookingMode: r.bookingMode,
+      durationMinutes: r.durationMinutes,
+      isActive: r.isActive,
+      price: r.price === null ? null : Number(r.price),
+    }));
   }
 
   /**
@@ -74,15 +116,22 @@ export class OrganizationsService {
       where: { organizationLinks: { some: { branchId, isActive: true } } },
       orderBy: { fullName: 'asc' },
       select: {
-        id: true, fullName: true, photoUrl: true, verification: true,
+        id: true,
+        fullName: true,
+        photoUrl: true,
+        verification: true,
         specialties: { select: { specialty: { select: { nameAr: true } } } },
         user: { select: { id: true, status: true } },
       },
     });
     return rows.map((d) => ({
-      id: d.id, fullName: d.fullName, photoUrl: d.photoUrl, verification: d.verification,
+      id: d.id,
+      fullName: d.fullName,
+      photoUrl: d.photoUrl,
+      verification: d.verification,
       specialties: d.specialties.map((s) => s.specialty.nameAr),
-      hasAccount: !!d.user, accountStatus: d.user?.status ?? null,
+      hasAccount: !!d.user,
+      accountStatus: d.user?.status ?? null,
     }));
   }
 
@@ -98,7 +147,14 @@ export class OrganizationsService {
     const branch = await this.prisma.branch.findFirst({
       where: { id: branchId, organizationId },
       select: {
-        id: true, name: true, addressLine: true, phone: true, directions: true, latitude: true, longitude: true, photoUrls: true,
+        id: true,
+        name: true,
+        addressLine: true,
+        phone: true,
+        directions: true,
+        latitude: true,
+        longitude: true,
+        photoUrls: true,
         hours: { orderBy: [{ weekday: 'asc' }, { opensAt: 'asc' }], select: { weekday: true, opensAt: true, closesAt: true } },
         organization: { select: { id: true, name: true, description: true, logoUrl: true } },
       },
@@ -107,10 +163,15 @@ export class OrganizationsService {
     return {
       organization: branch.organization,
       branch: {
-        id: branch.id, name: branch.name, addressLine: branch.addressLine, phone: branch.phone, directions: branch.directions,
+        id: branch.id,
+        name: branch.name,
+        addressLine: branch.addressLine,
+        phone: branch.phone,
+        directions: branch.directions,
         latitude: branch.latitude === null ? null : Number(branch.latitude),
         longitude: branch.longitude === null ? null : Number(branch.longitude),
-        photoUrls: branch.photoUrls, hours: branch.hours,
+        photoUrls: branch.photoUrls,
+        hours: branch.hours,
       },
     };
   }
@@ -143,7 +204,7 @@ export class OrganizationsService {
       branchData.addressLine = address;
     }
     // A phone number is optional; an empty string means "remove it", which the page then leaves out.
-    if (dto.phone !== undefined) branchData.phone = dto.phone === null ? null : (dto.phone.trim() === '' ? null : dto.phone.trim());
+    if (dto.phone !== undefined) branchData.phone = dto.phone === null ? null : dto.phone.trim() === '' ? null : dto.phone.trim();
     if (dto.directions !== undefined) branchData.directions = this.cleanText(dto.directions, 500);
     if (dto.photoUrls !== undefined) branchData.photoUrls = dto.photoUrls.map((u) => u.trim()).filter(Boolean);
     if (dto.latitude !== undefined) branchData.latitude = nextLat === null ? null : new Prisma.Decimal(nextLat.toFixed(6));
@@ -152,16 +213,43 @@ export class OrganizationsService {
     await this.prisma.$transaction(async (tx) => {
       if (Object.keys(orgData).length) {
         await tx.organization.update({ where: { id: organizationId }, data: orgData });
-        await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'ORGANIZATION_PROFILE_UPDATED', entityType: 'Organization', entityId: organizationId, metadata: { fields: Object.keys(orgData) } } });
+        await tx.auditLog.create({
+          data: {
+            actorUserId: userId,
+            actorType: AuditActorType.USER,
+            action: 'ORGANIZATION_PROFILE_UPDATED',
+            entityType: 'Organization',
+            entityId: organizationId,
+            metadata: { fields: Object.keys(orgData) },
+          },
+        });
       }
       if (Object.keys(branchData).length) {
         await tx.branch.update({ where: { id: branchId }, data: branchData });
-        await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_PROFILE_UPDATED', entityType: 'Branch', entityId: branchId, metadata: { fields: Object.keys(branchData) } } });
+        await tx.auditLog.create({
+          data: {
+            actorUserId: userId,
+            actorType: AuditActorType.USER,
+            action: 'BRANCH_PROFILE_UPDATED',
+            entityType: 'Branch',
+            entityId: branchId,
+            metadata: { fields: Object.keys(branchData) },
+          },
+        });
       }
       if (hours !== undefined) {
         await tx.branchHours.deleteMany({ where: { branchId } });
         if (hours.length) await tx.branchHours.createMany({ data: hours.map((h) => ({ branchId, ...h })) });
-        await tx.auditLog.create({ data: { actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_HOURS_UPDATED', entityType: 'Branch', entityId: branchId, metadata: { blocks: hours.length } } });
+        await tx.auditLog.create({
+          data: {
+            actorUserId: userId,
+            actorType: AuditActorType.USER,
+            action: 'BRANCH_HOURS_UPDATED',
+            entityType: 'Branch',
+            entityId: branchId,
+            metadata: { blocks: hours.length },
+          },
+        });
       }
     });
     return this.getBranchProfile(organizationId, branchId);
@@ -188,12 +276,33 @@ export class OrganizationsService {
     const organization = await this.prisma.organization.findUnique({
       where: { id: organizationId },
       select: {
-        id: true, name: true, type: true, verificationStatus: true, verifiedAt: true, createdAt: true,
-        branches: { orderBy: { name: 'asc' }, select: {
-          id: true, name: true, addressLine: true, phone: true, isActive: true,
-          village: { select: { id: true, nameAr: true, district: { select: { id: true, nameAr: true, governorate: { select: { id: true, nameAr: true } } } } } },
-        } },
-        memberships: { where: { status: MembershipStatus.ACTIVE }, select: { id: true, userId: true, branchId: true, role: true, status: true } },
+        id: true,
+        name: true,
+        type: true,
+        verificationStatus: true,
+        verifiedAt: true,
+        createdAt: true,
+        branches: {
+          orderBy: { name: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            addressLine: true,
+            phone: true,
+            isActive: true,
+            village: {
+              select: {
+                id: true,
+                nameAr: true,
+                district: { select: { id: true, nameAr: true, governorate: { select: { id: true, nameAr: true } } } },
+              },
+            },
+          },
+        },
+        memberships: {
+          where: { status: MembershipStatus.ACTIVE },
+          select: { id: true, userId: true, branchId: true, role: true, status: true },
+        },
       },
     });
     if (!organization) throw new NotFoundException('Organization not found');
@@ -223,24 +332,42 @@ export class OrganizationsService {
       role: membership.role,
       /** True when the membership covers the whole clinic, so the caller knows it may offer every branch. */
       clinicWide: membership.branchId === null,
-      branches: branches.map((b) => ({ id: b.id, name: b.name, addressLine: b.addressLine, phone: b.phone, isActive: b.isActive, villageNameAr: b.village.nameAr })),
+      branches: branches.map((b) => ({
+        id: b.id,
+        name: b.name,
+        addressLine: b.addressLine,
+        phone: b.phone,
+        isActive: b.isActive,
+        villageNameAr: b.village.nameAr,
+      })),
     };
   }
 
   async createBranch(userId: string, organizationId: string, dto: CreateBranchDto) {
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
     if (!village) throw new BadRequestException('Unknown village');
-    return this.prisma.$transaction(async tx => {
+    return this.prisma.$transaction(async (tx) => {
       const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
       if (!organization) throw new NotFoundException('Organization not found');
-      const branch = await tx.branch.create({ data: {
-        organizationId, villageId: dto.villageId, name: dto.name.trim(), addressLine: dto.addressLine.trim(),
-        directions: dto.directions?.trim(), phone: dto.phone,
-      } });
-      await tx.auditLog.create({ data: {
-        actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_CREATED',
-        entityType: 'Branch', entityId: branch.id,
-      } });
+      const branch = await tx.branch.create({
+        data: {
+          organizationId,
+          villageId: dto.villageId,
+          name: dto.name.trim(),
+          addressLine: dto.addressLine.trim(),
+          directions: dto.directions?.trim(),
+          phone: dto.phone,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'BRANCH_CREATED',
+          entityType: 'Branch',
+          entityId: branch.id,
+        },
+      });
       return branch;
     });
   }
@@ -248,7 +375,9 @@ export class OrganizationsService {
   async createDoctor(userId: string, organizationId: string, branchId: string, dto: CreateDoctorDto) {
     const actorMembership = await this.prisma.organizationMembership.findFirst({
       where: {
-        userId, organizationId, status: MembershipStatus.ACTIVE,
+        userId,
+        organizationId,
+        status: MembershipStatus.ACTIVE,
         role: { in: [MembershipRole.OWNER, MembershipRole.MANAGER] },
         OR: [{ branchId: null }, { branchId }],
       },
@@ -262,59 +391,87 @@ export class OrganizationsService {
       const count = await this.prisma.specialty.count({ where: { id: { in: specialtyIds } } });
       if (count !== specialtyIds.length) throw new BadRequestException('One or more specialties do not exist');
     }
-    return this.prisma.$transaction(async tx => {
-      const doctor = await tx.doctorProfile.create({ data: {
-        fullName: dto.fullName.trim(), professionalBio: dto.professionalBio?.trim(),
-        specialties: specialtyIds.length ? {
-          create: specialtyIds.map(specialtyId => ({ specialty: { connect: { id: specialtyId } } })),
-        } : undefined,
-        organizationLinks: { create: { branch: { connect: { id: branchId } } } },
-      }, include: { specialties: { include: { specialty: { select: { id: true, nameAr: true } } } } } });
-      await tx.auditLog.create({ data: {
-        actorUserId: userId, actorType: AuditActorType.USER, action: 'DOCTOR_PROFILE_CREATED',
-        entityType: 'DoctorProfile', entityId: doctor.id,
-      } });
+    return this.prisma.$transaction(async (tx) => {
+      const doctor = await tx.doctorProfile.create({
+        data: {
+          fullName: dto.fullName.trim(),
+          professionalBio: dto.professionalBio?.trim(),
+          specialties: specialtyIds.length
+            ? {
+                create: specialtyIds.map((specialtyId) => ({ specialty: { connect: { id: specialtyId } } })),
+              }
+            : undefined,
+          organizationLinks: { create: { branch: { connect: { id: branchId } } } },
+        },
+        include: { specialties: { include: { specialty: { select: { id: true, nameAr: true } } } } },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'DOCTOR_PROFILE_CREATED',
+          entityType: 'DoctorProfile',
+          entityId: doctor.id,
+        },
+      });
       return doctor;
     });
   }
 
   async createBranchService(userId: string, organizationId: string, branchId: string, dto: CreateBranchServiceDto) {
-    const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true, organization: { select: { bookingAcceptance: true } } } });
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, organizationId },
+      select: { id: true, organization: { select: { bookingAcceptance: true } } },
+    });
     if (!branch) throw new NotFoundException('Branch not found in this organization');
     let medicalServiceId = dto.medicalServiceId;
     if (!medicalServiceId) {
       const name = dto.serviceName?.trim().replace(/\s+/g, ' ');
       if (!name) throw new BadRequestException('Choose a service or type its name');
       const found = await this.prisma.medicalService.findFirst({ where: { nameAr: name, isActive: true }, select: { id: true } });
-      medicalServiceId = found?.id ?? (await this.prisma.medicalService.create({ data: { nameAr: name, category: 'CONSULTATION' }, select: { id: true } })).id;
+      medicalServiceId =
+        found?.id ??
+        (await this.prisma.medicalService.create({ data: { nameAr: name, category: 'CONSULTATION' }, select: { id: true } })).id;
     }
     const service = await this.prisma.medicalService.findUnique({ where: { id: medicalServiceId }, select: { id: true, isActive: true } });
     if (!service || !service.isActive) throw new BadRequestException('Medical service is unavailable');
     if (dto.doctorId) {
       const link = await this.prisma.doctorOrganizationLink.findFirst({
-        where: { doctorId: dto.doctorId, branchId, isActive: true }, select: { id: true },
+        where: { doctorId: dto.doctorId, branchId, isActive: true },
+        select: { id: true },
       });
       if (!link) throw new BadRequestException('Doctor is not linked to this branch');
     }
-    const created = await this.prisma.$transaction(async tx => {
-      const offering = await tx.branchService.create({ data: {
-        branchId, medicalServiceId, doctorId: dto.doctorId,
-        // No mode sent means the facility's own policy, the same rule the admin panel applies when it adds a service:
-        // «تلقائي» confirms instantly, and anything else (including a facility that never stated one) waits for the clinic.
-        bookingMode: dto.bookingMode ?? (branch.organization.bookingAcceptance === 'AUTO' ? 'DIRECT' : 'REQUEST'),
-        durationMinutes: dto.durationMinutes, bufferMinutes: dto.bufferMinutes ?? 0,
-        capacity: dto.capacity ?? 1, homeCollectionAvailable: dto.homeCollectionAvailable ?? false,
-        preparationInstructions: dto.preparationInstructions?.trim(),
-        price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
-        // The clinic stated this price itself, so it is confirmed from the moment it exists (see updateBranchService).
-        priceVerifiedAt: dto.price === undefined ? undefined : new Date(),
-        isActive: false,
-      } });
-      await tx.auditLog.create({ data: {
-        actorUserId: userId, actorType: AuditActorType.USER, action: 'BRANCH_SERVICE_CREATED_INACTIVE',
-        entityType: 'BranchService', entityId: offering.id,
-        metadata: { activationRequiresVerification: true },
-      } });
+    const created = await this.prisma.$transaction(async (tx) => {
+      const offering = await tx.branchService.create({
+        data: {
+          branchId,
+          medicalServiceId,
+          doctorId: dto.doctorId,
+          // No mode sent means the facility's own policy, the same rule the admin panel applies when it adds a service:
+          // «تلقائي» confirms instantly, and anything else (including a facility that never stated one) waits for the clinic.
+          bookingMode: dto.bookingMode ?? (branch.organization.bookingAcceptance === 'AUTO' ? 'DIRECT' : 'REQUEST'),
+          durationMinutes: dto.durationMinutes,
+          bufferMinutes: dto.bufferMinutes ?? 0,
+          capacity: dto.capacity ?? 1,
+          homeCollectionAvailable: dto.homeCollectionAvailable ?? false,
+          preparationInstructions: dto.preparationInstructions?.trim(),
+          price: dto.price === undefined ? undefined : new Prisma.Decimal(dto.price),
+          // The clinic stated this price itself, so it is confirmed from the moment it exists (see updateBranchService).
+          priceVerifiedAt: dto.price === undefined ? undefined : new Date(),
+          isActive: false,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: userId,
+          actorType: AuditActorType.USER,
+          action: 'BRANCH_SERVICE_CREATED_INACTIVE',
+          entityType: 'BranchService',
+          entityId: offering.id,
+          metadata: { activationRequiresVerification: true },
+        },
+      });
       return offering;
     });
     return created;
@@ -336,15 +493,29 @@ export class OrganizationsService {
       where: { organizationId },
       orderBy: [{ createdAt: 'asc' }],
       select: {
-        id: true, role: true, status: true, createdAt: true, revokedAt: true, branchId: true,
+        id: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        revokedAt: true,
+        branchId: true,
         branch: { select: { name: true } },
         user: { select: { id: true, displayName: true, email: true, phone: true, status: true } },
       },
     });
     return rows.map((r) => ({
-      id: r.id, role: r.role, status: r.status, createdAt: r.createdAt, revokedAt: r.revokedAt,
-      branchId: r.branchId, branchName: r.branch?.name ?? null,
-      userId: r.user.id, displayName: r.user.displayName, email: r.user.email, phone: r.user.phone, userStatus: r.user.status,
+      id: r.id,
+      role: r.role,
+      status: r.status,
+      createdAt: r.createdAt,
+      revokedAt: r.revokedAt,
+      branchId: r.branchId,
+      branchName: r.branch?.name ?? null,
+      userId: r.user.id,
+      displayName: r.user.displayName,
+      email: r.user.email,
+      phone: r.user.phone,
+      userStatus: r.user.status,
     }));
   }
 
@@ -361,13 +532,25 @@ export class OrganizationsService {
       if (!branch) throw new BadRequestException('Unknown branch');
     }
     const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, status: true } });
-    if (!existing && (!dto.displayName || !dto.temporaryPassword)) throw new BadRequestException('A new account needs a name and a temporary password');
+    if (!existing && (!dto.displayName || !dto.temporaryPassword))
+      throw new BadRequestException('A new account needs a name and a temporary password');
     const passwordHash = existing ? null : await argon2.hash(dto.temporaryPassword!);
     return this.prisma.$transaction(async (tx) => {
-      const user = existing ?? await tx.user.create({ data: {
-        email, displayName: dto.displayName!.trim(), passwordHash: passwordHash!, status: UserStatus.ACTIVE,
-      }, select: { id: true, displayName: true, status: true } });
-      const current = await tx.organizationMembership.findFirst({ where: { userId: user.id, organizationId }, select: { id: true, status: true } });
+      const user =
+        existing ??
+        (await tx.user.create({
+          data: {
+            email,
+            displayName: dto.displayName!.trim(),
+            passwordHash: passwordHash!,
+            status: UserStatus.ACTIVE,
+          },
+          select: { id: true, displayName: true, status: true },
+        }));
+      const current = await tx.organizationMembership.findFirst({
+        where: { userId: user.id, organizationId },
+        select: { id: true, status: true },
+      });
       if (current && current.status !== MembershipStatus.REVOKED) throw new ConflictException('Already a member of this clinic');
       const data = { role: dto.role as MembershipRole, branchId: dto.branchId ?? null, status: MembershipStatus.ACTIVE, revokedAt: null };
       const membership = current
@@ -375,17 +558,38 @@ export class OrganizationsService {
         : await tx.organizationMembership.create({ data: { ...data, userId: user.id, organizationId } });
       // A doctor added from this screen lands linked to a doctor profile. Without it he signs in to an empty platform:
       // no day, no patients, no numbers. The profile is made once and reused when the same person is added again.
-      const doctorProfileId = dto.role === 'DOCTOR'
-        ? await this.ensureDoctorProfile(tx, {
-            actorUserId, organizationId, userId: user.id, displayName: user.displayName,
-            branchId: dto.branchId ?? null, specialtyIds: dto.specialtyIds, photoUrl: dto.photoUrl, professionalBio: dto.professionalBio,
-          })
-        : null;
-      await tx.auditLog.create({ data: {
-        actorUserId, actorType: AuditActorType.USER, action: current ? 'MEMBER_REACTIVATED' : 'MEMBER_ADDED',
-        entityType: 'OrganizationMembership', entityId: membership.id, metadata: { role: dto.role, newAccount: !existing },
-      } });
-      return { id: membership.id, userId: user.id, displayName: user.displayName, role: membership.role, status: membership.status, createdAccount: !existing, doctorProfileId };
+      const doctorProfileId =
+        dto.role === 'DOCTOR'
+          ? await this.ensureDoctorProfile(tx, {
+              actorUserId,
+              organizationId,
+              userId: user.id,
+              displayName: user.displayName,
+              branchId: dto.branchId ?? null,
+              specialtyIds: dto.specialtyIds,
+              photoUrl: dto.photoUrl,
+              professionalBio: dto.professionalBio,
+            })
+          : null;
+      await tx.auditLog.create({
+        data: {
+          actorUserId,
+          actorType: AuditActorType.USER,
+          action: current ? 'MEMBER_REACTIVATED' : 'MEMBER_ADDED',
+          entityType: 'OrganizationMembership',
+          entityId: membership.id,
+          metadata: { role: dto.role, newAccount: !existing },
+        },
+      });
+      return {
+        id: membership.id,
+        userId: user.id,
+        displayName: user.displayName,
+        role: membership.role,
+        status: membership.status,
+        createdAccount: !existing,
+        doctorProfileId,
+      };
     });
   }
 
@@ -394,10 +598,19 @@ export class OrganizationsService {
    * was added for one branch is linked to that branch; one added for the whole clinic is linked to all of them, so he
    * can be picked for any of its services and any of its bookings.
    */
-  private async ensureDoctorProfile(tx: Prisma.TransactionClient, args: {
-    actorUserId: string; organizationId: string; userId: string; displayName: string; branchId: string | null;
-    specialtyIds?: string[]; photoUrl?: string; professionalBio?: string;
-  }): Promise<string> {
+  private async ensureDoctorProfile(
+    tx: Prisma.TransactionClient,
+    args: {
+      actorUserId: string;
+      organizationId: string;
+      userId: string;
+      displayName: string;
+      branchId: string | null;
+      specialtyIds?: string[];
+      photoUrl?: string;
+      professionalBio?: string;
+    },
+  ): Promise<string> {
     const specialtyIds = [...new Set(args.specialtyIds ?? [])];
     if (specialtyIds.length) {
       const found = await tx.specialty.count({ where: { id: { in: specialtyIds } } });
@@ -412,15 +625,23 @@ export class OrganizationsService {
           fullName: args.displayName.trim().slice(0, 160) || 'طبيب',
           photoUrl: args.photoUrl?.trim() || null,
           professionalBio: args.professionalBio?.trim() || null,
-          ...(specialtyIds.length ? { specialties: { create: specialtyIds.map((specialtyId) => ({ specialty: { connect: { id: specialtyId } } })) } } : {}),
+          ...(specialtyIds.length
+            ? { specialties: { create: specialtyIds.map((specialtyId) => ({ specialty: { connect: { id: specialtyId } } })) } }
+            : {}),
         },
         select: { id: true },
       });
       doctorId = created.id;
-      await tx.auditLog.create({ data: {
-        actorUserId: args.actorUserId, actorType: AuditActorType.USER, action: 'DOCTOR_PROFILE_CREATED',
-        entityType: 'DoctorProfile', entityId: doctorId, metadata: { from: 'TEAM' },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorUserId: args.actorUserId,
+          actorType: AuditActorType.USER,
+          action: 'DOCTOR_PROFILE_CREATED',
+          entityType: 'DoctorProfile',
+          entityId: doctorId,
+          metadata: { from: 'TEAM' },
+        },
+      });
     }
     const branches = args.branchId
       ? [{ id: args.branchId }]
@@ -436,37 +657,55 @@ export class OrganizationsService {
   }
 
   /** Suspends (REVOKED) or restores (ACTIVE) one person's access. Suspending signs them out everywhere. */
-  async setMemberStatus(actorUserId: string, actorRole: MembershipRole, organizationId: string, membershipId: string, status: 'ACTIVE' | 'REVOKED') {
+  async setMemberStatus(
+    actorUserId: string,
+    actorRole: MembershipRole,
+    organizationId: string,
+    membershipId: string,
+    status: 'ACTIVE' | 'REVOKED',
+  ) {
     const membership = await this.prisma.organizationMembership.findFirst({
       where: { id: membershipId, organizationId },
       select: { id: true, userId: true, role: true, status: true },
     });
     if (!membership) throw new NotFoundException('Member not found in this clinic');
     if (membership.userId === actorUserId) throw new BadRequestException('You cannot change your own access');
-    if (membership.role === MembershipRole.MANAGER && actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can change a manager access');
+    if (membership.role === MembershipRole.MANAGER && actorRole !== MembershipRole.OWNER)
+      throw new ForbiddenException('Only the owner can change a manager access');
     if (membership.role === MembershipRole.OWNER) {
       if (actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can change the owner access');
       if (status === 'REVOKED') {
-        const owners = await this.prisma.organizationMembership.count({ where: { organizationId, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE } });
+        const owners = await this.prisma.organizationMembership.count({
+          where: { organizationId, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE },
+        });
         if (owners <= 1) throw new BadRequestException('The clinic needs at least one active owner');
       }
     }
     return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.organizationMembership.update({ where: { id: membership.id }, data: {
-        status: status === 'ACTIVE' ? MembershipStatus.ACTIVE : MembershipStatus.REVOKED,
-        revokedAt: status === 'REVOKED' ? new Date() : null,
-      }, select: { id: true, role: true, status: true, userId: true } });
+      const updated = await tx.organizationMembership.update({
+        where: { id: membership.id },
+        data: {
+          status: status === 'ACTIVE' ? MembershipStatus.ACTIVE : MembershipStatus.REVOKED,
+          revokedAt: status === 'REVOKED' ? new Date() : null,
+        },
+        select: { id: true, role: true, status: true, userId: true },
+      });
       if (status === 'REVOKED') {
         // A suspended person must lose the sessions they already hold, not only future logins.
         const now = new Date();
         await tx.authSession.updateMany({ where: { userId: membership.userId, revokedAt: null }, data: { revokedAt: now } });
         await tx.refreshToken.updateMany({ where: { userId: membership.userId, revokedAt: null }, data: { revokedAt: now } });
       }
-      await tx.auditLog.create({ data: {
-        actorUserId, actorType: AuditActorType.USER,
-        action: status === 'REVOKED' ? 'MEMBER_ACCESS_REVOKED' : 'MEMBER_ACCESS_RESTORED',
-        entityType: 'OrganizationMembership', entityId: membership.id, metadata: { role: membership.role },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorUserId,
+          actorType: AuditActorType.USER,
+          action: status === 'REVOKED' ? 'MEMBER_ACCESS_REVOKED' : 'MEMBER_ACCESS_RESTORED',
+          entityType: 'OrganizationMembership',
+          entityId: membership.id,
+          metadata: { role: membership.role },
+        },
+      });
       return updated;
     });
   }

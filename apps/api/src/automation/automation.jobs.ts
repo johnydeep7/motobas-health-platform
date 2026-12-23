@@ -16,7 +16,10 @@ export class AutomationJobs implements OnModuleInit, OnModuleDestroy {
   private bootTimer?: NodeJS.Timeout;
   private running = false;
 
-  constructor(private readonly automation: AutomationService, private readonly heartbeat: JobHeartbeatService) {}
+  constructor(
+    private readonly automation: AutomationService,
+    private readonly heartbeat: JobHeartbeatService,
+  ) {}
 
   onModuleInit() {
     if (process.env.DISABLE_AUTOMATION_JOBS === 'true') return;

@@ -12,12 +12,28 @@ import { captureServerError } from './sentry';
 @Catch()
 export class ErrorLogFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
-    const http = host.switchToHttp(); const req = http.getRequest(); const res = http.getResponse();
+    const http = host.switchToHttp();
+    const req = http.getRequest();
+    const res = http.getResponse();
     const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     if (status >= 500) {
       const err = exception as Error;
       const route = String(req?.route?.path ?? req?.path ?? '').replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ':id');
-      console.error(JSON.stringify({ level: 'error', at: new Date().toISOString(), method: req?.method, route, status, error: err?.name, message: String(err?.message ?? '').slice(0, 200), stack: String(err?.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim()) }));
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          at: new Date().toISOString(),
+          method: req?.method,
+          route,
+          status,
+          error: err?.name,
+          message: String(err?.message ?? '').slice(0, 200),
+          stack: String(err?.stack ?? '')
+            .split('\n')
+            .slice(1, 4)
+            .map((l) => l.trim()),
+        }),
+      );
       captureServerError(exception, { route, method: String(req?.method ?? ''), status });
     }
     const body = exception instanceof HttpException ? exception.getResponse() : { statusCode: 500, message: 'Internal server error' };

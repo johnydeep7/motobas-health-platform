@@ -13,7 +13,9 @@ export class SiteAppearancePublicController {
 
   @Get()
   @Header('Cache-Control', `public, max-age=${SITE_APPEARANCE_CACHE_SECONDS}`)
-  read() { return this.appearance.read(); }
+  read() {
+    return this.appearance.read();
+  }
 }
 
 /** His side: read the colours with their measured ratios, and save a change. Guarded and audited like every panel. */
@@ -24,7 +26,9 @@ export class SiteAppearanceAdminController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  read() { return this.appearance.readForAdmin(); }
+  read() {
+    return this.appearance.readForAdmin();
+  }
 
   @Patch()
   @Header('Cache-Control', 'no-store')

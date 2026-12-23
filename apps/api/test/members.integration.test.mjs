@@ -12,12 +12,20 @@ import path from 'node:path';
 import * as argon2 from 'argon2';
 import { login, TEST_PASSWORD as PW } from './helpers/auth.mjs';
 
-let API = ''; const ORIGIN = 'http://localhost:3000';
-const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })) });
+let API = '';
+const ORIGIN = 'http://localhost:3000';
+const prisma = new PrismaClient({
+  adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
+});
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = {};
 
-const call = (s, method, p, body) => fetch(API + p, { method, headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' }, body: body ? JSON.stringify(body) : undefined });
+const call = (s, method, p, body) =>
+  fetch(API + p, {
+    method,
+    headers: { 'content-type': 'application/json', cookie: s.cookie, origin: ORIGIN, 'x-csrf-token': s.csrf ?? '' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
 
 before(async () => {
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
@@ -28,8 +36,12 @@ before(async () => {
   const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'فرع أ', addressLine: 'x' } });
   const hash = await argon2.hash(PW);
   const mkUser = async (name, role, branchId = null) => {
-    const u = await prisma.user.create({ data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' } });
-    const m = await prisma.organizationMembership.create({ data: { userId: u.id, organizationId: org.id, branchId, role, status: 'ACTIVE' } });
+    const u = await prisma.user.create({
+      data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' },
+    });
+    const m = await prisma.organizationMembership.create({
+      data: { userId: u.id, organizationId: org.id, branchId, role, status: 'ACTIVE' },
+    });
     return { user: u, membership: m };
   };
   Object.assign(ctx, { org, branch, hash });
@@ -41,7 +53,9 @@ before(async () => {
   ctx.recSession = await login(API, ctx.rec.user.email);
 });
 
-after(async () => { await prisma.$disconnect(); });
+after(async () => {
+  await prisma.$disconnect();
+});
 
 const membersPath = () => `/organizations/${ctx.org.id}/members`;
 
@@ -71,7 +85,12 @@ test('owner adds an existing account by email without touching its password', as
 
 test('owner adds a brand new person with a temporary password they can sign in with', async () => {
   const email = `new-${randomUUID().slice(0, 6)}@t.test`;
-  const r = await call(ctx.ownerSession, 'POST', membersPath(), { email, displayName: 'سلمى', role: 'RECEPTION', temporaryPassword: 'Temp-Pass-1234' });
+  const r = await call(ctx.ownerSession, 'POST', membersPath(), {
+    email,
+    displayName: 'سلمى',
+    role: 'RECEPTION',
+    temporaryPassword: 'Temp-Pass-1234',
+  });
   assert.equal(r.status, 201);
   assert.equal((await r.json()).createdAccount, true);
   const u = await prisma.user.findUnique({ where: { email } });
@@ -84,16 +103,30 @@ test('owner adds a brand new person with a temporary password they can sign in w
 test('a new person without a name or temporary password is refused; a duplicate is refused', async () => {
   const email = `noname-${randomUUID().slice(0, 6)}@t.test`;
   assert.equal((await call(ctx.ownerSession, 'POST', membersPath(), { email, role: 'RECEPTION' })).status, 400);
-  assert.equal((await call(ctx.ownerSession, 'POST', membersPath(), { email, role: 'RECEPTION', displayName: 'س', temporaryPassword: 'short' })).status, 400);
+  assert.equal(
+    (await call(ctx.ownerSession, 'POST', membersPath(), { email, role: 'RECEPTION', displayName: 'س', temporaryPassword: 'short' }))
+      .status,
+    400,
+  );
   const again = await call(ctx.ownerSession, 'POST', membersPath(), { email: ctx.rec.user.email, role: 'DOCTOR' });
   assert.equal(again.status, 409);
 });
 
 test('only the owner can add or remove a manager; nobody can hand out ownership', async () => {
   const email = `mgr2-${randomUUID().slice(0, 6)}@t.test`;
-  const asManager = await call(ctx.managerSession, 'POST', membersPath(), { email, displayName: 'منى', role: 'MANAGER', temporaryPassword: 'Temp-Pass-1234' });
+  const asManager = await call(ctx.managerSession, 'POST', membersPath(), {
+    email,
+    displayName: 'منى',
+    role: 'MANAGER',
+    temporaryPassword: 'Temp-Pass-1234',
+  });
   assert.equal(asManager.status, 403);
-  const asOwner = await call(ctx.ownerSession, 'POST', membersPath(), { email, displayName: 'منى', role: 'MANAGER', temporaryPassword: 'Temp-Pass-1234' });
+  const asOwner = await call(ctx.ownerSession, 'POST', membersPath(), {
+    email,
+    displayName: 'منى',
+    role: 'MANAGER',
+    temporaryPassword: 'Temp-Pass-1234',
+  });
   assert.equal(asOwner.status, 201);
   const ownerRole = await call(ctx.ownerSession, 'POST', membersPath(), { email: `x-${randomUUID().slice(0, 6)}@t.test`, role: 'OWNER' });
   assert.equal(ownerRole.status, 400, 'the DTO refuses the OWNER role');
@@ -102,8 +135,12 @@ test('only the owner can add or remove a manager; nobody can hand out ownership'
 });
 
 test('suspending a member revokes the session they are holding right now, and restoring lets them back in', async () => {
-  const target = await prisma.user.create({ data: { email: `gone-${randomUUID().slice(0, 6)}@t.test`, displayName: 'gone', passwordHash: ctx.hash, status: 'ACTIVE' } });
-  const m = await prisma.organizationMembership.create({ data: { userId: target.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'RECEPTION', status: 'ACTIVE' } });
+  const target = await prisma.user.create({
+    data: { email: `gone-${randomUUID().slice(0, 6)}@t.test`, displayName: 'gone', passwordHash: ctx.hash, status: 'ACTIVE' },
+  });
+  const m = await prisma.organizationMembership.create({
+    data: { userId: target.id, organizationId: ctx.org.id, branchId: ctx.branch.id, role: 'RECEPTION', status: 'ACTIVE' },
+  });
   const session = await login(API, target.email);
   assert.equal((await call(session, 'GET', '/auth/me')).status, 200);
 
@@ -124,18 +161,30 @@ test('suspending a member revokes the session they are holding right now, and re
 test('nobody can suspend themselves, and the last owner cannot be suspended', async () => {
   const self = await call(ctx.ownerSession, 'PATCH', `${membersPath()}/${ctx.owner.membership.id}`, { status: 'REVOKED' });
   assert.equal(self.status, 400);
-  const second = await prisma.user.create({ data: { email: `owner2-${randomUUID().slice(0, 6)}@t.test`, displayName: 'owner2', passwordHash: ctx.hash, status: 'ACTIVE' } });
-  const secondMembership = await prisma.organizationMembership.create({ data: { userId: second.id, organizationId: ctx.org.id, role: 'OWNER', status: 'ACTIVE' } });
+  const second = await prisma.user.create({
+    data: { email: `owner2-${randomUUID().slice(0, 6)}@t.test`, displayName: 'owner2', passwordHash: ctx.hash, status: 'ACTIVE' },
+  });
+  const secondMembership = await prisma.organizationMembership.create({
+    data: { userId: second.id, organizationId: ctx.org.id, role: 'OWNER', status: 'ACTIVE' },
+  });
   const secondSession = await login(API, second.email);
   assert.equal((await call(secondSession, 'PATCH', `${membersPath()}/${secondMembership.id}`, { status: 'REVOKED' })).status, 400);
-  assert.equal((await call(secondSession, 'PATCH', `${membersPath()}/${ctx.owner.membership.id}`, { status: 'REVOKED' })).status, 200, 'with two owners, one can be suspended');
+  assert.equal(
+    (await call(secondSession, 'PATCH', `${membersPath()}/${ctx.owner.membership.id}`, { status: 'REVOKED' })).status,
+    200,
+    'with two owners, one can be suspended',
+  );
   assert.equal((await prisma.organizationMembership.findUnique({ where: { id: ctx.owner.membership.id } })).status, 'REVOKED');
 });
 
 test('a member of another clinic cannot reach this team, and the audit log records the changes', async () => {
   const otherOrg = await prisma.organization.create({ data: { name: 'Other clinic', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const outsider = await prisma.user.create({ data: { email: `out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: ctx.hash, status: 'ACTIVE' } });
-  await prisma.organizationMembership.create({ data: { userId: outsider.id, organizationId: otherOrg.id, role: 'OWNER', status: 'ACTIVE' } });
+  const outsider = await prisma.user.create({
+    data: { email: `out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: ctx.hash, status: 'ACTIVE' },
+  });
+  await prisma.organizationMembership.create({
+    data: { userId: outsider.id, organizationId: otherOrg.id, role: 'OWNER', status: 'ACTIVE' },
+  });
   const s = await login(API, outsider.email);
   assert.equal((await call(s, 'GET', membersPath())).status, 403);
   const actions = await prisma.auditLog.findMany({ where: { entityType: 'OrganizationMembership' }, select: { action: true } });
@@ -152,7 +201,9 @@ test('any active member can read the clinic branches, and a branch member sees o
   const first = await prisma.branch.create({ data: { organizationId: org.id, villageId, name: 'فرع أول', addressLine: 'x' } });
   await prisma.branch.create({ data: { organizationId: org.id, villageId, name: 'فرع تاني', addressLine: 'y' } });
   const mk = async (name, role, branchId = null) => {
-    const u = await prisma.user.create({ data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: ctx.hash, status: 'ACTIVE' } });
+    const u = await prisma.user.create({
+      data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: ctx.hash, status: 'ACTIVE' },
+    });
     await prisma.organizationMembership.create({ data: { userId: u.id, organizationId: org.id, branchId, role, status: 'ACTIVE' } });
     return login(API, u.email);
   };
@@ -160,7 +211,10 @@ test('any active member can read the clinic branches, and a branch member sees o
   // The owner created together with its clinic has no branch: that is the whole clinic, not a broken account.
   const owner = await (await call(await mk('br-owner', 'OWNER'), 'GET', path)).json();
   assert.equal(owner.clinicWide, true);
-  assert.deepEqual(owner.branches.map((b) => b.name), ['فرع أول', 'فرع تاني']);
+  assert.deepEqual(
+    owner.branches.map((b) => b.name),
+    ['فرع أول', 'فرع تاني'],
+  );
   // A receptionist added for all branches reads the same list, which is what lets the staff screens land on one.
   const allBranchesRec = await call(await mk('br-rec', 'RECEPTION'), 'GET', path);
   assert.equal(allBranchesRec.status, 200);
@@ -169,11 +223,16 @@ test('any active member can read the clinic branches, and a branch member sees o
   assert.equal((await (await call(await mk('br-doc', 'DOCTOR'), 'GET', path)).json()).branches.length, 2);
   const tied = await (await call(await mk('br-tied', 'RECEPTION', first.id), 'GET', path)).json();
   assert.equal(tied.clinicWide, false);
-  assert.deepEqual(tied.branches.map((b) => b.id), [first.id]);
+  assert.deepEqual(
+    tied.branches.map((b) => b.id),
+    [first.id],
+  );
   // No session, and a member of another clinic, get nothing.
   assert.equal((await fetch(API + path)).status, 401);
   const other = await prisma.organization.create({ data: { name: 'Elsewhere', type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const outsider = await prisma.user.create({ data: { email: `br-out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: ctx.hash, status: 'ACTIVE' } });
+  const outsider = await prisma.user.create({
+    data: { email: `br-out-${randomUUID().slice(0, 6)}@t.test`, displayName: 'out', passwordHash: ctx.hash, status: 'ACTIVE' },
+  });
   await prisma.organizationMembership.create({ data: { userId: outsider.id, organizationId: other.id, role: 'OWNER', status: 'ACTIVE' } });
   assert.equal((await call(await login(API, outsider.email), 'GET', path)).status, 403);
 });

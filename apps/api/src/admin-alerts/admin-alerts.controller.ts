@@ -8,7 +8,9 @@ class AdminDeviceDto {
   @IsString() @Length(10, 200) @Matches(/^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]+\]$/, { message: 'Invalid push token' }) token!: string;
   @IsIn(['android', 'ios']) platform!: string;
 }
-class AdminDeviceRemoveDto { @IsString() @Length(10, 200) token!: string; }
+class AdminDeviceRemoveDto {
+  @IsString() @Length(10, 200) token!: string;
+}
 
 /**
  * The phones that get the owner's alerts. Registered from the admin build of the app with the administrator session,

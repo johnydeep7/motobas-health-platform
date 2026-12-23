@@ -2,7 +2,13 @@
 // Run: node --test apps/api/test/patient-reminder-window.test.mjs (after `npm run build:api`)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cairoHour, cairoMinuteOfDay, reminderDecision, WARM_FROM_MINUTE, EVENING_TO_MINUTE } from '../dist/patient-push/reminder-window.js';
+import {
+  cairoHour,
+  cairoMinuteOfDay,
+  reminderDecision,
+  WARM_FROM_MINUTE,
+  EVENING_TO_MINUTE,
+} from '../dist/patient-push/reminder-window.js';
 
 // 18:00 in Cairo (UTC+2 in winter): inside the evening slot, inside the keep-alive warm window.
 const now = new Date('2026-12-10T16:00:00Z');

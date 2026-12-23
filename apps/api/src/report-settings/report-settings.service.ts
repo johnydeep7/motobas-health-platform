@@ -64,21 +64,26 @@ export class ReportSettingsService {
     const own = [...new Set(hidden)];
     await this.prisma.$transaction(async (tx) => {
       await tx.organization.update({ where: { id: organizationId }, data: { reportHidden: own as unknown as Prisma.InputJsonValue } });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.USER,
-        action: 'ORG_REPORT_SWITCHES_UPDATED',
-        entityType: 'Organization',
-        entityId: organizationId,
-        reason: 'العيادة خفت تقارير من شاشتها',
-        metadata: { hidden: own as unknown as Prisma.InputJsonValue },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.USER,
+          action: 'ORG_REPORT_SWITCHES_UPDATED',
+          entityType: 'Organization',
+          entityId: organizationId,
+          reason: 'العيادة خفت تقارير من شاشتها',
+          metadata: { hidden: own as unknown as Prisma.InputJsonValue },
+        },
+      });
     });
     return this.readForOrganization(organizationId);
   }
 
   /** What the panel shows when «يطبّق على» is one clinic: the keys closed for it alone. */
   async readLockedForOrganization(organizationId: string) {
-    const organization = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { name: true, reportLocked: true } });
+    const organization = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true, reportLocked: true },
+    });
     if (!organization) throw new BadRequestException('المؤسسة مش موجودة.');
     return { organizationId, name: organization.name, hidden: readHidden(organization.reportLocked) };
   }
@@ -92,14 +97,20 @@ export class ReportSettingsService {
     const own = [...new Set(hidden)];
     await this.prisma.$transaction(async (tx) => {
       await tx.organization.update({ where: { id: organizationId }, data: { reportLocked: own as unknown as Prisma.InputJsonValue } });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'ORG_REPORT_LOCKS_UPDATED',
-        entityType: 'Organization',
-        entityId: organizationId,
-        reason: 'تعديل التقارير المقفولة على مؤسسة معينة',
-        metadata: { platformAdminId: adminId, from: before.hidden as unknown as Prisma.InputJsonValue, to: own as unknown as Prisma.InputJsonValue },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'ORG_REPORT_LOCKS_UPDATED',
+          entityType: 'Organization',
+          entityId: organizationId,
+          reason: 'تعديل التقارير المقفولة على مؤسسة معينة',
+          metadata: {
+            platformAdminId: adminId,
+            from: before.hidden as unknown as Prisma.InputJsonValue,
+            to: own as unknown as Prisma.InputJsonValue,
+          },
+        },
+      });
     });
     return this.readLockedForOrganization(organizationId);
   }
@@ -113,14 +124,20 @@ export class ReportSettingsService {
         create: { id: REPORT_SETTINGS_ID, hidden: hidden as unknown as Prisma.InputJsonValue, updatedBy: adminId },
         update: { hidden: hidden as unknown as Prisma.InputJsonValue, updatedBy: adminId },
       });
-      await tx.auditLog.create({ data: {
-        actorType: AuditActorType.ADMIN,
-        action: 'REPORT_SWITCHES_UPDATED',
-        entityType: 'ReportSettings',
-        entityId: REPORT_SETTINGS_ID,
-        reason: 'تعديل التقارير اللي تظهر للمؤسسة',
-        metadata: { platformAdminId: adminId, from: before.hidden as unknown as Prisma.InputJsonValue, to: hidden as unknown as Prisma.InputJsonValue },
-      } });
+      await tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action: 'REPORT_SWITCHES_UPDATED',
+          entityType: 'ReportSettings',
+          entityId: REPORT_SETTINGS_ID,
+          reason: 'تعديل التقارير اللي تظهر للمؤسسة',
+          metadata: {
+            platformAdminId: adminId,
+            from: before.hidden as unknown as Prisma.InputJsonValue,
+            to: hidden as unknown as Prisma.InputJsonValue,
+          },
+        },
+      });
       return row;
     });
     return { hidden: readHidden(saved.hidden), keys: REPORT_KEYS.map((key) => ({ key, label: REPORT_LABELS[key] })) };
