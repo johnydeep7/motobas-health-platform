@@ -1,12 +1,26 @@
-# Push protection probe. The block below is a fabricated RSA private key: random bytes, not a
-# key that was ever generated for any system, and it protects nothing. It is here only to check
-# that GitHub refuses a push containing a private key.
+# Push protection probe. The key below was generated a moment ago for this one test, it is
+# used for nothing, and this commit should be refused. Delete the branch and the key is gone.
 
 -----BEGIN RSA PRIVATE KEY-----
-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
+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
 -----END RSA PRIVATE KEY-----
