@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { OrgsTab } from '../../app/admin/manage/tabs/OrgsTab';
+import { BookingAcceptance, OrgsTab } from '../../app/admin/manage/tabs/OrgsTab';
 import { forgetReads } from '../../app/admin/manage/reads';
 import { mockFetch } from '../helpers/fetch';
 
@@ -259,5 +259,244 @@ describe('«المنشآت» - the list and its decisions', () => {
 
     await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1/members/m1/status')).toBe(true));
     expect(writes.find((w) => w.path === '/manage/organizations/o1/members/m1/status')!.body).toMatchObject({ status: 'REVOKED' });
+  });
+});
+
+describe('«المنشآت» - the rest of the row actions', () => {
+  it('pins a facility to the top of the results and says the ad mark waits on the platform switch', async () => {
+    const writes: Array<{ path: string; method: string; body: Record<string, unknown> }> = [];
+    panel([org()], {
+      onWrite: (path, method, body) => {
+        writes.push({ path, method, body: body as Record<string, unknown> });
+        return { body: {} };
+      },
+    });
+    const setMsg = vi.fn();
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'ثبّتها في الأول' }));
+    fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'عيادة كبيرة في البلد' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1')).toBe(true));
+    const call = writes.find((w) => w.path === '/manage/organizations/o1')!;
+    expect(call.method).toBe('PATCH');
+    expect(call.body).toEqual({ isFeatured: true });
+    expect(setMsg.mock.calls[0][0]).toContain('اتثبتت في أول النتائج');
+  });
+
+  it('takes the pin back off a facility that was pinned', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([org({ isFeatured: true })], {
+      onWrite: (path, _m, body) => {
+        writes.push({ path, body: body as Record<string, unknown> });
+        return { body: {} };
+      },
+    });
+    const setMsg = vi.fn();
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'شيل التثبيت' }));
+    fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'خلصت الفترة المدفوعة' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1')).toBe(true));
+    expect(writes.find((w) => w.path === '/manage/organizations/o1')!.body).toEqual({ isFeatured: false });
+    expect(setMsg.mock.calls[0][0]).toBe('اتشال التثبيت.');
+  });
+
+  it('rejects a facility, and says it left the directory when places were taken down with it', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([org()], {
+      onWrite: (path, _m, body) => {
+        writes.push({ path, body: body as Record<string, unknown> });
+        return { body: { listingsHidden: 2 } };
+      },
+    });
+    const setMsg = vi.fn();
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'رفض' }));
+    fireEvent.change(screen.getByLabelText('سبب القرار'), { target: { value: 'البيانات مش مطابقة' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تنفيذ' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1/status')).toBe(true));
+    expect(writes.find((w) => w.path === '/manage/organizations/o1/status')!.body).toMatchObject({
+      status: 'REJECTED',
+      reason: 'البيانات مش مطابقة',
+    });
+    expect(setMsg.mock.calls[0][0]).toContain('تم الرفض');
+    expect(setMsg.mock.calls[0][0]).toContain('واتشال من الدليل');
+  });
+
+  it('edits a facility name and sends only the field that changed', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([org()], {
+      onWrite: (path, _m, body) => {
+        writes.push({ path, body: body as Record<string, unknown> });
+        return { body: {} };
+      },
+    });
+    const setMsg = vi.fn();
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'تعديل' }));
+    fireEvent.change(screen.getByLabelText('الاسم'), { target: { value: 'عيادة النور التخصصية' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1')).toBe(true));
+    expect(writes.find((w) => w.path === '/manage/organizations/o1')!.body).toEqual({ name: 'عيادة النور التخصصية' });
+    expect(setMsg.mock.calls[0][0]).toBe('اتحفظ التعديل.');
+  });
+
+  it('deletes a facility only when the typed name matches, and keeps it when the name does not', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([org()], {
+      onWrite: (path, _m, body) => {
+        writes.push({ path, body: body as Record<string, unknown> });
+        return { body: {} };
+      },
+    });
+    const setMsg = vi.fn();
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'حذف' }));
+    fireEvent.change(screen.getByLabelText('سبب الحذف'), { target: { value: 'العيادة قافلة نهائي' } });
+    fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'عيادة تانية' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+
+    expect(await screen.findByText('الاسم غير مطابق.')).toBeInTheDocument();
+    expect(writes.length).toBe(0);
+
+    fireEvent.change(screen.getByLabelText('تأكيد الاسم'), { target: { value: 'عيادة النور' } });
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1')).toBe(true));
+    const call = writes.find((w) => w.path === '/manage/organizations/o1')!;
+    expect(call.body).toEqual({ reason: 'العيادة قافلة نهائي', confirmName: 'عيادة النور' });
+    expect(setMsg.mock.calls[0][0]).toBe('اتحذفت المنشأة.');
+  });
+
+  it('adds a branch with its village, address and the coordinates read from a map link', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([org()], {
+      onWrite: (path, _m, body) => {
+        writes.push({ path, body: body as Record<string, unknown> });
+        return { body: {} };
+      },
+    });
+    const setMsg = vi.fn();
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
+    fireEvent.click(screen.getByRole('button', { name: 'الفروع والأعضاء' }));
+    await screen.findByRole('heading', { name: 'الفروع' });
+
+    fireEvent.change(screen.getByLabelText('قرية الفرع الجديد'), { target: { value: 'v1' } });
+    fireEvent.change(screen.getByLabelText('اسم الفرع الجديد'), { target: { value: 'فرع الميدان' } });
+    fireEvent.change(screen.getByLabelText('عنوان الفرع الجديد'), { target: { value: 'ميدان الساعة' } });
+    fireEvent.change(screen.getByLabelText('موقع الفرع الجديد'), {
+      target: { value: 'https://www.google.com/maps/@31.3,30.6,15z' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة فرع' }));
+
+    await waitFor(() => expect(writes.some((w) => w.path === '/manage/organizations/o1/branches')).toBe(true));
+    const call = writes.find((w) => w.path === '/manage/organizations/o1/branches')!;
+    expect(call.body).toMatchObject({ villageId: 'v1', name: 'فرع الميدان', addressLine: 'ميدان الساعة', latitude: 31.3, longitude: 30.6 });
+    expect(setMsg.mock.calls[0][0]).toBe('اتضاف الفرع.');
+  });
+
+  it('refuses a branch map link it cannot read instead of saving a branch without a location', async () => {
+    const writes: Array<{ path: string }> = [];
+    panel([org()], {
+      onWrite: (path) => {
+        writes.push({ path });
+        return { body: {} };
+      },
+    });
+    const setMsg = vi.fn();
+    render(<OrgsTab setMsg={setMsg} />);
+    await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
+    fireEvent.click(screen.getByRole('button', { name: 'الفروع والأعضاء' }));
+    await screen.findByRole('heading', { name: 'الفروع' });
+
+    fireEvent.change(screen.getByLabelText('اسم الفرع الجديد'), { target: { value: 'فرع الميدان' } });
+    fireEvent.change(screen.getByLabelText('موقع الفرع الجديد'), { target: { value: 'goo.gl/abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'إضافة فرع' }));
+
+    await waitFor(() => expect(setMsg).toHaveBeenCalled());
+    expect(setMsg.mock.calls[0][0]).toContain('مش قادر أقرا الموقع من اللينك');
+    expect(writes.length).toBe(0);
+  });
+});
+
+describe('قبول الحجز - the one switch the owner uses', () => {
+  const service = (over: Record<string, unknown> = {}) => ({
+    id: 's1',
+    medicalService: { id: 'ms1', nameAr: 'كشف عام' },
+    doctor: null,
+    price: 100,
+    currency: 'EGP',
+    bookingMode: 'DIRECT',
+    isActive: true,
+    priceVerifiedAt: null,
+    _count: { bookings: 3 },
+    ...over,
+  });
+
+  const withServices = (...services: unknown[]) => org({ branches: [branch({ services })] });
+
+  it('shows all-direct services as automatic, and switching to confirm says how many services changed', async () => {
+    const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+    panel([], {
+      onWrite: (path, _m, body) => {
+        writes.push({ path, body: body as Record<string, unknown> });
+        return { body: { servicesChanged: 3 } };
+      },
+    });
+    const setMsg = vi.fn();
+    const reload = vi.fn();
+    render(
+      <BookingAcceptance
+        org={withServices(service(), service({ id: 's2' }), service({ id: 's3' })) as never}
+        reload={reload}
+        setMsg={setMsg}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'تلقائي' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('المريض بياخد ميعاد مؤكد على طول.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'يحتاج تأكيد من العيادة' }));
+
+    await waitFor(() => expect(writes.length).toBe(1));
+    expect(writes[0].path).toBe('/manage/organizations/o1/booking-acceptance');
+    expect(writes[0].body).toEqual({ acceptance: 'CONFIRM' });
+    expect(setMsg.mock.calls[0][0]).toContain('طلب بيتأكد من العيادة على 3 خدمة');
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it('says the services disagree when some confirm instantly and some wait for the clinic', () => {
+    render(
+      <BookingAcceptance
+        org={withServices(service(), service({ id: 's2', bookingMode: 'REQUEST' })) as never}
+        reload={() => {}}
+        setMsg={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(/الخدمات مختلفة دلوقتي/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تلقائي' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'يحتاج تأكيد من العيادة' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('says a facility takes no bookings when no service accepts one', () => {
+    render(<BookingAcceptance org={withServices(service({ bookingMode: 'CONTACT_ONLY' })) as never} reload={() => {}} setMsg={() => {}} />);
+
+    expect(screen.getByText('مفيش خدمة بتستقبل حجز على المنشأة دي.')).toBeInTheDocument();
   });
 });
