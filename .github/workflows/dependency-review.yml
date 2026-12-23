@@ -1,0 +1,31 @@
+# Blocks a pull request that adds a dependency with a known vulnerability.
+#
+# Why this exists: Dependabot alerts arrive after a bad dependency is already on main, and an
+# alert list is easy to leave unread. This check reads the dependency diff of the pull request
+# itself and fails the run before the change can merge.
+#
+# fail-on-severity: high means a new high or critical advisory stops the merge; low and moderate
+# ones are reported in the comment and left to the reviewer.
+name: Dependency review
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    name: Review dependency changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Review the dependency diff
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: always
+          retry-on-snapshot-warnings: true
+          retry-on-snapshot-warnings-timeout: 180
