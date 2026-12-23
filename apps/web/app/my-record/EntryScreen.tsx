@@ -33,7 +33,8 @@ export default function EntryScreen({ onOpened }: { onOpened: () => void }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
-  const [emailOn, setEmailOn] = useState(true);
+  // Off until the server says the mailer is configured: a button that offers a code nobody can send is worse than no button.
+  const [emailOn, setEmailOn] = useState(false);
   const googleSlot = useRef<HTMLDivElement | null>(null);
 
   const open = useCallback(

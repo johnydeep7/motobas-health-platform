@@ -71,7 +71,10 @@ function api(routes: Record<string, { status?: number; body?: unknown }>) {
   });
 }
 
-const signedOut = { '/patient/status': { body: { enabled: true } }, '/patient/me': { status: 401, body: {} } };
+const signedOut = {
+  '/patient/status': { body: { enabled: true, emailEnabled: true } },
+  '/patient/me': { status: 401, body: {} },
+};
 
 describe('«ملفك عند ميعاد»', () => {
   it('says the file is closed instead of drawing a door that cannot open', async () => {
