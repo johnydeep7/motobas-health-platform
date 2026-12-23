@@ -239,11 +239,15 @@ test('a request the clinic has not confirmed can still be withdrawn inside the w
   // A request asks for a time instead of taking a slot, so it has no confirmed appointment to be late for: the patient can
   // always withdraw it, and the time it asked for goes back to the clinic's list.
   const soon = new Date(Date.now() + 1 * 3_600_000).toISOString();
+  // A service that asks the clinic first, because a direct service refuses a request outright.
+  const requestOnly = await prisma.branchService.create({
+    data: { branchId: ctx.B.branch.id, medicalServiceId: ctx.serviceId, bookingMode: 'REQUEST', durationMinutes: 20 },
+  });
   const r = await fetch(API + '/bookings', {
     method: 'POST',
     headers: { ...J, 'Idempotency-Key': randomUUID() + randomUUID() },
     body: JSON.stringify({
-      branchServiceId: ctx.B.svc.id,
+      branchServiceId: requestOnly.id,
       mode: 'REQUEST',
       patientName: 'صاحب الطلب',
       patientPhone: '+2010' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'),
