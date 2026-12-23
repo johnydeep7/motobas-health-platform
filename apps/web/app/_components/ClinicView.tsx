@@ -106,8 +106,8 @@ export default function ClinicView({ clinic: c, pageUrl }: { clinic: ClinicPageD
         {todayHours.length
           ? <p className="place-head-status is-open">اليوم: {todayHours.map(blockLabel).join('، ')}</p>
           : shown.source === 'none'
-            ? <p className="place-head-status">مواعيد العمل اليوم غير مسجّلة. اتصل بالمكان قبل الذهاب.</p>
-            : <p className="place-head-status">اليوم ليس من أيام العمل المسجّلة. اتصل بالمكان قبل الذهاب.</p>}
+            ? <p className="place-head-status">مواعيد العمل اليوم: مش معروف. اتصل بالمكان قبل الذهاب.</p>
+            : <p className="place-head-status">مقفول اليوم. اتصل بالمكان قبل الذهاب.</p>}
       </div>
       {/* The facility's page keeps the same one-lead-action shape as the place page: booking first, the rest quiet. */}
       <div className="place-actions">
