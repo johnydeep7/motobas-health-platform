@@ -130,12 +130,19 @@ after(async () => {
 });
 
 const base = () => `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/reports/patients`;
+const qs = 'from=2026-01-01&to=2030-01-01';
+
+/** One read, read once: the body is taken as text so a failure can print what the server actually said. */
+async function read(url) {
+  const r = await call(ctx.ownerSession, 'GET', url);
+  const text = await r.text();
+  assert.equal(r.status, 200, `GET ${url} -> ${r.status}: ${text.slice(0, 400)}`);
+  return JSON.parse(text);
+}
 
 test('the owner reads the report: visits, patients, and the missing facts counted as «غير محدد»', async () => {
-  const r = await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`);
-  assert.equal(r.status, 200, await r.text());
-  const report = await r.json();
-  assert.ok(report.totals.visits >= 3);
+  const report = await read(`${base()}?${qs}`);
+  assert.ok(report.totals.visits >= 3, `visits counted: ${report.totals.visits}`);
   assert.ok(report.totals.genderUnknown >= 1, 'the visit with no sex is counted, not dropped');
   assert.ok(report.totals.ageUnknown >= 1, 'the visit with no birth date is counted, not dropped');
   assert.equal(report.byGender.male + report.byGender.female + report.byGender.unknown, report.totals.visits);
@@ -144,18 +151,16 @@ test('the owner reads the report: visits, patients, and the missing facts counte
 });
 
 test('the search, the age range and the tag each narrow the same read', async () => {
-  const all = await (await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`)).json();
-  const byName = await (
-    await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01&q=${encodeURIComponent('طفل')}`)
-  ).json();
-  assert.ok(byName.totals.visits < all.totals.visits);
+  const all = await read(`${base()}?${qs}`);
+  const byName = await read(`${base()}?${qs}&q=${encodeURIComponent('طفل')}`);
+  assert.ok(byName.totals.visits < all.totals.visits, `the search narrows ${all.totals.visits} to ${byName.totals.visits}`);
   assert.ok(byName.rows.every((row) => row.patientName.includes('طفل')));
 
-  const young = await (await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01&minAge=0&maxAge=10`)).json();
+  const young = await read(`${base()}?${qs}&minAge=0&maxAge=10`);
   assert.ok(young.totals.visits >= 1);
   assert.ok(young.rows.every((row) => row.age === null || row.age <= 10));
 
-  const tagged = await (await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01&tagId=${ctx.tagRow.id}`)).json();
+  const tagged = await read(`${base()}?${qs}&tagId=${ctx.tagRow.id}`);
   assert.equal(tagged.totals.visits, 1);
   assert.equal(tagged.rows[0].diagnosisTag, ctx.tagRow.nameAr);
 });
