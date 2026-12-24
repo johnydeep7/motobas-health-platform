@@ -216,7 +216,8 @@ test('the desk writes them on the visit, the day report reads them, and the audi
   assert.equal(day.status, 200);
   const row = (await day.json()).bookings.find((b) => b.id === booking.body.id);
   assert.equal(row.birthDate, '1985-07-14');
-  assert.equal(row.gender, 'MALE', `the day report row: ${JSON.stringify(row)}`);
+  // The day report carries the booking's own column names, so the sex is `patientGender` there.
+  assert.equal(row.patientGender, 'MALE', `the day report row: ${JSON.stringify(row)}`);
 
   const audit = await prisma.auditLog.findMany({ where: { action: 'PATIENT_DETAILS_UPDATED', entityId: booking.body.id } });
   assert.equal(audit.length, 1);
