@@ -15,6 +15,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { restoreSwitches } from './helpers/feature-switches.mjs';
 
 let API = '';
 const prisma = new PrismaClient({
@@ -382,3 +383,6 @@ test('every switch and every ad change is in the audit log', async () => {
   assert.equal(await prisma.adSlot.count({ where: { id: ctx.ad.id } }), 0);
   assert.equal((await fetch(API + ctx.ad.imageUrl)).status, 404, 'a deleted ad takes its picture with it');
 });
+
+// The switches this file opened are put back, so the next file in the shard starts where a fresh install does.
+after(restoreSwitches(prisma, ['VISIT_LOG']));

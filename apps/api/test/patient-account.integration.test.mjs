@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { login, TEST_PASSWORD as PW } from './helpers/auth.mjs';
 import { consentFor } from './helpers/consent.mjs';
+import { restoreSwitches } from './helpers/feature-switches.mjs';
 
 let API = '';
 const ORIGIN = 'http://localhost:3000';
@@ -571,3 +572,6 @@ test('opening an account refuses the shapes that would make one unsafe', async (
   // And an account with no number at all is not a shape this endpoint accepts.
   assert.equal((await post('/patient/register', { ...base, phone: '' })).status, 400);
 });
+
+// The switches this file opened are put back, so the next file in the shard starts where a fresh install does.
+after(restoreSwitches(prisma, ['PATIENT_ACCOUNT']));

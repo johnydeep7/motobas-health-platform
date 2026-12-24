@@ -21,6 +21,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { createHash, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { restoreSwitches } from './helpers/feature-switches.mjs';
 
 let API = '';
 const prisma = new PrismaClient({
@@ -370,3 +371,6 @@ test('booking without an account still works', async () => {
   const identities = await prisma.patientIdentity.count({ where: { accountId: account?.id ?? randomUUID() } });
   assert.equal(identities, 0, 'booking links no Google account or address');
 });
+
+// The switches this file opened are put back, so the next file in the shard starts where a fresh install does.
+after(restoreSwitches(prisma, ['PATIENT_ACCOUNT']));
