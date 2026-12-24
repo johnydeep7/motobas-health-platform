@@ -40,6 +40,7 @@ import type {
   MemberStatusDto,
   OrganizationCreateDto,
   OrganizationStatusDto,
+  OrganizationPlanDto,
   OrganizationUpdateDto,
   ReasonDto,
   SpecialtyDto,
@@ -289,6 +290,33 @@ export class AdminManageService {
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.organization.update({ where: { id }, data });
       await this.audit(tx, adminId, 'ORGANIZATION_UPDATED', 'Organization', id, undefined, { changes: data });
+      return updated;
+    });
+  }
+
+  /**
+   * «خطة العيادة»: FREE, TIER_1 or TIER_2, changed from the clinic's own card in the panel.
+   *
+   * It is a commercial key and nothing else. It says what the clinic pays for - being listed, its reports and data, and
+   * what comes after it grows - and it never stands in for a patient's agreement: the switches that decide what is
+   * collected on a patient are a separate list, in a separate place, and this one cannot open them.
+   *
+   * Every change is in the audit log with who did it, what it was before and the reason he typed.
+   */
+  async setOrganizationPlan(adminId: string, id: string, dto: OrganizationPlanDto) {
+    const current = await this.prisma.organization.findUnique({ where: { id }, select: { id: true, name: true, plan: true } });
+    if (!current) throw new NotFoundException('Organization not found');
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.organization.update({
+        where: { id },
+        data: { plan: dto.plan as ClinicPlan },
+        select: { id: true, name: true, plan: true },
+      });
+      await this.audit(tx, adminId, 'ORGANIZATION_PLAN_CHANGED', 'Organization', id, dto.reason, {
+        name: current.name,
+        from: current.plan,
+        to: updated.plan,
+      });
       return updated;
     });
   }
