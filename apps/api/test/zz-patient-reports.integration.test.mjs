@@ -74,10 +74,6 @@ before(async () => {
 
   // Three visits that happened: a young male with a tag, an adult female, and one with nothing written about the patient.
   const at = (daysAgo) => new Date(Date.now() - daysAgo * 86_400_000);
-  // The database refuses a confirmed time that is not a pair with a later end, so the fixture writes both.
-    const start = at(daysAgo);
-    return { confirmedStartAt: start, confirmedEndAt: new Date(start.getTime() + 30 * 60_000) };
-  };
   // A direct booking needs its slot, and a confirmed time needs a later end: the database enforces both, so the fixture
   // writes a booking the way the product does instead of a row that only looks like one.
   const visit = async (over) => {
