@@ -4,6 +4,23 @@ import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
 import { localDateTimeToUtc } from '../scheduling/scheduling.time';
 import { HOURLY_ROW_LIMIT, buildHourlyReport, clampWindow } from './hourly-report';
+import { buildPatientReport, type PatientReportRow } from './patient-reports';
+import { cairoDayKey } from '../booking/booking-analytics';
+
+/** What the reports page asks for: a window, a search, an age range and a diagnosis tag. */
+export type PatientReportQuery = {
+  from?: string;
+  to?: string;
+  q?: string;
+  minAge?: string;
+  maxAge?: string;
+  tagId?: string;
+};
+
+/** The longest window the reports page may cover, and the most visits it reads. A year of a busy clinic is plenty. */
+export const PATIENT_REPORT_MAX_DAYS = 366;
+export const PATIENT_REPORT_DEFAULT_DAYS = 30;
+export const PATIENT_REPORT_ROW_LIMIT = 20000;
 
 /** Who is reading: a member of one facility, or the platform's owner. */
 export type ReportActor = { type: 'USER' | 'ADMIN'; id: string };
@@ -57,5 +74,143 @@ export class ReportsService {
       },
     });
     return { enabled: true as const, ...report, clamped: window.clamped };
+  }
+
+  /**
+   * «التقارير»: the clinic's visits, filtered once and counted once.
+   *
+   * A visit here is a booking that happened (COMPLETED). A request the clinic never confirmed, a cancellation and a
+   * no-show are not visits, and the day report already answers «كام حجز» - this page answers «مين جه وإيه اللي اتقال».
+   *
+   * Every filter narrows the same read: the search on the name or the last digits of the number, the age range (turned
+   * into a birth-date range so the database does the work), and the diagnosis tag. The counting is done in one place
+   * (patient-reports.ts) over exactly those rows, so the headline, the charts and the list can never disagree.
+   */
+  async patientReport(scope: ReportScope, actor: ReportActor, query: PatientReportQuery) {
+    const window = this.patientWindow(query);
+    const from = localDateTimeToUtc(window.from, '00:00');
+    const to = new Date(localDateTimeToUtc(window.to, '00:00').getTime() + 86_400_000 - 1);
+    const q = (query.q ?? '').trim();
+    const digits = q.replace(/\D/g, '');
+    const minAge = this.ageBound(query.minAge);
+    const maxAge = this.ageBound(query.maxAge);
+    const todayKey = cairoDayKey(new Date());
+    // The age range as a birth-date range: born on or before (today - minAge), and after (today - (maxAge + 1)).
+    const bornOnOrBefore = minAge === null ? null : this.yearsBefore(todayKey, minAge);
+    const bornAfter = maxAge === null ? null : this.yearsBefore(todayKey, maxAge + 1);
+    const rows = await this.prisma.booking.findMany({
+      where: {
+        status: 'COMPLETED',
+        ...(scope.branchId ? { branchId: scope.branchId } : {}),
+        ...(scope.organizationId ? { branchService: { branch: { organizationId: scope.organizationId } } } : {}),
+        OR: [
+          { confirmedStartAt: { gte: from, lte: to } },
+          { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } },
+        ],
+        ...(q
+          ? {
+              AND: [
+                {
+                  OR: [
+                    { patientNameSnapshot: { contains: q, mode: 'insensitive' as const } },
+                    ...(digits.length >= 3 ? [{ patientPhoneSnapshot: { contains: digits } }] : []),
+                  ],
+                },
+              ],
+            }
+          : {}),
+        ...(bornOnOrBefore || bornAfter
+          ? {
+              patientBirthDate: {
+                not: null,
+                ...(bornOnOrBefore ? { lte: bornOnOrBefore } : {}),
+                ...(bornAfter ? { gt: bornAfter } : {}),
+              },
+            }
+          : {}),
+        ...(query.tagId ? { visitNote: { is: { diagnosisTagId: query.tagId } } } : {}),
+      },
+      orderBy: [{ confirmedStartAt: 'desc' }, { preferredStartAt: 'desc' }],
+      take: PATIENT_REPORT_ROW_LIMIT + 1,
+      select: {
+        id: true,
+        publicReference: true,
+        patientNameSnapshot: true,
+        patientPhoneSnapshot: true,
+        status: true,
+        confirmedStartAt: true,
+        preferredStartAt: true,
+        patientBirthDate: true,
+        patientGender: true,
+        branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
+        doctor: { select: { fullName: true } },
+        visitNote: { select: { diagnosisTag: { select: { nameAr: true } } } },
+      },
+    });
+    const truncated = rows.length > PATIENT_REPORT_ROW_LIMIT;
+    const visits: PatientReportRow[] = rows.slice(0, PATIENT_REPORT_ROW_LIMIT).map((row) => ({
+      bookingId: row.id,
+      publicReference: row.publicReference,
+      patientName: row.patientNameSnapshot,
+      // The last three digits only: the page is a list of visits, not a second way to read a phone book.
+      phoneTail: row.patientPhoneSnapshot.slice(-3),
+      status: row.status,
+      at: (row.confirmedStartAt ?? row.preferredStartAt) as Date,
+      serviceName: row.branchService.medicalService.nameAr,
+      doctorName: row.doctor?.fullName ?? null,
+      branchName: row.branchService.branch.name,
+      birthDate: row.patientBirthDate,
+      gender: (row.patientGender as 'MALE' | 'FEMALE' | null) ?? null,
+      diagnosisTag: row.visitNote?.diagnosisTag?.nameAr ?? null,
+    }));
+    const tagName = query.tagId
+      ? ((await this.prisma.diagnosisTag.findUnique({ where: { id: query.tagId }, select: { nameAr: true } }))?.nameAr ?? null)
+      : null;
+    const report = buildPatientReport(
+      visits,
+      window,
+      { q: q || null, minAge, maxAge, tagId: query.tagId ?? null, tagName },
+      new Date(),
+      rows.length,
+      truncated,
+    );
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'PATIENT_REPORT_VIEWED',
+        entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
+        entityId: scope.branchId ?? scope.organizationId ?? 'all',
+        actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.USER,
+        actorUserId: actor.type === 'USER' ? actor.id : null,
+        metadata: { from: window.from, to: window.to, visits: visits.length, filtered: Boolean(q || minAge !== null || maxAge !== null || query.tagId) },
+      },
+    });
+    return report;
+  }
+
+  /** The window the page asked for: never longer than a year, and the last month when nobody dated it. */
+  private patientWindow(query: PatientReportQuery) {
+    const isKey = (value?: string) => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`));
+    const today = cairoDayKey(new Date());
+    const to = isKey(query.to) ? query.to! : today;
+    const startOfTo = Date.parse(`${to}T12:00:00Z`);
+    const fallback = new Date(startOfTo - (PATIENT_REPORT_DEFAULT_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
+    let from = isKey(query.from) ? query.from! : fallback;
+    if (from > to) from = to;
+    const days = Math.round((startOfTo - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
+    if (days > PATIENT_REPORT_MAX_DAYS) from = new Date(startOfTo - (PATIENT_REPORT_MAX_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
+    return { from, to };
+  }
+
+  /** An age the page asked for, or null when it asked for none. Anything outside 0..120 is not a filter. */
+  private ageBound(value?: string): number | null {
+    if (value === undefined || value === '') return null;
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 0 && n <= 120 ? n : null;
+  }
+
+  /** The Cairo day that was `years` years before this one, as YYYY-MM-DD, for turning an age into a birth date. */
+  private yearsBefore(dayKey: string, years: number) {
+    const [y, m, d] = dayKey.split('-');
+    return new Date(`${Number(y) - years}-${m}-${d}T00:00:00Z`);
   }
 }
