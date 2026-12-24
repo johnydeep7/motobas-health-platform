@@ -19,6 +19,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { restoreSwitches } from './helpers/feature-switches.mjs';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
@@ -304,3 +305,6 @@ test('a Google token counts only when Google says it was minted for our client i
   assert.equal(neutral.opened, false);
   assert.ok(neutral.messageAr);
 });
+
+// The switches this file opened are put back, so the next file in the shard starts where a fresh install does.
+after(restoreSwitches(prisma, ['PATIENT_ACCOUNT']));
