@@ -106,6 +106,14 @@ describe('«تقارير العيادة»', () => {
     expect(await screen.findByText('مقدرناش نقرا التقرير دلوقتي. جرّب تاني.')).toBeInTheDocument();
   });
 
+  it('passes on the reason the server gave, so a clinic on the free plan knows what to ask for', async () => {
+    setup(async () => ({
+      ok: false,
+      data: { message: 'التقارير والبيانات متاحة من المستوى الأول. اطلب من إدارة ميعاد ترقية خطة العيادة.' },
+    }));
+    expect(await screen.findByText(/التقارير والبيانات متاحة من المستوى الأول/)).toBeInTheDocument();
+  });
+
   it('keeps the radiology and lab attachments closed, and says why', async () => {
     setup(async (path) => ({ ok: true, data: path.includes('/patients') ? report() : { tags: [] } }));
     await screen.findByText(/زيارة ·/);
