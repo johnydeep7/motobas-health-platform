@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import BookPage from '../../app/book/page';
+import { nav, resetNav } from '../helpers/nav';
+import { mockFetch } from '../helpers/fetch';
+
+/**
+ * What the booking page does when the day is empty, when the API refuses, when the patient books for someone else,
+ * and what stays behind on the device after a booking goes through.
+ *
+ * The page's other behaviours (phone field, verification code, consent, the silent challenge, direct vs request,
+ * the 409 that means the time went) live in book-submit.test.tsx; nothing here repeats them.
+ */
+const serviceDetail = {
+  medicalService: { nameAr: 'كشف باطنة' },
+  preparationInstructions: 'تعالى صايم',
+  branch: {
+    name: 'الفرع الرئيسي',
+    addressLine: 'شارع الجمهورية',
+    phone: '0451234567',
+    organization: { name: 'عيادة النور' },
+    village: { nameAr: 'مطوبس' },
+  },
+  onlinePaymentAvailable: false,
+  price: 150,
+  bookingMode: 'DIRECT',
+};
+const slot = { id: 'sl1', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T09:30:00Z', remainingCapacity: 2 };
+const consentNotice = {
+  version: '2026-12-11',
+  title: 'قبل ما تأكد الحجز',
+  intro: 'الحجز عندنا من غير حساب.',
+  points: ['بنبعت الاسم والرقم للعيادة اللي حجزت عندها.'],
+  agreeLabel: 'قرأت الكلام ده، وموافق على حجز الميعاد بالبيانات دي.',
+  privacyPath: '/privacy',
+  privacyLabel: 'سياسة الخصوصية',
+};
+
+/** The API the page talks to, with only the reply under test swapped out. */
+function bookingApi(overrides: (url: string, init?: RequestInit) => { status?: number; body?: unknown } | undefined = () => undefined) {
+  return mockFetch((url, init) => {
+    const override = overrides(url, init);
+    if (override) return override;
+    if (url.includes('/bookings/consent')) return { body: consentNotice };
+    if (url.includes('/bookings/otp/config')) return { body: { required: false } };
+    if (url.includes('/slots')) return { body: { items: [slot] } };
+    if (url.includes('/directory/services/s1')) return { body: serviceDetail };
+    return { body: {} };
+  });
+}
+
+function fillPatient(name = 'منى حسن', phone = '01004419520') {
+  fireEvent.change(screen.getByLabelText('الاسم'), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText('رقم الموبايل'), { target: { value: phone } });
+}
+
+async function agreeToNotice() {
+  const box = await screen.findByRole('checkbox', { name: /موافق على حجز الميعاد/ });
+  if (!(box as HTMLInputElement).checked) fireEvent.click(box);
+}
+
+describe('book page, a day with nothing left in it', () => {
+  it('says the day has no times, offers the clinic number and the waitlist, and keeps the confirm button off', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url) => (url.includes('/slots') ? { body: { items: [] } } : undefined));
+    render(<BookPage />);
+
+    expect(await screen.findByText(/لا توجد مواعيد متاحة في هذا اليوم/)).toBeInTheDocument();
+    // The clinic's own number, so the patient is not left with a dead end.
+    const call = screen.getByRole('link', { name: '0451234567' });
+    expect(call).toHaveAttribute('href', 'tel:0451234567');
+    // The day is full, so the page offers to hold their place instead of pretending a slot is there.
+    expect(screen.getByRole('heading', { name: 'قايمة الانتظار' })).toBeInTheDocument();
+
+    fillPatient();
+    await agreeToNotice();
+    expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeDisabled();
+    expect(screen.getByText('اختر ميعادًا.')).toBeInTheDocument();
+  });
+
+  it('asks the API for the day the patient picked, not the day it opened on', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    const api = bookingApi();
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    const days = within(screen.getByRole('radiogroup', { name: 'اختر اليوم' })).getAllByRole('radio');
+    expect(days.length).toBeGreaterThan(1);
+    await waitFor(() => expect(api.calls.some((c) => c.url.includes('/slots'))).toBe(true));
+    const firstDay = api.calls.filter((c) => c.url.includes('/slots')).map((c) => c.url);
+    fireEvent.click(days[1]);
+
+    await waitFor(() => {
+      const asked = api.calls.filter((c) => c.url.includes('/slots')).map((c) => c.url);
+      expect(asked.length).toBeGreaterThan(firstDay.length);
+    });
+    const asked = api.calls.filter((c) => c.url.includes('/slots')).map((c) => c.url);
+    expect(new Set(asked).size).toBeGreaterThan(1);
+    expect(asked.every((url) => /[?&]date=\d{4}-\d{2}-\d{2}/.test(url))).toBe(true);
+  });
+});
+
+describe('book page, when the booking does not go through', () => {
+  it('says so, keeps what the patient typed, and leaves the button ready for another try', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url, init) => (init?.method === 'POST' && url.endsWith('/bookings') ? { status: 500, body: {} } : undefined));
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient('هدى سعيد', '01099887766');
+    await agreeToNotice();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+
+    expect(await screen.findByText('لم نتمكن من إتمام الحجز. راجع البيانات.')).toBeInTheDocument();
+    // Nothing was confirmed, and the patient does not have to type everything again.
+    expect(screen.queryByRole('heading', { name: 'تم تأكيد الحجز' })).toBeNull();
+    expect((screen.getByLabelText('الاسم') as HTMLInputElement).value).toBe('هدى سعيد');
+    expect((screen.getByLabelText('رقم الموبايل') as HTMLInputElement).value).toBe('01099887766');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+  });
+});
+
+describe('book page, booking for someone else', () => {
+  it('asks for the name and number of the person going, and sends those with the booking', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    const api = bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'CONFIRMED', publicReference: 'MTB-5550001111', manageToken: 'tok-other' } }
+        : undefined,
+    );
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fireEvent.click(screen.getByLabelText(/بحجز لحد تاني/));
+    expect(screen.getByText(/اكتب اسم ورقم اللي هيروح العيادة/)).toBeInTheDocument();
+    expect(screen.getByLabelText('اسم اللي هيحضر')).toBeInTheDocument();
+    expect(screen.getByLabelText('رقم موبايل اللي هيحضر')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('اسم اللي هيحضر'), { target: { value: 'أحمد والدي' } });
+    fireEvent.change(screen.getByLabelText('رقم موبايل اللي هيحضر'), { target: { value: '01234567890' } });
+    await agreeToNotice();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+
+    expect(await screen.findByRole('heading', { name: 'تم تأكيد الحجز' })).toBeInTheDocument();
+    const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
+    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({
+      patientName: 'أحمد والدي',
+      patientPhone: '01234567890',
+    });
+  });
+});
+
+describe('book page, coming back after a booking', () => {
+  it('keeps the reference and the management token on the device so the booking opens without the code again', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi((url, init) =>
+      init?.method === 'POST' && url.endsWith('/bookings')
+        ? { body: { status: 'CONFIRMED', publicReference: 'MTB-7778889990', manageToken: 'tok-keep' } }
+        : undefined,
+    );
+    render(<BookPage />);
+
+    await screen.findByText('كشف باطنة');
+    fillPatient();
+    await agreeToNotice();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'تأكيد الحجز' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحجز' }));
+
+    expect(await screen.findByRole('heading', { name: 'تم تأكيد الحجز' })).toBeInTheDocument();
+    // The next visit to the site finds the booking instead of asking for the reference and the code again.
+    const saved = JSON.parse(localStorage.getItem('motobas.my-booking.v1') ?? 'null') as { reference: string; token: string } | null;
+    expect(saved).toMatchObject({ reference: 'MTB-7778889990', token: 'tok-keep' });
+    // The same pair is on the manage link, so the receipt and the saved booking cannot disagree.
+    expect(screen.getByRole('link', { name: 'افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)' })).toHaveAttribute(
+      'href',
+      '/manage-booking#r=MTB-7778889990&t=tok-keep',
+    );
+  });
+});
