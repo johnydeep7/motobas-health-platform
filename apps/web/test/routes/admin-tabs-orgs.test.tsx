@@ -528,16 +528,29 @@ describe('«خطة العيادة» - the plan on the clinic card', () => {
     expect(reload).toHaveBeenCalled();
   });
 
-  it('says the plan did not change instead of writing a request that changes nothing', () => {
+  it('does not offer to save a plan that did not change', () => {
     const writes: unknown[] = [];
     panel([], { onWrite: (_p, _m, body) => (writes.push(body), { body: {} }) });
-    const setMsg = vi.fn();
-    render(<ClinicPlanCard org={org({ plan: 'TIER_2' }) as never} reload={() => {}} setMsg={setMsg} />);
+    render(<ClinicPlanCard org={org({ plan: 'TIER_2' }) as never} reload={() => {}} setMsg={() => {}} />);
 
+    const save = screen.getByRole('button', { name: 'حفظ الخطة' });
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('says what the server said when the change is refused, and does not reload', async () => {
+    panel([], { onWrite: () => ({ status: 400, body: { message: 'الخطة مش متاحة' } }) });
+    const setMsg = vi.fn();
+    const reload = vi.fn();
+    render(<ClinicPlanCard org={org({ plan: 'FREE' }) as never} reload={reload} setMsg={setMsg} />);
+
+    fireEvent.change(screen.getByLabelText('خطة العيادة — عيادة النور'), { target: { value: 'TIER_2' } });
     fireEvent.click(screen.getByRole('button', { name: 'حفظ الخطة' }));
 
-    expect(writes).toHaveLength(0);
-    expect(setMsg).toHaveBeenCalledWith('الخطة زي ما هي. اختار مستوى تاني لو عايز تغيّرها.');
+    await waitFor(() => expect(setMsg).toHaveBeenCalled());
+    expect(setMsg.mock.calls[0][0]).toContain('الخطة مش متاحة');
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('tells the clinic what going back to free does, without saying it stops being listed', async () => {
