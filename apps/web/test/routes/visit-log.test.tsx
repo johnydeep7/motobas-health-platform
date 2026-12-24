@@ -160,7 +160,8 @@ describe("the doctor's notes on his own visits", () => {
       expect(api.calls.some((c) => c.init?.method === 'PUT' && c.url.includes('/me/doctor/bookings/bk2/note'))).toBe(true),
     );
     const put = api.calls.find((c) => c.init?.method === 'PUT');
-    expect(JSON.parse(String(put?.init?.body))).toEqual({ text: 'حالة مستقرة، متابعة بعد أسبوع.' });
+    // The tag is part of the note's body now: a doctor who picked none sends null, which is what the note keeps.
+    expect(JSON.parse(String(put?.init?.body))).toEqual({ text: 'حالة مستقرة، متابعة بعد أسبوع.', diagnosisTagId: null });
   });
 
   it('shows the note he already wrote, and lets him take it back', async () => {
