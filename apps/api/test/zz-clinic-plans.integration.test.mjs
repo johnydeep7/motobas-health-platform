@@ -151,3 +151,23 @@ test('going back to free closes the reports again and keeps the clinic listed', 
   assert.equal(org.plan, 'FREE');
   assert.equal(org.verificationStatus, 'VERIFIED', 'free is not a suspension: the clinic stays listed');
 });
+
+test('a clinic that does not exist has no plan to change', async () => {
+  const r = await fetch(API + `/platform-admin/manage/organizations/${randomUUID()}/plan`, {
+    method: 'PATCH',
+    headers: ctx.H,
+    body: JSON.stringify({ plan: 'TIER_1' }),
+  });
+  assert.equal(r.status, 404);
+});
+
+test('the whole-clinic report route answers to the plan too', async () => {
+  const whole = () => `/bookings/organizations/${ctx.org.id}/reports/patients?from=2026-01-01&to=${new Date().toISOString().slice(0, 10)}`;
+  await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'FREE' } });
+  assert.equal((await call(ctx.ownerSession, 'GET', whole())).status, 403);
+
+  await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'TIER_1' } });
+  const open = await call(ctx.ownerSession, 'GET', whole());
+  assert.equal(open.status, 200);
+  assert.equal((await open.json()).totals.visits, 0);
+});
