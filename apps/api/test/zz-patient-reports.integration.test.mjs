@@ -79,8 +79,20 @@ before(async () => {
     const start = at(daysAgo);
     return { confirmedStartAt: start, confirmedEndAt: new Date(start.getTime() + 30 * 60_000) };
   };
-  const visit = (over) =>
-    prisma.booking.create({
+  // A direct booking needs its slot, and a confirmed time needs a later end: the database enforces both, so the fixture
+  // writes a booking the way the product does instead of a row that only looks like one.
+  const visit = async (over) => {
+    const start = at(2);
+    const slot = await prisma.availabilitySlot.create({
+      data: {
+        branchServiceId: offering.id,
+        slotKey: randomUUID(),
+        startsAt: start,
+        endsAt: new Date(start.getTime() + 30 * 60_000),
+      },
+      select: { id: true },
+    });
+    return prisma.booking.create({
       data: {
         publicReference: `MTB-${randomUUID().slice(0, 8).toUpperCase()}`,
         patientNameSnapshot: 'منى حسن',
@@ -91,7 +103,9 @@ before(async () => {
         status: 'COMPLETED',
         mode: 'DIRECT',
         source: 'WEBSITE',
-        ...slotAt(2),
+        slotId: slot.id,
+        confirmedStartAt: start,
+        confirmedEndAt: new Date(start.getTime() + 30 * 60_000),
         idempotencyKey: randomUUID(),
         manageTokenHash: randomUUID(),
         manageTokenExpiresAt: at(-1),
@@ -99,6 +113,7 @@ before(async () => {
       },
       select: { id: true },
     });
+  };
   const young = await visit({ patientNameSnapshot: 'طفل صغير', patientBirthDate: new Date('2020-05-01T00:00:00Z'), patientGender: 'MALE' });
   await prisma.visitNote.create({
     data: { bookingId: young.id, doctorId: doctor.id, branchId: branch.id, bodyAr: 'ملاحظة', diagnosisTagId: tagRow.id },
