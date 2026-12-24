@@ -6,6 +6,7 @@ import { addDaysToKey as addDaysKey, cairoDayKey } from '../_lib/cairo';
 import { arabicDate, arabicDateTime, arabicDigits } from '../_lib/digits';
 import { formatPrice, PRICE_UNVERIFIED_TAG_AR } from '../_lib/facility';
 import DateField from './DateField';
+import { downloadCsv } from '../_lib/csv';
 
 type Day = {
   date: string;
@@ -172,13 +173,7 @@ function Bars({
   );
 }
 
-/** Spreadsheet-safe CSV (leading = + - @ are neutralised so a patient name cannot run as a formula). UTF-8 BOM so Excel reads Arabic. */
 function exportCsv(day: Day) {
-  const cell = (v: unknown) => {
-    let t = String(v ?? '');
-    if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
-    return `"${t.replace(/"/g, '""')}"`;
-  };
   const head = [
     'التاريخ',
     'الوقت',
@@ -215,12 +210,7 @@ function exportCsv(day: Day) {
     b.operationalNote ?? '',
     b.publicReference,
   ]);
-  const blob = new Blob(['\ufeff' + [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `bookings-${day.date}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  downloadCsv(`bookings-${day.date}.csv`, head, rows);
 }
 
 export default function ReportsPanel({

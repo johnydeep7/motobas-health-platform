@@ -513,6 +513,25 @@ export class BookingController {
     return this.reports.hourly({ organizationId, branchId }, { type: 'USER', id: req.authUser!.id }, { from, to });
   }
 
+  /**
+   * «التقارير»: the branch's visits, narrowed by the search, the age range and the diagnosis tag.
+   *
+   * The owner and the manager read it, like the hourly report; a doctor's own patients are already on his own page. The
+   * answer is computed from the visits that happened, so a cancelled booking or a no-show never lands in a number.
+   */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/branches/:branchId/reports/patients')
+  patientReportBranch(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.reports.patientReport({ organizationId, branchId }, { type: 'USER', id: req.authUser!.id }, query);
+  }
+
   /** The hourly report for a whole facility, across its branches. */
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER')
@@ -525,6 +544,19 @@ export class BookingController {
     @Query('to') to?: string,
   ) {
     return this.reports.hourly({ organizationId }, { type: 'USER', id: req.authUser!.id }, { from, to });
+  }
+
+  /** The same report for a whole facility, across its branches. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER')
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/reports/patients')
+  patientReportClinic(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.reports.patientReport({ organizationId }, { type: 'USER', id: req.authUser!.id }, query);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)

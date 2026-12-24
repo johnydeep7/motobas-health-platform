@@ -8,6 +8,7 @@ import type { LoginResult } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
 import ReportVisibilityPanel from '../_components/ReportVisibilityPanel';
 import HourlyReport from '../_components/HourlyReport';
+import PatientReportsPanel from '../_components/PatientReportsPanel';
 import PaymentsPanel from '../_components/PaymentsPanel';
 import SchedulePanel from '../_components/SchedulePanel';
 import PhoneBookingPanel from '../_components/PhoneBookingPanel';
@@ -197,6 +198,7 @@ export default function StaffPage() {
     | 'today'
     | 'list'
     | 'reports'
+    | 'patientReports'
     | 'reportSettings'
     | 'reviews'
     | 'payments'
@@ -606,6 +608,11 @@ export default function StaffPage() {
               </button>
             )}
             {canManage && (
+              <button type="button" onClick={() => setView(view === 'patientReports' ? 'list' : 'patientReports')}>
+                {view === 'patientReports' ? 'رجوع' : 'تقارير المرضى'}
+              </button>
+            )}
+            {canManage && (
               <button type="button" onClick={() => setView(view === 'reportSettings' ? 'list' : 'reportSettings')}>
                 {view === 'reportSettings' ? 'رجوع' : 'التقارير اللي تظهر ليا'}
               </button>
@@ -761,6 +768,17 @@ export default function StaffPage() {
             <ReportVisibilityPanel organizationId={scope.split('|')[0]} canEdit={canManage} />
           ) : null}
           {view === 'queue' && canManage && queueBranchId ? <QueueCodePanel branchId={queueBranchId} /> : null}
+          {view === 'patientReports' && canManage ? (
+            <PatientReportsPanel
+              load={api2}
+              base={
+                clinicWide
+                  ? `/bookings/organizations/${scope.split('|')[0]}/reports`
+                  : `/bookings/organizations/${scope.split('|')[0]}/branches/${scope.split('|')[1]}/reports`
+              }
+              tagsPath={`/bookings/organizations/${scope.split('|')[0]}/diagnosis-tags`}
+            />
+          ) : null}
           {view === 'reports' ? (
             <HourlyReport
               load={api2}

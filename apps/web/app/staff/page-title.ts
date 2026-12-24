@@ -10,6 +10,7 @@ export type StaffView =
   | 'today'
   | 'list'
   | 'reports'
+  | 'patientReports'
   | 'reportSettings'
   | 'reviews'
   | 'payments'
@@ -32,6 +33,8 @@ export function staffPageTitle(view: StaffView, words: StaffWords): string {
       return 'الحجوزات';
     case 'reports':
       return 'التقارير والإحصائيات';
+    case 'patientReports':
+      return 'تقارير المرضى';
     case 'reportSettings':
       return 'التقارير اللي تظهر ليا';
     case 'phone':
