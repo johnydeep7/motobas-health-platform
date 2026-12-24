@@ -190,7 +190,7 @@ export class ReportsService {
   }
 
   /** Every read of a report is in the audit log: who read it, and over what window. */
-  private auditRead(action: string, scope: ReportScope, actor: ReportActor, metadata: Record<string, unknown>) {
+  private auditRead(action: string, scope: ReportScope, actor: ReportActor, metadata: Record<string, string | number | boolean>) {
     return this.prisma.auditLog.create({
       data: {
         action,
