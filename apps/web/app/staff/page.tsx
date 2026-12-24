@@ -108,8 +108,6 @@ function PasswordPanel({
   onDone: (msg: string) => void;
 }) {
   const [currentPassword, setCurrentPassword] = useState('');
-  // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
-  const [factsOpen, setFactsOpen] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [msg, setMsg] = useState('');
@@ -176,6 +174,21 @@ function PasswordPanel({
 
 export default function StaffPage() {
   const [checking, setChecking] = useState(true);
+  // The platform decides whether the desk may write «تاريخ الميلاد» و«النوع»; the server refuses it either way.
+  const [factsOpen, setFactsOpen] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean } } | null) => {
+        if (alive) setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
   // Signed in, but attached to no branch: the account exists and there is nothing for it to show. That is its own
   // state, never an empty bookings list and never a failed request.
@@ -194,19 +207,6 @@ export default function StaffPage() {
     sync();
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { switches?: { VISIT_BIRTH_FACTS?: boolean } } | null) => {
-        if (alive) setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
   }, []);
   const [picker, setPicker] = useState<{ booking: Booking; date: string; slots: Slot[] } | null>(null);
   const [view, setView] = useState<
