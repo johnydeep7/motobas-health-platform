@@ -76,6 +76,17 @@ function startSmtp() {
 }
 
 /** The six digits a message carries, whether they arrived as text, quoted-printable or base64. */
+/**
+ * The SMTP conversation finishes after the request returns, so a test that reads `messages` straight away can read the
+ * previous message. Wait for the one this send promised, then take it.
+ */
+async function waitForMessage(before, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (smtp.messages.length <= before && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(smtp.messages.length > before, 'the message arrived over SMTP');
+  return smtp.messages[smtp.messages.length - 1];
+}
+
 function codeIn(raw) {
   const decoded = [raw];
   for (const line of raw.split(/\r?\n/)) {
@@ -256,9 +267,10 @@ test('an email code leaves the server over SMTP, and the digits that arrive open
   assert.equal(linked.status, 201, JSON.stringify(await linked.clone().json()));
 
   // A new device asks the door for a code, the code arrives by email, and it opens the file.
+  const beforeLogin = smtp.messages.length;
   const sent = await call('POST', '/patient/verify/email/start', { phone });
   assert.equal((await sent.json()).sent, true);
-  const loginCode = codeIn(smtp.messages[smtp.messages.length - 1]);
+  const loginCode = codeIn(await waitForMessage(beforeLogin));
   const opened = await call('POST', '/patient/verify/email/confirm', { phone, code: loginCode });
   const body = await opened.json();
   assert.equal(opened.status, 201, JSON.stringify(body));
