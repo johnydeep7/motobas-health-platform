@@ -57,6 +57,7 @@ describe('«تقارير العيادة»', () => {
     expect(patients).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
 
     expect(screen.getByText(/من غير نوع مسجّل/)).toBeInTheDocument();
+    expect(screen.getByText(/التقرير بيعد الزيارات اللي خلصت بس/)).toBeInTheDocument();
     expect(screen.getByText(/من غير تاريخ ميلاد/)).toBeInTheDocument();
     // The tag list is the owner's, and it lands in the filter as an option.
     expect(await screen.findByRole('option', { name: 'نزلة' })).toBeInTheDocument();
