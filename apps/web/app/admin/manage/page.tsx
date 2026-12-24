@@ -54,6 +54,7 @@ const TAB_KEYS = [
   'services',
   'doctors',
   'specialties',
+  'diagnosis',
   'listings',
   'claims',
   'places',

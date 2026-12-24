@@ -121,6 +121,9 @@ before(async () => {
 });
 
 after(async () => {
+  // The suite shares one database, and another file asserts what the platform does with these switches off. Put them
+  // back the way a fresh install has them (no row, which reads as off) so this file cannot change a neighbour's result.
+  await prisma.featureSwitch.deleteMany({ where: { key: { in: ['VISIT_LOG', 'VISIT_BIRTH_FACTS', 'VISIT_DIAGNOSIS_TAG'] } } });
   await prisma.$disconnect();
 });
 
@@ -248,8 +251,8 @@ test("another clinic cannot write on this visit, and a doctor may write on his o
 
 test("the owner's tag list: add, rename, reorder, hide, and delete with a count of the visits it detached", async () => {
   const created = await admin('POST', '/platform-admin/manage/diagnosis-tags', { nameAr: `وسم ${tag}` });
-  assert.equal(created.status, 201, await created.text());
   const first = await created.json();
+  assert.equal(created.status, 201, JSON.stringify(first));
   assert.equal(first.nameAr, `وسم ${tag}`);
 
   const duplicate = await admin('POST', '/platform-admin/manage/diagnosis-tags', { nameAr: `وسم ${tag}` });
@@ -344,13 +347,14 @@ test('with the switches closed nothing is written, except on the test visit the 
     `/bookings/organizations/${ctx.mine.org.id}/branches/${ctx.mine.branch.id}/${testVisit.body.id}/patient-details`,
     { birthDate: '1990-05-05', gender: 'MALE' },
   );
-  assert.equal(allowed.status, 200, await allowed.text());
+  const allowedBody = await allowed.json();
+  assert.equal(allowed.status, 200, JSON.stringify(allowedBody));
 
   // The doctor's note is still saved; only the label waits for the switch.
   const slot = await slotFor();
   const visit = await book(slot.id, {}, TEST_PHONE);
   await prisma.booking.update({ where: { id: visit.body.id }, data: { status: 'COMPLETED' } });
-  const anyTag = await prisma.diagnosisTag.findFirst({ where: { isActive: true }, select: { id: true } });
+  const anyTag = await prisma.diagnosisTag.create({ data: { nameAr: `وسم إغلاق ${tag}` }, select: { id: true } });
   const note = await call(ctx.doctorSession, 'PUT', `/me/doctor/bookings/${visit.body.id}/note`, {
     text: 'ملاحظة وقت الإغلاق',
     diagnosisTagId: anyTag.id,
