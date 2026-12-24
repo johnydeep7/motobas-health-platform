@@ -17,6 +17,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import * as argon2 from 'argon2';
+import { restoreSwitches } from './helpers/feature-switches.mjs';
 
 let API = '';
 const prisma = new PrismaClient({
@@ -204,3 +205,6 @@ test('off again, both levels go quiet', async () => {
   assert.deepEqual(await (await get(adminUrl(), ctx.admin)).json(), { enabled: false });
   assert.deepEqual(await (await get(branchUrl(), ctx.tok.ownerA)).json(), { enabled: false });
 });
+
+// The switches this file opened are put back, so the next file in the shard starts where a fresh install does.
+after(restoreSwitches(prisma, ['HOURLY_REPORTS']));
