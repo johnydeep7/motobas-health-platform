@@ -1,14 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
-import {
-  AuditActorType,
-  MembershipRole,
-  MembershipStatus,
-  PaymentStatus,
-  UserStatus,
-  VerificationStatus,
-} from '../generated/prisma/client';
+import { AuditActorType, ClinicPlan, MembershipRole, MembershipStatus, PaymentStatus, UserStatus, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
