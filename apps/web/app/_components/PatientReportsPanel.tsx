@@ -159,7 +159,10 @@ export default function PatientReportsPanel({
     const response = await load(`${base}/patients?${params.toString()}`);
     setBusy(false);
     if (!response.ok) {
-      setError('مقدرناش نقرا التقرير دلوقتي. جرّب تاني.');
+      // The server's own words when it has them: a clinic on the free plan is told the reports start at the first
+      // level, not handed a generic failure that reads like a broken page.
+      const said = (response.data as { message?: string } | null)?.message;
+      setError(typeof said === 'string' && said.trim() ? said : 'مقدرناش نقرا التقرير دلوقتي. جرّب تاني.');
       return;
     }
     setError('');
