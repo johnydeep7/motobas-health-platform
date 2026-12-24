@@ -252,6 +252,9 @@ export default function PatientReportsPanel({
             {arabicDigits(report.byGender.male)} · إناث {arabicDigits(report.byGender.female)} · غير محدد{' '}
             {arabicDigits(report.byGender.unknown)}
           </p>
+          <p className="note" data-reports-finished-only>
+            التقرير بيعد الزيارات اللي خلصت بس — الحجز اللي لسه مأكدش أو اللي ملغى مش داخل في الأرقام.
+          </p>
           {report.totals.genderUnknown > 0 && (
             <p className="note" data-reports-gender-unknown>
               فيه {arabicDigits(report.totals.genderUnknown)} زيارة من غير نوع مسجّل، فمجموع الذكور والإناث أقل من إجمالي الزيارات.

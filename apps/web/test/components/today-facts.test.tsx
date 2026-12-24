@@ -43,7 +43,7 @@ const booking = (over: Record<string, unknown> = {}) => ({
 describe('the desk writing birth date and sex on the day', () => {
   it('shows the two fields on the row and says quietly that the sex is missing', async () => {
     const { call } = fakeCall([{ match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } }]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm factsOpen />);
     expect(await screen.findByLabelText('تاريخ الميلاد')).toBeInTheDocument();
     expect(screen.getByLabelText('النوع')).toBeInTheDocument();
     expect(screen.getByText('النوع ناقص')).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('the desk writing birth date and sex on the day', () => {
       { match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } },
       { match: '/b1/patient-details', method: 'PATCH', reply: { data: { birthDate: '1985-07-14', gender: null } } },
     ]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm factsOpen />);
     fireEvent.change(await screen.findByLabelText('تاريخ الميلاد'), { target: { value: '1985-07-14' } });
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     const patch = calls.find((c) => c.method === 'PATCH');
@@ -67,7 +67,7 @@ describe('the desk writing birth date and sex on the day', () => {
       { match: '/branches/br1/day', reply: { data: { bookings: [booking({ gender: 'FEMALE' })] } } },
       { match: '/b1/patient-details', method: 'PATCH', reply: { data: { birthDate: null, gender: 'MALE' } } },
     ]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm factsOpen />);
     expect(screen.queryByText('النوع ناقص')).not.toBeInTheDocument();
     fireEvent.change(await screen.findByLabelText('النوع'), { target: { value: 'MALE' } });
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
@@ -83,8 +83,20 @@ describe('the desk writing birth date and sex on the day', () => {
         reply: { status: 403, ok: false, data: { message: 'تسجيل تاريخ الميلاد والنوع متوقف لحد ما قرار الموافقة يخلص.' } },
       },
     ]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm factsOpen />);
     fireEvent.change(await screen.findByLabelText('النوع'), { target: { value: 'FEMALE' } });
     expect(await screen.findByText(/تسجيل تاريخ الميلاد والنوع متوقف/)).toBeInTheDocument();
+  });
+});
+
+describe('the two facts while the platform has them closed', () => {
+  it('does not offer a field the server would refuse', async () => {
+    const { call } = fakeCall([{ match: '/day', reply: { data: { bookings: [booking()], totals: {} } } }]);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
+
+    // The next patient is the card on top, so the name sits inside «الجاي: …» rather than on its own.
+    await screen.findByText(/منى حسن/);
+    expect(screen.queryByText('تاريخ الميلاد')).not.toBeInTheDocument();
+    expect(screen.queryByText('النوع ناقص')).not.toBeInTheDocument();
   });
 });
