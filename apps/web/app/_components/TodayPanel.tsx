@@ -63,6 +63,7 @@ export default function TodayPanel({
   branchId,
   clinicName,
   canConfirm = false,
+  factsOpen = false,
   onChanged,
 }: {
   call: Call;
@@ -71,6 +72,13 @@ export default function TodayPanel({
   clinicName: string;
   /** Confirming a request is a desk action: owner, manager and reception hold it, a doctor does not. */
   canConfirm?: boolean;
+  /**
+   * «تاريخ الميلاد» و«النوع» open only when the platform opened `VISIT_BIRTH_FACTS`.
+   *
+   * The server refuses the write either way; this keeps the desk from being offered a field whose save will fail, the
+   * same way the public booking page hides it.
+   */
+  factsOpen?: boolean;
   /** The list behind the day screen reloads from the same event, so both views agree after an action. */
   onChanged?: () => void;
 }) {
@@ -253,7 +261,9 @@ export default function TodayPanel({
   };
 
   /** The two facts, on every row of the day, because the patient is standing there right now and not later. */
-  const patientFacts = (b: DayBooking) => (
+  const patientFacts = (b: DayBooking) => {
+    if (!factsOpen) return null;
+    return (
     <span className="today-facts">
       <label>
         <span>تاريخ الميلاد</span>
@@ -275,7 +285,8 @@ export default function TodayPanel({
       </label>
       {!b.gender && <span className="chip soft">النوع ناقص</span>}
     </span>
-  );
+    );
+  };
 
   const day = report?.bookings ?? [];
   const byStatus = report?.totals?.byStatus ?? {};
