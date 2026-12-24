@@ -196,8 +196,9 @@ test('the desk writes them on the visit, the day report reads them, and the audi
       gender: 'MALE',
     },
   );
-  assert.equal(r.status, 200, await r.text());
-  assert.deepEqual(await r.json(), { birthDate: '1985-07-14', gender: 'MALE' });
+  const savedFacts = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(savedFacts));
+  assert.deepEqual(savedFacts, { birthDate: '1985-07-14', gender: 'MALE' });
 
   const day = await call(
     ctx.receptionSession,
@@ -281,8 +282,9 @@ test("the owner's tag list: add, rename, reorder, hide, and delete with a count 
     reason: 'تجربة',
     confirmName: `وسم معدّل ${tag}`,
   });
-  assert.equal(deleted.status, 200, await deleted.text());
-  assert.equal((await deleted.json()).detachedVisits, 0);
+  const deletedBody = await deleted.json();
+  assert.equal(deleted.status, 200, JSON.stringify(deletedBody));
+  assert.equal(deletedBody.detachedVisits, 0);
 });
 
 test('the tag travels with the note to the doctor’s own list, and a hidden tag keeps the visits that carry it', async () => {
