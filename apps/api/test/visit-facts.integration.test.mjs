@@ -26,6 +26,8 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
 });
 const tag = `vf${randomUUID().slice(0, 8)}`;
+/** The one number listed in TEST_PATIENT_PHONES for this run. */
+const TEST_PHONE = '+201000000001';
 const ctx = {};
 let API = '';
 
@@ -45,13 +47,16 @@ const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8
 const cairoDay = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(date);
 
 before(async () => {
-  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN } }));
+  // One phone is listed as a test visit: the server may write on it even while the switches are closed.
+  ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN, TEST_PATIENT_PHONES: TEST_PHONE } }));
   // The doctor's note exists only while the visit log is open, and the note is where the tag lives.
-  await prisma.featureSwitch.upsert({
-    where: { key: 'VISIT_LOG' },
-    create: { key: 'VISIT_LOG', labelAr: 'سجل الزيارات', descriptionAr: 'ملاحظة الدكتور على الزيارة', isEnabled: true },
-    update: { isEnabled: true },
-  });
+  for (const key of ['VISIT_LOG', 'VISIT_BIRTH_FACTS', 'VISIT_DIAGNOSIS_TAG']) {
+    await prisma.featureSwitch.upsert({
+      where: { key },
+      create: { key, labelAr: key, descriptionAr: key, isEnabled: true },
+      update: { isEnabled: true },
+    });
+  }
   await prisma.platformAdmin.create({
     data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
   });
@@ -128,7 +133,7 @@ const slotFor = (hoursAhead = 48) =>
       endsAt: new Date(Date.now() + (hoursAhead + 0.5) * 3600_000),
     },
   });
-const book = async (slotId, extra = {}) => {
+const book = async (slotId, extra = {}, patientPhone = phone()) => {
   const r = await fetch(API + '/bookings', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -136,7 +141,7 @@ const book = async (slotId, extra = {}) => {
       branchServiceId: ctx.offering.id,
       mode: 'DIRECT',
       patientName: 'منى حسن',
-      patientPhone: phone(),
+      patientPhone,
       slotId,
       ...(await consentFor(API)),
       ...extra,
@@ -303,4 +308,60 @@ test('the doctor puts a tag on his note, and a hidden tag is refused on a new no
   // The visit that already carries it keeps it, even after the tag is hidden.
   const stillThere = await prisma.visitNote.findUnique({ where: { bookingId: booking.body.id }, select: { diagnosisTagId: true } });
   assert.equal(stillThere.diagnosisTagId, tagRow.id);
+});
+
+test('with the switches closed nothing is written, except on the test visit the owner listed', async () => {
+  const setSwitch = (key, isEnabled) =>
+    prisma.featureSwitch.upsert({ where: { key }, create: { key, labelAr: key, descriptionAr: key, isEnabled }, update: { isEnabled } });
+  await setSwitch('VISIT_BIRTH_FACTS', false);
+  await setSwitch('VISIT_DIAGNOSIS_TAG', false);
+
+  // The public booking still succeeds; the two fields are simply not stored.
+  const ignored = await book((await slotFor()).id, { patientBirthDate: '1990-05-05', patientGender: 'MALE' });
+  assert.equal(ignored.status, 201);
+  const stored = await prisma.booking.findUnique({
+    where: { id: ignored.body.id },
+    select: { patientBirthDate: true, patientGender: true },
+  });
+  assert.equal(stored.patientBirthDate, null);
+  assert.equal(stored.patientGender, null);
+
+  // The desk is refused on a real visit, by the server and not only by a hidden field.
+  const real = await book((await slotFor()).id);
+  const refused = await call(
+    ctx.receptionSession,
+    'PATCH',
+    `/bookings/organizations/${ctx.mine.org.id}/branches/${ctx.mine.branch.id}/${real.body.id}/patient-details`,
+    { gender: 'FEMALE' },
+  );
+  assert.equal(refused.status, 403, await refused.text());
+
+  // A test visit is the one exception, so the build can be tried before anything is opened.
+  const testVisit = await book((await slotFor()).id, {}, TEST_PHONE);
+  const allowed = await call(
+    ctx.receptionSession,
+    'PATCH',
+    `/bookings/organizations/${ctx.mine.org.id}/branches/${ctx.mine.branch.id}/${testVisit.body.id}/patient-details`,
+    { birthDate: '1990-05-05', gender: 'MALE' },
+  );
+  assert.equal(allowed.status, 200, await allowed.text());
+
+  // The doctor's note is still saved; only the label waits for the switch.
+  const slot = await slotFor();
+  const visit = await book(slot.id, {}, TEST_PHONE);
+  await prisma.booking.update({ where: { id: visit.body.id }, data: { status: 'COMPLETED' } });
+  const anyTag = await prisma.diagnosisTag.findFirst({ where: { isActive: true }, select: { id: true } });
+  const note = await call(ctx.doctorSession, 'PUT', `/me/doctor/bookings/${visit.body.id}/note`, {
+    text: 'ملاحظة وقت الإغلاق',
+    diagnosisTagId: anyTag.id,
+  });
+  assert.equal(note.status, 200, await note.text());
+  assert.equal((await note.json()).diagnosisTag, null, 'the tag waits for the switch');
+  const saved = await prisma.visitNote.findUnique({ where: { bookingId: visit.body.id }, select: { bodyAr: true, diagnosisTagId: true } });
+  assert.equal(saved.bodyAr, 'ملاحظة وقت الإغلاق');
+  assert.equal(saved.diagnosisTagId, null);
+  assert.deepEqual(await (await call(ctx.doctorSession, 'GET', '/me/doctor/diagnosis-tags')).json(), [], 'no picker while closed');
+
+  await setSwitch('VISIT_BIRTH_FACTS', true);
+  await setSwitch('VISIT_DIAGNOSIS_TAG', true);
 });

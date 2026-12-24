@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { FeaturesService } from '../growth/features.service';
+import { isTestPatient } from '../common/test-patients';
 
 /** A booking's money, as one number, from one place: the basis the doctor's profile carries. */
 export type IncomeBasis = 'PER_VISIT' | 'SHARE';
@@ -292,7 +293,7 @@ export class DoctorDashboardService {
     const doctor = await this.profile(userId);
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
-      select: { id: true, doctorId: true, branchId: true, status: true },
+      select: { id: true, doctorId: true, branchId: true, status: true, patientPhoneSnapshot: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
@@ -301,7 +302,10 @@ export class DoctorDashboardService {
     if (!body) return this.clearVisitNote(userId, bookingId);
     // The label comes from the owner's list and nowhere else: a tag he hid is not accepted on a new visit, while a
     // visit that already carries one keeps it.
-    const tagId = diagnosisTagId ? diagnosisTagId : null;
+    // The tag is a diagnosis on a real patient, so it waits for the owner's switch and the legal decision. With it off
+    // the note is still saved - the doctor's words are his own record - and only the label is left out.
+    const tagOpen = (await this.features.isOn('VISIT_DIAGNOSIS_TAG')) || isTestPatient(booking.patientPhoneSnapshot);
+    const tagId = diagnosisTagId && tagOpen ? diagnosisTagId : null;
     if (tagId) {
       const tag = await this.prisma.diagnosisTag.findFirst({ where: { id: tagId, isActive: true }, select: { id: true } });
       if (!tag) throw new BadRequestException('وسم التشخيص ده مش متاح');
@@ -329,7 +333,9 @@ export class DoctorDashboardService {
    * per clinic because the list is the platform's, not one clinic's, and a doctor who works in two places picks from
    * the same words in both.
    */
-  diagnosisTags() {
+  async diagnosisTags() {
+    // No picker while the switch is closed: an option the server would refuse is a trap, not a feature.
+    if (!(await this.features.isOn('VISIT_DIAGNOSIS_TAG'))) return [];
     return this.prisma.diagnosisTag.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],

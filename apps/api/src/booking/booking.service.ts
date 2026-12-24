@@ -3,6 +3,7 @@ import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/sched
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -30,6 +31,7 @@ import { liveHoldSeatsSql } from '../common/slot-holds';
 import { FeaturesService } from '../growth/features.service';
 import { cancelCutoffHours, lateCancelReason } from '../common/cancel-window';
 import { birthDateKey, isPatientGender, parseBirthDate } from './patient-details';
+import { isTestPatient } from '../common/test-patients';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -255,6 +257,8 @@ export class BookingService {
           // new row per visit. The advisory lock taken above already serialises two bookings of the same number, so this
           // cannot create a second record for one phone.
           const patientProfileId = await this.patientProfileFor(tx, phone, input.patientName.trim());
+          // Read once, outside the object below: the two fields are written only while the owner's switch is open.
+          const birthFacts = await this.birthFactsOpen();
           const booking = await tx.booking.create({
             data: {
               publicReference,
@@ -263,8 +267,8 @@ export class BookingService {
               patientPhoneSnapshot: phone,
               // Written only when the patient or the desk actually gave them; otherwise the booking stays «غير محدد» in
               // the reports instead of carrying a guessed age.
-              patientBirthDate: this.birthDateOrThrow(input.patientBirthDate) ?? undefined,
-              patientGender: input.patientGender ?? undefined,
+              patientBirthDate: birthFacts ? (this.birthDateOrThrow(input.patientBirthDate) ?? undefined) : undefined,
+              patientGender: birthFacts ? input.patientGender : undefined,
               branchId: service.branchId,
               branchServiceId: service.id,
               slotId: slot?.id,
@@ -1703,6 +1707,15 @@ export class BookingService {
     return created.id;
   }
 
+  /**
+   * Whether a patient's birth date and sex may be written at all. The owner's switch, off by default: the two fields are
+   * new health data on real patients, and they wait for the consent and legal decision. With it off, a booking simply
+   * carries neither, and the reports say «غير محدد» rather than guessing.
+   */
+  private async birthFactsOpen(): Promise<boolean> {
+    return this.features.isOn('VISIT_BIRTH_FACTS');
+  }
+
   /** The birth date a screen sent, as a DATE the database keeps, or a short Arabic refusal the screen can show. */
   private birthDateOrThrow(value?: string | null): Date | null {
     try {
@@ -1734,6 +1747,15 @@ export class BookingService {
       select: { id: true, patientBirthDate: true, patientGender: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
+    // Closed by default, and closed means closed on the server, not only hidden on the screen. The one exception is a
+    // visit the owner listed as a test visit, so the build can still be tried end to end before he opens anything.
+    if (!(await this.birthFactsOpen())) {
+      const testVisit = await this.prisma.booking.findUnique({ where: { id: booking.id }, select: { patientPhoneSnapshot: true } });
+      if (!isTestPatient(testVisit?.patientPhoneSnapshot))
+        throw new ForbiddenException(
+          'تسجيل تاريخ الميلاد والنوع متوقف لحد ما قرار الموافقة والمراجعة القانونية يخلص. بيتفتح من لوحة الأدمن («مفاتيح الموقع»).',
+        );
+    }
     const data: Prisma.BookingUpdateInput = {};
     if (input.birthDate !== undefined) data.patientBirthDate = this.birthDateOrThrow(input.birthDate);
     if (input.gender !== undefined) {
@@ -1775,6 +1797,8 @@ export class BookingService {
    * visit; a tag that was hidden keeps counting on the visits that already carry it.
    */
   async diagnosisTags() {
+    // The list is only offered while the tag switch is open: a picker that the server would refuse is worse than none.
+    if (!(await this.features.isOn('VISIT_DIAGNOSIS_TAG'))) return { tags: [] };
     const tags = await this.prisma.diagnosisTag.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
