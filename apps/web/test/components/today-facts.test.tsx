@@ -94,7 +94,8 @@ describe('the two facts while the platform has them closed', () => {
     const { call } = fakeCall([{ match: '/day', reply: { data: { bookings: [booking()], totals: {} } } }]);
     render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
 
-    await screen.findByText('منى حسن');
+    // The next patient is the card on top, so the name sits inside «الجاي: …» rather than on its own.
+    await screen.findByText(/منى حسن/);
     expect(screen.queryByText('تاريخ الميلاد')).not.toBeInTheDocument();
     expect(screen.queryByText('النوع ناقص')).not.toBeInTheDocument();
   });
