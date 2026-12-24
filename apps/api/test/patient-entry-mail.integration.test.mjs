@@ -88,20 +88,6 @@ async function waitForMessages(before, timeoutMs = 5000) {
   return smtp.messages.slice(before);
 }
 
-function codeIn(raw) {
-  const decoded = [raw];
-  for (const line of raw.split(/\r?\n/)) {
-    if (/^[A-Za-z0-9+/=]{40,}$/.test(line.trim())) {
-      try {
-        decoded.push(Buffer.from(line.trim(), 'base64').toString('utf8'));
-      } catch {
-        /* not base64 after all */
-      }
-    }
-  }
-  const found = decoded.join('\n').match(/(?<!\d)\d{6}(?!\d)/g);
-  return found ? found[found.length - 1] : null;
-}
 
 /**
  * Every six-digit group a message carries, nearest the end first.
