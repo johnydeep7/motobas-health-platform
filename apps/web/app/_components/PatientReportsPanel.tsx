@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { arabicDigits } from '../_lib/digits';
 import { cairoDayKey } from '../_lib/cairo';
+import { downloadCsv } from '../_lib/csv';
 
 type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
@@ -40,6 +41,24 @@ const keyAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDate
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 const dayLabel = (key: string) => key.slice(5).split('-').reverse().join('/');
 const GENDER_AR: Record<'MALE' | 'FEMALE', string> = { MALE: 'ذكر', FEMALE: 'أنثى' };
+
+const PATIENT_CSV_HEAD = ['رقم الحجز', 'المريض', 'آخر ٣ أرقام', 'التاريخ', 'السن', 'النوع', 'الخدمة', 'الطبيب', 'الفرع', 'وسم التشخيص'];
+
+/** The visit rows as the file wants them: the same «غير محدد» the page shows, never a blank that reads as a zero. */
+function patientCsvRows(report: Report) {
+  return report.rows.map((row) => [
+    row.publicReference,
+    row.patientName,
+    row.phoneTail,
+    row.at.slice(0, 10),
+    row.age === null ? 'غير محدد' : String(row.age),
+    row.gender ? GENDER_AR[row.gender] : 'غير محدد',
+    row.serviceName,
+    row.doctorName ?? '',
+    row.branchName,
+    row.diagnosisTag ?? '',
+  ]);
+}
 
 /**
  * One table of bars. The three breakdowns that draw bars are the same table with different rows, so they are written
@@ -161,30 +180,7 @@ export default function PatientReportsPanel({
   /** The visits as a file the clinic can open in Excel, with the same filters the page is showing. */
   const exportCsv = () => {
     if (!report) return;
-    const head = ['رقم الحجز', 'المريض', 'آخر ٣ أرقام', 'التاريخ', 'السن', 'النوع', 'الخدمة', 'الطبيب', 'الفرع', 'وسم التشخيص'];
-    const line = (cells: string[]) => cells.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',');
-    const body = report.rows.map((row) =>
-      line([
-        row.publicReference,
-        row.patientName,
-        row.phoneTail,
-        row.at.slice(0, 10),
-        row.age === null ? 'غير محدد' : String(row.age),
-        row.gender ? GENDER_AR[row.gender] : 'غير محدد',
-        row.serviceName,
-        row.doctorName ?? '',
-        row.branchName,
-        row.diagnosisTag ?? '',
-      ]),
-    );
-    // A byte-order mark so Excel reads the Arabic as Arabic and not as boxes.
-    const csv = '\uFEFF' + [line(head), ...body].join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `تقرير-${report.window.from}-${report.window.to}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`تقرير-${report.window.from}-${report.window.to}.csv`, PATIENT_CSV_HEAD, patientCsvRows(report));
   };
 
   const maxHour = useMemo(() => Math.max(1, ...(report?.byHour ?? []).map((h) => h.visits)), [report]);
