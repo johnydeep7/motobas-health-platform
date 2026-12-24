@@ -45,8 +45,8 @@ the part of the pack that describes it needs the same edit in the same change.
 
 | What | At this commit |
 |---|---|
-| Prisma models | 57 |
-| tables created by the migrations | 57 |
+| Prisma models | 58 |
+| tables created by the migrations | 58 |
 | foreign keys declared in the migrations | 55 |
 | API route decorators in the controllers | 247 |
 | web pages, plus one route handler (`healthz`) | 25 and 1 |
