@@ -71,9 +71,7 @@ describe('«تقارير العيادة»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'اعرض' }));
 
     await waitFor(() => expect(load.mock.calls.filter((c) => (c[0] as string).includes('/patients')).length).toBe(2));
-    const second = load.mock.calls
-      .map((c) => c[0] as string)
-      .filter((p) => p.includes('/patients'))[1];
+    const second = load.mock.calls.map((c) => c[0] as string).filter((p) => p.includes('/patients'))[1];
     expect(second).toContain('q=%D9%85%D9%86%D9%89');
     expect(second).toContain('minAge=18');
   });
