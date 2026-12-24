@@ -10,6 +10,8 @@ import { arValidity, arMsg } from '../_lib/ar-validate';
 
 /** The phone the booking form accepts: 8 to 15 digits, with an optional leading + for a country code. */
 const PHONE_PATTERN = /^\+?[0-9]{8,15}$/;
+/** Today in Cairo, as YYYY-MM-DD: the latest a birth date field may offer. */
+const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
 const phoneProblem = (value: string) =>
   value.trim() === ''
     ? 'اكتب رقم الموبايل.'
@@ -128,6 +130,25 @@ function BookForm() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotId, setSlotId] = useState('');
   const [name, setName] = useState('');
+  // «تاريخ الميلاد» و«النوع»: asked once, quietly, and skipped without a thought. The clinic's reports are counted on
+  // them, and a booking that leaves them empty still books and counts as «غير محدد».
+  const [birthDate, setBirthDate] = useState('');
+  const [gender, setGender] = useState('');
+  // The two fields are new health data on real patients, so the owner's switch decides whether the page even asks. Off
+  // is the default, and off means the box is not drawn at all - the API refuses the fields either way.
+  const [factsOpen, setFactsOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void fetch(`${apiBase}/public/features`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { switches?: Record<string, unknown> } | null) => {
+        if (alive) setFactsOpen(d?.switches?.VISIT_BIRTH_FACTS === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
   // «بتحجز لحد تاني؟»: نفس الحجز، بس الاسم والرقم بتاع اللي هيروح العيادة، والتأكيد بيفضل مع اللي حجز.
   const [forSomeoneElse, setForSomeoneElse] = useState(false);
   const [phone, setPhone] = useState('');
@@ -306,6 +327,8 @@ function BookForm() {
       consentAccepted: agreed,
       consentVersion: consent?.version,
     };
+    if (factsOpen && birthDate) body.patientBirthDate = birthDate;
+    if (factsOpen && gender) body.patientGender = gender;
     if (mode === 'DIRECT') body.slotId = slotId;
     // A request carries the exact time the patient pressed when the link named one, and the day's placeholder otherwise.
     else body.preferredStartAt = requestAt && Date.parse(requestAt) > Date.now() ? requestAt : preferredStartFor(date);
@@ -695,6 +718,19 @@ function BookForm() {
         required
         {...arValidity(arMsg.name)}
       />
+      {factsOpen && (
+        <div className="booking-facts">
+          <p className="hint">لو حبيت، اكتب تاريخ الميلاد والنوع — بيساعدوا العيادة في تقاريرها، والحجز بيكمل من غيرهم عادي.</p>
+          <label htmlFor="birthDate">تاريخ الميلاد (اختياري)</label>
+          <input id="birthDate" type="date" value={birthDate} max={todayKey} onChange={(e) => setBirthDate(e.target.value)} />
+          <label htmlFor="gender">النوع (اختياري)</label>
+          <select id="gender" value={gender} onChange={(e) => setGender(e.target.value)}>
+            <option value="">بدون تحديد</option>
+            <option value="FEMALE">أنثى</option>
+            <option value="MALE">ذكر</option>
+          </select>
+        </div>
+      )}
       <label htmlFor="phone">{forSomeoneElse ? 'رقم موبايل اللي هيحضر' : 'رقم الموبايل'}</label>
       <input
         id="phone"

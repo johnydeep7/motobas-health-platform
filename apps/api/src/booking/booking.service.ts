@@ -3,6 +3,7 @@ import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/sched
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -29,6 +30,8 @@ import { cairoDayKey } from '../directory/directory.constants';
 import { liveHoldSeatsSql } from '../common/slot-holds';
 import { FeaturesService } from '../growth/features.service';
 import { cancelCutoffHours, lateCancelReason } from '../common/cancel-window';
+import { birthDateKey, isPatientGender, parseBirthDate } from './patient-details';
+import { isTestPatient } from '../common/test-patients';
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -190,6 +193,9 @@ export class BookingService {
     const publicReference = `MTB-${randomBytes(5).toString('hex').toUpperCase()}`;
     try {
       let manageTokenExpiresAt = computeManageTokenExpiry(now, preferredAt);
+      // Read once, before the transaction: the two new fields are written only while the owner's switch is open, and a
+      // feature read has no business holding a transaction connection open while a patient waits.
+      const birthFacts = await this.birthFactsOpen();
       const created = await this.prisma.$transaction(
         async (tx) => {
           // Serialize per-phone limit checks so parallel requests cannot bypass them.
@@ -260,6 +266,10 @@ export class BookingService {
               patientProfileId,
               patientNameSnapshot: input.patientName.trim(),
               patientPhoneSnapshot: phone,
+              // Written only when the patient or the desk actually gave them; otherwise the booking stays «غير محدد» in
+              // the reports instead of carrying a guessed age.
+              patientBirthDate: birthFacts ? (this.birthDateOrThrow(input.patientBirthDate) ?? undefined) : undefined,
+              patientGender: birthFacts ? input.patientGender : undefined,
               branchId: service.branchId,
               branchServiceId: service.id,
               slotId: slot?.id,
@@ -737,7 +747,7 @@ export class BookingService {
           },
         },
         doctor: { select: { fullName: true } },
-        visitNote: { select: { bodyAr: true, updatedAt: true } },
+        visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { nameAr: true } } } },
       },
     });
     if (!row) return { count: 0, visits: [] };
@@ -756,7 +766,9 @@ export class BookingService {
           priceUnverified: priceIsUnverified(row.branchService),
           currency: row.branchService.currency,
           // The doctor's note is written only about a visit that happened; a booking still ahead has none.
-          note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt } : null,
+          note: row.visitNote
+            ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt, diagnosisTag: row.visitNote.diagnosisTag?.nameAr ?? null }
+            : null,
         },
       ],
     };
@@ -1111,6 +1123,9 @@ export class BookingService {
         cancellationReason: true,
         createdAt: true,
         paymentMethod: true,
+        // «تاريخ الميلاد» و«النوع»: the desk writes them here, so the day screen has to show what is already written.
+        patientBirthDate: true,
+        patientGender: true,
         payments: LATEST_PAYMENT_SELECT,
         branchService: {
           select: {
@@ -1179,8 +1194,10 @@ export class BookingService {
         byStatus,
       },
       byBranch: [...byBranch.values()],
-      bookings: rows.map(({ payments, branchService, ...b }) => ({
+      bookings: rows.map(({ payments, branchService, patientBirthDate, ...b }) => ({
         ...b,
+        // The stored DATE as YYYY-MM-DD, so a date field shows the day that was written and no timezone moves it.
+        birthDate: birthDateKey(patientBirthDate),
         branch: { id: branchService.branch.id, name: branchService.branch.name },
         clinic: branchService.branch.organization,
         service: branchService.medicalService.nameAr,
@@ -1689,6 +1706,106 @@ export class BookingService {
     if (existing) return existing.id;
     const created = await tx.patientProfile.create({ data: { fullName, phone }, select: { id: true } });
     return created.id;
+  }
+
+  /**
+   * Whether a patient's birth date and sex may be written at all. The owner's switch, off by default: the two fields are
+   * new health data on real patients, and they wait for the consent and legal decision. With it off, a booking simply
+   * carries neither, and the reports say «غير محدد» rather than guessing.
+   */
+  private async birthFactsOpen(): Promise<boolean> {
+    return this.features.isOn('VISIT_BIRTH_FACTS');
+  }
+
+  /** The birth date a screen sent, as a DATE the database keeps, or a short Arabic refusal the screen can show. */
+  private birthDateOrThrow(value?: string | null): Date | null {
+    try {
+      return parseBirthDate(value);
+    } catch (error) {
+      throw new BadRequestException((error as Error).message);
+    }
+  }
+
+  /**
+   * The desk writing the patient's birth date and sex on one visit, or correcting what was written before.
+   *
+   * Reception does this from «شاشة اليوم» in seconds, without opening anything else: the patient is in front of them,
+   * the visit is already on the screen, and the two facts are what the clinic's reports are built on. Only the visit's
+   * own clinic may write them, and every write is in the audit log with who did it and which visit.
+   *
+   * A field the caller leaves out is left as it was, so the desk can fix the date without touching the sex and the
+   * other way round; an empty string clears a field, which is how a mistyped value is taken back off a visit.
+   */
+  async setPatientDetails(
+    organizationId: string,
+    branchId: string,
+    bookingId: string,
+    input: { birthDate?: string | null; gender?: string | null },
+    actorUserId: string,
+  ) {
+    const booking = await this.prisma.booking.findFirst({
+      where: { id: bookingId, branchId, branchService: { branch: { organizationId } } },
+      select: { id: true, patientBirthDate: true, patientGender: true },
+    });
+    if (!booking) throw new NotFoundException('Booking not found');
+    // Closed by default, and closed means closed on the server, not only hidden on the screen. The one exception is a
+    // visit the owner listed as a test visit, so the build can still be tried end to end before he opens anything.
+    if (!(await this.birthFactsOpen())) {
+      const testVisit = await this.prisma.booking.findUnique({ where: { id: booking.id }, select: { patientPhoneSnapshot: true } });
+      if (!isTestPatient(testVisit?.patientPhoneSnapshot))
+        throw new ForbiddenException(
+          'تسجيل تاريخ الميلاد والنوع متوقف لحد ما قرار الموافقة والمراجعة القانونية يخلص. بيتفتح من لوحة الأدمن («مفاتيح الموقع»).',
+        );
+    }
+    const data: Prisma.BookingUpdateInput = {};
+    if (input.birthDate !== undefined) data.patientBirthDate = this.birthDateOrThrow(input.birthDate);
+    if (input.gender !== undefined) {
+      const gender = input.gender === '' ? null : input.gender;
+      if (gender !== null && !isPatientGender(gender)) throw new BadRequestException('النوع لازم يكون ذكر أو أنثى');
+      data.patientGender = gender;
+    }
+    if (Object.keys(data).length === 0) return this.patientDetailsView(booking);
+    const saved = await this.prisma.booking.update({
+      where: { id: booking.id },
+      data,
+      select: { patientBirthDate: true, patientGender: true },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        actorUserId,
+        action: 'PATIENT_DETAILS_UPDATED',
+        entityType: 'BOOKING',
+        entityId: booking.id,
+        metadata: {
+          bookingId: booking.id,
+          birthDateChanged: data.patientBirthDate !== undefined,
+          genderChanged: data.patientGender !== undefined,
+        },
+      },
+    });
+    return this.patientDetailsView(saved);
+  }
+
+  /** What the desk's screen shows back after writing: the stored date as YYYY-MM-DD, and the sex as stored. */
+  private patientDetailsView(row: { patientBirthDate: Date | null; patientGender: string | null }) {
+    return { birthDate: birthDateKey(row.patientBirthDate), gender: row.patientGender };
+  }
+
+  /**
+   * The labels a doctor may put on a visit: the owner's list, active ones only, in his order.
+   *
+   * Read by every member of the facility because the doctor's screen needs it and a hidden tag must not appear on a new
+   * visit; a tag that was hidden keeps counting on the visits that already carry it.
+   */
+  async diagnosisTags() {
+    // The list is only offered while the tag switch is open: a picker that the server would refuse is worse than none.
+    if (!(await this.features.isOn('VISIT_DIAGNOSIS_TAG'))) return { tags: [] };
+    const tags = await this.prisma.diagnosisTag.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
+      select: { id: true, nameAr: true },
+    });
+    return { tags };
   }
 
   private async getScopedBooking(tx: Prisma.TransactionClient, organizationId: string, branchId: string, bookingId: string) {

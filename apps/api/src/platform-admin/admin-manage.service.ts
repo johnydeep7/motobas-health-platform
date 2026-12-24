@@ -44,6 +44,8 @@ import type {
   ReasonDto,
   SpecialtyDto,
   SpecialtyReorderDto,
+  DiagnosisTagDto,
+  DiagnosisTagReorderDto,
   UserPasswordDto,
   UserStatusDto,
   UserUpdateDto,
@@ -1021,6 +1023,99 @@ export class AdminManageService {
       await tx.specialty.delete({ where: { id } });
       await this.audit(tx, adminId, 'SPECIALTY_DELETED', 'Specialty', id, dto.reason, { nameAr: specialty.nameAr });
       return { deleted: true };
+    });
+  }
+
+  // ---------- Diagnosis tags ----------
+  /**
+   * Every «وسم تشخيص», in the owner's order, with how many visits carry it. Hidden tags are listed too: hiding one is a
+   * decision he has to be able to see and undo, and the visits that already carry it keep counting.
+   */
+  listDiagnosisTags() {
+    return this.prisma.diagnosisTag.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
+      take: 500,
+      select: { id: true, nameAr: true, sortOrder: true, isActive: true, _count: { select: { visitNotes: true } } },
+    });
+  }
+
+  /** A new tag lands at the end of the list, so adding one never moves the ones a doctor already knows. */
+  async createDiagnosisTag(adminId: string, dto: DiagnosisTagDto) {
+    const nameAr = dto.nameAr.trim();
+    const clash = await this.prisma.diagnosisTag.findFirst({ where: { nameAr }, select: { id: true } });
+    if (clash) throw new ConflictException('الوسم ده موجود بالفعل');
+    const last = await this.prisma.diagnosisTag.aggregate({ _max: { sortOrder: true } });
+    return this.prisma.$transaction(async (tx) => {
+      const tag = await tx.diagnosisTag.create({
+        data: {
+          nameAr,
+          sortOrder: dto.sortOrder ?? (last._max.sortOrder ?? 0) + 10,
+          isActive: dto.isActive ?? true,
+        },
+        select: { id: true, nameAr: true, sortOrder: true, isActive: true },
+      });
+      await this.audit(tx, adminId, 'DIAGNOSIS_TAG_CREATED', 'DiagnosisTag', tag.id, undefined, { nameAr: tag.nameAr });
+      return tag;
+    });
+  }
+
+  /** A rename or a hide. The tag keeps its id, so the visits already carrying it follow the new name. */
+  async updateDiagnosisTag(adminId: string, id: string, dto: DiagnosisTagDto) {
+    const current = await this.prisma.diagnosisTag.findUnique({ where: { id }, select: { id: true, nameAr: true } });
+    if (!current) throw new NotFoundException('Diagnosis tag not found');
+    const nameAr = dto.nameAr.trim();
+    const clash = await this.prisma.diagnosisTag.findFirst({ where: { nameAr, id: { not: id } }, select: { id: true } });
+    if (clash) throw new ConflictException('فيه وسم تاني بنفس الاسم');
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.diagnosisTag.update({
+        where: { id },
+        data: {
+          nameAr,
+          ...(dto.sortOrder === undefined ? {} : { sortOrder: dto.sortOrder }),
+          ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
+        },
+        select: { id: true, nameAr: true, sortOrder: true, isActive: true },
+      });
+      await this.audit(tx, adminId, 'DIAGNOSIS_TAG_UPDATED', 'DiagnosisTag', id, undefined, {
+        from: current.nameAr,
+        to: updated.nameAr,
+        isActive: updated.isActive,
+      });
+      return updated;
+    });
+  }
+
+  /** The order he dragged the tags into, written in one step so the doctor never sees a half-reordered list. */
+  async reorderDiagnosisTags(adminId: string, dto: DiagnosisTagReorderDto) {
+    const ids = [...new Set(dto.ids)];
+    const found = await this.prisma.diagnosisTag.count({ where: { id: { in: ids } } });
+    if (found !== ids.length) throw new NotFoundException('One of these tags no longer exists');
+    return this.prisma.$transaction(async (tx) => {
+      for (const [index, id] of ids.entries()) {
+        await tx.diagnosisTag.update({ where: { id }, data: { sortOrder: (index + 1) * 10 } });
+      }
+      await this.audit(tx, adminId, 'DIAGNOSIS_TAG_REORDERED', 'DiagnosisTag', ids[0], undefined, { count: ids.length });
+      return { reordered: ids.length };
+    });
+  }
+
+  /**
+   * Removing a tag for good. The visits that carried it keep their notes and lose the label (the database sets the
+   * reference to null, it never deletes a note), so the answer says how many visits were detached and the audit row
+   * records it: nothing about a patient disappears quietly.
+   */
+  async deleteDiagnosisTag(adminId: string, id: string, dto: DeleteDto) {
+    const tag = await this.prisma.diagnosisTag.findUnique({ where: { id }, select: { id: true, nameAr: true } });
+    if (!tag) throw new NotFoundException('Diagnosis tag not found');
+    this.assertConfirm(dto.confirmName, tag.nameAr);
+    const used = await this.prisma.visitNote.count({ where: { diagnosisTagId: id } });
+    return this.prisma.$transaction(async (tx) => {
+      await tx.diagnosisTag.delete({ where: { id } });
+      await this.audit(tx, adminId, 'DIAGNOSIS_TAG_DELETED', 'DiagnosisTag', id, dto.reason, {
+        nameAr: tag.nameAr,
+        detachedVisits: used,
+      });
+      return { deleted: true, detachedVisits: used };
     });
   }
 

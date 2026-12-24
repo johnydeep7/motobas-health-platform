@@ -239,6 +239,21 @@ export class SpecialtyDto {
   @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
+/**
+ * «وسم تشخيص»: the short Arabic label a doctor puts on a visit beside his note, so the clinic can count similar cases
+ * later without reading anyone's note. The owner writes the list; nothing here is fixed in code.
+ */
+export class DiagnosisTagDto {
+  @IsString() @Length(2, 80) nameAr!: string;
+  @IsOptional() @IsInt() @Min(0) @Max(100000) sortOrder?: number;
+  @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
+/** The whole tag list in the order he dragged it into. Ids he left out keep their place at the end. */
+export class DiagnosisTagReorderDto {
+  @IsArray() @ArrayMaxSize(500) @IsUUID('4', { each: true }) ids!: string[];
+}
+
 /** The whole list in the order the owner dragged it into. Ids he left out keep their place at the end. */
 export class SpecialtyReorderDto {
   @IsArray() @ArrayMaxSize(500) @IsUUID('4', { each: true }) ids!: string[];

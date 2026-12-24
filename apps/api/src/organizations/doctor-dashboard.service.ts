@@ -1,7 +1,8 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { FeaturesService } from '../growth/features.service';
+import { isTestPatient } from '../common/test-patients';
 
 /** A booking's money, as one number, from one place: the basis the doctor's profile carries. */
 export type IncomeBasis = 'PER_VISIT' | 'SHARE';
@@ -256,7 +257,7 @@ export class DoctorDashboardService {
         confirmedStartAt: true,
         preferredStartAt: true,
         branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
-        visitNote: { select: { bodyAr: true, updatedAt: true } },
+        visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } } },
       },
     });
     return {
@@ -274,6 +275,7 @@ export class DoctorDashboardService {
         branch: r.branchService.branch.name,
         note: r.visitNote?.bodyAr ?? null,
         noteUpdatedAt: r.visitNote?.updatedAt ?? null,
+        diagnosisTag: r.visitNote?.diagnosisTag ? { id: r.visitNote.diagnosisTag.id, nameAr: r.visitNote.diagnosisTag.nameAr } : null,
       })),
       dayEnd: dayEnd.toISOString(),
     };
@@ -285,24 +287,34 @@ export class DoctorDashboardService {
    * visit log opened by a booking's own code, or the patient's own confirmed account. Health information is not
    * collected for nothing, so a note nobody could read is refused instead of stored.
    */
-  async saveVisitNote(userId: string, bookingId: string, text: string) {
+  async saveVisitNote(userId: string, bookingId: string, text: string, diagnosisTagId?: string | null) {
     const readable = (await this.features.isOn('VISIT_LOG')) || (await this.features.isOn('PATIENT_ACCOUNT'));
     if (!readable) throw new NotFoundException('Visit log is not enabled');
     const doctor = await this.profile(userId);
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
-      select: { id: true, doctorId: true, branchId: true, status: true },
+      select: { id: true, doctorId: true, branchId: true, status: true, patientPhoneSnapshot: true },
     });
     if (!booking) throw new NotFoundException('Booking not found');
     if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
     if (booking.status !== 'COMPLETED') throw new ConflictException('A note is written after the visit is completed');
     const body = text.trim().slice(0, 1200);
     if (!body) return this.clearVisitNote(userId, bookingId);
+    // The label comes from the owner's list and nowhere else: a tag he hid is not accepted on a new visit, while a
+    // visit that already carries one keeps it.
+    // The tag is a diagnosis on a real patient, so it waits for the owner's switch and the legal decision. With it off
+    // the note is still saved - the doctor's words are his own record - and only the label is left out.
+    const tagOpen = (await this.features.isOn('VISIT_DIAGNOSIS_TAG')) || isTestPatient(booking.patientPhoneSnapshot);
+    const tagId = diagnosisTagId && tagOpen ? diagnosisTagId : null;
+    if (tagId) {
+      const tag = await this.prisma.diagnosisTag.findFirst({ where: { id: tagId, isActive: true }, select: { id: true } });
+      if (!tag) throw new BadRequestException('وسم التشخيص ده مش متاح');
+    }
     const saved = await this.prisma.visitNote.upsert({
       where: { bookingId: booking.id },
-      create: { bookingId: booking.id, doctorId: doctor.id, branchId: booking.branchId, bodyAr: body },
-      update: { bodyAr: body, doctorId: doctor.id, branchId: booking.branchId },
-      select: { id: true, bookingId: true, bodyAr: true, updatedAt: true },
+      create: { bookingId: booking.id, doctorId: doctor.id, branchId: booking.branchId, bodyAr: body, diagnosisTagId: tagId },
+      update: { bodyAr: body, doctorId: doctor.id, branchId: booking.branchId, diagnosisTagId: tagId },
+      select: { id: true, bookingId: true, bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } },
     });
     await this.prisma.auditLog.create({
       data: {
@@ -310,10 +322,25 @@ export class DoctorDashboardService {
         action: 'VISIT_NOTE_SAVED',
         entityType: 'VisitNote',
         entityId: saved.id,
-        metadata: { bookingId: booking.id },
+        metadata: { bookingId: booking.id, diagnosisTagId: saved.diagnosisTag?.id ?? null },
       },
     });
     return saved;
+  }
+
+  /**
+   * The labels he may put on a visit: the owner's list, the active ones, in the owner's order. Read here rather than
+   * per clinic because the list is the platform's, not one clinic's, and a doctor who works in two places picks from
+   * the same words in both.
+   */
+  async diagnosisTags() {
+    // No picker while the switch is closed: an option the server would refuse is a trap, not a feature.
+    if (!(await this.features.isOn('VISIT_DIAGNOSIS_TAG'))) return [];
+    return this.prisma.diagnosisTag.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
+      select: { id: true, nameAr: true },
+    });
   }
 
   /** The doctor takes his own note back off a visit. The row goes, so the patient's log shows no note at all. */

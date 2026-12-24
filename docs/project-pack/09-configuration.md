@@ -33,6 +33,7 @@ Two facts to know before reading the table:
 | `REDIS_URL` | API | Optional shared rate-limit store. Absent in production, where the counters live in PostgreSQL. |
 | `RATE_LIMIT_STORE` | API | `memory` forces per-process counters, for a local run with no database. |
 | `RATE_LIMIT_MULTIPLIER` | API | Multiplies every rate limit. Test environments only. |
+| `TEST_PATIENT_PHONES` | API | Comma-separated phone numbers that count as «زيارات تجريبية». While the `VISIT_BIRTH_FACTS` / `VISIT_DIAGNOSIS_TAG` switches are closed, the server writes a birth date, a sex or a diagnosis tag on a test visit only. Empty by default, which means nothing is written at all. Testing hook, not a product setting: leave it empty in production. |
 | `API_HEAP_MB`, `WEB_HEAP_MB`, `API_READY_TIMEOUT_MS` | `start-merged.sh` | Node heap caps for the two processes and how long the site waits for the API before starting. Defaults fit the 512 MB container. |
 
 ## Public URLs and build-time web values

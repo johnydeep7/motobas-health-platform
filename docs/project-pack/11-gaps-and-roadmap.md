@@ -36,6 +36,7 @@ does not do. None of that substitutes for the review.
 
 **No ads, no paid placements, and a facility's own edit still publishes directly.** The feature switches on
 2026-12-13: `FACILITY_CARD` on, `FACILITY_CARD_PHOTO` on, `SPECIALTY_BROWSE` on, `HOURLY_REPORTS` on;
+2026-12-24: `VISIT_BIRTH_FACTS` and `VISIT_DIAGNOSIS_TAG` added and left **off**: a birth date, a sex or a diagnosis tag on a real patient waits for the consent, retention and legal review (law 151/2020). The columns, the `diagnosis_tags` table and the endpoints exist; the server writes nothing while the switches are closed, except on a visit whose phone is listed in `TEST_PATIENT_PHONES`;
 `ADS_SEARCH_TOP`, `ADS_HOME_BANNER`, `FEATURED_PLACEMENT` and `FACILITY_REVIEW` off. So there are no ads and no
 featured placements in the product today, and a facility that edits its own profile goes live the moment it saves.
 Each of those is built behind its switch.

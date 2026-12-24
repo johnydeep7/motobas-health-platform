@@ -28,6 +28,7 @@ import { OrgsTab } from './tabs/OrgsTab';
 import { ServicesTab } from './tabs/ServicesTab';
 import { DoctorsTab } from './tabs/DoctorsTab';
 import { SpecialtiesTab } from './tabs/SpecialtiesTab';
+import { DiagnosisTagsTab } from './tabs/DiagnosisTagsTab';
 import { HomeBlocksTab } from './tabs/HomeBlocksTab';
 import { FeaturedTab } from './tabs/FeaturedTab';
 import { ListingsTab } from './tabs/ListingsTab';
@@ -53,6 +54,7 @@ const TAB_KEYS = [
   'services',
   'doctors',
   'specialties',
+  'diagnosis',
   'listings',
   'claims',
   'places',
@@ -117,6 +119,7 @@ export default function ManagePage() {
     | 'services'
     | 'doctors'
     | 'specialties'
+    | 'diagnosis'
     | 'listings'
     | 'claims'
     | 'places'
@@ -363,6 +366,7 @@ export default function ManagePage() {
         ['services', 'الخدمات'],
         ['doctors', 'الأطباء'],
         ['specialties', 'التخصصات'],
+        ['diagnosis', 'وسوم التشخيص'],
       ],
     },
     {
@@ -472,6 +476,7 @@ export default function ManagePage() {
           {tab === 'services' && <ServicesTab setMsg={setMsg} />}
           {tab === 'doctors' && <DoctorsTab setMsg={setMsg} />}
           {tab === 'specialties' && <SpecialtiesTab setMsg={setMsg} />}
+          {tab === 'diagnosis' && <DiagnosisTagsTab setMsg={setMsg} />}
           {tab === 'blocks' && <HomeBlocksTab setMsg={setMsg} />}
           {tab === 'featured' && <FeaturedTab setMsg={setMsg} />}
           {tab === 'listings' && <ListingsTab setMsg={setMsg} />}

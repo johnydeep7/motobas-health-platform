@@ -112,9 +112,13 @@ const complete = (bookingId) =>
 
 test('with the switch off nothing exists: no log, no note', async () => {
   await setSwitch(false);
+  // The precondition, asserted instead of assumed: the shards share one database, and a switch another file flipped would
+  // make this test report a product bug that is not there. If this line ever fails, the leak is in another file.
+  const row = await prisma.featureSwitch.findUnique({ where: { key: 'VISIT_LOG' } });
+  assert.equal(row?.isEnabled, false, 'the visit-log switch is off before the request');
   const booking = await book(phone());
   const log = await post('/bookings/manage/visits', { publicReference: booking.publicReference, manageToken: booking.manageToken });
-  assert.equal(log.status, 404);
+  assert.equal(log.status, 404, `the log answered ${log.status}: ${await log.text()}`);
   await complete(booking.id);
   const note = await call(ctx.aSession, 'PUT', `/me/doctor/bookings/${booking.id}/note`, { text: 'الحالة مستقرة' });
   assert.equal(note.status, 404);
