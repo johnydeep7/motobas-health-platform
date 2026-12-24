@@ -1,0 +1,120 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import PatientReportsPanel from '../../app/_components/PatientReportsPanel';
+
+// «تقارير العيادة» in the clinic panel: the filters, the two «غير محدد» lines, the empty state, the failed read, and the
+// attachments block that stays closed.
+
+const row = (over: Record<string, unknown> = {}) => ({
+  bookingId: 'b1',
+  publicReference: 'MTB-1',
+  patientName: 'منى حسن',
+  phoneTail: '123',
+  at: '2026-12-20T09:00:00.000Z',
+  serviceName: 'كشف',
+  doctorName: 'سارة',
+  branchName: 'الفرع الرئيسي',
+  age: 41,
+  gender: 'FEMALE',
+  diagnosisTag: null,
+  ...over,
+});
+
+const report = (over: Record<string, unknown> = {}) => ({
+  window: { from: '2026-11-25', to: '2026-12-24' },
+  filters: { q: null, minAge: null, maxAge: null, tagId: null, tagName: null },
+  matched: 2,
+  truncated: false,
+  totals: { visits: 2, patients: 2, genderUnknown: 1, ageUnknown: 1 },
+  byGender: { male: 1, female: 0, unknown: 1 },
+  byAge: [{ key: '36-60', labelAr: '٣٦ – ٦٠', visits: 1 }],
+  byMonth: [{ key: '2026-12', labelAr: '١٢/٢٠٢٦', visits: 2 }],
+  byDay: [{ key: '2026-12-20', visits: 1 }],
+  byWeek: [{ key: '2026-12-14', visits: 2 }],
+  byHour: [{ hour: 9, visits: 1 }],
+  topServices: [{ name: 'كشف', visits: 2 }],
+  topDoctors: [{ name: 'سارة', visits: 2 }],
+  byTag: [],
+  rows: [row(), row({ bookingId: 'b2', publicReference: 'MTB-2', patientName: 'بلا بيانات', age: null, gender: null })],
+  ...over,
+});
+
+const setup = (load: (path: string) => Promise<{ ok: boolean; data: unknown }>) => {
+  const spy = vi.fn(load);
+  render(<PatientReportsPanel load={spy} base="/manage/organizations/o1" tagsPath="/manage/organizations/o1/diagnosis-tags" />);
+  return spy;
+};
+
+describe('«تقارير العيادة»', () => {
+  it('asks for the last thirty days, and says how many visits have no sex or no birth date', async () => {
+    const load = setup(async (path) =>
+      path.includes('/patients') ? { ok: true, data: report() } : { ok: true, data: { tags: [{ id: 't1', nameAr: 'نزلة' }] } },
+    );
+
+    expect(await screen.findByText(/زيارة ·/)).toBeInTheDocument();
+    const patients = load.mock.calls.map((c) => c[0] as string).find((p) => p.includes('/patients'))!;
+    expect(patients).toContain('/manage/organizations/o1/patients?');
+    expect(patients).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
+
+    expect(screen.getByText(/من غير نوع مسجّل/)).toBeInTheDocument();
+    expect(screen.getByText(/من غير تاريخ ميلاد/)).toBeInTheDocument();
+    // The tag list is the owner's, and it lands in the filter as an option.
+    expect(await screen.findByRole('option', { name: 'نزلة' })).toBeInTheDocument();
+  });
+
+  it('sends the search and the age range it was given, not the defaults', async () => {
+    const load = setup(async (path) => ({ ok: true, data: path.includes('/patients') ? report() : { tags: [] } }));
+    await screen.findByText(/زيارة ·/);
+
+    fireEvent.change(screen.getByLabelText('بحث بالاسم أو الرقم'), { target: { value: 'منى' } });
+    fireEvent.change(screen.getByLabelText('السن من'), { target: { value: '18' } });
+    fireEvent.click(screen.getByRole('button', { name: 'اعرض' }));
+
+    await waitFor(() => expect(load.mock.calls.filter((c) => (c[0] as string).includes('/patients')).length).toBe(2));
+    const second = load.mock.calls
+      .map((c) => c[0] as string)
+      .filter((p) => p.includes('/patients'))[1];
+    expect(second).toContain('q=%D9%85%D9%86%D9%89');
+    expect(second).toContain('minAge=18');
+  });
+
+  it('shows an empty report without pretending the clinic had no patients', async () => {
+    setup(async (path) => ({
+      ok: true,
+      data: path.includes('/patients')
+        ? report({
+            totals: { visits: 0, patients: 0, genderUnknown: 0, ageUnknown: 0 },
+            byGender: { male: 0, female: 0, unknown: 0 },
+            byAge: [],
+            byMonth: [],
+            byDay: [],
+            byWeek: [],
+            byHour: [{ hour: 9, visits: 0 }],
+            topServices: [],
+            topDoctors: [],
+            rows: [],
+          })
+        : { tags: [] },
+    }));
+
+    expect(await screen.findByText(/زيارة ·/)).toBeInTheDocument();
+    expect(screen.getByText('مفيش زيارات في المدة دي.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'تنزيل CSV' })).toBeDisabled();
+  });
+
+  it('says the read failed instead of showing an empty page', async () => {
+    setup(async () => ({ ok: false, data: {} }));
+    expect(await screen.findByText('مقدرناش نقرا التقرير دلوقتي. جرّب تاني.')).toBeInTheDocument();
+  });
+
+  it('keeps the radiology and lab attachments closed, and says why', async () => {
+    setup(async (path) => ({ ok: true, data: path.includes('/patients') ? report() : { tags: [] } }));
+    await screen.findByText(/زيارة ·/);
+
+    const block = document.querySelector('[data-reports-attachments-placeholder]')!;
+    expect(block).toHaveAttribute('aria-disabled', 'true');
+    expect(block.textContent).toContain('مؤجلة');
+    expect(block.textContent).toContain('مفيش أي بيانات بتتجمع');
+    expect(block.querySelector('input')).toBeNull();
+  });
+});
