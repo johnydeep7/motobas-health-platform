@@ -71,8 +71,7 @@ after(async () => {
 });
 
 const planUrl = () => `/platform-admin/manage/organizations/${ctx.org.id}/plan`;
-const reportUrl = () =>
-  `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/reports/patients?from=2026-01-01&to=2030-01-01`;
+const reportUrl = () => `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/reports/patients?from=2026-01-01&to=2030-01-01`;
 
 test('a new clinic starts on the free plan, and the admin list carries it', async () => {
   const org = await prisma.organization.findUnique({ where: { id: ctx.org.id }, select: { plan: true } });
