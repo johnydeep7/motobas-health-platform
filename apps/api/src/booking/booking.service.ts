@@ -193,6 +193,9 @@ export class BookingService {
     const publicReference = `MTB-${randomBytes(5).toString('hex').toUpperCase()}`;
     try {
       let manageTokenExpiresAt = computeManageTokenExpiry(now, preferredAt);
+      // Read once, before the transaction: the two new fields are written only while the owner's switch is open, and a
+      // feature read has no business holding a transaction connection open while a patient waits.
+      const birthFacts = await this.birthFactsOpen();
       const created = await this.prisma.$transaction(
         async (tx) => {
           // Serialize per-phone limit checks so parallel requests cannot bypass them.
@@ -257,8 +260,6 @@ export class BookingService {
           // new row per visit. The advisory lock taken above already serialises two bookings of the same number, so this
           // cannot create a second record for one phone.
           const patientProfileId = await this.patientProfileFor(tx, phone, input.patientName.trim());
-          // Read once, outside the object below: the two fields are written only while the owner's switch is open.
-          const birthFacts = await this.birthFactsOpen();
           const booking = await tx.booking.create({
             data: {
               publicReference,
