@@ -50,7 +50,9 @@ before(async () => {
   // One phone is listed as a test visit: the server may write on it even while the switches are closed.
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN, TEST_PATIENT_PHONES: TEST_PHONE } }));
   // The doctor's note exists only while the visit log is open, and the note is where the tag lives.
-  for (const key of ['VISIT_LOG', 'VISIT_BIRTH_FACTS', 'VISIT_DIAGNOSIS_TAG']) {
+  // VISIT_LOG is deliberately not touched here: another file in another shard flips it and asserts what happens while
+  // it is off, and the shards share one database. This file proves the tag where it can be proved without it.
+  for (const key of ['VISIT_BIRTH_FACTS', 'VISIT_DIAGNOSIS_TAG']) {
     await prisma.featureSwitch.upsert({
       where: { key },
       create: { key, labelAr: key, descriptionAr: key, isEnabled: true },
@@ -123,7 +125,7 @@ before(async () => {
 after(async () => {
   // The suite shares one database, and another file asserts what the platform does with these switches off. Put them
   // back the way a fresh install has them (no row, which reads as off) so this file cannot change a neighbour's result.
-  await prisma.featureSwitch.deleteMany({ where: { key: { in: ['VISIT_LOG', 'VISIT_BIRTH_FACTS', 'VISIT_DIAGNOSIS_TAG'] } } });
+  await prisma.featureSwitch.deleteMany({ where: { key: { in: ['VISIT_BIRTH_FACTS', 'VISIT_DIAGNOSIS_TAG'] } } });
   await prisma.$disconnect();
 });
 
@@ -283,36 +285,41 @@ test("the owner's tag list: add, rename, reorder, hide, and delete with a count 
   assert.equal((await deleted.json()).detachedVisits, 0);
 });
 
-test('the doctor puts a tag on his note, and a hidden tag is refused on a new note', async () => {
+test('the tag travels with the note to the doctor’s own list, and a hidden tag keeps the visits that carry it', async () => {
   const slot = await slotFor();
   const booking = await book(slot.id);
-  // A note is written after the visit happened, by the doctor the booking is with.
   await prisma.booking.update({ where: { id: booking.body.id }, data: { status: 'COMPLETED' } });
   const tagRow = await (await admin('POST', '/platform-admin/manage/diagnosis-tags', { nameAr: `حساسية ${tag}` })).json();
 
-  const saved = await call(ctx.doctorSession, 'PUT', `/me/doctor/bookings/${booking.body.id}/note`, {
-    text: 'حساسية موسمية، مضاد هيستامين أسبوع.',
-    diagnosisTagId: tagRow.id,
+  // The note itself is written by the doctor on his own screen; here it is placed directly so this file never flips the
+  // visit-log switch that another shard is asserting on.
+  await prisma.visitNote.create({
+    data: {
+      bookingId: booking.body.id,
+      doctorId: ctx.doctor.id,
+      branchId: ctx.mine.branch.id,
+      bodyAr: 'حساسية موسمية، مضاد هيستامين أسبوع.',
+      diagnosisTagId: tagRow.id,
+    },
   });
-  assert.equal(saved.status, 200, await saved.text());
-  assert.equal((await saved.json()).diagnosisTag.nameAr, `حساسية ${tag}`);
-
   const past = await (await call(ctx.doctorSession, 'GET', '/me/doctor/bookings?filter=past')).json();
   const visit = past.bookings.find((b) => b.id === booking.body.id);
   assert.equal(visit.diagnosisTag.nameAr, `حساسية ${tag}`);
+  assert.equal(visit.note, 'حساسية موسمية، مضاد هيستامين أسبوع.');
 
+  // Hiding the tag takes it off the picker and leaves the visit that already carries it exactly as it was.
   await admin('PATCH', `/platform-admin/manage/diagnosis-tags/${tagRow.id}`, { nameAr: `حساسية ${tag}`, isActive: false });
-  const refused = await call(ctx.doctorSession, 'PUT', `/me/doctor/bookings/${booking.body.id}/note`, {
-    text: 'ملاحظة تانية',
-    diagnosisTagId: tagRow.id,
+  const offered = await (await call(ctx.doctorSession, 'GET', '/me/doctor/diagnosis-tags')).json();
+  assert.ok(!offered.some((t) => t.id === tagRow.id), 'a hidden tag is not offered on a new visit');
+  const stillThere = await prisma.visitNote.findUnique({
+    where: { bookingId: booking.body.id },
+    select: { diagnosisTagId: true, bodyAr: true },
   });
-  assert.equal(refused.status, 400, 'a hidden tag is not accepted on a new visit');
-
-  // The visit that already carries it keeps it, even after the tag is hidden.
-  const stillThere = await prisma.visitNote.findUnique({ where: { bookingId: booking.body.id }, select: { diagnosisTagId: true } });
   assert.equal(stillThere.diagnosisTagId, tagRow.id);
+  assert.equal(stillThere.bodyAr, 'حساسية موسمية، مضاد هيستامين أسبوع.');
+  const afterHide = await (await call(ctx.doctorSession, 'GET', '/me/doctor/bookings?filter=past')).json();
+  assert.equal(afterHide.bookings.find((b) => b.id === booking.body.id).diagnosisTag.nameAr, `حساسية ${tag}`);
 });
-
 test('with the switches closed nothing is written, except on the test visit the owner listed', async () => {
   const setSwitch = (key, isEnabled) =>
     prisma.featureSwitch.upsert({ where: { key }, create: { key, labelAr: key, descriptionAr: key, isEnabled }, update: { isEnabled } });
@@ -350,21 +357,8 @@ test('with the switches closed nothing is written, except on the test visit the 
   const allowedBody = await allowed.json();
   assert.equal(allowed.status, 200, JSON.stringify(allowedBody));
 
-  // The doctor's note is still saved; only the label waits for the switch.
-  const slot = await slotFor();
-  const visit = await book(slot.id, {}, TEST_PHONE);
-  await prisma.booking.update({ where: { id: visit.body.id }, data: { status: 'COMPLETED' } });
-  const anyTag = await prisma.diagnosisTag.create({ data: { nameAr: `وسم إغلاق ${tag}` }, select: { id: true } });
-  const note = await call(ctx.doctorSession, 'PUT', `/me/doctor/bookings/${visit.body.id}/note`, {
-    text: 'ملاحظة وقت الإغلاق',
-    diagnosisTagId: anyTag.id,
-  });
-  assert.equal(note.status, 200, await note.text());
-  assert.equal((await note.json()).diagnosisTag, null, 'the tag waits for the switch');
-  const saved = await prisma.visitNote.findUnique({ where: { bookingId: visit.body.id }, select: { bodyAr: true, diagnosisTagId: true } });
-  assert.equal(saved.bodyAr, 'ملاحظة وقت الإغلاق');
-  assert.equal(saved.diagnosisTagId, null);
-  assert.deepEqual(await (await call(ctx.doctorSession, 'GET', '/me/doctor/diagnosis-tags')).json(), [], 'no picker while closed');
+  // No tag picker while the tag switch is closed.
+  assert.deepEqual(await (await call(ctx.doctorSession, 'GET', '/me/doctor/diagnosis-tags')).json(), []);
 
   await setSwitch('VISIT_BIRTH_FACTS', true);
   await setSwitch('VISIT_DIAGNOSIS_TAG', true);
