@@ -1,204 +1,390 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import TodayPanel from '../../app/_components/TodayPanel';
 
-const inTwoHours = () => new Date(Date.now() + 2 * 3_600_000).toISOString();
-const yesterday = () => new Date(Date.now() - 26 * 3_600_000).toISOString();
+// «شاشة اليوم»: the day as reception works it. The test answers the same endpoints the panel calls and reads what it
+// sent, so what is proved is the desk's work — the next patient on top, the tap that records arrival, the tap that
+// records a no-show, and the confirmation of a request into a real slot — not that a component mounted.
+
+vi.mock('qrcode', () => ({ default: { toDataURL: vi.fn(async () => 'data:image/png;base64,AAAA') } }));
+
+type Reply = { ok: boolean; status: number; data: Record<string, unknown> };
+
+const cairoKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
+const today = cairoKey(new Date());
+const tomorrow = cairoKey(new Date(Date.now() + 86_400_000));
+const inMinutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
 
 const booking = (over: Record<string, unknown> = {}) => ({
   id: 'bk1',
-  publicReference: 'MTB-1234567890',
-  patientNameSnapshot: 'محمد علي',
-  patientPhoneSnapshot: '01004419520',
+  publicReference: 'REF-1',
+  patientNameSnapshot: 'منى',
+  patientPhoneSnapshot: '01012345678',
   status: 'CONFIRMED',
   mode: 'DIRECT',
   preferredStartAt: null,
-  confirmedStartAt: inTwoHours(),
-  branchServiceId: 'sv1',
-  service: 'كشف باطنة',
-  doctor: null,
+  confirmedStartAt: inMinutes(10),
+  branchServiceId: 'svc1',
+  service: 'كشف',
+  doctor: 'د. أحمد علي',
   ...over,
 });
 
-/** A `call` stand-in that answers the day endpoint and records every request. */
-function makeCall(
-  bookings: Array<Record<string, unknown>>,
-  handler?: (path: string, method?: string) => { ok: boolean; status: number; data: Record<string, unknown> } | undefined,
-) {
-  const calls: Array<{ path: string; method?: string }> = [];
-  const call = async (path: string, method = 'GET') => {
-    calls.push({ path, method });
-    const override = handler?.(path, method);
-    if (override) return override;
-    if (path.includes('/day?date=')) {
-      return {
-        ok: true,
-        status: 200,
-        data: {
-          date: path.split('date=')[1],
-          bookings,
-          totals: {
-            bookings: bookings.length,
-            activeBookings: bookings.length,
-            distinctPatients: bookings.length,
-            byStatus: bookings.reduce<Record<string, number>>(
-              (acc, b) => ({ ...acc, [String(b.status)]: (acc[String(b.status)] ?? 0) + 1 }),
-              {},
-            ),
-          },
-        },
-      };
-    }
-    return { ok: true, status: 200, data: {} };
-  };
-  return { call, calls };
+const dayReport = (over: Record<string, unknown> = {}) => ({
+  date: today,
+  totals: { bookings: 1, activeBookings: 1, distinctPatients: 1, byStatus: { CONFIRMED: 1 } },
+  bookings: [booking()],
+  ...over,
+});
+
+const slot = (over: Record<string, unknown> = {}) => ({
+  id: 'sl1',
+  startsAt: inMinutes(90),
+  capacity: 1,
+  bookedCount: 0,
+  status: 'OPEN',
+  heldUntil: null,
+  holdBookingId: null,
+  ...over,
+});
+
+const ok = (data: unknown): Reply => ({ ok: true, status: 200, data: data as Record<string, unknown> });
+const fail = (status = 500): Reply => ({ ok: false, status, data: {} });
+
+type Over = {
+  day?: () => Reply;
+  slots?: Reply;
+  checkin?: Reply;
+  noshow?: Reply;
+  confirm?: Reply;
+  verify?: Reply;
+  code?: Reply;
+};
+
+function stub(over: Over = {}) {
+  const asks: { path: string; method?: string; body?: unknown }[] = [];
+  const call = vi.fn(async (path: string, method?: string, body?: unknown): Promise<Reply> => {
+    asks.push({ path, method, body });
+    if (path.includes('/day?date=')) return over.day ? over.day() : ok(dayReport());
+    if (path.includes('/schedule/slots')) return over.slots ?? ok([slot()]);
+    if (path.endsWith('/check-in')) return over.checkin ?? ok({});
+    if (path.endsWith('/no-show')) return over.noshow ?? ok({});
+    if (path.endsWith('/confirm')) return over.confirm ?? ok({});
+    if (path.includes('patient-account/verify')) return over.verify ?? ok({});
+    if (path.endsWith('/patient-code'))
+      return over.code ?? ok({ code: '123456', expiresAt: inMinutes(15), qrPayload: 'mb:code', patientName: 'منى' });
+    return fail(404);
+  });
+  return { call, asks };
 }
 
-describe('the reception day screen', () => {
-  it('shows the day, the count and the next patient', async () => {
-    const { call } = makeCall([booking()]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
+const panel = (props: Partial<Parameters<typeof TodayPanel>[0]> = {}) => (
+  <TodayPanel call={props.call!} organizationId="o1" branchId="b1" clinicName="عيادة النور" {...props} />
+);
 
-    expect(await screen.findByText(/١ حجز في اليوم ده/)).toBeInTheDocument();
-    expect(await screen.findByText(/الجاي: محمد علي/)).toBeInTheDocument();
-    expect(screen.getAllByText(/كشف باطنة/).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: 'وصل' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'لم يحضر' })).toBeInTheDocument();
-  });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
-  it('marks the patient as arrived in one tap and reloads the day', async () => {
-    const { call, calls } = makeCall([booking()], (path, method) =>
-      method === 'POST' && path.endsWith('/check-in') ? { ok: true, status: 201, data: {} } : undefined,
-    );
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-
-    fireEvent.click(await screen.findByRole('button', { name: 'وصل' }));
-
-    expect(await screen.findByText('اتسجل وصول محمد علي.')).toBeInTheDocument();
-    expect(calls.some((c) => c.path.endsWith('/bk1/check-in') && c.method === 'POST')).toBe(true);
-    expect(calls.filter((c) => c.path.includes('/day?date=')).length).toBeGreaterThan(1);
-  });
-
-  it('records a no-show only after the desk confirms it', async () => {
-    const confirm = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirm);
-    const { call, calls } = makeCall([booking()], (path, method) =>
-      method === 'POST' && path.endsWith('/no-show') ? { ok: true, status: 201, data: {} } : undefined,
-    );
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-
-    fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
-
-    expect(confirm).toHaveBeenCalledWith('تسجيل إن محمد علي ماحضرش؟');
-    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/bk1/no-show'))).toBe(true));
-  });
-
-  it('says why a no-show was refused instead of leaving the tap silent', async () => {
-    // The server refuses a no-show more than an hour before the appointment. The desk used to read «مينفعش تسجل الغياب
-    // للحجز ده» with no reason, which reads like a permission problem rather than «too early».
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
-    const { call } = makeCall([booking()], (path, method) =>
-      method === 'POST' && path.endsWith('/no-show')
-        ? { ok: false, status: 409, data: { message: 'Visit has not started yet' } }
-        : undefined,
-    );
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-
-    fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
-
-    expect(await screen.findByText('مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.')).toBeInTheDocument();
-  });
-
-  it('offers a call link and a WhatsApp reminder written for the clinic phone', async () => {
-    const { call } = makeCall([booking()]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-
-    const callLink = await screen.findByRole('link', { name: 'اتصل' });
-    expect(callLink.getAttribute('href')).toBe('tel:+201004419520');
-    const reminder = screen.getByRole('link', { name: 'تذكير' });
-    const href = reminder.getAttribute('href') ?? '';
-    expect(href.startsWith('https://wa.me/201004419520?text=')).toBe(true);
-    expect(decodeURIComponent(href)).toContain('MTB-1234567890');
-    expect(decodeURIComponent(href)).toContain('عيادة النور');
-  });
-
-  it('says the day is empty instead of showing an empty list', async () => {
-    const { call } = makeCall([]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-    expect(await screen.findByRole('heading', { name: 'مفيش حجوزات في اليوم ده' })).toBeInTheDocument();
-  });
-
-  it('does not call the day empty when the one booking on it is the next patient', async () => {
-    // The next patient is lifted out of the list, so the list underneath is empty on a day that has a booking. The
-    // day is not empty, and telling the desk it was sent it looking for a booking that was on the screen.
-    const { call } = makeCall([booking()]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-
-    expect(await screen.findByText(/الجاي: محمد علي/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'مفيش حجوزات في اليوم ده' })).not.toBeInTheDocument();
-  });
-
-  it('confirms a request from the day screen without leaving it', async () => {
-    const slot = { id: 'sl1', startsAt: inTwoHours(), capacity: 1, bookedCount: 0, status: 'OPEN' };
-    const { call, calls } = makeCall(
-      [booking({ status: 'PENDING', confirmedStartAt: null, preferredStartAt: inTwoHours() })],
-      (path, method) => {
-        if (path.includes('/schedule/slots')) return { ok: true, status: 200, data: [slot] as unknown as Record<string, unknown> };
-        if (method === 'POST' && path.endsWith('/confirm')) return { ok: true, status: 201, data: {} };
-        return undefined;
-      },
-    );
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" canConfirm />);
-
-    // A request waiting for a time has the one action the desk needs, on the screen it is already looking at.
-    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد' }));
-    const pick = await screen.findByRole('button', {
-      name: new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' }).format(
-        new Date(slot.startsAt),
-      ),
+describe('«شاشة اليوم» - the day the desk is working', () => {
+  it('puts the next patient on top and everybody else below, without showing anyone twice', async () => {
+    const next = booking({ id: 'next', patientNameSnapshot: 'سلمى', confirmedStartAt: inMinutes(10) });
+    const later = booking({ id: 'later', patientNameSnapshot: 'هدى', confirmedStartAt: inMinutes(120) });
+    const done = booking({ id: 'done', patientNameSnapshot: 'نور', status: 'COMPLETED' });
+    const { call } = stub({
+      day: () => ok(dayReport({ totals: { activeBookings: 3, byStatus: { CONFIRMED: 2, COMPLETED: 1 } }, bookings: [next, later, done] })),
     });
-    expect(calls.some((c) => c.path.includes('/services/sv1/schedule/slots'))).toBe(true);
+    const { container } = render(panel({ call }));
 
-    fireEvent.click(pick);
-
-    expect(await screen.findByText('اتأكد حجز محمد علي.')).toBeInTheDocument();
-    expect(calls.some((c) => c.path.endsWith('/bk1/confirm') && c.method === 'POST')).toBe(true);
+    expect(await screen.findByRole('heading', { name: 'الجاي: سلمى' })).toBeInTheDocument();
+    const cards = Array.from(container.querySelectorAll('[data-booking]')).map((el) => el.getAttribute('data-booking'));
+    expect(cards).toEqual(['next', 'later', 'done']);
+    // The next patient's card carries the doctor without the doubled title, and their own reference.
+    const top = container.querySelector('[data-booking="next"]')!;
+    expect(top.textContent).toContain('د. أحمد علي');
+    expect(top.textContent).toContain('REF-1');
+    // A finished visit is labelled as one, and the desk is not offered an arrival for it.
+    expect(container.querySelector('[data-booking="done"]')?.textContent).toContain('تمت الزيارة');
+    expect(within(container.querySelector('[data-booking="done"]') as HTMLElement).queryByRole('button', { name: 'وصل' })).toBeNull();
   });
 
-  it('leaves the confirm action out for a role that cannot confirm', async () => {
-    const { call } = makeCall([booking({ status: 'PENDING', confirmedStartAt: null, preferredStartAt: inTwoHours() })]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
+  it('counts the day out loud, so the desk knows how much is left before it starts', async () => {
+    const { call } = stub({
+      day: () =>
+        ok(
+          dayReport({
+            totals: { activeBookings: 5, byStatus: { CHECKED_IN: 2, PENDING: 1, COMPLETED: 1, NO_SHOW: 1 } },
+            bookings: [booking()],
+          }),
+        ),
+    });
+    render(panel({ call }));
 
-    expect(await screen.findByText('محمد علي')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'تأكيد' })).not.toBeInTheDocument();
+    const totals = await screen.findByText(/حجز في اليوم ده/);
+    expect(totals.textContent).toBe('٥ حجز في اليوم ده · وصل ٢ · مستني تأكيد ١ · خلصوا ١ · ماجوش ١');
   });
 
-  it('loads the day the desk picks from the strip', async () => {
-    const { call, calls } = makeCall([booking()]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-    await screen.findByText(/الجاي: محمد علي/);
+  it('says the day is empty instead of drawing an empty list', async () => {
+    const { call } = stub({ day: () => ok(dayReport({ totals: { activeBookings: 0, byStatus: {} }, bookings: [] })) });
+    render(panel({ call }));
+
+    expect(await screen.findByRole('heading', { name: 'مفيش حجوزات في اليوم ده' })).toBeInTheDocument();
+    expect(screen.getByText('مفيش حجوزات النهارده')).toBeInTheDocument();
+    expect(screen.getByText(/تقدر كمان تسجل حجز تليفون/)).toBeInTheDocument();
+  });
+
+  it('tells the desk the day could not be read, rather than showing a day that looks free', async () => {
+    const { call } = stub({ day: () => fail(503) });
+    render(panel({ call }));
+
+    expect(await screen.findByText('مقدرناش نحمّل حجوزات اليوم.')).toBeInTheDocument();
+  });
+
+  it('asks for the day the desk tapped, not the day it opened on', async () => {
+    const { call, asks } = stub();
+    render(panel({ call }));
+    await waitFor(() => expect(asks.length).toBe(1));
+    expect(asks[0].path).toBe(`/bookings/organizations/o1/branches/b1/day?date=${today}`);
 
     fireEvent.click(screen.getByRole('button', { name: 'بكرة' }));
-
-    const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-    await waitFor(() => expect(calls.some((c) => c.path.endsWith(`?date=${tomorrow}`))).toBe(true));
-    // Tomorrow has no next-patient card: that card is about who is in the waiting room now.
-    expect(screen.queryByText(/الجاي:/)).not.toBeInTheDocument();
+    await waitFor(() => expect(asks.some((a) => a.path.endsWith(`date=${tomorrow}`))).toBe(true));
   });
 
-  it('shows yesterday’s finished visits without a next patient', async () => {
-    const { call } = makeCall([
-      booking({ id: 'bk9', status: 'COMPLETED', confirmedStartAt: yesterday(), patientNameSnapshot: 'سعاد فتحي' }),
-    ]);
-    render(<TodayPanel call={call} organizationId="o1" branchId="b1" clinicName="عيادة النور" />);
-    await screen.findByText(/١ حجز في اليوم ده/);
+  it('records an arrival, then re-reads the day so the list agrees with what it just did', async () => {
+    const onChanged = vi.fn();
+    const { call, asks } = stub();
+    render(panel({ call, onChanged }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'إمبارح' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'وصل' }));
+    expect(await screen.findByText('اتسجل وصول منى.')).toBeInTheDocument();
+    const sent = asks.find((a) => a.path.endsWith('/check-in'))!;
+    expect(sent.path).toBe('/bookings/organizations/o1/branches/b1/bk1/check-in');
+    expect(sent.method).toBe('POST');
+    // The day is read again after the action: the card on screen is the server's answer, not the tap's hope.
+    await waitFor(() => expect(asks.filter((a) => a.path.includes('/day?date=')).length).toBe(2));
+    expect(onChanged).toHaveBeenCalled();
+  });
 
-    expect(await screen.findByText('سعاد فتحي')).toBeInTheDocument();
-    expect(screen.queryByText(/الجاي:/)).not.toBeInTheDocument();
+  it('explains why the arrival did not go through, and does not pretend the desk changed anything', async () => {
+    const onChanged = vi.fn();
+    const { call } = stub({ checkin: fail(409) });
+    render(panel({ call, onChanged }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'وصل' }));
+    expect(await screen.findByText('مينفعش تسجل الوصول للحجز ده؛ الحجز مش مؤكد.')).toBeInTheDocument();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('asks before it writes somebody down as a no-show, and sends nothing when the desk says no', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { call, asks } = stub();
+    render(panel({ call }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    expect(confirmSpy).toHaveBeenCalledWith('تسجيل إن منى ماحضرش؟');
+    expect(asks.some((a) => a.path.endsWith('/no-show'))).toBe(false);
+  });
+
+  it('writes the no-show once the desk confirms it', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { call, asks } = stub();
+    render(panel({ call }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    expect(await screen.findByText('اتسجل إن منى ماحضرش.')).toBeInTheDocument();
+    expect(asks.find((a) => a.path.endsWith('/no-show'))?.method).toBe('POST');
+  });
+
+  it('refuses a no-show more than an hour early, and says the rule it hit', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { call, asks } = stub({
+      day: () => ok(dayReport({ bookings: [booking({ confirmedStartAt: inMinutes(120) })] })),
+      noshow: fail(409),
+    });
+    render(panel({ call }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'لم يحضر' }));
+    expect(await screen.findByText('مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.')).toBeInTheDocument();
+    // The rule is the server's: the tap goes, the refusal comes back, and the desk is told which rule it hit.
+    expect(asks.some((a) => a.path.endsWith('/no-show'))).toBe(true);
+    expect(screen.queryByText('اتسجل إن منى ماحضرش.')).toBeNull();
+  });
+
+  it('confirms a waiting request into the slot it is held for, and only offers slots that are really free', async () => {
+    const pending = booking({ id: 'req', status: 'PENDING', confirmedStartAt: null, preferredStartAt: `${today}T09:00:00.000Z` });
+    const { call, asks } = stub({
+      day: () => ok(dayReport({ totals: { activeBookings: 1, byStatus: { PENDING: 1 } }, bookings: [pending] })),
+      slots: ok([
+        slot({ id: 'free' }),
+        slot({ id: 'full', bookedCount: 1 }),
+        slot({ id: 'held', bookedCount: 1, holdBookingId: 'req' }),
+        slot({ id: 'past', startsAt: inMinutes(-60) }),
+        slot({ id: 'closed', status: 'CLOSED' }),
+      ]),
+    });
+    const { container } = render(panel({ call, canConfirm: true }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد' }));
+    await screen.findByText('اختار ميعاد لـ منى');
+    const slotsAsk = asks.find((a) => a.path.includes('/schedule/slots'))!;
+    expect(slotsAsk.path).toBe(`/organizations/o1/branches/b1/services/svc1/schedule/slots?from=${today}&to=${today}`);
+
+    const chips = Array.from(container.querySelectorAll('.today-picker-slots button')).map((b) => b.textContent ?? '');
+    expect(chips).toHaveLength(2);
+    // The slot kept for this very request is offered back to it, and marked as kept.
+    expect(chips.some((c) => c.includes('محجوز مؤقتًا'))).toBe(true);
+
+    const free = Array.from(container.querySelectorAll('.today-picker-slots button')).find(
+      (b) => !(b.textContent ?? '').includes('محجوز'),
+    )!;
+    fireEvent.click(free);
+    expect(await screen.findByText('اتأكد حجز منى.')).toBeInTheDocument();
+    const confirmAsk = asks.find((a) => a.path.endsWith('/confirm'))!;
+    expect(confirmAsk.path).toBe('/bookings/organizations/o1/branches/b1/req/confirm');
+    expect(confirmAsk.body).toEqual({ slotId: 'free' });
+    expect(screen.queryByText('اختار ميعاد لـ منى')).toBeNull();
+  });
+
+  it('says the slot went while the desk was choosing, instead of a generic refusal', async () => {
+    const pending = booking({ id: 'req', status: 'PENDING', confirmedStartAt: null, preferredStartAt: null });
+    const { call } = stub({
+      day: () => ok(dayReport({ bookings: [pending] })),
+      confirm: fail(409),
+    });
+    const { container } = render(panel({ call, canConfirm: true }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد' }));
+    await screen.findByText('اختار ميعاد لـ منى');
+    fireEvent.click(container.querySelector('.today-picker-slots button') as HTMLElement);
+    expect(await screen.findByText('الميعاد ده مبقاش متاح. اختار ميعاد تاني.')).toBeInTheDocument();
+  });
+
+  it('shows an empty slot list when the service has nothing free that day', async () => {
+    const pending = booking({ id: 'req', status: 'PENDING', confirmedStartAt: null });
+    const { call } = stub({ day: () => ok(dayReport({ bookings: [pending] })), slots: ok([]) });
+    render(panel({ call, canConfirm: true }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد' }));
+    expect(await screen.findByText('مفيش مواعيد فاضية في اليوم ده.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
+    expect(screen.queryByText('مفيش مواعيد فاضية في اليوم ده.')).toBeNull();
+  });
+
+  it('says the times could not be loaded when the slots endpoint fails', async () => {
+    const pending = booking({ id: 'req', status: 'PENDING', confirmedStartAt: null });
+    const { call } = stub({ day: () => ok(dayReport({ bookings: [pending] })), slots: fail(500) });
+    render(panel({ call, canConfirm: true }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد' }));
+    expect(await screen.findByText('مقدرناش نحمّل مواعيد الخدمة.')).toBeInTheDocument();
+    expect(screen.getByText('مفيش مواعيد فاضية في اليوم ده.')).toBeInTheDocument();
+  });
+
+  it('confirms the number on the visit belongs to the patient standing there, and refuses on a typo', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const withAccount = booking({ account: { exists: true, verified: false } });
+    const { call, asks } = stub({ day: () => ok(dayReport({ bookings: [withAccount] })) });
+    render(panel({ call, canConfirm: true }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد حساب المريض' }));
+    expect(confirmSpy).toHaveBeenCalledWith('تأكيد إن رقم منى بتاع حساب المريض ده؟ المريض لازم يكون قدامك.');
+    expect(asks.some((a) => a.path.includes('patient-account/verify'))).toBe(false);
+  });
+
+  it('sends the verification off the booking, and tells the desk when that number has no account', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const withAccount = booking({ account: { exists: true, verified: false } });
+    const { call, asks } = stub({ day: () => ok(dayReport({ bookings: [withAccount] })), verify: fail(404) });
+    render(panel({ call, canConfirm: true }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد حساب المريض' }));
+    expect(await screen.findByText('الرقم ده مفيش عليه حساب مريض. لو المريض عمل حساب، اتأكد إنه كتب نفس الرقم.')).toBeInTheDocument();
+    const sent = asks.find((a) => a.path.includes('patient-account/verify'))!;
+    expect(sent.path).toBe('/organizations/o1/branches/b1/patient-account/verify');
+    expect(sent.body).toEqual({ bookingId: 'bk1' });
+  });
+
+  it('records the verification off the visit and sends the desk to the patient file', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const onChanged = vi.fn();
+    const withAccount = booking({ account: { exists: true, verified: false } });
+    const { call, asks } = stub({ day: () => ok(dayReport({ bookings: [withAccount] })) });
+    render(panel({ call, canConfirm: true, onChanged }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'تأكيد حساب المريض' }));
+    expect(await screen.findByText('اتأكد حساب منى. هتلاقي كل زياراته في ملفه.')).toBeInTheDocument();
+    // The day is read again, and the list behind it is told to reload, so both views agree.
+    await waitFor(() => expect(asks.filter((a) => a.path.includes('/day?date=')).length).toBe(2));
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('marks an already verified account as verified instead of offering the confirmation again', async () => {
+    const verified = booking({ account: { exists: true, verified: true } });
+    const { call } = stub({ day: () => ok(dayReport({ bookings: [verified] })) });
+    render(panel({ call, canConfirm: true }));
+
+    expect(await screen.findByText('حساب موثّق')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'تأكيد حساب المريض' })).toBeNull();
+  });
+
+  it('opens the six-digit code and its QR for the patient in front of the desk, and closes them again', async () => {
+    const { call, asks } = stub();
+    const { container } = render(panel({ call, canConfirm: true }));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'كود للمريض' }));
+    const box = await screen.findByLabelText('كود المريض');
+    expect(box.textContent).toContain('كود ملف منى');
+    expect(box.textContent).toContain('123456');
+    expect(within(box).getByAltText('QR كود المريض')).toHaveAttribute('src', 'data:image/png;base64,AAAA');
+    expect(container.textContent).toContain('الكود جاهز. المريض يكتبه في «ملفك عند ميعاد» أو يمسح الـ QR.');
+    const sent = asks.find((a) => a.path.endsWith('/patient-code'))!;
+    expect(sent.body).toEqual({ bookingId: 'bk1' });
+
+    fireEvent.click(within(box).getByRole('button', { name: 'تمام، قفله' }));
+    expect(screen.queryByLabelText('كود المريض')).toBeNull();
+  });
+
+  it('says the code could not be issued rather than leaving the desk waiting', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { call } = stub({ code: fail(500) });
+    render(panel({ call, canConfirm: true }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'كود للمريض' }));
+    expect(await screen.findByText('مقدرناش نطلع الكود دلوقتي. جرّب تاني.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('كود المريض')).toBeNull();
+  });
+
+  it('writes the reminder from the clinic phone with the reference and the time, and dials the number', async () => {
+    const { call } = stub();
+    render(panel({ call }));
+
+    const call_link = await screen.findByRole('link', { name: 'اتصل' });
+    expect(call_link).toHaveAttribute('href', 'tel:+201012345678');
+    const reminder = screen.getByRole('link', { name: 'تذكير' });
+    const href = reminder.getAttribute('href') ?? '';
+    expect(href.startsWith('https://wa.me/201012345678?text=')).toBe(true);
+    expect(decodeURIComponent(href)).toContain('تذكير بميعادك في عيادة النور. رقم الحجز: REF-1. الميعاد: ');
+  });
+
+  it('offers no reminder to a landline or to a visit that is already done', async () => {
+    const landline = booking({ id: 'land', patientPhoneSnapshot: '0233333333' });
+    const done = booking({ id: 'done', status: 'COMPLETED' });
+    const { call } = stub({ day: () => ok(dayReport({ bookings: [landline, done] })) });
+    render(panel({ call }));
+
+    await screen.findByRole('heading', { name: 'منى' });
+    expect(screen.queryByRole('link', { name: 'تذكير' })).toBeNull();
+  });
+
+  it('keeps the confirmation and the code away from a doctor, who does not hold the desk actions', async () => {
+    const pending = booking({ id: 'req', status: 'PENDING', confirmedStartAt: null, account: { exists: true, verified: false } });
+    const { call } = stub({ day: () => ok(dayReport({ bookings: [pending] })) });
+    render(panel({ call }));
+
+    await screen.findByRole('heading', { name: 'منى' });
+    expect(screen.queryByRole('button', { name: 'تأكيد' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'كود للمريض' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'تأكيد حساب المريض' })).toBeNull();
   });
 });
