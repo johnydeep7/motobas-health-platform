@@ -34,19 +34,42 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const org = await prisma.organization.create({ data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
-  const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع' } });
+  const branch = await prisma.branch.create({
+    data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع' },
+  });
   const hash = await argon2.hash(PW);
   const mkUser = async (name, role) => {
-    const u = await prisma.user.create({ data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' } });
-    await prisma.organizationMembership.create({ data: { userId: u.id, organizationId: org.id, branchId: role === 'OWNER' ? null : branch.id, role, status: 'ACTIVE' } });
+    const u = await prisma.user.create({
+      data: { email: `${name}-${randomUUID().slice(0, 6)}@t.test`, displayName: name, passwordHash: hash, status: 'ACTIVE' },
+    });
+    await prisma.organizationMembership.create({
+      data: { userId: u.id, organizationId: org.id, branchId: role === 'OWNER' ? null : branch.id, role, status: 'ACTIVE' },
+    });
     return u;
   };
   const owner = await mkUser('owner', 'OWNER');
   const manager = await mkUser('manager', 'MANAGER');
   const doctorUser = await mkUser('doctor', 'DOCTOR');
-  const doctor = await prisma.doctorProfile.create({ data: { userId: doctorUser.id, fullName: 'سارة أحمد', verification: 'VERIFIED', organizationLinks: { create: { branchId: branch.id } } } });
+  const doctor = await prisma.doctorProfile.create({
+    data: {
+      userId: doctorUser.id,
+      fullName: 'سارة أحمد',
+      verification: 'VERIFIED',
+      organizationLinks: { create: { branchId: branch.id } },
+    },
+  });
   const svc = await prisma.medicalService.create({ data: { nameAr: `كشف-${tag}`, category: 'CONSULTATION' } });
-  const offering = await prisma.branchService.create({ data: { branchId: branch.id, medicalServiceId: svc.id, bookingMode: 'DIRECT', doctorId: doctor.id, price: 150, priceVerifiedAt: new Date(), isActive: true } });
+  const offering = await prisma.branchService.create({
+    data: {
+      branchId: branch.id,
+      medicalServiceId: svc.id,
+      bookingMode: 'DIRECT',
+      doctorId: doctor.id,
+      price: 150,
+      priceVerifiedAt: new Date(),
+      isActive: true,
+    },
+  });
   const tagRow = await prisma.diagnosisTag.create({ data: { nameAr: `وسم ${tag}` } });
 
   // Three visits that happened: a young male with a tag, an adult female, and one with nothing written about the patient.
@@ -73,7 +96,9 @@ before(async () => {
       select: { id: true },
     });
   const young = await visit({ patientNameSnapshot: 'طفل صغير', patientBirthDate: new Date('2020-05-01T00:00:00Z'), patientGender: 'MALE' });
-  await prisma.visitNote.create({ data: { bookingId: young.id, doctorId: doctor.id, branchId: branch.id, bodyAr: 'ملاحظة', diagnosisTagId: tagRow.id } });
+  await prisma.visitNote.create({
+    data: { bookingId: young.id, doctorId: doctor.id, branchId: branch.id, bodyAr: 'ملاحظة', diagnosisTagId: tagRow.id },
+  });
   await visit({ patientNameSnapshot: 'منى حسن', patientBirthDate: new Date('1985-07-14T00:00:00Z'), patientGender: 'FEMALE' });
   await visit({ patientNameSnapshot: 'بلا بيانات' });
 
@@ -103,7 +128,9 @@ test('the owner reads the report: visits, patients, and the missing facts counte
 
 test('the search, the age range and the tag each narrow the same read', async () => {
   const all = await (await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`)).json();
-  const byName = await (await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01&q=${encodeURIComponent('طفل')}`)).json();
+  const byName = await (
+    await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01&q=${encodeURIComponent('طفل')}`)
+  ).json();
   assert.ok(byName.totals.visits < all.totals.visits);
   assert.ok(byName.rows.every((row) => row.patientName.includes('طفل')));
 
