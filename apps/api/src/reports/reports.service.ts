@@ -103,10 +103,7 @@ export class ReportsService {
         status: 'COMPLETED',
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
         ...(scope.organizationId ? { branchService: { branch: { organizationId: scope.organizationId } } } : {}),
-        OR: [
-          { confirmedStartAt: { gte: from, lte: to } },
-          { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } },
-        ],
+        OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }],
         ...(q
           ? {
               AND: [
@@ -181,7 +178,12 @@ export class ReportsService {
         entityId: scope.branchId ?? scope.organizationId ?? 'all',
         actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.USER,
         actorUserId: actor.type === 'USER' ? actor.id : null,
-        metadata: { from: window.from, to: window.to, visits: visits.length, filtered: Boolean(q || minAge !== null || maxAge !== null || query.tagId) },
+        metadata: {
+          from: window.from,
+          to: window.to,
+          visits: visits.length,
+          filtered: Boolean(q || minAge !== null || maxAge !== null || query.tagId),
+        },
       },
     });
     return report;
