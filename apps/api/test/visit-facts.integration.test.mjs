@@ -44,21 +44,26 @@ const admin = (method, p, body) =>
     body: body ? JSON.stringify(body) : undefined,
   });
 const phone = () => '+2011' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
+/**
+ * The owner's switches, written the way the panel writes them.
+ *
+ * Set per test, never once for the file: the shards share one database, and another file in the same shard may flip the
+ * same rows between two of these tests. A test that needs a switch on opens it where it needs it.
+ */
+const setSwitch = (key, isEnabled) =>
+  prisma.featureSwitch.upsert({ where: { key }, create: { key, labelAr: key, descriptionAr: key, isEnabled }, update: { isEnabled } });
+const openSwitches = async () => {
+  await setSwitch('VISIT_BIRTH_FACTS', true);
+  await setSwitch('VISIT_DIAGNOSIS_TAG', true);
+};
 const cairoDay = (date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(date);
 
 before(async () => {
   // One phone is listed as a test visit: the server may write on it even while the switches are closed.
   ({ api: API } = await startApi({ env: { WEB_ORIGIN: ORIGIN, TEST_PATIENT_PHONES: TEST_PHONE } }));
   // The doctor's note exists only while the visit log is open, and the note is where the tag lives.
-  // VISIT_LOG is deliberately not touched here: another file in another shard flips it and asserts what happens while
-  // it is off, and the shards share one database. This file proves the tag where it can be proved without it.
-  for (const key of ['VISIT_BIRTH_FACTS', 'VISIT_DIAGNOSIS_TAG']) {
-    await prisma.featureSwitch.upsert({
-      where: { key },
-      create: { key, labelAr: key, descriptionAr: key, isEnabled: true },
-      update: { isEnabled: true },
-    });
-  }
+  // VISIT_LOG is deliberately not touched anywhere in this file: another file asserts what happens while it is off, and
+  // the shards share one database. This file proves the tag where it can be proved without it.
   await prisma.platformAdmin.create({
     data: { email: `${tag}@s.test`, displayName: 'A', passwordHash: await argon2.hash(ADMIN_PW), status: 'ACTIVE' },
   });
@@ -156,6 +161,7 @@ const book = async (slotId, extra = {}, patientPhone = phone()) => {
 };
 
 test('a booking keeps the birth date and the sex when they were given, and nothing when they were not', async () => {
+  await openSwitches();
   const withFacts = await book((await slotFor()).id, { patientBirthDate: '1993-01-01', patientGender: 'FEMALE' });
   assert.equal(withFacts.status, 201, JSON.stringify(withFacts.body));
   const stored = await prisma.booking.findUnique({
@@ -176,6 +182,7 @@ test('a booking keeps the birth date and the sex when they were given, and nothi
 });
 
 test('a date that cannot be a birth date is refused instead of stored', async () => {
+  await openSwitches();
   const future = await book((await slotFor()).id, { patientBirthDate: '2099-01-01' });
   assert.equal(future.status, 400);
   const impossible = await book((await slotFor()).id, { patientBirthDate: '1993-02-31' });
@@ -185,6 +192,7 @@ test('a date that cannot be a birth date is refused instead of stored', async ()
 });
 
 test('the desk writes them on the visit, the day report reads them, and the audit log names who did it', async () => {
+  await openSwitches();
   const slot = await slotFor();
   const booking = await book(slot.id);
   const r = await call(
@@ -228,6 +236,7 @@ test('the desk writes them on the visit, the day report reads them, and the audi
 });
 
 test("another clinic cannot write on this visit, and a doctor may write on his own clinic's visit", async () => {
+  await openSwitches();
   const booking = await book((await slotFor()).id);
   const wrongClinic = await call(
     ctx.strangerSession,
@@ -253,6 +262,7 @@ test("another clinic cannot write on this visit, and a doctor may write on his o
 });
 
 test("the owner's tag list: add, rename, reorder, hide, and delete with a count of the visits it detached", async () => {
+  await openSwitches();
   const created = await admin('POST', '/platform-admin/manage/diagnosis-tags', { nameAr: `وسم ${tag}` });
   const first = await created.json();
   assert.equal(created.status, 201, JSON.stringify(first));
@@ -288,6 +298,7 @@ test("the owner's tag list: add, rename, reorder, hide, and delete with a count 
 });
 
 test('the tag travels with the note to the doctor’s own list, and a hidden tag keeps the visits that carry it', async () => {
+  await openSwitches();
   const slot = await slotFor();
   const booking = await book(slot.id);
   await prisma.booking.update({ where: { id: booking.body.id }, data: { status: 'COMPLETED' } });
@@ -323,8 +334,6 @@ test('the tag travels with the note to the doctor’s own list, and a hidden tag
   assert.equal(afterHide.bookings.find((b) => b.id === booking.body.id).diagnosisTag.nameAr, `حساسية ${tag}`);
 });
 test('with the switches closed nothing is written, except on the test visit the owner listed', async () => {
-  const setSwitch = (key, isEnabled) =>
-    prisma.featureSwitch.upsert({ where: { key }, create: { key, labelAr: key, descriptionAr: key, isEnabled }, update: { isEnabled } });
   await setSwitch('VISIT_BIRTH_FACTS', false);
   await setSwitch('VISIT_DIAGNOSIS_TAG', false);
 
