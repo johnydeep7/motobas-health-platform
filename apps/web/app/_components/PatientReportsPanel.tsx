@@ -216,8 +216,9 @@ export default function PatientReportsPanel({
       ) : (
         <>
           <p data-reports-totals>
-            {arabicDigits(report.totals.visits)} زيارة · {arabicDigits(report.totals.patients)} مريض · ذكور {arabicDigits(report.byGender.male)} ·
-            إناث {arabicDigits(report.byGender.female)} · غير محدد {arabicDigits(report.byGender.unknown)}
+            {arabicDigits(report.totals.visits)} زيارة · {arabicDigits(report.totals.patients)} مريض · ذكور{' '}
+            {arabicDigits(report.byGender.male)} · إناث {arabicDigits(report.byGender.female)} · غير محدد{' '}
+            {arabicDigits(report.byGender.unknown)}
           </p>
           {report.totals.genderUnknown > 0 && (
             <p className="note" data-reports-gender-unknown>
