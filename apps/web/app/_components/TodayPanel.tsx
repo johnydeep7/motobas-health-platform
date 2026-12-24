@@ -120,8 +120,10 @@ export default function TodayPanel({
     void load(selected.key);
   }, [load, selected.key]);
 
-  const act = async (b: DayBooking, action: 'check-in' | 'no-show') => {
+  const act = async (b: DayBooking, action: 'check-in' | 'no-show' | 'complete') => {
     if (action === 'no-show' && !window.confirm(`تسجيل إن ${b.patientNameSnapshot} ماحضرش؟`)) return;
+    // Closing a visit is the moment it lands in the clinic's reports, so it asks first like the other two actions.
+    if (action === 'complete' && !window.confirm(`تأكيد إن زيارة ${b.patientNameSnapshot} خلصت؟`)) return;
     setBusyId(b.id);
     setMsg('');
     const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/${action}`, 'POST');
@@ -132,10 +134,18 @@ export default function TodayPanel({
       const startsAt = b.confirmedStartAt ? new Date(b.confirmedStartAt).getTime() : null;
       const tooEarly = startsAt !== null && startsAt > Date.now() + 3_600_000;
       if (action === 'check-in') setMsg('مينفعش تسجل الوصول للحجز ده؛ الحجز مش مؤكد.');
+      else if (action === 'complete')
+        setMsg(tooEarly ? 'مينفعش تنهي الزيارة قبل ميعادها بأكتر من ساعة.' : 'مينفعش تنهي الزيارة دي؛ لازم تكون مؤكدة أو المريض يكون وصل.');
       else setMsg(tooEarly ? 'مينفعش تسجل الغياب قبل ميعاد الحجز بأكتر من ساعة.' : 'مينفعش تسجل الغياب للحجز ده؛ الحجز مش مؤكد.');
       return;
     }
-    setMsg(action === 'check-in' ? `اتسجل وصول ${b.patientNameSnapshot}.` : `اتسجل إن ${b.patientNameSnapshot} ماحضرش.`);
+    setMsg(
+      action === 'check-in'
+        ? `اتسجل وصول ${b.patientNameSnapshot}.`
+        : action === 'complete'
+          ? `اتسجلت زيارة ${b.patientNameSnapshot} خلصت.`
+          : `اتسجل إن ${b.patientNameSnapshot} ماحضرش.`,
+    );
     await load(selected.key);
     onChanged?.();
   };
@@ -308,6 +318,11 @@ export default function TodayPanel({
       {(primary || b.status === 'CONFIRMED') && (
         <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'check-in')}>
           وصل
+        </button>
+      )}
+      {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && (
+        <button type="button" disabled={busyId === b.id} onClick={() => void act(b, 'complete')}>
+          تمت الزيارة
         </button>
       )}
       {(b.status === 'CONFIRMED' || b.status === 'CHECKED_IN') && (
