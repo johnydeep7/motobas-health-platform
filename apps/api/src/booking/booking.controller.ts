@@ -36,6 +36,17 @@ import { PlatformAdminGuard, PlatformAdminRequest } from '../platform-admin/plat
 import { OrganizationRoles } from '../auth/guards/organization-roles.decorator';
 import { ReportsService } from '../reports/reports.service';
 
+/**
+ * «تاريخ الميلاد» و«النوع» for one visit, sent by the desk from «شاشة اليوم».
+ *
+ * Both are optional and both are checked in the service, which answers a short Arabic message for a date that cannot be
+ * a birth date. An empty string clears a field; leaving it out leaves the stored value alone.
+ */
+class PatientDetailsDto {
+  @IsOptional() @IsString() @MaxLength(10) birthDate?: string;
+  @IsOptional() @IsString() @MaxLength(10) gender?: string;
+}
+
 /** What a patient says about a visit, from their own tracking page. */
 class ReviewBookingDto {
   @IsString() @MaxLength(20) publicReference!: string;
@@ -410,6 +421,39 @@ export class BookingController {
   private requireClinicRole(req: AuthenticatedRequest, organizationId: string, roles: string[]) {
     const allowed = (req.authUser?.memberships ?? []).some((m) => m.organizationId === organizationId && roles.includes(m.role));
     if (!allowed) throw new ForbiddenException('مش من حقك تشوف أو تعدّل تقارير العيادة دي.');
+  }
+
+  /**
+   * The labels a doctor can put on a visit («وسم التشخيص»): the owner's list, active ones, in his order. Read by the
+   * whole facility because the doctor's screen is where it is used.
+   */
+  @UseGuards(SessionAuthGuard)
+  @Header('Cache-Control', 'no-store')
+  @Get('organizations/:organizationId/diagnosis-tags')
+  diagnosisTags(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string) {
+    this.requireClinicRole(req, organizationId, ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION']);
+    return this.bookings.diagnosisTags();
+  }
+
+  /**
+   * «تاريخ الميلاد» و«النوع» written by the desk on one visit, straight from «شاشة اليوم».
+   *
+   * Reception is the one who meets the patient, so reception may write it, and so may the doctor, the manager and the
+   * owner. The visit must belong to the branch named in the path; another clinic's visit answers 404, never 403, so a
+   * booking id alone tells nobody whether it exists.
+   */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION', 'DOCTOR')
+  @Header('Cache-Control', 'no-store')
+  @Patch('organizations/:organizationId/branches/:branchId/:bookingId/patient-details')
+  savePatientDetails(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('branchId', new ParseUUIDPipe()) branchId: string,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
+    @Body() body: PatientDetailsDto,
+  ) {
+    return this.bookings.setPatientDetails(organizationId, branchId, bookingId, { birthDate: body.birthDate, gender: body.gender }, req.authUser!.id);
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)

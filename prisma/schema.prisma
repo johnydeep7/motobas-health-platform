@@ -834,10 +834,40 @@ model AvailabilitySlot {
   @@map("availability_slots")
 }
 
+/// The patient's sex, written down by the desk or the patient: what «عدد الذكور والإناث» in the reports counts.
+/// Optional on purpose, and a booking without it is counted as «غير محدد» rather than guessed from a name.
+enum PatientGender {
+  MALE
+  FEMALE
+}
+
+/// «وسم التشخيص»: the short Arabic label a doctor puts on a visit next to his note, so the clinic can later count
+/// «الحالات المشابهة» without reading anyone's note. The list is the owner's: he adds, renames, reorders and hides tags
+/// from the admin panel, and a hidden tag stays on the visits that already carry it.
+model DiagnosisTag {
+  id        String      @id @default(uuid()) @db.Uuid
+  nameAr    String      @unique @map("name_ar") @db.VarChar(80)
+  /// Lowest first on the doctor's list; equal values fall back to the Arabic name.
+  sortOrder Int         @default(0) @map("sort_order")
+  /// A hidden tag is not offered on a new visit. Visits that already carry it keep it, and it still counts in reports.
+  isActive  Boolean     @default(true) @map("is_active")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+  visitNotes VisitNote[]
+
+  @@index([isActive, sortOrder])
+  @@map("diagnosis_tags")
+}
+
 model Booking {
   id                   String                    @id @default(uuid()) @db.Uuid
   publicReference      String                    @unique @map("public_reference") @db.VarChar(20)
   patientProfileId     String?                   @map("patient_profile_id") @db.Uuid
+  /// The patient's date of birth, when the patient or the desk gave it. Null on every booking made before this field
+  /// existed and on every booking where nobody knew it: the reports then say «غير محدد» instead of inventing an age.
+  patientBirthDate     DateTime?                 @map("patient_birth_date") @db.Date
+  /// The patient's sex as recorded for this visit. Null means unknown; see PatientGender.
+  patientGender        PatientGender?            @map("patient_gender")
   patientNameSnapshot  String                    @map("patient_name_snapshot") @db.VarChar(120)
   patientPhoneSnapshot String                    @map("patient_phone_snapshot") @db.VarChar(20)
   branchId             String                    @map("branch_id") @db.Uuid
@@ -923,11 +953,16 @@ model VisitNote {
   branchId  String   @map("branch_id") @db.Uuid
   /// What the doctor wrote: his words, the condition, the advice, in a few lines. Never more than this.
   bodyAr    String   @map("body_ar") @db.VarChar(1200)
+  /// The short label the doctor picked for this visit, from the owner's list. Null when he picked none, and set back
+  /// to null (not deleted) if the owner later removes the tag, so a visit never loses its note with its label.
+  diagnosisTagId String? @map("diagnosis_tag_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
   booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  diagnosisTag DiagnosisTag? @relation(fields: [diagnosisTagId], references: [id], onDelete: SetNull)
 
   @@index([doctorId, updatedAt])
+  @@index([diagnosisTagId])
   @@map("visit_notes")
 }
 

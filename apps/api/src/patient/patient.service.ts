@@ -290,7 +290,7 @@ export class PatientService {
           },
         },
         doctor: { select: { fullName: true } },
-        visitNote: { select: { bodyAr: true, updatedAt: true } },
+        visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { nameAr: true } } } },
       },
     });
     const visits = rows
@@ -310,7 +310,9 @@ export class PatientService {
         priceUnverified: priceIsUnverified(row.branchService),
         currency: row.branchService.currency,
         // A note is written only about a visit that happened; a booking still ahead has none.
-        note: row.visitNote ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt.toISOString() } : null,
+        note: row.visitNote
+          ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt.toISOString(), diagnosisTag: row.visitNote.diagnosisTag?.nameAr ?? null }
+          : null,
       }))
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
     const facilities = new Set(visits.map((v) => v.facilityId));

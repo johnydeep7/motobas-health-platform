@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { addDays, localDateTimeToUtc, parseLocalDate } from '../scheduling/scheduling.time';
 import { FeaturesService } from '../growth/features.service';
@@ -256,7 +256,7 @@ export class DoctorDashboardService {
         confirmedStartAt: true,
         preferredStartAt: true,
         branchService: { select: { medicalService: { select: { nameAr: true } }, branch: { select: { name: true } } } },
-        visitNote: { select: { bodyAr: true, updatedAt: true } },
+        visitNote: { select: { bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } } },
       },
     });
     return {
@@ -274,6 +274,7 @@ export class DoctorDashboardService {
         branch: r.branchService.branch.name,
         note: r.visitNote?.bodyAr ?? null,
         noteUpdatedAt: r.visitNote?.updatedAt ?? null,
+        diagnosisTag: r.visitNote?.diagnosisTag ? { id: r.visitNote.diagnosisTag.id, nameAr: r.visitNote.diagnosisTag.nameAr } : null,
       })),
       dayEnd: dayEnd.toISOString(),
     };
@@ -285,7 +286,7 @@ export class DoctorDashboardService {
    * visit log opened by a booking's own code, or the patient's own confirmed account. Health information is not
    * collected for nothing, so a note nobody could read is refused instead of stored.
    */
-  async saveVisitNote(userId: string, bookingId: string, text: string) {
+  async saveVisitNote(userId: string, bookingId: string, text: string, diagnosisTagId?: string | null) {
     const readable = (await this.features.isOn('VISIT_LOG')) || (await this.features.isOn('PATIENT_ACCOUNT'));
     if (!readable) throw new NotFoundException('Visit log is not enabled');
     const doctor = await this.profile(userId);
@@ -298,11 +299,18 @@ export class DoctorDashboardService {
     if (booking.status !== 'COMPLETED') throw new ConflictException('A note is written after the visit is completed');
     const body = text.trim().slice(0, 1200);
     if (!body) return this.clearVisitNote(userId, bookingId);
+    // The label comes from the owner's list and nowhere else: a tag he hid is not accepted on a new visit, while a
+    // visit that already carries one keeps it.
+    const tagId = diagnosisTagId ? diagnosisTagId : null;
+    if (tagId) {
+      const tag = await this.prisma.diagnosisTag.findFirst({ where: { id: tagId, isActive: true }, select: { id: true } });
+      if (!tag) throw new BadRequestException('وسم التشخيص ده مش متاح');
+    }
     const saved = await this.prisma.visitNote.upsert({
       where: { bookingId: booking.id },
-      create: { bookingId: booking.id, doctorId: doctor.id, branchId: booking.branchId, bodyAr: body },
-      update: { bodyAr: body, doctorId: doctor.id, branchId: booking.branchId },
-      select: { id: true, bookingId: true, bodyAr: true, updatedAt: true },
+      create: { bookingId: booking.id, doctorId: doctor.id, branchId: booking.branchId, bodyAr: body, diagnosisTagId: tagId },
+      update: { bodyAr: body, doctorId: doctor.id, branchId: booking.branchId, diagnosisTagId: tagId },
+      select: { id: true, bookingId: true, bodyAr: true, updatedAt: true, diagnosisTag: { select: { id: true, nameAr: true } } },
     });
     await this.prisma.auditLog.create({
       data: {
@@ -310,7 +318,7 @@ export class DoctorDashboardService {
         action: 'VISIT_NOTE_SAVED',
         entityType: 'VisitNote',
         entityId: saved.id,
-        metadata: { bookingId: booking.id },
+        metadata: { bookingId: booking.id, diagnosisTagId: saved.diagnosisTag?.id ?? null },
       },
     });
     return saved;

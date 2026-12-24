@@ -11,12 +11,24 @@ export enum PublicPaymentMethod {
   ONLINE = 'ONLINE',
 }
 
+/** The sex a booking records, when the patient or the desk gave it. Optional; see booking/patient-details.ts. */
+export enum PatientGenderDto {
+  MALE = 'MALE',
+  FEMALE = 'FEMALE',
+}
+
 export class CreateBookingDto {
   @IsOptional() @IsEnum(PublicPaymentMethod) paymentMethod?: PublicPaymentMethod;
   @IsUUID() branchServiceId!: string;
   @IsEnum(PublicBookingMode) mode!: PublicBookingMode;
   @IsString() @Length(2, 120) @Matches(/\S/) patientName!: string;
   @IsString() @Matches(/^\+?[0-9]{8,15}$/) patientPhone!: string;
+  /**
+   * The patient's date of birth and sex, when the booking page asked and the patient answered. Both optional: a
+   * booking without them is a normal booking, and the clinic's reports count it as «غير محدد».
+   */
+  @IsOptional() @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) patientBirthDate?: string;
+  @IsOptional() @IsEnum(PatientGenderDto) patientGender?: PatientGenderDto;
   @IsOptional() @IsString() @Length(16, 128) idempotencyKey?: string;
   // Apps send an empty string when phone verification is switched off; treat it as "not provided".
   @Transform(({ value }) => (value === '' || value === null ? undefined : value))
@@ -47,6 +59,9 @@ export class StaffCreateBookingDto {
   @IsUUID() slotId!: string;
   @IsString() @Length(2, 120) @Matches(/\S/) patientName!: string;
   @IsString() @Matches(/^\+?[0-9]{8,15}$/) patientPhone!: string;
+  /** The desk may write the patient's birth date and sex while taking the booking on the phone; both optional. */
+  @IsOptional() @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) patientBirthDate?: string;
+  @IsOptional() @IsEnum(PatientGenderDto) patientGender?: PatientGenderDto;
   @IsOptional() @IsString() @Length(16, 128) idempotencyKey?: string;
   /**
    * The receptionist's attestation that the patient on the phone agreed to the booking notice. Most bookings here are

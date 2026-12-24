@@ -46,6 +46,8 @@ import {
   ReasonDto,
   SpecialtyDto,
   SpecialtyReorderDto,
+  DiagnosisTagDto,
+  DiagnosisTagReorderDto,
   UserPasswordDto,
   UserStatusDto,
   UserUpdateDto,
@@ -418,6 +420,33 @@ export class AdminManageController {
     @Body() body: DeleteDto,
   ) {
     return this.manage.deleteSpecialty(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Diagnosis tags ----------
+  /** «وسم التشخيص»: the short list a doctor picks from beside his note. The owner writes it here. */
+  @Get('diagnosis-tags') listDiagnosisTags() {
+    return this.manage.listDiagnosisTags();
+  }
+  @Post('diagnosis-tags') createDiagnosisTag(@Req() req: PlatformAdminRequest, @Body() body: DiagnosisTagDto) {
+    return this.manage.createDiagnosisTag(req.platformAdmin!.id, body);
+  }
+  @Patch('diagnosis-tags/:id') updateDiagnosisTag(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: DiagnosisTagDto,
+  ) {
+    return this.manage.updateDiagnosisTag(req.platformAdmin!.id, id, body);
+  }
+  /** The order he dragged the tags into. One call, so the doctor's list is never half-reordered. */
+  @Post('diagnosis-tags/reorder') reorderDiagnosisTags(@Req() req: PlatformAdminRequest, @Body() body: DiagnosisTagReorderDto) {
+    return this.manage.reorderDiagnosisTags(req.platformAdmin!.id, body);
+  }
+  @Delete('diagnosis-tags/:id') deleteDiagnosisTag(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: DeleteDto,
+  ) {
+    return this.manage.deleteDiagnosisTag(req.platformAdmin!.id, id, body);
   }
 
   // ---------- Directory listings ----------

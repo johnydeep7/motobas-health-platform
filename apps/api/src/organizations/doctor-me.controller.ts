@@ -57,8 +57,12 @@ export class DoctorMeController {
 
   /** His short note on one visit of his own: his words, the condition, the advice, in a few lines. */
   @Put('bookings/:bookingId/note')
-  saveNote(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string, @Body() body: { text?: string }) {
-    return this.dashboard.saveVisitNote(req.authUser!.id, bookingId, body?.text ?? '');
+  saveNote(
+    @Req() req: AuthenticatedRequest,
+    @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
+    @Body() body: { text?: string; diagnosisTagId?: string | null },
+  ) {
+    return this.dashboard.saveVisitNote(req.authUser!.id, bookingId, body?.text ?? '', body?.diagnosisTagId ?? null);
   }
 
   /** Taking his own note back off a visit. */
