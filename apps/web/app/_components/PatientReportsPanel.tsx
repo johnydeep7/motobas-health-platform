@@ -286,10 +286,7 @@ export default function PatientReportsPanel({
           <div className="report-split" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             <CountList title="بالشهر" items={report.byMonth.map((m) => ({ key: m.key, label: m.labelAr, visits: m.visits }))} />
             <CountList title="بالأسبوع" items={report.byWeek.slice(0, 8).map((w) => ({ key: w.key, label: w.key, visits: w.visits }))} />
-            <CountList
-              title="أعلى الخدمات"
-              items={report.topServices.map((s) => ({ key: s.name, label: s.name, visits: s.visits }))}
-            />
+            <CountList title="أعلى الخدمات" items={report.topServices.map((s) => ({ key: s.name, label: s.name, visits: s.visits }))} />
             <CountList title="أعلى الأطباء" items={report.topDoctors.map((d) => ({ key: d.name, label: d.name, visits: d.visits }))} />
             {report.byTag.length > 0 && (
               <CountList title="الحالات المشابهة" items={report.byTag.map((t) => ({ key: t.name, label: t.name, visits: t.visits }))} />
