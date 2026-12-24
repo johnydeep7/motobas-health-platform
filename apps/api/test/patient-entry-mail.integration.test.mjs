@@ -88,7 +88,6 @@ async function waitForMessages(before, timeoutMs = 5000) {
   return smtp.messages.slice(before);
 }
 
-
 /**
  * Every six-digit group a message carries, nearest the end first.
  *
