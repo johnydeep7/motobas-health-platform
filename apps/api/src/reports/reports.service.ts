@@ -46,13 +46,11 @@ export class ReportsService {
   async hourly(scope: ReportScope, actor: ReportActor, rangeIn: { from?: string; to?: string }) {
     if (!(await this.features.isOn('HOURLY_REPORTS'))) return { enabled: false as const };
     const window = clampWindow(rangeIn);
-    const from = localDateTimeToUtc(window.from, '00:00');
-    const to = new Date(localDateTimeToUtc(window.to, '00:00').getTime() + 86_400_000 - 1);
     const rows = await this.prisma.booking.findMany({
       where: {
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
         branchService: scope.organizationId ? { branch: { organizationId: scope.organizationId } } : undefined,
-        OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }],
+        ...this.inRange(this.range(window.from, window.to)),
       },
       take: HOURLY_ROW_LIMIT + 1,
       select: { status: true, confirmedStartAt: true, preferredStartAt: true },
@@ -63,16 +61,7 @@ export class ReportsService {
       window,
       truncated,
     );
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'HOURLY_REPORT_VIEWED',
-        entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
-        entityId: scope.branchId ?? scope.organizationId ?? 'all',
-        actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.USER,
-        actorUserId: actor.type === 'USER' ? actor.id : null,
-        metadata: { from: window.from, to: window.to, clamped: window.clamped, truncated },
-      },
-    });
+    await this.auditRead('HOURLY_REPORT_VIEWED', scope, actor, { from: window.from, to: window.to, clamped: window.clamped, truncated });
     return { enabled: true as const, ...report, clamped: window.clamped };
   }
 
@@ -97,8 +86,7 @@ export class ReportsService {
         throw new ForbiddenException('التقارير والبيانات متاحة من المستوى الأول. اطلب من إدارة ميعاد ترقية خطة العيادة.');
     }
     const window = this.patientWindow(query);
-    const from = localDateTimeToUtc(window.from, '00:00');
-    const to = new Date(localDateTimeToUtc(window.to, '00:00').getTime() + 86_400_000 - 1);
+    const range = this.range(window.from, window.to);
     const q = (query.q ?? '').trim();
     const digits = q.replace(/\D/g, '');
     const minAge = this.ageBound(query.minAge);
@@ -112,7 +100,7 @@ export class ReportsService {
         status: 'COMPLETED',
         ...(scope.branchId ? { branchId: scope.branchId } : {}),
         ...(scope.organizationId ? { branchService: { branch: { organizationId: scope.organizationId } } } : {}),
-        OR: [{ confirmedStartAt: { gte: from, lte: to } }, { confirmedStartAt: null, preferredStartAt: { gte: from, lte: to } }],
+        ...this.inRange(range),
         ...(q
           ? {
               AND: [
@@ -180,25 +168,50 @@ export class ReportsService {
       rows.length,
       truncated,
     );
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'PATIENT_REPORT_VIEWED',
-        entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
-        entityId: scope.branchId ?? scope.organizationId ?? 'all',
-        actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.USER,
-        actorUserId: actor.type === 'USER' ? actor.id : null,
-        metadata: {
-          from: window.from,
-          to: window.to,
-          visits: visits.length,
-          filtered: Boolean(q || minAge !== null || maxAge !== null || query.tagId),
-        },
-      },
+    await this.auditRead('PATIENT_REPORT_VIEWED', scope, actor, {
+      from: window.from,
+      to: window.to,
+      visits: visits.length,
+      filtered: Boolean(q || minAge !== null || maxAge !== null || query.tagId),
     });
     return report;
   }
 
   /** The window the page asked for: never longer than a year, and the last month when nobody dated it. */
+  /**
+   * The window as an instant range: the first moment of its first day to the last moment of its last day, in Cairo.
+   *
+   * Both reports read the same way, so the range and the row filter are written once and cannot drift apart.
+   */
+  private range(fromKey: string, toKey: string) {
+    const from = localDateTimeToUtc(fromKey, '00:00');
+    return { from, to: new Date(localDateTimeToUtc(toKey, '00:00').getTime() + 86_400_000 - 1) };
+  }
+
+  /** A booking is in the window by its confirmed time, or by the time it asked for when it has no confirmation yet. */
+  private inRange(range: { from: Date; to: Date }) {
+    return {
+      OR: [
+        { confirmedStartAt: { gte: range.from, lte: range.to } },
+        { confirmedStartAt: null, preferredStartAt: { gte: range.from, lte: range.to } },
+      ],
+    };
+  }
+
+  /** Every read of a report is in the audit log: who read it, and over what window. */
+  private auditRead(action: string, scope: ReportScope, actor: ReportActor, metadata: Record<string, string | number | boolean>) {
+    return this.prisma.auditLog.create({
+      data: {
+        action,
+        entityType: scope.branchId ? 'BRANCH' : scope.organizationId ? 'ORGANIZATION' : 'PLATFORM',
+        entityId: scope.branchId ?? scope.organizationId ?? 'all',
+        actorType: actor.type === 'ADMIN' ? AuditActorType.ADMIN : AuditActorType.USER,
+        actorUserId: actor.type === 'USER' ? actor.id : null,
+        metadata,
+      },
+    });
+  }
+
   private patientWindow(query: PatientReportQuery) {
     const isKey = (value?: string) => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`));
     const today = cairoDayKey(new Date());

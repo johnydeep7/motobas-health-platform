@@ -3,43 +3,79 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { arabicDigits } from '../_lib/digits';
 import { cairoDayKey } from '../_lib/cairo';
+import { downloadCsv } from '../_lib/csv';
 
 type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
+type Count = { visits: number };
+type KeyedCount = Count & { key: string };
+type LabeledCount = KeyedCount & { labelAr: string };
+type NamedCount = Count & { name: string };
+
+/** One visit as the list shows it: which visit it was, and what is on file about the patient. */
+type PatientRow = { bookingId: string; publicReference: string; patientName: string; phoneTail: string; at: string } & {
+  serviceName: string;
+  doctorName: string | null;
+  branchName: string;
+  age: number | null;
+  gender: 'MALE' | 'FEMALE' | null;
+  diagnosisTag: string | null;
+};
+
+/** What the page reads: the totals, the breakdowns, and the visits themselves. */
 type Report = {
   window: { from: string; to: string };
-  filters: { q: string | null; minAge: number | null; maxAge: number | null; tagId: string | null; tagName: string | null };
-  matched: number;
   truncated: boolean;
   totals: { visits: number; patients: number; genderUnknown: number; ageUnknown: number };
   byGender: { male: number; female: number; unknown: number };
-  byAge: Array<{ key: string; labelAr: string; visits: number }>;
-  byMonth: Array<{ key: string; labelAr: string; visits: number }>;
-  byDay: Array<{ key: string; visits: number }>;
-  byWeek: Array<{ key: string; visits: number }>;
-  byHour: Array<{ hour: number; visits: number }>;
-  topServices: Array<{ name: string; visits: number }>;
-  topDoctors: Array<{ name: string; visits: number }>;
-  byTag: Array<{ name: string; visits: number }>;
-  rows: Array<{
-    bookingId: string;
-    publicReference: string;
-    patientName: string;
-    phoneTail: string;
-    at: string;
-    serviceName: string;
-    doctorName: string | null;
-    branchName: string;
-    age: number | null;
-    gender: 'MALE' | 'FEMALE' | null;
-    diagnosisTag: string | null;
-  }>;
+  byAge: LabeledCount[];
+  byMonth: LabeledCount[];
+  byDay: KeyedCount[];
+  byWeek: KeyedCount[];
+  byHour: Array<Count & { hour: number }>;
+  topServices: NamedCount[];
+  topDoctors: NamedCount[];
+  byTag: NamedCount[];
+  rows: PatientRow[];
 };
-
 const keyAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 const dayLabel = (key: string) => key.slice(5).split('-').reverse().join('/');
 const GENDER_AR: Record<'MALE' | 'FEMALE', string> = { MALE: 'ذكر', FEMALE: 'أنثى' };
+
+const PATIENT_CSV_HEAD = ['رقم الحجز', 'المريض', 'آخر ٣ أرقام', 'التاريخ', 'السن', 'النوع', 'الخدمة', 'الطبيب', 'الفرع', 'وسم التشخيص'];
+
+/** The visit rows as the file wants them: the same «غير محدد» the page shows, never a blank that reads as a zero. */
+function patientCsvRows(report: Report) {
+  return report.rows.map((row) => [
+    row.publicReference,
+    row.patientName,
+    row.phoneTail,
+    row.at.slice(0, 10),
+    row.age === null ? 'غير محدد' : String(row.age),
+    row.gender ? GENDER_AR[row.gender] : 'غير محدد',
+    row.serviceName,
+    row.doctorName ?? '',
+    row.branchName,
+    row.diagnosisTag ?? '',
+  ]);
+}
+
+/**
+ * One table of bars. The three breakdowns that draw bars are the same table with different rows, so they are written
+ * once: a change to how a bar looks reaches all three.
+ */
+function BarTable({ rows, max }: { rows: Array<{ key: string; label: string; count: number }>; max: number }) {
+  return (
+    <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+      <tbody>
+        {rows.map((row) => (
+          <Bar key={row.key} label={row.label} value={row.count} max={max} count={row.count} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 /**
  * One column of counts: a heading and its rows. Every breakdown on the page is the same shape, so it is written once
@@ -145,30 +181,7 @@ export default function PatientReportsPanel({
   /** The visits as a file the clinic can open in Excel, with the same filters the page is showing. */
   const exportCsv = () => {
     if (!report) return;
-    const head = ['رقم الحجز', 'المريض', 'آخر ٣ أرقام', 'التاريخ', 'السن', 'النوع', 'الخدمة', 'الطبيب', 'الفرع', 'وسم التشخيص'];
-    const line = (cells: string[]) => cells.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(',');
-    const body = report.rows.map((row) =>
-      line([
-        row.publicReference,
-        row.patientName,
-        row.phoneTail,
-        row.at.slice(0, 10),
-        row.age === null ? 'غير محدد' : String(row.age),
-        row.gender ? GENDER_AR[row.gender] : 'غير محدد',
-        row.serviceName,
-        row.doctorName ?? '',
-        row.branchName,
-        row.diagnosisTag ?? '',
-      ]),
-    );
-    // A byte-order mark so Excel reads the Arabic as Arabic and not as boxes.
-    const csv = '\uFEFF' + [line(head), ...body].join('\r\n');
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `تقرير-${report.window.from}-${report.window.to}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`تقرير-${report.window.from}-${report.window.to}.csv`, PATIENT_CSV_HEAD, patientCsvRows(report));
   };
 
   const maxHour = useMemo(() => Math.max(1, ...(report?.byHour ?? []).map((h) => h.visits)), [report]);
@@ -254,34 +267,17 @@ export default function PatientReportsPanel({
           )}
 
           <h3>فئات السن</h3>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <tbody>
-              {report.byAge.map((band) => (
-                <Bar key={band.key} label={band.labelAr} value={band.visits} max={maxAgeBand} count={band.visits} />
-              ))}
-            </tbody>
-          </table>
+          <BarTable rows={report.byAge.map((b) => ({ key: b.key, label: b.labelAr, count: b.visits }))} max={maxAgeBand} />
 
           <h3>بالساعة</h3>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <tbody>
-              {report.byHour
-                .filter((h) => h.visits > 0)
-                .map((h) => (
-                  <Bar key={h.hour} label={clock(h.hour)} value={h.visits} max={maxHour} count={h.visits} />
-                ))}
-            </tbody>
-          </table>
+          <BarTable
+            rows={report.byHour.filter((h) => h.visits > 0).map((h) => ({ key: String(h.hour), label: clock(h.hour), count: h.visits }))}
+            max={maxHour}
+          />
           {report.byHour.every((h) => h.visits === 0) && <p className="note">مفيش زيارات في المدة دي.</p>}
 
           <h3>آخر الأيام</h3>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <tbody>
-              {report.byDay.slice(0, 14).map((day) => (
-                <Bar key={day.key} label={dayLabel(day.key)} value={day.visits} max={maxDay} count={day.visits} />
-              ))}
-            </tbody>
-          </table>
+          <BarTable rows={report.byDay.slice(0, 14).map((d) => ({ key: d.key, label: dayLabel(d.key), count: d.visits }))} max={maxDay} />
 
           <div className="report-split" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             <CountList title="بالشهر" items={report.byMonth.map((m) => ({ key: m.key, label: m.labelAr, visits: m.visits }))} />
