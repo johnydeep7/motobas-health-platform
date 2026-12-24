@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { BookingAcceptance, OrgsTab } from '../../app/admin/manage/tabs/OrgsTab';
+import { BookingAcceptance, ClinicPlanCard, OrgsTab } from '../../app/admin/manage/tabs/OrgsTab';
 import { forgetReads } from '../../app/admin/manage/reads';
 import { mockFetch } from '../helpers/fetch';
 
@@ -500,5 +500,69 @@ describe('قبول الحجز - the one switch the owner uses', () => {
     render(<BookingAcceptance org={withServices(service({ bookingMode: 'CONTACT_ONLY' })) as never} reload={() => {}} setMsg={() => {}} />);
 
     expect(screen.getByText('مفيش خدمة بتستقبل حجز على المنشأة دي.')).toBeInTheDocument();
+  });
+});
+
+describe('«خطة العيادة» - the plan on the clinic card', () => {
+  it('shows what the clinic is on, and saves a new level with the reason typed', async () => {
+    const writes: Array<{ path: string; method: string; body: Record<string, unknown> }> = [];
+    panel([], {
+      onWrite: (path, method, body) => (writes.push({ path, method, body: body as Record<string, unknown> }), { body: {} }),
+    });
+    const setMsg = vi.fn();
+    const reload = vi.fn();
+    render(<ClinicPlanCard org={org({ plan: 'FREE' }) as never} reload={reload} setMsg={setMsg} />);
+
+    const select = screen.getByLabelText('خطة العيادة — عيادة النور');
+    expect(select).toHaveValue('FREE');
+    expect(screen.getByText(/مش من ضمن مفاتيح جمع بيانات المرضى/)).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: 'TIER_1' } });
+    fireEvent.change(screen.getByLabelText('سبب تغيير الخطة — عيادة النور'), { target: { value: 'اتفقنا' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ الخطة' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ path: '/manage/organizations/o1/plan', method: 'PATCH' });
+    expect(writes[0].body).toEqual({ plan: 'TIER_1', reason: 'اتفقنا' });
+    expect(setMsg.mock.calls[0][0]).toContain('التقارير والبيانات مفتوحة');
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it('does not offer to save a plan that did not change', () => {
+    const writes: unknown[] = [];
+    panel([], { onWrite: (_p, _m, body) => (writes.push(body), { body: {} }) });
+    render(<ClinicPlanCard org={org({ plan: 'TIER_2' }) as never} reload={() => {}} setMsg={() => {}} />);
+
+    const save = screen.getByRole('button', { name: 'حفظ الخطة' });
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('says what the server said when the change is refused, and does not reload', async () => {
+    panel([], { onWrite: () => ({ status: 400, body: { message: 'الخطة مش متاحة' } }) });
+    const setMsg = vi.fn();
+    const reload = vi.fn();
+    render(<ClinicPlanCard org={org({ plan: 'FREE' }) as never} reload={reload} setMsg={setMsg} />);
+
+    fireEvent.change(screen.getByLabelText('خطة العيادة — عيادة النور'), { target: { value: 'TIER_2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ الخطة' }));
+
+    await waitFor(() => expect(setMsg).toHaveBeenCalled());
+    expect(setMsg.mock.calls[0][0]).toContain('الخطة مش متاحة');
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('tells the clinic what going back to free does, without saying it stops being listed', async () => {
+    panel([], { onWrite: () => ({ body: {} }) });
+    const setMsg = vi.fn();
+    render(<ClinicPlanCard org={org({ plan: 'TIER_1' }) as never} reload={() => {}} setMsg={setMsg} />);
+
+    fireEvent.change(screen.getByLabelText('خطة العيادة — عيادة النور'), { target: { value: 'FREE' } });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ الخطة' }));
+
+    await waitFor(() => expect(setMsg).toHaveBeenCalled());
+    expect(setMsg.mock.calls[0][0]).toContain('التقارير والبيانات اتقفلت');
+    expect(setMsg.mock.calls[0][0]).toContain('لسه مدرجة وبتستقبل حجز');
   });
 });

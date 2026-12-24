@@ -42,6 +42,7 @@ import {
   MemberStatusDto,
   OrganizationCreateDto,
   OrganizationStatusDto,
+  OrganizationPlanDto,
   OrganizationUpdateDto,
   ReasonDto,
   SpecialtyDto,
@@ -420,6 +421,21 @@ export class AdminManageController {
     @Body() body: DeleteDto,
   ) {
     return this.manage.deleteSpecialty(req.platformAdmin!.id, id, body);
+  }
+
+  // ---------- Clinic plans ----------
+  /**
+   * «خطة العيادة»: FREE (listed), TIER_1 (its reports and data), TIER_2 (what comes after it grows).
+   *
+   * Its own control, beside the clinic's card and away from the switches that decide what may be collected on a
+   * patient: a plan is what the clinic pays for, never a stand-in for a patient's agreement.
+   */
+  @Patch('organizations/:id/plan') setOrganizationPlan(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: OrganizationPlanDto,
+  ) {
+    return this.manage.setOrganizationPlan(req.platformAdmin!.id, id, body);
   }
 
   // ---------- Diagnosis tags ----------

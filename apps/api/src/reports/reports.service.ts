@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
@@ -76,6 +76,15 @@ export class ReportsService {
    * (patient-reports.ts) over exactly those rows, so the headline, the charts and the list can never disagree.
    */
   async patientReport(scope: ReportScope, actor: ReportActor, query: PatientReportQuery) {
+    // «خطة العيادة»: the reports and the data are the first level. A clinic on the free plan is listed and takes
+    // bookings; its numbers open when the owner moves it up. This is the plan and nothing else - the switches that
+    // decide what may be collected on a patient are a different list and are not touched here.
+    if (scope.organizationId) {
+      const org = await this.prisma.organization.findUnique({ where: { id: scope.organizationId }, select: { plan: true } });
+      if (!org) throw new NotFoundException('Organization not found');
+      if (org.plan === 'FREE')
+        throw new ForbiddenException('التقارير والبيانات متاحة من المستوى الأول. اطلب من إدارة ميعاد ترقية خطة العيادة.');
+    }
     const window = this.patientWindow(query);
     const range = this.range(window.from, window.to);
     const q = (query.q ?? '').trim();

@@ -103,6 +103,12 @@ export class OrganizationCreateDto {
   @IsOptional() @ValidateNested() @Type(() => BranchSeedDto) branch?: BranchSeedDto;
   @IsOptional() @ValidateNested() @Type(() => OwnerSeedDto) owner?: OwnerSeedDto;
 }
+/** «خطة العيادة»: the owner sets it from the clinic's card, with the reason kept in the audit log. */
+export class OrganizationPlanDto {
+  @IsIn(['FREE', 'TIER_1', 'TIER_2']) plan!: string;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
 export class OrganizationUpdateDto {
   @IsOptional() @IsString() @Length(2, 180) name?: string;
   @IsOptional() @IsIn(ORG_TYPES as unknown as string[]) type?: (typeof ORG_TYPES)[number];

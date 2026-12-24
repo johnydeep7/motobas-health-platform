@@ -454,12 +454,23 @@ model Village {
   @@map("villages")
 }
 
+/// «خطة العيادة»: FREE (the clinic is listed and nothing more), TIER_1 (its reports and data open), TIER_2 (what comes
+/// after it grows). It is a commercial key and never a consent: what the clinic pays for says nothing about what a
+/// patient agreed to, and the two are controlled in two separate places.
+enum ClinicPlan {
+  FREE
+  TIER_1
+  TIER_2
+}
+
 model Organization {
   paymentAccount     PaymentAccount?
   paymentDestination String                   @default("CLINIC") @map("payment_destination") @db.VarChar(10)
   id                 String                   @id @default(uuid()) @db.Uuid
   name               String                   @db.VarChar(180)
   type               OrganizationType
+  /// The clinic's plan. FREE is how every clinic starts, and it is what the platform did before the key existed.
+  plan               ClinicPlan                 @default(FREE)
   /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
   description        String?                  @db.VarChar(1200)
   /// The section the owner picked when the place registered, from the directory's own list. It is what files the

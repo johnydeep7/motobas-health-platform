@@ -33,7 +33,10 @@ before(async () => {
   const gov = await prisma.governorate.create({ data: { nameAr: `G-${tag}` } });
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: 'مطوبس' } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
-  const org = await prisma.organization.create({ data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  // The clinic is on the first level: the reports are what that level opens, and the plan itself has its own test file.
+  const org = await prisma.organization.create({
+    data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED', plan: 'TIER_1' },
+  });
   const branch = await prisma.branch.create({
     data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع' },
   });
@@ -177,4 +180,15 @@ test('another clinic does not read this one', async () => {
   const other = await prisma.organization.create({ data: { name: `عيادة تانية ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
   const r = await call(ctx.ownerSession, 'GET', `/bookings/organizations/${other.id}/reports/patients`);
   assert.equal(r.status, 403);
+});
+
+test('a clinic on the free plan gets no report, and the refusal says why', async () => {
+  await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'FREE' } });
+  const r = await call(ctx.ownerSession, 'GET', `${base()}?from=2026-01-01&to=2030-01-01`);
+  assert.equal(r.status, 403);
+  const body = await r.json();
+  assert.match(body.message, /المستوى الأول/, 'the refusal names the level the reports start at: ' + JSON.stringify(body));
+  const org = await prisma.organization.findUnique({ where: { id: ctx.org.id }, select: { verificationStatus: true } });
+  assert.equal(org.verificationStatus, 'VERIFIED');
+  await prisma.organization.update({ where: { id: ctx.org.id }, data: { plan: 'TIER_1' } });
 });

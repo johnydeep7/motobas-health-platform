@@ -37,6 +37,8 @@ export type Org = {
   type: string;
   specialtyAr?: string | null;
   verificationStatus: string;
+  /** «خطة العيادة»: FREE keeps the clinic listed, TIER_1 opens its reports and data. */
+  plan?: string;
   paymentDestination: string;
   paymentAccount: { id: string } | null;
   /** The clinic's own cancel window in hours; null means it never chose one and the platform default (2) applies. */

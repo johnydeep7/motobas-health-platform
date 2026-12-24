@@ -178,6 +178,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
               الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'}{' '}
               · الأعضاء: {o._count.memberships}
             </p>
+            <ClinicPlanCard org={o} reload={load} setMsg={setMsg} />
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
@@ -417,6 +418,78 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         ))}
       </div>
     </>
+  );
+}
+
+/** The three levels, in the order the clinic climbs them. */
+const CLINIC_PLANS = ['FREE', 'TIER_1', 'TIER_2'] as const;
+const CLINIC_PLAN_AR: Record<string, string> = {
+  FREE: 'مجاني — مدرج في الدليل، من غير تقارير ولا بيانات',
+  TIER_1: 'المستوى الأول — التقارير والبيانات مفتوحة',
+  TIER_2: 'المستوى الثاني — للمستوى اللي بعده',
+};
+
+/**
+ * «خطة العيادة»: what the clinic pays for, on its own card and in its own section.
+ *
+ * It opens and closes the clinic's reports and its data. It is not one of the switches that decide what may be
+ * collected on a patient: those stay where they are, they stay closed by default, and this choice cannot open them.
+ * Every change is written to the audit log with the reason typed here.
+ */
+export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () => void; setMsg: (m: string) => void }) {
+  const current = org.plan ?? 'FREE';
+  const [plan, setPlan] = useState(current);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setPlan(current), [current]);
+  async function save() {
+    if (plan === current) {
+      setMsg('الخطة زي ما هي. اختار مستوى تاني لو عايز تغيّرها.');
+      return;
+    }
+    setBusy(true);
+    const r = await api(`/manage/organizations/${org.id}/plan`, 'PATCH', { plan, reason: reason.trim() || undefined });
+    setBusy(false);
+    if (!r.ok) {
+      setMsg(errOf(r.data as Json));
+      return;
+    }
+    setMsg(
+      plan === 'FREE'
+        ? 'اتظبطت: العيادة رجعت للمجاني — التقارير والبيانات اتقفلت، والعيادة لسه مدرجة وبتستقبل حجز.'
+        : `اتظبطت: خطة العيادة بقت ${CLINIC_PLAN_AR[plan].split(' — ')[0]}، والتقارير والبيانات مفتوحة.`,
+    );
+    setReason('');
+    reload();
+  }
+  return (
+    <div className="clinic-plan" data-clinic-plan={org.id}>
+      <strong>خطة العيادة:</strong>
+      <label>
+        <select aria-label={`خطة العيادة — ${org.name}`} value={plan} onChange={(e) => setPlan(e.target.value as typeof plan)}>
+          {CLINIC_PLANS.map((p) => (
+            <option key={p} value={p}>
+              {CLINIC_PLAN_AR[p]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <input
+        aria-label={`سبب تغيير الخطة — ${org.name}`}
+        placeholder="سبب التغيير (اختياري)"
+        value={reason}
+        maxLength={300}
+        onChange={(e) => setReason(e.target.value)}
+        style={{ minWidth: 180, padding: 6 }}
+      />
+      <button type="button" className="admin-submit" disabled={busy || plan === current} onClick={() => void save()}>
+        حفظ الخطة
+      </button>
+      <span className="hint">
+        الخطة بتفتح وتقفل تقارير العيادة وبياناتها. مش من ضمن مفاتيح جمع بيانات المرضى، ومش بتفتح أي حاجة منها. كل تغيير بيتسجل في سجل
+        المراجعة.
+      </span>
+    </div>
   );
 }
 
