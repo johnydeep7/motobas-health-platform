@@ -42,6 +42,22 @@ const dayLabel = (key: string) => key.slice(5).split('-').reverse().join('/');
 const GENDER_AR: Record<'MALE' | 'FEMALE', string> = { MALE: 'ذكر', FEMALE: 'أنثى' };
 
 /**
+ * One table of bars. The three breakdowns that draw bars are the same table with different rows, so they are written
+ * once: a change to how a bar looks reaches all three.
+ */
+function BarTable({ rows, max }: { rows: Array<{ key: string; label: string; count: number }>; max: number }) {
+  return (
+    <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+      <tbody>
+        {rows.map((row) => (
+          <Bar key={row.key} label={row.label} value={row.count} max={max} count={row.count} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/**
  * One column of counts: a heading and its rows. Every breakdown on the page is the same shape, so it is written once
  * instead of five times, and a new breakdown cannot drift into a different look.
  */
@@ -254,34 +270,17 @@ export default function PatientReportsPanel({
           )}
 
           <h3>فئات السن</h3>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <tbody>
-              {report.byAge.map((band) => (
-                <Bar key={band.key} label={band.labelAr} value={band.visits} max={maxAgeBand} count={band.visits} />
-              ))}
-            </tbody>
-          </table>
+          <BarTable rows={report.byAge.map((b) => ({ key: b.key, label: b.labelAr, count: b.visits }))} max={maxAgeBand} />
 
           <h3>بالساعة</h3>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <tbody>
-              {report.byHour
-                .filter((h) => h.visits > 0)
-                .map((h) => (
-                  <Bar key={h.hour} label={clock(h.hour)} value={h.visits} max={maxHour} count={h.visits} />
-                ))}
-            </tbody>
-          </table>
+          <BarTable
+            rows={report.byHour.filter((h) => h.visits > 0).map((h) => ({ key: String(h.hour), label: clock(h.hour), count: h.visits }))}
+            max={maxHour}
+          />
           {report.byHour.every((h) => h.visits === 0) && <p className="note">مفيش زيارات في المدة دي.</p>}
 
           <h3>آخر الأيام</h3>
-          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
-            <tbody>
-              {report.byDay.slice(0, 14).map((day) => (
-                <Bar key={day.key} label={dayLabel(day.key)} value={day.visits} max={maxDay} count={day.visits} />
-              ))}
-            </tbody>
-          </table>
+          <BarTable rows={report.byDay.slice(0, 14).map((d) => ({ key: d.key, label: dayLabel(d.key), count: d.visits }))} max={maxDay} />
 
           <div className="report-split" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             <CountList title="بالشهر" items={report.byMonth.map((m) => ({ key: m.key, label: m.labelAr, visits: m.visits }))} />
