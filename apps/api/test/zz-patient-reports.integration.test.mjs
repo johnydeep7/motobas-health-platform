@@ -127,7 +127,9 @@ after(async () => {
 });
 
 const base = () => `/bookings/organizations/${ctx.org.id}/branches/${ctx.branch.id}/reports/patients`;
-const qs = 'from=2026-01-01&to=2030-01-01';
+// The report keeps at most a year, counted back from its last day: a window that ends far in the future would leave the
+// visits outside it, so the window ends today like the page's own.
+const qs = `from=2026-01-01&to=${new Date().toISOString().slice(0, 10)}`;
 
 /** One read, read once: the body is taken as text so a failure can print what the server actually said. */
 async function read(url) {
