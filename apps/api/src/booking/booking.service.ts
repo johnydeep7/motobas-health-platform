@@ -1118,6 +1118,9 @@ export class BookingService {
         cancellationReason: true,
         createdAt: true,
         paymentMethod: true,
+        // «تاريخ الميلاد» و«النوع»: the desk writes them here, so the day screen has to show what is already written.
+        patientBirthDate: true,
+        patientGender: true,
         payments: LATEST_PAYMENT_SELECT,
         branchService: {
           select: {
@@ -1186,8 +1189,10 @@ export class BookingService {
         byStatus,
       },
       byBranch: [...byBranch.values()],
-      bookings: rows.map(({ payments, branchService, ...b }) => ({
+      bookings: rows.map(({ payments, branchService, patientBirthDate, ...b }) => ({
         ...b,
+        // The stored DATE as YYYY-MM-DD, so a date field shows the day that was written and no timezone moves it.
+        birthDate: birthDateKey(patientBirthDate),
         branch: { id: branchService.branch.id, name: branchService.branch.name },
         clinic: branchService.branch.organization,
         service: branchService.medicalService.nameAr,

@@ -65,6 +65,8 @@
 .chip:focus-visible{outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset);box-shadow:0 0 0 3px var(--ring-halo)}
 .chip.on,.chip[aria-checked="true"],.chip[aria-pressed="true"]{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;font-weight:700}
 .chip:disabled{opacity:.55;cursor:not-allowed}
+/* A quiet chip: a note beside a row («النوع ناقص»), not something to tap. */
+.chip.soft{background:var(--c-surface-2);color:var(--c-muted);border-color:var(--c-line);font-weight:600}
 
 /* One field: label, control, help, error. The error sits under the control and
    never replaces the help text, so a person can read both. */
@@ -200,6 +202,12 @@ input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
 .result-meta button:hover{background:var(--c-surface-2)}
 .result-meta .danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger);min-height:40px;font-size:var(--fs-small);padding:6px 12px}
 .result-meta .danger-button:hover{background:var(--c-danger-soft)}
+/* «تاريخ الميلاد» و«النوع»: two small fields on the day's row. The desk fills them while the patient is in front of
+   it, so they sit on the row itself, wrap on a phone, and never push the day's own buttons out of reach. */
+.today-facts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;width:100%;margin-top:8px}
+.today-facts label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-small);color:var(--c-muted)}
+.today-facts input,.today-facts select{min-height:40px;font-size:var(--fs-small);padding:4px 8px;width:auto;margin:0}
+.today-facts .chip{margin:0}
 @media(max-width:700px){.result-meta{flex-direction:row;flex-wrap:wrap;align-items:center}.result-meta>span{flex:1 1 100%}}
 
 /* ---------------------------------------------------------------------------

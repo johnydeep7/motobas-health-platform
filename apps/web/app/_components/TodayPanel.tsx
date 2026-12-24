@@ -32,6 +32,9 @@ type DayBooking = {
   doctor: string | null;
   /** «حساب المريض»: whether this number has an account, and whether a clinic has confirmed it. */
   account?: { exists: boolean; verified: boolean };
+  /** «تاريخ الميلاد» و«النوع» as the desk wrote them: YYYY-MM-DD, or null when nobody wrote them yet. */
+  birthDate?: string | null;
+  gender?: string | null;
 };
 type DayReport = {
   date?: string;
@@ -231,6 +234,49 @@ export default function TodayPanel({
     onChanged?.();
   };
 
+  /**
+   * «تاريخ الميلاد» و«النوع» written on the visit in front of the desk: two fields on the row, no extra screen, and the
+   * save happens on the change itself. Nothing here blocks a booking - the desk is asked quietly, and a visit that
+   * carries neither still goes through and counts as «غير محدد» in the clinic's reports.
+   */
+  const saveFacts = async (b: DayBooking, patch: { birthDate?: string; gender?: string }) => {
+    setBusyId(b.id);
+    setMsg('');
+    const r = await call(`/organizations/${organizationId}/branches/${branchId}/${b.id}/patient-details`, 'PATCH', patch);
+    setBusyId('');
+    if (!r.ok) {
+      setMsg((r.data as { message?: string }).message ?? 'مقدرناش نحفظ البيانات دي. جرّب تاني.');
+      return;
+    }
+    await load(selected.key);
+    onChanged?.();
+  };
+
+  /** The two facts, on every row of the day, because the patient is standing there right now and not later. */
+  const patientFacts = (b: DayBooking) => (
+    <span className="today-facts">
+      <label>
+        <span>تاريخ الميلاد</span>
+        <input
+          type="date"
+          value={b.birthDate ?? ''}
+          max={dayKey(new Date())}
+          disabled={busyId === b.id}
+          onChange={(e) => void saveFacts(b, { birthDate: e.target.value })}
+        />
+      </label>
+      <label>
+        <span>النوع</span>
+        <select value={b.gender ?? ''} disabled={busyId === b.id} onChange={(e) => void saveFacts(b, { gender: e.target.value })}>
+          <option value="">غير محدد</option>
+          <option value="FEMALE">أنثى</option>
+          <option value="MALE">ذكر</option>
+        </select>
+      </label>
+      {!b.gender && <span className="chip soft">النوع ناقص</span>}
+    </span>
+  );
+
   const day = report?.bookings ?? [];
   const byStatus = report?.totals?.byStatus ?? {};
   const now = Date.now();
@@ -277,6 +323,7 @@ export default function TodayPanel({
         </button>
       )}
       {b.account?.verified && <span className="chip">حساب موثّق</span>}
+      {patientFacts(b)}
     </div>
   );
 
