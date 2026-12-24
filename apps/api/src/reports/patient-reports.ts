@@ -46,6 +46,16 @@ export type PatientReportWindow = { from: string; to: string };
 
 const dayMs = 86_400_000;
 
+/** One more visit under this key. */
+function bump(map: Map<string, number>, key: string) {
+  map.set(key, (map.get(key) ?? 0) + 1);
+}
+
+/** A map of counts as the list the page draws, newest key first. */
+function newestFirst(map: Map<string, number>) {
+  return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([key, n]) => ({ key, visits: n }));
+}
+
 /** Age in whole years on the report's last day, from calendar parts so a leap day cannot shift a birthday. */
 export function ageOn(birthDate: Date | null, on: Date): number | null {
   if (!birthDate) return null;
@@ -163,15 +173,14 @@ export function buildPatientReport(
     }
 
     const day = cairoDayKey(row.at);
-    byDay.set(day, (byDay.get(day) ?? 0) + 1);
-    byWeek.set(weekKey(day), (byWeek.get(weekKey(day)) ?? 0) + 1);
-    const monthKey = day.slice(0, 7);
-    byMonth.set(monthKey, (byMonth.get(monthKey) ?? 0) + 1);
+    bump(byDay, day);
+    bump(byWeek, weekKey(day));
+    bump(byMonth, day.slice(0, 7));
     byHour[cairoHour(row.at)].visits++;
 
-    serviceCounts.set(row.serviceName, (serviceCounts.get(row.serviceName) ?? 0) + 1);
-    if (row.doctorName) doctorCounts.set(row.doctorName, (doctorCounts.get(row.doctorName) ?? 0) + 1);
-    if (row.diagnosisTag) tagCounts.set(row.diagnosisTag, (tagCounts.get(row.diagnosisTag) ?? 0) + 1);
+    bump(serviceCounts, row.serviceName);
+    if (row.doctorName) bump(doctorCounts, row.doctorName);
+    if (row.diagnosisTag) bump(tagCounts, row.diagnosisTag);
   }
 
   return {
@@ -186,8 +195,8 @@ export function buildPatientReport(
     byMonth: [...byMonth.entries()]
       .sort((a, b) => (a[0] < b[0] ? 1 : -1))
       .map(([key, n]) => ({ key, labelAr: `${MONTH_AR[Number(key.slice(5, 7)) - 1] ?? ''} ${key.slice(0, 4)}`, visits: n })),
-    byDay: [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([key, n]) => ({ key, visits: n })),
-    byWeek: [...byWeek.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([key, n]) => ({ key, visits: n })),
+    byDay: newestFirst(byDay),
+    byWeek: newestFirst(byWeek),
     byHour,
     topServices: top(serviceCounts, 8),
     topDoctors: top(doctorCounts, 8),
