@@ -13,6 +13,7 @@ import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { login, TEST_PASSWORD } from './helpers/auth.mjs';
+import { restoreSwitches } from './helpers/feature-switches.mjs';
 
 let API = '';
 const ORIGIN = 'http://localhost:3000';
@@ -208,3 +209,6 @@ test('nobody else can send or approve: not another clinic, not a stranger', asyn
     401,
   );
 });
+
+// The switches this file opened are put back, so the next file in the shard starts where a fresh install does.
+after(restoreSwitches(prisma, ['FACILITY_REVIEW']));
