@@ -41,7 +41,9 @@ export function parseBirthDate(value?: string | null, today = new Date()): Date 
     throw new Error('التاريخ ده مش موجود في التقويم');
   if (year < EARLIEST_BIRTH_YEAR) throw new Error('تاريخ الميلاد أقدم من اللازم');
   // Compare calendar days in Cairo, so a birth date of today is accepted at any hour of today.
-  const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(today);
+  const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    today,
+  );
   if (text > todayKey) throw new Error('تاريخ الميلاد مش ممكن يكون في المستقبل');
   return parsed;
 }
@@ -63,8 +65,7 @@ export function ageOn(birthDate: Date | null | undefined, on: Date): number | nu
   const key = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(on);
   const [y, m, d] = key.split('-').map(Number);
   let age = y - birthDate.getUTCFullYear();
-  const beforeBirthday =
-    m < birthDate.getUTCMonth() + 1 || (m === birthDate.getUTCMonth() + 1 && d < birthDate.getUTCDate());
+  const beforeBirthday = m < birthDate.getUTCMonth() + 1 || (m === birthDate.getUTCMonth() + 1 && d < birthDate.getUTCDate());
   if (beforeBirthday) age -= 1;
   return age >= 0 ? age : null;
 }

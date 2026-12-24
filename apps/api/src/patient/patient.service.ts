@@ -311,7 +311,11 @@ export class PatientService {
         currency: row.branchService.currency,
         // A note is written only about a visit that happened; a booking still ahead has none.
         note: row.visitNote
-          ? { body: row.visitNote.bodyAr, updatedAt: row.visitNote.updatedAt.toISOString(), diagnosisTag: row.visitNote.diagnosisTag?.nameAr ?? null }
+          ? {
+              body: row.visitNote.bodyAr,
+              updatedAt: row.visitNote.updatedAt.toISOString(),
+              diagnosisTag: row.visitNote.diagnosisTag?.nameAr ?? null,
+            }
           : null,
       }))
       .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));

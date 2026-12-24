@@ -453,7 +453,13 @@ export class BookingController {
     @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
     @Body() body: PatientDetailsDto,
   ) {
-    return this.bookings.setPatientDetails(organizationId, branchId, bookingId, { birthDate: body.birthDate, gender: body.gender }, req.authUser!.id);
+    return this.bookings.setPatientDetails(
+      organizationId,
+      branchId,
+      bookingId,
+      { birthDate: body.birthDate, gender: body.gender },
+      req.authUser!.id,
+    );
   }
 
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)

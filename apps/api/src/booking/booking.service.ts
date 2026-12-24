@@ -1742,7 +1742,11 @@ export class BookingService {
       data.patientGender = gender;
     }
     if (Object.keys(data).length === 0) return this.patientDetailsView(booking);
-    const saved = await this.prisma.booking.update({ where: { id: booking.id }, data, select: { patientBirthDate: true, patientGender: true } });
+    const saved = await this.prisma.booking.update({
+      where: { id: booking.id },
+      data,
+      select: { patientBirthDate: true, patientGender: true },
+    });
     await this.prisma.auditLog.create({
       data: {
         actorUserId,
