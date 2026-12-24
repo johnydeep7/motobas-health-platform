@@ -41,7 +41,6 @@ const booking = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-
 describe('the desk closing a visit', () => {
   it('offers the action on an arrived visit and on a confirmed one', async () => {
     const { call } = fakeCall([
