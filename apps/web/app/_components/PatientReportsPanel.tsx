@@ -7,36 +7,37 @@ import { downloadCsv } from '../_lib/csv';
 
 type Loader = (path: string) => Promise<{ ok: boolean; data: unknown }>;
 
+type Count = { visits: number };
+type KeyedCount = Count & { key: string };
+type LabeledCount = KeyedCount & { labelAr: string };
+type NamedCount = Count & { name: string };
+
+/** One visit as the list shows it: which visit it was, and what is on file about the patient. */
+type PatientRow = { bookingId: string; publicReference: string; patientName: string; phoneTail: string; at: string } & {
+  serviceName: string;
+  doctorName: string | null;
+  branchName: string;
+  age: number | null;
+  gender: 'MALE' | 'FEMALE' | null;
+  diagnosisTag: string | null;
+};
+
+/** What the page reads: the totals, the breakdowns, and the visits themselves. */
 type Report = {
   window: { from: string; to: string };
-  filters: { q: string | null; minAge: number | null; maxAge: number | null; tagId: string | null; tagName: string | null };
-  matched: number;
   truncated: boolean;
   totals: { visits: number; patients: number; genderUnknown: number; ageUnknown: number };
   byGender: { male: number; female: number; unknown: number };
-  byAge: Array<{ key: string; labelAr: string; visits: number }>;
-  byMonth: Array<{ key: string; labelAr: string; visits: number }>;
-  byDay: Array<{ key: string; visits: number }>;
-  byWeek: Array<{ key: string; visits: number }>;
-  byHour: Array<{ hour: number; visits: number }>;
-  topServices: Array<{ name: string; visits: number }>;
-  topDoctors: Array<{ name: string; visits: number }>;
-  byTag: Array<{ name: string; visits: number }>;
-  rows: Array<{
-    bookingId: string;
-    publicReference: string;
-    patientName: string;
-    phoneTail: string;
-    at: string;
-    serviceName: string;
-    doctorName: string | null;
-    branchName: string;
-    age: number | null;
-    gender: 'MALE' | 'FEMALE' | null;
-    diagnosisTag: string | null;
-  }>;
+  byAge: LabeledCount[];
+  byMonth: LabeledCount[];
+  byDay: KeyedCount[];
+  byWeek: KeyedCount[];
+  byHour: Array<Count & { hour: number }>;
+  topServices: NamedCount[];
+  topDoctors: NamedCount[];
+  byTag: NamedCount[];
+  rows: PatientRow[];
 };
-
 const keyAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 const dayLabel = (key: string) => key.slice(5).split('-').reverse().join('/');
