@@ -106,6 +106,7 @@ export class AdminManageService {
         id: true,
         name: true,
         type: true,
+        plan: true,
         specialtyAr: true,
         verificationStatus: true,
         verifiedAt: true,
