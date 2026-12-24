@@ -45,7 +45,12 @@ test('a visit with no sex counts as «غير محدد» and stays in the total',
 });
 
 test('a visit with no birth date is outside every age band and says so', () => {
-  const report = buildPatientReport([row({ birthDate: null }), row({ birthDate: new Date('1985-07-14T00:00:00Z') })], window, filters, today);
+  const report = buildPatientReport(
+    [row({ birthDate: null }), row({ birthDate: new Date('1985-07-14T00:00:00Z') })],
+    window,
+    filters,
+    today,
+  );
   assert.equal(report.totals.ageUnknown, 1);
   assert.equal(
     report.byAge.reduce((n, band) => n + band.visits, 0),
