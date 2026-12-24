@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import StaffPage from '../../app/staff/page';
-import { nav, resetNav } from '../helpers/nav';
+import { resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
 
 /**
