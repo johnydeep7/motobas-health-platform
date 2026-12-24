@@ -324,6 +324,19 @@ export class DoctorDashboardService {
     return saved;
   }
 
+  /**
+   * The labels he may put on a visit: the owner's list, the active ones, in the owner's order. Read here rather than
+   * per clinic because the list is the platform's, not one clinic's, and a doctor who works in two places picks from
+   * the same words in both.
+   */
+  diagnosisTags() {
+    return this.prisma.diagnosisTag.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],
+      select: { id: true, nameAr: true },
+    });
+  }
+
   /** The doctor takes his own note back off a visit. The row goes, so the patient's log shows no note at all. */
   async clearVisitNote(userId: string, bookingId: string) {
     const doctor = await this.profile(userId);

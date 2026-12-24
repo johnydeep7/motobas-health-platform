@@ -63,6 +63,8 @@ type PastVisit = {
   branch: string;
   note: string | null;
   noteUpdatedAt: string | null;
+  /** «وسم التشخيص» on the note, when the doctor picked one from the owner's list. */
+  diagnosisTag?: { id: string; nameAr: string } | null;
 };
 type Review = {
   id: string;
@@ -145,6 +147,9 @@ export default function DoctorMePage() {
   const [past, setPast] = useState<PastVisit[]>([]);
   const [noteFor, setNoteFor] = useState('');
   const [noteText, setNoteText] = useState('');
+  /** The tag picked for the note being written, and the owner's list it is picked from. */
+  const [noteTag, setNoteTag] = useState('');
+  const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
@@ -161,7 +166,9 @@ export default function DoctorMePage() {
       );
     if (s.ok && (s.data as Summary)?.today) setSummary(s.data as Summary);
     // «سجل الزيارات»: only what the owner switched on is drawn; with the switch off the API answers 404 and the list stays empty.
-    const p = await api('/me/doctor/bookings?filter=past');
+    const [p, t] = await Promise.all([api('/me/doctor/bookings?filter=past'), api('/me/doctor/diagnosis-tags')]);
+    // The owner's tag list, read once: an empty list simply means he has not written one yet.
+    if (t.ok) setTags(Array.isArray(t.data) ? (t.data as Array<{ id: string; nameAr: string }>) : []);
     setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
   }, []);
 
@@ -310,7 +317,7 @@ export default function DoctorMePage() {
   async function saveNote(bookingId: string) {
     setBusy(true);
     setMsg('');
-    const r = await api(`/me/doctor/bookings/${bookingId}/note`, 'PUT', { text: noteText });
+    const r = await api(`/me/doctor/bookings/${bookingId}/note`, 'PUT', { text: noteText, diagnosisTagId: noteTag || null });
     setBusy(false);
     if (!r.ok) {
       setMsg('مقدرناش نحفظ الملاحظة. جرّب تاني.');
@@ -318,6 +325,7 @@ export default function DoctorMePage() {
     }
     setNoteFor('');
     setNoteText('');
+    setNoteTag('');
     setMsg('اتحفظت الملاحظة، وهتظهر للمريض في سجل زياراته.');
     await load();
   }
@@ -520,6 +528,7 @@ export default function DoctorMePage() {
                             {v.note ? (
                               <p className="note">
                                 <strong>ملاحظتك:</strong> {v.note}
+                                {v.diagnosisTag ? <span className="chip soft">{v.diagnosisTag.nameAr}</span> : null}
                               </p>
                             ) : (
                               <p className="note">لسه مفيش ملاحظة على الزيارة دي.</p>
@@ -535,6 +544,17 @@ export default function DoctorMePage() {
                                   onChange={(e) => setNoteText(e.target.value)}
                                   placeholder="الحالة، الكلام، والوصية في سطرين"
                                 />
+                                <label className="field-inline">
+                                  <span>وسم التشخيص (اختياري)</span>
+                                  <select value={noteTag} onChange={(e) => setNoteTag(e.target.value)}>
+                                    <option value="">بدون وسم</option>
+                                    {tags.map((tag) => (
+                                      <option key={tag.id} value={tag.id}>
+                                        {tag.nameAr}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
                                 <div className="inline-actions">
                                   <button
                                     type="button"
@@ -573,6 +593,7 @@ export default function DoctorMePage() {
                                 onClick={() => {
                                   setNoteFor(v.id);
                                   setNoteText(v.note ?? '');
+                                  setNoteTag(v.diagnosisTag?.id ?? '');
                                 }}
                               >
                                 {v.note ? 'عدّل الملاحظة' : 'اكتب ملاحظة'}

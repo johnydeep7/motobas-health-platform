@@ -65,6 +65,12 @@ export class DoctorMeController {
     return this.dashboard.saveVisitNote(req.authUser!.id, bookingId, body?.text ?? '', body?.diagnosisTagId ?? null);
   }
 
+  /** «وسم التشخيص»: the short Arabic list he picks from beside his note, kept by the owner. */
+  @Get('diagnosis-tags')
+  diagnosisTags() {
+    return this.dashboard.diagnosisTags();
+  }
+
   /** Taking his own note back off a visit. */
   @Delete('bookings/:bookingId/note')
   clearNote(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {

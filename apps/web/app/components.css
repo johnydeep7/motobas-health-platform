@@ -208,6 +208,9 @@ input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
 .today-facts label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-small);color:var(--c-muted)}
 .today-facts input,.today-facts select{min-height:40px;font-size:var(--fs-small);padding:4px 8px;width:auto;margin:0}
 .today-facts .chip{margin:0}
+/* The booking page's two optional facts: one block, visibly optional, never in the way of the phone number. */
+.booking-facts{display:grid;gap:6px;margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--c-line);border-radius:12px;background:var(--c-surface-2)}
+.booking-facts .hint{margin:0}
 @media(max-width:700px){.result-meta{flex-direction:row;flex-wrap:wrap;align-items:center}.result-meta>span{flex:1 1 100%}}
 
 /* ---------------------------------------------------------------------------
