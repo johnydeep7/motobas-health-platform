@@ -41,6 +41,25 @@ const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 const dayLabel = (key: string) => key.slice(5).split('-').reverse().join('/');
 const GENDER_AR: Record<'MALE' | 'FEMALE', string> = { MALE: 'ذكر', FEMALE: 'أنثى' };
 
+/**
+ * One column of counts: a heading and its rows. Every breakdown on the page is the same shape, so it is written once
+ * instead of five times, and a new breakdown cannot drift into a different look.
+ */
+function CountList({ title, items }: { title: string; items: Array<{ key: string; label: string; visits: number }> }) {
+  return (
+    <div style={{ minWidth: 200, flex: 1 }}>
+      <h3>{title}</h3>
+      <ul>
+        {items.map((item) => (
+          <li key={item.key}>
+            {item.label}: {arabicDigits(item.visits)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** One bar, drawn as a plain div: no chart library, and it reads on a phone. */
 function Bar({ value, max, label, count }: { value: number; max: number; label: string; count: number }) {
   return (
@@ -265,57 +284,15 @@ export default function PatientReportsPanel({
           </table>
 
           <div className="report-split" style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-            <div style={{ minWidth: 200, flex: 1 }}>
-              <h3>بالشهر</h3>
-              <ul>
-                {report.byMonth.map((month) => (
-                  <li key={month.key}>
-                    {month.labelAr}: {arabicDigits(month.visits)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div style={{ minWidth: 200, flex: 1 }}>
-              <h3>بالأسبوع</h3>
-              <ul>
-                {report.byWeek.slice(0, 8).map((week) => (
-                  <li key={week.key}>
-                    {week.key}: {arabicDigits(week.visits)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div style={{ minWidth: 200, flex: 1 }}>
-              <h3>أعلى الخدمات</h3>
-              <ul>
-                {report.topServices.map((service) => (
-                  <li key={service.name}>
-                    {service.name}: {arabicDigits(service.visits)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div style={{ minWidth: 200, flex: 1 }}>
-              <h3>أعلى الأطباء</h3>
-              <ul>
-                {report.topDoctors.map((doctor) => (
-                  <li key={doctor.name}>
-                    {doctor.name}: {arabicDigits(doctor.visits)}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <CountList title="بالشهر" items={report.byMonth.map((m) => ({ key: m.key, label: m.labelAr, visits: m.visits }))} />
+            <CountList title="بالأسبوع" items={report.byWeek.slice(0, 8).map((w) => ({ key: w.key, label: w.key, visits: w.visits }))} />
+            <CountList
+              title="أعلى الخدمات"
+              items={report.topServices.map((s) => ({ key: s.name, label: s.name, visits: s.visits }))}
+            />
+            <CountList title="أعلى الأطباء" items={report.topDoctors.map((d) => ({ key: d.name, label: d.name, visits: d.visits }))} />
             {report.byTag.length > 0 && (
-              <div style={{ minWidth: 200, flex: 1 }}>
-                <h3>الحالات المشابهة</h3>
-                <ul>
-                  {report.byTag.map((tagRow) => (
-                    <li key={tagRow.name}>
-                      {tagRow.name}: {arabicDigits(tagRow.visits)}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <CountList title="الحالات المشابهة" items={report.byTag.map((t) => ({ key: t.name, label: t.name, visits: t.visits }))} />
             )}
           </div>
 
