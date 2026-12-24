@@ -264,27 +264,27 @@ export default function TodayPanel({
   const patientFacts = (b: DayBooking) => {
     if (!factsOpen) return null;
     return (
-    <span className="today-facts">
-      <label>
-        <span>تاريخ الميلاد</span>
-        <input
-          type="date"
-          value={b.birthDate ?? ''}
-          max={dayKey(new Date())}
-          disabled={busyId === b.id}
-          onChange={(e) => void saveFacts(b, { birthDate: e.target.value })}
-        />
-      </label>
-      <label>
-        <span>النوع</span>
-        <select value={b.gender ?? ''} disabled={busyId === b.id} onChange={(e) => void saveFacts(b, { gender: e.target.value })}>
-          <option value="">غير محدد</option>
-          <option value="FEMALE">أنثى</option>
-          <option value="MALE">ذكر</option>
-        </select>
-      </label>
-      {!b.gender && <span className="chip soft">النوع ناقص</span>}
-    </span>
+      <span className="today-facts">
+        <label>
+          <span>تاريخ الميلاد</span>
+          <input
+            type="date"
+            value={b.birthDate ?? ''}
+            max={dayKey(new Date())}
+            disabled={busyId === b.id}
+            onChange={(e) => void saveFacts(b, { birthDate: e.target.value })}
+          />
+        </label>
+        <label>
+          <span>النوع</span>
+          <select value={b.gender ?? ''} disabled={busyId === b.id} onChange={(e) => void saveFacts(b, { gender: e.target.value })}>
+            <option value="">غير محدد</option>
+            <option value="FEMALE">أنثى</option>
+            <option value="MALE">ذكر</option>
+          </select>
+        </label>
+        {!b.gender && <span className="chip soft">النوع ناقص</span>}
+      </span>
     );
   };
 
