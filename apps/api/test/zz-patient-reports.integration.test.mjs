@@ -141,7 +141,10 @@ async function read(url) {
 }
 
 test('the owner reads the report: visits, patients, and the missing facts counted as «غير محدد»', async () => {
+  // What the fixture wrote, read straight from the table: if the report is empty, this says which side is empty.
+  const written = await prisma.booking.count({ where: { branchId: ctx.branch.id, status: 'COMPLETED' } });
   const report = await read(`${base()}?${qs}`);
+  assert.equal(written, 3, `the fixture wrote ${written} visits`);
   assert.ok(report.totals.visits >= 3, `visits counted: ${report.totals.visits}`);
   assert.ok(report.totals.genderUnknown >= 1, 'the visit with no sex is counted, not dropped');
   assert.ok(report.totals.ageUnknown >= 1, 'the visit with no birth date is counted, not dropped');
