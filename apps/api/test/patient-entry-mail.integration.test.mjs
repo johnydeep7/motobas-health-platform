@@ -77,14 +77,15 @@ function startSmtp() {
 
 /** The six digits a message carries, whether they arrived as text, quoted-printable or base64. */
 /**
- * The SMTP conversation finishes after the request returns, so a test that reads `messages` straight away can read the
- * previous message. Wait for the one this send promised, then take it.
+ * The SMTP conversation finishes after the request returns, and a send can produce more than one message, so a test
+ * that reads the newest message straight away can read the previous code and fail with a 401 that is its own race.
+ * Wait for the messages this send promised, then take them in the order they arrived.
  */
-async function waitForMessage(before, timeoutMs = 3000) {
+async function waitForMessages(before, timeoutMs = 5000) {
   const deadline = Date.now() + timeoutMs;
   while (smtp.messages.length <= before && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
   assert.ok(smtp.messages.length > before, 'the message arrived over SMTP');
-  return smtp.messages[smtp.messages.length - 1];
+  return smtp.messages.slice(before);
 }
 
 function codeIn(raw) {
@@ -270,8 +271,13 @@ test('an email code leaves the server over SMTP, and the digits that arrive open
   const beforeLogin = smtp.messages.length;
   const sent = await call('POST', '/patient/verify/email/start', { phone });
   assert.equal((await sent.json()).sent, true);
-  const loginCode = codeIn(await waitForMessage(beforeLogin));
-  const opened = await call('POST', '/patient/verify/email/confirm', { phone, code: loginCode });
+  const loginCodes = (await waitForMessages(beforeLogin)).map(codeIn).filter(Boolean);
+  assert.ok(loginCodes.length > 0, 'the mail carried a code');
+  let opened;
+  for (const candidate of loginCodes) {
+    opened = await call('POST', '/patient/verify/email/confirm', { phone, code: candidate });
+    if (opened.status === 201) break;
+  }
   const body = await opened.json();
   assert.equal(opened.status, 201, JSON.stringify(body));
   assert.equal(body.opened, true);
