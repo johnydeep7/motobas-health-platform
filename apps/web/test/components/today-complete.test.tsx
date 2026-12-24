@@ -41,21 +41,19 @@ const booking = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const renderPanel = (call: (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>) =>
-  render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
 
 describe('the desk closing a visit', () => {
   it('offers the action on an arrived visit and on a confirmed one', async () => {
     const { call } = fakeCall([
       { match: '/branches/br1/day', reply: { data: { bookings: [booking(), booking({ id: 'b2', patientNameSnapshot: 'سامي' })] } } },
     ]);
-    renderPanel(call);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     expect(await screen.findAllByRole('button', { name: 'تمت الزيارة' })).toHaveLength(2);
   });
 
   it('does not offer it on a booking that never happened', async () => {
     const { call } = fakeCall([{ match: '/branches/br1/day', reply: { data: { bookings: [booking({ status: 'PENDING' })] } } }]);
-    renderPanel(call);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     await screen.findByText('منى حسن');
     expect(screen.queryByRole('button', { name: 'تمت الزيارة' })).not.toBeInTheDocument();
   });
@@ -66,7 +64,7 @@ describe('the desk closing a visit', () => {
       { match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } },
       { match: '/b1/complete', method: 'POST', reply: { data: { id: 'b1', status: 'COMPLETED' } } },
     ]);
-    renderPanel(call);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     fireEvent.click(await screen.findByRole('button', { name: 'تمت الزيارة' }));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
@@ -80,7 +78,7 @@ describe('the desk closing a visit', () => {
   it('does nothing when the desk changes its mind', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { call, calls } = fakeCall([{ match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } }]);
-    renderPanel(call);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     fireEvent.click(await screen.findByRole('button', { name: 'تمت الزيارة' }));
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
     confirm.mockRestore();
@@ -92,7 +90,7 @@ describe('the desk closing a visit', () => {
       { match: '/branches/br1/day', reply: { data: { bookings: [booking()] } } },
       { match: '/b1/complete', method: 'POST', reply: { status: 409, data: { message: 'Only confirmed bookings can be closed' } } },
     ]);
-    renderPanel(call);
+    render(<TodayPanel call={call} organizationId="o1" branchId="br1" clinicName="عيادة النور" canConfirm />);
     fireEvent.click(await screen.findByRole('button', { name: 'تمت الزيارة' }));
     expect(await screen.findByText(/مينفعش تنهي الزيارة دي/)).toBeInTheDocument();
     confirm.mockRestore();
