@@ -1207,26 +1207,107 @@ footer .footer-note {
 }
 
 /* «كود واتساب للحجز»: الكود والزر الواحد اللي بيبعته، والشاشة اللي العيادة بتأكد منها. */
-.booking-code-card { margin: 14px 0; padding: 16px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 14px; background: #f7fbfa; display: grid; gap: 8px; justify-items: start; }
-.booking-code-card.is-verified { border-color: #0f6b4f; background: #eef7f5; }
-.booking-code-card.is-rejected { border-color: #a83232; background: #fdeaea; }
-.booking-code-title { margin: 0; font-weight: 700; }
-.booking-code-digits { margin: 0; font-size: 2.2rem; font-weight: 800; letter-spacing: 0.28em; font-variant-numeric: tabular-nums; }
-.booking-code-card .btn { margin: 0; }
-.today-codes { display: grid; gap: 8px; }
-.today-codes > strong { display: block; }
-.today-code-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--c-line, #cbd5d4); }
-.today-code-row input { width: 110px; min-height: 40px; text-align: center; letter-spacing: 0.2em; font-weight: 700; }
-.today-code-row button { min-height: 40px; }
+.booking-code-card {
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--c-line, #cbd5d4);
+  border-radius: 14px;
+  background: #f7fbfa;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.booking-code-card.is-verified {
+  border-color: #0f6b4f;
+  background: #eef7f5;
+}
+.booking-code-card.is-rejected {
+  border-color: #a83232;
+  background: #fdeaea;
+}
+.booking-code-title {
+  margin: 0;
+  font-weight: 700;
+}
+.booking-code-digits {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  font-variant-numeric: tabular-nums;
+}
+.booking-code-card .btn {
+  margin: 0;
+}
+.today-codes {
+  display: grid;
+  gap: 8px;
+}
+.today-codes > strong {
+  display: block;
+}
+.today-code-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--c-line, #cbd5d4);
+}
+.today-code-row input {
+  width: 110px;
+  min-height: 40px;
+  text-align: center;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+}
+.today-code-row button {
+  min-height: 40px;
+}
 /* «ملف المنشأة»: the facts grid, the status history and the timeline. One facility, one page. */
-.facility-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0}
-.facility-facts div{border:1px solid var(--line,#dce5e9);border-radius:10px;padding:8px 10px;background:#fff}
-.facility-facts dt{font-size:12px;color:var(--muted,#5b6b74);margin-bottom:4px}
-.facility-facts dd{margin:0;font-weight:600;line-height:1.6}
-.result-meta button[aria-pressed="true"]{background:var(--c-brand-700,#0f6b5c);border-color:var(--c-brand-700,#0f6b5c);color:#fff}
-.facility-history,.facility-timeline{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:8px}
-.facility-history li,.facility-timeline li{line-height:1.7}
-.facility-timeline li{border-bottom:1px solid #eef3f5;padding-bottom:6px}
+.facility-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.facility-facts div {
+  border: 1px solid var(--line, #dce5e9);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #fff;
+}
+.facility-facts dt {
+  font-size: 12px;
+  color: var(--muted, #5b6b74);
+  margin-bottom: 4px;
+}
+.facility-facts dd {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.result-meta button[aria-pressed='true'] {
+  background: var(--c-brand-700, #0f6b5c);
+  border-color: var(--c-brand-700, #0f6b5c);
+  color: #fff;
+}
+.facility-history,
+.facility-timeline {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.facility-history li,
+.facility-timeline li {
+  line-height: 1.7;
+}
+.facility-timeline li {
+  border-bottom: 1px solid #eef3f5;
+  padding-bottom: 6px;
+}
 /* «كارت المرحلة»: the stage card on the signup page. The same shape as the booking card and the place card: one bordered
    rounded surface, a small eyebrow line, the name, quiet lines, the price, and one button. It is drawn on the same
    tokens as the rest of the site, so a change in the appearance panel reaches it too. */
@@ -1574,4 +1655,28 @@ footer .footer-note {
 }
 .signup-pw input {
   padding-inline-end: calc(var(--tap-min) + var(--sp-1));
+}
+
+/* «المراحل والميزات»: every field on its own line inside the panel. The site's form styles lay a label and its input
+   side by side, which is right for one field and wrong for a block of six: they overlapped and the owner could not
+   tell which number belonged to which word. */
+[data-plan-stages] .form-group label {
+  display: block;
+  margin-bottom: 10px;
+}
+[data-plan-stages] .form-group label > input,
+[data-plan-stages] .form-group label > select {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 4px;
+}
+[data-plan-stages] .form-group label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-plan-stages] .form-group label.check > input {
+  width: auto;
+  margin: 0;
 }

@@ -1,0 +1,147 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import PlanStagesPanel from '../../app/_components/PlanStagesPanel';
+
+/**
+ * «المراحل والميزات»: the one screen that owns the packages. These tests cover the two controls that decide what a
+ * clinic reads — the order of the stages and the order of the features inside a stage — because the first four features
+ * of a stage are the four lines on its card, and a list nobody can reorder is a list that gets changed in code.
+ */
+const DATA = {
+  trialDays: 14,
+  stages: [
+    {
+      key: 'START',
+      nameAr: 'بداية ميعاد',
+      position: 1,
+      monthlyPriceEgp: 0,
+      isTrial: true,
+      isVisible: true,
+      priceText: 'مجاني لمدة أسبوعين',
+      featureCount: 2,
+      enabledCount: 2,
+    },
+    {
+      key: 'SUBSCRIBER',
+      nameAr: 'مشترك ميعاد',
+      position: 2,
+      monthlyPriceEgp: 200,
+      isTrial: false,
+      isVisible: true,
+      priceText: '200 جنيه في الشهر',
+      featureCount: 1,
+      enabledCount: 1,
+    },
+  ],
+  clinics: [
+    { id: 'org-1', name: 'عيادة د.مني حسن سعد', plan: 'FREE', stageKey: 'START' },
+    { id: 'org-2', name: 'معمل المرشدي', plan: 'TIER_1', stageKey: 'SUBSCRIBER' },
+  ],
+  features: [
+    {
+      key: 'FACILITY_CARD',
+      nameAr: 'البطاقة الكبيرة',
+      lineAr: 'بطاقة كاملة',
+      stageKey: 'START',
+      position: 0,
+      isEnabled: true,
+      knownToCode: true,
+    },
+    {
+      key: 'SPECIALTY_BROWSE',
+      nameAr: 'تصفح التخصصات',
+      lineAr: 'تصفح الدليل بالتخصصات',
+      stageKey: 'START',
+      position: 1,
+      isEnabled: true,
+      knownToCode: true,
+    },
+    {
+      key: 'HOURLY_REPORTS',
+      nameAr: 'تقرير الساعة',
+      lineAr: 'تقرير الحجوزات بالساعة',
+      stageKey: 'SUBSCRIBER',
+      position: 2,
+      isEnabled: true,
+      knownToCode: true,
+    },
+  ],
+};
+
+function harness() {
+  const calls: Array<{ path: string; method?: string; body?: unknown }> = [];
+  const call = vi.fn(async (path: string, method?: string, body?: unknown) => {
+    calls.push({ path, method, body });
+    if (method === 'PATCH') return { ok: true, status: 200, data: {} };
+    return { ok: true, status: 200, data: DATA };
+  });
+  return { call, calls };
+}
+
+describe('«المراحل والميزات»', () => {
+  it('shows the order of each stage and saves a new one', async () => {
+    const { call, calls } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    // One order field per stage, in the order the stages climb.
+    const [order] = await screen.findAllByLabelText(/الترتيب/);
+    expect(order).toHaveValue('1');
+    fireEvent.change(order, { target: { value: '3' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'حفظ المرحلة' })[0]);
+
+    await waitFor(() => expect(calls.some((entry) => entry.method === 'PATCH')).toBe(true));
+    const patch = calls.find((entry) => entry.method === 'PATCH')!;
+    const body = patch.body as { stages: Array<{ key: string; position?: number }> };
+    expect(body.stages[0].key).toBe('START');
+    expect(body.stages[0].position).toBe(3);
+  });
+
+  it('moves a feature one step down inside its own stage', async () => {
+    const { call, calls } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    const down = await screen.findByLabelText('أخّر «البطاقة الكبيرة» في القائمة');
+    fireEvent.click(down);
+
+    await waitFor(() => expect(calls.some((entry) => entry.method === 'PATCH')).toBe(true));
+    const body = calls.find((entry) => entry.method === 'PATCH')!.body as { features: Array<{ key: string; position: number }> };
+    expect(body.features).toEqual([
+      { key: 'FACILITY_CARD', position: 1 },
+      { key: 'SPECIALTY_BROWSE', position: 0 },
+    ]);
+  });
+
+  it('cannot move the first feature up or the last one down', async () => {
+    const { call } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    expect(await screen.findByLabelText('قدّم «البطاقة الكبيرة» في القائمة')).toBeDisabled();
+    expect(screen.getByLabelText('أخّر «تصفح التخصصات» في القائمة')).toBeDisabled();
+  });
+
+  it('lists the clinics on each stage and moves one to another package', async () => {
+    const { call, calls } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    // The clinic on the first stage is listed under it, and the header counts it.
+    expect(await screen.findByText('عيادة د.مني حسن سعد')).toBeInTheDocument();
+    // One clinic on each of the two stages, counted in both headers.
+    expect(screen.getAllByText((text) => text.includes('1 عيادة'))).toHaveLength(2);
+
+    const row = screen.getByText('عيادة د.مني حسن سعد').closest('li')!;
+    fireEvent.change(row.querySelector('select')!, { target: { value: 'SUBSCRIBER' } });
+
+    await waitFor(() => expect(calls.some((entry) => entry.method === 'PATCH')).toBe(true));
+    const body = calls.find((entry) => entry.method === 'PATCH')!.body as {
+      assignments: Array<{ organizationId: string; stageKey: string }>;
+    };
+    expect(body.assignments).toEqual([{ organizationId: 'org-1', stageKey: 'SUBSCRIBER' }]);
+  });
+
+  it('draws no percentage anywhere on the screen', async () => {
+    const { call } = harness();
+    render(<PlanStagesPanel call={call} />);
+    await screen.findAllByLabelText(/الترتيب/);
+    expect(document.body.textContent).not.toMatch(/%|٪/);
+  });
+});

@@ -21,6 +21,7 @@ import {
   isStageKey,
   stageForPlan,
   stagePriceText,
+  type PlanStage,
   type StageKey,
 } from './plan-stages.defaults';
 import type { UpdatePlanStagesDto } from './plan-stages.dto';
@@ -104,8 +105,21 @@ export class PlanStagesService {
     await this.ensure();
     const { stages, features, trialDays } = await this.read();
     const switches = await this.features.map();
+    // Every place, with the stage it actually sits on: the stage it was put on, or the one its level maps to. This is
+    // the list the panel moves a clinic between packages from, so it is read once here instead of per stage.
+    const organizations = await this.prisma.organization.findMany({
+      select: { id: true, name: true, plan: true, planStageKey: true },
+      orderBy: { name: 'asc' },
+    });
+    const clinics = organizations.map((organization) => ({
+      id: organization.id,
+      name: organization.name,
+      plan: organization.plan,
+      stageKey: this.stageOf(stages, organization)?.key ?? null,
+    }));
     return {
       trialDays,
+      clinics,
       stages: stages.map((stage) => {
         const own = featuresOfStage(features, stage.key);
         return {
@@ -148,7 +162,7 @@ export class PlanStagesService {
       this.prisma.planStage.findMany(),
       this.prisma.organizationMembership.findMany({
         where: { userId, status: 'ACTIVE' },
-        select: { organizationId: true, organization: { select: { name: true, plan: true } } },
+        select: { organizationId: true, organization: { select: { name: true, plan: true, planStageKey: true } } },
       }),
     ]);
     const list = buildStages(stages);
@@ -157,7 +171,7 @@ export class PlanStagesService {
     for (const membership of memberships) {
       if (seen.has(membership.organizationId)) continue;
       seen.add(membership.organizationId);
-      const stage = stageForPlan(list, membership.organization.plan);
+      const stage = this.stageOf(list, membership.organization);
       if (!stage) continue;
       out.push({
         organizationId: membership.organizationId,
@@ -166,6 +180,19 @@ export class PlanStagesService {
       });
     }
     return { stages: out };
+  }
+
+  /**
+   * The stage a place sits on: the one the owner put it on, and otherwise the one its level maps to. A key that names a
+   * stage the code no longer carries is ignored rather than printed, so a renamed or removed stage cannot leave a
+   * clinic reading a package that does not exist.
+   */
+  private stageOf(
+    stages: readonly PlanStage[],
+    organization: { plan: 'FREE' | 'TIER_1' | 'TIER_2'; planStageKey?: string | null },
+  ): PlanStage | null {
+    const chosen = organization.planStageKey ? stages.find((stage) => stage.key === organization.planStageKey) : undefined;
+    return chosen ?? stageForPlan(stages, organization.plan);
   }
 
   /**
@@ -327,12 +354,24 @@ export class PlanStagesService {
     const priceMoved = changes.some((change) => change.field === 'monthlyPriceEgp');
     if (priceMoved && !reason) throw new BadRequestException('تغيير سعر مرحلة لازم معاه سبب مكتوب، بيتسجل في سجل المراجعة.');
 
+    // Moving a clinic between packages: the stage it is put on, and the level that stage carries so its reports keep
+    // opening exactly as before. A stage with no level (it opens nothing new) leaves the clinic's level alone.
+    const assignmentWrites: Array<{ organizationId: string; stage: PlanStage; from: string | null; planFrom: string }> = [];
+    for (const incoming of dto.assignments ?? []) {
+      const stage = before.stages.find((row) => row.key === incoming.stageKey);
+      if (!stage) throw new BadRequestException('فيه مرحلة مش معروفة.');
+      const clinic = before.clinics.find((row) => row.id === incoming.organizationId);
+      if (!clinic) throw new BadRequestException('فيه عيادة مش موجودة.');
+      if (clinic.stageKey === stage.key) continue;
+      assignmentWrites.push({ organizationId: clinic.id, stage, from: clinic.stageKey, planFrom: clinic.plan });
+    }
+
     const switchWrites = (dto.switches ?? []).filter((row) => isFeatureKey(row.key));
     for (const row of switchWrites) {
       if (!isFeatureKey(row.key)) throw new BadRequestException('فيه مفتاح مش معروف.');
     }
 
-    if (!changes.length && !switchWrites.length && dto.trialDays === undefined) {
+    if (!changes.length && !switchWrites.length && !assignmentWrites.length && dto.trialDays === undefined) {
       return { ...(await this.readForAdmin()), changed: 0 };
     }
 
@@ -350,6 +389,28 @@ export class PlanStagesService {
       }
       for (const write of featureWrites) {
         await tx.planFeature.update({ where: { key: write.key }, data: { ...write.data, updatedBy: adminId } });
+      }
+      for (const write of assignmentWrites) {
+        await tx.organization.update({
+          where: { id: write.organizationId },
+          data: { planStageKey: write.stage.key, ...(write.stage.plan ? { plan: write.stage.plan } : {}) },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorType: AuditActorType.ADMIN,
+            action: 'PLAN_STAGE_ASSIGNED',
+            entityType: 'Organization',
+            entityId: write.organizationId,
+            reason,
+            metadata: {
+              platformAdminId: adminId,
+              from: write.from,
+              to: write.stage.key,
+              planFrom: write.planFrom,
+              planTo: write.stage.plan ?? write.planFrom,
+            },
+          },
+        });
       }
       for (const change of changes) {
         await tx.auditLog.create({
@@ -377,6 +438,6 @@ export class PlanStagesService {
     }
     if (changes.length || switchWrites.length) invalidatePublicCache();
 
-    return { ...(await this.readForAdmin()), changed: changes.length + switchWrites.length };
+    return { ...(await this.readForAdmin()), changed: changes.length + switchWrites.length + assignmentWrites.length };
   }
 }
