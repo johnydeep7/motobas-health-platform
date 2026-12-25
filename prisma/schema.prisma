@@ -471,6 +471,10 @@ model Organization {
   type               OrganizationType
   /// The clinic's plan. FREE is how every clinic starts, and it is what the platform did before the key existed.
   plan               ClinicPlan                 @default(FREE)
+  /// «المرحلة» a clinic sits on, chosen by the owner in «المراحل والميزات». Null means the stage its level maps to,
+  /// which is how every clinic that existed before stages still reads a package name. The level stays the thing that
+  /// opens reports, so moving a clinic between stages also moves the level the stage carries.
+  planStageKey       String?                    @map("plan_stage_key") @db.VarChar(40)
   /// Clinic-written introduction shown on the public clinic page. Null means the clinic has not written one.
   description        String?                  @db.VarChar(1200)
   /// The section the owner picked when the place registered, from the directory's own list. It is what files the

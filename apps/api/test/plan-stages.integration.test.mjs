@@ -236,6 +236,37 @@ test('a clinic reads its own package on its own account, and nobody else’s', a
   assert.equal((await call(live, J, 'GET', '/plan-stages/mine')).status, 401, 'not signed in, nothing to read');
 });
 
+test('he moves a clinic from one package to another, and the clinic reads the new one', async () => {
+  const before = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
+  const listed = before.clinics.find((row) => row.id === ctx.org.id);
+  assert.equal(listed.stageKey, 'SUBSCRIBER', 'a clinic on the first paid level starts on that stage');
+
+  const moved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
+    assignments: [{ organizationId: ctx.org.id, stageKey: 'YOURS' }],
+    reason: 'العيادة طلبت الباقة الكاملة',
+  });
+  assert.equal(moved.status, 200);
+  const after = await moved.json();
+  assert.equal(after.clinics.find((row) => row.id === ctx.org.id).stageKey, 'YOURS');
+
+  // The stage carries its level, so the reports the clinic already had keep working.
+  const stored = await prisma.organization.findUnique({ where: { id: ctx.org.id }, select: { plan: true, planStageKey: true } });
+  assert.equal(stored.planStageKey, 'YOURS');
+  assert.equal(stored.plan, 'TIER_2');
+
+  const mine = await (await call(live, ctx.ownerH, 'GET', '/plan-stages/mine')).json();
+  assert.deepEqual(
+    mine.stages.map((row) => row.stageNameAr),
+    ['ميعادك ميعاد'],
+  );
+  const log = (await auditRows('Organization')).find((row) => row.entityId === ctx.org.id);
+  assert.equal(log.action, 'PLAN_STAGE_ASSIGNED');
+  assert.equal(log.reason, 'العيادة طلبت الباقة الكاملة');
+
+  // Back where it was, so the rest of the file reads what it expects.
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', { assignments: [{ organizationId: ctx.org.id, stageKey: 'SUBSCRIBER' }] });
+});
+
 test('a new feature in the code appears in the list without a migration', async () => {
   await prisma.planFeature.deleteMany({ where: { key: 'FEATURED_PLACEMENT' } });
   const body = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();

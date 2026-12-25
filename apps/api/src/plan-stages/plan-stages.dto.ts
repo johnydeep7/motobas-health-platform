@@ -105,6 +105,16 @@ export class PlanFeatureSwitchDto {
   isEnabled!: boolean;
 }
 
+/** One clinic, moved onto a stage from the same screen. */
+export class PlanStageAssignmentDto {
+  @IsString({ message: 'العيادة لازم تكون معروفة.' })
+  @Length(1, 60, { message: 'معرّف العيادة مش صحيح.' })
+  organizationId!: string;
+
+  @IsIn(STAGE_KEYS as unknown as string[], { message: 'فيه مرحلة مش معروفة.' })
+  stageKey!: (typeof STAGE_KEYS)[number];
+}
+
 /**
  * One save from «المراحل والميزات». Every field is optional so the panel sends only what changed: the stages, the
  * features, the switches, and the trial length, with the reason the panel insists on whenever a price moves.
@@ -138,6 +148,14 @@ export class UpdatePlanStagesDto {
   @ValidateNested({ each: true })
   @Type(() => PlanFeatureSwitchDto)
   switches?: PlanFeatureSwitchDto[];
+
+  /** Clinics moved from one package to another. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200, { message: 'عدد العيادات في الحفظ الواحد أكبر من اللازم.' })
+  @ValidateNested({ each: true })
+  @Type(() => PlanStageAssignmentDto)
+  assignments?: PlanStageAssignmentDto[];
 
   /** Why he changed it. The service insists on one whenever a price moves. */
   @IsOptional()

@@ -33,10 +33,13 @@ type Feature = {
   isEnabled: boolean;
   knownToCode: boolean;
 };
+/** One place and the stage it sits on: what the owner moves between packages from this screen. */
+type Clinic = { id: string; name: string; plan: string; stageKey: string | null };
 type Data = {
   trialDays: number;
   stages: Stage[];
   features: Feature[];
+  clinics?: Clinic[];
   limits?: { stageNameMax?: number; stagePriceMaxEgp?: number; reasonMax?: number };
 };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
@@ -49,7 +52,7 @@ const errOf = (data: unknown): string => {
 };
 
 /** One stage's editable words, kept in the panel's own state so a save sends only what he typed. */
-type Draft = { nameAr: string; price: string; isVisible: boolean; isTrial: boolean };
+type Draft = { nameAr: string; price: string; isVisible: boolean; isTrial: boolean; position: string };
 
 export default function PlanStagesPanel({ call }: { call: Call }) {
   const [data, setData] = useState<Data | null>(null);
@@ -77,6 +80,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
             price: typeof stage.monthlyPriceEgp === 'number' ? String(stage.monthlyPriceEgp) : '',
             isVisible: stage.isVisible,
             isTrial: stage.isTrial,
+            position: String(stage.position),
           },
         ]),
       ),
@@ -113,6 +117,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
           monthlyPriceEgp: price === '' ? null : Number(price),
           isVisible: draft.isVisible,
           isTrial: draft.isTrial,
+          position: draft.position.trim() === '' ? undefined : Number(draft.position),
         },
       ],
       ...(reason.trim() ? { reason: reason.trim() } : {}),
@@ -125,6 +130,32 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
       { features: [{ key: feature.key, stageKey: stageKey === '' ? null : stageKey }] },
       `اتنقلت «${feature.nameAr}»${stageKey === '' ? ' برّه المراحل' : ''}.`,
     );
+  }
+
+  /**
+   * One step up or down inside the stage's own list. The two neighbours swap positions, which is what the card's order
+   * is: the first four features of a stage are the four lines on its card, so this is the control that decides what a
+   * clinic actually reads.
+   */
+  async function moveFeatureOrder(feature: Feature, step: -1 | 1) {
+    const own = data?.features.filter((row) => row.stageKey === feature.stageKey).sort((a, b) => a.position - b.position) ?? [];
+    const index = own.findIndex((row) => row.key === feature.key);
+    const neighbour = own[index + step];
+    if (!neighbour) return;
+    await save(
+      {
+        features: [
+          { key: feature.key, position: neighbour.position },
+          { key: neighbour.key, position: feature.position },
+        ],
+      },
+      `اتغيّر ترتيب «${feature.nameAr}» في القائمة.`,
+    );
+  }
+
+  /** One place onto another package. The stage carries its level, so its reports follow the move. */
+  async function assignClinic(clinic: Clinic, stageKey: string) {
+    await save({ assignments: [{ organizationId: clinic.id, stageKey }] }, `اتنقلت «${clinic.name}» لـ${stageName(stageKey)}.`);
   }
 
   async function toggleFeature(feature: Feature) {
@@ -143,6 +174,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
 
   const unplaced = data.features.filter((feature) => feature.stageKey === null);
   const stageName = (key: string | null) => data.stages.find((stage) => stage.key === key)?.nameAr ?? '—';
+  // Every place on one stage, in the list the server sent (already sorted by name).
+  const clinicsOf = (key: string) => (data.clinics ?? []).filter((clinic) => clinic.stageKey === key);
 
   return (
     <div className="manage-panel" data-plan-stages>
@@ -162,10 +195,14 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
         </button>
       </div>
 
-      <label className="form-group">
-        السبب (مطلوب لما تغيّر سعر مرحلة، بيتسجل في سجل المراجعة)
-        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
-      </label>
+      {/* The reason is its own group with a label inside it, like every other field: a label that is itself the bordered
+          group lays its text and its input on one line, and the text runs out of the box. */}
+      <div className="form-group">
+        <label>
+          السبب (مطلوب لما تغيّر سعر مرحلة، بيتسجل في سجل المراجعة)
+          <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+        </label>
+      </div>
 
       {data.stages.map((stage) => {
         const draft = drafts[stage.key];
@@ -175,7 +212,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
             <h3>
               {stage.position}. {stage.nameAr}{' '}
               <span className="note">
-                ({stage.featureCount} ميزة، {stage.enabledCount} مفتوحة)
+                ({stage.featureCount} ميزة، {stage.enabledCount} مفتوحة، {clinicsOf(stage.key).length} عيادة)
               </span>
             </h3>
             {draft && (
@@ -185,6 +222,15 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                   <input
                     value={draft.nameAr}
                     onChange={(e) => setDrafts((c) => ({ ...c, [stage.key]: { ...draft, nameAr: e.target.value } }))}
+                  />
+                </label>
+                <label>
+                  الترتيب (١ = أول مرحلة، وكل رقم بيحدد مكانها على صفحة التسجيل)
+                  <input
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={draft.position}
+                    onChange={(e) => setDrafts((c) => ({ ...c, [stage.key]: { ...draft, position: e.target.value } }))}
                   />
                 </label>
                 <label>
@@ -246,6 +292,22 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                       ) : (
                         <span className="note">مش مفتاح في الكود</span>
                       )}
+                      <button
+                        type="button"
+                        aria-label={`قدّم «${feature.nameAr}» في القائمة`}
+                        onClick={() => moveFeatureOrder(feature, -1)}
+                        disabled={busy || own.indexOf(feature) === 0}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`أخّر «${feature.nameAr}» في القائمة`}
+                        onClick={() => moveFeatureOrder(feature, 1)}
+                        disabled={busy || own.indexOf(feature) === own.length - 1}
+                      >
+                        ↓
+                      </button>
                       <select value={feature.stageKey ?? ''} onChange={(e) => moveFeature(feature, e.target.value)} disabled={busy}>
                         {data.stages.map((option) => (
                           <option key={option.key} value={option.key}>
@@ -253,6 +315,30 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                           </option>
                         ))}
                         <option value="">برّه المراحل</option>
+                      </select>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <h4>العيادات على الباقة دي ({clinicsOf(stage.key).length})</h4>
+            {clinicsOf(stage.key).length === 0 ? (
+              <p className="note">مفيش عيادة على الباقة دي. انقل عيادة من باقة تانية من هنا.</p>
+            ) : (
+              <ul className="plan-feature-list">
+                {clinicsOf(stage.key).map((clinic) => (
+                  <li key={clinic.id} data-plan-clinic={clinic.id}>
+                    <div>
+                      <strong>{clinic.name}</strong>
+                    </div>
+                    <div className="plan-feature-actions">
+                      <select value={stage.key} onChange={(e) => assignClinic(clinic, e.target.value)} disabled={busy}>
+                        {data.stages.map((option) => (
+                          <option key={option.key} value={option.key}>
+                            {option.nameAr}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </li>

@@ -95,6 +95,7 @@ const ACTION_AR: Record<string, string> = {
   CLINIC_PLAN_SETTINGS_UPDATED: 'تعديل مستوى خطة',
   PLAN_STAGE_UPDATED: 'تعديل مرحلة في الباقات',
   PLAN_FEATURE_UPDATED: 'تعديل ميزة في الباقات',
+  PLAN_STAGE_ASSIGNED: 'نقل عيادة لمرحلة',
   CLINIC_SELF_SIGNUP: 'عيادة سجّلت بنفسها',
   BRANCH_CREATED: 'إضافة فرع',
   BRANCH_UPDATED: 'تعديل فرع',
