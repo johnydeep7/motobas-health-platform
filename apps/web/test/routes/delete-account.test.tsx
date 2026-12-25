@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import DeleteAccountPage, { metadata } from '../../app/delete-account/page';
+import DeleteAccountPage, { generateMetadata } from '../../app/delete-account/page';
 import EraseForm from '../../app/delete-account/EraseForm';
 import { mockFetch, urls } from '../helpers/fetch';
 
@@ -19,8 +19,13 @@ function submit() {
 }
 
 describe('the delete-account page', () => {
-  it('names the product and is indexable at its own address, because the store links straight to it', () => {
+  it('names the product and is indexable at its own address, because the store links straight to it', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
+    mockFetch((url) => {
+      if (new URL(url, 'http://x').pathname.endsWith('/public/texts')) return { body: { texts: {} } };
+      return { body: {} };
+    });
+    const metadata = await generateMetadata();
     expect(metadata.title).toBe('حذف بياناتك');
     expect(metadata.robots).toEqual({ index: true, follow: true });
     expect(metadata.alternates?.canonical).toBe(`${SITE}/delete-account`);
