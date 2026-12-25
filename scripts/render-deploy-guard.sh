@@ -55,14 +55,13 @@ live_commit() {
 LIVE=$(live_commit) || { echo "::error::could not read the live commit from ${HEALTH}; not deploying blind"; exit 1; }
 echo "live commit: ${LIVE}"
 
-if [ "${LIVE}" = "${GITHUB_SHA}" ]; then
- echo "the site already serves ${GITHUB_SHA}; nothing to ship"
- exit 0
-fi
-
+# Every comparison goes through the compare API, never through string equality: /api/v1/health reports the commit the
+# way the image was built, as a short sha ("motobas-api@2aa3882"), and comparing that to the 40-character GITHUB_SHA
+# silently never matches - which is how run #294 failed after a deploy that had landed.
 how=$(status "${GITHUB_SHA}" "${LIVE}")
 # compare/.../: "behind" means the live commit is behind this one, so this build is newer.
 case "${how}" in
+ identical) echo "the site already serves ${GITHUB_SHA}; nothing to ship"; exit 0 ;;
  behind) echo "the site serves ${LIVE}, older than ${GITHUB_SHA}: shipping" ;;
  ahead) echo "the site serves ${LIVE}, newer than ${GITHUB_SHA}: leaving :main and the site alone"; exit 0 ;;
  *) echo "the site serves ${LIVE}, which neither contains nor is contained by ${GITHUB_SHA} (${how}): leaving :main and the site alone"; exit 0 ;;
@@ -104,15 +103,26 @@ while [ "${attempts}" -lt 18 ]; do
  body=$(printf '%s' "${raw}" | sed '$d')
  last=$(printf '%s' "${body}" \
  | python3 -c 'import json,sys; r=json.load(sys.stdin).get("release",""); print(r.split("@",1)[1] if "@" in r else "")' 2>/dev/null || true)
- if [ "${last}" = "${EXPECTED}" ]; then
- echo "live: the site serves ${EXPECTED} (check ${attempts})"
- exit 0
- fi
  if [ -z "${last}" ]; then
  continue
  fi
- # A release naming a commit that is not in main's history is not a deploy still starting: waiting cannot fix a site
- # that serves code which never came through main.
+ # Same rule here: compare through the API, because the release string carries a short sha.
+ how=$(status "${EXPECTED}" "${last}" || echo unknown)
+ if [ "${how}" = "identical" ]; then
+ echo "live: the site serves ${EXPECTED} (check ${attempts})"
+ exit 0
+ fi
+ # A newer deploy that already landed: the site serves code that contains this build, which is not this run's failure.
+ if [ "${how}" = "ahead" ]; then
+ echo "live: the site serves ${last}, newer than ${EXPECTED}; nothing to verify (check ${attempts})"
+ exit 0
+ fi
+ # "behind" is the old instance still answering while the new one starts: keep waiting.
+ if [ "${how}" = "behind" ]; then
+ continue
+ fi
+ # Anything else (diverged, or a release the API cannot resolve) is only a failure when the release is not a commit in
+ # main's history at all: waiting cannot fix a site that serves code which never came through main.
  how_main=$(status "main" "${last}" || echo unknown)
  case "${how_main}" in
  identical|behind) ;;
@@ -121,11 +131,6 @@ while [ "${attempts}" -lt 18 ]; do
  exit 1
  ;;
  esac
- # A newer deploy that already landed: the site serves code that contains this build, which is not this run's failure.
- if [ "$(status "${EXPECTED}" "${last}" || echo unknown)" = "ahead" ]; then
- echo "live: the site serves ${last}, newer than ${EXPECTED}; nothing to verify (check ${attempts})"
- exit 0
- fi
 done
 echo "::error::deploy not verified: expected ${EXPECTED}, the site still reports ${last:-nothing} after ${attempts} checks (6 minutes)"
 exit 1
