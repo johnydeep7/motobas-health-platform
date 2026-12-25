@@ -29,6 +29,7 @@ import { cairoDayStart } from '../directory/open-now';
 import { cairoDayKey } from '../directory/directory.constants';
 import { liveHoldSeatsSql } from '../common/slot-holds';
 import { FeaturesService } from '../growth/features.service';
+import { BookingCodesService, type IssuedCode } from '../booking-codes/booking-codes.service';
 import { cancelCutoffHours, lateCancelReason } from '../common/cancel-window';
 import { birthDateKey, isPatientGender, parseBirthDate } from './patient-details';
 import { isTestPatient } from '../common/test-patients';
@@ -148,6 +149,7 @@ export class BookingService {
     private readonly outbox: OutboxDispatcher,
     private readonly bookingPush: AdminBookingPushService,
     private readonly features: FeaturesService,
+    private readonly codes: BookingCodesService,
   ) {}
 
   async create(
@@ -196,6 +198,12 @@ export class BookingService {
       // Read once, before the transaction: the two new fields are written only while the owner's switch is open, and a
       // feature read has no business holding a transaction connection open while a patient waits.
       const birthFacts = await this.birthFactsOpen();
+      // «كود واتساب»: the switch and its words are read once, before the transaction, so a patient's booking never holds
+      // a connection open while three settings rows are fetched. Closed, nothing below runs and the booking is exactly
+      // the booking this endpoint made before the feature existed.
+      const codesOpen = !staff && (await this.codes.isOpen());
+      const codeSettings = codesOpen ? await this.codes.settings() : null;
+      let verification: IssuedCode | null = null;
       const created = await this.prisma.$transaction(
         async (tx) => {
           // Serialize per-phone limit checks so parallel requests cannot bypass them.
@@ -218,9 +226,17 @@ export class BookingService {
               acceptsOnlinePayment: true,
               price: true,
               priceVerifiedAt: true,
-              medicalService: { select: { isActive: true } },
+              medicalService: { select: { isActive: true, nameAr: true } },
               doctor: { select: { verification: true } },
-              branch: { select: { isActive: true, organizationId: true, organization: { select: { verificationStatus: true } } } },
+              branch: {
+                select: {
+                  isActive: true,
+                  name: true,
+                  phone: true,
+                  organizationId: true,
+                  organization: { select: { verificationStatus: true, name: true } },
+                },
+              },
             },
           });
           if (!service || !serviceIsBookable(service)) throw new NotFoundException('Service is not available for public booking');
@@ -315,6 +331,23 @@ export class BookingService {
               attestedByUserId: staff ? (staffActorUserId ?? null) : null,
             },
           });
+          // The code the patient will send to the clinic's WhatsApp. Written here rather than after the commit, so the
+          // digits in the answer always belong to a booking that really exists.
+          if (codesOpen && codeSettings)
+            verification = await this.codes.issueInTransaction(
+              tx,
+              {
+                bookingId: booking.id,
+                publicReference: booking.publicReference,
+                patientName: input.patientName.trim(),
+                clinic: service.branch.organization.name,
+                branch: service.branch.name,
+                service: service.medicalService.nameAr,
+                when: slot?.startsAt ?? (input.preferredStartAt ? new Date(input.preferredStartAt) : null),
+                branchPhone: service.branch.phone ?? null,
+              },
+              codeSettings,
+            );
           await tx.auditLog.create({
             data: {
               action: 'BOOKING_CREATED',
@@ -368,6 +401,9 @@ export class BookingService {
         manageToken,
         manageTokenExpiresAt: manageTokenExpiresAt.toISOString(),
         replayed: false,
+        // Absent entirely while the switch is closed, so a client that does not know the feature exists sees the same
+        // answer it always saw.
+        ...(verification ? { verification } : {}),
       };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -816,8 +852,14 @@ export class BookingService {
         ['CONFIRMED', 'CHECKED_IN'].includes(booking.status));
     // The clinic's window, so the page can say why the cancel button is closed before the patient presses it.
     const cancellation = await this.cancelWindow(booking);
+    // «كود واتساب»: whether this booking still waits for its code, so the tracking page can offer a new one instead of
+    // leaving the patient with a code they closed the tab on.
+    const code = (await this.features.isOn('BOOKING_WHATSAPP_CODE'))
+      ? ((await this.codes.statusFor([booking.id])).get(booking.id) ?? { required: false })
+      : { required: false };
     return {
       queue,
+      code,
       cancellation,
       paymentMethod: booking.paymentMethod,
       payment,
@@ -1174,6 +1216,9 @@ export class BookingService {
     // «حساب المريض»: whether each patient on the day has an account, and whether a clinic has confirmed the number.
     // The desk is the only place that can confirm it, and the patient is standing in front of it, so the day screen is
     // where the question belongs. One indexed read for the whole day, and nothing at all when the feature is closed.
+    // «كود واتساب»: whether each booking on the day still waits for its code. One read for the whole day, and nothing
+    // at all when the switch is closed.
+    const codeStatus = (await this.features.isOn('BOOKING_WHATSAPP_CODE')) ? await this.codes.statusFor(rows.map((r) => r.id)) : null;
     const accountByPhone = new Map<string, boolean>();
     if (rows.length && (await this.features.isOn('PATIENT_ACCOUNT'))) {
       const accounts = await this.prisma.patientAccount.findMany({
@@ -1210,6 +1255,8 @@ export class BookingService {
         account: accountByPhone.has(b.patientPhoneSnapshot)
           ? { exists: true, verified: accountByPhone.get(b.patientPhoneSnapshot) === true }
           : { exists: false, verified: false },
+        // The desk's own work on this row: the code is waiting, verified, or was refused.
+        code: codeStatus?.get(b.id) ?? { required: false },
       })),
     };
   }
@@ -2081,6 +2128,66 @@ export class BookingService {
       },
     });
     return created;
+  }
+
+  /**
+   * «كود واتساب»: a replacement code for a booking the caller already proves they hold, with the same management token
+   * that lets them see, reschedule or cancel it. The old code stops working at the same moment.
+   */
+  async resendBookingCode(reference: string, token: string) {
+    const booking = await this.findPublicManaged(reference, token);
+    return this.codes.reissue(booking.id);
+  }
+
+  /**
+   * The desk types the six digits the patient sent to the clinic's WhatsApp. The booking is read through the same
+   * organization/branch scope as every other desk action, so a code can only ever be confirmed by the clinic it belongs
+   * to, and the whole thing is one transaction: the code is marked and the booking's history says who did it and when.
+   */
+  async verifyBookingCode(organizationId: string, branchId: string, bookingId: string, code: string, actorUserId: string) {
+    if (!(await this.codes.isOpen())) throw new ConflictException('خدمة كود الواتساب مقفولة دلوقتي.');
+    return this.prisma.$transaction(async (tx) => {
+      const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
+      if (!['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(current.status))
+        throw new ConflictException('الحجز ده مش شغال، فمفيش كود يتأكد.');
+      const result = await this.codes.verify(bookingId, code, actorUserId);
+      await tx.bookingEvent.create({
+        data: { bookingId, actorUserId, eventType: 'BOOKING_CODE_VERIFIED', metadata: { already: result.already } },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorUserId,
+          actorType: 'USER',
+          action: 'BOOKING_CODE_VERIFIED',
+          entityType: 'BOOKING',
+          entityId: bookingId,
+          metadata: { already: result.already },
+        },
+      });
+      return { verified: true, already: result.already, status: current.status };
+    });
+  }
+
+  /**
+   * The desk says the message never arrived. The booking is cancelled through the same path every other cancellation
+   * takes — the slot is released, the queue moves up, the clinic's own history keeps the reason — and only then is the
+   * code marked refused. A refusal that could not cancel anything leaves the code alone, so the two never disagree.
+   */
+  async rejectBookingCode(
+    organizationId: string,
+    branchId: string,
+    bookingId: string,
+    reason: string | undefined,
+    actorUserId: string,
+  ) {
+    if (!(await this.codes.isOpen())) throw new ConflictException('خدمة كود الواتساب مقفولة دلوقتي.');
+    const current = await this.prisma.$transaction((tx) => this.getScopedBooking(tx, organizationId, branchId, bookingId));
+    if (!['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(current.status))
+      throw new ConflictException('الحجز ده مش شغال أصلاً.');
+    const note = reason?.trim() ? `الكود ما وصلش: ${reason.trim()}` : 'الكود ما وصلش من المريض على واتساب';
+    await this.cancelForStaff(organizationId, branchId, bookingId, actorUserId, note);
+    await this.codes.markRejected(bookingId, reason?.trim() ?? null, actorUserId);
+    return { rejected: true };
   }
 
   private async findPublicManaged(reference: string, token: string) {

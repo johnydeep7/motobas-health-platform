@@ -362,3 +362,16 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 .waitlist-form h3 { margin: 0; font-size: 1.05rem; }
 .waitlist-form label { font-weight: 600; }
 .waitlist-form input[type='text'], .waitlist-form input:not([type]) { min-height: 44px; padding: 8px 12px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 10px; font: inherit; }
+
+/* «كود واتساب للحجز»: الكود والزر الواحد اللي بيبعته، والشاشة اللي العيادة بتأكد منها. */
+.booking-code-card { margin: 14px 0; padding: 16px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 14px; background: #f7fbfa; display: grid; gap: 8px; justify-items: start; }
+.booking-code-card.is-verified { border-color: #0f6b4f; background: #eef7f5; }
+.booking-code-card.is-rejected { border-color: #a83232; background: #fdeaea; }
+.booking-code-title { margin: 0; font-weight: 700; }
+.booking-code-digits { margin: 0; font-size: 2.2rem; font-weight: 800; letter-spacing: 0.28em; font-variant-numeric: tabular-nums; }
+.booking-code-card .btn { margin: 0; }
+.today-codes { display: grid; gap: 8px; }
+.today-codes > strong { display: block; }
+.today-code-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--c-line, #cbd5d4); }
+.today-code-row input { width: 110px; min-height: 40px; text-align: center; letter-spacing: 0.2em; font-weight: 700; }
+.today-code-row button { min-height: 40px; }

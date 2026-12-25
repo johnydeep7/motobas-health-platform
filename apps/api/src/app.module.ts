@@ -5,6 +5,7 @@ import { JobHeartbeatModule } from './common/job-heartbeat';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AnnouncementsModule } from './announcements/announcements.module';
 import { BookingModule } from './booking/booking.module';
+import { BookingCodesModule } from './booking-codes/booking-codes.module';
 import { DirectoryModule } from './directory/directory.module';
 import { HealthModule } from './health/health.module';
 import { MessagingModule } from './messaging/messaging.module';
@@ -38,6 +39,7 @@ import { SubmissionsModule } from './submissions/submissions.module';
     HealthModule,
     DirectoryModule,
     BookingModule,
+    BookingCodesModule,
     OrganizationsModule,
     PlatformAdminModule,
     SchedulingModule,

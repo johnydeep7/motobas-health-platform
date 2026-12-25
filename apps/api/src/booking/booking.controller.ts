@@ -20,6 +20,7 @@ import { CreateBookingDto, StaffCreateBookingDto } from './create-booking.dto';
 import { BookingAbuseGuard, BookingTier } from './booking-abuse.guard';
 import { issueChallenge } from './booking-challenge';
 import { BookingService } from './booking.service';
+import { RejectBookingCodeDto, VerifyBookingCodeDto } from '../booking-codes/booking-codes.dto';
 import { ReportSettingsService } from '../report-settings/report-settings.service';
 import { UpdateReportSwitchesDto } from '../report-settings/report-settings.dto';
 import {
@@ -166,6 +167,16 @@ export class BookingController {
     return this.bookings.visitLog(body.publicReference, body.manageToken);
   }
 
+  /**
+   * «كود واتساب»: the patient asks for a new code from their own management link — the one place that proves the booking
+   * is theirs. The digits are in the answer, and nowhere else afterwards.
+   */
+  @Post('manage/code')
+  @Header('Cache-Control', 'no-store')
+  manageCode(@Body() body: PublicManageBookingDto) {
+    return this.bookings.resendBookingCode(body.publicReference, body.manageToken);
+  }
+
   @Post('manage/reschedule')
   @Header('Cache-Control', 'no-store')
   manageReschedule(@Body() body: PublicRescheduleBookingDto) {
@@ -241,6 +252,37 @@ export class BookingController {
   }
 
   /** «وصل» on the reception's day screen: the patient is in the waiting room. */
+  /**
+   * The desk confirms the code the patient sent to the clinic's WhatsApp. Typing the digits is the proof that the message
+   * arrived from the patient's own number, so it is the desk that types them, not the patient.
+   */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/verify-code')
+  verifyCode(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+    @Body() body: VerifyBookingCodeDto,
+  ) {
+    return this.bookings.verifyBookingCode(organizationId, branchId, bookingId, body.code, req.authUser!.id);
+  }
+
+  /** The desk says the message never came: the booking is cancelled with the reason, and the slot goes back. */
+  @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
+  @OrganizationRoles('OWNER', 'MANAGER', 'RECEPTION')
+  @Post('organizations/:organizationId/branches/:branchId/:bookingId/reject-code')
+  rejectCode(
+    @Req() req: AuthenticatedRequest,
+    @Param('organizationId') organizationId: string,
+    @Param('branchId') branchId: string,
+    @Param('bookingId') bookingId: string,
+    @Body() body: RejectBookingCodeDto,
+  ) {
+    return this.bookings.rejectBookingCode(organizationId, branchId, bookingId, body?.reason, req.authUser!.id);
+  }
+
   @UseGuards(SessionAuthGuard, OrganizationMembershipGuard)
   @OrganizationRoles('OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION')
   @Post('organizations/:organizationId/branches/:branchId/:bookingId/check-in')
