@@ -145,12 +145,14 @@ test('a doctor reaches his own videos only', async () => {
 
 test('the admin adds, edits, reorders, hides and deletes for any doctor, and every change is in the audit log', async () => {
   const path = `/platform-admin/manage/doctors/${ctx.doctor.doctor.id}/videos`;
-  const first = await adminCall('POST', path, { url: 'https://www.youtube.com/shorts/aaaaaaaaaaa', titleAr: 'كلمة عن العيادة' });
-  assert.equal(first.status, 201, await first.text());
-  const second = await adminCall('POST', path, { url: 'https://www.youtube.com/watch?v=bbbbbbbbbbb' });
-  assert.equal(second.status, 201);
-  const one = (await first.json()).item;
-  const two = (await second.json()).item;
+  const firstResponse = await adminCall('POST', path, { url: 'https://www.youtube.com/shorts/aaaaaaaaaaa', titleAr: 'كلمة عن العيادة' });
+  const firstBody = await firstResponse.json();
+  assert.equal(firstResponse.status, 201, JSON.stringify(firstBody));
+  const secondResponse = await adminCall('POST', path, { url: 'https://www.youtube.com/watch?v=bbbbbbbbbbb' });
+  const secondBody = await secondResponse.json();
+  assert.equal(secondResponse.status, 201, JSON.stringify(secondBody));
+  const one = firstBody.item;
+  const two = secondBody.item;
 
   const list = await (await adminCall('GET', path)).json();
   assert.equal(list.enabled, true);
