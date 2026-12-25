@@ -176,7 +176,13 @@ test('new booking pushes to staff devices without patient data', async () => {
     pushed.push(...m);
     return m.some((x) => x.to === token) ? [] : [];
   };
-  await new OutboxDispatcher(ps, prov, push, undefined, new StaffInboxService(ps)).dispatchBatch(50);
+  // The queue belongs to every test in this shard, and a batch is capped: drain it pass by pass until this file's own
+  // push arrives, instead of assuming this booking sits inside the first fifty rows. A claim also pushes a row's
+  // availability forward, so the next pass reaches rows this one did not.
+  const dispatcher = new OutboxDispatcher(ps, prov, push, undefined, new StaffInboxService(ps));
+  for (let pass = 0; pass < 10 && !pushed.some((m) => m.to === token); pass++) {
+    if ((await dispatcher.dispatchBatch(50)) === 0) break;
+  }
   const mine = pushed.filter((m) => m.to === token);
   assert.equal(mine.length, 1);
   assert.ok(!JSON.stringify(mine[0]).includes('مريض سري') && !JSON.stringify(mine[0]).includes('0555'));
