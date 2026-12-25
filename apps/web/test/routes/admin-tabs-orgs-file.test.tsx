@@ -200,7 +200,9 @@ describe('«ملف المنشأة»', () => {
     await screen.findByText('تاريخ الحالة');
     expect(calls.some((c) => c.url.includes('/manage/organizations/o1/file'))).toBe(true);
     expect(screen.getByText(/استلمت صفحتها بطلب استلام/)).toBeTruthy();
-    expect(screen.getByText(/اتأكدت من التليفون/)).toBeTruthy();
+    // The reason is on the page twice on purpose: once against the status it moved the facility to, and once on the
+    // audit row behind that move. A single-element query here fails on the second one, which is the component behaving.
+    expect(screen.getAllByText(/اتأكدت من التليفون/)).toHaveLength(2);
     expect(screen.getByText('التايم لاين (2)')).toBeTruthy();
     expect(screen.getByText('عدد الحجوزات')).toBeTruthy();
   });
