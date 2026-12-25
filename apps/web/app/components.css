@@ -11,207 +11,645 @@
 
 /* One button. Three sizes, four kinds, six states.
    sm 36 / md 48 (the tap minimum) / lg 56. */
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);
-  min-height:var(--tap-min);padding:10px 20px;
-  border:1.5px solid transparent;border-radius:var(--r-btn);
-  font:inherit;font-size:var(--fs-body);font-weight:700;line-height:1.2;
-  text-decoration:none;cursor:pointer;
-  transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .06s;
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--tap-min);
+  padding: 10px 20px;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-btn);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s,
+    transform 0.06s;
 }
-.btn-sm{min-height:36px;padding:6px 14px;font-size:var(--fs-micro)}
-.btn-lg{min-height:56px;padding:14px 26px;font-size:var(--fs-body)}
-.btn-block{width:100%}
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: var(--fs-micro);
+}
+.btn-lg {
+  min-height: 56px;
+  padding: 14px 26px;
+  font-size: var(--fs-body);
+}
+.btn-block {
+  width: 100%;
+}
 
 /* Kinds. accent is the one primary action on a screen; brand is a secondary
    action that still carries weight; ghost is an outline; danger is destructive. */
-.btn-accent{background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-accent)}
-.btn-accent:hover{background:#E89A2A;border-color:#E89A2A}
-.btn-brand{background:var(--c-brand-700);color:#fff;border-color:var(--c-brand-700)}
-.btn-brand:hover{background:var(--c-brand-600);border-color:var(--c-brand-600)}
-.btn-ghost{background:var(--c-surface);color:var(--c-brand-900);border-color:var(--c-line-strong)}
-.btn-ghost:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
-.btn-danger{background:var(--c-danger);color:#fff;border-color:var(--c-danger)}
-.btn-danger:hover{background:#8E2A2A;border-color:#8E2A2A}
+.btn-accent {
+  background: var(--c-accent);
+  color: var(--c-accent-ink);
+  border-color: var(--c-accent);
+}
+.btn-accent:hover {
+  background: #e89a2a;
+  border-color: #e89a2a;
+}
+.btn-brand {
+  background: var(--c-brand-700);
+  color: #fff;
+  border-color: var(--c-brand-700);
+}
+.btn-brand:hover {
+  background: var(--c-brand-600);
+  border-color: var(--c-brand-600);
+}
+.btn-ghost {
+  background: var(--c-surface);
+  color: var(--c-brand-900);
+  border-color: var(--c-line-strong);
+}
+.btn-ghost:hover {
+  background: var(--c-brand-50);
+  border-color: var(--c-brand-700);
+}
+.btn-danger {
+  background: var(--c-danger);
+  color: #fff;
+  border-color: var(--c-danger);
+}
+.btn-danger:hover {
+  background: #8e2a2a;
+  border-color: #8e2a2a;
+}
 
 /* States, drawn once, in this order: hover, pressed, focus, disabled, loading. */
-.btn:active{transform:translateY(1px)}
-.btn:focus-visible{outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset);box-shadow:0 0 0 3px var(--ring-halo)}
-.btn:disabled,.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed;transform:none}
-.btn[aria-busy="true"]{cursor:progress;position:relative;color:transparent}
-.btn[aria-busy="true"]::after{
-  content:"";position:absolute;width:16px;height:16px;border-radius:50%;
-  border:2px solid currentColor;border-top-color:transparent;
-  color:var(--c-ink);animation:ds-spin .8s linear infinite;
+.btn:active {
+  transform: translateY(1px);
 }
-.btn-brand[aria-busy="true"]::after,.btn-danger[aria-busy="true"]::after{color:#fff}
-.btn-accent[aria-busy="true"]::after{color:var(--c-accent-ink)}
-@keyframes ds-spin{to{transform:rotate(360deg)}}
+.btn:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 3px var(--ring-halo);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn[aria-busy='true'] {
+  cursor: progress;
+  position: relative;
+  color: transparent;
+}
+.btn[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  color: var(--c-ink);
+  animation: ds-spin 0.8s linear infinite;
+}
+.btn-brand[aria-busy='true']::after,
+.btn-danger[aria-busy='true']::after {
+  color: #fff;
+}
+.btn-accent[aria-busy='true']::after {
+  color: var(--c-accent-ink);
+}
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* One card. */
-.card{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--shadow-card);padding:var(--sp-4)}
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--sp-4);
+}
 
 /* One chip row. A chip is a filter or a choice, never a button that submits. */
-.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-1) 0}
-.chip{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-height:44px;padding:8px 16px;
-  border:1.5px solid var(--c-line-strong);border-radius:var(--r-pill);
-  background:var(--c-surface);color:var(--c-ink);
-  font:inherit;font-size:var(--fs-small);font-weight:600;text-decoration:none;cursor:pointer;
-  transition:background .15s,border-color .15s,color .15s;
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-1) 0;
 }
-.chip:hover{border-color:var(--c-brand-700)}
-.chip:focus-visible{outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset);box-shadow:0 0 0 3px var(--ring-halo)}
-.chip.on,.chip[aria-checked="true"],.chip[aria-pressed="true"]{background:var(--c-brand-700);border-color:var(--c-brand-700);color:#fff;font-weight:700}
-.chip:disabled{opacity:.55;cursor:not-allowed}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.chip:hover {
+  border-color: var(--c-brand-700);
+}
+.chip:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 3px var(--ring-halo);
+}
+.chip.on,
+.chip[aria-checked='true'],
+.chip[aria-pressed='true'] {
+  background: var(--c-brand-700);
+  border-color: var(--c-brand-700);
+  color: #fff;
+  font-weight: 700;
+}
+.chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 /* A quiet chip: a note beside a row («النوع ناقص»), not something to tap. */
-.chip.soft{background:var(--c-surface-2);color:var(--c-muted);border-color:var(--c-line);font-weight:600}
+.chip.soft {
+  background: var(--c-surface-2);
+  color: var(--c-muted);
+  border-color: var(--c-line);
+  font-weight: 600;
+}
 
 /* One field: label, control, help, error. The error sits under the control and
    never replaces the help text, so a person can read both. */
-.field{display:grid;gap:var(--sp-1);min-width:0}
-.field-label{font-size:var(--fs-micro);font-weight:700;color:var(--c-ink)}
-.field-help{font-size:var(--fs-micro);color:var(--c-muted);line-height:var(--lh-micro)}
-.field-error{font-size:var(--fs-micro);font-weight:700;color:var(--c-danger);line-height:var(--lh-micro)}
-.field input,.field select,.field textarea{
-  width:100%;min-height:var(--tap-min);padding:10px 12px;
-  border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);
-  background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-body);
+.field {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
 }
-.field textarea{min-height:120px;padding:12px}
-.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{
-  outline:var(--ring-width) solid var(--ring-color);outline-offset:var(--ring-offset);
-  box-shadow:0 0 0 3px var(--ring-halo);border-color:var(--c-brand-700);
+.field-label {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--c-ink);
 }
-.field input:disabled,.field select:disabled,.field textarea:disabled{background:var(--c-surface-2);color:var(--c-muted);cursor:not-allowed}
-.field.is-error input,.field.is-error select,.field.is-error textarea{border-color:var(--c-danger)}
-.field.is-error input:focus-visible,.field.is-error select:focus-visible,.field.is-error textarea:focus-visible{
-  outline-color:var(--c-danger);box-shadow:0 0 0 3px #A8323240;
+.field-help {
+  font-size: var(--fs-micro);
+  color: var(--c-muted);
+  line-height: var(--lh-micro);
 }
-.field.is-error .field-help{color:var(--c-danger)}
+.field-error {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--c-danger);
+  line-height: var(--lh-micro);
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 10px 12px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-field);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+.field textarea {
+  min-height: 120px;
+  padding: 12px;
+}
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 3px var(--ring-halo);
+  border-color: var(--c-brand-700);
+}
+.field input:disabled,
+.field select:disabled,
+.field textarea:disabled {
+  background: var(--c-surface-2);
+  color: var(--c-muted);
+  cursor: not-allowed;
+}
+.field.is-error input,
+.field.is-error select,
+.field.is-error textarea {
+  border-color: var(--c-danger);
+}
+.field.is-error input:focus-visible,
+.field.is-error select:focus-visible,
+.field.is-error textarea:focus-visible {
+  outline-color: var(--c-danger);
+  box-shadow: 0 0 0 3px #a8323240;
+}
+.field.is-error .field-help {
+  color: var(--c-danger);
+}
 
 /* Numbers line up: counts, prices and times never shift a digit. */
-.tnum{font-variant-numeric:tabular-nums}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
 
 /* The page's own headline. One per page: the display step, 30/38 on a phone and 36/44 from 900 up.
    Nothing else on a page may take it, so a page keeps one voice. */
-.page-head h1,.page-title,.place-head h1,.manage-panel h1,.results-head h1{
-  font-size:var(--fs-display);line-height:var(--lh-display);font-weight:var(--fw-bold);
-  letter-spacing:-.2px;
+.page-head h1,
+.page-title,
+.place-head h1,
+.manage-panel h1,
+.results-head h1 {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.2px;
 }
 /* A user row's controls read in the order they are used: the reason, then the action it explains, then the rest.
    They were spread across the card by space-between, which made the reason input look unrelated to its button. */
-.user-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}
-.user-actions input{flex:0 1 180px;min-height:44px;padding:8px 10px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-small)}
-.user-actions .danger-button{margin-top:0}
+.user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-line);
+}
+.user-actions input {
+  flex: 0 1 180px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-field);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+}
+.user-actions .danger-button {
+  margin-top: 0;
+}
 
 /* A panel heading must not slide under the sticky header when the page jumps to it. */
-.manage-page h2{scroll-margin-top:96px}
+.manage-page h2 {
+  scroll-margin-top: 96px;
+}
 
 /* The report tiles are a grid, so a short last row keeps the same width as the tiles above it instead of one tile
    stretching across the whole card. */
-.report-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2)}
-.report-tile{min-width:0;margin:0}
+.report-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sp-2);
+}
+.report-tile {
+  min-width: 0;
+  margin: 0;
+}
 
 /* The place head's main block carries a 320px flex basis so it wraps nicely beside the actions on a wide screen.
    On a phone the head stacks into a column. Handing the block back to its content there was not enough: a long Arabic
    place name has a min-content width of its own (461px measured on a real clinic), and with no basis and no maximum
    the flex item grew to it, so the head card pushed the whole page about 100px past a 390px screen and the visitor
    could pan the page sideways. The block now takes the full row and the name wraps inside it. */
-@media(max-width:700px){
-  .clinic-head.place-head{flex-direction:column;align-items:stretch}
-  .place-head-main{flex:1 1 auto;width:100%;max-width:100%;min-width:0}
-  .place-head h1,.place-head p,.place-head address{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
-  .place-actions{width:100%}
+@media (max-width: 700px) {
+  .clinic-head.place-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .place-head-main {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .place-head h1,
+  .place-head p,
+  .place-head address {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .place-actions {
+    width: 100%;
+  }
 }
 
 /* Tap targets. Every control a thumb lands on is at least 44px tall, including the quiet text links that used to be
    22 to 29px tall. Prose links inside a sentence keep their line height: padding those to 44px would pull the
    paragraph apart, and they are read, not aimed at. */
-.turn-link,.index-all,.section-heading a,.back-button,.faq summary,footer a,.category p a{
-  display:inline-flex;align-items:center;min-height:44px;
+.turn-link,
+.index-all,
+.section-heading a,
+.back-button,
+.faq summary,
+footer a,
+.category p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
-.index-list a{min-height:44px}
-.faq summary{min-height:48px}
+.index-list a {
+  min-height: 44px;
+}
+.faq summary {
+  min-height: 48px;
+}
 
 /* An ad space with no ad in it (no picture, no link, or a picture that failed) draws nothing, and its wrapper must
    not keep a margin for a frame that is not there. */
-.home-chips-banner:empty{display:none}
+.home-chips-banner:empty {
+  display: none;
+}
 
 /* The install banner is pinned to the bottom of the viewport. While it is on screen the page keeps a matching strip of
    space, so the banner can never sit on top of a live control at the bottom of a card. */
-body.has-install-prompt{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.has-install-prompt {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
 
 /* The install offer reads as a promo strip, not a panel: one compact line, so it costs the page as little height as
    possible while it is fixed over the bottom of the screen. */
-.install-prompt{display:flex;align-items:center;gap:var(--sp-2);padding:8px 12px;font-size:var(--fs-micro);line-height:1.5}
+.install-prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 8px 12px;
+  font-size: var(--fs-micro);
+  line-height: 1.5;
+}
 /* One line, cut with an ellipsis if it has to be: a strip is a strip, not a panel over the page. */
-.install-prompt .announcement-text{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.install-prompt .announcement-text{font-size:var(--fs-micro)}
-.install-actions .btn,.install-actions button{min-height:36px}
+.install-prompt .announcement-text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.install-prompt .announcement-text {
+  font-size: var(--fs-micro);
+}
+.install-actions .btn,
+.install-actions button {
+  min-height: 36px;
+}
 
 /* The admin sections are a block in the page, never a sticky bar. Pinned, they covered the panel they open: at
    1280x720 the strip is 484px tall, so after choosing a section the panel began at y=64 behind it, the first screen was
    all sections, and a real click on a control underneath landed on a section instead. The create forms stay a grid: one
    column on a phone, two from 900px, every field the same height, the submit on its own line. */
-.admin-tabs{position:static;background:var(--c-page);padding-block:var(--sp-2)}
-.admin-form-grid{display:grid;grid-template-columns:1fr;gap:var(--sp-2)}
-@media(min-width:900px){.admin-form-grid{grid-template-columns:1fr 1fr}}
-.admin-form-grid input,.admin-form-grid select{width:100%;min-height:var(--tap-min);padding:10px 12px;border:1.5px solid var(--c-line-strong);border-radius:var(--r-field);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--fs-small)}
-.admin-form-grid .admin-submit{grid-column:1/-1;min-height:var(--tap-min);justify-self:start}
-.admin-field{display:grid;gap:var(--sp-1)}
-.admin-field>span{font-size:var(--fs-micro);font-weight:700;color:var(--c-ink)}
+.admin-tabs {
+  position: static;
+  background: var(--c-page);
+  padding-block: var(--sp-2);
+}
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-2);
+}
+@media (min-width: 900px) {
+  .admin-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.admin-form-grid input,
+.admin-form-grid select {
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 10px 12px;
+  border: 1.5px solid var(--c-line-strong);
+  border-radius: var(--r-field);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-small);
+}
+.admin-form-grid .admin-submit {
+  grid-column: 1/-1;
+  min-height: var(--tap-min);
+  justify-self: start;
+}
+.admin-field {
+  display: grid;
+  gap: var(--sp-1);
+}
+.admin-field > span {
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  color: var(--c-ink);
+}
 
 /* Invalid field. It lives here, after theme.css and its focus ring, because a focused
    invalid field has to stay red: the shared focus rules would otherwise repaint it teal. */
 /* Doubled class + the aria-invalid attribute: `.field input` and the focus rings are one class
    deep, so anything shallower loses to them depending on bundle order. */
-input.field-invalid.field-invalid[aria-invalid="true"],
-select.field-invalid.field-invalid[aria-invalid="true"],
-textarea.field-invalid.field-invalid[aria-invalid="true"],
-input.field-invalid.field-invalid[aria-invalid="true"]:focus,
-input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
-  border-color:var(--c-danger);background:var(--c-danger-soft);
-  box-shadow:0 0 0 3px rgba(168,50,50,.16);outline:0}
+input.field-invalid.field-invalid[aria-invalid='true'],
+select.field-invalid.field-invalid[aria-invalid='true'],
+textarea.field-invalid.field-invalid[aria-invalid='true'],
+input.field-invalid.field-invalid[aria-invalid='true']:focus,
+input.field-invalid.field-invalid[aria-invalid='true']:focus-visible {
+  border-color: var(--c-danger);
+  background: var(--c-danger-soft);
+  box-shadow: 0 0 0 3px rgba(168, 50, 50, 0.16);
+  outline: 0;
+}
 
 /* One red destructive style, in two weights, both from the danger token: the trigger is an
    outline, the commit inside the dialog is filled. Save and cancel never wear it. */
-.btn-danger,.btn-danger-quiet,.danger-button{font:inherit;font-weight:700;border-radius:var(--r-btn);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding-inline:16px}
-.btn-danger{background:var(--c-danger);border:1.5px solid var(--c-danger);color:#fff}
-.btn-danger:hover{filter:brightness(.94)}
-.btn-danger-quiet,.danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger)}
-.btn-danger-quiet:hover,.danger-button:hover{background:var(--c-danger-soft)}
-.btn-danger:disabled,.btn-danger-quiet:disabled,.danger-button:disabled{opacity:.6;cursor:not-allowed}
+.btn-danger,
+.btn-danger-quiet,
+.danger-button {
+  font: inherit;
+  font-weight: 700;
+  border-radius: var(--r-btn);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 16px;
+}
+.btn-danger {
+  background: var(--c-danger);
+  border: 1.5px solid var(--c-danger);
+  color: #fff;
+}
+.btn-danger:hover {
+  filter: brightness(0.94);
+}
+.btn-danger-quiet,
+.danger-button {
+  background: transparent;
+  border: 1.5px solid var(--c-danger);
+  color: var(--c-danger);
+}
+.btn-danger-quiet:hover,
+.danger-button:hover {
+  background: var(--c-danger-soft);
+}
+.btn-danger:disabled,
+.btn-danger-quiet:disabled,
+.danger-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 
 /* The waiting state of a deferred delete: the thing is still there, and it says so. */
-.photo-strip figure.is-pending{opacity:.6}
-.photo-pending-badge{position:absolute;inset-inline:0;bottom:0;background:var(--c-warn-soft);color:var(--c-warn);font-size:var(--fs-micro);font-weight:700;padding:2px 6px;text-align:center}
-.undo-toast{position:fixed;inset-inline:12px;bottom:16px;z-index:60;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--c-ink);color:#fff;border-radius:var(--r-card);padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-size:var(--fs-small);max-width:520px;margin-inline:auto}
-.undo-toast button{background:transparent;border:1.5px solid #fff;color:#fff;border-radius:var(--r-btn);padding:6px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:38px}
-.undo-toast button:hover{background:rgba(255,255,255,.14)}
+.photo-strip figure.is-pending {
+  opacity: 0.6;
+}
+.photo-pending-badge {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  padding: 2px 6px;
+  text-align: center;
+}
+.undo-toast {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--c-ink);
+  color: #fff;
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  font-size: var(--fs-small);
+  max-width: 520px;
+  margin-inline: auto;
+}
+.undo-toast button {
+  background: transparent;
+  border: 1.5px solid #fff;
+  color: #fff;
+  border-radius: var(--r-btn);
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 38px;
+}
+.undo-toast button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
 /* The same waiting state for a page item, an offer and a working day: still there, marked, not gone. */
-.facility-admin-row.is-pending,.manage-message li.is-pending{opacity:.6}
+.facility-admin-row.is-pending,
+.manage-message li.is-pending {
+  opacity: 0.6;
+}
 
 /* A card's action row. Every button used to be the same filled teal block, stacked full width on a
    phone, so the delete sat one thumb away from «المواعيد» and looked exactly like it. Ordinary
    actions are quiet now, the destructive one is the only red thing, and none of them is the biggest
    thing on the card. A link that books a place keeps its filled weight: it is the card's one call. */
-.result-meta{gap:8px;align-items:center}
-.result-meta button{background:transparent;color:var(--c-brand-700);border:1px solid var(--c-line-strong);min-height:40px;font-size:var(--fs-small);padding:6px 12px;width:auto;margin-top:0}
-.result-meta button:hover{background:var(--c-surface-2)}
-.result-meta .danger-button{background:transparent;border:1.5px solid var(--c-danger);color:var(--c-danger);min-height:40px;font-size:var(--fs-small);padding:6px 12px}
-.result-meta .danger-button:hover{background:var(--c-danger-soft)}
+.result-meta {
+  gap: 8px;
+  align-items: center;
+}
+.result-meta button {
+  background: transparent;
+  color: var(--c-brand-700);
+  border: 1px solid var(--c-line-strong);
+  min-height: 40px;
+  font-size: var(--fs-small);
+  padding: 6px 12px;
+  width: auto;
+  margin-top: 0;
+}
+.result-meta button:hover {
+  background: var(--c-surface-2);
+}
+.result-meta .danger-button {
+  background: transparent;
+  border: 1.5px solid var(--c-danger);
+  color: var(--c-danger);
+  min-height: 40px;
+  font-size: var(--fs-small);
+  padding: 6px 12px;
+}
+.result-meta .danger-button:hover {
+  background: var(--c-danger-soft);
+}
 /* «تاريخ الميلاد» و«النوع»: two small fields on the day's row. The desk fills them while the patient is in front of
    it, so they sit on the row itself, wrap on a phone, and never push the day's own buttons out of reach. */
-.today-facts{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;width:100%;margin-top:8px}
-.today-facts label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-small);color:var(--c-muted)}
-.today-facts input,.today-facts select{min-height:40px;font-size:var(--fs-small);padding:4px 8px;width:auto;margin:0}
-.today-facts .chip{margin:0}
+.today-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  width: 100%;
+  margin-top: 8px;
+}
+.today-facts label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-small);
+  color: var(--c-muted);
+}
+.today-facts input,
+.today-facts select {
+  min-height: 40px;
+  font-size: var(--fs-small);
+  padding: 4px 8px;
+  width: auto;
+  margin: 0;
+}
+.today-facts .chip {
+  margin: 0;
+}
 /* The booking page's two optional facts: one block, visibly optional, never in the way of the phone number. */
-.booking-facts{display:grid;gap:6px;margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--c-line);border-radius:12px;background:var(--c-surface-2)}
-.booking-facts .hint{margin:0}
-@media(max-width:700px){.result-meta{flex-direction:row;flex-wrap:wrap;align-items:center}.result-meta>span{flex:1 1 100%}}
+.booking-facts {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border: 1px dashed var(--c-line);
+  border-radius: 12px;
+  background: var(--c-surface-2);
+}
+.booking-facts .hint {
+  margin: 0;
+}
+@media (max-width: 700px) {
+  .result-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .result-meta > span {
+    flex: 1 1 100%;
+  }
+}
 
 /* ---------------------------------------------------------------------------
    The owner's decisions of 20 December 2026, from the presentation review.
@@ -220,28 +658,100 @@ input.field-invalid.field-invalid[aria-invalid="true"]:focus-visible{
 /* The footer is two short lines of links, not one run-on line of eight and an address. Each link is a 44px target,
    so a thumb finds it on a phone, and the two lines group the site's pages apart from the policies and the ways to
    reach him. */
-footer{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2)}
-.footer-links{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-1) var(--sp-2);max-width:640px}
-.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-pill);background:var(--c-surface);color:var(--c-brand-900);font-size:var(--fs-small);font-weight:600;text-decoration:none}
-.footer-links a:hover{background:var(--c-brand-50);border-color:var(--c-brand-700)}
-.footer-line,.footer-note{margin:0;max-width:640px;text-align:center;color:var(--c-muted);font-size:var(--fs-micro);line-height:1.7}
-.footer-note{margin-top:var(--sp-1)}
+footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-2);
+  max-width: 640px;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-brand-900);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+.footer-links a:hover {
+  background: var(--c-brand-50);
+  border-color: var(--c-brand-700);
+}
+.footer-line,
+.footer-note {
+  margin: 0;
+  max-width: 640px;
+  text-align: center;
+  color: var(--c-muted);
+  font-size: var(--fs-micro);
+  line-height: 1.7;
+}
+.footer-note {
+  margin-top: var(--sp-1);
+}
 
 /* The stats strip: four wide single-line bars read as unfinished on a wide screen. The number now sits above its
    label in a compact box, centred, and a phone keeps the 2x2 grid it already had. */
-@media(min-width:701px){
-  .home-stats .stat-strip{grid-template-columns:repeat(4,minmax(0,180px));justify-content:center;gap:var(--sp-3)}
-  .home-stats .stat-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:var(--sp-4) var(--sp-3)}
-  .home-stats .stat-tile strong{font-size:var(--fs-h1);line-height:1.1}
-  .home-stats .stat-tile span{font-size:var(--fs-micro)}
+@media (min-width: 701px) {
+  .home-stats .stat-strip {
+    grid-template-columns: repeat(4, minmax(0, 180px));
+    justify-content: center;
+    gap: var(--sp-3);
+  }
+  .home-stats .stat-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-align: center;
+    padding: var(--sp-4) var(--sp-3);
+  }
+  .home-stats .stat-tile strong {
+    font-size: var(--fs-h1);
+    line-height: 1.1;
+  }
+  .home-stats .stat-tile span {
+    font-size: var(--fs-micro);
+  }
 }
 
 /* A search result is a place, so it carries the same one-action shape as a directory card: the booking is the button,
    and the call, the details and the place's page are quiet links beside it instead of four equal full-width buttons. */
-.result-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-4)}
-.result-actions .btn{min-height:44px}
-.result-link{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--c-brand-700);font-weight:700;font-size:var(--fs-small);text-decoration:underline;text-underline-offset:4px}
-.result-link:hover{color:var(--c-brand-900)}
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.result-actions .btn {
+  min-height: 44px;
+}
+.result-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--c-brand-700);
+  font-weight: 700;
+  font-size: var(--fs-small);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.result-link:hover {
+  color: var(--c-brand-900);
+}
 
 /* ===== The warm theme, set 20 December =====
    He picked «دفء مصري»: the share card's teal gradient on the surfaces that carry the brand, and a warm cream page for
@@ -250,118 +760,451 @@ footer{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2)}
    Every colour here is a token from tokens.css, so this block names no hex of its own. */
 
 /* 1. the page itself */
-body{background:var(--c-page);overflow-x:hidden}
+body {
+  background: var(--c-page);
+  overflow-x: hidden;
+}
 
 /* A band that runs the full width of the window while its content keeps the page's measure. */
-.home-hero,.home-stats,#partner,footer,.page-head,#know-your-turn{position:relative}
-.home-hero::before,.home-stats::before,#partner::before,footer::before,.page-head::before,#know-your-turn::before{
-  content:'';position:absolute;inset-block:0;left:50%;transform:translateX(-50%);width:100vw;z-index:0}
-.home-hero>*,.home-stats>*,#partner>*,.page-head>*,#know-your-turn>*{position:relative;z-index:1}
-footer>*{position:relative;z-index:1}
+.home-hero,
+.home-stats,
+#partner,
+footer,
+.page-head,
+#know-your-turn {
+  position: relative;
+}
+.home-hero::before,
+.home-stats::before,
+#partner::before,
+footer::before,
+.page-head::before,
+#know-your-turn::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  z-index: 0;
+}
+.home-hero > *,
+.home-stats > *,
+#partner > *,
+.page-head > *,
+#know-your-turn > * {
+  position: relative;
+  z-index: 1;
+}
+footer > * {
+  position: relative;
+  z-index: 1;
+}
 
 /* 2. the hero: the card's gradient, and the one place the brand is stated in full */
-.home-hero{padding-block:40px 28px;max-width:820px}
-.home-hero::before{background:var(--c-grad)}
-.home-hero .hero-slogan{color:var(--c-on-grad)}
-.home-hero .hero-promise{color:var(--c-on-grad-soft)}
-.home-hero .home-greeting,.home-hero .home-kicker{color:var(--c-on-grad-faint)}
-.home-hero .note{color:var(--c-on-grad-soft)}
-.home-hero .chip{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.30);color:var(--c-on-grad)}
-.home-hero .chip:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.55);color:var(--c-on-grad)}
+.home-hero {
+  padding-block: 40px 28px;
+  max-width: 820px;
+}
+.home-hero::before {
+  background: var(--c-grad);
+}
+.home-hero .hero-slogan {
+  color: var(--c-on-grad);
+}
+.home-hero .hero-promise {
+  color: var(--c-on-grad-soft);
+}
+.home-hero .home-greeting,
+.home-hero .home-kicker {
+  color: var(--c-on-grad-faint);
+}
+.home-hero .note {
+  color: var(--c-on-grad-soft);
+}
+.home-hero .chip {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: var(--c-on-grad);
+}
+.home-hero .chip:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: var(--c-on-grad);
+}
 
 /* 3. the numbers band: the same gradient, the numbers lifted out of it rather than printed on it */
-.home-stats{padding-block:26px}
-.home-stats::before{background:var(--c-grad)}
-.home-stats .stat-tile{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.18);color:var(--c-on-grad)}
-.home-stats .stat-tile strong{color:var(--c-on-grad)}
-.home-stats .stat-tile span{color:var(--c-on-grad-soft)}
-.home-stats .note{color:var(--c-on-grad-faint)}
+.home-stats {
+  padding-block: 26px;
+}
+.home-stats::before {
+  background: var(--c-grad);
+}
+.home-stats .stat-tile {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--c-on-grad);
+}
+.home-stats .stat-tile strong {
+  color: var(--c-on-grad);
+}
+.home-stats .stat-tile span {
+  color: var(--c-on-grad-soft);
+}
+.home-stats .note {
+  color: var(--c-on-grad-faint);
+}
 
 /* 4. «أضف منشأتك إلى الدليل»: the invitation, words on the gradient, the gold action unchanged */
-#partner{padding-block:26px}
-#partner::before{background:var(--c-grad)}
-#partner .partner-strip{background:transparent;border:0;padding:0}
-#partner h2{color:var(--c-on-grad)}
-#partner p{color:var(--c-on-grad-soft)}
+#partner {
+  padding-block: 26px;
+}
+#partner::before {
+  background: var(--c-grad);
+}
+#partner .partner-strip {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+#partner h2 {
+  color: var(--c-on-grad);
+}
+#partner p {
+  color: var(--c-on-grad-soft);
+}
 
 /* 5. the warm band: the page head every inner page opens with, and the queue lookup on the home page */
-.page-head::before,#know-your-turn::before{background:var(--c-band)}
-#know-your-turn{padding-block:26px}
+.page-head::before,
+#know-your-turn::before {
+  background: var(--c-band);
+}
+#know-your-turn {
+  padding-block: 26px;
+}
 
 /* 6. the footer, on every page: the gradient closes the page the way the hero opens it */
-footer{padding-block:30px 38px;margin-top:0;border-top:0}
-footer::before{background:var(--c-grad)}
-footer,footer .note,footer p,footer span{color:var(--c-on-grad-soft)}
-footer a{color:var(--c-on-grad)}
-footer a:hover,footer a:focus-visible{color:var(--c-on-grad);border-bottom-color:rgba(255,255,255,.55)}
-footer .footer-links a{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.28);color:var(--c-on-grad)}
-footer .footer-links a:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55)}
-footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
+footer {
+  padding-block: 30px 38px;
+  margin-top: 0;
+  border-top: 0;
+}
+footer::before {
+  background: var(--c-grad);
+}
+footer,
+footer .note,
+footer p,
+footer span {
+  color: var(--c-on-grad-soft);
+}
+footer a {
+  color: var(--c-on-grad);
+}
+footer a:hover,
+footer a:focus-visible {
+  color: var(--c-on-grad);
+  border-bottom-color: rgba(255, 255, 255, 0.55);
+}
+footer .footer-links a {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--c-on-grad);
+}
+footer .footer-links a:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+footer .footer-line,
+footer .footer-note {
+  color: var(--c-on-grad-faint);
+}
 
-@media(min-width:760px){
-  .home-hero{padding-block:56px 36px}
+@media (min-width: 760px) {
+  .home-hero {
+    padding-block: 56px 36px;
+  }
 }
 
 /* خط زمني لحالة الحجز: نقطة لكل خطوة، وخط بينها، والأخيرة واضحة إن الحجز وقف عندها. */
-.booking-timeline { margin: 18px 0; }
-.booking-timeline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.booking-timeline li { display: grid; grid-template-columns: 22px 1fr; align-items: start; gap: 10px; padding: 8px 0; position: relative; }
-.booking-timeline .timeline-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--c-line, #cbd5d4); margin-top: 5px; background: #fff; }
-.booking-timeline li:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: 6px; top: 26px; bottom: -4px; width: 2px; background: var(--c-line, #cbd5d4); }
-.booking-timeline .timeline-done .timeline-dot { background: var(--c-brand, #0f766e); border-color: var(--c-brand, #0f766e); }
-.booking-timeline .timeline-current .timeline-dot { border-color: var(--c-brand, #0f766e); box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.15); }
-.booking-timeline .timeline-stopped .timeline-dot { background: var(--c-danger, #b91c1c); border-color: var(--c-danger, #b91c1c); }
-.booking-timeline .timeline-todo strong, .booking-timeline .timeline-todo .timeline-detail { opacity: 0.55; }
-.booking-timeline .timeline-detail { display: block; font-size: var(--fs-small, 0.85rem); color: var(--c-muted, #52616b); margin-top: 2px; }
-.booking-timeline .timeline-stopped strong { color: var(--c-danger, #b91c1c); }
+.booking-timeline {
+  margin: 18px 0;
+}
+.booking-timeline ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.booking-timeline li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: start;
+  gap: 10px;
+  padding: 8px 0;
+  position: relative;
+}
+.booking-timeline .timeline-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--c-line, #cbd5d4);
+  margin-top: 5px;
+  background: #fff;
+}
+.booking-timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 6px;
+  top: 26px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--c-line, #cbd5d4);
+}
+.booking-timeline .timeline-done .timeline-dot {
+  background: var(--c-brand, #0f766e);
+  border-color: var(--c-brand, #0f766e);
+}
+.booking-timeline .timeline-current .timeline-dot {
+  border-color: var(--c-brand, #0f766e);
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.15);
+}
+.booking-timeline .timeline-stopped .timeline-dot {
+  background: var(--c-danger, #b91c1c);
+  border-color: var(--c-danger, #b91c1c);
+}
+.booking-timeline .timeline-todo strong,
+.booking-timeline .timeline-todo .timeline-detail {
+  opacity: 0.55;
+}
+.booking-timeline .timeline-detail {
+  display: block;
+  font-size: var(--fs-small, 0.85rem);
+  color: var(--c-muted, #52616b);
+  margin-top: 2px;
+}
+.booking-timeline .timeline-stopped strong {
+  color: var(--c-danger, #b91c1c);
+}
 /* زرار المفضلة على الكارت: هدف لمس ٤٤ بكسل، وحالة واضحة لما المكان محفوظ. */
-.fav-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--c-line, #cbd5d4); background: #fff; color: var(--c-ink, #1f2933); cursor: pointer; font: inherit; }
-.fav-button[aria-pressed='true'] { border-color: var(--c-brand, #0f766e); color: var(--c-brand, #0f766e); }
-.fav-button-text { font-size: var(--fs-small, 0.85rem); }
+.fav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--c-line, #cbd5d4);
+  background: #fff;
+  color: var(--c-ink, #1f2933);
+  cursor: pointer;
+  font: inherit;
+}
+.fav-button[aria-pressed='true'] {
+  border-color: var(--c-brand, #0f766e);
+  color: var(--c-brand, #0f766e);
+}
+.fav-button-text {
+  font-size: var(--fs-small, 0.85rem);
+}
 
 /* شاشة الانتظار: قايمة العيادة على التلفزيون وعلى موبايل المريض بعد مسح الكود. */
-.queue-shell { min-height: 100vh; background: var(--c-surface, #f7f4ee); padding: 24px; }
-.queue-board { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid var(--c-line, #e5e1d8); border-radius: 20px; padding: 22px; }
-.queue-head { text-align: center; margin-bottom: 16px; }
-.queue-head h2 { margin: 0; font-size: 1.4rem; }
-.queue-head p { margin: 4px 0 0; color: var(--c-muted, #52616b); }
-.queue-now { text-align: center; border-radius: 16px; background: var(--c-brand-soft, #e8f2f0); padding: 18px; }
-.queue-now-label { margin: 0; color: var(--c-muted, #52616b); }
-.queue-now-number { margin: 4px 0; font-size: 4rem; font-weight: 800; line-height: 1; color: var(--c-brand, #0f766e); }
-.queue-now-name { margin: 0; font-size: 1.6rem; font-weight: 700; }
-.queue-now-time { margin: 4px 0 0; color: var(--c-muted, #52616b); }
-.queue-now-empty { margin: 8px 0 0; color: var(--c-muted, #52616b); }
-.queue-own { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff6e5; border: 1px solid #f0d9a8; font-weight: 700; }
-.queue-list { margin-top: 18px; }
-.queue-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.queue-list li { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--c-line, #e5e1d8); border-radius: 12px; }
-.queue-list li.is-own { border-color: var(--c-brand, #0f766e); background: var(--c-brand-soft, #e8f2f0); }
-.queue-pos { font-weight: 800; font-size: 1.3rem; color: var(--c-brand, #0f766e); text-align: center; }
-.queue-name { font-weight: 600; }
-.queue-time { color: var(--c-muted, #52616b); }
-.queue-foot { margin-top: 14px; text-align: center; }
-.queue-qr { display: flex; justify-content: center; padding: 12px; background: #fff; border: 1px dashed var(--c-line, #cbd5d4); border-radius: 14px; }
+.queue-shell {
+  min-height: 100vh;
+  background: var(--c-surface, #f7f4ee);
+  padding: 24px;
+}
+.queue-board {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--c-line, #e5e1d8);
+  border-radius: 20px;
+  padding: 22px;
+}
+.queue-head {
+  text-align: center;
+  margin-bottom: 16px;
+}
+.queue-head h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.queue-head p {
+  margin: 4px 0 0;
+  color: var(--c-muted, #52616b);
+}
+.queue-now {
+  text-align: center;
+  border-radius: 16px;
+  background: var(--c-brand-soft, #e8f2f0);
+  padding: 18px;
+}
+.queue-now-label {
+  margin: 0;
+  color: var(--c-muted, #52616b);
+}
+.queue-now-number {
+  margin: 4px 0;
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--c-brand, #0f766e);
+}
+.queue-now-name {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.queue-now-time {
+  margin: 4px 0 0;
+  color: var(--c-muted, #52616b);
+}
+.queue-now-empty {
+  margin: 8px 0 0;
+  color: var(--c-muted, #52616b);
+}
+.queue-own {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff6e5;
+  border: 1px solid #f0d9a8;
+  font-weight: 700;
+}
+.queue-list {
+  margin-top: 18px;
+}
+.queue-list ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.queue-list li {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line, #e5e1d8);
+  border-radius: 12px;
+}
+.queue-list li.is-own {
+  border-color: var(--c-brand, #0f766e);
+  background: var(--c-brand-soft, #e8f2f0);
+}
+.queue-pos {
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: var(--c-brand, #0f766e);
+  text-align: center;
+}
+.queue-name {
+  font-weight: 600;
+}
+.queue-time {
+  color: var(--c-muted, #52616b);
+}
+.queue-foot {
+  margin-top: 14px;
+  text-align: center;
+}
+.queue-qr {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  background: #fff;
+  border: 1px dashed var(--c-line, #cbd5d4);
+  border-radius: 14px;
+}
 /* The wall screen: bigger type and no card frame, so it reads from across the room. */
-.queue-screen { max-width: 1100px; border: 0; border-radius: 0; }
-.queue-screen .queue-now-number { font-size: 7rem; }
-.queue-screen .queue-now-name { font-size: 2.4rem; }
-.queue-screen .queue-list li { padding: 16px 18px; font-size: 1.5rem; }
-.queue-screen .queue-pos { font-size: 2rem; }
+.queue-screen {
+  max-width: 1100px;
+  border: 0;
+  border-radius: 0;
+}
+.queue-screen .queue-now-number {
+  font-size: 7rem;
+}
+.queue-screen .queue-now-name {
+  font-size: 2.4rem;
+}
+.queue-screen .queue-list li {
+  padding: 16px 18px;
+  font-size: 1.5rem;
+}
+.queue-screen .queue-pos {
+  font-size: 2rem;
+}
 
 /* كارت التأكيد: رقم الحجز كبير وكود يفتحه، يتعرض على الاستقبال بدل البحث في رسالة. */
-.booking-pass { margin: 16px 0; padding: 18px; border: 2px dashed var(--c-brand, #0f766e); border-radius: 16px; text-align: center; background: #fff; }
-.pass-eyebrow { margin: 0; color: var(--c-muted, #52616b); font-size: var(--fs-small, 0.85rem); }
-.pass-ref { margin: 6px 0; font-size: 2rem; font-weight: 800; letter-spacing: 0.06em; }
-.pass-clinic { margin: 0; font-weight: 700; }
-.pass-when { margin: 2px 0 0; color: var(--c-muted, #52616b); }
-.pass-qr { margin: 12px auto 4px; display: block; width: 180px; height: 180px; }
-.pass-name { margin: 8px 0 0; font-size: 1.25rem; font-weight: 700; }
+.booking-pass {
+  margin: 16px 0;
+  padding: 18px;
+  border: 2px dashed var(--c-brand, #0f766e);
+  border-radius: 16px;
+  text-align: center;
+  background: #fff;
+}
+.pass-eyebrow {
+  margin: 0;
+  color: var(--c-muted, #52616b);
+  font-size: var(--fs-small, 0.85rem);
+}
+.pass-ref {
+  margin: 6px 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.pass-clinic {
+  margin: 0;
+  font-weight: 700;
+}
+.pass-when {
+  margin: 2px 0 0;
+  color: var(--c-muted, #52616b);
+}
+.pass-qr {
+  margin: 12px auto 4px;
+  display: block;
+  width: 180px;
+  height: 180px;
+}
+.pass-name {
+  margin: 8px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
 
 /* قايمة الانتظار: بديل واضح لما اليوم يبقى كامل، بنفس حقول الحجز. */
-.waitlist-form { margin: 14px 0; padding: 16px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 14px; background: #fff; display: grid; gap: 8px; }
-.waitlist-form h3 { margin: 0; font-size: 1.05rem; }
-.waitlist-form label { font-weight: 600; }
-.waitlist-form input[type='text'], .waitlist-form input:not([type]) { min-height: 44px; padding: 8px 12px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 10px; font: inherit; }
+.waitlist-form {
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--c-line, #cbd5d4);
+  border-radius: 14px;
+  background: #fff;
+  display: grid;
+  gap: 8px;
+}
+.waitlist-form h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.waitlist-form label {
+  font-weight: 600;
+}
+.waitlist-form input[type='text'],
+.waitlist-form input:not([type]) {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--c-line, #cbd5d4);
+  border-radius: 10px;
+  font: inherit;
+}
 
 /* «كود واتساب للحجز»: الكود والزر الواحد اللي بيبعته، والشاشة اللي العيادة بتأكد منها. */
 .booking-code-card { margin: 14px 0; padding: 16px; border: 1px solid var(--c-line, #cbd5d4); border-radius: 14px; background: #f7fbfa; display: grid; gap: 8px; justify-items: start; }
@@ -383,3 +1226,108 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 .facility-history,.facility-timeline{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:8px}
 .facility-history li,.facility-timeline li{line-height:1.7}
 .facility-timeline li{border-bottom:1px solid #eef3f5;padding-bottom:6px}
+/* «كارت المرحلة»: the stage card on the signup page. The same shape as the booking card and the place card: one bordered
+   rounded surface, a small eyebrow line, the name, quiet lines, the price, and one button. It is drawn on the same
+   tokens as the rest of the site, so a change in the appearance panel reaches it too. */
+.plan-cards {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin: var(--sp-3) 0;
+}
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--c-line);
+  border-radius: 16px;
+  background: var(--c-surface);
+  text-align: center;
+  box-shadow: var(--shadow, 0 1px 2px #0001);
+}
+.plan-card-eyebrow {
+  margin: 0;
+  color: var(--c-muted, #52616b);
+  font-size: var(--fs-small, 0.85rem);
+}
+.plan-card-name {
+  margin: 2px 0 0;
+  font-size: var(--fs-h3, 1.15rem);
+  font-weight: 800;
+  color: var(--c-brand-900, #0b3b38);
+}
+.plan-card-price {
+  margin: 0;
+  font-weight: 700;
+  color: var(--c-brand-700, #0f766e);
+}
+.plan-card-items {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+.plan-card-items li {
+  position: relative;
+  padding-inline-start: 18px;
+  font-size: var(--fs-small, 0.85rem);
+  line-height: 1.6;
+  color: var(--c-muted, #52616b);
+}
+.plan-card-items li::before {
+  content: '✓';
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--c-brand-700, #0f766e);
+  font-weight: 700;
+}
+.plan-card-cta {
+  margin-top: auto;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.plan-card-cta {
+  margin-top: 12px;
+}
+
+/* «المراحل والميزات»: one row per feature inside a stage — its words on one side, its switch and its stage on the
+   other. The row wraps on a phone instead of squeezing the select off the screen. */
+.plan-feature-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.plan-feature-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--c-line);
+}
+.plan-feature-list li > div {
+  flex: 1 1 220px;
+}
+.plan-feature-list p {
+  margin: 2px 0 0;
+}
+.plan-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.badge-ok {
+  color: #0b6b3a;
+}
+.badge-off {
+  color: #8a4b00;
+}

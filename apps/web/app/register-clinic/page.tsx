@@ -4,9 +4,25 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { apiBase } from '../_lib/api-base';
 import SiteHeader from '../_components/SiteHeader';
+import PlanCard from '../_components/PlanCard';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
-/** One level as the panel publishes it: its name, its lines, and a price only while prices are allowed on the site. */
+/**
+ * One stage as the panel publishes it: its name, its price in words, and the features that are really in it. Only the
+ * stages he left visible arrive here, so a stage whose content is not ready never shows on this page.
+ */
+type PlanStage = {
+  key: string;
+  nameAr: string;
+  priceText: string;
+  isTrial?: boolean;
+  items: Array<{ key: string; nameAr: string }>;
+};
+/**
+ * One level as «خطط العيادة» publishes it: its name, its lines, and a price only while prices are allowed on the site.
+ * It is the list the page showed before the stage cards existed, kept as the fallback for a site whose stages are all
+ * hidden or not yet filled: a clinic then still reads what the packages are, in the owner's own words.
+ */
 type PlanLevel = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
 type Specialty = { key: string; nameAr: string; kind: string };
 /** The types that need a section chosen: a pharmacy, a lab or a radiology centre is its own section already. */
@@ -50,18 +66,33 @@ export default function RegisterClinicPage() {
   const [msg, setMsg] = useState('');
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The levels a place can be on, in the words the owner wrote in the panel. The prices arrive only when he has turned
-  // «إظهار الأسعار على الموقع» on, so this block never promises a number he has not approved.
+  // The packages a place can be on, in the words and the order he set in the panel, with the features that are really
+  // in each one. The list is what the server publishes, so hiding a stage in the panel hides its card here.
+  const [stages, setStages] = useState<PlanStage[]>([]);
+  // «إظهار الأسعار على الموقع»: off means no price is printed on any card here, only when it is decided.
+  const [showPrices, setShowPrices] = useState(false);
+  // The levels, and whether their prices may be printed: the fallback list, read from the same switch as the cards.
   const [plans, setPlans] = useState<PlanLevel[]>([]);
+  const [pricesVisible, setPricesVisible] = useState(false);
   useEffect(() => {
     void (async () => {
       try {
-        const r = await fetch(`${apiBase}/public/plan-settings`);
+        const r = await fetch(`${apiBase}/public/plan-stages`);
         if (!r.ok) return;
-        const data = (await r.json()) as { levels?: PlanLevel[] };
-        if (Array.isArray(data.levels) && data.levels.length) setPlans(data.levels);
+        const data = (await r.json()) as { stages?: PlanStage[]; showPrices?: boolean };
+        if (Array.isArray(data.stages) && data.stages.length) setStages(data.stages);
+        setShowPrices(data.showPrices === true);
       } catch {
-        /* offline: the page then says nothing about the levels */
+        /* offline: the page then says nothing about the packages */
+      }
+      try {
+        const levels = await fetch(`${apiBase}/public/plan-settings`);
+        if (!levels.ok) return;
+        const data = (await levels.json()) as { levels?: PlanLevel[]; pricesVisible?: boolean };
+        if (Array.isArray(data.levels) && data.levels.length) setPlans(data.levels);
+        setPricesVisible(data.pricesVisible === true);
+      } catch {
+        /* offline: no fallback list, and the page says nothing about the levels */
       }
     })();
   }, []);
@@ -155,7 +186,7 @@ export default function RegisterClinicPage() {
             </p>
           </div>
         ) : (
-          <form className="manage-form form-stack" onSubmit={submit}>
+          <form className="manage-form form-stack" id="signup" onSubmit={submit}>
             {/* Two groups, because there are two things to do: an account to sign in with, and a place to publish. */}
             <fieldset className="form-group">
               <legend>بياناتك</legend>
@@ -244,20 +275,33 @@ export default function RegisterClinicPage() {
             {msg && <p className="manage-message">{msg}</p>}
           </form>
         )}
-        {plans.length > 0 && (
+        {stages.length > 0 && (
+          <section className="form-group" data-plan-options aria-label="خطط العيادة">
+            <h2 className="page-title" style={{ fontSize: 'var(--fs-h3)' }}>
+              خطط العيادة
+            </h2>
+            <p className="page-head-sub">اختر الباقة اللي تناسبك، وتقدر تنقل بينها في أي وقت.</p>
+            <div className="plan-cards">
+              {stages.map((stage) => (
+                <PlanCard key={stage.key} stage={stage} showPrice={showPrices} />
+              ))}
+            </div>
+          </section>
+        )}
+        {/* The fallback: a site whose stages are all hidden still tells a clinic what the packages are, and prints a
+            price only while «إظهار الأسعار على الموقع» is on. */}
+        {stages.length === 0 && plans.length > 0 && (
           <fieldset className="form-group" data-plan-options>
             <legend>خطط العيادة</legend>
+            {!pricesVisible && <p className="note">الأسعار لسه مش نهائية، وهنعلنها قبل ما تسجّل.</p>}
             <ul>
               {plans.map((level) => (
                 <li key={level.plan}>
                   <strong>{level.nameAr}</strong> — {level.featuresAr}
-                  {typeof level.monthlyPriceEgp === 'number' && <> — {level.monthlyPriceEgp} جنيه في الشهر</>}
+                  {pricesVisible && typeof level.monthlyPriceEgp === 'number' && <> — {level.monthlyPriceEgp} جنيه في الشهر</>}
                 </li>
               ))}
             </ul>
-            {!plans.some((level) => typeof level.monthlyPriceEgp === 'number') && (
-              <p className="note">الأسعار لسه مش نهائية، ومش معروضة هنا لحد ما تتعتمد.</p>
-            )}
           </fieldset>
         )}
       </section>

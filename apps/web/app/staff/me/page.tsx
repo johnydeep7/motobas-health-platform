@@ -151,6 +151,8 @@ export default function DoctorMePage() {
   /** The tag picked for the note being written, and the owner's list it is picked from. */
   const [noteTag, setNoteTag] = useState('');
   const [tags, setTags] = useState<Array<{ id: string; nameAr: string }>>([]);
+  // «أنت على باقة …»: one line, read once with the rest of the page, from the stages the panel owns.
+  const [packageName, setPackageName] = useState('');
 
   const load = useCallback(async () => {
     const [r, s] = await Promise.all([api('/me/doctor'), api('/me/doctor/summary')]);
@@ -168,6 +170,11 @@ export default function DoctorMePage() {
     if (s.ok && (s.data as Summary)?.today) setSummary(s.data as Summary);
     // «سجل الزيارات»: only what the owner switched on is drawn; with the switch off the API answers 404 and the list stays empty.
     const [p, t] = await Promise.all([api('/me/doctor/bookings?filter=past'), api('/me/doctor/diagnosis-tags')]);
+    const mine = await api('/plan-stages/mine');
+    if (mine.ok) {
+      const first = ((mine.data as { stages?: Array<{ stageNameAr: string }> }).stages ?? [])[0];
+      setPackageName(first?.stageNameAr ?? '');
+    }
     // The owner's tag list, read once: an empty list simply means he has not written one yet.
     if (t.ok) setTags(Array.isArray(t.data) ? (t.data as Array<{ id: string; nameAr: string }>) : []);
     setPast(p.ok ? ((p.data as { bookings?: PastVisit[] }).bookings ?? []).filter((b) => b.status === 'COMPLETED').slice(0, 20) : []);
@@ -387,6 +394,11 @@ export default function DoctorMePage() {
                 {me.photoUrl && <img className="doctor-photo" src={me.photoUrl} alt={`صورة د. ${me.fullName}`} width={72} height={72} />}
                 <div>
                   <p className="eyebrow">د. {doctorName(me.fullName)}</p>
+                  {packageName && (
+                    <p className="note" data-package-line>
+                      أنت على باقة {packageName}.
+                    </p>
+                  )}
                   <p>
                     {me.specialties.map((s) => s.specialty.nameAr).join('، ') || 'بدون تخصص مسجل'} ·{' '}
                     {me.verification === 'VERIFIED' ? 'موثق' : 'لسه بيتأكد'}

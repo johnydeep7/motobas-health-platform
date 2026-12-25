@@ -6,6 +6,16 @@
 3. `npm install && npm run db:generate && npm run db:deploy`
 4. `npm run admin:create`, then `npm run build:api && npm run build:web`, start with `npm start --workspace @motobas/api` and `npm start --workspace @motobas/web`
 
+## A database from nothing
+
+`npm run db:deploy` on an empty database stops at `20261222120000_feature_switch_copy`: that release wrote the switch
+copy into a `VARCHAR(400)` column and one Arabic paragraph is longer, so it fails on a fresh database. The release stays
+as it is — it is applied on the live database, and editing an applied migration breaks its checksum and blocks every
+deploy after it — so a new environment takes a baseline first: run `npx prisma migrate resolve --applied
+20261222120000_feature_switch_copy` once, then `npm run db:deploy`, which applies everything after it (including
+`20261225120000_feature_switch_description_text`, which widens the column to `TEXT`). A restore of the daily dump needs
+none of this.
+
 ## Production checklist
 - Run behind HTTPS reverse proxy; set `NODE_ENV=production`, `TRUST_PROXY=1`, explicit `WEB_ORIGIN`.
 - Production refuses `MESSAGING_PROVIDER=console`. Use `webhook` and point it at a small adapter for WhatsApp Cloud API or an SMS gateway (JSON: to, text, channel, kind). Without a provider OTP requests return 503 and no one can book.

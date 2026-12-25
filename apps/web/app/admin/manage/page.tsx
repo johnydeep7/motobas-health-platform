@@ -21,6 +21,7 @@ import SiteVisibilityPanel from '../../_components/SiteVisibilityPanel';
 import ReportSwitchesPanel from '../../_components/ReportSwitchesPanel';
 import PlanSettingsPanel from '../../_components/PlanSettingsPanel';
 import BookingCodesPanel from '../../_components/BookingCodesPanel';
+import PlanStagesPanel from '../../_components/PlanStagesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
@@ -52,6 +53,7 @@ const TAB_KEYS = [
   'visibility',
   'reports',
   'plans',
+  'stages',
   'orgs',
   'pages',
   'services',
@@ -91,6 +93,7 @@ const TAB_KEYS = [
  */
 const SECTION_READS: Record<string, string[]> = {
   plans: ['/manage/plan-settings'],
+  stages: ['/manage/plan-stages'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
   pages: ['/manage/organizations'],
   services: ['/manage/medical-services'],
@@ -121,6 +124,7 @@ export default function ManagePage() {
     | 'visibility'
     | 'reports'
     | 'plans'
+    | 'stages'
     | 'orgs'
     | 'pages'
     | 'services'
@@ -357,6 +361,7 @@ export default function ManagePage() {
         ['visibility', 'الظهور'],
         ['reports', 'تقارير المؤسسة'],
         ['plans', 'خطط العيادة والتجربة'],
+        ['stages', 'المراحل والميزات'],
       ],
     },
     {
@@ -508,6 +513,7 @@ export default function ManagePage() {
           {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
           {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
           «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
           {tab === 'sitehome' && <HomepageSettingsPanel call={(path, method, body) => api(path, method, body)} />}
