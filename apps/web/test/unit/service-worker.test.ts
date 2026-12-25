@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -9,7 +10,8 @@ import { describe, expect, it } from 'vitest';
  * behind it was yesterday's. This runs the real file in a stand-in for the worker's globals and checks which answer
  * wins for a build asset, and that the icons keep their cache-first rule.
  */
-const source = readFileSync(new URL('../../../public/sw.js', import.meta.url), 'utf8');
+// The worker is a static file, so it is read from the app's own directory: vitest runs with apps/web as its cwd.
+const source = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
 
 type Reply = { body: string };
 
