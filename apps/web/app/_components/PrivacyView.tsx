@@ -24,7 +24,6 @@ const SHAPE: LegalShapeBlock[] = [
     paragraphs: ['privacy.b3.p1'],
     bullets: ['privacy.b3.l1', 'privacy.b3.l2', 'privacy.b3.l3', 'privacy.b3.l4', 'privacy.b3.l5', 'privacy.b3.l6', 'privacy.b3.l7'],
   },
-  { heading: 'privacy.b4.heading', paragraphs: ['privacy.b4.p1'], bullets: [] },
   { heading: 'privacy.b5.heading', paragraphs: [], bullets: ['privacy.b5.l1', 'privacy.b5.l2', 'privacy.b5.l3'] },
   { heading: 'privacy.b6.heading', paragraphs: ['privacy.b6.p1'], bullets: [] },
   {
