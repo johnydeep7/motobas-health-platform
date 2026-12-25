@@ -102,8 +102,10 @@ export default function ClinicSeoPage() {
         const r = await api('/auth/me');
         if (alive && r.ok) {
           setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-          const memberships = (r.data as { memberships?: Membership[] }).memberships ?? [];
+          // The account read answers { csrfToken, user }, and the memberships live on the user.
+          const data = r.data as { memberships?: Membership[]; user?: { memberships?: Membership[] } };
           setSignedIn(true);
+          const memberships = data.user?.memberships ?? data.memberships ?? [];
           await resolveScope(memberships);
         }
       } catch {
@@ -122,8 +124,8 @@ export default function ClinicSeoPage() {
     const r = await api('/auth/me');
     if (!r.ok) return;
     setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
-    const memberships = (r.data as { memberships?: Membership[] }).memberships ?? [];
-    await resolveScope(memberships);
+    const data = r.data as { memberships?: Membership[]; user?: { memberships?: Membership[] } };
+    await resolveScope(data.user?.memberships ?? data.memberships ?? []);
   }, [resolveScope]);
 
   async function login(identifier: string, password: string): Promise<LoginResult> {
