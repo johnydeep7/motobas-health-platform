@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
-import { listDirectoryPlaces, listFacilityPages, listVillagePages } from './_lib/facility-data';
+import { listDirectoryPlaces, listFacilityPages, listSpecialtyGroups, listVillagePages } from './_lib/facility-data';
+import { specialtyPath, specialtyVillagePath } from './_lib/seo-pages';
 import { absoluteUrl } from './_lib/site';
 import { DIRECTORY_PAGE_SIZE } from './directory/screen';
 
@@ -55,6 +56,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
     for (const place of places) {
       entries.push({ url: absoluteUrl(`/directory/place/${place.id}`), changeFrequency: 'monthly', priority: 0.6 });
+    }
+    // The specialty pages, and each specialty inside a village. Only the ones that hold a place: a page with nothing on
+    // it carries noindex, and a sitemap entry asking Google to index a page that tells it not to is a contradiction.
+    // The villages come from the same places the directory lists, so a village that loses its last place in a
+    // specialty loses its address in the same read.
+    const groups = await listSpecialtyGroups();
+    const held = new Map<string, Map<string, number>>();
+    for (const place of places) {
+      const key = (place as { specialtyGroupKey?: string }).specialtyGroupKey;
+      if (!key) continue;
+      const villages = held.get(key) ?? new Map<string, number>();
+      villages.set(place.villageNameAr, (villages.get(place.villageNameAr) ?? 0) + 1);
+      held.set(key, villages);
+    }
+    for (const group of groups) {
+      const villages = held.get(group.key);
+      if (!villages?.size) continue;
+      entries.push({ url: absoluteUrl(specialtyPath(group)), changeFrequency: 'weekly', priority: 0.7 });
+      for (const villageNameAr of villages.keys()) {
+        entries.push({ url: absoluteUrl(specialtyVillagePath(group, villageNameAr)), changeFrequency: 'weekly', priority: 0.5 });
+      }
     }
   }
   return entries;

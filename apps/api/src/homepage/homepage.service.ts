@@ -611,7 +611,9 @@ export class HomepageService {
       nameAr: node.nameAr,
       count: counts.get(node.key) ?? 0,
       kind: node.kind,
-      href: `/directory?group=${encodeURIComponent(node.key)}`,
+      // The tile goes to the section's own page, which carries its own title, its villages and its own address in
+      // Google, instead of to the directory filtered by a query string.
+      href: `/specialty/${encodeURIComponent(node.nameAr.replace(/\s+/g, '-'))}`,
     }));
 
     // «المتميزين»: the places he marked, in the order he gave them. A paid one carries its label; a place he never
