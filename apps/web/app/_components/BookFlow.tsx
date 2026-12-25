@@ -400,17 +400,17 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       ? new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }).format(
           new Date(v.length === 10 ? `${v}T10:00:00+02:00` : v),
         )
-      : 'غير محدد';
+      : t('book.unspecified');
   const context = detail && (
-    <div className="booking-summary" aria-label="الخدمة والعيادة">
+    <div className="booking-summary" aria-label={t('book.summary.aria')}>
       <p>
-        <strong>الخدمة:</strong> {detail.medicalService.nameAr}
+        <strong>{t('book.summary.service')}</strong> {detail.medicalService.nameAr}
       </p>
       <p>
-        <strong>العيادة:</strong> <PlaceName name={detail.branch.organization.name} /> · {detail.branch.name}
+        <strong>{t('book.summary.clinic')}</strong> <PlaceName name={detail.branch.organization.name} /> · {detail.branch.name}
       </p>
       <p>
-        <strong>العنوان:</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}
+        <strong>{t('book.summary.address')}</strong> {detail.branch.addressLine}، {detail.branch.village.nameAr}
       </p>
       <p>
         <a
@@ -419,12 +419,12 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          الاتجاهات على الخريطة
+          {t('book.summary.directions')}
         </a>
       </p>
       {detail.preparationInstructions && (
         <p>
-          <strong>قبل الزيارة:</strong> {detail.preparationInstructions}
+          <strong>{t('book.summary.before')}</strong> {detail.preparationInstructions}
         </p>
       )}
     </div>
@@ -468,17 +468,17 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             ? visitDate(receiptWhen)
             : receiptWhen
               ? `${new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}${receiptAt ? ` · ${timeFmt.format(new Date(receiptAt))}` : ''}`
-              : 'غير محدد'}
+              : t('book.unspecified')}
         </p>
         {mode === 'REQUEST' && receiptAt && <p className="security-note">{t('book.receipt.finalNote')}</p>}
         <p>
-          رقم الحجز: <strong>{result.publicReference}</strong>
+          {t('book.receipt.reference')} <strong>{result.publicReference}</strong>
         </p>
         {/* «كود واتساب»: the six digits and the one button that sends them to the clinic, while the owner's switch is
             open. Nothing is drawn on a site that never opened it. */}
         {result.verification && <BookingCodeCard issued={result.verification} />}
         <p>
-          رمز الإدارة:{' '}
+          {t('book.receipt.manageCode')}{' '}
           <strong className="token-value" dir="ltr">
             {result.manageToken}
           </strong>
@@ -560,11 +560,11 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   if (serviceMissing)
     return (
       <div className="empty-state" role="alert">
-        <h2>هذه الخدمة غير موجودة أو غير متاحة للحجز الآن</h2>
-        <p>قد يكون الرابط قديمًا أو أُزيلت الخدمة. حاول البحث عنها مرة أخرى.</p>
+        <h2>{t('book.missing.title')}</h2>
+        <p>{t('book.missing.body')}</p>
         <p>
           <a className="btn btn-brand" href="/search">
-            ابحث عن خدمة أخرى
+            {t('book.missing.cta')}
           </a>
         </p>
       </div>
@@ -572,9 +572,9 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   if (detail?.bookingMode === 'CONTACT_ONLY')
     return (
       <div className="empty-state" role="alert">
-        <h2>تُقدَّم هذه الخدمة بالتواصل مع المكان</h2>
+        <h2>{t('book.phoneOnly.title')}</h2>
         <p>
-          لا يوجد حجز إلكتروني لهذه الخدمة. {detail.branch.organization.name}
+          {t('book.phoneOnly.body')} {detail.branch.organization.name}
           {detail.branch.phone ? (
             <>
               {' '}
@@ -587,7 +587,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         </p>
         <p>
           <a className="btn btn-brand" href="/search">
-            ابحث عن خدمة أخرى
+            {t('book.missing.cta')}
           </a>
         </p>
       </div>
@@ -595,11 +595,9 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   return (
     <form className="manage-form" onSubmit={submit}>
       {context}
-      <p className="manage-message flush">
-        {mode === 'DIRECT' ? 'حجز مباشر: اختر اليوم والميعاد.' : 'طلب حجز: اختر اليوم المناسب، وسيتصل بك المكان لتأكيد الوقت.'}
-      </p>
+      <p className="manage-message flush">{mode === 'DIRECT' ? t('book.mode.direct') : t('book.mode.request')}</p>
       <span className="field-label" id="days-l">
-        اختر اليوم
+        {t('book.pickDay')}
       </span>
       <div className="chips" role="radiogroup" aria-labelledby="days-l">
         {days.map((d) => (
@@ -617,16 +615,16 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       </div>
       {mode === 'REQUEST' && requestAt && (
         <p className="hint" role="status">
-          الوقت المطلوب: <strong>{timeFmt.format(new Date(requestAt))}</strong> · العيادة بتأكد الميعاد النهائي على رقمك.
+          {t('book.requestedTime')} <strong>{timeFmt.format(new Date(requestAt))}</strong> · {t('book.requestedNote')}
         </p>
       )}
       {mode === 'DIRECT' && (
         <>
           <span className="field-label" id="slots-l">
-            المواعيد المتاحة
+            {t('book.slots.title')}
           </span>
           {slotsLoading ? (
-            <p className="loading-note">جارٍ تحميل المواعيد...</p>
+            <p className="loading-note">{t('book.slots.loading')}</p>
           ) : slots.length ? (
             <div className="chips" role="radiogroup" aria-labelledby="slots-l">
               {slots.map((s) => (
@@ -645,10 +643,10 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           ) : (
             <div>
               <p className="manage-message">
-                لا توجد مواعيد متاحة في هذا اليوم. جرّب يومًا آخر
+                {t('book.slots.empty')}
                 {detail?.branch.phone ? (
                   <>
-                    , أو تواصل مع المكان على{' '}
+                    , {t('book.slots.emptyOr')}{' '}
                     <a href={`tel:${detail.branch.phone}`} dir="ltr">
                       {detail.branch.phone}
                     </a>
@@ -663,13 +661,14 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           )}
           {chosenSlot && (
             <p className="hint" role="status">
-              الميعاد المختار: <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}
+              {t('book.slot.chosen')} <strong>{timeFmt.format(new Date(chosenSlot.startsAt))}</strong> · {dayLabel(date)}
             </p>
           )}
         </>
       )}
       <span className="field-label" id="pay-l">
-        طريقة الدفع{priceText ? ` (سعر الخدمة ${priceText})` : ''}
+        {t('book.payment.method')}
+        {priceText ? fill(t('book.payment.priceNote'), { price: priceText }) : ''}
       </span>
       <div className="chips" role="radiogroup" aria-labelledby="pay-l">
         <button
@@ -679,7 +678,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           className={`chip${payMethod === 'CASH_AT_CLINIC' || !canOnline ? ' on' : ''}`}
           onClick={() => setPayMethod('CASH_AT_CLINIC')}
         >
-          نقدًا في العيادة
+          {t('book.payment.cash')}
         </button>
         {canOnline && (
           <button
@@ -689,7 +688,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             className={`chip${payMethod === 'ONLINE' ? ' on' : ''}`}
             onClick={() => setPayMethod('ONLINE')}
           >
-            دفع أونلاين
+            {t('book.payment.online')}
           </button>
         )}
       </div>
