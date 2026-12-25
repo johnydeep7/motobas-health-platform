@@ -197,11 +197,24 @@ test('a facility cannot touch another facility’s page', async () => {
   assert.equal((await fetch(API + `${pageUrl(ctx.clinic.id, ctx.branchA.id)}/page`)).status, 401);
 });
 
-test('published schedule hours reach the page even with no free-text hours', async () => {
+test('published schedule hours reach the page as separate windows even with no free-text hours', async () => {
+  // A second bookable shift on the same weekday must not be flattened across the break.
+  await prisma.scheduleRule.create({
+    data: {
+      branchServiceId: ctx.svc.id,
+      weekday: 1,
+      startTime: '17:00',
+      endTime: '21:00',
+      effectiveFrom: new Date('2026-01-01T00:00:00Z'),
+    },
+  });
   const c = await publicPage();
   assert.deepEqual(c.hours, [], 'the clinic never filled the free-text hours');
   assert.equal(c.facility.hasPublishedSchedule, true);
-  assert.deepEqual(c.facility.publishedHours, [{ weekday: 1, opensAt: '09:00', closesAt: '13:00' }]);
+  assert.deepEqual(c.facility.publishedHours, [
+    { weekday: 1, opensAt: '09:00', closesAt: '13:00' },
+    { weekday: 1, opensAt: '17:00', closesAt: '21:00' },
+  ]);
 });
 
 test('the admin edits and deletes any facility’s items, and every change is audited', async () => {

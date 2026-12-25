@@ -169,6 +169,30 @@ describe('clinic page', () => {
     expect(screen.getByText('مواعيد العمل')).toBeInTheDocument();
   });
 
+  it('shows each published service window separately instead of spanning the break', async () => {
+    mockFetch(() => ({
+      body: {
+        ...clinic,
+        facility: {
+          shape: 'SERVICES',
+          photos: [],
+          items: [],
+          offers: [],
+          hasPublishedSchedule: true,
+          publishedHours: [
+            { weekday: 2, opensAt: '09:00', closesAt: '12:00' },
+            { weekday: 2, opensAt: '17:00', closesAt: '21:00' },
+          ],
+        },
+      },
+    }));
+    render(await ClinicPage({ searchParams: Promise.resolve({ id: 'b1' }) }));
+
+    const tuesday = screen.getByRole('row', { name: /الثلاثاء/ });
+    expect(within(tuesday).getByRole('cell')).toHaveTextContent('٩:٠٠ ص إلى ١٢:٠٠ م، ٥:٠٠ م إلى ٩:٠٠ م');
+    expect(within(tuesday).getByRole('cell')).not.toHaveTextContent('٩:٠٠ ص إلى ٩:٠٠ م');
+  });
+
   it('answers 404 when the facility is not published', async () => {
     mockFetch(() => ({ status: 404, body: {} }));
     await expect(ClinicPage({ searchParams: Promise.resolve({ id: 'gone' }) })).rejects.toThrow();

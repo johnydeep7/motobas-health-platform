@@ -10,6 +10,7 @@ import {
   FacilityPhotoUploadDto,
 } from './facility.dto';
 import { cairoDayKey } from '@motobas/contracts';
+import { publishedHoursFromRules } from './published-hours';
 
 type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 /** Who changed something: a signed-in facility user, or the platform admin. Both end up in the audit log. */
@@ -521,8 +522,8 @@ export class FacilityPageService {
 
   /**
    * The hours a patient can actually book, added up from the published schedule rules rather than from the free-text
-   * hours. One row a weekday: the widest window the facility works that day, because several services can open the
-   * same day and a page that named only one of them would be wrong about the others.
+   * hours. Overlapping service windows are combined, but a real break between windows stays visible instead of being
+   * displayed as if the facility stayed open through it.
    *
    * This is the one source of a place's hours. The facility's own page and the directory place page both read it, so
    * the two can never show a different closing time for the same place.
@@ -533,20 +534,11 @@ export class FacilityPageService {
       where: { isActive: true, branchService: { branchId, isActive: true, medicalService: { isActive: true } } },
       select: { weekday: true, startTime: true, endTime: true, effectiveTo: true },
     });
-    const published = new Map<number, { opensAt: string; closesAt: string }>();
-    for (const rule of rules) {
-      if (rule.effectiveTo !== null && rule.effectiveTo.toISOString().slice(0, 10) < todayYmd) continue;
-      const cur = published.get(rule.weekday);
-      if (!cur) {
-        published.set(rule.weekday, { opensAt: rule.startTime, closesAt: rule.endTime });
-        continue;
-      }
-      published.set(rule.weekday, {
-        opensAt: rule.startTime < cur.opensAt ? rule.startTime : cur.opensAt,
-        closesAt: rule.endTime > cur.closesAt ? rule.endTime : cur.closesAt,
-      });
-    }
-    return [...published.entries()].map(([weekday, h]) => ({ weekday, ...h })).sort((a, b) => a.weekday - b.weekday);
+    return publishedHoursFromRules(
+      rules
+        .filter((rule) => rule.effectiveTo === null || rule.effectiveTo.toISOString().slice(0, 10) >= todayYmd)
+        .map(({ weekday, startTime, endTime }) => ({ weekday, startTime, endTime })),
+    );
   }
 
   /** An offer with no dates runs until it is hidden; one with dates runs inside them, in the facility's own day. */
