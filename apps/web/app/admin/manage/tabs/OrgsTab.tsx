@@ -56,6 +56,8 @@ export function filterOrgs<
 
 const addedFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric' });
 const addedDay = (iso: string | null | undefined) => (iso ? addedFmt.format(new Date(iso)) : '—');
+/** A count, or a dash when the summary never arrived, in the digits the rest of the panel prints. */
+const countAr = (n: number | undefined) => (typeof n === 'number' ? n.toLocaleString('ar-EG') : '—');
 
 export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
@@ -241,7 +243,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         ))}
       </div>
       <p className="hint">
-        {shown.length} من {orgs.length} منشأة
+        {shown.length.toLocaleString('ar-EG')} من {orgs.length.toLocaleString('ar-EG')} منشأة
       </p>
       <div className="results-list">
         {shown.map((o) => (
@@ -255,14 +257,14 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             </h2>
             <p className="hint">
               اتضافت {addedDay(summary[o.id]?.sourceAt ?? o.createdAt)} · {ORG_SOURCE[summary[o.id]?.source ?? 'UNKNOWN']} · الحجوزات:{' '}
-              {summary[o.id]?.bookings ?? '—'} · آخر حجز: {addedDay(summary[o.id]?.lastBookingAt)}
+              {countAr(summary[o.id]?.bookings)} · آخر حجز: {addedDay(summary[o.id]?.lastBookingAt)}
             </p>
             <p className="hint">
               التثبيت في أول النتائج: {o.isFeatured ? 'مثبتة، وبتظهر عليها علامة «إعلان» لما مفتاح التثبيت يكون مفتوح' : 'مش مثبتة'}
             </p>
             <p>
               الدفع الأونلاين: {o.paymentDestination === 'PLATFORM' ? 'على حساب المنصة' : o.paymentAccount ? 'على حساب العيادة' : 'كاش فقط'}{' '}
-              · الأعضاء: {o._count.memberships}
+              · الأعضاء: {o._count.memberships.toLocaleString('ar-EG')}
             </p>
             <ClinicPlanCard org={o} reload={load} setMsg={setMsg} />
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
