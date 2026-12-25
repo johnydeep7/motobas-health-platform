@@ -39,7 +39,10 @@ describe('the booking flow while it is still loading', () => {
     nav.pathname = '/book';
     nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
     // A read that has not answered yet: the state the patient sees for the first second on a slow phone.
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => {})),
+    );
     render(<BookFlow texts={mergeSiteTexts({})} />);
 
     expect(screen.getAllByText(SITE_TEXT_DEFAULTS['book.hint.preparing']).length).toBeGreaterThan(0);
