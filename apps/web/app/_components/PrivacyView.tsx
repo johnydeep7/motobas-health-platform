@@ -1,7 +1,6 @@
-import { LegalDoc, type LegalBlock } from './LegalDoc';
-import SiteFooter from './SiteFooter';
+import { LegalTextView, type LegalShapeBlock } from './LegalTextView';
 import type { SiteContact } from '../_lib/site-contact';
-import { textReader, type SiteTexts } from '../_lib/texts';
+import type { SiteTexts } from '../_lib/texts';
 
 /**
  * «الخصوصية» as the visitor reads it. Every heading, paragraph and list line comes from «النصوص»; this file only says
@@ -17,7 +16,7 @@ const VERSION = '٢٫٠';
 /** The day this version starts applying: the day it is published. */
 const EFFECTIVE = '٢٥ ديسمبر ٢٠٢٦';
 
-const SHAPE: { heading: string; paragraphs: string[]; bullets: string[] }[] = [
+const SHAPE: LegalShapeBlock[] = [
   { heading: 'privacy.b1.heading', paragraphs: ['privacy.b1.p1'], bullets: [] },
   { heading: 'privacy.b2.heading', paragraphs: ['privacy.b2.p1'], bullets: [] },
   {
@@ -61,27 +60,16 @@ const SHAPE: { heading: string; paragraphs: string[]; bullets: string[] }[] = [
 ];
 
 export default function PrivacyView({ texts, contact }: { texts: SiteTexts; contact: SiteContact }) {
-  const t = textReader(texts);
-  const blocks: LegalBlock[] = SHAPE.map((block) => ({
-    heading: t(block.heading),
-    paragraphs: block.paragraphs.map((key) => t(key)),
-    bullets: block.bullets.map((key) => t(key)),
-  }));
-
   return (
-    <>
-      <LegalDoc
-        eyebrow={t('privacy.eyebrow')}
-        title={t('privacy.title')}
-        updated={UPDATED}
-        version={VERSION}
-        effective={EFFECTIVE}
-        intro={t('privacy.intro')}
-        notice={t('privacy.notice')}
-        blocks={blocks}
-        other={{ href: '/terms', label: t('privacy.other.label') }}
-      />
-      <SiteFooter contact={contact} />
-    </>
+    <LegalTextView
+      group="privacy"
+      shape={SHAPE}
+      updated={UPDATED}
+      version={VERSION}
+      effective={EFFECTIVE}
+      other={{ href: '/terms', labelKey: 'privacy.other.label' }}
+      texts={texts}
+      contact={contact}
+    />
   );
 }

@@ -1,7 +1,6 @@
-import { LegalDoc, type LegalBlock } from './LegalDoc';
-import SiteFooter from './SiteFooter';
+import { LegalTextView, type LegalShapeBlock } from './LegalTextView';
 import type { SiteContact } from '../_lib/site-contact';
-import { textReader, type SiteTexts } from '../_lib/texts';
+import type { SiteTexts } from '../_lib/texts';
 
 /**
  * «الشروط» as the visitor reads them. Every heading, paragraph and list line comes from «النصوص»; this file only says
@@ -17,7 +16,7 @@ const VERSION = '٢٫٠';
 /** The day this version starts applying: the day it is published. */
 const EFFECTIVE = '٢٥ ديسمبر ٢٠٢٦';
 
-const SHAPE: { heading: string; paragraphs: string[]; bullets: string[] }[] = [
+const SHAPE: LegalShapeBlock[] = [
   { heading: 'terms.b1.heading', paragraphs: ['terms.b1.p1', 'terms.b1.p2'], bullets: [] },
   { heading: 'terms.b2.heading', paragraphs: ['terms.b2.p1', 'terms.b2.p2'], bullets: [] },
   {
@@ -38,27 +37,16 @@ const SHAPE: { heading: string; paragraphs: string[]; bullets: string[] }[] = [
 ];
 
 export default function TermsView({ texts, contact }: { texts: SiteTexts; contact: SiteContact }) {
-  const t = textReader(texts);
-  const blocks: LegalBlock[] = SHAPE.map((block) => ({
-    heading: t(block.heading),
-    paragraphs: block.paragraphs.map((key) => t(key)),
-    bullets: block.bullets.map((key) => t(key)),
-  }));
-
   return (
-    <>
-      <LegalDoc
-        eyebrow={t('terms.eyebrow')}
-        title={t('terms.title')}
-        updated={UPDATED}
-        version={VERSION}
-        effective={EFFECTIVE}
-        intro={t('terms.intro')}
-        notice={t('terms.notice')}
-        blocks={blocks}
-        other={{ href: '/privacy', label: t('terms.other.label') }}
-      />
-      <SiteFooter contact={contact} />
-    </>
+    <LegalTextView
+      group="terms"
+      shape={SHAPE}
+      updated={UPDATED}
+      version={VERSION}
+      effective={EFFECTIVE}
+      other={{ href: '/privacy', labelKey: 'terms.other.label' }}
+      texts={texts}
+      contact={contact}
+    />
   );
 }
