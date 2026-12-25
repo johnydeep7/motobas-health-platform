@@ -9,6 +9,8 @@ export const publicDoctorWhere = {
 export const publicDoctorSummary = {
   id: true,
   fullName: true,
+  /// Whether his page carries a video, for the mark on a search result card. One row, not the video itself.
+  videos: { where: { isVisible: true }, select: { id: true }, take: 1 },
   specialties: {
     where: { specialty: { isActive: true } },
     orderBy: { specialty: { sortOrder: 'asc' } },
@@ -17,10 +19,12 @@ export const publicDoctorSummary = {
 } satisfies Prisma.DoctorProfileSelect;
 
 type SummaryRow = Prisma.DoctorProfileGetPayload<{ select: typeof publicDoctorSummary }>;
-export const doctorSummary = (row: SummaryRow) => ({
+/** `videosOn` is the owner's switch: while «فيديوهات الأطباء» is off, no card claims a video it will not show. */
+export const doctorSummary = (row: SummaryRow, videosOn = false) => ({
   id: row.id,
   fullName: row.fullName,
   specialties: row.specialties.map((x) => x.specialty.nameAr),
+  hasVideo: videosOn && row.videos.length > 0,
 });
 
 /** Do not put hidden rows or their content in a public response, including server-rendered props. */

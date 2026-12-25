@@ -10,9 +10,10 @@ import { SchedulingModule } from '../scheduling/scheduling.module';
 import { FacilityModule } from '../facility/facility.module';
 import { SubmissionsModule } from '../submissions/submissions.module';
 import { GrowthModule } from '../growth/growth.module';
+import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 
 @Module({
-  imports: [SchedulingModule, FacilityModule, SubmissionsModule, GrowthModule],
+  imports: [SchedulingModule, FacilityModule, SubmissionsModule, GrowthModule, DoctorVideosModule],
   controllers: [OrganizationsController, DoctorMeController, ClinicSignupController],
   providers: [OrganizationsService, DoctorDashboardService, SessionAuthGuard, OrganizationMembershipGuard],
 })

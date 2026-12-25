@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, Header, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { DoctorPublicProfileDto } from '../doctor-profiles/doctor-profile.dto';
+import { AddDoctorVideoDto, ReorderDoctorVideosDto, UpdateDoctorVideoDto } from '../doctor-profiles/doctor-videos.dto';
+import { DoctorVideosService } from '../doctor-profiles/doctor-videos.service';
 import { sendDoctorPortrait } from '../doctor-profiles/doctor-profile-portrait';
 import { AdminManageService } from './admin-manage.service';
 import { FacilityPageService } from '../facility/facility.service';
@@ -66,6 +68,7 @@ export class AdminManageController {
     private readonly analytics: AnalyticsService,
     private readonly claims: DirectoryClaimsService,
     private readonly bookings: BookingService,
+    private readonly videos: DoctorVideosService,
   ) {}
 
   // ---------- A facility's own page: catalogue, offers, photos ----------
@@ -368,6 +371,44 @@ export class AdminManageController {
     @Body() body: DoctorPublicProfileDto,
   ) {
     return this.manage.updateDoctorPublicProfile(req.platformAdmin!.id, id, body);
+  }
+  /**
+   * «فيديوهات الأطباء» in the panel: the same rows the doctor edits on his own screen, reached for any doctor. Every
+   * change lands in the audit log with the admin's id, like the rest of this panel.
+   */
+  @Get('doctors/:id/videos')
+  @Header('Cache-Control', 'no-store')
+  listDoctorVideos(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.videos.list({ kind: 'ADMIN', adminId: req.platformAdmin!.id }, id);
+  }
+  @Post('doctors/:id/videos')
+  addDoctorVideo(@Req() req: PlatformAdminRequest, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: AddDoctorVideoDto) {
+    return this.videos.add({ kind: 'ADMIN', adminId: req.platformAdmin!.id }, body, id);
+  }
+  @Put('doctors/:id/videos/order')
+  reorderDoctorVideos(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: ReorderDoctorVideosDto,
+  ) {
+    return this.videos.reorder({ kind: 'ADMIN', adminId: req.platformAdmin!.id }, body.ids, id);
+  }
+  @Patch('doctors/:id/videos/:videoId')
+  updateDoctorVideo(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('videoId', new ParseUUIDPipe()) videoId: string,
+    @Body() body: UpdateDoctorVideoDto,
+  ) {
+    return this.videos.update({ kind: 'ADMIN', adminId: req.platformAdmin!.id }, videoId, body, id);
+  }
+  @Delete('doctors/:id/videos/:videoId')
+  removeDoctorVideo(
+    @Req() req: PlatformAdminRequest,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('videoId', new ParseUUIDPipe()) videoId: string,
+  ) {
+    return this.videos.remove({ kind: 'ADMIN', adminId: req.platformAdmin!.id }, videoId, id);
   }
   @Get('doctors/:id/portrait')
   async doctorPortrait(@Param('id', new ParseUUIDPipe()) id: string, @Res() res: Response) {

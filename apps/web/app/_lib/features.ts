@@ -19,6 +19,7 @@ export type FeatureSwitches = {
   DIRECTORY_FILTER_DAY: boolean;
   DIRECTORY_BOOK_SHEET: boolean;
   DIRECTORY_MAP: boolean;
+  DOCTOR_VIDEOS: boolean;
 };
 
 export const FEATURES_OFF: FeatureSwitches = {
@@ -32,6 +33,7 @@ export const FEATURES_OFF: FeatureSwitches = {
   DIRECTORY_FILTER_DAY: false,
   DIRECTORY_BOOK_SHEET: false,
   DIRECTORY_MAP: false,
+  DOCTOR_VIDEOS: false,
 };
 
 export const FEATURE_KEYS = Object.keys(FEATURES_OFF) as (keyof FeatureSwitches)[];
