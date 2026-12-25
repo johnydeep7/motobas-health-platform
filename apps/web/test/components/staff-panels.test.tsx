@@ -469,7 +469,7 @@ describe('payments panel', () => {
     await screen.findByText(/حساب Paymob متربط/);
 
     fireEvent.change(screen.getByLabelText('المفتاح العام'), { target: { value: 'pk_live_new' } });
-    fireEvent.change(screen.getByLabelText('المفتاح السري (Secret key)'), { target: { value: 'sk_live_new' } });
+    fireEvent.change(screen.getByLabelText('المفتاح السري'), { target: { value: 'sk_live_new' } });
     fireEvent.change(screen.getByLabelText('HMAC secret'), { target: { value: 'hmac_new' } });
     fireEvent.change(screen.getByLabelText('أرقام Integration IDs (بفاصلة)'), { target: { value: '11, live-2' } });
     fireEvent.click(screen.getByText('حفظ حساب الدفع'));
