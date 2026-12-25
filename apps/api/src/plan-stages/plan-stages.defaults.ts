@@ -66,7 +66,9 @@ export const STAGE_DEFAULTS: readonly StageDefault[] = [
     monthlyPriceEgp: 400,
     plan: null,
     isTrial: false,
-    isVisible: true,
+    // Hidden until the owner decides. The public signup page draws only the stages that are on, and a stage whose price
+    // he has not set has no business asking a clinic to pick it.
+    isVisible: false,
   },
   {
     key: 'YOURS',
@@ -76,7 +78,8 @@ export const STAGE_DEFAULTS: readonly StageDefault[] = [
     monthlyPriceEgp: null,
     plan: 'TIER_2',
     isTrial: false,
-    isVisible: true,
+    // Hidden until he decides, for the same reason as «دعم ميعاد» above: no price, so nothing to show a clinic yet.
+    isVisible: false,
   },
 ];
 
