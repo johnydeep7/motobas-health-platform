@@ -554,7 +554,10 @@ export class AdminManageService {
       }
     }
     const admins = adminIds.size
-      ? await this.prisma.platformAdmin.findMany({ where: { id: { in: [...adminIds] } }, select: { id: true, displayName: true, email: true } })
+      ? await this.prisma.platformAdmin.findMany({
+          where: { id: { in: [...adminIds] } },
+          select: { id: true, displayName: true, email: true },
+        })
       : [];
     const adminName = new Map(admins.map((a) => [a.id, a.displayName || a.email]));
     const by = (row: (typeof audit)[number]) => {
@@ -640,7 +643,8 @@ export class AdminManageService {
     // The last thing that happened to this facility, whichever kind of change it was. A status change is in the same
     // list, so the newest row is the honest answer to «آخر تعديل».
     const lastEditRow = audit[0] ?? null;
-    const lastActivity = [lastEditRow?.createdAt, lastBooking?.createdAt].filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+    const lastActivity =
+      [lastEditRow?.createdAt, lastBooking?.createdAt].filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
 
     return {
       organization: {
@@ -698,7 +702,12 @@ export class AdminManageService {
         isActive: b.isActive,
         services: b.services.length,
       })),
-      listings: org.directoryListings.map((l) => ({ id: l.id, nameAr: l.nameAr, isPublished: l.isPublished, verificationStatus: l.verificationStatus })),
+      listings: org.directoryListings.map((l) => ({
+        id: l.id,
+        nameAr: l.nameAr,
+        isPublished: l.isPublished,
+        verificationStatus: l.verificationStatus,
+      })),
       timeline,
     };
   }

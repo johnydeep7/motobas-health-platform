@@ -65,13 +65,18 @@ test('a facility the panel added: source, status history, usage and timeline in 
     status: 'UNVERIFIED',
     branch: { villageId: ctx.village.id, name: `Br ${tag}`, addressLine: 'شارع ١', phone: '01000000000' },
   });
-  assert.ok(cr.ok, 'create ' + cr.status + ' ' + (await cr.text()));
-  const org = (await cr.json()).organization;
+  // The body is read once and kept: a message argument that awaits `cr.text()` runs whether or not the assertion
+  // passes, and it takes the body with it, so the `cr.json()` after it throws «Body has already been read».
+  const crBody = await cr.text();
+  assert.ok(cr.ok, 'create ' + cr.status + ' ' + crBody);
+  const org = JSON.parse(crBody).organization;
   const branchId = (await prisma.branch.findFirst({ where: { organizationId: org.id }, select: { id: true } })).id;
 
   // A booking, so the count is a real count and the patient fixture is something the answer has to leave out.
   const med = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
-  const svc = await prisma.branchService.create({ data: { branchId, medicalServiceId: med.id, bookingMode: 'REQUEST', durationMinutes: 30 } });
+  const svc = await prisma.branchService.create({
+    data: { branchId, medicalServiceId: med.id, bookingMode: 'REQUEST', durationMinutes: 30 },
+  });
   const PATIENT = `Patient-${tag}`;
   const PHONE = '01000000001';
   await prisma.booking.create({
@@ -88,8 +93,12 @@ test('a facility the panel added: source, status history, usage and timeline in 
     },
   });
 
-  const vr = await call(ctx.H, 'POST', `/platform-admin/manage/organizations/${org.id}/status`, { status: 'VERIFIED', reason: `تأكيد ${tag}` });
-  assert.ok(vr.ok, 'verify ' + vr.status + ' ' + (await vr.text()));
+  const vr = await call(ctx.H, 'POST', `/platform-admin/manage/organizations/${org.id}/status`, {
+    status: 'VERIFIED',
+    reason: `تأكيد ${tag}`,
+  });
+  const vrBody = await vr.text();
+  assert.ok(vr.ok, 'verify ' + vr.status + ' ' + vrBody);
 
   const r = await fetch(API + `/platform-admin/manage/organizations/${org.id}/file`, { headers: ctx.H });
   assert.equal(r.status, 200);

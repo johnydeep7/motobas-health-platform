@@ -52,7 +52,14 @@ const ORGS = [
 ];
 
 const SUMMARY = [
-  { id: 'o1', source: 'SELF', sourceAt: '2026-12-20T10:00:00.000Z', claimStatus: null, bookings: 2, lastBookingAt: '2026-12-24T09:00:00.000Z' },
+  {
+    id: 'o1',
+    source: 'SELF',
+    sourceAt: '2026-12-20T10:00:00.000Z',
+    claimStatus: null,
+    bookings: 2,
+    lastBookingAt: '2026-12-24T09:00:00.000Z',
+  },
   { id: 'o2', source: 'ADMIN', sourceAt: '2026-12-10T10:00:00.000Z', claimStatus: null, bookings: 0, lastBookingAt: null },
 ];
 
@@ -72,22 +79,69 @@ const FILE = {
     cancelCutoffHours: null,
     isFeatured: false,
   },
-  source: { kind: 'CLAIM', at: '2026-12-20T10:00:00.000Z', claim: { id: 'c1', status: 'APPROVED', at: '2026-12-20T10:00:00.000Z', decidedAt: '2026-12-21T10:00:00.000Z', place: 'عيادة النور', contactName: 'صاحب المكان' } },
+  source: {
+    kind: 'CLAIM',
+    at: '2026-12-20T10:00:00.000Z',
+    claim: {
+      id: 'c1',
+      status: 'APPROVED',
+      at: '2026-12-20T10:00:00.000Z',
+      decidedAt: '2026-12-21T10:00:00.000Z',
+      place: 'عيادة النور',
+      contactName: 'صاحب المكان',
+    },
+  },
   status: {
     current: 'VERIFIED',
     since: '2026-12-21T10:00:00.000Z',
     history: [
       { status: 'PENDING', at: '2026-12-20T10:00:00.000Z', previous: null, by: { kind: 'USER', name: 'صاحب المكان' }, reason: null },
-      { status: 'VERIFIED', at: '2026-12-21T10:00:00.000Z', previous: 'PENDING', by: { kind: 'ADMIN', name: 'أحمد' }, reason: 'اتأكدت من التليفون' },
+      {
+        status: 'VERIFIED',
+        at: '2026-12-21T10:00:00.000Z',
+        previous: 'PENDING',
+        by: { kind: 'ADMIN', name: 'أحمد' },
+        reason: 'اتأكدت من التليفون',
+      },
     ],
   },
-  counts: { bookings: 2, lastBookingAt: '2026-12-24T09:00:00.000Z', lastActivityAt: '2026-12-24T09:00:00.000Z', branches: 1, activeBranches: 1, services: 0, activeServices: 0, members: 1 },
-  lastEdit: { at: '2026-12-21T10:00:00.000Z', action: 'ORGANIZATION_STATUS_VERIFIED', entityType: 'Organization', by: { kind: 'ADMIN', name: 'أحمد' } },
+  counts: {
+    bookings: 2,
+    lastBookingAt: '2026-12-24T09:00:00.000Z',
+    lastActivityAt: '2026-12-24T09:00:00.000Z',
+    branches: 1,
+    activeBranches: 1,
+    services: 0,
+    activeServices: 0,
+    members: 1,
+  },
+  lastEdit: {
+    at: '2026-12-21T10:00:00.000Z',
+    action: 'ORGANIZATION_STATUS_VERIFIED',
+    entityType: 'Organization',
+    by: { kind: 'ADMIN', name: 'أحمد' },
+  },
   branches: [{ id: 'b1', name: 'فرع مطوبس', village: 'مطوبس', isActive: true, services: 0 }],
   listings: [{ id: 'l1', nameAr: 'عيادة النور', isPublished: true, verificationStatus: 'VERIFIED' }],
   timeline: [
-    { id: 'a2', at: '2026-12-21T10:00:00.000Z', action: 'ORGANIZATION_STATUS_VERIFIED', entityType: 'Organization', reason: 'اتأكدت من التليفون', by: { kind: 'ADMIN', name: 'أحمد' }, details: { previousStatus: 'PENDING' } },
-    { id: 'a1', at: '2026-12-20T10:00:00.000Z', action: 'CLINIC_SELF_SIGNUP', entityType: 'Organization', reason: null, by: { kind: 'USER', name: 'صاحب المكان' }, details: {} },
+    {
+      id: 'a2',
+      at: '2026-12-21T10:00:00.000Z',
+      action: 'ORGANIZATION_STATUS_VERIFIED',
+      entityType: 'Organization',
+      reason: 'اتأكدت من التليفون',
+      by: { kind: 'ADMIN', name: 'أحمد' },
+      details: { previousStatus: 'PENDING' },
+    },
+    {
+      id: 'a1',
+      at: '2026-12-20T10:00:00.000Z',
+      action: 'CLINIC_SELF_SIGNUP',
+      entityType: 'Organization',
+      reason: null,
+      by: { kind: 'USER', name: 'صاحب المكان' },
+      details: {},
+    },
   ],
 };
 

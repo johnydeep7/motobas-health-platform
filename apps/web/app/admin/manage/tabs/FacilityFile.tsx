@@ -117,7 +117,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
   const sourceLine =
     file.source.kind === 'CLAIM'
       ? `استلمت صفحتها بطلب استلام${file.source.claim?.place ? ` («${file.source.claim.place}»)` : ''}`
-      : ORG_SOURCE[file.source.kind] ?? file.source.kind;
+      : (ORG_SOURCE[file.source.kind] ?? file.source.kind);
 
   return (
     <div className="facility-file">
@@ -190,8 +190,8 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
           <div>
             <dt>الفروع والخدمات</dt>
             <dd>
-              {file.counts.branches} فرع ({file.counts.activeBranches} مفعّل) · {file.counts.services} خدمة ({file.counts.activeServices} مفعّلة) ·{' '}
-              {file.counts.members} عضو
+              {file.counts.branches} فرع ({file.counts.activeBranches} مفعّل) · {file.counts.services} خدمة ({file.counts.activeServices}{' '}
+              مفعّلة) · {file.counts.members} عضو
             </dd>
           </div>
           <div>
@@ -214,8 +214,8 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
             {file.status.history.map((row, i) => (
               <li key={`${row.at}-${i}`}>
                 <strong>{ORG_STATUS[row.status] ?? row.status}</strong>
-                {row.previous ? <span className="hint"> (قبلها: {ORG_STATUS[row.previous] ?? row.previous})</span> : null} · {when(row.at)} ·{' '}
-                {row.by.name}
+                {row.previous ? <span className="hint"> (قبلها: {ORG_STATUS[row.previous] ?? row.previous})</span> : null} · {when(row.at)}{' '}
+                · {row.by.name}
                 {row.reason ? <span className="hint"> · السبب: {row.reason}</span> : null}
               </li>
             ))}
@@ -240,7 +240,11 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
                 </div>
                 {row.reason ? <div className="hint">السبب: {row.reason}</div> : null}
                 {Object.keys(row.details).length > 0 ? (
-                  <div className="hint">{Object.entries(row.details).map(([k, v]) => `${k}: ${detailText(v)}`).join(' · ')}</div>
+                  <div className="hint">
+                    {Object.entries(row.details)
+                      .map(([k, v]) => `${k}: ${detailText(v)}`)
+                      .join(' · ')}
+                  </div>
                 ) : null}
               </li>
             ))}
@@ -252,4 +256,4 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
 }
 
 /** The claim's own state, printed on the list row when a facility came from a claim. */
-export const claimStatusAr = (status: string | null) => (status ? CLAIM_STATUS_AR[status] ?? status : '');
+export const claimStatusAr = (status: string | null) => (status ? (CLAIM_STATUS_AR[status] ?? status) : '');

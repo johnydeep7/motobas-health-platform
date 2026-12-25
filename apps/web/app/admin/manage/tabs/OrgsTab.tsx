@@ -29,13 +29,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * for beside the list, so a row whose summary never arrived still shows in every filter except the two that need the
  * number, instead of disappearing from a list he thinks is complete.
  */
-export function filterOrgs<T extends { id: string; name: string; specialtyAr?: string | null; verificationStatus: string; createdAt?: string; branches: { village?: { nameAr: string } }[] }>(
-  orgs: T[],
-  summary: Record<string, OrgSummary | undefined>,
-  q: string,
-  filter: string,
-  now = Date.now(),
-): T[] {
+export function filterOrgs<
+  T extends {
+    id: string;
+    name: string;
+    specialtyAr?: string | null;
+    verificationStatus: string;
+    createdAt?: string;
+    branches: { village?: { nameAr: string } }[];
+  },
+>(orgs: T[], summary: Record<string, OrgSummary | undefined>, q: string, filter: string, now = Date.now()): T[] {
   const needle = q.trim();
   const rows = needle
     ? orgs.filter((o) => [o.name, o.specialtyAr ?? '', ...o.branches.map((b) => b.village?.nameAr ?? '')].some((v) => v.includes(needle)))
