@@ -333,4 +333,26 @@ describe('«الصفحة الرئيسية» - the home page edited from a screen
     fireEvent.click(screen.getByRole('button', { name: 'اطلع الكلمة 1' }));
     expect(within(screen.getByLabelText('كلمة 1').closest('.hp-row') as HTMLElement).getByLabelText('كلمة 1')).toHaveValue('كلمة 1');
   });
+
+  it('names every section in Arabic, including the two that are only a key on the server', async () => {
+    const { call } = stub({
+      load: {
+        ok: true,
+        status: 200,
+        data: settings({
+          sections: [
+            { key: 'blocks', enabled: true, limit: 0 },
+            { key: 'featured', enabled: true, limit: 6 },
+          ],
+        }),
+      },
+    });
+    render(<HomepageSettingsPanel call={call} />);
+
+    expect(await screen.findByText('الأفضل وآراء العملاء')).toBeInTheDocument();
+    expect(screen.getAllByText('المتميزين').length).toBeGreaterThan(0);
+    // The raw key is what he saw before: it is never the name of a section.
+    expect(screen.queryByText('blocks')).toBeNull();
+    expect(screen.queryByText('featured')).toBeNull();
+  });
 });

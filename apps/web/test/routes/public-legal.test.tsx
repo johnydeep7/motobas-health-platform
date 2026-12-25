@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import PrivacyPage, { generateMetadata as privacyMetadata } from '../../app/privacy/page';
-import TermsPage, { metadata as termsMetadata } from '../../app/terms/page';
+import TermsPage, { generateMetadata as termsMetadata } from '../../app/terms/page';
 import sitemap from '../../app/sitemap';
 import { mockFetch } from '../helpers/fetch';
 
@@ -72,10 +72,15 @@ describe('the terms of use', () => {
     expect(screen.getByRole('link', { name: 'اقرأ كمان سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');
   });
 
-  it('tells search engines to index it at its own address', () => {
+  it('tells search engines to index it at its own address', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
-    expect(termsMetadata.robots).toEqual({ index: true, follow: true });
-    expect(termsMetadata.alternates?.canonical).toBe(`${SITE}/terms`);
+    mockFetch((url) => {
+      if (new URL(url, 'http://x').pathname.endsWith('/public/texts')) return { body: { texts: {} } };
+      return { body: {} };
+    });
+    const metadata = await termsMetadata();
+    expect(metadata.robots).toEqual({ index: true, follow: true });
+    expect(metadata.alternates?.canonical).toBe(`${SITE}/terms`);
   });
 });
 
