@@ -18,7 +18,7 @@ import {
 import ReportsView from './ReportsView';
 import { ADMIN_RECOVERY, LoginField, LoginScaffold, LoginSubmit, RevealToggle } from '../login';
 import AdminPaymentsView from './AdminPaymentsView';
-import { Btn, Card, Chip, ChipRow, EmptyState, Field, Notice, T, arNum, colors, space, type } from '../ui';
+import { Btn, Card, Chip, ChipRow, EmptyState, Notice, T, arNum, colors, space, type } from '../ui';
 import { registerAdminPush } from '../push';
 
 type Item = { kind: 'organizations' | 'doctors'; id: string; title: string; lines: string[] };
