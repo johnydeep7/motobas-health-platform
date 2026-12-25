@@ -39,14 +39,48 @@ export default function ClinicSeoPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [scope, setScope] = useState<Membership | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState('');
 
-  const load = useCallback(async (membership: Membership) => {
-    if (!membership.branchId) return;
-    const r = await api(`/organizations/${membership.organizationId}/branches/${membership.branchId}/profile`);
+  const loadProfile = useCallback(async (organizationId: string, branchId: string) => {
+    const r = await api(`/organizations/${organizationId}/branches/${branchId}/profile`);
     if (r.ok) setProfile(r.data as Profile);
   }, []);
+
+  /**
+   * Which place the guide is about. A membership that names a branch is that branch, and nothing changes for it. An
+   * owner or manager whose membership covers the whole clinic - which is how a one-branch clinic is set up - lands on
+   * the clinic's first branch instead of being told the account is not linked: the words he came to copy are built
+   * from that branch's own name, address and phone.
+   */
+  const resolveScope = useCallback(
+    async (memberships: Membership[]) => {
+      const mine = memberships.find((m) => m.branchId && ['OWNER', 'MANAGER'].includes(m.role)) ?? null;
+      if (mine?.branchId) {
+        setBranches([]);
+        setScope(mine);
+        await loadProfile(mine.organizationId, mine.branchId);
+        return;
+      }
+      const clinic = memberships.find((m) => ['OWNER', 'MANAGER'].includes(m.role)) ?? null;
+      if (!clinic) {
+        setScope(null);
+        return;
+      }
+      const r = await api(`/organizations/${clinic.organizationId}`);
+      const list = r.ok ? ((r.data as { branches?: { id: string; name: string }[] }).branches ?? []) : [];
+      if (!list.length) {
+        setScope(null);
+        return;
+      }
+      setBranches(list);
+      const first = list[0];
+      setScope({ ...clinic, branchId: first.id });
+      await loadProfile(clinic.organizationId, first.id);
+    },
+    [loadProfile],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -56,11 +90,8 @@ export default function ClinicSeoPage() {
         if (alive && r.ok) {
           setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
           const memberships = (r.data as { memberships?: Membership[] }).memberships ?? [];
-          // A clinic owner or manager with a branch: the guide is about one place, so it opens on the first one.
-          const mine = memberships.find((m) => m.branchId && ['OWNER', 'MANAGER'].includes(m.role)) ?? null;
           setSignedIn(true);
-          setScope(mine);
-          if (mine) await load(mine);
+          await resolveScope(memberships);
         }
       } catch {
         /* not signed in */
@@ -70,7 +101,7 @@ export default function ClinicSeoPage() {
     return () => {
       alive = false;
     };
-  }, [load]);
+  }, [resolveScope]);
 
   /** After a door opens: who he is, which place he runs, and that place's own profile. */
   const afterLogin = useCallback(async () => {
@@ -79,10 +110,8 @@ export default function ClinicSeoPage() {
     if (!r.ok) return;
     setCsrfToken((r.data as { csrfToken?: string | null }).csrfToken ?? '');
     const memberships = (r.data as { memberships?: Membership[] }).memberships ?? [];
-    const mine = memberships.find((m) => m.branchId && ['OWNER', 'MANAGER'].includes(m.role)) ?? null;
-    setScope(mine);
-    if (mine) await load(mine);
-  }, [load]);
+    await resolveScope(memberships);
+  }, [resolveScope]);
 
   async function login(identifier: string, password: string): Promise<LoginResult> {
     const r = await api('/auth/login', 'POST', { email: identifier, password });
@@ -103,6 +132,16 @@ export default function ClinicSeoPage() {
       setNote('المتصفح منع النسخ التلقائي. حدّد النص وانسخه بإيدك.');
     }
   }
+
+  /** Another branch of the same clinic: the words and the link are that branch's, so both are read again. */
+  const chooseBranch = useCallback(
+    async (branchId: string) => {
+      if (!scope || !branchId) return;
+      setScope({ ...scope, branchId });
+      await loadProfile(scope.organizationId, branchId);
+    },
+    [scope, loadProfile],
+  );
 
   const url = scope?.branchId ? `${typeof window === 'undefined' ? '' : window.location.origin}${clinicPath(scope.branchId)}` : '';
 
@@ -136,6 +175,18 @@ export default function ClinicSeoPage() {
         <p className="manage-message">الحساب ده مش مربوط بفرع. اطلب من إدارة ميعاد تربطه بفرع العيادة عشان تقدر تشوف صفحتك والنص الجاهز.</p>
       ) : (
         <>
+          {branches.length > 1 && (
+            <p>
+              <label htmlFor="seo-branch">الفرع</label>{' '}
+              <select id="seo-branch" value={scope.branchId ?? ''} onChange={(e) => void chooseBranch(e.target.value)}>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </p>
+          )}
           <h2>صفحتك على ميعاد</h2>
           <p style={{ direction: 'ltr', textAlign: 'start', fontSize: 14 }}>{url}</p>
           <button type="button" className="admin-submit" onClick={() => void copy('page', url)}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ClinicSeoPage from '../../app/staff/seo/page';
 import { resetNav } from '../helpers/nav';
 import { mockFetch, urls } from '../helpers/fetch';
@@ -87,5 +87,63 @@ describe('the Google screen, an account that is not an owner or manager', () => 
     // No ready text and no place to paste it: there is no place behind this account yet.
     expect(screen.queryByLabelText('نص جاهز')).toBeNull();
     expect(screen.queryByText('صفحتك على ميعاد')).toBeNull();
+  });
+});
+
+describe('the Google screen, an owner whose membership covers the whole clinic', () => {
+  const wholeClinic = { ...membership('OWNER'), branchId: null };
+
+  it('opens on the clinic first branch instead of saying the account is not linked', async () => {
+    resetNav();
+    const { calls } = mockFetch((url) => {
+      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', memberships: [wholeClinic] } };
+      if (url.endsWith('/organizations/org1'))
+        return {
+          body: {
+            branches: [
+              { id: 'br1', name: 'فرع مطوبس' },
+              { id: 'br2', name: 'فرع سيدي سالم' },
+            ],
+          },
+        };
+      if (url.includes('/organizations/org1/branches/br1/profile')) return { body: profile };
+      if (url.includes('/organizations/org1/branches/br2/profile'))
+        return {
+          body: {
+            organization: profile.organization,
+            branch: { id: 'br2', name: 'فرع سيدي سالم', addressLine: 'شارع السوق، سيدي سالم', phone: '01001112223' },
+          },
+        };
+      return undefined;
+    });
+    render(<ClinicSeoPage />);
+
+    // His own place is on the screen, not a message about the account.
+    expect(await screen.findByRole('heading', { name: 'صفحتك على ميعاد' })).toBeInTheDocument();
+    expect(screen.queryByText(/مش مربوط بفرع/)).toBeNull();
+    expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('فرع مطوبس');
+    // Two branches, so he chooses, and the first one is already chosen.
+    expect((screen.getByLabelText('الفرع') as HTMLSelectElement).value).toBe('br1');
+    expect(screen.getByRole('option', { name: 'فرع سيدي سالم' })).toBeInTheDocument();
+    expect(urls(calls).some((u) => u.endsWith('/organizations/org1'))).toBe(true);
+
+    // Choosing the other branch reads that branch and the words follow it.
+    fireEvent.change(screen.getByLabelText('الفرع'), { target: { value: 'br2' } });
+    await waitFor(() => expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('فرع سيدي سالم'));
+    expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('شارع السوق، سيدي سالم');
+    expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('/clinic/br2');
+  });
+
+  it('still says the account is not linked when the clinic has no branch at all', async () => {
+    resetNav();
+    mockFetch((url) => {
+      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', memberships: [wholeClinic] } };
+      if (url.endsWith('/organizations/org1')) return { body: { branches: [] } };
+      return undefined;
+    });
+    render(<ClinicSeoPage />);
+
+    expect(await screen.findByText(notLinked)).toBeInTheDocument();
+    expect(screen.queryByLabelText('نص جاهز')).toBeNull();
   });
 });
