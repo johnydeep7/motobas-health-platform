@@ -15,7 +15,7 @@
  * names in this build do not change when their contents do, so the old cache-first rule kept serving yesterday's
  * JavaScript to anyone who had the site open before a deploy: the page looked current and the code behind it was old.
  */
-const VERSION = 'motobas-v3';
+const VERSION = 'motobas-v4';
 const CACHE = `${VERSION}-static`;
 const OFFLINE = '/offline.html';
 const PRECACHE = [OFFLINE, '/icons/icon-192.png', '/icons/icon-512.png', '/manifest.webmanifest'];
@@ -49,7 +49,10 @@ async function cacheFirst(request) {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetch(request);
+    // `no-cache` means "revalidate with the server", not "do not cache": the browser may still hold a copy stored
+    // under the old year-long rule, and without this it would keep using it without asking. A revalidation costs a 304
+    // when the file is unchanged, and brings the new bytes when it is not.
+    const response = await fetch(request, { cache: 'no-cache' });
     if (response.ok && response.type === 'basic') cache.put(request, response.clone());
     return response;
   } catch (error) {
