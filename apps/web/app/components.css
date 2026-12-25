@@ -1680,3 +1680,23 @@ footer .footer-note {
   width: auto;
   margin: 0;
 }
+
+/* «النصوص»: the same reason as the stages tab. A label and its box side by side put the page picker and the search box
+   on top of the first text card, and on a phone the picker ran past the edge of the panel. Each field now sits on its
+   own line and stops at the width of the panel. */
+[data-site-texts] .form-group label {
+  display: block;
+  margin-bottom: 10px;
+}
+[data-site-texts] .form-group label > input,
+[data-site-texts] .form-group label > select {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 4px;
+}
+[data-site-texts] .form-group label > textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}

@@ -123,7 +123,7 @@ export default function SiteTextsPanel({ call }: { call: Call }) {
         </label>
         <label>
           دوّر على نص أو مفتاح
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="مثال: about.title" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="مثال: عنوان الصفحة" />
         </label>
       </div>
 
