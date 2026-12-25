@@ -19,6 +19,13 @@ import { liveHoldCount, slotHasRoom, slotSeatsLeft } from '../common/slot-holds'
  */
 import { cairoDayKey, KIND_SEARCH_LABEL, NO_CARD, type CardSlot, type PlaceCardExtras } from './directory.constants';
 
+/** The earlier of two ISO times, either of which may be missing. */
+function earliest(a: string | null, b: string | null): string | null {
+  if (!a) return b;
+  if (!b) return a;
+  return new Date(b).getTime() < new Date(a).getTime() ? b : a;
+}
+
 @Injectable()
 export class DirectoryListingsService {
   constructor(
@@ -277,6 +284,59 @@ export class DirectoryListingsService {
     );
     const items = nodes.map((node) => ({ key: node.key, nameAr: node.nameAr, count: counts.get(node.key) ?? 0, kind: node.kind }));
     return { enabled: true, count: items.length, items };
+  }
+
+  /**
+   * What every collection page knows about itself, for the panel that writes its words.
+   *
+   * A specialty page says how many places it holds, in how many villages, and the nearest appointment anyone can book;
+   * the page it renders those words on is built from the same public listing read this uses, so the preview the owner
+   * reads in the panel cannot promise a number or a time the page would not say. A section with nothing in it yet is
+   * here too, with a count of zero, because it still has a page that says so.
+   */
+  async specialtyPageFacts() {
+    const [data, nodes] = await Promise.all([this.listPublicListings({}), this.taxonomy.nodes()]);
+    const kindOf = new Map(nodes.map((node) => [node.key, node.kind as string]));
+    const places = [...Object.values(data.bySpecialty ?? {}).flat(), ...(data.unsorted ?? [])] as Array<{
+      specialtyGroupKey?: string;
+      specialtyGroupNameAr?: string;
+      villageNameAr?: string | null;
+      nextSlotAt?: string | null;
+    }>;
+    type Village = { nameAr: string; count: number; nextSlotAt: string | null };
+    type Row = { key: string; nameAr: string; kind: string; count: number; nextSlotAt: string | null; villages: Village[] };
+    const rows = new Map<string, Row>();
+    for (const node of nodes) {
+      rows.set(node.key, { key: node.key, nameAr: node.nameAr, kind: node.kind as string, count: 0, nextSlotAt: null, villages: [] });
+    }
+    for (const place of places) {
+      const key = place.specialtyGroupKey;
+      // A place whose speciality nobody set has no section and so no page of its own to write words for.
+      if (!key) continue;
+      const row = rows.get(key) ?? {
+        key,
+        nameAr: place.specialtyGroupNameAr ?? key,
+        kind: kindOf.get(key) ?? 'SPECIALITY',
+        count: 0,
+        nextSlotAt: null,
+        villages: [],
+      };
+      row.count += 1;
+      row.nextSlotAt = earliest(row.nextSlotAt, place.nextSlotAt ?? null);
+      const village = (place.villageNameAr ?? '').trim();
+      if (village) {
+        const found = row.villages.find((v) => v.nameAr === village);
+        if (found) {
+          found.count += 1;
+          found.nextSlotAt = earliest(found.nextSlotAt, place.nextSlotAt ?? null);
+        } else row.villages.push({ nameAr: village, count: 1, nextSlotAt: place.nextSlotAt ?? null });
+      }
+      rows.set(key, row);
+    }
+    for (const row of rows.values()) {
+      row.villages.sort((a, b) => b.count - a.count || a.nameAr.localeCompare(b.nameAr, 'ar'));
+    }
+    return { items: [...rows.values()] };
   }
 
   /**
