@@ -7,6 +7,8 @@ import { normalizePhone } from '../booking/phone';
 import {
   BOOKING_CODE_AR,
   BOOKING_CODE_LENGTH,
+  BOOKING_CODE_MAX_ATTEMPTS_MAX,
+  BOOKING_CODE_MAX_ATTEMPTS_MIN,
   BOOKING_CODE_MAX_PER_WINDOW,
   BOOKING_CODE_MESSAGE_DEFAULT,
   BOOKING_CODE_MESSAGE_MAX,
@@ -14,6 +16,8 @@ import {
   BOOKING_CODE_REASON_MAX,
   BOOKING_CODE_RESEND_GAP_MS,
   BOOKING_CODE_SETTINGS_ID,
+  BOOKING_CODE_TTL_MINUTES_MAX,
+  BOOKING_CODE_TTL_MINUTES_MIN,
   BOOKING_CODE_WINDOW_MS,
   bookingCodeWhatsappUrl,
   buildBookingCodeSettings,
@@ -133,7 +137,13 @@ export class BookingCodesService {
         metadata: { expiresAt: expiresAt.toISOString(), ttlMinutes: settings.ttlMinutes, to: phone ?? null },
       },
     });
-    return { code, expiresAt: expiresAt.toISOString(), expiresInSeconds: settings.ttlMinutes * 60, message, whatsapp: phone ? { phone, url: bookingCodeWhatsappUrl(phone, message) } : null };
+    return {
+      code,
+      expiresAt: expiresAt.toISOString(),
+      expiresInSeconds: settings.ttlMinutes * 60,
+      message,
+      whatsapp: phone ? { phone, url: bookingCodeWhatsappUrl(phone, message) } : null,
+    };
   }
 
   /**
@@ -173,7 +183,10 @@ export class BookingCodesService {
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true },
     });
-    if (recent.length >= BOOKING_CODE_MAX_PER_WINDOW || (recent[0] && Date.now() - recent[0].createdAt.getTime() < BOOKING_CODE_RESEND_GAP_MS))
+    if (
+      recent.length >= BOOKING_CODE_MAX_PER_WINDOW ||
+      (recent[0] && Date.now() - recent[0].createdAt.getTime() < BOOKING_CODE_RESEND_GAP_MS)
+    )
       throw new ConflictException('استنى شوية قبل ما تطلب كود جديد. الكود اللي معاك لسه صالح لو ما انتهاش.');
 
     const settings = await this.settings();
@@ -215,7 +228,14 @@ export class BookingCodesService {
         },
       });
     });
-    return { status: 'ISSUED', code, expiresAt: expiresAt.toISOString(), expiresInSeconds: settings.ttlMinutes * 60, message, whatsapp: phone ? { phone, url: bookingCodeWhatsappUrl(phone, message) } : null };
+    return {
+      status: 'ISSUED',
+      code,
+      expiresAt: expiresAt.toISOString(),
+      expiresInSeconds: settings.ttlMinutes * 60,
+      message,
+      whatsapp: phone ? { phone, url: bookingCodeWhatsappUrl(phone, message) } : null,
+    };
   }
 
   /**
@@ -242,7 +262,11 @@ export class BookingCodesService {
     const stored = Buffer.from(row.codeHash, 'hex');
     if (candidate.length !== stored.length || !timingSafeEqual(candidate, stored)) {
       const left = Math.max(0, row.maxAttempts - (row.attempts + 1));
-      throw new BadRequestException({ code: 'CODE_MISMATCH', message: left ? `الكود غلط. فاضل ${left} محاولة.` : 'الكود غلط، والكود اتقفل. المريض يطلب كود جديد.', attemptsLeft: left });
+      throw new BadRequestException({
+        code: 'CODE_MISMATCH',
+        message: left ? `الكود غلط. فاضل ${left} محاولة.` : 'الكود غلط، والكود اتقفل. المريض يطلب كود جديد.',
+        attemptsLeft: left,
+      });
     }
     const done = await this.prisma.bookingCode.updateMany({
       where: { bookingId, status: 'PENDING' },
@@ -384,7 +408,12 @@ export class BookingCodesService {
             entityType: 'BookingCodeSettings',
             entityId: BOOKING_CODE_SETTINGS_ID,
             reason,
-            metadata: { platformAdminId: adminId, field: change.field, from: change.from as Prisma.InputJsonValue, to: change.to as Prisma.InputJsonValue },
+            metadata: {
+              platformAdminId: adminId,
+              field: change.field,
+              from: change.from as Prisma.InputJsonValue,
+              to: change.to as Prisma.InputJsonValue,
+            },
           },
         });
       }
@@ -421,7 +450,15 @@ export class BookingCodesService {
 
   private message(
     settings: BookingCodeSettingsView,
-    input: { publicReference: string; patientName: string; clinic: string; branch: string; service: string; when: Date | null; code: string },
+    input: {
+      publicReference: string;
+      patientName: string;
+      clinic: string;
+      branch: string;
+      service: string;
+      when: Date | null;
+      code: string;
+    },
   ): string {
     return renderBookingCodeMessage(settings.messageTemplate, {
       code: input.code,

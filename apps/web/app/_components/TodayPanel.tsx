@@ -365,7 +365,10 @@ export default function TodayPanel({
    * the desk's work at the moment the patient walks in, not a report to read later.
    */
   const awaitingCode = day.filter(
-    (b) => b.code?.required && (b.code.status === 'PENDING' || b.code.status === 'EXPIRED') && ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(b.status),
+    (b) =>
+      b.code?.required &&
+      (b.code.status === 'PENDING' || b.code.status === 'EXPIRED') &&
+      ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(b.status),
   );
   // The day's own actions, drawn once and used by the next-patient card and by every row.
   const actions = (b: DayBooking, primary: boolean) => (

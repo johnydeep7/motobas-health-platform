@@ -29,11 +29,19 @@ export const BOOKING_CODE_REASON_MAX = 300;
  * needs to match a message to a booking: the code and the booking number. The clinic's name is there so a patient who
  * has three clinic chats open can see which one this belongs to.
  */
-export const BOOKING_CODE_MESSAGE_DEFAULT =
-  'تأكيد حجز {reference} في {clinic}\nالكود: {code}\n{service} — {when}';
+export const BOOKING_CODE_MESSAGE_DEFAULT = 'تأكيد حجز {reference} في {clinic}\nالكود: {code}\n{service} — {when}';
 
 /** The placeholders the panel may use, in the order it lists them. */
-export const BOOKING_CODE_PLACEHOLDERS = ['{code}', '{reference}', '{clinic}', '{branch}', '{service}', '{name}', '{when}', '{minutes}'] as const;
+export const BOOKING_CODE_PLACEHOLDERS = [
+  '{code}',
+  '{reference}',
+  '{clinic}',
+  '{branch}',
+  '{service}',
+  '{name}',
+  '{when}',
+  '{minutes}',
+] as const;
 export type BookingCodePlaceholder = (typeof BOOKING_CODE_PLACEHOLDERS)[number];
 
 /** A code that replaces an older one cannot be asked for faster than this, and no more than this many per window. */
@@ -81,7 +89,10 @@ export function buildBookingCodeSettings(row?: BookingCodeSettingsRow | null): B
   const attempts = row?.maxAttempts;
   return {
     messageTemplate: text(row?.messageTemplate) || BOOKING_CODE_MESSAGE_DEFAULT,
-    ttlMinutes: typeof ttl === 'number' && ttl >= BOOKING_CODE_TTL_MINUTES_MIN && ttl <= BOOKING_CODE_TTL_MINUTES_MAX ? ttl : BOOKING_CODE_TTL_MINUTES_DEFAULT,
+    ttlMinutes:
+      typeof ttl === 'number' && ttl >= BOOKING_CODE_TTL_MINUTES_MIN && ttl <= BOOKING_CODE_TTL_MINUTES_MAX
+        ? ttl
+        : BOOKING_CODE_TTL_MINUTES_DEFAULT,
     maxAttempts:
       typeof attempts === 'number' && attempts >= BOOKING_CODE_MAX_ATTEMPTS_MIN && attempts <= BOOKING_CODE_MAX_ATTEMPTS_MAX
         ? attempts

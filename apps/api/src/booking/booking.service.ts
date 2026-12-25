@@ -2173,17 +2173,10 @@ export class BookingService {
    * takes — the slot is released, the queue moves up, the clinic's own history keeps the reason — and only then is the
    * code marked refused. A refusal that could not cancel anything leaves the code alone, so the two never disagree.
    */
-  async rejectBookingCode(
-    organizationId: string,
-    branchId: string,
-    bookingId: string,
-    reason: string | undefined,
-    actorUserId: string,
-  ) {
+  async rejectBookingCode(organizationId: string, branchId: string, bookingId: string, reason: string | undefined, actorUserId: string) {
     if (!(await this.codes.isOpen())) throw new ConflictException('خدمة كود الواتساب مقفولة دلوقتي.');
     const current = await this.prisma.$transaction((tx) => this.getScopedBooking(tx, organizationId, branchId, bookingId));
-    if (!['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(current.status))
-      throw new ConflictException('الحجز ده مش شغال أصلاً.');
+    if (!['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(current.status)) throw new ConflictException('الحجز ده مش شغال أصلاً.');
     const note = reason?.trim() ? `الكود ما وصلش: ${reason.trim()}` : 'الكود ما وصلش من المريض على واتساب';
     await this.cancelForStaff(organizationId, branchId, bookingId, actorUserId, note);
     await this.codes.markRejected(bookingId, reason?.trim() ?? null, actorUserId);

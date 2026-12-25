@@ -144,9 +144,9 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
     <div>
       <h2>كود واتساب للحجز</h2>
       <p className="note">
-        المريض لما يحجز بيتولد له كود ٦ أرقام، وبيظهر له زر واحد يفتح واتساب على رقم العيادة برسالة جاهزة فيها الكود ورقم
-        الحجز. المريض بيبعت الرسالة من موبايله، والعيادة بتلاقي الحجز في «أكواد التحقق» في شاشة اليوم وتكتب الكود اللي وصل
-        أو ترفضه. مفيش WhatsApp Business API ومفيش رسائل مدفوعة، ومفيش حاجة بتتبعت من السيرفر.
+        المريض لما يحجز بيتولد له كود ٦ أرقام، وبيظهر له زر واحد يفتح واتساب على رقم العيادة برسالة جاهزة فيها الكود ورقم الحجز. المريض
+        بيبعت الرسالة من موبايله، والعيادة بتلاقي الحجز في «أكواد التحقق» في شاشة اليوم وتكتب الكود اللي وصل أو ترفضه. مفيش WhatsApp
+        Business API ومفيش رسائل مدفوعة، ومفيش حاجة بتتبعت من السيرفر.
       </p>
 
       <div className="manage-message" role="status">
@@ -179,8 +179,8 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
         />
       </label>
       <p className="note">
-        المتاح: {(settings?.placeholders ?? []).map((p) => `${p.key} (${p.labelAr})`).join(' · ')}. لازم يكون فيها{' '}
-        <bdi>{'{code}'}</bdi> و<bdi>{'{reference}'}</bdi>، وإلا العيادة مش هتعرف تربط الرسالة بالحجز.
+        المتاح: {(settings?.placeholders ?? []).map((p) => `${p.key} (${p.labelAr})`).join(' · ')}. لازم يكون فيها <bdi>{'{code}'}</bdi> و
+        <bdi>{'{reference}'}</bdi>، وإلا العيادة مش هتعرف تربط الرسالة بالحجز.
       </p>
       <button type="button" className="btn btn-ghost" onClick={() => void previewNow()}>
         شوف الرسالة زي ما المريض هيبعتها
@@ -220,8 +220,8 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
         <input type="tel" dir="ltr" value={phone} placeholder="+2010…" onChange={(e) => setPhone(e.target.value)} />
       </label>
       <p className="note">
-        لو سيبته فاضي، كل فرع بيستقبل كود حجوزاته على رقمه هو. لو كتبت رقم هنا، كل الأكواد بتروح عليه — مفيد في التجربة أو لو
-        كل العيادات بتستقبل على رقم واحد.
+        لو سيبته فاضي، كل فرع بيستقبل كود حجوزاته على رقمه هو. لو كتبت رقم هنا، كل الأكواد بتروح عليه — مفيد في التجربة أو لو كل العيادات
+        بتستقبل على رقم واحد.
       </p>
 
       <label className="field">

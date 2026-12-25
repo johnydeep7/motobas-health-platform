@@ -29,8 +29,7 @@ const call = (session, method, path, body) =>
     headers: { ...J, cookie: session.cookie, origin: ORIGIN, 'x-csrf-token': session.csrf ?? '' },
     body: body ? JSON.stringify(body) : undefined,
   });
-const post = (path, body, extra = {}) =>
-  fetch(API + path, { method: 'POST', headers: { ...J, ...extra }, body: JSON.stringify(body) });
+const post = (path, body, extra = {}) => fetch(API + path, { method: 'POST', headers: { ...J, ...extra }, body: JSON.stringify(body) });
 
 const setSwitch = (isEnabled) =>
   prisma.featureSwitch.upsert({
