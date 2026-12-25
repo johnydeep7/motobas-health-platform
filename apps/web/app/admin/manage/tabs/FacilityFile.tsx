@@ -217,8 +217,8 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
           <div>
             <dt>الفروع والخدمات</dt>
             <dd>
-              {arNum(file.counts.branches)} فرع ({arNum(file.counts.activeBranches)} مفعّل) · {arNum(file.counts.services)} خدمة ({arNum(file.counts.activeServices)}{' '}
-              مفعّلة) · {arNum(file.counts.members)} عضو
+              {arNum(file.counts.branches)} فرع ({arNum(file.counts.activeBranches)} مفعّل) · {arNum(file.counts.services)} خدمة (
+              {arNum(file.counts.activeServices)} مفعّلة) · {arNum(file.counts.members)} عضو
             </dd>
           </div>
           <div>
