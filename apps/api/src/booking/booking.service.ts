@@ -72,7 +72,8 @@ function dateRange(q: { from?: string; to?: string }) {
   const dayOnly = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
   const from = q.from ? (dayOnly(q.from) ? localDateTimeToUtc(q.from, '00:00') : new Date(q.from)) : undefined;
   const to = q.to ? (dayOnly(q.to) ? new Date(localDateTimeToUtc(q.to, '00:00').getTime() + 86_400_000 - 1) : new Date(q.to)) : undefined;
-  if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime()))) throw new BadRequestException('Invalid date');
+  if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime())))
+    throw new BadRequestException({ code: 'BOOKING_INVALID_DATE', message: 'Invalid date' });
   return { from, to };
 }
 
@@ -168,16 +169,22 @@ export class BookingService {
       select: { id: true, publicReference: true, status: true, mode: true },
     });
     if (existing) return { ...existing, replayed: true };
-    if (input.mode === PublicBookingMode.DIRECT && !input.slotId) throw new BadRequestException('DIRECT booking requires slotId');
-    if (input.mode === PublicBookingMode.REQUEST && input.slotId) throw new BadRequestException('REQUEST booking cannot reserve a slot');
+    if (input.mode === PublicBookingMode.DIRECT && !input.slotId)
+      throw new BadRequestException({ code: 'BOOKING_SLOT_REQUIRED', message: 'DIRECT booking requires slotId' });
+    if (input.mode === PublicBookingMode.REQUEST && input.slotId)
+      throw new BadRequestException({ code: 'BOOKING_SLOT_NOT_ALLOWED', message: 'REQUEST booking cannot reserve a slot' });
     if (input.mode === PublicBookingMode.REQUEST && !input.preferredStartAt)
-      throw new BadRequestException('REQUEST booking requires preferredStartAt');
+      throw new BadRequestException({ code: 'BOOKING_PREFERRED_TIME_REQUIRED', message: 'REQUEST booking requires preferredStartAt' });
     if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() <= Date.now())
-      throw new BadRequestException('preferredStartAt must be in the future');
+      throw new BadRequestException({ code: 'BOOKING_PREFERRED_TIME_PAST', message: 'preferredStartAt must be in the future' });
     // A request is a date the clinic will look at, not a reservation held open for years: without a ceiling a single
     // caller can put 2031 into every list, report and reminder the clinic reads.
     if (input.preferredStartAt && new Date(input.preferredStartAt).getTime() > Date.now() + MAX_PREFERRED_DAYS * DAY_MS)
-      throw new BadRequestException(`preferredStartAt must be within ${MAX_PREFERRED_DAYS} days`);
+      throw new BadRequestException({
+        code: 'BOOKING_PREFERRED_TIME_TOO_FAR',
+        message: `preferredStartAt must be within ${MAX_PREFERRED_DAYS} days`,
+        days: MAX_PREFERRED_DAYS,
+      });
     if (staff) {
       // On the phone the patient never sees the page, so reception records the agreement instead. A phone booking
       // without that record is refused rather than quietly stored with no evidence of what the patient agreed to.
@@ -214,7 +221,14 @@ export class BookingService {
             tx.booking.count({ where: { patientPhoneSnapshot: phone, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
           ]);
           if (active >= MAX_ACTIVE_BOOKINGS_PER_PHONE || recent >= MAX_BOOKINGS_PER_PHONE_PER_HOUR)
-            throw new HttpException('Too many bookings for this phone number; contact the clinic directly', HttpStatus.TOO_MANY_REQUESTS);
+            throw new HttpException(
+              {
+                statusCode: HttpStatus.TOO_MANY_REQUESTS,
+                code: 'BOOKING_TOO_MANY_FOR_PHONE',
+                message: 'Too many bookings for this phone number; contact the clinic directly',
+              },
+              HttpStatus.TOO_MANY_REQUESTS,
+            );
           const service = await tx.branchService.findUnique({
             where: { id: input.branchServiceId },
             select: {
@@ -239,10 +253,19 @@ export class BookingService {
               },
             },
           });
-          if (!service || !serviceIsBookable(service)) throw new NotFoundException('Service is not available for public booking');
-          if (service.bookingMode === 'CONTACT_ONLY') throw new BadRequestException('This service does not accept online bookings');
+          if (!service || !serviceIsBookable(service))
+            throw new NotFoundException({ code: 'BOOKING_SERVICE_UNAVAILABLE', message: 'Service is not available for public booking' });
+          if (service.bookingMode === 'CONTACT_ONLY')
+            throw new BadRequestException({
+              code: 'BOOKING_SERVICE_CONTACT_ONLY',
+              message: 'This service does not accept online bookings',
+            });
           if (service.bookingMode !== (input.mode as unknown as BookingMode))
-            throw new BadRequestException(`This service accepts ${service.bookingMode} bookings only`);
+            throw new BadRequestException({
+              code: 'BOOKING_SERVICE_MODE_ONLY',
+              message: `This service accepts ${service.bookingMode} bookings only`,
+              mode: service.bookingMode,
+            });
 
           const wantsOnline = input.paymentMethod === 'ONLINE';
           if (
@@ -267,7 +290,8 @@ export class BookingService {
               AND s.status = 'OPEN' AND s.starts_at > NOW()
               AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
             RETURNING s.id, s.starts_at, s.ends_at`);
-            if (allocated.length !== 1) throw new ConflictException('Selected time is no longer available');
+            if (allocated.length !== 1)
+              throw new ConflictException({ code: 'BOOKING_SLOT_TAKEN', message: 'Selected time is no longer available' });
             slot = { id: allocated[0].id, startsAt: allocated[0].starts_at, endsAt: allocated[0].ends_at };
             manageTokenExpiresAt = computeManageTokenExpiry(now, slot.startsAt);
           }
@@ -422,7 +446,10 @@ export class BookingService {
       async (tx) => {
         const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
         if (current.status !== BookingStatus.PENDING || current.mode !== BookingMode.REQUEST)
-          throw new ConflictException('Only pending request bookings can be confirmed');
+          throw new ConflictException({
+            code: 'BOOKING_ONLY_PENDING_CONFIRMABLE',
+            message: 'Only pending request bookings can be confirmed',
+          });
         // A booking that was handed a freed slot has that slot kept for it. Confirming it is the patient taking the offer,
         // so the kept time becomes the booking's own seat in the same transaction: the hold goes, the booking takes it.
         await this.releaseHolds(tx, bookingId, 'CONFIRMED');
@@ -438,7 +465,8 @@ export class BookingService {
             manageTokenExpiresAt: computeManageTokenExpiry(new Date(), slot.startsAt),
           },
         });
-        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        if (changed.count !== 1)
+          throw new ConflictException({ code: 'BOOKING_CONCURRENT_CHANGE', message: 'Booking changed concurrently; reload and retry' });
         await this.recordTransition(
           tx,
           bookingId,
@@ -474,7 +502,7 @@ export class BookingService {
       where: { id: input.branchServiceId, branchId, isActive: true, branch: { organizationId } },
       select: { id: true },
     });
-    if (!svc) throw new NotFoundException('Service not found in this branch');
+    if (!svc) throw new NotFoundException({ code: 'BOOKING_SERVICE_NOT_IN_BRANCH', message: 'Service not found in this branch' });
     return this.create(
       { ...input, mode: PublicBookingMode.DIRECT, paymentMethod: PublicPaymentMethod.CASH_AT_CLINIC } as CreateBookingDto & {
         idempotencyKey: string;
@@ -490,12 +518,13 @@ export class BookingService {
       async (tx) => {
         const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
         if (current.status !== BookingStatus.CONFIRMED && current.status !== BookingStatus.CHECKED_IN)
-          throw new ConflictException('Only confirmed bookings can be closed');
+          throw new ConflictException({ code: 'BOOKING_ONLY_CONFIRMED_CLOSABLE', message: 'Only confirmed bookings can be closed' });
         if (current.confirmedStartAt && current.confirmedStartAt.getTime() > Date.now() + 3_600_000)
-          throw new ConflictException('Visit has not started yet');
+          throw new ConflictException({ code: 'BOOKING_VISIT_NOT_STARTED', message: 'Visit has not started yet' });
         const to = outcome === 'COMPLETED' ? BookingStatus.COMPLETED : BookingStatus.NO_SHOW;
         const changed = await tx.booking.updateMany({ where: { id: bookingId, status: current.status }, data: { status: to } });
-        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        if (changed.count !== 1)
+          throw new ConflictException({ code: 'BOOKING_CONCURRENT_CHANGE', message: 'Booking changed concurrently; reload and retry' });
         await this.recordTransition(
           tx,
           bookingId,
@@ -520,12 +549,14 @@ export class BookingService {
       async (tx) => {
         const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
         if (current.status === BookingStatus.CHECKED_IN) return { id: bookingId, status: current.status };
-        if (current.status !== BookingStatus.CONFIRMED) throw new ConflictException('Only a confirmed booking can be checked in');
+        if (current.status !== BookingStatus.CONFIRMED)
+          throw new ConflictException({ code: 'BOOKING_ONLY_CONFIRMED_CHECKIN', message: 'Only a confirmed booking can be checked in' });
         const changed = await tx.booking.updateMany({
           where: { id: bookingId, status: BookingStatus.CONFIRMED },
           data: { status: BookingStatus.CHECKED_IN },
         });
-        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        if (changed.count !== 1)
+          throw new ConflictException({ code: 'BOOKING_CONCURRENT_CHANGE', message: 'Booking changed concurrently; reload and retry' });
         await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_CHECKED_IN', current.status, BookingStatus.CHECKED_IN);
         return { id: bookingId, status: BookingStatus.CHECKED_IN };
       },
@@ -552,7 +583,8 @@ export class BookingService {
         where: { id: bookingId, branchId, branchService: { branch: { organizationId } } },
         select: { id: true, doctorId: true, status: true, confirmedStartAt: true, patientNameSnapshot: true },
       });
-      if (!booking) throw new NotFoundException('Booking not found in this organization branch');
+      if (!booking)
+        throw new NotFoundException({ code: 'BOOKING_NOT_IN_BRANCH', message: 'Booking not found in this organization branch' });
       if (booking.doctorId === doctorId) return { id: booking.id, doctorId, unchanged: true };
       let doctorName: string | null = null;
       if (doctorId) {
@@ -560,7 +592,8 @@ export class BookingService {
           where: { id: doctorId, organizationLinks: { some: { branchId, isActive: true } } },
           select: { id: true, fullName: true },
         });
-        if (!doctor) throw new BadRequestException('This doctor does not work in this branch');
+        if (!doctor)
+          throw new BadRequestException({ code: 'BOOKING_DOCTOR_NOT_IN_BRANCH', message: 'This doctor does not work in this branch' });
         doctorName = doctor.fullName;
         if (booking.confirmedStartAt) {
           const clash = await tx.booking.count({
@@ -571,7 +604,8 @@ export class BookingService {
               id: { not: booking.id },
             },
           });
-          if (clash) throw new ConflictException('This doctor already has a patient at that time');
+          if (clash)
+            throw new ConflictException({ code: 'BOOKING_DOCTOR_BUSY', message: 'This doctor already has a patient at that time' });
         }
       }
       const updated = await tx.booking.update({ where: { id: booking.id }, data: { doctorId }, select: { id: true, doctorId: true } });
@@ -667,10 +701,12 @@ export class BookingService {
         const current = scope
           ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId)
           : await tx.booking.findUnique({ where: { id: bookingId } });
-        if (!current) throw new NotFoundException('Booking not found');
-        if (current.status !== BookingStatus.CONFIRMED) throw new ConflictException('Only confirmed bookings can be rescheduled');
-        if (!current.slotId) throw new ConflictException('Booking has no allocated slot');
-        if (current.slotId === slotId) throw new BadRequestException('New slot must differ from the current slot');
+        if (!current) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
+        if (current.status !== BookingStatus.CONFIRMED)
+          throw new ConflictException({ code: 'BOOKING_ONLY_CONFIRMED_RESCHEDULE', message: 'Only confirmed bookings can be rescheduled' });
+        if (!current.slotId) throw new ConflictException({ code: 'BOOKING_NO_ALLOCATED_SLOT', message: 'Booking has no allocated slot' });
+        if (current.slotId === slotId)
+          throw new BadRequestException({ code: 'BOOKING_SAME_SLOT', message: 'New slot must differ from the current slot' });
         const next = await this.allocateSlot(tx, current.branchServiceId, slotId);
         const changed = await tx.booking.updateMany({
           where: { id: bookingId, status: current.status, slotId: current.slotId },
@@ -682,7 +718,8 @@ export class BookingService {
             manageTokenExpiresAt: computeManageTokenExpiry(new Date(), next.startsAt),
           },
         });
-        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        if (changed.count !== 1)
+          throw new ConflictException({ code: 'BOOKING_CONCURRENT_CHANGE', message: 'Booking changed concurrently; reload and retry' });
         await this.releaseSlot(tx, current.slotId);
         await this.recordTransition(tx, bookingId, actorUserId, 'BOOKING_RESCHEDULED', current.status, BookingStatus.CONFIRMED, reason, {
           oldSlotId: current.slotId,
@@ -724,7 +761,7 @@ export class BookingService {
         },
       },
     });
-    if (!booking) throw new NotFoundException('Booking not found in this organization branch');
+    if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_IN_BRANCH', message: 'Booking not found in this organization branch' });
     return { bookingId: booking.id, publicReference: booking.publicReference, bookedAt: booking.createdAt, consent: booking.consent };
   }
 
@@ -748,7 +785,7 @@ export class BookingService {
         },
       },
     });
-    if (!booking) throw new NotFoundException('Booking not found');
+    if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
     return { bookingId: booking.id, publicReference: booking.publicReference, bookedAt: booking.createdAt, consent: booking.consent };
   }
 
@@ -760,7 +797,8 @@ export class BookingService {
    * history waits for the legal review.
    */
   async visitLog(reference: string, token: string) {
-    if (!(await this.features.isOn('VISIT_LOG'))) throw new NotFoundException('Visit log is not enabled');
+    if (!(await this.features.isOn('VISIT_LOG')))
+      throw new NotFoundException({ code: 'BOOKING_VISIT_LOG_OFF', message: 'Visit log is not enabled' });
     const proven = await this.findPublicManaged(reference, token);
     // Erasing a patient wipes their details off the booking and deletes the note; nothing is left to read back.
     if (proven.patientNameSnapshot === ERASED_NAME) return { count: 0, visits: [] };
@@ -902,7 +940,7 @@ export class BookingService {
           where: { id: booking.id },
           select: { id: true, patientProfileId: true, patientPhoneSnapshot: true, patientNameSnapshot: true, status: true },
         });
-        if (!current) throw new NotFoundException('Booking not found');
+        if (!current) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
         if (current.patientNameSnapshot === ERASED_NAME)
           return { erased: true, alreadyErased: true, publicReference: reference, status: current.status };
         const phone = current.patientPhoneSnapshot;
@@ -1080,7 +1118,8 @@ export class BookingService {
       .filter((m) => m.organizationId === organizationId && (m.branchId === null || m.branchId === branchId))
       .map((m) => m.role);
     const doctorOnly = roles.includes('DOCTOR') && !roles.some((r) => ['OWNER', 'MANAGER', 'RECEPTION'].includes(r));
-    if (q.status && !(q.status in BookingStatus)) throw new BadRequestException('Unknown status');
+    if (q.status && !(q.status in BookingStatus))
+      throw new BadRequestException({ code: 'BOOKING_UNKNOWN_STATUS', message: 'Unknown status' });
     const { from, to } = dateRange(q);
     const take = pageSize(q.limit);
     const doctorId = doctorOnly ? ((await this.doctorIdFor(user.id)) ?? NO_DOCTOR) : null;
@@ -1335,9 +1374,12 @@ export class BookingService {
       where: { id: serviceId, branchId, branch: { organizationId } },
       select: { id: true, price: true, priceVerifiedAt: true },
     });
-    if (!svc) throw new NotFoundException('Service not found');
+    if (!svc) throw new NotFoundException({ code: 'BOOKING_SERVICE_NOT_FOUND', message: 'Service not found' });
     if (enabled && (svc.price === null || !svc.priceVerifiedAt))
-      throw new BadRequestException('Set and verify the price before enabling online payment');
+      throw new BadRequestException({
+        code: 'BOOKING_PRICE_REQUIRED_FOR_ONLINE',
+        message: 'Set and verify the price before enabling online payment',
+      });
     await this.prisma.$transaction([
       this.prisma.branchService.update({ where: { id: serviceId }, data: { acceptsOnlinePayment: enabled } }),
       this.prisma.auditLog.create({
@@ -1358,7 +1400,8 @@ export class BookingService {
   async reissueManageToken(organizationId: string, branchId: string, bookingId: string, actorUserId: string) {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.getScopedBooking(tx, organizationId, branchId, bookingId);
-      if (!CANCELLABLE.includes(current.status)) throw new ConflictException('Token can only be reissued for active bookings');
+      if (!CANCELLABLE.includes(current.status))
+        throw new ConflictException({ code: 'BOOKING_TOKEN_NOT_REISSUABLE', message: 'Token can only be reissued for active bookings' });
       const manageToken = randomBytes(32).toString('base64url');
       const expires = computeManageTokenExpiry(new Date(), current.confirmedStartAt ?? current.preferredStartAt);
       await tx.booking.update({ where: { id: bookingId }, data: { manageTokenHash: hash(manageToken), manageTokenExpiresAt: expires } });
@@ -1378,10 +1421,12 @@ export class BookingService {
     q: { search?: string; status?: string; organizationId?: string; branchId?: string; from?: string; to?: string; limit?: number },
     adminId: string,
   ) {
-    if (q.status && !(q.status in BookingStatus)) throw new BadRequestException('Unknown status');
+    if (q.status && !(q.status in BookingStatus))
+      throw new BadRequestException({ code: 'BOOKING_UNKNOWN_STATUS', message: 'Unknown status' });
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (q.organizationId && !uuid.test(q.organizationId)) throw new BadRequestException('Invalid organization');
-    if (q.branchId && !uuid.test(q.branchId)) throw new BadRequestException('Invalid branch');
+    if (q.organizationId && !uuid.test(q.organizationId))
+      throw new BadRequestException({ code: 'BOOKING_INVALID_ORGANIZATION', message: 'Invalid organization' });
+    if (q.branchId && !uuid.test(q.branchId)) throw new BadRequestException({ code: 'BOOKING_INVALID_BRANCH', message: 'Invalid branch' });
     const { from, to } = dateRange(q);
     const take = pageSize(q.limit);
     const term = (q.search ?? '').trim();
@@ -1504,8 +1549,9 @@ export class BookingService {
             payments: { select: { status: true } },
           },
         });
-        if (!b) throw new NotFoundException('Booking not found');
-        if (dto.confirmName.trim() !== b.publicReference) throw new BadRequestException('Confirmation reference does not match');
+        if (!b) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
+        if (dto.confirmName.trim() !== b.publicReference)
+          throw new BadRequestException({ code: 'BOOKING_REFERENCE_MISMATCH', message: 'Confirmation reference does not match' });
         if (HOLDING_SLOT.includes(b.status))
           throw new ConflictException('الحجز ده لسه ماسك ميعاد. اعمل إلغاء الأول عشان الميعاد يرجع متاح، وبعد كده احذفه.');
         // Every payment row except a failed attempt is money someone still has to answer for, so the booking stays.
@@ -1552,13 +1598,19 @@ export class BookingService {
         const current = scope
           ? await this.getScopedBooking(tx, scope.organizationId, scope.branchId, bookingId)
           : await tx.booking.findUnique({ where: { id: bookingId } });
-        if (!current) throw new NotFoundException('Booking not found');
-        if (!CANCELLABLE.includes(current.status)) throw new ConflictException(`Booking in ${current.status} status cannot be cancelled`);
+        if (!current) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
+        if (!CANCELLABLE.includes(current.status))
+          throw new ConflictException({
+            code: 'BOOKING_STATUS_NOT_CANCELLABLE',
+            message: `Booking in ${current.status} status cannot be cancelled`,
+            status: current.status,
+          });
         const changed = await tx.booking.updateMany({
           where: { id: bookingId, status: current.status, slotId: current.slotId },
           data: { status: BookingStatus.CANCELLED, cancellationReason: reason?.trim() || 'Cancelled' },
         });
-        if (changed.count !== 1) throw new ConflictException('Booking changed concurrently; reload and retry');
+        if (changed.count !== 1)
+          throw new ConflictException({ code: 'BOOKING_CONCURRENT_CHANGE', message: 'Booking changed concurrently; reload and retry' });
         if (current.slotId) await this.releaseSlot(tx, current.slotId);
         // A request that was keeping a time for this patient gives it up with them: the kept time is the offer, and the
         // offer ends when the appointment does. Released before the hand-over below, so a slot this booking was keeping
@@ -1608,16 +1660,18 @@ export class BookingService {
     consentVersion?: string;
   }) {
     assertBookingConsent(input.consentAccepted, input.consentVersion);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey ?? '')) throw new BadRequestException('dayKey must be YYYY-MM-DD');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dayKey ?? ''))
+      throw new BadRequestException({ code: 'BOOKING_DAY_KEY_INVALID', message: 'dayKey must be YYYY-MM-DD' });
     const phone = normalizePhone(input.patientPhone);
-    if (!phone) throw new BadRequestException('A phone number is required');
+    if (!phone) throw new BadRequestException({ code: 'BOOKING_PHONE_REQUIRED', message: 'A phone number is required' });
     const name = (input.patientName ?? '').trim();
-    if (name.length < 2) throw new BadRequestException('A name is required');
+    if (name.length < 2) throw new BadRequestException({ code: 'BOOKING_NAME_REQUIRED', message: 'A name is required' });
     const service = await this.prisma.branchService.findUnique({
       where: { id: input.branchServiceId },
       select: { id: true, isActive: true, branch: { select: { isActive: true, organization: { select: { verificationStatus: true } } } } },
     });
-    if (!service || !service.isActive || !service.branch.isActive) throw new NotFoundException('Service is not available');
+    if (!service || !service.isActive || !service.branch.isActive)
+      throw new NotFoundException({ code: 'BOOKING_SERVICE_INACTIVE', message: 'Service is not available' });
     const entry = await this.prisma.slotWaitlistEntry.create({
       data: { branchServiceId: service.id, dayKey: input.dayKey, patientName: name, patientPhone: phone },
       select: { id: true, createdAt: true },
@@ -1794,7 +1848,7 @@ export class BookingService {
       where: { id: bookingId, branchId, branchService: { branch: { organizationId } } },
       select: { id: true, patientBirthDate: true, patientGender: true },
     });
-    if (!booking) throw new NotFoundException('Booking not found');
+    if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
     // Closed by default, and closed means closed on the server, not only hidden on the screen. The one exception is a
     // visit the owner listed as a test visit, so the build can still be tried end to end before he opens anything.
     if (!(await this.birthFactsOpen())) {
@@ -1857,7 +1911,7 @@ export class BookingService {
 
   private async getScopedBooking(tx: Prisma.TransactionClient, organizationId: string, branchId: string, bookingId: string) {
     const booking = await tx.booking.findFirst({ where: { id: bookingId, branchId, branchService: { branch: { organizationId } } } });
-    if (!booking) throw new NotFoundException('Booking not found in this organization branch');
+    if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_IN_BRANCH', message: 'Booking not found in this organization branch' });
     return booking;
   }
 
@@ -1868,7 +1922,7 @@ export class BookingService {
         AND s.status = 'OPEN' AND s.starts_at > NOW()
         AND s.booked_count + ${Prisma.raw(liveHoldSeatsSql('s', sqlTable('slot_holds')))} < s.capacity
       RETURNING s.id, s.starts_at, s.ends_at`);
-    if (rows.length !== 1) throw new ConflictException('Selected time is no longer available');
+    if (rows.length !== 1) throw new ConflictException({ code: 'BOOKING_SLOT_TAKEN', message: 'Selected time is no longer available' });
     return { id: rows[0].id, startsAt: rows[0].starts_at, endsAt: rows[0].ends_at };
   }
 
@@ -1945,7 +1999,8 @@ export class BookingService {
     const released = await tx.$executeRaw(
       Prisma.sql`UPDATE ${Prisma.raw(sqlTable('availability_slots'))} SET booked_count = booked_count - 1 WHERE id = ${slotId}::uuid AND booked_count > 0`,
     );
-    if (released !== 1) throw new ConflictException('Slot capacity could not be released safely');
+    if (released !== 1)
+      throw new ConflictException({ code: 'BOOKING_SLOT_RELEASE_FAILED', message: 'Slot capacity could not be released safely' });
   }
 
   private async recordTransition(
@@ -2038,7 +2093,7 @@ export class BookingService {
       where: { id: branchId },
       select: { id: true, name: true, isActive: true, organization: { select: { name: true, type: true, verificationStatus: true } } },
     });
-    if (!branch || !branch.isActive) throw new NotFoundException('Branch not found');
+    if (!branch || !branch.isActive) throw new NotFoundException({ code: 'BOOKING_BRANCH_NOT_FOUND', message: 'Branch not found' });
     const now = new Date();
     const dayStart = cairoDayStart(now);
     const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -2099,7 +2154,7 @@ export class BookingService {
         review: { select: { id: true } },
       },
     });
-    if (!row) throw new NotFoundException('Booking not found');
+    if (!row) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
     const happened =
       row.status === BookingStatus.COMPLETED ||
       (!!row.confirmedStartAt &&
@@ -2190,11 +2245,17 @@ export class BookingService {
   private async findPublicManaged(reference: string, token: string) {
     const booking = await this.prisma.booking.findUnique({ where: { publicReference: reference } });
     if (!booking || booking.manageTokenExpiresAt <= new Date())
-      throw new UnauthorizedException('Invalid or expired booking management credentials');
+      throw new UnauthorizedException({
+        code: 'BOOKING_MANAGE_CREDENTIALS_INVALID',
+        message: 'Invalid or expired booking management credentials',
+      });
     const candidate = Buffer.from(hash(token), 'hex');
     const stored = Buffer.from(booking.manageTokenHash, 'hex');
     if (candidate.length !== stored.length || !timingSafeEqual(candidate, stored))
-      throw new UnauthorizedException('Invalid or expired booking management credentials');
+      throw new UnauthorizedException({
+        code: 'BOOKING_MANAGE_CREDENTIALS_INVALID',
+        message: 'Invalid or expired booking management credentials',
+      });
     return booking;
   }
 }

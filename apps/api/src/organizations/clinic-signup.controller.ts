@@ -1,4 +1,5 @@
 import { BadRequestException, Body, ConflictException, Controller, Header, HttpCode, Post, Req } from '@nestjs/common';
+import { looksLikeCode } from '../common/name-guard';
 import type { Request } from 'express';
 import { IsEnum, IsString, IsUUID, Length, Matches, MaxLength, IsOptional } from 'class-validator';
 import * as argon2 from 'argon2';
@@ -78,6 +79,9 @@ export class ClinicSignupController {
     let specialtyAr: string | null = null;
     if (dto.specialtyAr?.trim()) {
       const wanted = dto.specialtyAr.trim();
+      // A key sent as the section would reach the directory as «تخصص am7b78d7aa», so it is refused here.
+      if (looksLikeCode(wanted))
+        throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
       const known = await this.prisma.specialty.findFirst({ where: { nameAr: wanted }, select: { nameAr: true } });
       specialtyAr = known?.nameAr ?? wanted;
     }

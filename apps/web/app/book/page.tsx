@@ -28,6 +28,7 @@ import { addressMapLink } from '../_lib/clinic';
 import { formatPrice } from '../_lib/facility';
 import { BOOKED_EVENT } from '../_components/InstallPrompt';
 import { track } from '../_lib/track';
+import { serverErrorText } from '../_lib/server-error';
 import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
 import SiteHeader from '../_components/SiteHeader';
 import { PlaceName } from '../_lib/place-name';
@@ -385,13 +386,16 @@ function BookForm() {
       return;
     }
     setMsg(
-      r.status === 409
-        ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.'
-        : r.status === 429
-          ? 'بلغت الحد الأقصى من الحجوزات على هذا الرقم. تواصل مع العيادة.'
-          : r.status === 401
-            ? 'انتهت صلاحية التحقق. اطلب رمزًا جديدًا.'
-            : 'لم نتمكن من إتمام الحجز. راجع البيانات.',
+      serverErrorText(
+        r.data,
+        r.status === 409
+          ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.'
+          : r.status === 429
+            ? 'بلغت الحد الأقصى من الحجوزات على هذا الرقم. تواصل مع العيادة.'
+            : r.status === 401
+              ? 'انتهت صلاحية التحقق. اطلب رمزًا جديدًا.'
+              : 'لم نتمكن من إتمام الحجز. راجع البيانات.',
+      ),
     );
   }
 

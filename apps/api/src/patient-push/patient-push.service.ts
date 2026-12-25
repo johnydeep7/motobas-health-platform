@@ -65,11 +65,17 @@ export class PatientPushService {
       select: { id: true, status: true, confirmedStartAt: true, manageTokenHash: true, manageTokenExpiresAt: true },
     });
     if (!booking || booking.manageTokenExpiresAt <= new Date())
-      throw new UnauthorizedException('Invalid or expired booking management credentials');
+      throw new UnauthorizedException({
+        code: 'BOOKING_MANAGE_CREDENTIALS_INVALID',
+        message: 'Invalid or expired booking management credentials',
+      });
     const candidate = Buffer.from(hash(token), 'hex');
     const stored = Buffer.from(booking.manageTokenHash, 'hex');
     if (candidate.length !== stored.length || !timingSafeEqual(candidate, stored))
-      throw new UnauthorizedException('Invalid or expired booking management credentials');
+      throw new UnauthorizedException({
+        code: 'BOOKING_MANAGE_CREDENTIALS_INVALID',
+        message: 'Invalid or expired booking management credentials',
+      });
     return booking;
   }
 
