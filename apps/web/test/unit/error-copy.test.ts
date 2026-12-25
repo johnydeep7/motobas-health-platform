@@ -29,8 +29,10 @@ describe('رسائل الأخطاء المشتركة', () => {
 
   it('never leaves a Latin word in the Arabic line', () => {
     for (const code of CODES) {
-      // Two Latin letters in a row is a word, not a unit: «%» and single letters such as «م» are fine.
-      expect(API_ERRORS[code].ar, `${code}: ${API_ERRORS[code].ar}`).not.toMatch(/[A-Za-z]{2,}/);
+      // The placeholders are stripped first: `{days}` is a value waiting to be filled, not a word on a screen. What is
+      // left is what a patient reads, and two Latin letters in a row there is a word, not a unit.
+      const readable = API_ERRORS[code].ar.replace(/\{\w+\}/g, '');
+      expect(readable, `${code}: ${API_ERRORS[code].ar}`).not.toMatch(/[A-Za-z]{2,}/);
     }
   });
 
