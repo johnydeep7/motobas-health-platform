@@ -61,11 +61,15 @@ export const specialtyVillageKey = (groupKey: string, villageNameAr: string) => 
  * from each specialty's own name, never by trusting the address that arrived.
  */
 export function specialtySlug(nameAr: string): string {
-  return nameAr
-    .normalize('NFC')
-    .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
-    .replace(/^-+|-+$/g, '');
+  return (
+    nameAr
+      .normalize('NFC')
+      // Every combining mark, and the tatweel that only stretches a word: `\p{M}` is the whole set, so a letter with a
+      // diacritic nobody listed here still lands on the same address as the same letter without it.
+      .replace(/[\p{M}\u0640]/gu, '')
+      .replace(/[^\p{L}\p{N}]+/gu, '-')
+      .replace(/^-+|-+$/g, '')
+  );
 }
 
 /** The address of a specialty page. */

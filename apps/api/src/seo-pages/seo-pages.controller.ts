@@ -34,7 +34,7 @@ export class SeoPagesAdminController {
   /** The pages he can write words for, with the numbers each one's words are built from. */
   @Get('pages')
   @Header('Cache-Control', 'no-store')
-  pages() {
+  pagesIndex() {
     return this.pages.pagesIndex();
   }
 

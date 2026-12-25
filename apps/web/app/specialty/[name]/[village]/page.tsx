@@ -15,7 +15,6 @@ import {
   getSeoPageOverrides,
   nextSlotLabel,
   placeWord,
-  specialtyCopy,
   specialtyCrumbs,
   specialtyPath,
   specialtySlug,

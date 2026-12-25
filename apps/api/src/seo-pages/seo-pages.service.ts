@@ -30,12 +30,15 @@ export type SeoPagesPayload = { pages: Record<string, SeoPageOverride> };
 
 const EMPTY: SeoPagesPayload = { pages: {} };
 
+/** The fields that are text. `isIndexable` is the one boolean, so it is written on its own and never through here. */
+type TextField = 'titleAr' | 'descriptionAr' | 'keywordsAr' | 'headingAr' | 'introAr';
+
 /** Trims, drops empty strings, and keeps only the fields the panel can write. Anything else is not handed to a page. */
 function cleanPage(raw: unknown): SeoPageOverride | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const row = raw as Record<string, unknown>;
   const out: SeoPageOverride = {};
-  const text = (key: keyof SeoPageOverride, max: number) => {
+  const text = (key: TextField, max: number) => {
     const value = row[key];
     if (typeof value !== 'string') return;
     const trimmed = value.trim().slice(0, max);
