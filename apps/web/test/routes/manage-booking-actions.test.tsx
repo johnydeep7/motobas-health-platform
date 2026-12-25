@@ -211,6 +211,7 @@ describe('manage booking: moving and cancelling', () => {
 });
 
 describe('manage booking: the page keeps itself current', () => {
+  // Real time on purpose: the page's beat is a real ten-second interval, and faking the clock deadlocks the fetch mock.
   it('re-reads the booking every ten seconds, so a code the clinic confirmed shows without a reload', async () => {
     openBooking();
     let codeStatus = 'PENDING';
@@ -219,23 +220,12 @@ describe('manage booking: the page keeps itself current', () => {
       if (url.includes('/bookings/manage/visits')) return { body: { visits: [] } };
       return undefined;
     });
-    vi.useFakeTimers();
-    try {
-      render(<ManageBookingPage />);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(0);
-      });
-      await waitFor(() => expect(screen.getByRole('heading', { name: 'تفاصيل الحجز' })).toBeInTheDocument());
-      const lookups = () => api.calls.filter((c) => c.url.includes('/bookings/manage/lookup')).length;
-      const before = lookups();
-      codeStatus = 'VERIFIED';
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
-      });
-      await waitFor(() => expect(lookups()).toBeGreaterThan(before));
-      await waitFor(() => expect(screen.getByText(/اتأكد عند العيادة/)).toBeInTheDocument());
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    const lookups = () => api.calls.filter((c) => c.url.includes('/bookings/manage/lookup')).length;
+    const before = lookups();
+    codeStatus = 'VERIFIED';
+    await waitFor(() => expect(lookups()).toBeGreaterThan(before), { timeout: 12_000 });
+    expect(await screen.findByText(/اتأكد عند العيادة/)).toBeInTheDocument();
+  }, 20_000);
 });
