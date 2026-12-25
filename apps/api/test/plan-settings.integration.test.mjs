@@ -56,7 +56,9 @@ before(async () => {
     data: {
       userId: ctx.owner.id,
       organizationId: ctx.org.id,
-      branchId: ctx.branch.id,
+      // An owner sits on the organisation, not on one branch: the clinic-wide reports route reads the org scope, and a
+      // membership tied to a single branch is refused there.
+      branchId: null,
       role: 'OWNER',
       status: 'ACTIVE',
     },
