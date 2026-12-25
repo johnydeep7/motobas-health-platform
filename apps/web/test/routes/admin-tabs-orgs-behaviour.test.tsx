@@ -125,7 +125,7 @@ describe('«المنشآت» - the facility list and what the owner changes on i
     expect(screen.getByText(/عيادة · أطفال · قيد المراجعة/)).toBeInTheDocument();
     expect(screen.getByText(/مش مثبتة/)).toBeInTheDocument();
     expect(screen.getByText(/الدفع الأونلاين: على حساب المنصة/)).toBeInTheDocument();
-    expect(screen.getByText(/الأعضاء: 3/)).toBeInTheDocument();
+    expect(screen.getByText(/الأعضاء: ٣/)).toBeInTheDocument();
   });
 
   it('creates a facility on its own, sending only what the form holds', async () => {

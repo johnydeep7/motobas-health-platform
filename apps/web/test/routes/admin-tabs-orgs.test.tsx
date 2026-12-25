@@ -148,7 +148,7 @@ describe('«المنشآت» - the list and its decisions', () => {
     await screen.findByRole('heading', { name: /المنشآت \(1\)/ });
     expect(screen.getByRole('heading', { name: /عيادة النور/ })).toBeInTheDocument();
     expect(screen.getByText(/عيادة · أسنان · غير موثقة/)).toBeInTheDocument();
-    expect(screen.getByText(/الدفع الأونلاين: على حساب المنصة · الأعضاء: 2/)).toBeInTheDocument();
+    expect(screen.getByText(/الدفع الأونلاين: على حساب المنصة · الأعضاء: ٢/)).toBeInTheDocument();
     expect(screen.getByText(/التثبيت في أول النتائج: مش مثبتة/)).toBeInTheDocument();
   });
 
