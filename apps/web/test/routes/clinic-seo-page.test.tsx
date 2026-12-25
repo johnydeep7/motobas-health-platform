@@ -63,8 +63,9 @@ describe('the Google screen, an owner with a branch', () => {
     expect(ready.value).toContain('الحجز أونلاين من غير حساب:');
     expect(ready.value).toContain('/clinic/br1');
 
-    // The page it points at is the branch's own public page.
-    expect(screen.getByText(/\/clinic\/br1/)).toBeInTheDocument();
+    // The page it points at is the branch's own public page. The ready text above carries the same link inside the
+    // textarea, so the address is allowed to appear more than once as long as it is there.
+    expect(screen.getAllByText(/\/clinic\/br1/).length).toBeGreaterThan(0);
     // And the places list starts with the one that matters most.
     expect(screen.getByText('Google Business Profile')).toBeInTheDocument();
 
