@@ -22,6 +22,7 @@ import { SiteNavModule } from './site-nav/site-nav.module';
 import { SiteAppearanceModule } from './site-appearance/site-appearance.module';
 import { ReportSettingsModule } from './report-settings/report-settings.module';
 import { PlanSettingsModule } from './plan-settings/plan-settings.module';
+import { PlatformRulesModule } from './platform-rules/platform-rules.module';
 import { PlanStagesModule } from './plan-stages/plan-stages.module';
 import { HomepageModule } from './homepage/homepage.module';
 import { PatientPushModule } from './patient-push/patient-push.module';
@@ -55,6 +56,7 @@ import { SubmissionsModule } from './submissions/submissions.module';
     ReportSettingsModule,
     PlanSettingsModule,
     PlanStagesModule,
+    PlatformRulesModule,
     HomepageModule,
     PatientPushModule,
     PatientModule,

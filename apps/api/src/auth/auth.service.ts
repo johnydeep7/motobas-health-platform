@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, HttpException, HttpStatus, Inje
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { recordSecurityEvent } from '../common/security-events';
 import { LoginThrottle } from './login-throttle';
 import { passwordProblem } from './password-policy';
@@ -16,7 +17,10 @@ const DUMMY_HASH = argon2.hash(randomBytes(16).toString('hex'));
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rules: PlatformRulesService,
+  ) {}
 
   // Brute-force guard, keyed on the address and the account together. See LoginThrottle: an account-wide hard lock
   // let a stranger lock a clinic out of its own panel by failing ten logins every quarter of an hour.
@@ -93,7 +97,11 @@ export class AuthService {
    */
   private async issueBrowserSession(userId: string) {
     const token = randomBytes(32).toString('base64url');
-    const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000);
+    const hours = await this.rules
+      .get()
+      .then((rules) => rules.sessionHours)
+      .catch(() => SESSION_HOURS);
+    const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000);
     await this.prisma.authSession.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
     return { token, expiresAt };
   }

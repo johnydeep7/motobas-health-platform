@@ -29,6 +29,7 @@ import { cairoDayStart } from '../directory/open-now';
 import { cairoDayKey } from '../directory/directory.constants';
 import { liveHoldSeatsSql } from '../common/slot-holds';
 import { FeaturesService } from '../growth/features.service';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { BookingCodesService, type IssuedCode } from '../booking-codes/booking-codes.service';
 import { cancelCutoffHours, lateCancelReason } from '../common/cancel-window';
 import { birthDateKey, isPatientGender, parseBirthDate } from './patient-details';
@@ -135,8 +136,8 @@ export function computeManageTokenExpiry(now: Date, appointmentAt?: Date | null)
   return new Date(base + 7 * DAY_MS);
 }
 /** A pending request expires 48h after creation, or at the preferred time if that comes first. */
-export function computePendingExpiry(now: Date, preferredStartAt?: Date | null): Date {
-  const ttl = now.getTime() + PENDING_REQUEST_TTL_MS;
+export function computePendingExpiry(now: Date, preferredStartAt?: Date | null, ttlMs: number = PENDING_REQUEST_TTL_MS): Date {
+  const ttl = now.getTime() + ttlMs;
   return new Date(preferredStartAt ? Math.min(ttl, preferredStartAt.getTime()) : ttl);
 }
 
@@ -151,6 +152,7 @@ export class BookingService {
     private readonly bookingPush: AdminBookingPushService,
     private readonly features: FeaturesService,
     private readonly codes: BookingCodesService,
+    private readonly rules: PlatformRulesService,
   ) {}
 
   async create(
@@ -210,6 +212,9 @@ export class BookingService {
       // the booking this endpoint made before the feature existed.
       const codesOpen = !staff && (await this.codes.isOpen());
       const codeSettings = codesOpen ? await this.codes.settings() : null;
+      // «قواعد المنصة»: the limits and the request lifetime are the owner's numbers, read once before the transaction
+      // for the same reason as everything else above: a patient's booking never holds a connection while settings load.
+      const rules = await this.rules.get();
       let verification: IssuedCode | null = null;
       const created = await this.prisma.$transaction(
         async (tx) => {
@@ -220,7 +225,7 @@ export class BookingService {
             tx.booking.count({ where: { patientPhoneSnapshot: phone, status: { in: CANCELLABLE } } }),
             tx.booking.count({ where: { patientPhoneSnapshot: phone, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } } }),
           ]);
-          if (active >= MAX_ACTIVE_BOOKINGS_PER_PHONE || recent >= MAX_BOOKINGS_PER_PHONE_PER_HOUR)
+          if (active >= rules.maxActiveBookingsPerPhone || recent >= rules.maxBookingsPerPhonePerHour)
             throw new HttpException(
               {
                 statusCode: HttpStatus.TOO_MANY_REQUESTS,
@@ -327,7 +332,10 @@ export class BookingService {
               idempotencyKey: input.idempotencyKey,
               manageTokenHash,
               manageTokenExpiresAt,
-              expiresAt: input.mode === PublicBookingMode.REQUEST ? computePendingExpiry(now, preferredAt) : undefined,
+              expiresAt:
+                input.mode === PublicBookingMode.REQUEST
+                  ? computePendingExpiry(now, preferredAt, rules.pendingRequestTtlHours * 60 * 60 * 1000)
+                  : undefined,
             },
             select: { id: true, publicReference: true, status: true, mode: true },
           });
@@ -653,7 +661,7 @@ export class BookingService {
       where: { id: booking.branchServiceId },
       select: { branch: { select: { phone: true, organization: { select: { cancelCutoffHours: true } } } } },
     });
-    const hours = cancelCutoffHours(svc?.branch.organization.cancelCutoffHours ?? null);
+    const hours = cancelCutoffHours(svc?.branch.organization.cancelCutoffHours ?? null, (await this.rules.get()).defaultCancelCutoffHours);
     const phone = svc?.branch.phone ?? null;
     // A request the clinic has not confirmed yet is not an appointment: withdrawing it is always allowed, and it frees
     // the time the request was holding.
@@ -678,7 +686,7 @@ export class BookingService {
       where: { id: booking.branchServiceId },
       select: { branch: { select: { phone: true, organization: { select: { cancelCutoffHours: true } } } } },
     });
-    const hours = cancelCutoffHours(svc?.branch.organization.cancelCutoffHours ?? null);
+    const hours = cancelCutoffHours(svc?.branch.organization.cancelCutoffHours ?? null, (await this.rules.get()).defaultCancelCutoffHours);
     if (booking.confirmedStartAt.getTime() - Date.now() >= hours * 3_600_000) return;
     const phone = svc?.branch.phone ?? null;
     throw new ConflictException({
@@ -1699,6 +1707,8 @@ export class BookingService {
     },
   ) {
     if (!cancelled.slotId || !cancelled.confirmedStartAt) return null;
+    // «قواعد المنصة»: how long the kept time stays kept, and how long the request lives, are his numbers.
+    const rules = await this.rules.get();
     const dayKey = cairoDayKey(cancelled.confirmedStartAt);
     const entry = await tx.slotWaitlistEntry.findFirst({
       where: { branchServiceId: cancelled.branchServiceId, dayKey, status: 'WAITING' },
@@ -1729,7 +1739,7 @@ export class BookingService {
         idempotencyKey: `waitlist-${entry.id}`,
         manageTokenHash: hash(randomBytes(32).toString('base64url')),
         manageTokenExpiresAt: computeManageTokenExpiry(now, slot.startsAt),
-        expiresAt: computePendingExpiry(now, slot.startsAt),
+        expiresAt: computePendingExpiry(now, slot.startsAt, rules.pendingRequestTtlHours * 60 * 60 * 1000),
       },
       select: { id: true, publicReference: true },
     });
@@ -1743,7 +1753,7 @@ export class BookingService {
     });
     // The kept time. One live hold per slot is a unique index, so a slot another hold is already keeping answers with no
     // row instead of failing the whole cancellation: the request is still made, it just is not the one holding the time.
-    const heldUntil = new Date(now.getTime() + WAITLIST_HOLD_MS);
+    const heldUntil = new Date(now.getTime() + rules.waitlistHoldMinutes * 60_000);
     const hold = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       INSERT INTO ${Prisma.raw(sqlTable('slot_holds'))} (id, slot_id, booking_id, waitlist_entry_id, expires_at)
       VALUES (${randomUUID()}::uuid, ${cancelled.slotId}::uuid, ${booking.id}::uuid, ${entry.id}::uuid, ${heldUntil})

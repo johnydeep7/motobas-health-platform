@@ -20,6 +20,7 @@ import SiteAppearancePanel from '../../_components/SiteAppearancePanel';
 import SiteVisibilityPanel from '../../_components/SiteVisibilityPanel';
 import ReportSwitchesPanel from '../../_components/ReportSwitchesPanel';
 import PlanSettingsPanel from '../../_components/PlanSettingsPanel';
+import PlatformRulesPanel from '../../_components/PlatformRulesPanel';
 import BookingCodesPanel from '../../_components/BookingCodesPanel';
 import PlanStagesPanel from '../../_components/PlanStagesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
@@ -56,6 +57,7 @@ const TAB_KEYS = [
   'seo',
   'reports',
   'plans',
+  'rules',
   'stages',
   'orgs',
   'pages',
@@ -96,6 +98,7 @@ const TAB_KEYS = [
  */
 const SECTION_READS: Record<string, string[]> = {
   plans: ['/manage/plan-settings'],
+  rules: ['/manage/rules'],
   stages: ['/manage/plan-stages'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
   pages: ['/manage/organizations'],
@@ -128,6 +131,7 @@ export default function ManagePage() {
     | 'seo'
     | 'reports'
     | 'plans'
+    | 'rules'
     | 'stages'
     | 'orgs'
     | 'pages'
@@ -367,6 +371,7 @@ export default function ManagePage() {
         ['seo', 'ظهورك على جوجل'],
         ['reports', 'تقارير المؤسسة'],
         ['plans', 'خطط العيادة والتجربة'],
+        ['rules', 'قواعد المنصة'],
         ['stages', 'المراحل والميزات'],
       ],
     },
@@ -520,6 +525,7 @@ export default function ManagePage() {
           {tab === 'seo' && <SeoTab setMsg={setMsg} />}
           {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
           {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
           «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}

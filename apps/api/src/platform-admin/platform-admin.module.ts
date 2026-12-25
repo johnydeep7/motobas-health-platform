@@ -14,6 +14,7 @@ import { ReportsModule } from '../reports/reports.module';
 import { DirectoryModule } from '../directory/directory.module';
 import { InboundModule } from '../inbound/inbound.module';
 import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
+import { PlatformRulesModule } from '../platform-rules/platform-rules.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
     DirectoryModule,
     InboundModule,
     DoctorVideosModule,
+    PlatformRulesModule,
   ],
   controllers: [PlatformAdminController, AdminManageController],
   providers: [PlatformAdminAuthService, PlatformAdminReportingService, AdminManageService, PlatformAdminGuard],
