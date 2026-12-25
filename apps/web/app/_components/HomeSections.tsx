@@ -7,6 +7,7 @@ import { PlaceName } from '../_lib/place-name';
 import type { HomepagePayload, HomepageSection, OfferCard, OpenNowCard, SlotCard, StatTile } from '../_lib/homepage';
 import { KIND_AR } from '../_lib/kinds';
 import { phoneDisplay, phoneTel, phoneWa } from '../_lib/clinic';
+import { textReader, type SiteTexts } from '../_lib/texts';
 
 /**
  * The home page's sections, one component each, drawn in the order the owner arranged in the panel.
@@ -17,6 +18,9 @@ import { phoneDisplay, phoneTel, phoneWa } from '../_lib/clinic';
  */
 
 const kindLabel = (kind: string) => KIND_AR[kind as keyof typeof KIND_AR] ?? '';
+
+/** A sentence with a number or a date in it: the owner keeps the sentence, the figure is filled at draw time. */
+const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
 
 const CAIRO = 'Africa/Cairo';
 const dayKey = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: CAIRO });
@@ -54,13 +58,14 @@ function durationAr(minutes: number | null): string | null {
  * A tile whose figure is zero is not drawn at all, and the API has already dropped those. The booking figure keeps its
  * own rule: below the threshold he set it is absent, never a zero dressed as news.
  */
-export function HomeStats({ stats, trustLine }: { stats: HomepagePayload['stats']; trustLine: string }) {
+export function HomeStats({ stats, trustLine, texts }: { stats: HomepagePayload['stats']; trustLine: string; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   const tiles: StatTile[] = stats.tiles ?? [];
   if (!tiles.length) return null;
   return (
     <section className="landing home-stats" aria-labelledby="home-stats-title">
       <h2 id="home-stats-title" className="sr-only">
-        أرقام الدليل
+        {t('home.stats.aria')}
       </h2>
       <ul className="stat-strip">
         {tiles.map((tile) => (
@@ -73,8 +78,10 @@ export function HomeStats({ stats, trustLine }: { stats: HomepagePayload['stats'
       <p className="note">{trustLine}</p>
       {stats.bookingsThisMonth !== null && (
         <p className="note">
-          {stats.bookingsThisMonth.toLocaleString('ar-EG')} حجزًا مؤكدًا هذا الشهر. الرقم يُعرض بعد أن يتجاوز{' '}
-          {stats.minBookings.toLocaleString('ar-EG')} حجوزات، ولا يُعرض أصغر من ذلك.
+          {fill(t('home.stats.bookings'), {
+            count: stats.bookingsThisMonth.toLocaleString('ar-EG'),
+            min: stats.minBookings.toLocaleString('ar-EG'),
+          })}
         </p>
       )}
     </section>
@@ -131,28 +138,25 @@ function SlotCardView({ card, now }: { card: SlotCard; now: Date }) {
  * appointment. When the soonest one is not today the heading says so («أقرب مواعيد متاحة») instead of claiming today,
  * and when there is nothing at all the section is not drawn.
  */
-export function HomeSlots({ slots }: { slots: HomepagePayload['slots'] }) {
+export function HomeSlots({ slots, texts }: { slots: HomepagePayload['slots']; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   if (slots.mode !== 'OPEN' || !slots.items.length) return null;
   const now = new Date();
   return (
     <section className="landing" id="today-slots" aria-labelledby="slots-title">
       <div className="section-heading">
-        <h2 id="slots-title">{slots.today ? 'مواعيد متاحة النهاردة' : 'أقرب مواعيد متاحة'}</h2>
+        <h2 id="slots-title">{slots.today ? t('home.slots.title.today') : t('home.slots.title.next')}</h2>
         <a className="more-link" href="/search">
-          كل المواعيد
+          {t('home.slots.more')}
         </a>
       </div>
-      <p className="section-sub">
-        {slots.today
-          ? 'المواعيد محسوبة من جدول كل عيادة وبتتحدث لوحدها. اختار الوقت وهتكمل الحجز في خطوتين، برقم موبايلك بس.'
-          : 'مفيش مواعيد فاضية النهاردة. دي أقرب المواعيد اللي عندنا، وبتتحدَّث لوحدها.'}
-      </p>
+      <p className="section-sub">{slots.today ? t('home.slots.sub.today') : t('home.slots.sub.next')}</p>
       <div className="slot-list">
         {slots.items.map((card) => (
           <SlotCardView key={card.branchId} card={card} now={now} />
         ))}
       </div>
-      <p className="note">العيادات اللي مش بتفتح الحجز أونلاين مش بتظهر هنا؛ مواعيدها في صفحتها في الدليل مع رقمها.</p>
+      <p className="note">{t('home.slots.note')}</p>
     </section>
   );
 }
@@ -162,17 +166,18 @@ function placeWord(count: number): string {
   return count === 1 || count === 2 || count >= 11 ? 'مكان' : 'أماكن';
 }
 
-export function HomeSpecialties({ specialities }: { specialities: HomepagePayload['specialities'] }) {
+export function HomeSpecialties({ specialities, texts }: { specialities: HomepagePayload['specialities']; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   if (!specialities.length) return null;
   return (
     <section className="landing" id="specialties" aria-labelledby="specialties-title">
       <div className="section-heading">
-        <h2 id="specialties-title">التخصصات</h2>
+        <h2 id="specialties-title">{t('home.specialties.title')}</h2>
         <a className="more-link" href="/directory">
           كل التخصصات
         </a>
       </div>
-      <p className="section-sub">اختر التخصص لعرض المنشآت المتاحة فيه داخل مطوبس وقُراها.</p>
+      <p className="section-sub">{t('home.specialties.sub')}</p>
       <div className="specialty-grid">
         {specialities.map((speciality) => (
           <a className="specialty-tile" key={speciality.key} href={speciality.href} data-specialty-tile={speciality.key}>
@@ -190,7 +195,7 @@ export function HomeSpecialties({ specialities }: { specialities: HomepagePayloa
                 {speciality.count.toLocaleString('ar-EG')} <span className="specialty-unit">{placeWord(speciality.count)}</span>
               </small>
             ) : (
-              <small className="specialty-count is-empty">مفيش دلوقتي</small>
+              <small className="specialty-count is-empty">{t('home.specialties.empty')}</small>
             )}
           </a>
         ))}
@@ -229,30 +234,30 @@ function OpenNowCardView({ card, mode }: { card: OpenNowCard; mode: 'OPEN' | 'LA
  * place published; the page never shows an appointment time here, because it only knows those for the few places that
  * take online bookings.
  */
-export function HomeOpenNow({ openNow }: { openNow: HomepagePayload['openNow'] }) {
+export function HomeOpenNow({ openNow, texts }: { openNow: HomepagePayload['openNow']; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   if (openNow.mode === 'NONE' || !openNow.items.length) return null;
   const open = openNow.mode === 'OPEN';
   return (
     <section className="landing" id="open-now" aria-labelledby="open-now-title">
       <div className="section-heading">
-        <h2 id="open-now-title">{open ? 'مفتوح الآن' : 'تفتح لاحقًا اليوم'}</h2>
+        <h2 id="open-now-title">{open ? t('home.openNow.title.open') : t('home.openNow.title.later')}</h2>
       </div>
       <p className="section-sub">
-        {open
-          ? `${openNow.publishedHours.toLocaleString('ar-EG')} مكانًا في الدليل مواعيد عملها منشورة عندنا. هذه المفتوح منها الآن.`
-          : 'لا يوجد مكان منشور المواعيد مفتوح الآن. هذه أقرب الأماكن التي تفتح.'}
+        {open ? fill(t('home.openNow.sub.open'), { count: openNow.publishedHours.toLocaleString('ar-EG') }) : t('home.openNow.sub.later')}
       </p>
       <div className="place-list">
         {openNow.items.map((card) => (
           <OpenNowCardView key={card.id} card={card} mode={open ? 'OPEN' : 'LATER'} />
         ))}
       </div>
-      <p className="note">المواعيد من مصادر منشورة. الأماكن التي لم تُنشر مواعيدها لا تظهر هنا. اتصل بالمكان قبل الذهاب.</p>
+      <p className="note">{t('home.openNow.note')}</p>
     </section>
   );
 }
 
-function OfferCardView({ offer }: { offer: OfferCard }) {
+function OfferCardView({ offer, texts }: { offer: OfferCard; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   const money = (value: number) => value.toLocaleString('ar-EG');
   const ends = new Date(`${offer.endsOn}T00:00:00Z`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   return (
@@ -272,10 +277,10 @@ function OfferCardView({ offer }: { offer: OfferCard }) {
           <s>{money(offer.priceBefore)} جنيهًا</s>
         </p>
       )}
-      <p className="note">ينتهي في {ends}</p>
+      <p className="note">{fill(t('home.offers.ends'), { date: ends })}</p>
       <div className="card-actions">
         <a className="btn btn-brand" href={offer.href}>
-          احجز
+          {t('home.offers.book')}
         </a>
       </div>
     </article>
@@ -283,17 +288,18 @@ function OfferCardView({ offer }: { offer: OfferCard }) {
 }
 
 /** «عروض سارية»: dated offers from labelled facilities. No dated offer running today means no section at all. */
-export function HomeOffers({ offers }: { offers: OfferCard[] }) {
+export function HomeOffers({ offers, texts }: { offers: OfferCard[]; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   if (!offers.length) return null;
   return (
     <section className="landing" id="offers" aria-labelledby="offers-title">
       <div className="section-heading">
-        <h2 id="offers-title">عروض سارية</h2>
+        <h2 id="offers-title">{t('home.offers.title')}</h2>
       </div>
-      <p className="section-sub">عروض منشآت معلَّمة، بأسعار وتواريخ انتهاء معلنة.</p>
+      <p className="section-sub">{t('home.offers.sub')}</p>
       <div className="offer-list">
         {offers.map((offer) => (
-          <OfferCardView key={offer.id} offer={offer} />
+          <OfferCardView key={offer.id} offer={offer} texts={texts} />
         ))}
       </div>
     </section>
@@ -341,11 +347,12 @@ export function HomeWidget({ section }: { section: HomepageSection }) {
   );
 }
 
-export function HomePartner({ section }: { section: HomepageSection }) {
+export function HomePartner({ section, texts }: { section: HomepageSection; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   return (
     <section className="landing" id="partner" aria-labelledby="partner-title">
       <div className="partner-strip">
-        <h2 id="partner-title">{section.titleAr ?? 'أضف منشأتك إلى الدليل'}</h2>
+        <h2 id="partner-title">{section.titleAr ?? t('home.partner.title')}</h2>
         <p>{section.sublineAr ?? 'التسجيل مجاني. تراجع الإدارة كل طلب قبل النشر، وتُدار المواعيد والحجوزات من شاشة موظفين واحدة.'}</p>
         <a className="btn btn-accent" href={section.href ?? '/register-clinic'}>
           {section.buttonAr ?? 'تقديم طلب'}
@@ -393,7 +400,9 @@ export function HomeBanner({ ad }: { ad: PublicAd | null }) {
  */
 export function HomeBest({
   blocks,
+  texts,
 }: {
+  texts?: SiteTexts;
   blocks: {
     highlights: Array<{
       id: string;
@@ -406,12 +415,13 @@ export function HomeBest({
     testimonials: Array<{ id: string; nameAr: string; quoteAr: string; sourceAr: string | null; rating: number | null }>;
   };
 }) {
+  const t = textReader(texts ?? {});
   const { highlights, testimonials } = blocks;
   if (!highlights.length && !testimonials.length) return null;
   return (
     <section className="landing" id="home-best" aria-labelledby="home-best-title">
       <div className="section-heading">
-        <h2 id="home-best-title">الأفضل عندنا</h2>
+        <h2 id="home-best-title">{t('home.best.title')}</h2>
       </div>
       {highlights.length > 0 && (
         <div className="best-grid">
@@ -445,7 +455,7 @@ export function HomeBest({
                 <strong>{said.nameAr}</strong>
                 {said.sourceAr && <span> · {said.sourceAr}</span>}
                 {said.rating ? (
-                  <span className="testimonial-rating" aria-label={`${said.rating} من ٥`}>
+                  <span className="testimonial-rating" aria-label={fill(t('home.best.rating'), { rating: String(said.rating) })}>
                     {'★'.repeat(said.rating)}
                   </span>
                 ) : null}
@@ -464,14 +474,15 @@ export function HomeBest({
  * Every card carries «مميز» because a place is only here when he marked it, and the ranking note in the footer says the
  * same thing in words. A place he never marked never appears, so nothing looks paid that is not.
  */
-export function HomeFeatured({ featured }: { featured: HomepagePayload['featured'] }) {
+export function HomeFeatured({ featured, texts }: { featured: HomepagePayload['featured']; texts?: SiteTexts }) {
+  const t = textReader(texts ?? {});
   if (!featured.length) return null;
   return (
     <section className="landing" id="featured" aria-labelledby="featured-title">
       <div className="section-heading">
-        <h2 id="featured-title">المتميزين</h2>
+        <h2 id="featured-title">{t('home.featured.title')}</h2>
         <a className="more-link" href="/directory">
-          كل الأماكن
+          {t('home.featured.more')}
         </a>
       </div>
       <div className="featured-strip">
