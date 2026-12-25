@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import BookPage from '../../app/book/page';
+import BookPage from '../../app/_components/BookFlow';
 import ManageBookingPage from '../../app/manage-booking/page';
 import StaffPage from '../../app/staff/page';
 import TeamPage from '../../app/staff/team/page';
