@@ -1367,6 +1367,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'book.field.code', group: 'book', label: 'رمز التحقق — العنوان', defaultAr: 'رمز التحقق (6 أرقام)' },
   { key: 'book.verify', group: 'book', label: 'زرار التحقق', defaultAr: 'تحقق' },
   { key: 'book.hint.serviceNotLoaded', group: 'book', label: 'تلميح — الخدمة مش محمّلة', defaultAr: 'الخدمة مش محمّلة. حدّث الصفحة.' },
+  { key: 'book.hint.preparing', group: 'book', label: 'تلميح — بنجهّز الحجز', defaultAr: 'بنجهّز الحجز…' },
   { key: 'book.hint.fillAndVerify', group: 'book', label: 'تلميح — اكتب وتحقق', defaultAr: 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.' },
   { key: 'book.hint.pickSlot', group: 'book', label: 'تلميح — اختر ميعاد', defaultAr: 'اختر ميعادًا.' },
   { key: 'book.hint.consentNotLoaded', group: 'book', label: 'تلميح — نص الموافقة مش محمّل', defaultAr: 'نص الموافقة مش محمّل. حدّث الصفحة.' },

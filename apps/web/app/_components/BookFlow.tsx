@@ -800,7 +800,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !detail) && (
         <p className="hint">
           {!detail
-            ? t('book.hint.serviceNotLoaded')
+            ? t('book.hint.preparing')
             : needsCode
               ? t('book.hint.fillAndVerify')
               : mode === 'DIRECT' && !slotId
@@ -839,7 +839,9 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             {!agreed ? <p className="hint consent-agree-hint">{arMsg.consent}</p> : null}
           </>
         ) : (
-          <p className="hint">{consentLoading ? t('book.consent.loading') : t('book.consent.failed')}</p>
+          // While the notice is on its way the page is preparing the booking, not failing at it: the error sentence
+          // is for a load that finished with nothing.
+          <p className="hint">{consentLoading ? t('book.hint.preparing') : t('book.consent.failed')}</p>
         )}
       </section>
       <TurnstileGate onToken={setTurnstileToken} resetSignal={turnstileReset} />
