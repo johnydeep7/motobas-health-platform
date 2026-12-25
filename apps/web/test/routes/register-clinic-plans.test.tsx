@@ -75,7 +75,11 @@ describe('«سجّل عيادتك» - the packages', () => {
   });
 
   it('draws no packages at all when the server sends none', async () => {
-    mockFetch(() => ({ body: {} }));
+    mockFetch((url) => {
+      const path = new URL(url, 'http://x').pathname.replace(/^\/api\/v1/, '');
+      if (path === '/directory/areas') return { body: { items: [{ id: 'v1', nameAr: 'مطوبس' }] } };
+      return { body: {} };
+    });
     render(<RegisterClinicPage />);
     await screen.findByLabelText('اسمك');
     expect(screen.queryByLabelText('باقات العيادة')).toBeNull();
