@@ -310,7 +310,8 @@ describe('schedule panel', () => {
   it('says there are no services in the branch', async () => {
     const { call } = fakeCall({ [`GET ${base}/services`]: { data: [] } });
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
-    expect(await screen.findByText('مفيش خدمات في الفرع ده.')).toBeInTheDocument();
+    // The branch read answered and it is empty: that is «no services on this branch», not «pick a branch».
+    expect(await screen.findByText('مفيش خدمات على الفرع ده.')).toBeInTheDocument();
   });
 });
 
