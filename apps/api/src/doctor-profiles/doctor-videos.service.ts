@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AuditActorType } from '../generated/prisma/client';
+import { AuditActorType, Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
 import { invalidatePublicCache } from '../common/public-cache';
@@ -56,7 +56,7 @@ export class DoctorVideosService {
     actor: DoctorVideoActor,
     action: string,
     entityId: string,
-    metadata?: Record<string, unknown>,
+    metadata?: Prisma.InputJsonObject,
   ) {
     // Two shapes, written out one at a time: the admin row carries the platform admin's id, the doctor row carries
     // his user id, and Prisma's create input does not accept a union of the two.
