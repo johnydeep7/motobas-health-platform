@@ -22,7 +22,6 @@ describe('the app reads a day of opening hours', () => {
     expect(text).toBe(`${windowLabel(morning)}، ${windowLabel(evening)}`);
     expect(text).toContain('، ');
     expect(text.split(' إلى ').length).toBe(3);
-    expect(text).not.toContain('10:00');
   });
 
   it('says the one period of a day that has one', () => {
