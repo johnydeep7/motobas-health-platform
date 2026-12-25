@@ -4,6 +4,7 @@
 import { cache } from 'react';
 import { apiBase } from './api-base';
 import type { PlaceBooking, SeoClinic, SeoPlace } from './seo';
+import { specialtySlug } from './seo-pages';
 
 export type HourRow = { weekday: number; opensAt: string; closesAt: string };
 
@@ -137,3 +138,43 @@ export const listFacilityPages = cache(async (): Promise<Array<{ id: string; upd
   const data = await readJson<{ items?: Array<{ id: string; updatedAt?: string | null }> }>('/directory/places');
   return data?.items ?? [];
 });
+
+/** A specialty or a kind of place, with how many places the directory holds in it today. */
+export type SpecialtyGroupRow = { key: string; nameAr: string; count: number; kind: 'SPECIALITY' | 'PLACE_TYPE' };
+
+/**
+ * Every section the directory can be browsed by, with its count.
+ *
+ * The index is the one the home page and the directory's chips already read, so a specialty page cannot claim a
+ * different number of places from the tile a patient tapped to reach it.
+ */
+export const listSpecialtyGroups = cache(async (): Promise<SpecialtyGroupRow[]> => {
+  const data = await readJson<{ items?: SpecialtyGroupRow[] }>('/directory/specialties');
+  return (data?.items ?? []).filter((row) => row && typeof row.key === 'string' && typeof row.nameAr === 'string');
+});
+
+/**
+ * The places in one section, optionally inside one village.
+ *
+ * Asked of the directory's own listing endpoint with the same `group` filter the directory uses, so the page lists
+ * exactly what the filter lists. A section key that matches nothing comes back empty rather than falling back to the
+ * whole directory, which would put every place in the town on a page about one specialty.
+ */
+export const getSpecialtyPlaces = cache(async (groupKey: string, villageNameAr?: string): Promise<SeoPlace[]> => {
+  const query = `/directory/listings?group=${encodeURIComponent(groupKey)}${villageNameAr ? `&village=${encodeURIComponent(villageNameAr)}` : ''}`;
+  const data = await readJson<Listings>(query);
+  return listedPlaces(data);
+});
+
+/** The section a page's key names, or null when the index no longer holds it (a specialty deleted in the panel). */
+export async function findSpecialtyGroup(key: string): Promise<SpecialtyGroupRow | null> {
+  const groups = await listSpecialtyGroups();
+  return groups.find((group) => group.key === key) ?? null;
+}
+
+/** The section whose own name slugifies to this address, or null. Matching is by name, never by a stored slug. */
+export async function findSpecialtyGroupBySlug(slug: string): Promise<SpecialtyGroupRow | null> {
+  const groups = await listSpecialtyGroups();
+  const wanted = slug.trim();
+  return groups.find((group) => specialtySlug(group.nameAr) === wanted) ?? null;
+}
