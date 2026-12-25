@@ -282,6 +282,31 @@ describe('schedule panel', () => {
     vi.useRealTimers();
   });
 
+  it('opens on the branch that has services, and names it when the branch it was given has none', async () => {
+    const { call } = fakeCall({
+      'GET /organizations/o1/branches': {
+        data: [
+          { id: 'b1', name: 'الفرع الرئيسي' },
+          { id: 'b2', name: 'فرع الميدان' },
+        ],
+      },
+      'GET /organizations/o1/branches/b1/services': { data: services },
+      'GET /organizations/o1/branches/b2/services': { data: [] },
+      'GET /organizations/o1/branches/b1/services/s1/schedule/rules': {
+        data: [{ id: 'r1', weekday: 0, startTime: '10:00', endTime: '14:00', isActive: true }],
+      },
+    });
+    // The panel opened on the branch with nothing in it; the services are one branch over.
+    render(<SchedulePanel call={call} organizationId="o1" branchId="b2" />);
+
+    expect(await screen.findByText(/مفيش خدمات على الفرع ده، عندك خدمات على: الفرع الرئيسي/)).toBeInTheDocument();
+    // The picker lists the services that exist, with the branch they are on beside them, and the hours load with them.
+    const picker = screen.getByLabelText('الخدمة') as HTMLSelectElement;
+    expect(picker.value).toBe('b1|s1');
+    expect(screen.getByText(/كشف باطنة - د. سارة — الفرع الرئيسي/)).toBeInTheDocument();
+    expect(await screen.findByText(/الأحد: من 10:00 إلى 14:00/)).toBeInTheDocument();
+  });
+
   it('says there are no services in the branch', async () => {
     const { call } = fakeCall({ [`GET ${base}/services`]: { data: [] } });
     render(<SchedulePanel call={call} organizationId="o1" branchId="b1" />);
