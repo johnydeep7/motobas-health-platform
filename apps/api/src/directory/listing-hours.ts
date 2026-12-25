@@ -82,17 +82,34 @@ export function normalizeHoursInput(input: HoursInput): { note: string | null; r
   const seen = new Set<number>();
   for (const day of input.days ?? []) {
     if (!Number.isInteger(day.weekday) || day.weekday < 0 || day.weekday > 6) {
-      throw new BadRequestException('weekday must be 0 (Sunday) to 6 (Saturday)');
+      throw new BadRequestException({
+        code: 'DIRECTORY_WEEKDAY_MUST_BE_0_SUNDAY_TO',
+        message: 'weekday must be 0 (Sunday) to 6 (Saturday)',
+      });
     }
-    if (seen.has(day.weekday)) throw new BadRequestException(`weekday ${day.weekday} was sent twice`);
+    if (seen.has(day.weekday))
+      throw new BadRequestException({
+        code: 'DIRECTORY_WEEKDAY_X_WAS_SENT_TWICE',
+        message: `weekday ${day.weekday} was sent twice`,
+        weekday: day.weekday,
+      });
     seen.add(day.weekday);
     const windows = day.windows ?? [];
     if (day.closed) {
-      if (windows.length) throw new BadRequestException('a closed day cannot carry opening times');
+      if (windows.length)
+        throw new BadRequestException({
+          code: 'DIRECTORY_A_CLOSED_DAY_CANNOT_CARRY_OPENING',
+          message: 'a closed day cannot carry opening times',
+        });
       rows.push({ weekday: day.weekday, isClosed: true, opensAt: null, closesAt: null, endsNextDay: false });
       continue;
     }
-    if (windows.length > MAX_WINDOWS_PER_DAY) throw new BadRequestException(`at most ${MAX_WINDOWS_PER_DAY} opening periods a day`);
+    if (windows.length > MAX_WINDOWS_PER_DAY)
+      throw new BadRequestException({
+        code: 'DIRECTORY_AT_MOST_X_OPENING_PERIODS_A',
+        message: `at most ${MAX_WINDOWS_PER_DAY} opening periods a day`,
+        MAX_WINDOWS_PER_DAY: MAX_WINDOWS_PER_DAY,
+      });
     const starts = new Set<string>();
     let overnight = 0;
     for (const window of windows) {
@@ -101,18 +118,42 @@ export function normalizeHoursInput(input: HoursInput): { note: string | null; r
       const endsNextDay = window.endsNextDay === true || /\+1$/.test(rawClose);
       const opensAt = normalizeClock(window.opensAt);
       const closesAt = normalizeClock(rawClose.replace(/\+1$/, ''));
-      if (!opensAt || !closesAt) throw new BadRequestException('times must be written as HH:MM');
-      if (closesAt === opensAt) throw new BadRequestException('opening and closing time cannot be the same');
+      if (!opensAt || !closesAt)
+        throw new BadRequestException({ code: 'DIRECTORY_TIMES_MUST_BE_WRITTEN_AS_HH', message: 'times must be written as HH:MM' });
+      if (closesAt === opensAt)
+        throw new BadRequestException({
+          code: 'DIRECTORY_OPENING_AND_CLOSING_TIME_CANNOT_BE',
+          message: 'opening and closing time cannot be the same',
+        });
       if (!endsNextDay && closesAt < opensAt) {
-        throw new BadRequestException('closing time must be after opening time; a period that ends after midnight must say so');
+        throw new BadRequestException({
+          code: 'DIRECTORY_CLOSING_TIME_MUST_BE_AFTER_OPENING',
+          message: 'closing time must be after opening time; a period that ends after midnight must say so',
+        });
       }
       if (endsNextDay) {
-        if (closesAt > opensAt) throw new BadRequestException('a period that ends the next day must close before it opens');
+        if (closesAt > opensAt)
+          throw new BadRequestException({
+            code: 'DIRECTORY_A_PERIOD_THAT_ENDS_THE_NEXT',
+            message: 'a period that ends the next day must close before it opens',
+          });
         overnight += 1;
-        if (overnight > 1) throw new BadRequestException('only one period a day can run past midnight');
-        if (windows.length > 1) throw new BadRequestException('a period that runs past midnight must be the only one that day');
+        if (overnight > 1)
+          throw new BadRequestException({
+            code: 'DIRECTORY_ONLY_ONE_PERIOD_A_DAY_CAN',
+            message: 'only one period a day can run past midnight',
+          });
+        if (windows.length > 1)
+          throw new BadRequestException({
+            code: 'DIRECTORY_A_PERIOD_THAT_RUNS_PAST_MIDNIGHT',
+            message: 'a period that runs past midnight must be the only one that day',
+          });
       }
-      if (starts.has(opensAt)) throw new BadRequestException('two opening periods start at the same time');
+      if (starts.has(opensAt))
+        throw new BadRequestException({
+          code: 'DIRECTORY_TWO_OPENING_PERIODS_START_AT_THE',
+          message: 'two opening periods start at the same time',
+        });
       starts.add(opensAt);
       rows.push({ weekday: day.weekday, isClosed: false, opensAt, closesAt, endsNextDay });
     }

@@ -41,20 +41,30 @@ export function decodeImagePayload(
 } {
   const maxBytes = options.maxBytes ?? MAX_IMAGE_BYTES;
   const label = options.label ?? 'The photo';
-  if (!IMAGE_MIME.has(payload.mimeType)) throw new BadRequestException('Only JPEG, PNG or WebP photos are accepted');
+  if (!IMAGE_MIME.has(payload.mimeType))
+    throw new BadRequestException({ code: 'FACILITY_PHOTO_TYPE', message: 'Only JPEG, PNG or WebP photos are accepted' });
   // Base64 carries 4 bytes for every 3 it encodes; check the decoded size before touching the database.
   const estimated = Math.floor((payload.data.length * 3) / 4);
   if (estimated > maxBytes)
-    throw new BadRequestException(`${label} is too large; it must be under ${(maxBytes / 1_000_000).toFixed(1)} MB`);
+    throw new BadRequestException({
+      code: 'COMMON_X_IS_TOO_LARGE_IT_MUST',
+      message: `${label} is too large; it must be under ${(maxBytes / 1_000_000).toFixed(1)} MB`,
+      label: label,
+    });
   let buffer: Buffer;
   try {
     buffer = Buffer.from(payload.data, 'base64');
   } catch {
-    throw new BadRequestException('The photo data is not valid base64');
+    throw new BadRequestException({ code: 'FACILITY_PHOTO_BASE64', message: 'The photo data is not valid base64' });
   }
-  if (buffer.length < 100) throw new BadRequestException('The photo data is empty');
+  if (buffer.length < 100) throw new BadRequestException({ code: 'FACILITY_PHOTO_EMPTY', message: 'The photo data is empty' });
   if (buffer.length > maxBytes)
-    throw new BadRequestException(`${label} is too large; it must be under ${(maxBytes / 1_000_000).toFixed(1)} MB`);
-  if (!hasImageSignature(buffer, payload.mimeType)) throw new BadRequestException('The photo data does not match its type');
+    throw new BadRequestException({
+      code: 'COMMON_X_IS_TOO_LARGE_IT_MUST',
+      message: `${label} is too large; it must be under ${(maxBytes / 1_000_000).toFixed(1)} MB`,
+      label: label,
+    });
+  if (!hasImageSignature(buffer, payload.mimeType))
+    throw new BadRequestException({ code: 'FACILITY_PHOTO_MISMATCH', message: 'The photo data does not match its type' });
   return { buffer, mimeType: payload.mimeType, width: payload.width ?? null, height: payload.height ?? null };
 }

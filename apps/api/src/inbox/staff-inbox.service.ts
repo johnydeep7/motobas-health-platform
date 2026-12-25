@@ -228,7 +228,8 @@ export class StaffInboxService {
     branchId?: string,
   ): Prisma.StaffNotificationWhereInput[] {
     const memberships = user.memberships.filter((m) => !organizationId || m.organizationId === organizationId);
-    if (organizationId && !memberships.length) throw new ForbiddenException('Not a member of this clinic');
+    if (organizationId && !memberships.length)
+      throw new ForbiddenException({ code: 'INBOX_NOT_A_MEMBER_OF_THIS_CLINIC', message: 'Not a member of this clinic' });
     return memberships.map((m) => ({
       organizationId: m.organizationId,
       // A member tied to a branch sees that branch only; a clinic-wide member sees every branch.
@@ -258,7 +259,8 @@ export class StaffInboxService {
     q: { organizationId?: string; branchId?: string; unreadOnly?: boolean; before?: string; limit?: number },
   ) {
     const take = Math.min(Math.max(Number.isFinite(q.limit) ? Math.trunc(q.limit as number) : 30, 1), 100);
-    if (q.before && Number.isNaN(Date.parse(q.before))) throw new BadRequestException('before must be an ISO timestamp');
+    if (q.before && Number.isNaN(Date.parse(q.before)))
+      throw new BadRequestException({ code: 'INBOX_BEFORE_MUST_BE_AN_ISO_TIMESTAMP', message: 'before must be an ISO timestamp' });
     const where = this.where(user, q);
     const [rows, unreadCount] = await Promise.all([
       this.prisma.staffNotification.findMany({
@@ -299,7 +301,7 @@ export class StaffInboxService {
       where: { AND: [{ id }, { OR: this.visibility(user) }] },
       select: { id: true },
     });
-    if (!row) throw new NotFoundException('Notification not found');
+    if (!row) throw new NotFoundException({ code: 'INBOX_NOTIFICATION_NOT_FOUND', message: 'Notification not found' });
     await this.prisma.staffNotificationRead.createMany({ data: [{ notificationId: id, userId: user.id }], skipDuplicates: true });
     const unread = await this.prisma.staffNotification.count({ where: { ...this.where(user, {}), reads: { none: { userId: user.id } } } });
     return { id, read: true, unreadCount: unread };

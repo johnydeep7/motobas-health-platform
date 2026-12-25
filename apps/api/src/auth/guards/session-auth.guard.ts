@@ -31,7 +31,8 @@ export class SessionAuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const bearer = /^Bearer (\S+)$/.exec(req.get('authorization') ?? '')?.[1];
     const token = (req.cookies?.[COOKIE_NAME] as string | undefined) ?? bearer;
-    if (!token || token.length < 32 || token.length > 100) throw new UnauthorizedException('Authentication required');
+    if (!token || token.length < 32 || token.length > 100)
+      throw new UnauthorizedException({ code: 'AUTH_AUTHENTICATION_REQUIRED', message: 'Authentication required' });
     const session = await this.prisma.authSession.findFirst({
       where: { tokenHash: hashToken(token), revokedAt: null, expiresAt: { gt: new Date() }, user: { status: 'ACTIVE' } },
       select: {
@@ -58,7 +59,7 @@ export class SessionAuthGuard implements CanActivate {
         },
       },
     });
-    if (!session) throw new UnauthorizedException('Session expired or invalid');
+    if (!session) throw new UnauthorizedException({ code: 'AUTH_SESSION_EXPIRED_OR_INVALID', message: 'Session expired or invalid' });
     const { memberships, ...user } = session.user;
     req.authUser = {
       ...user,

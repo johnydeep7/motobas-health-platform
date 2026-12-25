@@ -159,7 +159,8 @@ export class PlatformAdminController {
   @Get('reports/day')
   @UseGuards(PlatformAdminGuard)
   reportDay(@Req() req: PlatformAdminRequest, @Query('date') date?: string, @Query('organizationId') organizationId?: string) {
-    if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Invalid organization');
+    if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId))
+      throw new BadRequestException({ code: 'BOOKING_INVALID_ORGANIZATION', message: 'Invalid organization' });
     // Without a date this used to answer 400 while its sibling reports/analytics quietly defaults to the last 30 days.
     // The admin panel always sends a date, so the 400 only ever hit API callers, but a report that defaults to today
     // in the clinic's own timezone is the obvious behaviour and matches the rest of the surface.
@@ -175,7 +176,8 @@ export class PlatformAdminController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Invalid organization');
+    if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId))
+      throw new BadRequestException({ code: 'BOOKING_INVALID_ORGANIZATION', message: 'Invalid organization' });
     return this.bookings.analytics(
       { organizationId },
       days ? Number(days) : undefined,
@@ -193,7 +195,8 @@ export class PlatformAdminController {
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId)) throw new BadRequestException('Invalid organization');
+    if (organizationId && !/^[0-9a-f-]{36}$/i.test(organizationId))
+      throw new BadRequestException({ code: 'BOOKING_INVALID_ORGANIZATION', message: 'Invalid organization' });
     return this.reports.hourly({ organizationId: organizationId || undefined }, { type: 'ADMIN', id: req.platformAdmin!.id }, { from, to });
   }
 

@@ -160,7 +160,8 @@ export class DirectoryServicesService {
       },
     });
     // A place the owner has switched off is not on the site, so its booking strip is not either.
-    if (!listing || !listing.isPublished) throw new NotFoundException('Listing not found');
+    if (!listing || !listing.isPublished)
+      throw new NotFoundException({ code: 'DIRECTORY_LISTING_NOT_FOUND', message: 'Listing not found' });
     if (!listing.organizationId) return { linked: false, services: [] };
     const org = await this.prisma.organization.findUnique({
       where: { id: listing.organizationId },
@@ -417,7 +418,7 @@ export class DirectoryServicesService {
       },
     });
     // The same rule the booking endpoint applies: a service the platform switched off is not a page and not a booking.
-    if (!row || !serviceIsBookable(row)) throw new NotFoundException('Service not found');
+    if (!row || !serviceIsBookable(row)) throw new NotFoundException({ code: 'BOOKING_SERVICE_NOT_FOUND', message: 'Service not found' });
     const next = await this.nextSlotMap([row.id]);
     const { price, priceVerifiedAt, isActive: _isActive, medicalService, branch: branchRow, doctor, ...rest } = row;
     const orgRow = await this.prisma.branch.findUniqueOrThrow({ where: { id: row.branchId }, select: { organizationId: true } });
@@ -519,7 +520,7 @@ export class DirectoryServicesService {
         },
       },
     });
-    if (!branch) throw new NotFoundException('Clinic not found');
+    if (!branch) throw new NotFoundException({ code: 'DIRECTORY_CLINIC_NOT_FOUND', message: 'Clinic not found' });
     const bookable = branch.services.filter((sv) => serviceIsBookable(sv));
     const nextSlots = await this.nextSlotMap(bookable.map((sv) => sv.id));
     const onlineOrgs = await this.payments.organizationsWithOnline([branch.organization.id]);

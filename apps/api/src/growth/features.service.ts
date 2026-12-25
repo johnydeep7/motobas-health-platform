@@ -169,7 +169,7 @@ export class FeaturesService {
    * hold an explanation the code no longer says. The audit log keeps who did it and why, like every other admin change.
    */
   async set(adminId: string, key: string, enabled: boolean, reason?: string | null) {
-    if (!isKey(key)) throw new NotFoundException('Unknown switch');
+    if (!isKey(key)) throw new NotFoundException({ code: 'GROWTH_UNKNOWN_SWITCH', message: 'Unknown switch' });
     const copy = FEATURE_COPY[key];
     const previous = await this.prisma.featureSwitch.findUnique({ where: { key }, select: { isEnabled: true } });
     const saved = await this.prisma.featureSwitch.upsert({
@@ -208,7 +208,10 @@ export class FeaturesService {
 
   assertPlacement(value: string): 'SEARCH_TOP' | 'HOME_BANNER' | 'HOME_CHIPS_BANNER' {
     if (value !== 'SEARCH_TOP' && value !== 'HOME_BANNER' && value !== 'HOME_CHIPS_BANNER') {
-      throw new BadRequestException('placement must be SEARCH_TOP, HOME_BANNER or HOME_CHIPS_BANNER');
+      throw new BadRequestException({
+        code: 'GROWTH_PLACEMENT_MUST_BE_SEARCH_TOP_HOME',
+        message: 'placement must be SEARCH_TOP, HOME_BANNER or HOME_CHIPS_BANNER',
+      });
     }
     return value;
   }

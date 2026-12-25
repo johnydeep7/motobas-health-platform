@@ -159,7 +159,8 @@ export class HomeBlocksService {
       dto.list === 'highlights'
         ? await this.prisma.homeHighlight.count({ where: { id: { in: ids } } })
         : await this.prisma.homeTestimonial.count({ where: { id: { in: ids } } });
-    if (found !== ids.length) throw new NotFoundException('One of these rows no longer exists');
+    if (found !== ids.length)
+      throw new NotFoundException({ code: 'HOMEPAGE_ONE_OF_THESE_ROWS_NO_LONGER', message: 'One of these rows no longer exists' });
     return this.prisma.$transaction(async (tx) => {
       for (const [index, id] of ids.entries()) {
         const data = { sortOrder: (index + 1) * 10 };
@@ -174,7 +175,7 @@ export class HomeBlocksService {
   async remove(adminId: string, list: 'highlights' | 'testimonials', id: string, dto: DeleteDto) {
     if (list === 'highlights') {
       const row = await this.prisma.homeHighlight.findUnique({ where: { id }, select: { titleAr: true } });
-      if (!row) throw new NotFoundException('Home highlight not found');
+      if (!row) throw new NotFoundException({ code: 'HOMEPAGE_HOME_HIGHLIGHT_NOT_FOUND', message: 'Home highlight not found' });
       this.assertConfirm(dto.confirmName, row.titleAr);
       return this.prisma.$transaction(async (tx) => {
         await tx.homeHighlight.delete({ where: { id } });
@@ -183,7 +184,7 @@ export class HomeBlocksService {
       });
     }
     const row = await this.prisma.homeTestimonial.findUnique({ where: { id }, select: { nameAr: true } });
-    if (!row) throw new NotFoundException('Home testimonial not found');
+    if (!row) throw new NotFoundException({ code: 'HOMEPAGE_HOME_TESTIMONIAL_NOT_FOUND', message: 'Home testimonial not found' });
     this.assertConfirm(dto.confirmName, row.nameAr);
     return this.prisma.$transaction(async (tx) => {
       await tx.homeTestimonial.delete({ where: { id } });
@@ -233,7 +234,7 @@ export class HomeBlocksService {
       model === 'homeHighlight'
         ? await this.prisma.homeHighlight.findUnique({ where: { id }, select: { id: true } })
         : await this.prisma.homeTestimonial.findUnique({ where: { id }, select: { id: true } });
-    if (!found) throw new NotFoundException('Not found');
+    if (!found) throw new NotFoundException({ code: 'HOMEPAGE_NOT_FOUND', message: 'Not found' });
   }
 
   private audit(
@@ -312,7 +313,8 @@ export class HomeBlocksAdminController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: DeleteDto,
   ) {
-    if (list !== 'highlights' && list !== 'testimonials') throw new BadRequestException('Unknown list');
+    if (list !== 'highlights' && list !== 'testimonials')
+      throw new BadRequestException({ code: 'HOMEPAGE_UNKNOWN_LIST', message: 'Unknown list' });
     return this.blocks.remove(req.platformAdmin!.id, list, id, body);
   }
 }

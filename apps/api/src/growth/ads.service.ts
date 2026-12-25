@@ -109,7 +109,7 @@ export class AdsService {
         isActive: true,
       },
     });
-    if (!row) throw new NotFoundException('Ad not found');
+    if (!row) throw new NotFoundException({ code: 'GROWTH_AD_NOT_FOUND', message: 'Ad not found' });
     const useSmall = variant === 'small' && row.smallData && row.smallMimeType;
     return {
       mimeType: useSmall ? row.smallMimeType! : row.imageMimeType,
@@ -140,7 +140,12 @@ export class AdsService {
   async create(adminId: string, dto: AdCreateDto) {
     this.assertDates(dto.startsOn ?? null, dto.endsOn ?? null);
     const count = await this.prisma.adSlot.count({ where: { placement: dto.placement } });
-    if (count >= MAX_PER_PLACEMENT) throw new BadRequestException(`One space keeps up to ${MAX_PER_PLACEMENT} ads`);
+    if (count >= MAX_PER_PLACEMENT)
+      throw new BadRequestException({
+        code: 'GROWTH_ONE_SPACE_KEEPS_UP_TO_X',
+        message: `One space keeps up to ${MAX_PER_PLACEMENT} ads`,
+        MAX_PER_PLACEMENT: MAX_PER_PLACEMENT,
+      });
     const image = this.store(dto.image, 'The image');
     const small = dto.small ? this.store(dto.small, 'The small image') : null;
     const row = await this.prisma.adSlot.create({
@@ -170,7 +175,7 @@ export class AdsService {
 
   async update(adminId: string, id: string, dto: AdUpdateDto) {
     const current = await this.prisma.adSlot.findUnique({ where: { id } });
-    if (!current) throw new NotFoundException('Ad not found');
+    if (!current) throw new NotFoundException({ code: 'GROWTH_AD_NOT_FOUND', message: 'Ad not found' });
     this.assertDates(
       dto.startsOn !== undefined ? dto.startsOn : current.startsOn ? current.startsOn.toISOString().slice(0, 10) : null,
       dto.endsOn !== undefined ? dto.endsOn : current.endsOn ? current.endsOn.toISOString().slice(0, 10) : null,
@@ -215,7 +220,7 @@ export class AdsService {
 
   async remove(adminId: string, id: string, reason: string) {
     const current = await this.prisma.adSlot.findUnique({ where: { id }, select: { id: true } });
-    if (!current) throw new NotFoundException('Ad not found');
+    if (!current) throw new NotFoundException({ code: 'GROWTH_AD_NOT_FOUND', message: 'Ad not found' });
     await this.prisma.adSlot.delete({ where: { id } });
     await this.audited(adminId, 'AD_DELETED', id, reason);
     return { id, deleted: true };
@@ -229,6 +234,7 @@ export class AdsService {
 
   /** An end date before its start date would run for ever, so it is refused rather than guessed. */
   private assertDates(startsOn: string | null, endsOn: string | null) {
-    if (startsOn && endsOn && endsOn < startsOn) throw new BadRequestException('endsOn must be on or after startsOn');
+    if (startsOn && endsOn && endsOn < startsOn)
+      throw new BadRequestException({ code: 'GROWTH_ENDSON_MUST_BE_ON_OR_AFTER', message: 'endsOn must be on or after startsOn' });
   }
 }
