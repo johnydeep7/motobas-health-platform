@@ -259,6 +259,92 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: 'زرار تسجيل المكان',
     defaultAr: 'عيادة أو معمل أو صيدلية؟ سجّله بنفسك',
   },
+  // ——— التواصل
+  { key: 'contact.meta.title', group: 'contact', label: 'عنوان الصفحة في جوجل', defaultAr: 'تواصل ودعم' },
+  {
+    key: 'contact.meta.description',
+    group: 'contact',
+    label: 'وصف الصفحة في جوجل',
+    defaultAr: 'أرسل رسالة إلى إدارة ميعاد: مشكلة في حجز، أو حساب عيادة، أو معلومة غير صحيحة عن مكان، أو دفع. نرد على الرقم الذي تكتبه.',
+  },
+  { key: 'contact.kicker', group: 'contact', label: 'السطر الصغير فوق العنوان', defaultAr: 'تواصل ودعم' },
+  { key: 'contact.title', group: 'contact', label: 'عنوان الصفحة', defaultAr: 'أرسل لنا رسالة' },
+  {
+    key: 'contact.intro',
+    group: 'contact',
+    label: 'السطر تحت العنوان',
+    defaultAr:
+      'اكتب ما حدث بالتفصيل، وإذا كان لديك رقم حجز فاكتبه في الرسالة. يصل الرد إلى رقم الموبايل الذي ستكتبه، وإذا رغبت في متابعة رسالتك فأرسل رقم المتابعة.',
+  },
+  { key: 'contact.form.submit', group: 'contact', label: 'زرار إرسال الرسالة', defaultAr: 'أرسل الرسالة' },
+  { key: 'contact.form.successTitle', group: 'contact', label: 'عنوان رسالة النجاح', defaultAr: 'وصلتنا رسالتك' },
+  {
+    key: 'contact.form.success1',
+    group: 'contact',
+    label: 'رسالة النجاح — السطر ١',
+    defaultAr: 'سنراجع الرسالة ونرد عليك على رقم الموبايل الذي كتبته.',
+  },
+  {
+    key: 'contact.form.success2',
+    group: 'contact',
+    label: 'رسالة النجاح — السطر ٢',
+    defaultAr: 'إذا كانت المشكلة في حجز، فسيكون الرد أسرع إذا وضعت رقم الحجز في نص الرسالة.',
+  },
+  {
+    key: 'contact.form.success3',
+    group: 'contact',
+    label: 'رسالة النجاح — السطر ٣',
+    defaultAr: 'إذا رغبت في إرسال تفاصيل أكثر، أرسل رسالة أخرى واكتب فيها رقم المتابعة أعلاه.',
+  },
+  { key: 'contact.direct.title', group: 'contact', label: 'عنوان قسم الطرق الأخرى', defaultAr: 'طرق أخرى للتواصل' },
+  { key: 'contact.direct.sub', group: 'contact', label: 'السطر الصغير جنب العنوان', defaultAr: 'دون إرسال رسالة' },
+  { key: 'contact.route.manage.title', group: 'contact', label: 'كارت إدارة الحجز — العنوان', defaultAr: 'إدارة الحجز' },
+  {
+    key: 'contact.route.manage.text',
+    group: 'contact',
+    label: 'كارت إدارة الحجز — النص',
+    defaultAr: 'إذا كان معك رقم الحجز ورمزه، يمكنك متابعة الحجز أو إلغاؤه بنفسك دون انتظار رد أحد.',
+  },
+  { key: 'contact.route.manage.link', group: 'contact', label: 'كارت إدارة الحجز — نص الرابط', defaultAr: 'افتح إدارة الحجز' },
+  {
+    key: 'contact.route.staff.title',
+    group: 'contact',
+    label: 'كارت دخول العيادات — العنوان',
+    defaultAr: 'دخول العيادات والمعامل',
+  },
+  {
+    key: 'contact.route.staff.text',
+    group: 'contact',
+    label: 'كارت دخول العيادات — النص',
+    defaultAr: 'إذا كان لديك حساب مكان على ميعاد وكلمة المرور لا تعمل، فمدير المكان هو من يعيد ضبطها من صفحة الفريق.',
+  },
+  { key: 'contact.route.staff.link', group: 'contact', label: 'كارت دخول العيادات — نص الرابط', defaultAr: 'دخول الموظفين' },
+  {
+    key: 'contact.channel.whatsapp',
+    group: 'contact',
+    label: 'وصف قناة واتساب',
+    defaultAr: 'الرقم نفسه على واتساب. أرسل رسالتك ومعه رقم المتابعة إن وُجد.',
+  },
+  { key: 'contact.channel.whatsapp.cta', group: 'contact', label: 'نص رابط واتساب', defaultAr: 'افتح واتساب' },
+  {
+    key: 'contact.channel.telegram',
+    group: 'contact',
+    label: 'وصف قناة تليجرام',
+    defaultAr: 'راسلنا على تليجرام، واكتب رقم المتابعة إن كان لديك واحد.',
+  },
+  {
+    key: 'contact.channel.phone',
+    group: 'contact',
+    label: 'وصف قناة التليفون',
+    defaultAr: 'اتصل بنا في مواعيد العمل. وإذا لم يرد أحد، أرسل رسالة من النموذج وسنتصل بك على الرقم الذي تكتبه.',
+  },
+  {
+    key: 'contact.channel.email',
+    group: 'contact',
+    label: 'وصف قناة الإيميل',
+    defaultAr: 'لأي شكوى أو موضوع لا يندرج تحت الخيارات أعلاه. اكتب فيه رقم المتابعة إذا كنت قد أرسلت رسالة من هنا من قبل.',
+  },
+  { key: 'contact.channel.link', group: 'contact', label: 'وصف القناة من نوع رابط', defaultAr: 'صفحة أو حساب رسمي تابع لميعاد.' },
 ];
 
 /** Every default as one lookup: what a page renders when the database holds nothing for that key. */
