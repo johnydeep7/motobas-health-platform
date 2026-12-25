@@ -12,12 +12,8 @@ import { arValidity, arMsg } from '../_lib/ar-validate';
 const PHONE_PATTERN = /^\+?[0-9]{8,15}$/;
 /** Today in Cairo, as YYYY-MM-DD: the latest a birth date field may offer. */
 const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-const phoneProblem = (value: string) =>
-  value.trim() === ''
-    ? 'اكتب رقم الموبايل.'
-    : PHONE_PATTERN.test(value.trim())
-      ? ''
-      : 'الرقم ده ناقص. اكتب رقم موبايل صحيح زي 01012345678.';
+const phoneProblem = (value: string, t: (key: string) => string) =>
+  value.trim() === '' ? t('book.phone.empty') : PHONE_PATTERN.test(value.trim()) ? '' : t('book.phone.invalid');
 import { answerBookingChallenge } from '../_lib/booking-challenge';
 import { markBookedNow } from '../_lib/announcements';
 import { saveBookingHere } from '../_lib/saved-booking';
@@ -304,11 +300,11 @@ function BookForm({ texts }: { texts: SiteTexts }) {
     setBusy(false);
     if (r.ok) {
       setCodeSent(true);
-      setMsg('أرسلنا رمزًا إلى رقمك. اكتبه هنا.');
+      setMsg(t('book.code.sent'));
     } else if (r.status === 409 && (r.data as { code?: string }).code === 'TELEGRAM_NOT_LINKED') {
       setBotUrl(String((r.data as { botUrl?: string }).botUrl ?? ''));
-      setMsg('افتح بوت تليجرام وشارك رقمك مرة واحدة، ثم عُد واطلب الرمز.');
-    } else setMsg(r.status === 429 ? 'طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.' : 'لم نتمكن من إرسال الرمز. راجع الرقم وحاول مرة أخرى.');
+      setMsg(t('book.code.telegram'));
+    } else setMsg(r.status === 429 ? t('book.code.tooMany') : t('book.code.sendFailed'));
   }
   async function verify(c: string = code) {
     setBusy(true);
@@ -317,8 +313,8 @@ function BookForm({ texts }: { texts: SiteTexts }) {
     setBusy(false);
     if (r.ok) {
       setVtoken((r.data as { verificationToken: string }).verificationToken);
-      setMsg('تم تأكيد الرقم.');
-    } else setMsg('الرمز غير صحيح أو منتهي الصلاحية.');
+      setMsg(t('book.code.confirmed'));
+    } else setMsg(t('book.code.wrong'));
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -381,23 +377,19 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       // Either the box went back to unchecked, or the notice changed under this page: show the current words and ask again.
       setAgreed(false);
       loadConsent();
-      setMsg(
-        code === 'CONSENT_VERSION_MISMATCH'
-          ? 'تم تحديث نص الموافقة. اقرأ النص الجديد ووافق عليه من جديد.'
-          : 'يجب الموافقة على الملخص قبل الحجز.',
-      );
+      setMsg(code === 'CONSENT_VERSION_MISMATCH' ? t('book.error.consentUpdated') : t('book.error.consentRequired'));
       return;
     }
     setMsg(
       serverErrorText(
         r.data,
         r.status === 409
-          ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.'
+          ? t('book.error.slotTaken')
           : r.status === 429
-            ? 'بلغت الحد الأقصى من الحجوزات على هذا الرقم. تواصل مع العيادة.'
+            ? t('book.error.limit')
             : r.status === 401
-              ? 'انتهت صلاحية التحقق. اطلب رمزًا جديدًا.'
-              : 'لم نتمكن من إتمام الحجز. راجع البيانات.',
+              ? t('book.error.verifyExpired')
+              : t('book.error.generic'),
       ),
     );
   }
@@ -709,14 +701,14 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           onChange={(e) => setForSomeoneElse(e.target.checked)}
           data-for-someone
         />
-        بحجز لحد تاني (والدي، والدتي، ابني…)
+        {t('book.other.label')}
       </label>
       {forSomeoneElse && (
         <p className="hint" data-for-someone-hint>
-          اكتب اسم ورقم اللي هيروح العيادة. التأكيد وكارت الحجز هيفضلوا معاك إنت، وتعرضهم هناك.
+          {t('book.other.hint')}
         </p>
       )}
-      <label htmlFor="name">{forSomeoneElse ? 'اسم اللي هيحضر' : 'الاسم'}</label>
+      <label htmlFor="name">{forSomeoneElse ? t('book.field.nameOther') : t('book.field.name')}</label>
       <input
         id="name"
         autoComplete="name"
@@ -729,18 +721,18 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       />
       {factsOpen && (
         <div className="booking-facts">
-          <p className="hint">لو حبيت، اكتب تاريخ الميلاد والنوع — بيساعدوا العيادة في تقاريرها، والحجز بيكمل من غيرهم عادي.</p>
-          <label htmlFor="birthDate">تاريخ الميلاد (اختياري)</label>
+          <p className="hint">{t('book.field.birthHint')}</p>
+          <label htmlFor="birthDate">{t('book.field.birth')}</label>
           <input id="birthDate" type="date" value={birthDate} max={todayKey} onChange={(e) => setBirthDate(e.target.value)} />
-          <label htmlFor="gender">النوع (اختياري)</label>
+          <label htmlFor="gender">{t('book.field.gender')}</label>
           <select id="gender" value={gender} onChange={(e) => setGender(e.target.value)}>
-            <option value="">بدون تحديد</option>
-            <option value="FEMALE">أنثى</option>
-            <option value="MALE">ذكر</option>
+            <option value="">{t('book.gender.none')}</option>
+            <option value="FEMALE">{t('book.gender.female')}</option>
+            <option value="MALE">{t('book.gender.male')}</option>
           </select>
         </div>
       )}
-      <label htmlFor="phone">{forSomeoneElse ? 'رقم موبايل اللي هيحضر' : 'رقم الموبايل'}</label>
+      <label htmlFor="phone">{forSomeoneElse ? t('book.field.phoneOther') : t('book.field.phone')}</label>
       <input
         id="phone"
         autoComplete="tel"
@@ -755,14 +747,14 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         }}
         pattern="\+?[0-9]{8,15}"
         required
-        aria-invalid={phoneTouched && !!phoneProblem(phone)}
-        aria-describedby={phoneTouched && phoneProblem(phone) ? 'phone-error' : undefined}
-        className={phoneTouched && phoneProblem(phone) ? 'field-invalid' : undefined}
+        aria-invalid={phoneTouched && !!phoneProblem(phone, t)}
+        aria-describedby={phoneTouched && phoneProblem(phone, t) ? 'phone-error' : undefined}
+        className={phoneTouched && phoneProblem(phone, t) ? 'field-invalid' : undefined}
         {...arValidity(arMsg.phone)}
       />
-      {phoneTouched && phoneProblem(phone) ? (
+      {phoneTouched && phoneProblem(phone, t) ? (
         <p className="field-error" id="phone-error" role="alert">
-          {phoneProblem(phone)}
+          {phoneProblem(phone, t)}
         </p>
       ) : null}
       {needsCode && (
@@ -772,18 +764,18 @@ function BookForm({ texts }: { texts: SiteTexts }) {
               type="button"
               disabled={busy}
               onClick={() => {
-                if (phoneProblem(phone)) {
+                if (phoneProblem(phone, t)) {
                   setPhoneTouched(true);
                   return;
                 }
                 void sendCode();
               }}
             >
-              أرسل رمز التحقق
+              {t('book.sendCode')}
             </button>
           ) : (
             <>
-              <label htmlFor="code">رمز التحقق (6 أرقام)</label>
+              <label htmlFor="code">{t('book.field.code')}</label>
               <input
                 id="code"
                 inputMode="numeric"
@@ -800,7 +792,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
                 {...arValidity(arMsg.code)}
               />
               <button type="button" disabled={busy || code.length !== 6} onClick={() => void verify(code)}>
-                تحقق
+                {t('book.verify')}
               </button>
             </>
           )}
@@ -809,16 +801,16 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !detail) && (
         <p className="hint">
           {!detail
-            ? 'الخدمة مش محمّلة. حدّث الصفحة.'
+            ? t('book.hint.serviceNotLoaded')
             : needsCode
-              ? 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.'
+              ? t('book.hint.fillAndVerify')
               : mode === 'DIRECT' && !slotId
-                ? 'اختر ميعادًا.'
-                : 'نص الموافقة مش محمّل. حدّث الصفحة.'}
+                ? t('book.hint.pickSlot')
+                : t('book.hint.consentNotLoaded')}
         </p>
       )}
       <section className="consent-box" aria-labelledby="consent-h">
-        <h2 id="consent-h">{consent?.title ?? 'قبل تأكيد الحجز'}</h2>
+        <h2 id="consent-h">{consent?.title ?? t('book.consent.title')}</h2>
         {consent ? (
           <>
             <p>{consent.intro}</p>
@@ -848,12 +840,12 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             {!agreed ? <p className="hint consent-agree-hint">{arMsg.consent}</p> : null}
           </>
         ) : (
-          <p className="hint">{consentLoading ? 'جارٍ تحميل نص الموافقة...' : 'لم نتمكن من تحميل نص الموافقة. حدّث الصفحة لإكمال الحجز.'}</p>
+          <p className="hint">{consentLoading ? t('book.consent.loading') : t('book.consent.failed')}</p>
         )}
       </section>
       <TurnstileGate onToken={setTurnstileToken} resetSignal={turnstileReset} />
       <button type="submit" disabled={busy || !detail || needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed}>
-        {mode === 'DIRECT' ? 'تأكيد الحجز' : 'أرسل طلب الحجز'}
+        {mode === 'DIRECT' ? t('book.submit.confirm') : t('book.submit.request')}
       </button>
       {msg && (
         <p className="manage-message" role="alert">
@@ -863,7 +855,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
       {botUrl.startsWith('https://t.me/') && (
         <p>
           <a href={botUrl} target="_blank" rel="noreferrer">
-            افتح بوت تليجرام
+            {t('book.openTelegram')}
           </a>
         </p>
       )}
@@ -872,12 +864,13 @@ function BookForm({ texts }: { texts: SiteTexts }) {
 }
 
 export default function BookFlow({ texts = {} }: { texts?: SiteTexts }) {
+  const t = textReader(texts);
   return (
     <main className="shell manage-page">
       <SiteHeader />
       <section className="manage-panel">
-        <h1 className="page-title">احجز ميعادك</h1>
-        <Suspense fallback={<p>جارٍ التحميل...</p>}>
+        <h1 className="page-title">{t('book.page.title')}</h1>
+        <Suspense fallback={<p>{t('book.loading')}</p>}>
           <BookForm texts={texts} />
         </Suspense>
       </section>
