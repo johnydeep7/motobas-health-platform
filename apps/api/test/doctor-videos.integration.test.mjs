@@ -149,17 +149,20 @@ test('the admin adds, edits, reorders, hides and deletes for any doctor, and eve
   assert.equal(first.status, 201, await first.text());
   const second = await adminCall('POST', path, { url: 'https://www.youtube.com/watch?v=bbbbbbbbbbb' });
   assert.equal(second.status, 201);
+  const one = (await first.json()).item;
+  const two = (await second.json()).item;
 
   const list = await (await adminCall('GET', path)).json();
-  assert.equal(list.items.length, 2);
   assert.equal(list.enabled, true);
-  const [one, two] = list.items;
+  assert.ok(list.items.some((item) => item.id === one.id && item.titleAr === 'كلمة عن العيادة'));
 
-  const reordered = await adminCall('PUT', `${path}/order`, { ids: [two.id, one.id] });
+  // The order is the whole list at once, so it names every video this doctor has, with the two new ones first.
+  const rest = list.items.filter((item) => item.id !== one.id && item.id !== two.id).map((item) => item.id);
+  const reordered = await adminCall('PUT', `${path}/order`, { ids: [two.id, one.id, ...rest] });
   assert.equal(reordered.status, 200);
   const afterMove = await (await adminCall('GET', path)).json();
   assert.deepEqual(
-    afterMove.items.map((item) => item.id),
+    afterMove.items.slice(0, 2).map((item) => item.id),
     [two.id, one.id],
   );
 
@@ -173,9 +176,9 @@ test('the admin adds, edits, reorders, hides and deletes for any doctor, and eve
   const removed = await adminCall('DELETE', `${path}/${two.id}`);
   assert.equal(removed.status, 200);
   const afterDelete = await (await adminCall('GET', path)).json();
-  assert.deepEqual(
-    afterDelete.items.map((item) => item.id),
-    [one.id],
+  assert.equal(
+    afterDelete.items.some((item) => item.id === two.id),
+    false,
   );
 
   const log = await (await adminCall('GET', '/platform-admin/audit-log?type=DoctorVideo&limit=50')).json();
