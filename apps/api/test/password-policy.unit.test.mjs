@@ -5,7 +5,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { generateStrongPassword, MIN_PASSWORD_LENGTH, passwordProblem } from '../dist/auth/password-policy.js';
+import {
+  generateStrongPassword,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_RULE_AR,
+  passwordProblem,
+  passwordRuleText,
+} from '../dist/auth/password-policy.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -55,4 +61,16 @@ test('the panel and the API agree on the minimum length', () => {
   const match = /MIN_PASSWORD_LENGTH = (\d+)/.exec(web);
   assert.ok(match, 'the web rule is a named constant');
   assert.equal(Number(match[1]), MIN_PASSWORD_LENGTH, 'the screen promises exactly what the server enforces');
+});
+
+test('the minimum length comes from the caller, so «قواعد المنصة» can move it without a deploy', () => {
+  const value = 'Abcdefgh1234';
+  assert.equal(passwordProblem(value, { email: 'someone@example.com' }, 12), null);
+  assert.match(passwordProblem(value, { email: 'someone@example.com' }, 16), /16 حرف/);
+  assert.match(passwordProblem(value, { email: 'someone@example.com' }, 16), /12 حرف بس/);
+});
+
+test('the rule is said in the number that is in force, not the number the code shipped with', () => {
+  assert.equal(passwordRuleText(), PASSWORD_RULE_AR);
+  assert.match(passwordRuleText(16), /16 حرف/);
 });

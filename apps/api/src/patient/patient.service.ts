@@ -5,6 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { FeaturesService } from '../growth/features.service';
 import { normalizePhone } from '../booking/phone';
 import { passwordProblem, generateStrongPassword } from '../auth/password-policy';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { priceForPatient, priceIsUnverified } from '../common/patient-price';
 import { ERASED_NAME } from '../booking/booking.service';
 
@@ -34,6 +35,7 @@ export class PatientService {
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
     private readonly auth: AuthService,
+    private readonly rules: PlatformRulesService,
   ) {}
 
   /**
@@ -69,7 +71,7 @@ export class PatientService {
     } catch {
       throw new BadRequestException('اكتب رقم موبايل صحيح، مثال 01012345678.');
     }
-    const problem = passwordProblem(input.password ?? '', { displayName: fullName });
+    const problem = passwordProblem(input.password ?? '', { displayName: fullName }, (await this.rules.get()).passwordMinLength);
     if (problem) throw new BadRequestException(problem);
     // One login per number, whoever it belongs to. A staff account on the same number is refused the same way: the
     // phone column is unique on users, so the second account would be a second way into the same number's record.

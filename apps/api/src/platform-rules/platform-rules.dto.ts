@@ -113,4 +113,64 @@ export class UpdatePlatformRulesDto {
   @IsString()
   @Length(0, 300, { message: 'السبب أطول من ٣٠٠ حرف.' })
   reason?: string;
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: `${r.passwordMinLength.label}: لازم يكون رقم صحيح.` })
+  @Min(r.passwordMinLength.min, { message: `${r.passwordMinLength.label}: أقل قيمة ${r.passwordMinLength.min}.` })
+  @Max(r.passwordMinLength.max, { message: `${r.passwordMinLength.label}: أقصى قيمة ${r.passwordMinLength.max}.` })
+  passwordMinLength?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: `${r.patientEntryPerHour.label}: لازم يكون رقم صحيح.` })
+  @Min(r.patientEntryPerHour.min, { message: `${r.patientEntryPerHour.label}: أقل قيمة ${r.patientEntryPerHour.min}.` })
+  @Max(r.patientEntryPerHour.max, { message: `${r.patientEntryPerHour.label}: أقصى قيمة ${r.patientEntryPerHour.max}.` })
+  patientEntryPerHour?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: `${r.patientGooglePerHour.label}: لازم يكون رقم صحيح.` })
+  @Min(r.patientGooglePerHour.min, { message: `${r.patientGooglePerHour.label}: أقل قيمة ${r.patientGooglePerHour.min}.` })
+  @Max(r.patientGooglePerHour.max, { message: `${r.patientGooglePerHour.label}: أقصى قيمة ${r.patientGooglePerHour.max}.` })
+  patientGooglePerHour?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: `${r.patientEmailStartPerHour.label}: لازم يكون رقم صحيح.` })
+  @Min(r.patientEmailStartPerHour.min, { message: `${r.patientEmailStartPerHour.label}: أقل قيمة ${r.patientEmailStartPerHour.min}.` })
+  @Max(r.patientEmailStartPerHour.max, { message: `${r.patientEmailStartPerHour.label}: أقصى قيمة ${r.patientEmailStartPerHour.max}.` })
+  patientEmailStartPerHour?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: `${r.patientEmailStartPerPhonePerHour.label}: لازم يكون رقم صحيح.` })
+  @Min(r.patientEmailStartPerPhonePerHour.min, {
+    message: `${r.patientEmailStartPerPhonePerHour.label}: أقل قيمة ${r.patientEmailStartPerPhonePerHour.min}.`,
+  })
+  @Max(r.patientEmailStartPerPhonePerHour.max, {
+    message: `${r.patientEmailStartPerPhonePerHour.label}: أقصى قيمة ${r.patientEmailStartPerPhonePerHour.max}.`,
+  })
+  patientEmailStartPerPhonePerHour?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: `${r.patientEmailConfirmPerHour.label}: لازم يكون رقم صحيح.` })
+  @Min(r.patientEmailConfirmPerHour.min, {
+    message: `${r.patientEmailConfirmPerHour.label}: أقل قيمة ${r.patientEmailConfirmPerHour.min}.`,
+  })
+  @Max(r.patientEmailConfirmPerHour.max, {
+    message: `${r.patientEmailConfirmPerHour.label}: أقصى قيمة ${r.patientEmailConfirmPerHour.max}.`,
+  })
+  patientEmailConfirmPerHour?: number | null;
+
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt({ message: `${r.patientClinicConfirmPerHour.label}: لازم يكون رقم صحيح.` })
+  @Min(r.patientClinicConfirmPerHour.min, {
+    message: `${r.patientClinicConfirmPerHour.label}: أقل قيمة ${r.patientClinicConfirmPerHour.min}.`,
+  })
+  @Max(r.patientClinicConfirmPerHour.max, {
+    message: `${r.patientClinicConfirmPerHour.label}: أقصى قيمة ${r.patientClinicConfirmPerHour.max}.`,
+  })
+  patientClinicConfirmPerHour?: number | null;
 }

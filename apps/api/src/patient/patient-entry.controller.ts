@@ -19,6 +19,7 @@ import { clientIp } from '../common/client-ip';
 import { getRateStore } from '../common/rate-limit';
 import { SessionAuthGuard, AuthenticatedRequest } from '../auth/guards/session-auth.guard';
 import { PatientEntryService } from './patient-entry.service';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 
 const COOKIE_NAME = 'motobas_session';
 const DEVICE_COOKIE = 'motobas_patient_device';
@@ -44,7 +45,10 @@ type EntryAnswer = {
  */
 @Controller('patient')
 export class PatientEntryController {
-  constructor(private readonly entry: PatientEntryService) {}
+  constructor(
+    private readonly entry: PatientEntryService,
+    private readonly rules: PlatformRulesService,
+  ) {}
 
   @Get('status')
   @Header('Cache-Control', 'no-store')
@@ -56,7 +60,7 @@ export class PatientEntryController {
   @Post('entry')
   @Header('Cache-Control', 'no-store')
   async start(@Body() body: { phone?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.throttle(`patient-entry:${clientIp(req)}`, 30);
+    await this.throttle(`patient-entry:${clientIp(req)}`, (await this.rules.get()).patientEntryPerHour);
     const deviceToken = readCookie(req, DEVICE_COOKIE);
     const result = await this.entry.entry(body.phone ?? '', deviceToken);
     return this.answer(result, res);
@@ -65,7 +69,7 @@ export class PatientEntryController {
   @Post('verify/google')
   @Header('Cache-Control', 'no-store')
   async google(@Body() body: { phone?: string; credential?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.throttle(`patient-google:${clientIp(req)}`, 20);
+    await this.throttle(`patient-google:${clientIp(req)}`, (await this.rules.get()).patientGooglePerHour);
     const result = await this.entry.entryWithGoogle(body.phone ?? '', body.credential ?? '', userAgent(req));
     return this.answer(result, res);
   }
@@ -73,15 +77,16 @@ export class PatientEntryController {
   @Post('verify/email/start')
   @Header('Cache-Control', 'no-store')
   async startEmailCode(@Body() body: { phone?: string }, @Req() req: Request) {
-    await this.throttle(`patient-email-start:${clientIp(req)}`, 10);
-    await this.throttle(`patient-email-start-phone:${(body.phone ?? '').trim()}`, 5);
+    const limits = await this.rules.get();
+    await this.throttle(`patient-email-start:${clientIp(req)}`, limits.patientEmailStartPerHour);
+    await this.throttle(`patient-email-start-phone:${(body.phone ?? '').trim()}`, limits.patientEmailStartPerPhonePerHour);
     return this.entry.emailCodeStart(body.phone ?? '');
   }
 
   @Post('verify/email/confirm')
   @Header('Cache-Control', 'no-store')
   async emailCode(@Body() body: { phone?: string; code?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.throttle(`patient-email-confirm:${clientIp(req)}`, 20);
+    await this.throttle(`patient-email-confirm:${clientIp(req)}`, (await this.rules.get()).patientEmailConfirmPerHour);
     const result = await this.entry.emailCodeConfirm(body.phone ?? '', body.code ?? '', userAgent(req));
     return this.answer(result, res);
   }
@@ -89,7 +94,7 @@ export class PatientEntryController {
   @Post('verify/clinic/confirm')
   @Header('Cache-Control', 'no-store')
   async clinicCode(@Body() body: { phone?: string; code?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.throttle(`patient-clinic-confirm:${clientIp(req)}`, 20);
+    await this.throttle(`patient-clinic-confirm:${clientIp(req)}`, (await this.rules.get()).patientClinicConfirmPerHour);
     const result = await this.entry.clinicCodeConfirm(body.phone ?? '', body.code ?? '', userAgent(req));
     return this.answer(result, res);
   }

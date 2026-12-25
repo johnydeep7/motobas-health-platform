@@ -11,6 +11,13 @@ export const MAX_PASSWORD_LENGTH = 72;
 /** The rule in the words the admin and the clinic see. Nothing accepts a password without showing this first. */
 export const PASSWORD_RULE_AR = `كلمة المرور لازم تكون ${MIN_PASSWORD_LENGTH} حرف على الأقل.`;
 
+/**
+ * The same sentence for a minimum length that came from «قواعد المنصة» instead of from the code. The panel can move the
+ * number, so every refusal and every hint is built from the value that is in force — a screen that still said 12 while
+ * the rule said 16 would be the one thing worse than no rule at all.
+ */
+export const passwordRuleText = (minLength: number = MIN_PASSWORD_LENGTH): string => `كلمة المرور لازم تكون ${minLength} حرف على الأقل.`;
+
 /** Generated passwords: long enough that nobody has to memorise one, and drawn from characters that read clearly. */
 export const GENERATED_PASSWORD_LENGTH = 20;
 
@@ -62,10 +69,14 @@ const OBVIOUS = new Set([
  * Why this typed password is not acceptable, in Arabic, or null when it is. The message states the rule rather than
  * only refusing, so a weak password is never silently accepted or silently dropped.
  */
-export function passwordProblem(password: string, identity?: { email?: string | null; displayName?: string | null }): string | null {
+export function passwordProblem(
+  password: string,
+  identity?: { email?: string | null; displayName?: string | null },
+  minLength: number = MIN_PASSWORD_LENGTH,
+): string | null {
   const value = password ?? '';
-  if (value.length < MIN_PASSWORD_LENGTH) {
-    return `${PASSWORD_RULE_AR} المكتوب ${value.length} حرف بس.`;
+  if (value.length < minLength) {
+    return `${passwordRuleText(minLength)} المكتوب ${value.length} حرف بس.`;
   }
   if (value.length > MAX_PASSWORD_LENGTH) {
     return `كلمة المرور أطول من ${MAX_PASSWORD_LENGTH} حرف. اختار واحدة أقصر.`;
@@ -82,10 +93,9 @@ export function passwordProblem(password: string, identity?: { email?: string | 
   if (email && lower === email) return 'كلمة المرور مش ممكن تكون نفس الإيميل. اختار واحدة تانية.';
   if (email) {
     const localPart = email.split('@')[0];
-    if (localPart.length >= MIN_PASSWORD_LENGTH && lower === localPart)
-      return 'كلمة المرور مش ممكن تكون نفس اسم الإيميل. اختار واحدة تانية.';
+    if (localPart.length >= minLength && lower === localPart) return 'كلمة المرور مش ممكن تكون نفس اسم الإيميل. اختار واحدة تانية.';
   }
   const name = identity?.displayName?.trim().toLowerCase();
-  if (name && name.length >= MIN_PASSWORD_LENGTH && lower === name) return 'كلمة المرور مش ممكن تكون نفس الاسم. اختار واحدة تانية.';
+  if (name && name.length >= minLength && lower === name) return 'كلمة المرور مش ممكن تكون نفس الاسم. اختار واحدة تانية.';
   return null;
 }

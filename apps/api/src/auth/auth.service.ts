@@ -203,7 +203,7 @@ export class AuthService {
     if (!user?.passwordHash) throw new UnauthorizedException({ code: 'AUTH_INVALID_CREDENTIALS', message: 'Invalid credentials' });
     const valid = await argon2.verify(user.passwordHash, currentPassword).catch(() => false);
     if (!valid) throw new UnauthorizedException({ code: 'AUTH_INVALID_CREDENTIALS', message: 'Invalid credentials' });
-    const problem = passwordProblem(newPassword, user);
+    const problem = passwordProblem(newPassword, user, (await this.rules.get()).passwordMinLength);
     if (problem) throw new BadRequestException(problem);
     if (newPassword === currentPassword) throw new BadRequestException('كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.');
     const now = new Date();

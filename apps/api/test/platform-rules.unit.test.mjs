@@ -19,7 +19,7 @@ test('a database that never saved a rule runs exactly the values the code shippe
   assert.deepEqual(effectiveRules(null), RULE_DEFAULTS);
   assert.deepEqual(effectiveRules(undefined), RULE_DEFAULTS);
   assert.deepEqual(effectiveRules({}), RULE_DEFAULTS);
-  assert.equal(RULE_KEYS.length, 13);
+  assert.equal(RULE_KEYS.length, 20);
   assert.equal(RULE_DEFAULTS.maxActiveBookingsPerPhone, 5);
   assert.equal(RULE_DEFAULTS.pendingRequestTtlHours, 48);
   assert.equal(RULE_DEFAULTS.sessionHours, 12);
