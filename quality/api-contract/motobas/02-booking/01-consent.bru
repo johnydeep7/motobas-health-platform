@@ -14,7 +14,8 @@ script:post-response {
   test("the notice is served before there is any booking", function () {
     expect(res.getStatus()).to.equal(200);
     const body = res.getBody();
-    expect(body.version).to.match(/^\d{4}-\d{2}-\d{2}$/);
+    // A same-day rewrite carries a suffix: the version names the words, so two texts on one day cannot share it.
+    expect(body.version).to.match(/^\d{4}-\d{2}-\d{2}(\.\d+)?$/);
     expect(body.title).to.be.a("string");
     expect(body.points).to.be.an("array");
     expect(body.points.length).to.be.greaterThan(3);

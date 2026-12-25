@@ -366,7 +366,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     key: 'privacy.meta.description',
     group: 'privacy',
     label: 'وصف الصفحة في جوجل',
-    defaultAr: 'البيانات التي يجمعها ميعاد عند الحجز، ولماذا، ومن يطّلع عليها، والكوكيز، ومدة الاحتفاظ بها، وكيف تطلب حذفها. الإصدار ٢٫٠.',
+    defaultAr: 'البيانات التي يجمعها ميعاد عند الحجز، ولماذا، ومن يطّلع عليها، والكوكيز، ومدة الاحتفاظ بها، وكيف تطلب حذفها. الإصدار ٢٫١.',
   },
   { key: 'privacy.eyebrow', group: 'privacy', label: 'السطر الصغير فوق العنوان', defaultAr: 'الخصوصية وبياناتك' },
   { key: 'privacy.title', group: 'privacy', label: 'عنوان الصفحة', defaultAr: 'سياسة الخصوصية' },
@@ -381,7 +381,8 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     key: 'privacy.notice',
     group: 'privacy',
     label: 'سطر «إيه اللي اتغير» تحت التاريخ',
-    defaultAr: 'النسخة ٢٫٠: نص جديد بالكامل بلغة أبسط، وفيه بند صريح عن الكوكيز والتخزين على جهازك، وحقوقك، ومدد الاحتفاظ.',
+    defaultAr:
+      'النسخة ٢٫١: تعديلات على وصف مزوّدي الخدمة، وإضافة التزام الإبلاغ عن أي اختراق خلال ٧٢ ساعة، وتوضيح مدة صلاحية رمز الحذف، وشيل بند الحقول الاختيارية اللي لسه مش مفعّلة.',
   },
   { key: 'privacy.other.label', group: 'privacy', label: 'نص رابط الصفحة التانية', defaultAr: 'اقرأ كمان شروط الاستخدام' },
   { key: 'privacy.b1.heading', group: 'privacy', label: '«مقدمة» — العنوان', defaultAr: 'مقدمة' },
@@ -455,23 +456,10 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr: 'موافقتك على الحجز: النص اللي قرأته، وتاريخ موافقتك، والنسخة اللي وافقت عليها.',
   },
   {
-    key: 'privacy.b4.heading',
-    group: 'privacy',
-    label: '«٣. حاجات اختيارية (مش مطلوبة والحجز بيكم» — العنوان',
-    defaultAr: '٣. حاجات اختيارية (مش مطلوبة والحجز بيكمل من غيرها)',
-  },
-  {
-    key: 'privacy.b4.p1',
-    group: 'privacy',
-    label: '«٣. حاجات اختيارية (مش مطلوبة والحجز بيكم» — النص 1',
-    defaultAr:
-      'لو حبيت، تقدر تكتب تاريخ ميلادك والنوع. بنستخدمهم في تقارير العيادة بس، عشان تعرف أعمار المرضى ونوعهم. مش مطلوبين، ومش بنرفض حجزك لو ماحبتش تكتبهم.',
-  },
-  {
     key: 'privacy.b5.heading',
     group: 'privacy',
-    label: '«٤. حاجات بتتاخد لوحدها من غير ما تكتبها» — العنوان',
-    defaultAr: '٤. حاجات بتتاخد لوحدها من غير ما تكتبها',
+    label: '«٣. حاجات بتتاخد لوحدها من غير ما تكتبها» — العنوان',
+    defaultAr: '٣. حاجات بتتاخد لوحدها من غير ما تكتبها',
   },
   {
     key: 'privacy.b5.l1',
@@ -493,7 +481,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: '«٤. حاجات بتتاخد لوحدها من غير ما تكتبها» — سطر 3',
     defaultAr: 'نماذج التواصل والشراكة وطلبات استلام الصفحات: الاسم، والموبايل، ونص الرسالة، عشان نرد عليك.',
   },
-  { key: 'privacy.b6.heading', group: 'privacy', label: '«٥. حاجات مش بناخدها أبدًا» — العنوان', defaultAr: '٥. حاجات مش بناخدها أبدًا' },
+  { key: 'privacy.b6.heading', group: 'privacy', label: '«٤. حاجات مش بناخدها أبدًا» — العنوان', defaultAr: '٤. حاجات مش بناخدها أبدًا' },
   {
     key: 'privacy.b6.p1',
     group: 'privacy',
@@ -501,7 +489,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr:
       'مفيش تشخيص، ولا تاريخ مرضي، ولا تحاليل، ولا أشعة، لأن المنصة بتحجز مواعيد بس ومش بتقدم خدمة طبية. ومش بنطلب الرقم القومي، ومفيش خانة في الحجز بتكتب فيها تفاصيل صحية. ومفيش تتبع إعلاني، ومفيش بيع بيانات، ومفيش مشاركة مع شركات إعلانات.',
   },
-  { key: 'privacy.b7.heading', group: 'privacy', label: '«٦. بنستخدم بياناتك في إيه» — العنوان', defaultAr: '٦. بنستخدم بياناتك في إيه' },
+  { key: 'privacy.b7.heading', group: 'privacy', label: '«٥. بنستخدم بياناتك في إيه» — العنوان', defaultAr: '٥. بنستخدم بياناتك في إيه' },
   {
     key: 'privacy.b7.l1',
     group: 'privacy',
@@ -538,7 +526,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: '«٦. بنستخدم بياناتك في إيه» — سطر 6',
     defaultAr: 'نرد على طلباتك، وننفّذ أي التزام قانوني علينا.',
   },
-  { key: 'privacy.b8.heading', group: 'privacy', label: '«٧. مين بيشوف بياناتك» — العنوان', defaultAr: '٧. مين بيشوف بياناتك' },
+  { key: 'privacy.b8.heading', group: 'privacy', label: '«٦. مين بيشوف بياناتك» — العنوان', defaultAr: '٦. مين بيشوف بياناتك' },
   {
     key: 'privacy.b8.l1',
     group: 'privacy',
@@ -557,7 +545,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'privacy',
     label: '«٧. مين بيشوف بياناتك» — سطر 3',
     defaultAr:
-      'مزوّدو الخدمة اللي بيشغّلوا الموقع: الاستضافة، وقاعدة البيانات، وأداة الإحصاءات، ومزوّد الدفع لو العيادة فعّلته، وخدمة تنبيهات المتصفح. دول بيتعاملوا مع البيانات لحسابنا وبضمانات حماية، ومش بيستخدموها لنفسهم.',
+      'مزوّدو الخدمة اللي بيشغّلوا الموقع: الاستضافة وقاعدة البيانات، وأداة الإحصاءات، ومزوّد الدفع لو العيادة فعّلته، وخدمة تنبيهات المتصفح. وبنستخدم كمان أدوات بتشغّل المنصة: Sentry لمتابعة الأخطاء، وUptimeRobot لمتابعة إن الموقع شغال، وCloudflare Turnstile لحماية النماذج من الروبوتات، وGitHub لتخزين الكود ومراجعته، وExpo لبناء تطبيق الموبايل. دول بيتعاملوا مع البيانات لحسابنا وبضمانات حماية، ومش بيستخدموها لنفسهم.',
   },
   {
     key: 'privacy.b8.l4',
@@ -568,8 +556,8 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   {
     key: 'privacy.b9.heading',
     group: 'privacy',
-    label: '«٨. عيادة تانية ما بتشوفش حاجة» — العنوان',
-    defaultAr: '٨. عيادة تانية ما بتشوفش حاجة',
+    label: '«٧. عيادة تانية ما بتشوفش حاجة» — العنوان',
+    defaultAr: '٧. عيادة تانية ما بتشوفش حاجة',
   },
   {
     key: 'privacy.b9.p1',
@@ -578,7 +566,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr:
       'عيادة ما تقدرش تشوف حجوزات عيادة تانية، ولا ملاحظات عيادة تانية. بيانات الحجز بتخص العيادة اللي حجزت عندها بس. والإحصائيات اللي بنعرضها للعيادة أرقام مجمعة، من غير أسماء ولا أرقام موبايل. ورقم موبايلك بيتقنّع في قوايم الإدارة (آخر ٣ أرقام)، وبيبان كامل في تفاصيل الحجز بس.',
   },
-  { key: 'privacy.b10.heading', group: 'privacy', label: '«٩. التنبيهات والتذكير» — العنوان', defaultAr: '٩. التنبيهات والتذكير' },
+  { key: 'privacy.b10.heading', group: 'privacy', label: '«٨. التنبيهات والتذكير» — العنوان', defaultAr: '٨. التنبيهات والتذكير' },
   {
     key: 'privacy.b10.p1',
     group: 'privacy',
@@ -589,8 +577,8 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   {
     key: 'privacy.b11.heading',
     group: 'privacy',
-    label: '«١٠. سجل الزيارات وحساب المريض (مش مفعّلي» — العنوان',
-    defaultAr: '١٠. سجل الزيارات وحساب المريض (مش مفعّلين حاليًا)',
+    label: '«٩. سجل الزيارات وحساب المريض (مش مفعّلي» — العنوان',
+    defaultAr: '٩. سجل الزيارات وحساب المريض (مش مفعّلين حاليًا)',
   },
   {
     key: 'privacy.b11.p1',
@@ -602,8 +590,8 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   {
     key: 'privacy.b12.heading',
     group: 'privacy',
-    label: '«١١. الكوكيز والتخزين على جهازك» — العنوان',
-    defaultAr: '١١. الكوكيز والتخزين على جهازك',
+    label: '«١٠. الكوكيز والتخزين على جهازك» — العنوان',
+    defaultAr: '١٠. الكوكيز والتخزين على جهازك',
   },
   {
     key: 'privacy.b12.p1',
@@ -639,8 +627,8 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   {
     key: 'privacy.b13.heading',
     group: 'privacy',
-    label: '«١٢. بنحتفظ بالبيانات قد إيه» — العنوان',
-    defaultAr: '١٢. بنحتفظ بالبيانات قد إيه',
+    label: '«١١. بنحتفظ بالبيانات قد إيه» — العنوان',
+    defaultAr: '١١. بنحتفظ بالبيانات قد إيه',
   },
   {
     key: 'privacy.b13.l1',
@@ -672,7 +660,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: '«١٢. بنحتفظ بالبيانات قد إيه» — سطر 5',
     defaultAr: 'أرقام الإحصاءات المجمعة اللي مفيهاش بيانات شخصية: ممكن تفضل محفوظة.',
   },
-  { key: 'privacy.b14.heading', group: 'privacy', label: '«١٣. إزاي تمسح بياناتك» — العنوان', defaultAr: '١٣. إزاي تمسح بياناتك' },
+  { key: 'privacy.b14.heading', group: 'privacy', label: '«١٢. إزاي تمسح بياناتك» — العنوان', defaultAr: '١٢. إزاي تمسح بياناتك' },
   {
     key: 'privacy.b14.p1',
     group: 'privacy',
@@ -698,7 +686,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: '«١٣. إزاي تمسح بياناتك» — سطر 3',
     defaultAr: 'لو مش معاك رقم الحجز أو الرمز: ابعت طلبك من صفحة «تواصل ودعم» على الموقع، واكتب اسمك ورقم الموبايل اللي حجزت بيه.',
   },
-  { key: 'privacy.b15.heading', group: 'privacy', label: '«١٤. حقوقك» — العنوان', defaultAr: '١٤. حقوقك' },
+  { key: 'privacy.b15.heading', group: 'privacy', label: '«١٣. حقوقك» — العنوان', defaultAr: '١٣. حقوقك' },
   {
     key: 'privacy.b15.l1',
     group: 'privacy',
@@ -735,7 +723,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: '«١٤. حقوقك» — سطر 6',
     defaultAr: 'بنرد على أي طلب من دول خلال ٣٠ يوم من التحقق من صاحب الطلب.',
   },
-  { key: 'privacy.b16.heading', group: 'privacy', label: '«١٥. الأمان» — العنوان', defaultAr: '١٥. الأمان' },
+  { key: 'privacy.b16.heading', group: 'privacy', label: '«١٤. الأمان» — العنوان', defaultAr: '١٤. الأمان' },
   {
     key: 'privacy.b16.p1',
     group: 'privacy',
@@ -743,7 +731,14 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr:
       'الموقع شغال على HTTPS، وكلمات السر محفوظة مشفّرة، والوصول للبيانات محدود بالدور، وكل تغيير في الحجز بيتسجل في سجل تدقيق. مفيش نظام على الإنترنت آمن بنسبة ١٠٠٪، لكن لو حصل تسريب بيأثر على بياناتك، هنبلغك وهنبلغ الجهات المختصة زي ما القانون بيطلب.',
   },
-  { key: 'privacy.b17.heading', group: 'privacy', label: '«١٦. وين بنخزّن البيانات» — العنوان', defaultAr: '١٦. وين بنخزّن البيانات' },
+  {
+    key: 'privacy.b16.p2',
+    group: 'privacy',
+    label: '«١٥. الأمان» — النص 2',
+    defaultAr:
+      'لو حصل اختراق لبياناتك، بنبلغك وبنبلغ الجهة المختصة خلال ٧٢ ساعة من أول ما نعرف. الالتزام ده قرار مبدئي مننا وقابل للتغيير، ولو اتغيّر بنكتبه في نسخة جديدة من الصفحة دي.',
+  },
+  { key: 'privacy.b17.heading', group: 'privacy', label: '«١٥. وين بنخزّن البيانات» — العنوان', defaultAr: '١٥. وين بنخزّن البيانات' },
   {
     key: 'privacy.b17.p1',
     group: 'privacy',
@@ -751,14 +746,14 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr:
       'الموقع وقاعدة البيانات شغالين عند مزوّدين خارج مصر، فالبيانات بتتنقل وتتخزن خارج مصر لتشغيل الخدمة. بنختار مزوّدين عندهم ضمانات حماية، وبنقلّل الوصول لأقل عدد ممكن من الأشخاص.',
   },
-  { key: 'privacy.b18.heading', group: 'privacy', label: '«١٧. الأطفال» — العنوان', defaultAr: '١٧. الأطفال' },
+  { key: 'privacy.b18.heading', group: 'privacy', label: '«١٦. الأطفال» — العنوان', defaultAr: '١٦. الأطفال' },
   {
     key: 'privacy.b18.p1',
     group: 'privacy',
     label: '«١٧. الأطفال» — النص 1',
     defaultAr: 'الخدمة مش موجّهة للأقل من ١٨ سنة. لو بتحجز لطفل، لازم تكون ولي أمره أو مفوّض من أهله.',
   },
-  { key: 'privacy.b19.heading', group: 'privacy', label: '«١٨. تغييرات على السياسة» — العنوان', defaultAr: '١٨. تغييرات على السياسة' },
+  { key: 'privacy.b19.heading', group: 'privacy', label: '«١٧. تغييرات على السياسة» — العنوان', defaultAr: '١٧. تغييرات على السياسة' },
   {
     key: 'privacy.b19.p1',
     group: 'privacy',
@@ -766,7 +761,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr:
       'لو غيّرنا حاجة، بنحدّث الإصدار والتاريخ اللي فوق. ولو التغيير جوهري، بنكتب تنبيه واضح على الموقع قبل ما يسري، وبنحتفظ بالنسخة القديمة عشان أي حجز قديم يفضل مربوط بالنص اللي صاحبه قراه.',
   },
-  { key: 'privacy.b20.heading', group: 'privacy', label: '«١٩. التواصل والشكاوى» — العنوان', defaultAr: '١٩. التواصل والشكاوى' },
+  { key: 'privacy.b20.heading', group: 'privacy', label: '«١٨. التواصل والشكاوى» — العنوان', defaultAr: '١٨. التواصل والشكاوى' },
   {
     key: 'privacy.b20.p1',
     group: 'privacy',
@@ -781,7 +776,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'terms',
     label: 'وصف الصفحة في جوجل',
     defaultAr:
-      'شروط استخدام ميعاد: الحجز، والأسعار والدفع، ومعلومات الأماكن، ومسؤوليات العيادات، والتقييمات، والاستخدام الممنوع. الإصدار ٢٫٠.',
+      'شروط استخدام ميعاد: الحجز، والأسعار والدفع، ومعلومات الأماكن، ومسؤوليات العيادات، والتقييمات، والاستخدام الممنوع. الإصدار ٢٫١.',
   },
   { key: 'terms.eyebrow', group: 'terms', label: 'السطر الصغير فوق العنوان', defaultAr: 'الشروط والأحكام' },
   { key: 'terms.title', group: 'terms', label: 'عنوان الصفحة', defaultAr: 'شروط الاستخدام' },
@@ -796,7 +791,8 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     key: 'terms.notice',
     group: 'terms',
     label: 'سطر «إيه اللي اتغير» تحت التاريخ',
-    defaultAr: 'النسخة ٢٫٠: نص جديد بالكامل بلغة أبسط، وفيه بند واضح عن التقييمات وحسابات العيادات وحدود المسؤولية.',
+    defaultAr:
+      'النسخة ٢٫١: توضيح إن الحجز مجاني وإن أي رسوم بتتقال قبل التأكيد، ومدة الإلغاء، وبند الظهور المدفوع وتعليمه، وحدود المسؤولية.',
   },
   { key: 'terms.other.label', group: 'terms', label: 'نص رابط الصفحة التانية', defaultAr: 'اقرأ كمان سياسة الخصوصية' },
   { key: 'terms.b1.heading', group: 'terms', label: '«١. الخدمة اللي بنقدمها» — العنوان', defaultAr: '١. الخدمة اللي بنقدمها' },
@@ -833,7 +829,8 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     key: 'terms.b3.l1',
     group: 'terms',
     label: '«٣. الحجز» — سطر 1',
-    defaultAr: 'الحجز مجاني للمريض، ومفيش أي مقابل على الحجز نفسه.',
+    defaultAr:
+      'الحجز مجاني للمريض، ومفيش أي مقابل على الحجز نفسه. وأي رسوم على الخدمة بتبقى من العيادة، وبتتقال لك بوضوح قبل ما تأكد الحجز.',
   },
   {
     key: 'terms.b3.l2',
@@ -864,6 +861,12 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'terms',
     label: '«٣. الحجز» — سطر 6',
     defaultAr: 'لو مش هتقدر تحضر، الغِ الحجز من رابط متابعة الحجز اللي وصلك، عشان الميعاد يتاح لغيرك.',
+  },
+  {
+    key: 'terms.b3.l8',
+    group: 'terms',
+    label: '«٣. الحجز» — سطر 8',
+    defaultAr: 'الإلغاء من رابط متابعة الحجز من غير رسوم، وبيقفل قبل الميعاد بالمدة اللي العيادة حددتها — والافتراضي ساعتين.',
   },
   {
     key: 'terms.b3.l7',
@@ -906,6 +909,13 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     label: '«٥. معلومات الأماكن» — النص 2',
     defaultAr:
       'علامة «موثّق» معناها إن إدارة ميعاد راجعت الجهة، وهي مش ضمانة لنتيجة العلاج ولا لتوفر ميعاد. أكّد بالتليفون قبل ما تتوجه، خصوصًا في المواعيد والأسعار.',
+  },
+  {
+    key: 'terms.b5.p3',
+    group: 'terms',
+    label: '«٥. معلومات الأماكن» — النص 3',
+    defaultAr:
+      'الظهور المدفوع: بعض الأماكن بتدفع مقابل ظهورها في مساحات مميزة، والظهور المدفوع بيتعلّم دايمًا بكلمة «مميز» أو «إعلان». وترتيب النتائج مش بيتباع: الترتيب بحسب اكتمال ملف المكان ونشاط الحجز عليه، مش بحسب الدفع.',
   },
   { key: 'terms.b6.heading', group: 'terms', label: '«٦. مسؤوليات العيادة» — العنوان', defaultAr: '٦. مسؤوليات العيادة' },
   {
@@ -1064,7 +1074,7 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'delete-account',
     label: '٢) النص',
     defaultAr:
-      'المريض مش بيعمل حساب عندنا، فإثبات إن البيانات بتاعتك هو رقم الحجز ورمز الإدارة اللي وصلك مع الحجز. لو معاك الاتنين، امسح بياناتك من هنا على طول، من غير ما تكلّم حد.',
+      'المريض مش بيعمل حساب عندنا، فإثبات إن البيانات بتاعتك هو رقم الحجز ورمز الإدارة اللي وصلك مع الحجز. لو معاك الاتنين، امسح بياناتك من هنا على طول، من غير ما تكلّم حد. والرمز صالح لحد ٧ أيام بعد الميعاد، وبعد كده استخدم الإيميل اللي تحت.',
   },
   { key: 'delete.s3.title', group: 'delete-account', label: '٣) مش معاك الرقم — العنوان', defaultAr: '٣) لو مش معاك رقم الحجز أو الرمز' },
   {
@@ -1586,10 +1596,10 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr: 'آخر تحديث: {updated} · النسخة {version} · تسري من {effective}',
   },
   { key: 'privacy.updated', group: 'privacy', label: 'آخر تحديث — التاريخ', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
-  { key: 'privacy.version', group: 'privacy', label: 'الإصدار', defaultAr: '٢٫٠' },
+  { key: 'privacy.version', group: 'privacy', label: 'الإصدار', defaultAr: '٢٫١' },
   { key: 'privacy.effective', group: 'privacy', label: 'تاريخ السريان', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
   { key: 'terms.updated', group: 'terms', label: 'آخر تحديث — التاريخ', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
-  { key: 'terms.version', group: 'terms', label: 'الإصدار', defaultAr: '٢٫٠' },
+  { key: 'terms.version', group: 'terms', label: 'الإصدار', defaultAr: '٢٫١' },
   { key: 'terms.effective', group: 'terms', label: 'تاريخ السريان', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
   // ——— صفحة متوقفة: النصوص اللي الزائر بيقراها بدل صفحة قانون لما مفتاح النشر بيتقفل
   { key: 'legal.hidden.title', group: 'legal', label: 'عنوان الصفحة المتوقفة', defaultAr: 'الصفحة متوقفة مؤقتًا' },

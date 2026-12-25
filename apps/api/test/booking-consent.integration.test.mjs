@@ -99,7 +99,8 @@ test('the notice is served to anyone, before there is any booking', async () => 
   assert.equal(r.status, 200);
   assert.match(r.headers.get('cache-control') ?? '', /no-store/);
   const n = await r.json();
-  assert.match(n.version, /^\d{4}-\d{2}-\d{2}$/);
+  // A same-day rewrite needs a suffix: the version names the words, so two texts on one day cannot share it.
+  assert.match(n.version, /^\d{4}-\d{2}-\d{2}(\.\d+)?$/);
   assert.equal(n.privacyPath, '/privacy');
   assert.ok(n.points.length >= 4, 'the notice says what is collected, why, who sees it and how to erase it');
   assert.match(n.text, /اسمك ورقم موبايلك/);
@@ -109,6 +110,13 @@ test('the notice is served to anyone, before there is any booking', async () => 
   assert.match(n.text, /تمسح اسمك ورقمك/);
   assert.match(n.text, /حذف بياناتك/);
   assert.match(n.agreeLabel, /موافق/);
+  // Version ٢٫١: the booking is free and any fee is said before confirming, and the cancellation window is the
+  // clinic's with two hours as the shipped default. The birth date and gender left the notice entirely.
+  assert.match(n.text, /الحجز مجاني/);
+  assert.match(n.text, /قبل ما تأكد الحجز/);
+  assert.match(n.text, /الافتراضي ساعتين/);
+  assert.ok(!n.text.includes('تاريخ ميلادك'), 'the birth date is not asked for in the notice any more');
+  assert.ok(!n.text.includes('والنوع'), 'the gender is not asked for in the notice any more');
   // One canonical string: every point appears in it, in order, so the stored snapshot is what the page showed.
   for (const point of n.points) assert.ok(n.text.includes(point), point);
 });

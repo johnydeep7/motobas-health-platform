@@ -22,10 +22,10 @@ const SHAPE: LegalShapeBlock[] = [
   {
     heading: 'terms.b3.heading',
     paragraphs: [],
-    bullets: ['terms.b3.l1', 'terms.b3.l2', 'terms.b3.l3', 'terms.b3.l4', 'terms.b3.l5', 'terms.b3.l6', 'terms.b3.l7'],
+    bullets: ['terms.b3.l1', 'terms.b3.l2', 'terms.b3.l3', 'terms.b3.l4', 'terms.b3.l5', 'terms.b3.l6', 'terms.b3.l7', 'terms.b3.l8'],
   },
   { heading: 'terms.b4.heading', paragraphs: ['terms.b4.p1', 'terms.b4.p2', 'terms.b4.p3'], bullets: [] },
-  { heading: 'terms.b5.heading', paragraphs: ['terms.b5.p1', 'terms.b5.p2'], bullets: [] },
+  { heading: 'terms.b5.heading', paragraphs: ['terms.b5.p1', 'terms.b5.p2', 'terms.b5.p3'], bullets: [] },
   { heading: 'terms.b6.heading', paragraphs: [], bullets: ['terms.b6.l1', 'terms.b6.l2', 'terms.b6.l3', 'terms.b6.l4'] },
   { heading: 'terms.b7.heading', paragraphs: ['terms.b7.p1', 'terms.b7.p2'], bullets: [] },
   { heading: 'terms.b8.heading', paragraphs: ['terms.b8.p1'], bullets: [] },
