@@ -79,7 +79,7 @@ test('a platform that never saved a rule reads the shipped numbers, with their l
   const res = await adminCall('GET', '/platform-admin/manage/rules');
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.rules.length, 13);
+  assert.equal(body.rules.length, 20);
   assert.equal(body.values.maxActiveBookingsPerPhone, 5);
   assert.equal(body.values.pendingRequestTtlHours, 48);
   assert.equal(body.values.sessionHours, 12);
@@ -159,4 +159,34 @@ test('clearing a number puts it back on the shipped value, and the log records t
   assert.equal(body.values.sessionHours, 12);
   assert.equal(body.values.reminderFromMinute, 545);
   assert.ok(body.rules.every((rule) => rule.isDefault === true));
+});
+
+test('the password minimum is one number the panel owns, and it reaches the policy', async () => {
+  const saved = await adminCall('PATCH', '/platform-admin/manage/rules', { passwordMinLength: 16, reason: 'سياسة أقوى' });
+  assert.equal(saved.status, 200);
+  const row = (await auditRows()).find((entry) => entry.metadata.field === 'passwordMinLength');
+  assert.ok(row, 'the move is in the log');
+  assert.deepEqual([row.metadata.from, row.metadata.to], [12, 16]);
+
+  // The public read is what a form hint is built from, so it has to carry the value in force.
+  const pub = await (await call(live, J, 'GET', '/public/platform-rules')).json();
+  assert.equal(pub.passwordMinLength, 16);
+
+  // And the rule reaches the policy that every password in the platform goes through.
+  const { passwordProblem } = await import('../dist/auth/password-policy.js');
+  const twelve = 'Abcdefgh1234';
+  assert.ok(passwordProblem(twelve, { email: 'someone@example.com' }, 12) === null, 'twelve letters were fine before');
+  assert.match(passwordProblem(twelve, { email: 'someone@example.com' }, 16), /16 حرف/);
+
+  // Back to the shipped value, so the rest of the suite reads the state the site ships with.
+  await adminCall('PATCH', '/platform-admin/manage/rules', { passwordMinLength: null });
+  assert.equal((await (await call(live, J, 'GET', '/public/platform-rules')).json()).passwordMinLength, 12);
+});
+
+test('a rate limit out of range is refused by name, and the saved value stays', async () => {
+  const before = (await (await adminCall('GET', '/platform-admin/manage/rules')).json()).values.patientEntryPerHour;
+  assert.equal((await adminCall('PATCH', '/platform-admin/manage/rules', { patientEntryPerHour: 0 })).status, 400);
+  assert.equal((await adminCall('PATCH', '/platform-admin/manage/rules', { patientEntryPerHour: 501 })).status, 400);
+  const after = (await (await adminCall('GET', '/platform-admin/manage/rules')).json()).values.patientEntryPerHour;
+  assert.equal(after, before);
 });

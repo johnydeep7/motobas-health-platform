@@ -45,6 +45,16 @@ export class PlatformRulesService {
     return values;
   }
 
+  /**
+   * The one number a page needs before it draws: how long a password has to be, so a form hint can state the rule that is
+   * in force instead of the one that was in the code when the page was written. Nothing that decides a limit, a window or
+   * a lockout is published.
+   */
+  async readPublic() {
+    const values = await this.get();
+    return { passwordMinLength: values.passwordMinLength };
+  }
+
   /** The panel's copy: every rule with its label, unit, the shipped default, the limits, and the value in force. */
   async readForAdmin() {
     const [row, values] = await Promise.all([this.prisma.platformRule.findUnique({ where: { id: PLATFORM_RULES_ID } }), this.get()]);

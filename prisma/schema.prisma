@@ -1643,6 +1643,13 @@ model PlatformRule {
   maxLiveAnnouncements       Int?     @map("max_live_announcements")
   sessionHours               Int?     @map("session_hours")
   maxFailedLogins            Int?     @map("max_failed_logins")
+  passwordMinLength          Int?     @map("password_min_length")
+  patientEntryPerHour        Int?     @map("patient_entry_per_hour")
+  patientGooglePerHour       Int?     @map("patient_google_per_hour")
+  patientEmailStartPerHour   Int?     @map("patient_email_start_per_hour")
+  patientEmailStartPerPhonePerHour Int? @map("patient_email_start_per_phone_per_hour")
+  patientEmailConfirmPerHour Int?     @map("patient_email_confirm_per_hour")
+  patientClinicConfirmPerHour Int?    @map("patient_clinic_confirm_per_hour")
   updatedAt                  DateTime @updatedAt @map("updated_at")
   updatedBy                  String?  @map("updated_by") @db.Uuid
 

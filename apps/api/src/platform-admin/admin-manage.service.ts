@@ -14,7 +14,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { normalizeHoursInput, toPublicHours } from '../directory/listing-hours';
 import { settleDirectoryClaim } from './directory-claim-outcome';
 import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
-import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
+import { generateStrongPassword, passwordProblem, passwordRuleText } from '../auth/password-policy';
+import { PlatformRulesService } from '../platform-rules/platform-rules.service';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
 import { looksLikeCode } from '../common/name-guard';
 import { decodeImagePayload } from '../common/image-payload';
@@ -70,7 +71,10 @@ type Tx = Parameters<Parameters<PrismaService['$transaction']>[0]>[0];
 
 @Injectable()
 export class AdminManageService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rules: PlatformRulesService,
+  ) {}
 
   private audit(
     tx: Tx,
@@ -248,7 +252,9 @@ export class AdminManageService {
           owner = { userId: existing.id, email };
         } else {
           const temporaryPassword = dto.owner.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword();
-          const typed = dto.owner.temporaryPassword ? passwordProblem(dto.owner.temporaryPassword, { email }) : null;
+          const typed = dto.owner.temporaryPassword
+            ? passwordProblem(dto.owner.temporaryPassword, { email }, (await this.rules.get()).passwordMinLength)
+            : null;
           if (typed) throw new BadRequestException(typed);
           const user = await tx.user.create({
             data: {
@@ -1068,7 +1074,7 @@ export class AdminManageService {
         let temporaryPassword: string | undefined;
         if (!user) {
           if (dto.temporaryPassword) {
-            const problem = passwordProblem(dto.temporaryPassword, { email });
+            const problem = passwordProblem(dto.temporaryPassword, { email }, (await this.rules.get()).passwordMinLength);
             if (problem) throw new BadRequestException(problem);
           }
           temporaryPassword = dto.temporaryPassword ?? process.env.STAFF_INITIAL_PASSWORD ?? newTemporaryPassword();
@@ -2070,9 +2076,10 @@ export class AdminManageService {
     const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true, email: true, phone: true, displayName: true } });
     if (!user) throw new NotFoundException({ code: 'ADMIN_USER_NOT_FOUND', message: 'User not found' });
     const typed = dto.mode === 'generate' ? undefined : dto.temporaryPassword;
-    if (dto.mode === 'typed' && !typed) throw new BadRequestException(PASSWORD_RULE_AR);
+    const minLength = (await this.rules.get()).passwordMinLength;
+    if (dto.mode === 'typed' && !typed) throw new BadRequestException(passwordRuleText(minLength));
     if (typed !== undefined) {
-      const problem = passwordProblem(typed, user);
+      const problem = passwordProblem(typed, user, minLength);
       if (problem) throw new BadRequestException(problem);
     }
     const generated = typed === undefined;
