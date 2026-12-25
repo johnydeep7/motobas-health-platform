@@ -12,16 +12,25 @@ import { memoRead } from './ttl-cache';
  */
 export type SiteTexts = Record<string, string>;
 
+/**
+ * The answer as the page reads it: the sentences the code ships, with whatever he wrote laid over them. A key the answer
+ * does not carry, or carries empty, keeps the shipped sentence — so a partial answer can never blank a page.
+ */
+export function mergeSiteTexts(payload: unknown): SiteTexts {
+  const texts: SiteTexts = { ...SITE_TEXT_DEFAULTS };
+  const rows = (payload as { texts?: Record<string, unknown> } | null)?.texts;
+  if (!rows || typeof rows !== 'object') return texts;
+  for (const [key, value] of Object.entries(rows)) {
+    if (typeof value === 'string' && value.trim()) texts[key] = value;
+  }
+  return texts;
+}
+
 /** The read itself. It throws rather than answering the defaults, so a failure is not what the minute-long memory keeps. */
 async function readSiteTexts(): Promise<SiteTexts> {
   const response = await fetch(`${apiBase}/public/texts`, { next: { revalidate: 60 } });
   if (!response.ok) throw new Error(`site-texts ${response.status}`);
-  const data = (await response.json()) as { texts?: Record<string, unknown> };
-  const texts: SiteTexts = { ...SITE_TEXT_DEFAULTS };
-  for (const [key, value] of Object.entries(data.texts ?? {})) {
-    if (typeof value === 'string' && value.trim()) texts[key] = value;
-  }
-  return texts;
+  return mergeSiteTexts(await response.json());
 }
 
 /** Every sentence a page may draw, with what he wrote winning over what the code ships. */
