@@ -5,6 +5,7 @@ import LaunchChecklist from '../_components/LaunchChecklist';
 import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
+import { ADMIN_RECOVERY } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
 import HourlyReport from '../_components/HourlyReport';
 import AdminPaymentsDirectory from '../_components/AdminPaymentsDirectory';
@@ -231,6 +232,7 @@ export default function AdminPage() {
           submit={login}
           submitTotp={loginTotp}
           checking={checking}
+          recovery={ADMIN_RECOVERY}
           footer={msg ? <p className="manage-message">{msg}</p> : undefined}
         />
       ) : (

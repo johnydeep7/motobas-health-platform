@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
+import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import { BOOKING_MODE_AR, BOOKING_STATUS_AR } from '../../_lib/labels';
 import { arabicDigits, arabicDateTime } from '../../_lib/digits';
@@ -379,11 +380,15 @@ export default function DoctorMePage() {
       )}
       {checking && <p className="manage-message">جاري التحقق...</p>}
       {!checking && !signedIn && (
-        <section className="manage-panel">
-          <h1>دخول الأطباء</h1>
-          <p className="intro">سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المكان عملتهم لك.</p>
-          <LoginForm title="دخول الأطباء" idLabel="الإيميل" idKind="email" submit={login} checking={checking} />
-        </section>
+        <LoginForm
+          title="دخول الأطباء"
+          idLabel="الإيميل"
+          idKind="email"
+          submit={login}
+          checking={checking}
+          intro="سجّل دخولك بالإيميل وكلمة المرور اللي إدارة المكان عملتهم لك."
+          recovery={STAFF_RECOVERY}
+        />
       )}
       {!checking && signedIn && (
         <>

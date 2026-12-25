@@ -23,6 +23,7 @@ import NotificationsScreen from './NotificationsScreen';
 import ReportsView from './ReportsView';
 import { PhoneBooking, ScheduleEditor } from './ManageScreen';
 import OwnerPaymentsScreen from './OwnerPaymentsScreen';
+import { LoginField, LoginScaffold, LoginSubmit, RevealToggle, STAFF_RECOVERY } from '../login';
 import {
   Btn,
   Card,
@@ -322,17 +323,20 @@ export default function StaffScreen() {
 function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
+  // A refusal belongs under the password it is about; anything else the door has to say stays in the notice below.
+  const [pwError, setPwError] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
   async function go() {
     setBusy(true);
     setMsg('');
+    setPwError('');
     const clean = id.trim().replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
     const r = await staffLogin(clean.includes('@') ? clean : clean.replace(/\s/g, ''), pw);
     setBusy(false);
     if (!r.ok) {
-      setMsg(
+      setPwError(
         r.status === 429
           ? 'محاولات كتير. استنى 15 دقيقة وحاول تاني.'
           : r.status === 0
@@ -363,20 +367,19 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     onDone(s);
   }
   return (
-    <View style={{ padding: 16, gap: 12 }}>
-      <T bold size={type.display}>
-        دخول الموظفين
-      </T>
-      <Field
+    <LoginScaffold title="دخول الموظفين" intro="للعيادات والمعامل والصيدليات: ادخل بالحساب اللي المدير عملهولك." recovery={STAFF_RECOVERY}>
+      <LoginField
         label="البريد أو الموبايل"
+        kind="person"
         value={id}
         onChangeText={setId}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="email-address"
       />
-      <Field
+      <LoginField
         label="كلمة المرور"
+        kind="lock"
         value={pw}
         onChangeText={setPw}
         secureTextEntry={!show}
@@ -384,14 +387,15 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
         autoCorrect={false}
         textContentType="password"
         returnKeyType="go"
+        error={pwError || undefined}
         onSubmitEditing={() => {
           if (id && pw && !busy) void go();
         }}
       />
-      <Chip label={show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'} active={show} onPress={() => setShow(!show)} />
+      <RevealToggle show={show} onPress={() => setShow(!show)} />
       <Notice text={msg} />
-      <Btn label="دخول" onPress={() => void go()} busy={busy} disabled={!id || !pw} />
-    </View>
+      <LoginSubmit label="دخول" busy={busy} disabled={!id || !pw} onPress={() => void go()} />
+    </LoginScaffold>
   );
 }
 

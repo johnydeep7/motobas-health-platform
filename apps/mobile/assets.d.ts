@@ -6,3 +6,9 @@ declare module '*.ttf' {
   const asset: number;
   export default asset;
 }
+
+/** The login head's gradient is a stretched PNG: Metro hands back the asset's id, which <Image source> takes. */
+declare module '*.png' {
+  const asset: number;
+  export default asset;
+}

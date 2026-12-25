@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LoginForm from '../../_components/LoginForm';
 import type { LoginResult } from '../../_components/LoginForm';
+import { STAFF_RECOVERY } from '../../_components/LoginForm';
 import { apiBase } from '../../_lib/api-base';
 import { arabicDigits } from '../../_lib/digits';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
@@ -194,6 +195,7 @@ export default function TeamPage() {
           submit={login}
           checking={checking}
           intro="فريق العمل متاح لصاحب المنشأة أو المدير."
+          recovery={STAFF_RECOVERY}
           footer={<>{msg && <p className="manage-message">{msg}</p>}</>}
         />
       ) : (

@@ -16,8 +16,9 @@ import {
   setAdminToken,
 } from '../api';
 import ReportsView from './ReportsView';
+import { ADMIN_RECOVERY, LoginField, LoginScaffold, LoginSubmit, RevealToggle } from '../login';
 import AdminPaymentsView from './AdminPaymentsView';
-import { Btn, Card, Chip, ChipRow, EmptyState, Field, Notice, T, arNum, colors, space, type } from '../ui';
+import { Btn, Card, Chip, ChipRow, EmptyState, Notice, T, arNum, colors, space, type } from '../ui';
 import { registerAdminPush } from '../push';
 
 type Item = { kind: 'organizations' | 'doctors'; id: string; title: string; lines: string[] };
@@ -27,6 +28,9 @@ export default function AdminScreen() {
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [msg, setMsg] = useState('');
+  // The refusal belongs under the password it is about; anything else the door says stays in the notice.
+  const [pwError, setPwError] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dash, setDash] = useState<AdminDashboard | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -69,10 +73,11 @@ export default function AdminScreen() {
   async function login() {
     setBusy(true);
     setMsg('');
+    setPwError('');
     const r = await adminLogin(email.trim(), pw);
     setBusy(false);
     if (!r.ok) {
-      setMsg(r.status === 429 ? 'محاولات كتير. استنى شوية.' : r.status === 0 ? 'مفيش اتصال.' : 'بيانات الدخول غلط.');
+      setPwError(r.status === 429 ? 'محاولات كتير. استنى شوية.' : r.status === 0 ? 'مفيش اتصال.' : 'بيانات الدخول غلط.');
       return;
     }
     setAdminToken(r.data.accessToken);
@@ -120,22 +125,29 @@ export default function AdminScreen() {
   const branchesLabel = pendingBranches ? `الفروع والخدمات (${arNum(pendingBranches)} محتاج تفعيل)` : 'الفروع والخدمات';
   if (!authed)
     return (
-      <View style={{ padding: 16, gap: 12 }}>
-        <T bold size={type.h2}>
-          دخول الإدارة
-        </T>
-        <Field
+      <LoginScaffold title="دخول الإدارة" intro="مراجعة التوثيق والفروع والتقارير." recovery={ADMIN_RECOVERY}>
+        <LoginField
           label="البريد"
+          kind="person"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
         />
-        <Field label="كلمة المرور" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" />
+        <LoginField
+          label="كلمة المرور"
+          kind="lock"
+          value={pw}
+          onChangeText={setPw}
+          secureTextEntry={!show}
+          autoCapitalize="none"
+          error={pwError || undefined}
+        />
+        <RevealToggle show={show} onPress={() => setShow(!show)} />
         <Notice text={msg} />
-        <Btn label="دخول" onPress={() => void login()} busy={busy} disabled={!email || !pw} />
-      </View>
+        <LoginSubmit label="دخول" busy={busy} disabled={!email || !pw} onPress={() => void login()} />
+      </LoginScaffold>
     );
   if (mode === 'payments')
     return (

@@ -76,3 +76,25 @@ Numbers use `.tnum` (tabular figures) so counts, prices and times do not shift. 
 2. Use `.btn`, `.card`, `.chip`, `.field`. Do not draw a control that looks like one of these.
 3. Every control does something. If it looks like a control and has no job, it is removed, not left.
 4. The home page keeps its own classes until its owner converts it to these tokens.
+
+## The door
+
+Every login and signup screen is one shape, so a member of staff who signs in on the site and on the app reads one
+design and not two. Files: `apps/web/app/_components/LoginHero.tsx`, `LoginForm.tsx`, `field-icons.tsx`, the `.login-*`
+block at the end of `components.css`, and `apps/mobile/src/login.tsx`.
+
+- **Head.** `.login-hero` is the brand gradient (`--c-grad`), the mark and the tagline, then the screen's own `h1`. It is
+  the only place the gradient carries a form.
+- **Wave.** `.login-wave` is one SVG path filled with `--c-surface`, so the band and the card read as one panel and the
+  edge between them is a soft curve at 320 and at 1280. No picture, nothing to fetch.
+- **Fields.** `.login-mark` sits at the leading edge at 18px in `--c-muted`; a password also carries `.login-reveal`, a
+  48px control whose accessible name is «إظهار»/«إخفاء» and whose state is `aria-pressed`.
+- **Refusals.** `.field-error` under the field it is about, with `aria-invalid` and `aria-describedby` on the input.
+  Never at the foot of the card.
+- **Submit.** `.btn .btn-accent .btn-block` with `aria-busy="true"` while it works: disabled, and the system's spinner in
+  place of the label.
+- **«نسيت كلمة المرور؟»** is a `<details>` disclosure, never a button that pretends to send a mail. The platform has no
+  password mail, so the line says who really resets that door's passwords: `STAFF_RECOVERY` (the place's manager, then
+  the platform), `ADMIN_RECOVERY` (the platform's server), or `PLATFORM_RECOVERY` as the default.
+- **Motion.** One 180ms rise on the card and a 150ms turn on the disclosure's chevron. Both are removed under
+  `prefers-reduced-motion`, and nothing loops.
