@@ -89,7 +89,8 @@ it('the editor adds, hides, moves and removes a video through the paths it is gi
   fireEvent.click(screen.getAllByRole('button', { name: 'إخفاء عن المرضى' })[0]);
   fireEvent.click(screen.getByRole('button', { name: 'حرّك الفيديو 1 لتحت' }));
   fireEvent.click(screen.getAllByRole('button', { name: 'حذف' })[0]);
-  fireEvent.click(screen.getByRole('button', { name: 'تأكيد الحذف' }));
+  // The second press is the confirmation, and it appears on the next render of the row.
+  fireEvent.click(await screen.findByRole('button', { name: 'تأكيد الحذف' }));
 
   const writes = calls.filter((call) => call.init?.method);
   expect(writes.some((call) => call.init?.method === 'POST')).toBe(true);
