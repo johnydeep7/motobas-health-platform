@@ -375,3 +375,11 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 .today-code-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--c-line, #cbd5d4); }
 .today-code-row input { width: 110px; min-height: 40px; text-align: center; letter-spacing: 0.2em; font-weight: 700; }
 .today-code-row button { min-height: 40px; }
+/* «ملف المنشأة»: the facts grid, the status history and the timeline. One facility, one page. */
+.facility-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0}
+.facility-facts div{border:1px solid var(--line,#dce5e9);border-radius:10px;padding:8px 10px;background:#fff}
+.facility-facts dt{font-size:12px;color:var(--muted,#5b6b74);margin-bottom:4px}
+.facility-facts dd{margin:0;font-weight:600;line-height:1.6}
+.facility-history,.facility-timeline{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:8px}
+.facility-history li,.facility-timeline li{line-height:1.7}
+.facility-timeline li{border-bottom:1px solid #eef3f5;padding-bottom:6px}

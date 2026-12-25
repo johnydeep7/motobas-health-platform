@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ORG_TYPES, ORG_STATUS, ROLES } from '../labels';
+import { ORG_TYPES, ORG_STATUS, ORG_SOURCE, ORG_FILTERS, ROLES } from '../labels';
 import { DeleteBtn, ReasonBtn, EditBtn, parseMapLink, withLocation, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Gov, Branch, Org, MedSvc, Doctor, Member } from '../types';
@@ -10,6 +10,49 @@ import { BOOKING_MODE_AR } from '../../../_lib/labels';
 import { PlaceName } from '../../../_lib/place-name';
 import { formatPrice } from '../../../_lib/facility';
 import { doctorName } from '../../../_lib/names';
+import { FacilityFile } from './FacilityFile';
+
+/** What the list needs beyond the row: where the facility came from, and how much it has been used. */
+export type OrgSummary = {
+  id: string;
+  source: string;
+  sourceAt: string | null;
+  claimStatus: string | null;
+  bookings: number;
+  lastBookingAt: string | null;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The list as the owner asked to read it: a search box and four ways to cut it. The source and the usage are asked
+ * for beside the list, so a row whose summary never arrived still shows in every filter except the two that need the
+ * number, instead of disappearing from a list he thinks is complete.
+ */
+export function filterOrgs<T extends { id: string; name: string; specialtyAr?: string | null; verificationStatus: string; createdAt?: string; branches: { village?: { nameAr: string } }[] }>(
+  orgs: T[],
+  summary: Record<string, OrgSummary | undefined>,
+  q: string,
+  filter: string,
+  now = Date.now(),
+): T[] {
+  const needle = q.trim();
+  const rows = needle
+    ? orgs.filter((o) => [o.name, o.specialtyAr ?? '', ...o.branches.map((b) => b.village?.nameAr ?? '')].some((v) => v.includes(needle)))
+    : orgs;
+  if (filter === 'PENDING') return rows.filter((o) => o.verificationStatus === 'PENDING');
+  if (filter === 'MOST_BOOKED') return [...rows].sort((a, b) => (summary[b.id]?.bookings ?? 0) - (summary[a.id]?.bookings ?? 0));
+  if (filter === 'INACTIVE')
+    return rows.filter((o) => {
+      const last = summary[o.id]?.lastBookingAt;
+      return !last || now - new Date(last).getTime() > 30 * DAY_MS;
+    });
+  // «الأحدث إضافة» is the API's own order; sorting here as well keeps it true after a filter has cut the list.
+  return [...rows].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+}
+
+const addedFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric' });
+const addedDay = (iso: string | null | undefined) => (iso ? addedFmt.format(new Date(iso)) : '—');
 
 export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [orgs, setOrgs] = useState<Org[]>([]);
@@ -31,15 +74,24 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     ownerPassword: '',
   });
   const [expanded, setExpanded] = useState('');
+  const [q, setQ] = useState('');
+  const [filter, setFilter] = useState('NEWEST');
+  const [summary, setSummary] = useState<Record<string, OrgSummary | undefined>>({});
+  const [fileId, setFileId] = useState('');
   const [members, setMembers] = useState<Member[]>([]);
   const [memberForm, setMemberForm] = useState({ email: '', displayName: '', role: 'RECEPTION', branchId: '', reason: '' });
   const load = useCallback(async () => {
-    const [o, p, ms, dc] = await Promise.all([
+    const [o, p, ms, dc, sm] = await Promise.all([
       api('/manage/organizations'),
       api('/manage/places'),
       api('/manage/medical-services'),
       api('/manage/doctors'),
+      api('/manage/organizations/summary'),
     ]);
+    if (sm.ok && Array.isArray(sm.data)) {
+      const rows = sm.data as OrgSummary[];
+      setSummary(Object.fromEntries(rows.map((r) => [r.id, r])));
+    }
     if (o.ok) setOrgs(o.data as Org[]);
     if (p.ok) setPlaces(p.data as Gov[]);
     if (ms.ok) setMedSvcs(ms.data as MedSvc[]);
@@ -69,6 +121,10 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
     const r = await api(`/manage/organizations/${orgId}/members`);
     if (r.ok) setMembers(r.data as Member[]);
   }
+  // «ملف المنشأة» takes the whole section rather than opening a drawer: it is a page of history, and the list stays
+  // one click behind it.
+  if (fileId) return <FacilityFile orgId={fileId} onBack={() => setFileId('')} />;
+  const shown = filterOrgs(orgs, summary, q, filter);
   return (
     <>
       <h2>إضافة منشأة جديدة</h2>
@@ -161,8 +217,31 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         </button>
       </div>
       <h2>المنشآت ({orgs.length})</h2>
+      <div className="manage-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <input
+          aria-label="بحث في المنشآت"
+          placeholder="بحث بالاسم أو التخصص أو القرية"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          style={{ padding: 8, flex: 1, minWidth: 200 }}
+        />
+        {ORG_FILTERS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={filter === key ? 'admin-submit' : undefined}
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="hint">
+        {shown.length} من {orgs.length} منشأة
+      </p>
       <div className="results-list">
-        {orgs.map((o) => (
+        {shown.map((o) => (
           <article className="result-card" key={o.id}>
             <h2>
               {o.name}{' '}
@@ -171,6 +250,10 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 {o.specialtyAr ? ` · ${o.specialtyAr}` : ''} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}
               </span>
             </h2>
+            <p className="hint">
+              اتضافت {addedDay(summary[o.id]?.sourceAt ?? o.createdAt)} · {ORG_SOURCE[summary[o.id]?.source ?? 'UNKNOWN']} · الحجوزات:{' '}
+              {summary[o.id]?.bookings ?? '—'} · آخر حجز: {addedDay(summary[o.id]?.lastBookingAt)}
+            </p>
             <p className="hint">
               التثبيت في أول النتائج: {o.isFeatured ? 'مثبتة، وبتظهر عليها علامة «إعلان» لما مفتاح التثبيت يكون مفتوح' : 'مش مثبتة'}
             </p>
@@ -182,6 +265,9 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
             <BookingAcceptance org={o} reload={load} setMsg={setMsg} />
             <CancelWindow org={o} reload={load} setMsg={setMsg} />
             <div className="result-meta" style={{ flexWrap: 'wrap' }}>
+              <button type="button" className="admin-submit" onClick={() => setFileId(o.id)}>
+                ملف المنشأة
+              </button>
               <ReasonBtn
                 label={o.isFeatured ? 'شيل التثبيت' : 'ثبّتها في الأول'}
                 onRun={async () => {
