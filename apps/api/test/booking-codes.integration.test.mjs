@@ -157,8 +157,9 @@ test('the desk types the digits: a wrong code is counted, the right one confirms
   assert.equal((await prisma.bookingCode.findUnique({ where: { bookingId: booking.id } })).attempts, 1);
 
   const right = await staff('POST', codePath(booking.id, 'verify-code'), { code: booking.verification.code });
-  assert.equal(right.status, 201, await right.text());
-  assert.equal((await right.json()).verified, true);
+  const rightText = await right.text();
+  assert.equal(right.status, 201, rightText);
+  assert.equal(JSON.parse(rightText).verified, true);
 
   const again = await staff('POST', codePath(booking.id, 'verify-code'), { code: booking.verification.code });
   assert.equal(again.status, 201);
@@ -189,8 +190,9 @@ test('a code past its time cannot be confirmed, and the patient can replace it f
   assert.equal(late.status, 409);
 
   const fresh = await post('/bookings/manage/code', { publicReference: booking.publicReference, manageToken: booking.manageToken });
-  assert.equal(fresh.status, 201, await fresh.text());
-  const replacement = await fresh.json();
+  const freshText = await fresh.text();
+  assert.equal(fresh.status, 201, freshText);
+  const replacement = JSON.parse(freshText);
   assert.match(replacement.code, /^\d{6}$/);
   assert.notEqual(replacement.code, booking.verification.code);
 
