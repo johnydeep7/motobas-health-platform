@@ -29,6 +29,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The whole job, not one step: npm ci runs the package's own postinstall (scripts/check-api-url.mjs), and that
+    # script refuses to pass without the API address. A value set only on the export step is not there yet.
+    env:
+      EXPO_PUBLIC_API_BASE_URL: https://motobas-web.onrender.com/api/v1
+      EXPO_BASE_URL: /motobas-health-platform
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,12 +46,6 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Export the web build
         working-directory: apps/mobile
-        env:
-          # The API the app talks to. Public by design: it is the same address the site uses, and the build fails
-          # loudly if it is missing (scripts/check-api-url.mjs).
-          EXPO_PUBLIC_API_BASE_URL: https://motobas-web.onrender.com/api/v1
-          # Pages serves the repository under its own path.
-          EXPO_BASE_URL: /motobas-health-platform
         run: npx expo export --platform web --output-dir dist
       - name: Let a stray path land on the app
         working-directory: apps/mobile
