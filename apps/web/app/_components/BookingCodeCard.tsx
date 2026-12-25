@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 /**
  * «كود واتساب للحجز»: the six digits, and the one button that sends them.
@@ -10,7 +10,8 @@ import { useState } from 'react';
  * is what keeps this free, and what makes the message proof that the person who booked holds that number.
  *
  * The digits are shown once, in the answer that made the booking. If the patient closed the tab, the tracking page can
- * ask for a new code with the management token it already holds — the old one stops working at that moment.
+ * ask for a new code with the management token it already holds — the old one stops working at that moment. And the card
+ * counts its own clock, so a page left open stops calling the code valid the moment it isn't.
  */
 export type IssuedBookingCode = {
   code: string;
@@ -50,8 +51,18 @@ export default function BookingCodeCard({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState(false);
+  // The clock the card reads itself by. It ticks every ten seconds so an open page never shows a code as usable after its
+  // time, and it costs nothing: no request, no server round trip.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(id);
+  }, []);
 
   const state = status?.status;
+  // A code past its own expiry is not a code any more, whatever the server said when the page loaded.
+  const expiredHere = !!code && new Date(code.expiresAt).getTime() <= now;
+  const live = expiredHere ? null : code;
   if (state === 'VERIFIED')
     return (
       <div className="booking-code-card is-verified" role="status">
@@ -85,9 +96,9 @@ export default function BookingCodeCard({
   }
 
   async function copy() {
-    if (!code) return;
+    if (!live) return;
     try {
-      await navigator.clipboard.writeText(code.message ? `${code.code}\n${code.message}` : code.code);
+      await navigator.clipboard.writeText(live.message ? `${live.code}\n${live.message}` : live.code);
       setCopied(true);
     } catch {
       setNote('مقدرتش أنسخ. اكتب الكود من الشاشة.');
@@ -97,16 +108,16 @@ export default function BookingCodeCard({
   return (
     <div className="booking-code-card">
       <p className="booking-code-title">كود واتساب لتأكيد الحجز</p>
-      {code ? (
+      {live ? (
         <>
           <p className="booking-code-digits" dir="ltr">
-            {code.code}
+            {live.code}
           </p>
           <p className="security-note">
-            ابعت الكود للعيادة على واتساب من نفس الرقم اللي حجزت بيه، والعيادة تأكده. الكود صالح لحد {timeAr(code.expiresAt)}.
+            ابعت الكود للعيادة على واتساب من نفس الرقم اللي حجزت بيه، والعيادة تأكده. الكود صالح لحد {timeAr(live.expiresAt)}.
           </p>
-          {code.whatsapp ? (
-            <a className="btn btn-accent" href={code.whatsapp.url} target="_blank" rel="noopener noreferrer">
+          {live.whatsapp ? (
+            <a className="btn btn-accent" href={live.whatsapp.url} target="_blank" rel="noopener noreferrer">
               ابعت الكود واتساب
             </a>
           ) : (
@@ -119,15 +130,15 @@ export default function BookingCodeCard({
           </button>
         </>
       ) : (
-        <p className="security-note">
-          {state === 'EXPIRED'
+        <p className="security-note" role={expiredHere ? 'status' : undefined}>
+          {state === 'EXPIRED' || expiredHere
             ? 'مدة الكود خلصت. اطلب كود جديد وابعته للعيادة على واتساب.'
             : 'الكود بيظهر مرة واحدة وقت الحجز. لو قفلت الصفحة، اطلب كود جديد من هنا.'}
         </p>
       )}
       {onRequestNew && (
         <button type="button" className="btn btn-brand" disabled={busy} onClick={() => void request()}>
-          {busy ? 'جاري التحضير...' : code ? 'اطلب كود جديد' : 'اطلب كود واتساب'}
+          {busy ? 'جاري التحضير...' : live ? 'اطلب كود جديد' : 'اطلب كود واتساب'}
         </button>
       )}
       {note && (

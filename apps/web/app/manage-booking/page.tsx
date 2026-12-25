@@ -175,6 +175,27 @@ export default function ManageBookingPage() {
     void lookup(saved.reference, saved.token);
   }, [lookup]);
 
+  /**
+   * The page keeps itself honest while the patient leaves it open: every ten seconds it re-reads the booking without a
+   * spinner and without clearing what is on screen, so a code that runs out says so and a code the clinic confirmed turns
+   * green on its own. A failed refresh changes nothing — the last good answer stays.
+   */
+  const openReference = booking?.publicReference ?? '';
+  useEffect(() => {
+    if (!openReference || !reference.trim() || !token.trim()) return;
+    let stopped = false;
+    const id = setInterval(() => {
+      void (async () => {
+        const res = await api('/bookings/manage/lookup', 'POST', { publicReference: reference.trim(), manageToken: token.trim() });
+        if (!stopped && res.ok) setBooking(res.data as ManagedBooking);
+      })();
+    }, 10_000);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, [openReference, reference, token]);
+
   const forget = () => {
     forgetSavedBooking();
     setFromSaved(false);
