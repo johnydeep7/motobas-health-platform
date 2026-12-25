@@ -75,6 +75,8 @@ type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boo
 
 const LABELS: Record<string, string> = {
   widget: 'عندك حجز؟',
+  blocks: 'الأفضل وآراء العملاء',
+  featured: 'المتميزين',
   slots: 'مواعيد متاحة النهاردة',
   stats: 'الأرقام الحقيقية',
   specialties: 'التخصصات',
@@ -360,7 +362,7 @@ export default function HomepageSettingsPanel({ call }: { call: Call }) {
           {form.sections.map((section, i) => (
             <div key={section.key} className="manage-panel hp-section">
               <div className="hp-row hp-row-center">
-                <strong className="hp-name">{LABELS[section.key] ?? section.key}</strong>
+                <strong className="hp-name">{LABELS[section.key] ?? 'قسم'}</strong>
                 <label className="hp-check">
                   <input type="checkbox" checked={section.enabled} onChange={(e) => setSection(i, { enabled: e.target.checked })} /> ظاهر
                 </label>
