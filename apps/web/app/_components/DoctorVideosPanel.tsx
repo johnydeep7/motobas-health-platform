@@ -146,8 +146,7 @@ export default function DoctorVideosPanel({ path, call, onChanged }: { path: str
     <section className="manage-panel" aria-label="فيديوهات الطبيب">
       <h3 style={{ marginBlock: 4 }}>فيديوهات الطبيب</h3>
       <p className="note">
-        لينك يوتيوب بس: الصفحة بتعرض صورة معاينة وزر تشغيل، ومش بتحمّل أي حاجة من يوتيوب غير لما المريض يدوس تشغيل. أقصى عدد{' '}
-        {max} فيديوهات.
+        لينك يوتيوب بس: الصفحة بتعرض صورة معاينة وزر تشغيل، ومش بتحمّل أي حاجة من يوتيوب غير لما المريض يدوس تشغيل. أقصى عدد {max} فيديوهات.
       </p>
       {!enabled && <p className="note">مفتاح «فيديوهات الأطباء» مقفول، فالفيديوهات دي مش ظاهرة للمرضى لحد ما صاحب المنصة يفتحه.</p>}
       {error && (
@@ -192,9 +191,16 @@ export default function DoctorVideosPanel({ path, call, onChanged }: { path: str
           {items.map((item, index) => (
             <li
               key={item.id}
-              style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', border: '1px solid var(--c-line)', borderRadius: 12, padding: 10 }}
+              style={{
+                display: 'flex',
+                gap: 10,
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                border: '1px solid var(--c-line)',
+                borderRadius: 12,
+                padding: 10,
+              }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.posterUrl} alt="" width={96} height={54} loading="lazy" style={{ borderRadius: 8, objectFit: 'cover' }} />
               <input
                 aria-label={`عنوان الفيديو ${index + 1}`}

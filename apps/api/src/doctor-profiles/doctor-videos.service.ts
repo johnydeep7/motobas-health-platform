@@ -58,15 +58,20 @@ export class DoctorVideosService {
     entityId: string,
     metadata?: Record<string, unknown>,
   ) {
+    // Two shapes, written out one at a time: the admin row carries the platform admin's id, the doctor row carries
+    // his user id, and Prisma's create input does not accept a union of the two.
+    if (actor.kind === 'ADMIN')
+      return tx.auditLog.create({
+        data: {
+          actorType: AuditActorType.ADMIN,
+          action,
+          entityType: 'DoctorVideo',
+          entityId,
+          metadata: { platformAdminId: actor.adminId, ...metadata },
+        },
+      });
     return tx.auditLog.create({
-      data: {
-        ...(actor.kind === 'ADMIN'
-          ? { actorType: AuditActorType.ADMIN, metadata: { platformAdminId: actor.adminId, ...metadata } }
-          : { actorUserId: actor.userId, metadata: { ...metadata } }),
-        action,
-        entityType: 'DoctorVideo',
-        entityId,
-      },
+      data: { actorUserId: actor.userId, action, entityType: 'DoctorVideo', entityId, metadata: { ...metadata } },
     });
   }
 
@@ -131,17 +136,17 @@ export class DoctorVideosService {
     if (dto.isVisible !== undefined) data.isVisible = dto.isVisible;
     if (!Object.keys(data).length) throw new BadRequestException('مفيش حاجة اتغيرت.');
     const result = await this.prisma.$transaction(async (tx) => {
-        const row = await tx.doctorVideo.update({
-          where: { id: existing.id },
-          data,
-          select: { id: true, videoId: true, titleAr: true, position: true, isVisible: true },
-        });
-        await this.audit(tx, actor, 'DOCTOR_VIDEO_UPDATED', row.id, {
-          doctorId: doctor.id,
-          changes: data,
-          from: { titleAr: existing.titleAr, isVisible: existing.isVisible },
-        });
-        return { doctorId: doctor.id, item: editorRow(row) };
+      const row = await tx.doctorVideo.update({
+        where: { id: existing.id },
+        data,
+        select: { id: true, videoId: true, titleAr: true, position: true, isVisible: true },
+      });
+      await this.audit(tx, actor, 'DOCTOR_VIDEO_UPDATED', row.id, {
+        doctorId: doctor.id,
+        changes: data,
+        from: { titleAr: existing.titleAr, isVisible: existing.isVisible },
+      });
+      return { doctorId: doctor.id, item: editorRow(row) };
     });
     invalidatePublicCache();
     return result;
@@ -155,20 +160,20 @@ export class DoctorVideosService {
     });
     if (!existing) throw new NotFoundException('الفيديو غير موجود على صفحة الطبيب دي.');
     const result = await this.prisma.$transaction(async (tx) => {
-        await tx.doctorVideo.delete({ where: { id: existing.id } });
-        // The rows after it move up, so the order stays 0..n-1 with no gap a later insert could land in.
-        const rest = await tx.doctorVideo.findMany({
-          where: { doctorId: doctor.id },
-          orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-          select: { id: true },
-        });
-        for (const [index, row] of rest.entries()) await tx.doctorVideo.update({ where: { id: row.id }, data: { position: index } });
-        await this.audit(tx, actor, 'DOCTOR_VIDEO_REMOVED', existing.id, {
-          doctorId: doctor.id,
-          videoId: existing.videoId,
-          titleAr: existing.titleAr,
-        });
-        return { doctorId: doctor.id, removed: existing.id };
+      await tx.doctorVideo.delete({ where: { id: existing.id } });
+      // The rows after it move up, so the order stays 0..n-1 with no gap a later insert could land in.
+      const rest = await tx.doctorVideo.findMany({
+        where: { doctorId: doctor.id },
+        orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+        select: { id: true },
+      });
+      for (const [index, row] of rest.entries()) await tx.doctorVideo.update({ where: { id: row.id }, data: { position: index } });
+      await this.audit(tx, actor, 'DOCTOR_VIDEO_REMOVED', existing.id, {
+        doctorId: doctor.id,
+        videoId: existing.videoId,
+        titleAr: existing.titleAr,
+      });
+      return { doctorId: doctor.id, removed: existing.id };
     });
     invalidatePublicCache();
     return result;
@@ -187,9 +192,9 @@ export class DoctorVideosService {
       throw new BadRequestException('الترتيب مش مطابق لفيديوهات الطبيب. حدّث الصفحة وجرب تاني.');
     }
     const result = await this.prisma.$transaction(async (tx) => {
-        for (const [index, id] of wanted.entries()) await tx.doctorVideo.update({ where: { id }, data: { position: index } });
-        await this.audit(tx, actor, 'DOCTOR_VIDEO_REORDERED', doctor.id, { doctorId: doctor.id, order: wanted });
-        return { doctorId: doctor.id, order: wanted };
+      for (const [index, id] of wanted.entries()) await tx.doctorVideo.update({ where: { id }, data: { position: index } });
+      await this.audit(tx, actor, 'DOCTOR_VIDEO_REORDERED', doctor.id, { doctorId: doctor.id, order: wanted });
+      return { doctorId: doctor.id, order: wanted };
     });
     invalidatePublicCache();
     return result;
