@@ -22,6 +22,7 @@ export const SITE_TEXT_GROUPS = [
   'book',
   'place',
   'home',
+  'legal',
 ] as const;
 
 export type SiteTextGroup = (typeof SITE_TEXT_GROUPS)[number];
@@ -38,6 +39,7 @@ export const SITE_TEXT_GROUP_AR: Record<SiteTextGroup, string> = {
   book: 'مسار الحجز',
   place: 'صفحة المكان',
   home: 'إطارات الرئيسية',
+  legal: 'صفحات القانون',
 };
 
 /** One line he can change: the key it is stored under, the page it lives on, what the panel calls it, and its words. */
@@ -1589,6 +1591,27 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'terms.updated', group: 'terms', label: 'آخر تحديث — التاريخ', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
   { key: 'terms.version', group: 'terms', label: 'الإصدار', defaultAr: '٢٫٠' },
   { key: 'terms.effective', group: 'terms', label: 'تاريخ السريان', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
+  // ——— صفحة متوقفة: النصوص اللي الزائر بيقراها بدل صفحة قانون لما مفتاح النشر بيتقفل
+  { key: 'legal.hidden.title', group: 'legal', label: 'عنوان الصفحة المتوقفة', defaultAr: 'الصفحة متوقفة مؤقتًا' },
+  { key: 'legal.hidden.contact', group: 'legal', label: 'زر التواصل في الصفحة المتوقفة', defaultAr: 'كلّمنا' },
+  {
+    key: 'privacy.hidden',
+    group: 'legal',
+    label: 'صفحة الخصوصية — النص اللي يظهر لو الصفحة متوقفة',
+    defaultAr: 'صفحة سياسة الخصوصية متوقفة مؤقتًا لحد ما نراجعها. لو محتاج تفاصيل عن بياناتك، كلّمنا من صفحة «تواصل معنا».',
+  },
+  {
+    key: 'terms.hidden',
+    group: 'legal',
+    label: 'صفحة الشروط — النص اللي يظهر لو الصفحة متوقفة',
+    defaultAr: 'صفحة شروط الاستخدام متوقفة مؤقتًا لحد ما نراجعها. لو عندك سؤال عن شروط الحجز، كلّمنا من صفحة «تواصل معنا».',
+  },
+  {
+    key: 'delete.hidden',
+    group: 'legal',
+    label: 'صفحة حذف الحساب — النص اللي يظهر لو الصفحة متوقفة',
+    defaultAr: 'صفحة طلب حذف الحساب متوقفة مؤقتًا لحد ما نراجعها. لو عايز تحذف حسابك، كلّمنا من صفحة «تواصل معنا».',
+  },
 ];
 
 /** Every default as one lookup: what a page renders when the database holds nothing for that key. */
