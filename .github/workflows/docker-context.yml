@@ -1,0 +1,45 @@
+# Why this job exists: every CI job sees the whole repository, but the image Render runs is built from what
+# .dockerignore leaves behind. On 25 December 2026 a web test imported apps/mobile/src/place while .dockerignore
+# kept apps/mobile out, so every check passed and the image build failed on main instead: the deploy stood still
+# for two merges (#474, #477) before anyone saw it. This builds the real image on the pull request, from the same
+# Dockerfile and the same context the deploy uses, so that gap is caught before the merge instead of after.
+name: Docker context
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'planning/**'
+      - 'product/**'
+      - 'ux/**'
+      - 'prototype/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-context-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: The image builds from this pull request's context
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          build-args: |
+            GIT_COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
