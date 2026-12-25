@@ -41,6 +41,10 @@ const BY_RULE: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/property (\w+) should not exist/i, () => 'فيه حقل مش معروف في الطلب.'],
 ];
 
+/** A line the API wrote in Arabic is its own answer: the clinic's own refusal, a reason, a name. It is not a rule
+ * line to translate, and replacing it with a generic sentence would hide what the person needs to read. */
+const HAS_ARABIC = /[\u0600-\u06FF]/;
+
 /**
  * The Arabic line for a validation message the API sent, or the message itself when it is one this file does not
  * know: an untranslated sentence he can still read beats a blank refusal.
@@ -54,6 +58,8 @@ export function validationAr(message: string): string {
     const match = line.match(rule);
     if (match) return arabic(match);
   }
+  // A message the API already wrote in Arabic is its own answer, and it is shown as it is.
+  if (HAS_ARABIC.test(line)) return line;
   // Nothing here may print English: a rule this file has not learned yet still answers in Arabic, and the English
   // line stays in the API's own response for the logs and the tests.
   return 'فيه حقل في البيانات مش مظبوط. راجع اللي كتبته وجرّب تاني.';
