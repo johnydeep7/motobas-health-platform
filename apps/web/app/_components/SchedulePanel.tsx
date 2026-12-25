@@ -7,6 +7,9 @@ import { doctorName } from '../_lib/names';
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; durationMinutes: number | null };
 type Rule = { id: string; weekday: number; startTime: string; endTime: string; isActive: boolean };
+type Branch = { id: string; name: string };
+/** One service and the branch it is set up on: working hours are per service per branch, never for the whole place. */
+type SvcAt = { branchId: string; branchName: string; svc: Svc };
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const todayCairo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
 const plusDays = (iso: string, n: number) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -17,6 +20,10 @@ const plusDays = (iso: string, n: number) => new Date(new Date(iso + 'T00:00:00Z
  * The screen also says what the chosen service does today, because the two booking modes need different things: a
  * direct service is invisible to patients until it has working hours, while a request-based one needs none. That is
  * the difference between a laboratory taking bookings on its first day and one that silently cannot be booked.
+ *
+ * A place with more than one branch lists the services of all of them, each with its branch beside it, and opens on the
+ * branch that has services rather than the one the panel happened to pass in. A tab that answers «مفيش خدمات» to an
+ * owner whose services are one branch over reads as an empty account, which is what this screen must never say.
  */
 export default function SchedulePanel({
   call,
@@ -29,36 +36,75 @@ export default function SchedulePanel({
   branchId: string;
   placeWord?: string;
 }) {
-  const [svcs, setSvcs] = useState<Svc[]>([]);
+  /** Every service of the place, each with its branch: what the picker offers and what the empty state names. */
+  const [all, setAll] = useState<SvcAt[]>([]);
+  const [branchNames, setBranchNames] = useState<Branch[]>([]);
+  /** Whether the place's branch list came back, which is what decides between «no services on this branch» and «none
+   * anywhere»: saying the whole place has no services when the list itself failed would be a guess. */
+  const [branchesKnown, setBranchesKnown] = useState(false);
+  /** The branch the hours on this screen belong to. It starts at the branch the panel passed in and moves to the one
+   * that actually has services, so the tab opens on work rather than on an empty answer. */
+  const [branch, setBranch] = useState(branchId);
   const [sid, setSid] = useState('');
   const [rules, setRules] = useState<Rule[]>([]);
   const [day, setDay] = useState(0);
   const [from, setFrom] = useState('10:00');
   const [to, setTo] = useState('14:00');
   const [msg, setMsg] = useState('');
-  const base = `/organizations/${organizationId}/branches/${branchId}`;
+  const base = `/organizations/${organizationId}/branches/${branch}`;
   const loadRules = useCallback(
-    async (id: string) => {
+    async (at: string, id: string) => {
       if (!id) return;
-      const r = await call(`${base}/services/${id}/schedule/rules`);
+      const r = await call(`/organizations/${organizationId}/branches/${at}/services/${id}/schedule/rules`);
       if (r.ok) setRules((r.data as Rule[]).filter((x) => x.isActive));
     },
-    [call, base],
+    [call, organizationId],
   );
   useEffect(() => {
     void (async () => {
-      const r = await call(`${base}/services`);
-      if (r.ok) {
-        const l = r.data as Svc[];
-        setSvcs(l);
-        if (l[0]) {
-          setSid(l[0].id);
-          void loadRules(l[0].id);
-        }
-      } else setMsg('اختار فرع معين الأول.');
+      const read = async (at: string): Promise<{ ok: boolean; svcs: Svc[] }> => {
+        const r = await call(`/organizations/${organizationId}/branches/${at}/services`);
+        return { ok: r.ok, svcs: r.ok ? (r.data as Svc[]) : [] };
+      };
+      const branchesReply = await call(`/organizations/${organizationId}/branches`);
+      const listed = branchesReply.ok ? branchesReply.data : null;
+      const branches = Array.isArray(listed) ? (listed as Branch[]) : [];
+      // A place with one branch, or a call that could not list them, is read exactly as it always was.
+      const list = branches.length ? branches : [{ id: branchId, name: '' }];
+      const readAt = await Promise.all(list.map(async (b) => ({ branch: b, read: await read(b.id) })));
+      const flat: SvcAt[] = readAt.flatMap(({ branch: b, read: got }) =>
+        got.svcs.map((svc) => ({ branchId: b.id, branchName: b.name, svc })),
+      );
+      setBranchNames(branches);
+      setBranchesKnown(branches.length > 0);
+      setAll(flat);
+      // The one case that is not «no services» is a call that never answered: then the screen says so instead of
+      // telling the owner his place has nothing on it.
+      if (!flat.length && readAt.every(({ read: got }) => !got.ok)) {
+        setMsg('اختار فرع معين الأول.');
+        return;
+      }
+      // The branch to work on: the one the panel passed in when it holds services, otherwise the first that does.
+      const here = flat.filter((row) => row.branchId === branchId);
+      const at = here.length ? branchId : (flat[0]?.branchId ?? branchId);
+      setBranch(at);
+      const mine = flat.filter((row) => row.branchId === at);
+      if (mine[0]) {
+        setSid(mine[0].svc.id);
+        void loadRules(at, mine[0].svc.id);
+      }
     })();
-  }, [call, base, loadRules]);
-  const svc = svcs.find((s) => s.id === sid);
+  }, [call, organizationId, branchId, loadRules]);
+  const mine = all.filter((row) => row.branchId === branch);
+  const svc = mine.find((row) => row.svc.id === sid)?.svc;
+  /**
+   * The line that answers an owner whose services are one branch over: the branch the panel opened on holds nothing, and
+   * the branches that do hold something are named. A place with one branch never sees it, because there is no other
+   * branch to point at.
+   */
+  const elsewhere = [...new Set(all.map((row) => row.branchName).filter(Boolean))];
+  const openedOnEmpty = !!elsewhere.length && !all.some((row) => row.branchId === branchId);
+  const workingOn = all.find((row) => row.branchId === branch)?.branchName ?? '';
 
   async function publish() {
     const t = todayCairo();
@@ -83,7 +129,7 @@ export default function SchedulePanel({
       return;
     }
     await publish();
-    void loadRules(sid);
+    void loadRules(branch, sid);
   }
   // A working day can be added back in seconds, so removing one asks with a toast: the day stays listed,
   // marked as waiting, and the request goes when the toast closes. The bookings already taken are untouched.
@@ -91,7 +137,7 @@ export default function SchedulePanel({
     onRun: async (id) => {
       const r = await call(`${base}/services/${sid}/schedule/rules/${id}`, 'DELETE');
       if (r.ok) {
-        void loadRules(sid);
+        void loadRules(branch, sid);
         setMsg('اتحذف. المواعيد الفاضية القديمة ممكن تفضل ظاهرة لحد ما تنتهي.');
       }
       return r.ok;
@@ -108,7 +154,7 @@ export default function SchedulePanel({
       setMsg('مقدرناش نغيّر. جربه من «الخدمات والأسعار».');
       return;
     }
-    setSvcs((cur) => cur.map((s) => (s.id === svc.id ? { ...s, bookingMode: 'REQUEST' } : s)));
+    setAll((cur) => cur.map((row) => (row.svc.id === svc.id ? { ...row, svc: { ...row.svc, bookingMode: 'REQUEST' } } : row)));
     setMsg('بقت «طلب حجز». المرضى هيقدروا يبعتوا طلب من صفحة المكان دلوقتي.');
   }
 
@@ -140,22 +186,33 @@ export default function SchedulePanel({
     <div className="manage-message">
       <h2>مواعيد العمل</h2>
       <p className="hint">مواعيد العمل بتتسجل لكل خدمة لوحدها، وهي اللي بتطلع منها المواعيد المتاحة للمرضى في {placeWord}.</p>
-      {!svcs.length ? (
-        <p>{msg || 'مفيش خدمات في الفرع ده.'}</p>
+      {!all.length ? (
+        <p>
+          {msg ||
+            (branchesKnown ? 'مفيش خدمات على أي فرع من فروع المكان. ضيف خدمة من «الخدمات والأسعار» الأول.' : 'مفيش خدمات على الفرع ده.')}
+        </p>
       ) : (
         <>
+          {openedOnEmpty && (
+            <p className="hint">
+              مفيش خدمات على الفرع ده، عندك خدمات على: {elsewhere.join('، ')}.{workingOn ? ` بتشتغل دلوقتي على «${workingOn}».` : ''}
+            </p>
+          )}
           <select
             aria-label="الخدمة"
-            value={sid}
+            value={`${branch}|${sid}`}
             onChange={(e) => {
-              setSid(e.target.value);
-              void loadRules(e.target.value);
+              const [at, id] = e.target.value.split('|');
+              setBranch(at);
+              setSid(id);
+              void loadRules(at, id);
             }}
           >
-            {svcs.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-                {s.doctor ? ` - د. ${doctorName(s.doctor)}` : ''}
+            {all.map((row) => (
+              <option key={`${row.branchId}|${row.svc.id}`} value={`${row.branchId}|${row.svc.id}`}>
+                {row.svc.name}
+                {row.svc.doctor ? ` - د. ${doctorName(row.svc.doctor)}` : ''}
+                {branchNames.length > 1 && row.branchName ? ` — ${row.branchName}` : ''}
               </option>
             ))}
           </select>
