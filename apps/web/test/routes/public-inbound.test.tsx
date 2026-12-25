@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import ContactPage, { metadata as contactMetadata } from '../../app/contact/page';
-import PartnerPage, { metadata as partnerMetadata } from '../../app/partner/page';
+import PartnerPage, { generateMetadata as partnerMetadata } from '../../app/partner/page';
 import sitemap from '../../app/sitemap';
 import { mockFetch } from '../helpers/fetch';
 
@@ -64,9 +64,15 @@ describe('the partner page', () => {
     expect(screen.getByRole('link', { name: 'عيادة أو معمل أو صيدلية؟ سجّله بنفسك' })).toHaveAttribute('href', '/register-clinic');
   });
 
-  it('tells search engines to index it at its own address', () => {
+  it('tells search engines to index it at its own address', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
-    expect(partnerMetadata.alternates?.canonical).toBe(`${SITE}/partner`);
+    mockFetch((url) => {
+      if (new URL(url, 'http://x').pathname.endsWith('/public/texts')) return { body: { texts: {} } };
+      return { body: {} };
+    });
+    const metadata = await partnerMetadata();
+    expect(metadata.alternates?.canonical).toBe(`${SITE}/partner`);
+    expect(metadata.title).toBe('كن شريك نجاح');
   });
 });
 
