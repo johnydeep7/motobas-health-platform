@@ -226,7 +226,7 @@ export default function ManageBookingPage() {
       if (!res.ok)
         throw new Error(
           data.code === 'TOO_LATE_TO_CHANGE'
-            ? `${serverErrorText(data, 'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة. تواصل مع العيادة.')}${data.clinicPhone ? ' ' + data.clinicPhone : ''}`
+            ? `${serverErrorText(data, 'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة.')}${data.clinicPhone ? ` تواصل مع العيادة على ${data.clinicPhone}.` : ''}`
             : serverErrorText(data, res.status === 409 ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.' : 'لم نتمكن من تغيير الميعاد.'),
         );
       setMoving(false);
