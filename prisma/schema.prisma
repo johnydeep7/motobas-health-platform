@@ -1697,6 +1697,20 @@ model ClinicPlanSettings {
   @@map("clinic_plan_settings")
 }
 
+/// «صفحات القانون»: the three switches that decide whether the site shows privacy, terms and the account-deletion
+/// page. The words of every page live in the texts table; this row holds only publication. A null column reads as
+/// published, so a fresh database, a rollback and a row nobody saved all show the pages the live site shows today.
+model LegalSettings {
+  id       String   @id @default("legal") @db.VarChar(20)
+  privacy  Boolean?
+  terms    Boolean?
+  deletion Boolean?
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("legal_settings")
+}
+
 /// «مراحل ميعاد»: the four packages a clinic climbs, in his words. A row here is what the panel edits and what the
 /// clinic signup page draws as a card. A missing row reads as the shipped default in the code, so a fresh database, a
 /// rollback and a row nobody saved all draw the same four stages.

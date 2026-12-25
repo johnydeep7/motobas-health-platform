@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { listDirectoryPlaces, listFacilityPages, listSpecialtyGroups, listVillagePages } from './_lib/facility-data';
 import { specialtyPath, specialtyVillagePath } from './_lib/seo-pages';
+import { getLegalSettings } from './_lib/legal-settings';
 import { absoluteUrl } from './_lib/site';
 import { DIRECTORY_PAGE_SIZE } from './directory/screen';
 
@@ -21,11 +22,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl('/about'), changeFrequency: 'monthly', priority: 0.6 },
     { url: absoluteUrl('/contact'), changeFrequency: 'monthly', priority: 0.5 },
     { url: absoluteUrl('/partner'), changeFrequency: 'monthly', priority: 0.5 },
-    { url: absoluteUrl('/privacy'), changeFrequency: 'monthly', priority: 0.3 },
-    { url: absoluteUrl('/terms'), changeFrequency: 'monthly', priority: 0.3 },
-    // Google Play links to this one from the store listing's data deletion section, so it is a public page.
-    { url: absoluteUrl('/delete-account'), changeFrequency: 'monthly', priority: 0.3 },
   ];
+  // A legal page turned off in the panel is out of the sitemap: asking Google to index a page that says «متوقفة
+  // مؤقتًا» sends it to the wrong page.
+  const legal = await getLegalSettings();
+  if (legal.privacy) entries.push({ url: absoluteUrl('/privacy'), changeFrequency: 'monthly', priority: 0.3 });
+  if (legal.terms) entries.push({ url: absoluteUrl('/terms'), changeFrequency: 'monthly', priority: 0.3 });
+  // Google Play links to this one from the store listing's data deletion section, so it is a public page.
+  if (legal.deletion) entries.push({ url: absoluteUrl('/delete-account'), changeFrequency: 'monthly', priority: 0.3 });
   if (directoryOn) entries.push({ url: absoluteUrl('/directory'), changeFrequency: 'daily', priority: 0.9 });
 
   const facilities = await listFacilityPages();

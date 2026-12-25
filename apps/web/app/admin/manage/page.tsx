@@ -23,6 +23,7 @@ import PlanSettingsPanel from '../../_components/PlanSettingsPanel';
 import PlatformRulesPanel from '../../_components/PlatformRulesPanel';
 import SiteTextsPanel from '../../_components/SiteTextsPanel';
 import BookingCodesPanel from '../../_components/BookingCodesPanel';
+import LegalPublishPanel from '../../_components/LegalPublishPanel';
 import PlanStagesPanel from '../../_components/PlanStagesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
@@ -60,6 +61,7 @@ const TAB_KEYS = [
   'plans',
   'rules',
   'texts',
+  'legal',
   'stages',
   'orgs',
   'pages',
@@ -102,6 +104,7 @@ const SECTION_READS: Record<string, string[]> = {
   plans: ['/manage/plan-settings'],
   rules: ['/manage/rules'],
   stages: ['/manage/plan-stages'],
+  legal: ['/manage/legal-settings'],
   orgs: ['/manage/organizations', '/manage/places', '/manage/medical-services', '/manage/doctors'],
   pages: ['/manage/organizations'],
   services: ['/manage/medical-services'],
@@ -135,6 +138,7 @@ export default function ManagePage() {
     | 'plans'
     | 'rules'
     | 'texts'
+    | 'legal'
     | 'stages'
     | 'orgs'
     | 'pages'
@@ -376,6 +380,7 @@ export default function ManagePage() {
         ['plans', 'خطط العيادة والتجربة'],
         ['rules', 'قواعد المنصة'],
         ['texts', 'النصوص'],
+        ['legal', 'صفحات القانون'],
         ['stages', 'المراحل والميزات'],
       ],
     },
@@ -531,6 +536,7 @@ export default function ManagePage() {
           {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'legal' && <LegalPublishPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
           {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
           «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
