@@ -38,11 +38,18 @@ function loadWorker() {
     clients: { claim: async () => undefined, matchAll: async () => [], openWindow: async () => undefined },
     registration: { showNotification: async () => undefined },
   };
+  return { listeners, store, self, caches };
+}
+
+/**
+ * Loads the real worker with the fetch it should use. The worker takes `fetch` as a parameter, so it is bound when the
+ * file runs: swapping globalThis.fetch afterwards would never reach it.
+ */
+function loadWorkerWith(fetchImpl: (...args: unknown[]) => unknown) {
+  const loaded = loadWorker();
   // eslint-disable-next-line no-new-func
-  new Function('self', 'caches', 'fetch', source)(self, caches, (...args: unknown[]) =>
-    (globalThis.fetch as unknown as (...a: unknown[]) => unknown)(...args),
-  );
-  return { listeners, store };
+  new Function('self', 'caches', 'fetch', source)(loaded.self, loaded.caches, fetchImpl);
+  return loaded;
 }
 
 function fetchEvent(url: string, mode = 'no-cors') {
@@ -58,59 +65,49 @@ function fetchEvent(url: string, mode = 'no-cors') {
   };
 }
 
+/** A response the worker can cache: it calls clone() before putting one copy away. */
+const replyWith = (body: string) => ({
+  ok: true,
+  type: 'basic',
+  body,
+  clone: () => replyWith(body),
+});
+
 describe('the service worker', () => {
   it('asks the network for a build asset instead of serving the copy it cached before the deploy', async () => {
-    const { listeners, store } = loadWorker();
     const url = 'https://motobas.test/_next/static/chunks/old-build.js';
+    const { listeners, store } = loadWorkerWith(async () => replyWith('today'));
     store.set(url, { body: 'yesterday' });
-    const real = globalThis.fetch;
-    globalThis.fetch = (async () => ({ ok: true, type: 'basic', body: 'today' })) as unknown as typeof fetch;
-    try {
-      const { event, answered } = fetchEvent(url);
-      listeners.fetch(event);
-      const reply = (await answered()) as { body: string };
-      expect(reply.body).toBe('today');
-    } finally {
-      globalThis.fetch = real;
-    }
+    const { event, answered } = fetchEvent(url);
+    listeners.fetch(event);
+    const reply = (await answered()) as { body: string };
+    expect(reply.body).toBe('today');
   });
 
   it('still answers a build asset from the cache when the phone is offline', async () => {
-    const { listeners, store } = loadWorker();
     const url = 'https://motobas.test/_next/static/chunks/offline.js';
-    store.set(url, { body: 'cached' });
-    const real = globalThis.fetch;
-    globalThis.fetch = (async () => {
+    const { listeners, store } = loadWorkerWith(async () => {
       throw new Error('offline');
-    }) as unknown as typeof fetch;
-    try {
-      const { event, answered } = fetchEvent(url);
-      listeners.fetch(event);
-      const reply = (await answered()) as { body: string };
-      expect(reply.body).toBe('cached');
-    } finally {
-      globalThis.fetch = real;
-    }
+    });
+    store.set(url, { body: 'cached' });
+    const { event, answered } = fetchEvent(url);
+    listeners.fetch(event);
+    const reply = (await answered()) as { body: string };
+    expect(reply.body).toBe('cached');
   });
 
   it('keeps the icons on their cache-first rule, because their bytes never change', async () => {
-    const { listeners, store } = loadWorker();
     const url = 'https://motobas.test/icons/icon-192.png';
-    store.set(url, { body: 'icon' });
-    const real = globalThis.fetch;
     let asked = false;
-    globalThis.fetch = (async () => {
+    const { listeners, store } = loadWorkerWith(async () => {
       asked = true;
-      return { ok: true, type: 'basic', body: 'network' };
-    }) as unknown as typeof fetch;
-    try {
-      const { event, answered } = fetchEvent(url);
-      listeners.fetch(event);
-      const reply = (await answered()) as { body: string };
-      expect(reply.body).toBe('icon');
-      expect(asked).toBe(false);
-    } finally {
-      globalThis.fetch = real;
-    }
+      return replyWith('network');
+    });
+    store.set(url, { body: 'icon' });
+    const { event, answered } = fetchEvent(url);
+    listeners.fetch(event);
+    const reply = (await answered()) as { body: string };
+    expect(reply.body).toBe('icon');
+    expect(asked).toBe(false);
   });
 });
