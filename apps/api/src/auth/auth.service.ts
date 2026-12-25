@@ -97,7 +97,10 @@ export class AuthService {
    */
   private async issueBrowserSession(userId: string) {
     const token = randomBytes(32).toString('base64url');
-    const hours = await this.rules.get().then((rules) => rules.sessionHours).catch(() => SESSION_HOURS);
+    const hours = await this.rules
+      .get()
+      .then((rules) => rules.sessionHours)
+      .catch(() => SESSION_HOURS);
     const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000);
     await this.prisma.authSession.create({ data: { userId, tokenHash: hashToken(token), expiresAt } });
     return { token, expiresAt };

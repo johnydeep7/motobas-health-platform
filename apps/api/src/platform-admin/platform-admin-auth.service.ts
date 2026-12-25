@@ -72,7 +72,10 @@ export class PlatformAdminAuthService {
     const lockKey = email.trim().toLowerCase();
     // «قواعد المنصة»: how many wrong passwords lock the panel is his number. A read that fails falls back to the
     // shipped one rather than letting the lockout disappear.
-    const maxFailed = await this.rules.get().then((rules) => rules.maxFailedLogins).catch(() => MAX_FAILED_LOGINS);
+    const maxFailed = await this.rules
+      .get()
+      .then((rules) => rules.maxFailedLogins)
+      .catch(() => MAX_FAILED_LOGINS);
     this.assertNotLocked(lockKey, ip, maxFailed);
     const admin = await this.prisma.platformAdmin.findUnique({ where: { email: lockKey } });
     const verified = admin && admin.status === 'ACTIVE' ? await argon2.verify(admin.passwordHash, password).catch(() => false) : false;

@@ -54,6 +54,7 @@ import { SubmissionsModule } from './submissions/submissions.module';
     ReportSettingsModule,
     PlanSettingsModule,
     PlanStagesModule,
+    PlatformRulesModule,
     HomepageModule,
     PatientPushModule,
     PatientModule,
