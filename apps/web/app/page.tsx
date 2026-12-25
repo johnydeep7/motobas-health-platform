@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import SiteFooter from './_components/SiteFooter';
 import { homeMetadata, jsonLdScript, siteJsonLd } from './_lib/seo';
+import { getSiteTexts } from './_lib/texts';
 import { getSiteContact } from './_lib/site-contact';
 import { getFeatures } from './_lib/features';
 import { getAd } from './_lib/ads';
@@ -37,7 +38,7 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function HomePage() {
-  const [contact, page, features] = await Promise.all([getSiteContact(), getHomepage(), getFeatures()]);
+  const [contact, page, features, siteTexts] = await Promise.all([getSiteContact(), getHomepage(), getFeatures(), getSiteTexts()]);
   // The two ad spaces are asked for together, and each one only when its own switch is on, so a page with nothing in
   // that space makes no extra request and a page with both does not wait for one and then the other.
   const [homeAd, chipsAd] = await Promise.all([
@@ -69,29 +70,29 @@ export default async function HomePage() {
     if (!section.enabled) return null;
     switch (key) {
       case 'blocks':
-        return <HomeBest blocks={page.blocks} />;
+        return <HomeBest blocks={page.blocks} texts={siteTexts} />;
       case 'featured':
-        return <HomeFeatured featured={page.featured} />;
+        return <HomeFeatured featured={page.featured} texts={siteTexts} />;
       case 'stats':
-        return <HomeStats stats={stats} trustLine={settings.trustLineAr} />;
+        return <HomeStats stats={stats} trustLine={settings.trustLineAr} texts={siteTexts} />;
       case 'slots':
-        return <HomeSlots slots={slots} />;
+        return <HomeSlots slots={slots} texts={siteTexts} />;
       // A limit of zero means every section: the owner's list is the taxonomy, and the grid shows all of it unless he
       // caps it in the panel.
       case 'specialties':
-        return <HomeSpecialties specialities={section.limit > 0 ? specialities.slice(0, section.limit) : specialities} />;
+        return <HomeSpecialties specialities={section.limit > 0 ? specialities.slice(0, section.limit) : specialities} texts={siteTexts} />;
       case 'openNow':
-        return <HomeOpenNow openNow={{ ...openNow, items: openNow.items.slice(0, Math.max(0, section.limit)) }} />;
+        return <HomeOpenNow openNow={{ ...openNow, items: openNow.items.slice(0, Math.max(0, section.limit)) }} texts={siteTexts} />;
       case 'banner':
         return <HomeBanner ad={homeAd} />;
       case 'offers':
-        return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} />;
+        return <HomeOffers offers={offers.slice(0, Math.max(0, section.limit))} texts={siteTexts} />;
       case 'steps':
         return <HomeSteps steps={section.steps ?? []} />;
       case 'widget':
         return <HomeWidget section={section} />;
       case 'partner':
-        return <HomePartner section={section} />;
+        return <HomePartner section={section} texts={siteTexts} />;
       case 'faq':
         return <HomeFaq faqs={faqs} limit={section.limit} />;
       default:
