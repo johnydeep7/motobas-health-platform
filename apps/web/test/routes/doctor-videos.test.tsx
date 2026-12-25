@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DoctorPage from '../../app/doctor/[id]/page';
 import SearchPage from '../../app/search/page';
 import DoctorVideosPanel from '../../app/_components/DoctorVideosPanel';
@@ -82,15 +82,26 @@ it('the editor adds, hides, moves and removes a video through the paths it is gi
   render(<DoctorVideosPanel path="/manage/doctors/doctor-1/videos" call={call} />);
   fireEvent.click(screen.getByRole('button', { name: 'فيديوهات الطبيب' }));
   await screen.findByLabelText('لينك الفيديو من يوتيوب');
+  // Every write disables the row until it answers, so the test waits for the panel to be idle before the next press.
+  const idle = (name: string) => waitFor(() => expect(screen.getAllByRole('button', { name })[0]).toBeEnabled(), { timeout: 2000 });
+
   fireEvent.change(screen.getByLabelText('لينك الفيديو من يوتيوب'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } });
   fireEvent.click(screen.getByRole('button', { name: 'إضافة فيديو' }));
   await screen.findByText('اتضاف الفيديو.');
 
-  fireEvent.click(screen.getAllByRole('button', { name: 'إخفاء عن المرضى' })[0]);
-  fireEvent.click(screen.getByRole('button', { name: 'حرّك الفيديو 1 لتحت' }));
+  await idle('حذف');
   fireEvent.click(screen.getAllByRole('button', { name: 'حذف' })[0]);
   // The second press is the confirmation, and it appears on the next render of the row.
   fireEvent.click(await screen.findByRole('button', { name: 'تأكيد الحذف' }));
+  await screen.findByText('اتحذف الفيديو.');
+
+  await idle('إخفاء عن المرضى');
+  fireEvent.click(screen.getAllByRole('button', { name: 'إخفاء عن المرضى' })[0]);
+  await screen.findByText('الفيديو بقى مخفي عن المرضى.');
+
+  await idle('حرّك الفيديو 1 لتحت');
+  fireEvent.click(screen.getByRole('button', { name: 'حرّك الفيديو 1 لتحت' }));
+  await screen.findByText('اتحفظ الترتيب.');
 
   const writes = calls.filter((call) => call.init?.method);
   expect(writes.some((call) => call.init?.method === 'POST')).toBe(true);
