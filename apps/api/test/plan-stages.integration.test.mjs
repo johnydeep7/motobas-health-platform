@@ -88,32 +88,42 @@ test('a site that never saved a stage shows the two stages that are on, with his
     body.stages.map((stage) => stage.nameAr),
     ['بداية ميعاد', 'مشترك ميعاد'],
   );
-  const prices = Object.fromEntries(body.stages.map((stage) => [stage.key, stage.priceText]));
-  assert.equal(prices.START, 'مجاني لمدة 4 أسابيع');
-  assert.equal(prices.SUBSCRIBER, '200 جنيه في الشهر');
-  assert.ok(!('SUPPORT' in prices), 'a hidden stage is not published');
-  assert.ok(!('YOURS' in prices), 'and neither is the one with no price');
-  // «إظهار الأسعار على الموقع» is off in this fixture, and the public answer says so: the card prints no price.
+  const names = Object.fromEntries(body.stages.map((stage) => [stage.key, stage.nameAr]));
+  assert.ok(!('SUPPORT' in names), 'a hidden stage is not published');
+  assert.ok(!('YOURS' in names), 'and neither is the one with no price');
+  // «إظهار الأسعار على الموقع» is off in this fixture: no price is sent at all, not merely hidden on the card.
   assert.equal(body.showPrices, false, 'prices are off until he turns them on');
+  assert.ok(
+    body.stages.every((stage) => stage.priceText === null && stage.monthlyPriceEgp === null),
+    'while the switch is off the answer carries no number',
+  );
   assert.ok(!JSON.stringify(body).includes('%'), 'no percentage is published');
   for (const stage of body.stages) assert.ok(stage.items.length > 0 && stage.items.length <= 4, stage.key);
 });
 
 test('the price switch is the only thing that decides whether a price is published', async () => {
-  // One switch, two places: «إظهار الأسعار على الموقع» in the plans tab decides what the signup cards may print. Off is
-  // the shipped default, and turning it on is what lets a price reach a visitor.
+  // One switch, in the one tab that owns the prices: «إظهار الأسعار على الموقع» decides what a visitor may be told. Off
+  // is the shipped default, and turning it on is what lets a number reach a page.
   const off = await publicRead();
   assert.equal(off.showPrices, false);
-  const on = await adminCall('PATCH', '/platform-admin/manage/plan-settings', { showPricesOnSite: true });
+  assert.ok(
+    off.stages.every((stage) => stage.priceText === null),
+    'off means the number is not in the answer at all',
+  );
+  const on = await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: true });
   assert.equal(on.status, 200);
   const shown = await publicRead();
   assert.equal(shown.showPrices, true);
-  assert.ok(
-    shown.stages.some((stage) => stage.priceText && stage.priceText !== 'غير محدد'),
-    'the card has a price to print while the switch is on',
-  );
+  assert.equal(shown.stages.find((stage) => stage.key === 'SUBSCRIBER').priceText, '200 جنيه في الشهر');
+  assert.equal(shown.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة 4 أسابيع');
+  const admin = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
+  assert.equal(admin.showPricesOnSite, true, 'the panel reads the same switch');
+  const rows = await auditRows('PlanSettings');
+  const row = rows.find((entry) => entry.metadata.field === 'showPricesOnSite');
+  assert.ok(row, 'the switch is in the log');
+  assert.deepEqual([row.metadata.from, row.metadata.to], [false, true]);
   // Back off, so the rest of the suite reads the state the site really ships with.
-  await adminCall('PATCH', '/platform-admin/manage/plan-settings', { showPricesOnSite: false });
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: false });
   assert.equal((await publicRead()).showPrices, false);
 });
 
@@ -146,20 +156,27 @@ test('the panel copy carries every switch the code has, with its state and its s
 });
 
 test('a price change without a reason is refused, and with one it is saved and logged', async () => {
+  const stageOf = async () =>
+    (await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json()).stages.find((stage) => stage.key === 'SUBSCRIBER');
   const refused = await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
     stages: [{ key: 'SUBSCRIBER', monthlyPriceEgp: 250 }],
   });
   assert.equal(refused.status, 400);
-  assert.equal((await publicRead()).stages.find((stage) => stage.key === 'SUBSCRIBER').monthlyPriceEgp, 200);
+  assert.equal((await stageOf()).monthlyPriceEgp, 200, 'the refused price was not saved');
 
   const saved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
     stages: [{ key: 'SUBSCRIBER', monthlyPriceEgp: 250 }],
     reason: 'سعر الباقة الأولى بعد المراجعة',
   });
   assert.equal(saved.status, 200);
-  const publicStage = (await publicRead()).stages.find((stage) => stage.key === 'SUBSCRIBER');
-  assert.equal(publicStage.monthlyPriceEgp, 250);
-  assert.equal(publicStage.priceText, '250 جنيه في الشهر');
+  const adminStage = await stageOf();
+  assert.equal(adminStage.monthlyPriceEgp, 250);
+  assert.equal(adminStage.priceText, '250 جنيه في الشهر');
+  assert.equal(
+    (await publicRead()).stages.find((stage) => stage.key === 'SUBSCRIBER').monthlyPriceEgp,
+    null,
+    'the switch is still off, so the site is told nothing',
+  );
   const rows = await auditRows('PlanStage');
   const row = rows.find((entry) => entry.entityId === 'SUBSCRIBER');
   assert.ok(row, 'the change is in the log');
@@ -167,6 +184,20 @@ test('a price change without a reason is refused, and with one it is saved and l
   assert.deepEqual(row.metadata.field, 'monthlyPriceEgp');
   assert.equal(row.metadata.from, 200);
   assert.equal(row.metadata.to, 250);
+});
+
+test('the expected revenue is built from the stage prices, and a clinic on a level no stage claims is counted apart', async () => {
+  const body = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
+  assert.ok(body.revenue, 'the panel gets the arithmetic');
+  assert.equal(body.revenue.perStage.length, 4);
+  const start = body.revenue.perStage.find((row) => row.key === 'START');
+  assert.ok(start.clinics >= 1, 'the clinic in this fixture sits on the trial stage');
+  assert.equal(
+    body.revenue.expectedMonthlyEgp,
+    body.revenue.perStage.reduce((sum, row) => sum + (row.monthlyPriceEgp ?? 0) * row.clinics, 0),
+    'the total is each stage price times the clinics on it',
+  );
+  assert.equal(body.revenue.unassignedClinics, 0, 'every clinic here is on a level a stage claims');
 });
 
 test('a hidden stage never reaches a visitor, and the switch is what hides it', async () => {
@@ -220,7 +251,16 @@ test('the trial length is one number, saved from this screen and read by the tri
   assert.equal(saved.status, 200);
   const body = await publicRead();
   assert.equal(body.trialDays, 21);
-  assert.equal(body.stages.find((stage) => stage.key === 'START').priceText, 'مجاني لمدة 3 أسابيع');
+  // The trial card says its length in words only while prices may be shown: the same switch governs the free card's
+  // line, because «مجاني لمدة 3 أسابيع» is a price line too.
+  assert.equal(body.stages.find((stage) => stage.key === 'START').priceText, null);
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: true });
+  assert.equal(
+    (await publicRead()).stages.find((stage) => stage.key === 'START').priceText,
+    'مجاني لمدة 3 أسابيع',
+    'with the switch on, the card says how long the trial runs',
+  );
+  await adminCall('PATCH', '/platform-admin/manage/plan-stages', { showPricesOnSite: false });
   assert.equal((await (await call(live, J, 'GET', '/public/plan-settings')).json()).trialDays, 21, 'the plans row moved too');
 });
 

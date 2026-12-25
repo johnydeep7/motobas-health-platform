@@ -1,14 +1,15 @@
 /**
- * «خطط العيادة»: the three levels, what each one is called, what it opens, and what it costs a month — plus how long a
- * clinic's trial runs.
+ * «خطط العيادة»: the three levels, what each one is called, and what each one opens — plus how long a clinic's trial
+ * runs.
  *
  * Everything here is a default, not a decision: the panel writes the real values into `plan_settings` and
  * `clinic_plan_settings`, and a database that never saved one reads these. That is what keeps a fresh database, a
  * rollback and a row nobody saved behaving exactly like the live site did before this file existed.
  *
- * The names are the three the panel already used. The descriptions are the ones the clinic's card carried. The price is
- * deliberately absent: an unset price is «غير محدد» and never a number invented here, because a price nobody agreed to
- * is the one value that would reach a clinic as a promise.
+ * A level carries no price. The price of a package belongs to «المراحل والميزات» (see `plan-stages.defaults.ts`), which
+ * is the one place a monthly number is written; a level is the internal split a clinic is counted under, the words on
+ * its card and the level its reports open at. The old `clinic_plan_settings.monthlyPriceEgp` column is still in the
+ * database so nothing that was ever saved is lost, but nothing here reads or writes it any more.
  */
 export const PLAN_SETTINGS_ID = 'plans';
 
@@ -20,9 +21,6 @@ export type ClinicPlanKey = (typeof CLINIC_PLANS)[number];
 export const TRIAL_DAYS_DEFAULT = 28;
 export const TRIAL_DAYS_MIN = 1;
 export const TRIAL_DAYS_MAX = 365;
-
-/** A monthly price is whole Egyptian pounds. The ceiling only catches a typo; nothing here decides what he charges. */
-export const PLAN_PRICE_MAX_EGP = 1_000_000;
 
 export const PLAN_NAME_MAX = 80;
 export const PLAN_FEATURES_MAX = 600;
@@ -46,15 +44,19 @@ export const PLAN_FEATURES_AR: Record<ClinicPlanKey, string> = {
 export const isClinicPlanKey = (value: unknown): value is ClinicPlanKey =>
   typeof value === 'string' && (CLINIC_PLANS as readonly string[]).includes(value);
 
-/** One level as every screen reads it: the name it shows under, its Arabic lines, and its price or nothing. */
+/** One level as every screen reads it: the name it shows under and its Arabic lines. No price: that lives on a stage. */
 export type PlanLevel = {
   plan: ClinicPlanKey;
   nameAr: string;
   featuresAr: string;
-  monthlyPriceEgp: number | null;
 };
 
-/** What one saved row says, as the database holds it. A missing row arrives as `undefined`. */
+/**
+ * What one saved row says, as the database holds it. A missing row arrives as `undefined`.
+ *
+ * `monthlyPriceEgp` is read off the row only so the shape matches the table: the column stays where it is (dropping it
+ * would throw away a number somebody once typed) and the price a clinic is offered now comes from its stage.
+ */
 export type PlanLevelRow = {
   plan: ClinicPlanKey;
   nameAr?: string | null;
@@ -75,7 +77,6 @@ export function buildPlanLevels(rows: readonly PlanLevelRow[] = []): PlanLevel[]
       plan,
       nameAr: text(row?.nameAr) || PLAN_NAME_AR[plan],
       featuresAr: text(row?.featuresAr) || PLAN_FEATURES_AR[plan],
-      monthlyPriceEgp: typeof row?.monthlyPriceEgp === 'number' ? row.monthlyPriceEgp : null,
     };
   });
 }
@@ -83,11 +84,6 @@ export function buildPlanLevels(rows: readonly PlanLevelRow[] = []): PlanLevel[]
 /** One level by its key, out of the list every screen already holds. */
 export function planLevelOf(levels: readonly PlanLevel[], plan: ClinicPlanKey): PlanLevel {
   return levels.find((level) => level.plan === plan) ?? buildPlanLevels().find((level) => level.plan === plan)!;
-}
-
-/** A price as the panel and the site write it: a number with its currency, or «غير محدد» and never a guess. */
-export function planPriceText(price: number | null): string {
-  return typeof price === 'number' ? `${price} جنيه في الشهر` : 'غير محدد';
 }
 
 /**

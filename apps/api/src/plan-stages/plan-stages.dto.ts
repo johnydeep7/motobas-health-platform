@@ -117,7 +117,8 @@ export class PlanStageAssignmentDto {
 
 /**
  * One save from «المراحل والميزات». Every field is optional so the panel sends only what changed: the stages, the
- * features, the switches, and the trial length, with the reason the panel insists on whenever a price moves.
+ * features, the switches, the trial length, and the one switch that decides whether prices may show on the site — with
+ * the reason the panel insists on whenever a price moves.
  */
 export class UpdatePlanStagesDto {
   /** Null puts the trial back on the shipped 28 days. */
@@ -127,6 +128,14 @@ export class UpdatePlanStagesDto {
   @Min(TRIAL_DAYS_MIN, { message: `أقل مدة تجربة ${TRIAL_DAYS_MIN} يوم.` })
   @Max(TRIAL_DAYS_MAX, { message: `أطول مدة تجربة ${TRIAL_DAYS_MAX} يوم.` })
   trialDays?: number | null;
+
+  /**
+   * «إظهار الأسعار على الموقع» — the only switch that decides whether a price may appear on the site. It lives here
+   * because this is the tab that writes the prices; the levels tab no longer carries a price or the switch.
+   */
+  @IsOptional()
+  @IsBoolean({ message: 'مفتاح إظهار الأسعار لازم يكون صح أو خطأ.' })
+  showPricesOnSite?: boolean;
 
   @IsOptional()
   @IsArray()

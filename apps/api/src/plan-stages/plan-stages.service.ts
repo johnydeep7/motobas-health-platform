@@ -21,6 +21,7 @@ import {
   isStageKey,
   stageForPlan,
   stagePriceText,
+  stageRevenue,
   type PlanStage,
   type StageKey,
 } from './plan-stages.defaults';
@@ -54,14 +55,19 @@ export class PlanStagesService {
     private readonly features: FeaturesService,
   ) {}
 
-  /** The rows as the database holds them, and the trial length the plans row carries. */
+  /** The rows as the database holds them, the trial length the plans row carries, and the one price switch. */
   private async read() {
     const [stages, features, plans] = await Promise.all([
       this.prisma.planStage.findMany(),
       this.prisma.planFeature.findMany(),
       this.plans.read(),
     ]);
-    return { stages: buildStages(stages), features: buildFeatures(features), trialDays: plans.trialDays };
+    return {
+      stages: buildStages(stages),
+      features: buildFeatures(features),
+      trialDays: plans.trialDays,
+      showPricesOnSite: plans.showPricesOnSite,
+    };
   }
 
   /**
@@ -69,13 +75,13 @@ export class PlanStagesService {
    * and the features that are actually in it — four of them on a card, no more.
    */
   async readPublic() {
-    const { stages, features, trialDays } = await this.read();
-    // One switch decides whether a price may be shown at all: «إظهار الأسعار على الموقع» in the plans tab. A card that
-    // printed 200 and 400 while he had that switch off would publish a price he never agreed to publish.
-    const showPrices = (await this.plans.read()).showPricesOnSite;
+    const { stages, features, trialDays, showPricesOnSite } = await this.read();
+    // One switch decides whether a price may be shown at all: «إظهار الأسعار على الموقع», the same switch the panel draws
+    // in this tab. While it is off the price is not only hidden on the card — it is not sent at all, because a number a
+    // visitor's browser holds is a number that was published.
     return {
       trialDays,
-      showPrices,
+      showPrices: showPricesOnSite,
       stages: stages
         .filter((stage) => stage.isVisible)
         .map((stage) => {
@@ -84,8 +90,8 @@ export class PlanStagesService {
             key: stage.key,
             nameAr: stage.nameAr,
             position: stage.position,
-            priceText: stagePriceText(stage, trialDays),
-            monthlyPriceEgp: stage.monthlyPriceEgp,
+            priceText: showPricesOnSite ? stagePriceText(stage, trialDays) : null,
+            monthlyPriceEgp: showPricesOnSite ? stage.monthlyPriceEgp : null,
             isTrial: stage.isTrial,
             items: own.slice(0, CARD_ITEMS_MAX).map((feature) => ({ key: feature.key, nameAr: feature.nameAr })),
             itemCount: own.length,
@@ -103,10 +109,11 @@ export class PlanStagesService {
    */
   async readForAdmin() {
     await this.ensure();
-    const { stages, features, trialDays } = await this.read();
+    const { stages, features, trialDays, showPricesOnSite } = await this.read();
     const switches = await this.features.map();
     // Every place, with the stage it actually sits on: the stage it was put on, or the one its level maps to. This is
-    // the list the panel moves a clinic between packages from, so it is read once here instead of per stage.
+    // the list the panel moves a clinic between packages from, so it is read once here instead of per stage — and it is
+    // what the expected revenue is counted from, because a clinic's stage is the package it is really offered.
     const organizations = await this.prisma.organization.findMany({
       select: { id: true, name: true, plan: true, planStageKey: true },
       orderBy: { name: 'asc' },
@@ -119,6 +126,18 @@ export class PlanStagesService {
     }));
     return {
       trialDays,
+      /**
+       * The one switch that decides whether a price may appear on the site. It is drawn here because this is where the
+       * price is written; the levels tab no longer carries it.
+       */
+      showPricesOnSite,
+      showPricesOnSiteDefault: false,
+      /**
+       * «الإيراد المتوقع»: the clinics on each stage times that stage's price. A stage holding clinics with no price is
+       * named rather than counted as zero, and a clinic sitting on no stage at all is counted apart instead of vanishing
+       * from the total.
+       */
+      revenue: stageRevenue(stages, clinics),
       clinics,
       stages: stages.map((stage) => {
         const own = featuresOfStage(features, stage.key);
@@ -257,6 +276,17 @@ export class PlanStagesService {
       }
     }
 
+    // The one switch: turning prices on or off for the whole site, written here because this tab owns the prices.
+    if (dto.showPricesOnSite !== undefined && dto.showPricesOnSite !== before.showPricesOnSite) {
+      changes.push({
+        entityType: 'PlanSettings',
+        entityId: 'plans',
+        field: 'showPricesOnSite',
+        from: before.showPricesOnSite,
+        to: dto.showPricesOnSite,
+      });
+    }
+
     for (const incoming of dto.stages ?? []) {
       if (!isStageKey(incoming.key)) throw new BadRequestException('فيه مرحلة مش معروفة.');
       const current = before.stages.find((stage) => stage.key === incoming.key);
@@ -371,18 +401,29 @@ export class PlanStagesService {
       if (!isFeatureKey(row.key)) throw new BadRequestException('فيه مفتاح مش معروف.');
     }
 
-    if (!changes.length && !switchWrites.length && !assignmentWrites.length && dto.trialDays === undefined) {
+    if (
+      !changes.length &&
+      !switchWrites.length &&
+      !assignmentWrites.length &&
+      dto.trialDays === undefined &&
+      dto.showPricesOnSite === undefined
+    ) {
       return { ...(await this.readForAdmin()), changed: 0 };
     }
 
     await this.prisma.$transaction(async (tx) => {
-      if (dto.trialDays !== undefined) {
-        const trialDays = dto.trialDays;
-        await tx.planSettings.upsert({
-          where: { id: 'plans' },
-          create: { id: 'plans', trialDays, updatedBy: adminId },
-          update: { trialDays, updatedBy: adminId },
-        });
+      if (dto.trialDays !== undefined || dto.showPricesOnSite !== undefined) {
+        const update: Prisma.PlanSettingsUpdateInput = { updatedBy: adminId };
+        const create: Prisma.PlanSettingsCreateInput = { id: 'plans', updatedBy: adminId };
+        if (dto.trialDays !== undefined) {
+          update.trialDays = dto.trialDays;
+          create.trialDays = dto.trialDays;
+        }
+        if (dto.showPricesOnSite !== undefined) {
+          update.showPricesOnSite = dto.showPricesOnSite;
+          create.showPricesOnSite = dto.showPricesOnSite;
+        }
+        await tx.planSettings.upsert({ where: { id: 'plans' }, create, update });
       }
       for (const write of stageWrites) {
         await tx.planStage.update({ where: { key: write.key }, data: { ...write.data, updatedBy: adminId } });
@@ -416,7 +457,12 @@ export class PlanStagesService {
         await tx.auditLog.create({
           data: {
             actorType: AuditActorType.ADMIN,
-            action: change.entityType === 'PlanStage' ? 'PLAN_STAGE_UPDATED' : 'PLAN_FEATURE_UPDATED',
+            action:
+              change.entityType === 'PlanStage'
+                ? 'PLAN_STAGE_UPDATED'
+                : change.entityType === 'PlanSettings'
+                  ? 'PLAN_SETTINGS_UPDATED'
+                  : 'PLAN_FEATURE_UPDATED',
             entityType: change.entityType,
             entityId: change.entityId,
             reason,

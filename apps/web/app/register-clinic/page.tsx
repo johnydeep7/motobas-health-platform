@@ -10,22 +10,23 @@ import { EyeMark } from '../_components/field-icons';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
 /**
- * One stage as the panel publishes it: its name, its price in words, and the features that are really in it. Only the
- * stages he left visible arrive here, so a stage whose content is not ready never shows on this page.
+ * One stage as the panel publishes it: its name, its price in words while prices are allowed on the site, and the
+ * features that are really in it. Only the stages he left visible arrive here, so a stage whose content is not ready
+ * never shows on this page.
  */
 type PlanStage = {
   key: string;
   nameAr: string;
-  priceText: string;
+  priceText: string | null;
   isTrial?: boolean;
   items: Array<{ key: string; nameAr: string }>;
 };
 /**
- * One level as «خطط العيادة» publishes it: its name, its lines, and a price only while prices are allowed on the site.
- * It is the list the page showed before the stage cards existed, kept as the fallback for a site whose stages are all
- * hidden or not yet filled: a clinic then still reads what the packages are, in the owner's own words.
+ * One level as «خطط العيادة» publishes it: its name and its lines. A level carries no price — the price belongs to the
+ * stage that sells the package — so this list is the fallback for a site whose stages are all hidden, and a clinic then
+ * still reads what the packages are, in the owner's own words.
  */
-type PlanLevel = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
+type PlanLevel = { plan: string; nameAr: string; featuresAr: string };
 type Specialty = { key: string; nameAr: string; kind: string };
 /** The types that need a section chosen: a pharmacy, a lab or a radiology centre is its own section already. */
 const NEEDS_SPECIALTY = new Set(['CLINIC', 'INDIVIDUAL_PRACTICE', 'MEDICAL_COMPLEX']);
@@ -307,8 +308,8 @@ export default function RegisterClinicPage() {
             </div>
           </section>
         )}
-        {/* The fallback: a site whose stages are all hidden still tells a clinic what the packages are, and prints a
-            price only while «إظهار الأسعار على الموقع» is on. */}
+        {/* The fallback: a site whose stages are all hidden still tells a clinic what the packages are. No price is
+            printed here — a level carries no price, and the one switch that publishes prices is in the stages tab. */}
         {stages.length === 0 && plans.length > 0 && (
           <fieldset className="form-group" data-plan-options>
             <legend>خطط العيادة</legend>
@@ -317,7 +318,6 @@ export default function RegisterClinicPage() {
               {plans.map((level) => (
                 <li key={level.plan}>
                   <strong>{level.nameAr}</strong> — {level.featuresAr}
-                  {pricesVisible && typeof level.monthlyPriceEgp === 'number' && <> — {level.monthlyPriceEgp} جنيه في الشهر</>}
                 </li>
               ))}
             </ul>

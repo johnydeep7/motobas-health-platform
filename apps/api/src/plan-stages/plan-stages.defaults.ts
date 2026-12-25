@@ -273,3 +273,33 @@ export function trialLengthText(days: number): string {
 export function stageForPlan(stages: readonly PlanStage[], plan: 'FREE' | 'TIER_1' | 'TIER_2'): PlanStage | null {
   return stages.find((stage) => stage.plan === plan) ?? null;
 }
+
+/** One clinic and the stage it actually sits on, as the panel reads it: the stage it was put on, or the one its level
+ * maps to, or nothing. */
+export type StageClinic = { stageKey: string | null };
+
+/**
+ * «الإيراد المتوقع»: the clinics on each stage times that stage's monthly price.
+ *
+ * The price a clinic is offered lives on its stage, so the total is built from the stage — not from a second price on
+ * the level. A stage that holds clinics and has no price is named in `missingPrice` instead of being counted as zero, and
+ * a clinic sitting on no stage, or on a stage the code no longer carries, is counted in `unassignedClinics` rather than
+ * quietly disappearing from the sum.
+ */
+export function stageRevenue(stages: readonly PlanStage[], clinics: readonly StageClinic[]) {
+  const perStage = stages.map((stage) => ({
+    key: stage.key,
+    nameAr: stage.nameAr,
+    clinics: clinics.filter((clinic) => clinic.stageKey === stage.key).length,
+    monthlyPriceEgp: stage.monthlyPriceEgp,
+    isVisible: stage.isVisible,
+  }));
+  const priced = perStage.filter((row) => typeof row.monthlyPriceEgp === 'number');
+  const known = new Set(stages.map((stage) => stage.key));
+  return {
+    perStage,
+    expectedMonthlyEgp: priced.reduce((sum, row) => sum + (row.monthlyPriceEgp ?? 0) * row.clinics, 0),
+    missingPrice: perStage.filter((row) => row.clinics > 0 && row.monthlyPriceEgp === null).map((row) => row.key),
+    unassignedClinics: clinics.filter((clinic) => !clinic.stageKey || !known.has(clinic.stageKey as StageKey)).length,
+  };
+}

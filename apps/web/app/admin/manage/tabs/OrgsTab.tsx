@@ -528,15 +528,13 @@ const CLINIC_PLAN_FEATURES_AR: Record<string, string> = {
   TIER_1: 'تقارير العيادة وبياناتها، وسجل الزيارات.',
   TIER_2: 'كل اللي في المستوى الأول، وكمان اللي بييجي بعد ما المكان يكبر.',
 };
-type PlanLevelView = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
+type PlanLevelView = { plan: string; nameAr: string; featuresAr: string };
 const defaultLevels = (): PlanLevelView[] =>
   CLINIC_PLANS.map((plan) => ({
     plan,
     nameAr: CLINIC_PLAN_AR[plan],
     featuresAr: CLINIC_PLAN_FEATURES_AR[plan],
-    monthlyPriceEgp: null,
   }));
-const priceText = (price: number | null) => (typeof price === 'number' ? `${price} جنيه في الشهر` : 'غير محدد');
 
 /**
  * «خطة العيادة»: what the clinic pays for, on its own card and in its own section.
@@ -610,8 +608,7 @@ export function ClinicPlanCard({ org, reload, setMsg }: { org: Org; reload: () =
       </button>
       <span className="hint">
         الخطة بتفتح وتقفل تقارير العيادة وبياناتها. مش من ضمن مفاتيح جمع بيانات المرضى، ومش بتفتح أي حاجة منها. كل تغيير بيتسجل في سجل
-        المراجعة. السعر الشهري للمستوى ده: {priceText(chosen.monthlyPriceEgp)} — والأسماء والمزايا والأسعار بتتعدل من «خطط العيادة
-        والتجربة».
+        المراجعة. الأسماء والمزايا بتتعدل من «خطط العيادة والتجربة»، وسعر الباقة ومفتاح إظهار الأسعار من «المراحل والميزات».
       </span>
     </div>
   );

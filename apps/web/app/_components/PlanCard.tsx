@@ -12,7 +12,8 @@
 export type PlanCardStage = {
   key: string;
   nameAr: string;
-  priceText: string;
+  /** The price in words, or null while «إظهار الأسعار على الموقع» is off: the API does not send a number it may not show. */
+  priceText: string | null;
   isTrial?: boolean;
   items: Array<{ key: string; nameAr: string }>;
 };
@@ -38,7 +39,7 @@ export default function PlanCard({
       <p className="plan-card-eyebrow">باقة العيادة</p>
       <h3 className="plan-card-name">{stage.nameAr}</h3>
       <p className="plan-card-price" data-plan-price={showPrice ? 'shown' : 'hidden'}>
-        {showPrice ? stage.priceText : 'السعر بيتحدد بعد التجربة'}
+        {showPrice && stage.priceText ? stage.priceText : 'السعر بيتحدد بعد التجربة'}
       </p>
       {stage.items.length > 0 && (
         <ul className="plan-card-items">

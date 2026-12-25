@@ -9,6 +9,16 @@ import PlanStagesPanel from '../../app/_components/PlanStagesPanel';
  */
 const DATA = {
   trialDays: 14,
+  showPricesOnSite: false,
+  revenue: {
+    perStage: [
+      { key: 'START', nameAr: 'بداية ميعاد', clinics: 2, monthlyPriceEgp: 0, isVisible: true },
+      { key: 'SUBSCRIBER', nameAr: 'مشترك ميعاد', clinics: 1, monthlyPriceEgp: null, isVisible: true },
+    ],
+    expectedMonthlyEgp: 0,
+    missingPrice: ['SUBSCRIBER'],
+    unassignedClinics: 1,
+  },
   stages: [
     {
       key: 'START',
@@ -143,5 +153,29 @@ describe('«المراحل والميزات»', () => {
     render(<PlanStagesPanel call={call} />);
     await screen.findAllByLabelText(/الترتيب/);
     expect(document.body.textContent).not.toMatch(/%|٪/);
+  });
+
+  it('turns the one price switch on for the whole site, and says what that did', async () => {
+    const { call, calls } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    const toggle = (await screen.findByLabelText('إظهار الأسعار على الموقع')) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    fireEvent.click(toggle);
+
+    await waitFor(() =>
+      expect(calls.some((entry) => (entry.body as { showPricesOnSite?: boolean })?.showPricesOnSite === true)).toBe(true),
+    );
+    expect(calls[0].path).toBe('/manage/plan-stages');
+    expect(await screen.findByText(/الأسعار بقت تظهر على الموقع/)).toBeInTheDocument();
+  });
+
+  it('shows the expected revenue from the stage prices, and names a stage with clinics and no price', async () => {
+    const { call } = harness();
+    render(<PlanStagesPanel call={call} />);
+
+    expect(await screen.findByText(/الإيراد المتوقع شهريًا من المراحل: 0 جنيه/)).toBeInTheDocument();
+    expect(screen.getByText(/ناقص: مشترك ميعاد عليها عيادات وسعرها غير محدد/)).toBeInTheDocument();
+    expect(screen.getByText(/عيادات على مستوى مش مربوط بمرحلة \(مش داخلة في الحساب\): 1/)).toBeInTheDocument();
   });
 });

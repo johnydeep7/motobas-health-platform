@@ -12,6 +12,7 @@ import {
   featuresOfStage,
   stageForPlan,
   stagePriceText,
+  stageRevenue,
   trialLengthText,
 } from '../dist/plan-stages/plan-stages.defaults.js';
 import { FEATURE_KEYS } from '../dist/growth/features.service.js';
@@ -75,7 +76,9 @@ test('a feature the code gains later lands in the last stage, never the first', 
 });
 
 test('the card lists the stage own features, in the panel order', () => {
-  const features = buildFeatures([{ key: 'FACILITY_CARD', position: 9 }]);
+  // A position the panel saved is compared against the code's own order, which another branch may renumber at any
+  // time: the saved number is put past every shipped index so the assertion is about the rule, not about one order.
+  const features = buildFeatures([{ key: 'FACILITY_CARD', position: 99 }]);
   const own = featuresOfStage(features, 'START');
   assert.ok(own.length >= CARD_ITEMS_MAX);
   assert.equal(own[own.length - 1].key, 'FACILITY_CARD', 'a position the panel saved moves the row to the end');
@@ -109,4 +112,37 @@ test('the shipped defaults are the four stages and nothing else', () => {
     STAGE_DEFAULTS.map((stage) => stage.key),
     [...STAGE_KEYS],
   );
+});
+
+test('the expected revenue multiplies each stage price by the clinics actually on it', () => {
+  const revenue = stageRevenue(buildStages(), [
+    { stageKey: 'START' },
+    { stageKey: 'START' },
+    { stageKey: 'START' },
+    { stageKey: 'SUBSCRIBER' },
+    { stageKey: 'SUBSCRIBER' },
+  ]);
+  assert.equal(revenue.perStage.find((row) => row.key === 'START').clinics, 3);
+  assert.equal(revenue.perStage.find((row) => row.key === 'SUBSCRIBER').clinics, 2);
+  assert.equal(revenue.expectedMonthlyEgp, 2 * 200, 'the price comes from the stage, not from a second price on a level');
+  assert.deepEqual(revenue.missingPrice, []);
+  assert.equal(revenue.unassignedClinics, 0);
+});
+
+test('a stage that holds clinics and has no price is named instead of counted as zero', () => {
+  const revenue = stageRevenue(buildStages([{ key: 'SUBSCRIBER', monthlyPriceEgp: null }]), [{ stageKey: 'SUBSCRIBER' }]);
+  assert.deepEqual(revenue.missingPrice, ['SUBSCRIBER']);
+  assert.equal(revenue.expectedMonthlyEgp, 0);
+});
+
+test('clinics on no stage, or on a stage the code no longer carries, are counted apart instead of vanishing', () => {
+  const revenue = stageRevenue(buildStages(), [
+    { stageKey: null },
+    { stageKey: null },
+    { stageKey: 'OLD_STAGE' },
+    { stageKey: 'SUBSCRIBER' },
+  ]);
+  assert.equal(revenue.unassignedClinics, 3);
+  assert.equal(revenue.perStage.find((row) => row.key === 'SUBSCRIBER').clinics, 1);
+  assert.equal(revenue.expectedMonthlyEgp, 200);
 });
