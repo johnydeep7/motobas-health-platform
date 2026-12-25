@@ -57,7 +57,9 @@ describe('the login door', () => {
   });
 
   it('offers no reset it cannot send: the recovery line names who resets this door', () => {
-    const { rerender } = render(<LoginForm title="دخول الموظفين" idLabel="الإيميل" idKind="email" submit={async () => ({ ok: true, status: 200 })} />);
+    const { rerender } = render(
+      <LoginForm title="دخول الموظفين" idLabel="الإيميل" idKind="email" submit={async () => ({ ok: true, status: 200 })} />,
+    );
     // A disclosure, not an action: the words sit inside <details> and nothing here promises to send a message.
     expect(screen.getByText('نسيت كلمة المرور؟').closest('details')).not.toBeNull();
     expect(screen.queryByRole('button', { name: /إرسال رابط|استرجاع/ })).toBeNull();
@@ -88,7 +90,9 @@ describe('the login door', () => {
   });
 
   it('carries the brand head and the screen name', () => {
-    const { container } = render(<LoginForm title="دخول الموظفين" idLabel="الإيميل" idKind="email" submit={async () => ({ ok: true, status: 200 })} />);
+    const { container } = render(
+      <LoginForm title="دخول الموظفين" idLabel="الإيميل" idKind="email" submit={async () => ({ ok: true, status: 200 })} />,
+    );
     const hero = container.querySelector('.login-hero');
     expect(hero).not.toBeNull();
     expect(hero?.querySelector('h1')?.textContent).toBe('دخول الموظفين');

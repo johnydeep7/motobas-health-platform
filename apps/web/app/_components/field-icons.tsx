@@ -33,7 +33,13 @@ export function LockMark() {
 export function ShieldMark() {
   return (
     <svg {...markProps}>
-      <path d="M12 3.6 5.4 6v5.6c0 4 2.8 7.2 6.6 8.8 3.8-1.6 6.6-4.8 6.6-8.8V6L12 3.6Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path
+        d="M12 3.6 5.4 6v5.6c0 4 2.8 7.2 6.6 8.8 3.8-1.6 6.6-4.8 6.6-8.8V6L12 3.6Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
       <path d="m9.2 12.1 2 2 3.6-3.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -42,10 +48,15 @@ export function ShieldMark() {
 export function EyeMark({ off = false }: { off?: boolean }) {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path
+        d="M2.6 12S6 6.4 12 6.4 21.4 12 21.4 12 18 17.6 12 17.6 2.6 12 2.6 12Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
       <circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" strokeWidth="1.7" />
       {off && <path d="M4.2 20.2 19.8 3.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />}
     </svg>
   );
 }
-

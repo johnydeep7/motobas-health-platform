@@ -367,11 +367,7 @@ function Login({ onDone }: { onDone: (s: StaffSession) => void }) {
     onDone(s);
   }
   return (
-    <LoginScaffold
-      title="دخول الموظفين"
-      intro="للعيادات والمعامل والصيدليات: ادخل بالحساب اللي المدير عملهولك."
-      recovery={STAFF_RECOVERY}
-    >
+    <LoginScaffold title="دخول الموظفين" intro="للعيادات والمعامل والصيدليات: ادخل بالحساب اللي المدير عملهولك." recovery={STAFF_RECOVERY}>
       <LoginField
         label="البريد أو الموبايل"
         kind="person"

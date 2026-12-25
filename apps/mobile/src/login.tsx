@@ -15,8 +15,6 @@ import GRADIENT from '../assets/login-gradient.png';
  * locks and spins while it works.
  */
 
-
-
 const MARKS = 18;
 
 /** A person, drawn from two views: nothing to fetch, nothing to keep in step with an icon set the app does not have. */
@@ -98,10 +96,7 @@ export function LoginField({
         />
       </View>
       {error ? (
-        <T
-          size={type.micro}
-          style={{ color: colors.danger, fontFamily: font.bold }}
-        >
+        <T size={type.micro} style={{ color: colors.danger, fontFamily: font.bold }}>
           {error}
         </T>
       ) : null}

@@ -135,7 +135,10 @@ export default function LoginForm({ title, idLabel, idKind, submit, submitTotp, 
   if (challenge)
     return (
       <div className="login-screen" data-login-step="code">
-        <LoginHero title="كود التحقق" intro="الحساب عليه تحقق بخطوتين. افتح تطبيق المصادقة واكتب الكود اللي ظاهر دلوقتي، أو اكتب واحد من أكواد الاسترجاع." />
+        <LoginHero
+          title="كود التحقق"
+          intro="الحساب عليه تحقق بخطوتين. افتح تطبيق المصادقة واكتب الكود اللي ظاهر دلوقتي، أو اكتب واحد من أكواد الاسترجاع."
+        />
         <div className="login-card">
           <form className="login-form" onSubmit={onCode} aria-busy={busy}>
             <div className={`field login-field${error ? ' is-error' : ''}`}>
