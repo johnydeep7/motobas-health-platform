@@ -41,7 +41,8 @@ export class PatientService {
    * no patient endpoint can be reached until the owner's panel says otherwise.
    */
   private async requireEnabled(): Promise<void> {
-    if (!(await this.features.isOn('PATIENT_ACCOUNT'))) throw new NotFoundException('Patient accounts are not enabled');
+    if (!(await this.features.isOn('PATIENT_ACCOUNT')))
+      throw new NotFoundException({ code: 'PATIENT_ACCOUNTS_OFF', message: 'Patient accounts are not enabled' });
   }
 
   /** What the page needs before anybody signs in: whether the feature is open, and the words being agreed to. */
@@ -144,7 +145,7 @@ export class PatientService {
         user: { select: { passwordChangeRequired: true } },
       },
     });
-    if (!account) throw new NotFoundException('Patient account not found');
+    if (!account) throw new NotFoundException({ code: 'PATIENT_NOT_FOUND', message: 'Patient account not found' });
     const temporary = account.user.passwordChangeRequired;
     const passwordResets = await this.unseenResets(account.id, account.resetsSeenAt);
     return {
@@ -231,7 +232,7 @@ export class PatientService {
         user: { select: { passwordChangeRequired: true } },
       },
     });
-    if (!account) throw new NotFoundException('Patient account not found');
+    if (!account) throw new NotFoundException({ code: 'PATIENT_NOT_FOUND', message: 'Patient account not found' });
     if (!account.verifiedAt) {
       return {
         verified: false,
@@ -342,7 +343,7 @@ export class PatientService {
   async deleteOwnAccount(userId: string) {
     await this.requireEnabled();
     const account = await this.prisma.patientAccount.findUnique({ where: { userId }, select: { id: true } });
-    if (!account) throw new NotFoundException('Patient account not found');
+    if (!account) throw new NotFoundException({ code: 'PATIENT_NOT_FOUND', message: 'Patient account not found' });
     const staff = await this.prisma.organizationMembership.count({ where: { userId, status: 'ACTIVE' } });
     if (staff > 0) throw new ConflictException('الحساب ده مربوط بشغل في عيادة، فمينفعش يتمسح من هنا.');
     await this.prisma.$transaction(async (tx) => {

@@ -3,6 +3,7 @@ import { Alert, Linking, ScrollView } from 'react-native';
 import { accountDeletionImpact, deleteStaffAccount, DeletionImpact } from '../api';
 import { LegalLinks, SUPPORT_EMAIL } from '../legal';
 import { Btn, Card, Loading, Notice, T, type } from '../ui';
+import { serverErrorText } from '../errors';
 
 /**
  * The signed-in staff member's own page: who they are, the two published pages, and deleting their own account.
@@ -42,10 +43,7 @@ export default function AccountScreen({ name, onDeleted, onExpired }: { name: st
       return;
     }
     const body = r.data as { message?: string; blockers?: Array<{ message: string }> };
-    setMsg(
-      body.blockers?.[0]?.message ??
-        (typeof body.message === 'string' ? body.message : 'مش قادرين نمسح الحساب دلوقتي. جرّب تاني أو كلم الدعم.'),
-    );
+    setMsg(body.blockers?.[0]?.message ?? serverErrorText(body, 'مش قادرين نمسح الحساب دلوقتي. جرّب تاني أو كلم الدعم.'));
     await load();
   }
 

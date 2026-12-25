@@ -216,7 +216,7 @@ export class InboundService {
       where: { id },
       select: { id: true, status: true, name: true, kind: true, adminNote: true },
     });
-    if (!current) throw new NotFoundException('Message not found');
+    if (!current) throw new NotFoundException({ code: 'INBOUND_MESSAGE_NOT_FOUND', message: 'Message not found' });
     const now = new Date();
     const data: Prisma.InboundMessageUpdateInput = { status: dto.status };
     if (dto.status === 'READ' || dto.status === 'ANSWERED') data.readAt = current.status === 'NEW' ? now : undefined;
@@ -254,10 +254,13 @@ export class InboundService {
       where: { id },
       select: { id: true, kind: true, status: true },
     });
-    if (!current) throw new NotFoundException('Message not found');
+    if (!current) throw new NotFoundException({ code: 'INBOUND_MESSAGE_NOT_FOUND', message: 'Message not found' });
     const reference = this.reference(current.id);
     if (dto.confirmReference.trim().toUpperCase() !== reference) {
-      throw new BadRequestException('The tracking number does not match; nothing was deleted');
+      throw new BadRequestException({
+        code: 'INBOUND_TRACKING_MISMATCH',
+        message: 'The tracking number does not match; nothing was deleted',
+      });
     }
     return this.prisma.$transaction(async (tx: Tx) => {
       await tx.auditLog.create({
@@ -278,7 +281,7 @@ export class InboundService {
   /** A note without a status change: "اتصلت، قال هيرد بكرة". */
   async setNote(adminId: string, id: string, dto: InboundNoteDto) {
     const current = await this.prisma.inboundMessage.findUnique({ where: { id }, select: { id: true, name: true } });
-    if (!current) throw new NotFoundException('Message not found');
+    if (!current) throw new NotFoundException({ code: 'INBOUND_MESSAGE_NOT_FOUND', message: 'Message not found' });
     return this.prisma.$transaction(async (tx: Tx) => {
       const updated = await tx.inboundMessage.update({
         where: { id },

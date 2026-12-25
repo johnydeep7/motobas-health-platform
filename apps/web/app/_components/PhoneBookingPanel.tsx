@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import DatePicker from './DatePicker';
 import { doctorName } from '../_lib/names';
+import { serverErrorText } from '../_lib/server-error';
 
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 type Svc = { id: string; name: string; doctor: string | null; bookingMode: string; isActive: boolean };
@@ -98,11 +99,14 @@ export default function PhoneBookingPanel({
     } else if ((r.data as { code?: string })?.code === 'CONSENT_REQUIRED') setMsg('لازم تأكد إن المريض وافق على تسجيل بياناته قبل الحجز.');
     else
       setMsg(
-        r.status === 409
-          ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.'
-          : r.status === 429
-            ? 'محاولات كتير. استنى شوية.'
-            : 'مقدرناش الحجز. راجع البيانات.',
+        serverErrorText(
+          r.data,
+          r.status === 409
+            ? 'الميعاد ده اتحجز، أو المريض عنده حجوزات كتير. اختار ميعاد تاني.'
+            : r.status === 429
+              ? 'محاولات كتير. استنى شوية.'
+              : 'مقدرناش الحجز. راجع البيانات.',
+        ),
       );
   }
 

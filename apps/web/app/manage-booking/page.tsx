@@ -7,6 +7,7 @@ import { normalizeDigits } from '../_lib/digits';
 import { arValidity, arMsg } from '../_lib/ar-validate';
 import { loadSavedBooking, forgetSavedBooking } from '../_lib/saved-booking';
 import { track } from '../_lib/track';
+import { serverErrorText } from '../_lib/server-error';
 import AddToCalendar from '../_components/AddToCalendar';
 import PatientReminders from '../_components/PatientReminders';
 import { addressMapLink, phoneDisplay } from '../_lib/clinic';
@@ -225,11 +226,8 @@ export default function ManageBookingPage() {
       if (!res.ok)
         throw new Error(
           data.code === 'TOO_LATE_TO_CHANGE'
-            ? (data.message ??
-                `الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة. تواصل مع العيادة${data.clinicPhone ? ' على ' + data.clinicPhone : ''}.`)
-            : res.status === 409
-              ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.'
-              : 'لم نتمكن من تغيير الميعاد.',
+            ? `${serverErrorText(data, 'الإلغاء أو تغيير الميعاد من الموقع بيقفل قبل الزيارة.')}${data.clinicPhone ? ` تواصل مع العيادة على ${data.clinicPhone}.` : ''}`
+            : serverErrorText(data, res.status === 409 ? 'تم حجز هذا الميعاد. اختر ميعادًا آخر.' : 'لم نتمكن من تغيير الميعاد.'),
         );
       setMoving(false);
       await lookup(reference, token);
@@ -251,8 +249,7 @@ export default function ManageBookingPage() {
         manageToken: token.trim(),
         reason: 'إلغاء من صفحة متابعة الحجز',
       });
-      const data = res.data as { message?: string };
-      if (!res.ok) throw new Error(data.message ?? 'لم نتمكن من إلغاء الحجز.');
+      if (!res.ok) throw new Error(serverErrorText(res.data, 'لم نتمكن من إلغاء الحجز.'));
       setConfirmCancel(false);
       await lookup(reference, token);
       setMessage('أُلغي الحجز.');

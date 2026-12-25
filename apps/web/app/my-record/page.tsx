@@ -6,6 +6,7 @@ import { arabicDigits, arabicDate, arabicDateTime } from '../_lib/digits';
 import { formatPrice, PRICE_UNVERIFIED_AR } from '../_lib/facility';
 import { doctorName } from '../_lib/names';
 import { phoneDisplay } from '../_lib/clinic';
+import { serverErrorText } from '../_lib/server-error';
 import SiteHeader from '../_components/SiteHeader';
 import EntryScreen from './EntryScreen';
 
@@ -139,7 +140,7 @@ export default function MyRecordPage() {
       setBusy(false);
       const data = (r.data ?? {}) as { email?: string; message?: string };
       if (!r.ok) {
-        setMsg(data.message ?? 'مقدرناش نربط حساب جوجل. جرّب تاني.');
+        setMsg(serverErrorText(r.data, 'مقدرناش نربط حساب جوجل. جرّب تاني.'));
         return;
       }
       setMsg(`اتربط حساب جوجل ${data.email ?? ''}. من دلوقتي تقدر تدخل بيه من أي جهاز.`);
@@ -185,9 +186,8 @@ export default function MyRecordPage() {
     setBusy(true);
     const r = await api('/patient/identities/email/start', 'POST', { email: email.trim() });
     setBusy(false);
-    const data = (r.data ?? {}) as { message?: string; sent?: boolean };
     if (!r.ok) {
-      setMsg(data.message ?? 'مقدرناش نبعت الكود. اتأكد من الإيميل.');
+      setMsg(serverErrorText(r.data, 'مقدرناش نبعت الكود. اتأكد من الإيميل.'));
       return;
     }
     setEmailStage('code');
@@ -199,9 +199,8 @@ export default function MyRecordPage() {
     setBusy(true);
     const r = await api('/patient/identities/email/confirm', 'POST', { email: email.trim(), code: emailCode.trim() });
     setBusy(false);
-    const data = (r.data ?? {}) as { message?: string };
     if (!r.ok) {
-      setMsg(data.message ?? 'الكود مش صح أو انتهى. اطلب كود جديد.');
+      setMsg(serverErrorText(r.data, 'الكود مش صح أو انتهى. اطلب كود جديد.'));
       return;
     }
     setEmail('');

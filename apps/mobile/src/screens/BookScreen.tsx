@@ -18,6 +18,7 @@ import {
   trackEvent,
 } from '../api';
 import { loadPatient, markBooked, saveBooking, savePatient } from '../storage';
+import { serverErrorText } from '../errors';
 import { AfterBookingOffers } from '../announcements';
 import { MedicalNotice } from '../legal';
 import {
@@ -213,15 +214,18 @@ export default function BookScreen({
     setCodeSent(false);
     setCode('');
     setMsg(
-      r.status === 409
-        ? 'الميعاد اتحجز. اختار ميعاد تاني.'
-        : r.status === 429
-          ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.'
-          : r.status === 401
-            ? 'التحقق خلص. اطلب رمز جديد.'
-            : r.status === 0
-              ? 'مفيش اتصال.'
-              : 'مقدرناش نكمّل الحجز. راجع البيانات.',
+      serverErrorText(
+        r.data,
+        r.status === 409
+          ? 'الميعاد اتحجز. اختار ميعاد تاني.'
+          : r.status === 429
+            ? 'وصلت للحد الأقصى من الحجوزات على الرقم ده. كلم العيادة.'
+            : r.status === 401
+              ? 'التحقق خلص. اطلب رمز جديد.'
+              : r.status === 0
+                ? 'مفيش اتصال.'
+                : 'مقدرناش نكمّل الحجز. راجع البيانات.',
+      ),
     );
   }
 

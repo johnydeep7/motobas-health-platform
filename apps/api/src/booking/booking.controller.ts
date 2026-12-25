@@ -234,7 +234,11 @@ export class BookingController {
    */
   private resolveIdempotencyKey(provided?: string): string {
     const key = provided?.trim() || randomUUID();
-    if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key)) throw new BadRequestException('Idempotency-Key must contain 16–128 safe characters');
+    if (!/^[A-Za-z0-9._:-]{16,128}$/.test(key))
+      throw new BadRequestException({
+        code: 'BOOKING_IDEMPOTENCY_KEY_INVALID',
+        message: 'Idempotency-Key must contain 16–128 safe characters',
+      });
     return key;
   }
 

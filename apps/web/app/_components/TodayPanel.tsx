@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { arabicDigits } from '../_lib/digits';
+import { serverErrorText } from '../_lib/server-error';
 import { phoneIsMobile, phoneTel, whatsappTo } from '../_lib/clinic';
 import { BOOKING_STATUS_AR } from '../_lib/labels';
 import { relativeDayLabel } from '../_lib/cairo';
@@ -270,7 +271,7 @@ export default function TodayPanel({
     const r = await call(`/organizations/${organizationId}/branches/${branchId}/${b.id}/patient-details`, 'PATCH', patch);
     setBusyId('');
     if (!r.ok) {
-      setMsg((r.data as { message?: string }).message ?? 'مقدرناش نحفظ البيانات دي. جرّب تاني.');
+      setMsg(serverErrorText(r.data, 'مقدرناش نحفظ البيانات دي. جرّب تاني.'));
       return;
     }
     await load(selected.key);

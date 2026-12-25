@@ -16,6 +16,7 @@ import { settleDirectoryClaim } from './directory-claim-outcome';
 import { hideListingsForOrganization, publishSignupListing } from './directory-listing-from-signup';
 import { generateStrongPassword, passwordProblem, PASSWORD_RULE_AR } from '../auth/password-policy';
 import { isReadablePlaceName, PLACE_NAME_ERROR } from '../common/place-name';
+import { looksLikeCode } from '../common/name-guard';
 import { decodeImagePayload } from '../common/image-payload';
 import { DoctorPublicProfileDto, MAX_DOCTOR_PHOTO_BYTES } from '../doctor-profiles/doctor-profile.dto';
 import { invalidatePublicCache } from '../common/public-cache';
@@ -1301,6 +1302,9 @@ export class AdminManageService {
 
   async createSpecialty(adminId: string, dto: SpecialtyDto) {
     const nameAr = dto.nameAr.trim();
+    // A key saved as a name reaches a patient as «تخصص am7b78d7aa», so it is refused here where it is typed.
+    if (looksLikeCode(nameAr))
+      throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
     const key = dto.key?.trim() || `s-${randomUUID().slice(0, 8)}`;
     // A new section lands at the end of the list, so adding one never moves the sections a patient already knows.
     const last = await this.prisma.specialty.aggregate({ _max: { sortOrder: true } });
@@ -1331,6 +1335,8 @@ export class AdminManageService {
   async updateSpecialty(adminId: string, id: string, dto: SpecialtyDto) {
     const current = await this.prisma.specialty.findUnique({ where: { id }, select: { id: true } });
     if (!current) throw new NotFoundException('Specialty not found');
+    if (looksLikeCode(dto.nameAr))
+      throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.specialty.update({
         where: { id },
@@ -1515,6 +1521,8 @@ export class AdminManageService {
   }
 
   async createDirectoryListing(adminId: string, dto: ListingCreateDto) {
+    if (looksLikeCode(dto.specialtyAr))
+      throw new BadRequestException({ code: 'SPECIALTY_NAME_LOOKS_LIKE_CODE', message: 'A specialty name must be a name, not a code' });
     return this.directoryWrite(
       this.prisma.$transaction(async (tx) => {
         const listing = await tx.directoryListing.create({
