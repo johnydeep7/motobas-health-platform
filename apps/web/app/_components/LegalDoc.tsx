@@ -13,6 +13,8 @@ export function LegalDoc({
   eyebrow,
   title,
   updated,
+  version,
+  effective,
   intro,
   blocks,
   other,
@@ -22,6 +24,10 @@ export function LegalDoc({
   title: string;
   /** The date the text last changed, in Arabic, e.g. "9 ديسمبر 2026". */
   updated: string;
+  /** The document's own version number, in Arabic digits, e.g. "٢٫٠". */
+  version?: string;
+  /** The day this version starts applying, in Arabic, e.g. "٢٥ ديسمبر ٢٠٢٦". Omitted when the page predates versioning. */
+  effective?: string;
   intro: ReactNode;
   blocks: LegalBlock[];
   /** The sibling policy, linked at the end so a reader can move between the two. */
@@ -35,7 +41,10 @@ export function LegalDoc({
       <article className="policy legal">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="page-title">{title}</h1>
-        <p className="legal-updated">آخر تحديث: {updated} · النسخة 1.0</p>
+        <p className="legal-updated">
+          آخر تحديث: {updated} · النسخة {version ?? '1.0'}
+          {effective ? ` · تسري من ${effective}` : ''}
+        </p>
         {notice && <p className="note">{notice}</p>}
         <p className="intro">{intro}</p>
         {blocks.map((block) => (
