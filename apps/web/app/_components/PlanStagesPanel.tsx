@@ -148,8 +148,8 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     <div className="manage-panel" data-plan-stages>
       <h2 className="panel-title">المراحل والميزات</h2>
       <p className="note">
-        المراحل أربعة، وكل ميزة في المنصة بتتفتح في مرحلة واحدة. اللي بتشوفه هنا هو اللي بيظهر على الكارت وصفحة تسجيل العيادة،
-        ومن غير أي رقم مئوي.
+        المراحل أربعة، وكل ميزة في المنصة بتتفتح في مرحلة واحدة. اللي بتشوفه هنا هو اللي بيظهر على الكارت وصفحة تسجيل العيادة، ومن غير أي
+        رقم مئوي.
       </p>
 
       <div className="form-group" data-plan-trial>
@@ -182,7 +182,10 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
               <div className="form-group">
                 <label>
                   الاسم العربي
-                  <input value={draft.nameAr} onChange={(e) => setDrafts((c) => ({ ...c, [stage.key]: { ...draft, nameAr: e.target.value } }))} />
+                  <input
+                    value={draft.nameAr}
+                    onChange={(e) => setDrafts((c) => ({ ...c, [stage.key]: { ...draft, nameAr: e.target.value } }))}
+                  />
                 </label>
                 <label>
                   السعر الشهري بالجنيه (سيبه فاضي = «غير محدد»)
@@ -209,7 +212,9 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                   />
                   مرحلة التجربة المجانية
                 </label>
-                <p className="note">السعر زي ما هيظهر على الكارت: {draft.price.trim() === '' ? 'غير محدد' : `${draft.price} جنيه في الشهر`}</p>
+                <p className="note">
+                  السعر زي ما هيظهر على الكارت: {draft.price.trim() === '' ? 'غير محدد' : `${draft.price} جنيه في الشهر`}
+                </p>
                 <button type="button" onClick={() => saveStage(stage)} disabled={busy}>
                   حفظ المرحلة
                 </button>
@@ -228,7 +233,10 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
                       <p className="note">{feature.lineAr}</p>
                     </div>
                     <div className="plan-feature-actions">
-                      <span className={`badge ${feature.isEnabled ? 'badge-ok' : 'badge-off'}`} data-feature-state={feature.isEnabled ? 'on' : 'off'}>
+                      <span
+                        className={`badge ${feature.isEnabled ? 'badge-ok' : 'badge-off'}`}
+                        data-feature-state={feature.isEnabled ? 'on' : 'off'}
+                      >
                         {feature.isEnabled ? 'مفتوحة' : 'مقفولة'}
                       </span>
                       {feature.knownToCode ? (

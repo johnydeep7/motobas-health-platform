@@ -17,7 +17,11 @@ export type PlanCardStage = {
   items: Array<{ key: string; nameAr: string }>;
 };
 
-export default function PlanCard({ stage, ctaHref = '#signup', ctaLabel = 'ابدأ التسجيل' }: {
+export default function PlanCard({
+  stage,
+  ctaHref = '#signup',
+  ctaLabel = 'ابدأ التسجيل',
+}: {
   stage: PlanCardStage;
   ctaHref?: string;
   ctaLabel?: string;

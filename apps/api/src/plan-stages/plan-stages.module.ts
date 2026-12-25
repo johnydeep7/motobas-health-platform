@@ -3,11 +3,7 @@ import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import { PlanSettingsModule } from '../plan-settings/plan-settings.module';
 import { GrowthModule } from '../growth/growth.module';
-import {
-  PlanStagesAdminController,
-  PlanStagesMineController,
-  PlanStagesPublicController,
-} from './plan-stages.controller';
+import { PlanStagesAdminController, PlanStagesMineController, PlanStagesPublicController } from './plan-stages.controller';
 import { PlanStagesService } from './plan-stages.service';
 
 /**

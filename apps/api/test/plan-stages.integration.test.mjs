@@ -150,17 +150,19 @@ test('a hidden stage never reaches a visitor, and the switch is what hides it', 
   });
   assert.equal(hidden.status, 200);
   const body = await publicRead();
-  assert.ok(
-    !body.stages.some((stage) => stage.key === 'YOURS'),
-    'the hidden stage is not on the signup page',
-  );
+  assert.ok(!body.stages.some((stage) => stage.key === 'YOURS'), 'the hidden stage is not on the signup page');
   await adminCall('PATCH', '/platform-admin/manage/plan-stages', { stages: [{ key: 'YOURS', isVisible: true }] });
-  assert.ok((await publicRead()).stages.some((stage) => stage.key === 'YOURS'), 'and it comes back');
+  assert.ok(
+    (await publicRead()).stages.some((stage) => stage.key === 'YOURS'),
+    'and it comes back',
+  );
 });
 
 test('he moves a feature between stages and the card follows', async () => {
   const moved = await adminCall('PATCH', '/platform-admin/manage/plan-stages', {
-    features: [{ key: 'DOCTOR_VIDEOS', stageKey: 'SUBSCRIBER' }],
+    // A card carries four features, so a feature moved into a stage that already holds four has to be put at the top of
+    // it to be on the card: that is the position the panel's own move writes.
+    features: [{ key: 'DOCTOR_VIDEOS', stageKey: 'SUBSCRIBER', position: 0 }],
   });
   assert.equal(moved.status, 200);
   const stages = (await publicRead()).stages;
@@ -170,10 +172,8 @@ test('he moves a feature between stages and the card follows', async () => {
     subscriber.items.some((item) => item.key === 'DOCTOR_VIDEOS'),
     'the moved feature is on the second stage card',
   );
-  assert.ok(
-    !yours.items.some((item) => item.key === 'DOCTOR_VIDEOS'),
-    'and gone from the one it left',
-  );
+  assert.ok(!yours.items.some((item) => item.key === 'DOCTOR_VIDEOS'), 'and gone from the one it left');
+  assert.equal(subscriber.itemCount, 5, 'the stage counts every feature it holds, not only the four on the card');
   assert.ok((await auditRows('PlanFeature')).some((row) => row.entityId === 'DOCTOR_VIDEOS'));
 });
 

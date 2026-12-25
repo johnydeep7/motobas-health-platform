@@ -194,7 +194,9 @@ export function buildStages(rows: readonly PlanStageRow[] = []): PlanStage[] {
       position: typeof row?.position === 'number' ? row.position : fallback.position,
       monthlyPriceEgp:
         row && 'monthlyPriceEgp' in row && row.monthlyPriceEgp !== undefined
-          ? (typeof row.monthlyPriceEgp === 'number' ? row.monthlyPriceEgp : null)
+          ? typeof row.monthlyPriceEgp === 'number'
+            ? row.monthlyPriceEgp
+            : null
           : fallback.monthlyPriceEgp,
       plan: row?.plan === undefined ? fallback.plan : row.plan,
       isTrial: typeof row?.isTrial === 'boolean' ? row.isTrial : fallback.isTrial,
