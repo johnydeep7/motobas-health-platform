@@ -1570,6 +1570,25 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   { key: 'place.claim.title', group: 'place', label: 'الملكية — العنوان', defaultAr: 'هل هذا المكان ملكك؟' },
   { key: 'place.eyebrow.fallback', group: 'place', label: 'النوع الافتراضي في السطر الصغير', defaultAr: 'مكان طبي' },
   { key: 'place.basis.fallback', group: 'place', label: 'وصف الإحداثيات الافتراضي', defaultAr: 'موقع تقريبي' },
+  // ——— صفحات القانون: الإصدار والتواريخ
+  {
+    key: 'privacy.legalLine',
+    group: 'privacy',
+    label: 'صفحة الخصوصية — سطر الإصدار والتواريخ',
+    defaultAr: 'آخر تحديث: {updated} · النسخة {version} · تسري من {effective}',
+  },
+  {
+    key: 'terms.legalLine',
+    group: 'terms',
+    label: 'صفحة الشروط — سطر الإصدار والتواريخ',
+    defaultAr: 'آخر تحديث: {updated} · النسخة {version} · تسري من {effective}',
+  },
+  { key: 'privacy.updated', group: 'privacy', label: 'آخر تحديث — التاريخ', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
+  { key: 'privacy.version', group: 'privacy', label: 'الإصدار', defaultAr: '٢٫٠' },
+  { key: 'privacy.effective', group: 'privacy', label: 'تاريخ السريان', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
+  { key: 'terms.updated', group: 'terms', label: 'آخر تحديث — التاريخ', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
+  { key: 'terms.version', group: 'terms', label: 'الإصدار', defaultAr: '٢٫٠' },
+  { key: 'terms.effective', group: 'terms', label: 'تاريخ السريان', defaultAr: '٢٥ ديسمبر ٢٠٢٦' },
 ];
 
 /** Every default as one lookup: what a page renders when the database holds nothing for that key. */

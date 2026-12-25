@@ -37,6 +37,12 @@ export function LegalTextView({
   contact: SiteContact;
 }) {
   const t = textReader(texts);
+  const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
+  const versionLine = fill(t(`${group}.legalLine`), {
+    updated: t(`${group}.updated`),
+    version: t(`${group}.version`),
+    effective: t(`${group}.effective`),
+  });
   const blocks: LegalBlock[] = shape.map((block) => ({
     heading: t(block.heading),
     paragraphs: block.paragraphs.map((key) => t(key)),
@@ -53,6 +59,7 @@ export function LegalTextView({
         effective={effective}
         intro={t(`${group}.intro`)}
         notice={t(`${group}.notice`)}
+        versionLine={versionLine}
         blocks={blocks}
         other={{ href: other.href, label: t(other.labelKey) }}
       />
