@@ -22,7 +22,7 @@ describe('the privacy policy', () => {
     expect(screen.getAllByText(/رقم ١٥١ لسنة ٢٠٢٠/).length).toBeGreaterThan(0);
     expect(screen.getByText(/٢٤ شهر/)).toBeInTheDocument();
     expect(screen.getByText(/مزوّد الدفع لو العيادة فعّلته/)).toBeInTheDocument();
-    expect(screen.getByText(/حذف بياناتك/)).toBeInTheDocument();
+    expect(screen.getAllByText(/حذف بياناتك/).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /johanydeep779@gmail\.com/ })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
   });
 
