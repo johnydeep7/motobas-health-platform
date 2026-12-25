@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ManageBookingPage from '../../app/manage-booking/page';
 import { mockFetch, urls } from '../helpers/fetch';
 
@@ -207,5 +207,35 @@ describe('manage booking: moving and cancelling', () => {
     fireEvent.change(screen.getByLabelText('رمز إدارة الحجز'), { target: { value: token } });
     fireEvent.click(screen.getByRole('button', { name: 'عرض حالة الحجز' }));
     expect(await screen.findByText('لم نتمكن من العثور على الحجز. راجع رقم الحجز ورمز الإدارة.')).toBeInTheDocument();
+  });
+});
+
+describe('manage booking: the page keeps itself current', () => {
+  it('re-reads the booking every ten seconds, so a code the clinic confirmed shows without a reload', async () => {
+    openBooking();
+    let codeStatus = 'PENDING';
+    const api = mockFetch((url) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: { ...confirmed, code: { required: true, status: codeStatus } } };
+      if (url.includes('/bookings/manage/visits')) return { body: { visits: [] } };
+      return undefined;
+    });
+    vi.useFakeTimers();
+    try {
+      render(<ManageBookingPage />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'تفاصيل الحجز' })).toBeInTheDocument());
+      const lookups = () => api.calls.filter((c) => c.url.includes('/bookings/manage/lookup')).length;
+      const before = lookups();
+      codeStatus = 'VERIFIED';
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      await waitFor(() => expect(lookups()).toBeGreaterThan(before));
+      await waitFor(() => expect(screen.getByText(/اتأكد عند العيادة/)).toBeInTheDocument());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
