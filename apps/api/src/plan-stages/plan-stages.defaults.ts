@@ -120,6 +120,7 @@ export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
   // day filter, the booking from a place card, the facility card, the photo on it, the ad slots — is a platform switch:
   // it changes the site for everyone, it is not something a clinic buys, and promising it inside a package made the
   // cards say a clinic was paying for what every other clinic already had.
+  BOOKING_WHATSAPP_CODE: 'START',
   HOURLY_REPORTS: 'SUBSCRIBER',
   VISIT_LOG: 'SUBSCRIBER',
   FACILITY_REVIEW: 'SUBSCRIBER',

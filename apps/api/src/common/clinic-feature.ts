@@ -24,6 +24,7 @@ const STAGE_OF_PLAN: Record<string, string> = { FREE: 'START', TIER_1: 'SUBSCRIB
  * A feature that is not here is a platform feature and its switch alone decides.
  */
 export const SOLD_FEATURE_STAGE: Record<string, string> = {
+  BOOKING_WHATSAPP_CODE: 'START',
   HOURLY_REPORTS: 'SUBSCRIBER',
   VISIT_LOG: 'SUBSCRIBER',
   FACILITY_REVIEW: 'SUBSCRIBER',

@@ -10,6 +10,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
+import { SOLD_FEATURE_STAGE } from '../dist/common/clinic-feature.js';
 
 let live = '';
 const prisma = new PrismaClient({
@@ -142,8 +143,14 @@ test('the panel copy carries every switch the code has, with its state and its s
   assert.equal(body.stages.length, 4);
   // Counted against the switches the code actually carries, not a number written here: a switch added by another branch
   // is meant to appear in this panel, and a fixed number turns that into a red build instead of a passing check.
-  const switchKeys = Object.keys((await (await call(live, J, 'GET', '/public/features')).json()).switches).length;
-  assert.equal(body.features.length, switchKeys, 'the panel lists every switch the code carries');
+  // The stages tab lists what is sold as part of a package. A platform switch (the map, the specialty browse, the ad
+  // slots, the photo on the card) keeps its switch in «المفاتيح والمساحات» and stays out of the cards.
+  const sold = Object.keys(SOLD_FEATURE_STAGE).length;
+  assert.equal(body.features.length, sold, 'the panel lists every feature that is sold in a package');
+  assert.ok(
+    Object.keys((await (await call(live, J, 'GET', '/public/features')).json()).switches).length > sold,
+    'and the platform switches are still there, just not in the cards',
+  );
   assert.ok(
     body.features.every((feature) => typeof feature.isEnabled === 'boolean'),
     'every feature says whether it is open',
@@ -229,7 +236,7 @@ test('he moves a feature between stages and the card follows', async () => {
     'the moved feature is on the second stage card',
   );
   assert.ok(!yours.items.some((item) => item.key === 'DOCTOR_VIDEOS'), 'and gone from the one it left');
-  assert.equal(subscriber.itemCount, 5, 'the stage counts every feature it holds, not only the four on the card');
+  assert.equal(subscriber.itemCount, 4, 'the stage counts every feature it holds, not only the four on the card');
   assert.ok((await auditRows('PlanFeature')).some((row) => row.entityId === 'DOCTOR_VIDEOS'));
 });
 
@@ -308,9 +315,9 @@ test('he moves a clinic from one package to another, and the clinic reads the ne
 });
 
 test('a new feature in the code appears in the list without a migration', async () => {
-  await prisma.planFeature.deleteMany({ where: { key: 'FEATURED_PLACEMENT' } });
+  await prisma.planFeature.deleteMany({ where: { key: 'DOCTOR_VIDEOS' } });
   const body = await (await adminCall('GET', '/platform-admin/manage/plan-stages')).json();
-  const row = body.features.find((feature) => feature.key === 'FEATURED_PLACEMENT');
+  const row = body.features.find((feature) => feature.key === 'DOCTOR_VIDEOS');
   assert.ok(row, 'the key is back in the list');
   assert.ok(row.nameAr && row.lineAr, 'with its own words');
 });
