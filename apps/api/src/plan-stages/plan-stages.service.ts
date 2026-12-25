@@ -21,8 +21,6 @@ import {
   isStageKey,
   stageForPlan,
   stagePriceText,
-  type PlanFeature,
-  type PlanStage,
   type StageKey,
 } from './plan-stages.defaults';
 import type { UpdatePlanStagesDto } from './plan-stages.dto';
@@ -144,7 +142,7 @@ export class PlanStagesService {
   async forUser(userId: string) {
     const [stages, memberships] = await Promise.all([
       this.prisma.planStage.findMany(),
-      this.prisma.membership.findMany({
+      this.prisma.organizationMembership.findMany({
         where: { userId, status: 'ACTIVE' },
         select: { organizationId: true, organization: { select: { name: true, plan: true } } },
       }),
