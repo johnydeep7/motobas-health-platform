@@ -5,6 +5,7 @@ import SiteHeader from '../_components/SiteHeader';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import LoginForm from '../_components/LoginForm';
 import type { LoginResult } from '../_components/LoginForm';
+import { STAFF_RECOVERY } from '../_components/LoginForm';
 import ReportsPanel from '../_components/ReportsPanel';
 import ReportVisibilityPanel from '../_components/ReportVisibilityPanel';
 import HourlyReport from '../_components/HourlyReport';
@@ -538,15 +539,13 @@ export default function StaffPage() {
           submit={login}
           checking={checking}
           intro="للعيادات والمعامل والصيدليات: ادخل بالحساب اللي المدير عملهولك."
-          footer={
-            <>
-              <p className="security-note">نسيت كلمة المرور؟ كلّم مدير المكان يعيد ضبطها لك.</p>
-              <p className="security-note">
-                مكان جديد؟ <a href="/register-clinic">سجّل عيادتك أو معملك أو صيدليتك</a>.
-              </p>
-              {msg && <p className="manage-message">{msg}</p>}
-            </>
+          recovery={STAFF_RECOVERY}
+          recoveryLink={
+            <p className="security-note">
+              مكان جديد؟ <a href="/register-clinic">سجّل عيادتك أو معملك أو صيدليتك</a>.
+            </p>
           }
+          footer={msg ? <p className="manage-message">{msg}</p> : undefined}
         />
       ) : unlinked ? (
         <section className="results-head page-head" data-account-unlinked>

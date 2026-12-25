@@ -24,6 +24,7 @@ import BookingCodesPanel from '../../_components/BookingCodesPanel';
 import PlanStagesPanel from '../../_components/PlanStagesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
+import { ADMIN_RECOVERY } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
 import { api, onSessionLost, openPanel, prefetchReads } from './shared';
 import { PagesTab } from './tabs/PagesTab';
@@ -349,6 +350,7 @@ export default function ManagePage() {
           submit={login}
           submitTotp={loginTotp}
           checking={checking}
+          recovery={ADMIN_RECOVERY}
         />
       </main>
     );

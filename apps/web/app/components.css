@@ -1332,3 +1332,246 @@ footer .footer-note {
 .badge-off {
   color: #8a4b00;
 }
+
+/* ---------------------------------------------------------------------------
+   The door: every login and signup screen in the product is one shape.
+   A teal gradient head carrying the brand and the screen's own name, a wave
+   that hands the eye to a white card, and the card's fields with a mark, a
+   reveal control and the refusal under the field it is about.
+
+   Only tokens are used here, so a brand colour the owner changes in the panel
+   repaints the head too. Motion is a 180ms rise on the card and a 150ms turn on
+   the chevron; both are dropped entirely under prefers-reduced-motion.
+   --------------------------------------------------------------------------- */
+.login-screen {
+  max-width: 520px;
+  margin: var(--sp-5) auto var(--sp-7);
+}
+.login-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--c-grad);
+  color: var(--c-on-grad);
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  padding: var(--sp-5) var(--sp-5) calc(var(--sp-6) + var(--sp-1));
+}
+.login-hero-in {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--sp-2);
+}
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.login-brand-words {
+  display: grid;
+  line-height: 1.25;
+}
+.login-brand-words strong {
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--c-on-grad);
+}
+.login-brand-words small {
+  font-size: var(--fs-micro);
+  color: var(--c-on-grad-soft);
+}
+.login-title {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--fw-bold);
+  color: var(--c-on-grad);
+  letter-spacing: -0.2px;
+}
+.login-intro {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--c-on-grad-soft);
+  max-width: 40ch;
+}
+/* The wave is filled with the card's own white, so the band and the card read as one panel and the edge between them
+   is the wave rather than a line. It is the page's width at every size: the path is stretched, not repeated. */
+.login-wave {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 28px;
+  display: block;
+  pointer-events: none;
+}
+.login-wave path {
+  fill: var(--c-surface);
+}
+.login-card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-top: 0;
+  border-radius: 0 0 var(--r-card) var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--sp-5);
+  animation: login-rise 0.18s var(--ease) both;
+}
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.login-form {
+  display: grid;
+  gap: var(--sp-4);
+}
+/* A field with a mark at its leading edge and, for a password, a reveal control at its trailing edge. The input keeps
+   the system's own padding and gains room for both, so a long address never runs under the marks. */
+.login-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.login-mark {
+  position: absolute;
+  inset-inline-start: var(--sp-3);
+  display: inline-flex;
+  color: var(--c-muted);
+  pointer-events: none;
+}
+.login-control .login-input {
+  padding-inline-start: calc(var(--sp-3) + 18px + var(--sp-2));
+}
+.login-control .login-input-pw {
+  padding-inline-end: calc(var(--tap-min) + var(--sp-1));
+}
+.login-reveal {
+  position: absolute;
+  inset-inline-end: var(--sp-1);
+  width: var(--tap-min);
+  height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-field);
+  background: transparent;
+  color: var(--c-muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.login-reveal:hover {
+  background: var(--c-brand-50);
+  color: var(--c-brand-700);
+}
+.login-reveal[aria-pressed='true'] {
+  background: var(--c-brand-50);
+  color: var(--c-brand-700);
+}
+.login-reveal:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 3px var(--ring-halo);
+}
+.login-submit {
+  margin-top: var(--sp-1);
+}
+.login-back {
+  justify-self: center;
+}
+/* The recovery line is a disclosure, not a button: it opens on the screen it belongs to and nothing is sent anywhere.
+   A control that promised a reset mail would be a control that lies, because this platform sends no such mail. */
+.login-help {
+  margin-top: var(--sp-5);
+  border-top: 1px solid var(--c-line);
+  padding-top: var(--sp-2);
+}
+.login-help summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap-min);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-semi);
+  color: var(--c-brand-700);
+  cursor: pointer;
+  list-style: none;
+}
+.login-help summary::-webkit-details-marker {
+  display: none;
+}
+.login-help summary::after {
+  content: '▾';
+  margin-inline-start: auto;
+  color: var(--c-muted);
+  transition: transform 0.15s;
+}
+.login-help[open] summary::after {
+  transform: rotate(180deg);
+}
+.login-help summary:focus-visible {
+  outline: var(--ring-width) solid var(--ring-color);
+  outline-offset: var(--ring-offset);
+  border-radius: var(--r-badge);
+}
+.login-help p {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--c-muted);
+}
+.login-note {
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-field);
+  background: var(--c-brand-50);
+  color: var(--c-brand-900);
+  font-size: var(--fs-micro);
+  line-height: var(--lh-micro);
+}
+.login-checking {
+  margin-top: var(--sp-1);
+}
+@media (max-width: 700px) {
+  .login-screen {
+    margin: var(--sp-4) auto var(--sp-6);
+  }
+  .login-hero {
+    padding: var(--sp-4) var(--sp-4) calc(var(--sp-5) + var(--sp-2));
+  }
+  .login-card {
+    padding: var(--sp-4);
+  }
+}
+/* Nothing in the door moves for a reader who asked it not to. */
+@media (prefers-reduced-motion: reduce) {
+  .login-screen,
+  .login-screen *,
+  .login-screen *::before,
+  .login-screen *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The signup page wears the same head as the door, as its own page head: full card corners, then the form under it. */
+.signup-hero {
+  margin-bottom: var(--sp-4);
+  border-radius: var(--r-card);
+}
+/* A password field that carries the reveal control keeps room for it on the trailing edge. */
+.signup-pw {
+  position: relative;
+  display: block;
+}
+.signup-pw input {
+  padding-inline-end: calc(var(--tap-min) + var(--sp-1));
+}

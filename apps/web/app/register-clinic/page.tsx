@@ -5,6 +5,8 @@ import type { FormEvent } from 'react';
 import { apiBase } from '../_lib/api-base';
 import SiteHeader from '../_components/SiteHeader';
 import PlanCard from '../_components/PlanCard';
+import LoginHero from '../_components/LoginHero';
+import { EyeMark } from '../_components/field-icons';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
 /**
@@ -66,6 +68,8 @@ export default function RegisterClinicPage() {
   const [msg, setMsg] = useState('');
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The password is typed twice on a phone before it is ever used, so the same reveal the login screens have is here.
+  const [showPw, setShowPw] = useState(false);
   // The packages a place can be on, in the words and the order he set in the panel, with the features that are really
   // in each one. The list is what the server publishes, so hiding a stage in the panel hides its card here.
   const [stages, setStages] = useState<PlanStage[]>([]);
@@ -170,8 +174,11 @@ export default function RegisterClinicPage() {
     <main className="shell manage-page">
       <SiteHeader />
       <section className="results-head page-head">
-        <h1 className="page-title">سجّل عيادتك أو معملك أو صيدليتك</h1>
-        <p className="page-head-sub">حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق.</p>
+        <LoginHero
+          className="signup-hero"
+          title="سجّل عيادتك أو معملك أو صيدليتك"
+          intro="حسابك أولًا، ثم بيانات المكان. تراجع الإدارة الطلب وتفعّل المكان، ولا يظهر للناس إلا بعد التوثيق."
+        />
         {done ? (
           <div className="empty-state" role="status">
             <h2>وصلنا طلبك</h2>
@@ -200,13 +207,25 @@ export default function RegisterClinicPage() {
               </label>
               <label>
                 كلمة المرور (12 حرف على الأقل، أرقام وحروف)
-                <input
-                  required
-                  type="password"
-                  autoComplete="new-password"
-                  value={f.password}
-                  onChange={(e) => set('password', e.target.value)}
-                />
+                <span className="signup-pw">
+                  <input
+                    required
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={f.password}
+                    onChange={(e) => set('password', e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="login-reveal"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-pressed={showPw}
+                    aria-label={showPw ? 'إخفاء' : 'إظهار'}
+                    title={showPw ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  >
+                    <EyeMark off={showPw} />
+                  </button>
+                </span>
               </label>
             </fieldset>
             <fieldset className="form-group">
@@ -269,7 +288,7 @@ export default function RegisterClinicPage() {
                 <input dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
               </label>
             </fieldset>
-            <button type="submit" disabled={busy}>
+            <button type="submit" disabled={busy} aria-busy={busy}>
               {busy ? 'جارٍ الإرسال...' : 'إرسال الطلب'}
             </button>
             {msg && <p className="manage-message">{msg}</p>}
