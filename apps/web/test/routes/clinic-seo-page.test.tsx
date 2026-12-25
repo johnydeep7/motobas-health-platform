@@ -43,7 +43,7 @@ describe('the Google screen, an owner with a branch', () => {
   it('shows his place, the ready text built from it, and where to paste it', async () => {
     resetNav();
     const { calls } = mockFetch((url) => {
-      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', memberships: [membership('OWNER')] } };
+      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', user: { memberships: [membership('OWNER')] } } };
       if (url.includes('/organizations/org1/branches/br1/profile')) return { body: profile };
       return undefined;
     });
@@ -78,7 +78,7 @@ describe('the Google screen, an account that is not an owner or manager', () => 
   it('says the account is not linked to a branch instead of showing an empty page', async () => {
     resetNav();
     mockFetch((url) => {
-      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', memberships: [membership('DOCTOR')] } };
+      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', user: { memberships: [membership('DOCTOR')] } } };
       return undefined;
     });
     render(<ClinicSeoPage />);
@@ -96,17 +96,19 @@ describe('the Google screen, an owner whose membership covers the whole clinic',
   it('opens on the clinic first branch instead of saying the account is not linked', async () => {
     resetNav();
     const { calls } = mockFetch((url) => {
-      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', memberships: [wholeClinic] } };
+      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', user: { memberships: [wholeClinic] } } };
       if (url.endsWith('/organizations/org1'))
         return {
           body: {
             branches: [
-              { id: 'br1', name: 'فرع مطوبس' },
+              { id: 'br1', name: 'فرع مطوبس', addressLine: 'شارع الجيش، مطوبس', phone: '01000000000' },
               { id: 'br2', name: 'فرع سيدي سالم' },
             ],
           },
         };
-      if (url.includes('/organizations/org1/branches/br1/profile')) return { body: profile };
+      // A clinic-wide owner is not a member of the branch, so the branch's own read is refused; the clinic read is
+      // what describes the place.
+      if (url.includes('/organizations/org1/branches/br1/profile')) return { status: 403, body: {} };
       if (url.includes('/organizations/org1/branches/br2/profile'))
         return {
           body: {
@@ -122,6 +124,8 @@ describe('the Google screen, an owner whose membership covers the whole clinic',
     expect(await screen.findByRole('heading', { name: 'صفحتك على ميعاد' })).toBeInTheDocument();
     expect(screen.queryByText(/مش مربوط بفرع/)).toBeNull();
     expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('فرع مطوبس');
+    // The clinic read supplies the address and the phone when the branch's own read is refused.
+    expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('عيادة النور');
     // Two branches, so he chooses, and the first one is already chosen.
     expect((screen.getByLabelText('الفرع') as HTMLSelectElement).value).toBe('br1');
     expect(screen.getByRole('option', { name: 'فرع سيدي سالم' })).toBeInTheDocument();
@@ -137,7 +141,7 @@ describe('the Google screen, an owner whose membership covers the whole clinic',
   it('still says the account is not linked when the clinic has no branch at all', async () => {
     resetNav();
     mockFetch((url) => {
-      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', memberships: [wholeClinic] } };
+      if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', user: { memberships: [wholeClinic] } } };
       if (url.endsWith('/organizations/org1')) return { body: { branches: [] } };
       return undefined;
     });
