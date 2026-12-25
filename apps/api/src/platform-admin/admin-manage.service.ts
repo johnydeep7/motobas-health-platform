@@ -483,6 +483,8 @@ export class AdminManageService {
         name: true,
         type: true,
         plan: true,
+        // «بداية ميعاد» and its siblings: the package the clinic sees on its own screen, which is not the internal level.
+        planStageKey: true,
         specialtyAr: true,
         description: true,
         verificationStatus: true,
@@ -663,6 +665,7 @@ export class AdminManageService {
         name: org.name,
         type: org.type,
         plan: org.plan,
+        planStageKey: org.planStageKey,
         specialtyAr: org.specialtyAr,
         description: org.description,
         verificationStatus: org.verificationStatus,

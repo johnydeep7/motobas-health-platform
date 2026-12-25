@@ -34,6 +34,8 @@ export type FacilityFileData = {
     name: string;
     type: string;
     plan: string;
+    /** The package the clinic sees on its own screen («مشترك ميعاد»), which the internal level only stands for. */
+    planStageKey?: string | null;
     specialtyAr: string | null;
     verificationStatus: string;
     verifiedAt: string | null;
@@ -70,17 +72,23 @@ export type FacilityFileData = {
 /** Every number on this screen in the digits the rest of the panel uses. */
 const arNum = (value: number) => value.toLocaleString('ar-EG');
 
+/**
+ * One value as he reads it: a nested change is named by the same map as the row around it, numbers are in Arabic
+ * digits, a date is a date rather than the ISO string the log stores, and an empty value says so.
+ */
 function detailText(value: unknown): string {
   if (value === null || value === undefined || value === '') return 'مش محدد';
-  if (Array.isArray(value)) return value.map((v) => String(v)).join('، ');
+  if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
+  if (typeof value === 'number') return arNum(value);
+  if (Array.isArray(value)) return value.map(detailText).join('، ');
   if (value && typeof value === 'object') {
     const row = value as Record<string, unknown>;
     return Object.entries(row)
-      .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join('، ') : String(v)}`)
+      .map(([k, v]) => `${auditFieldAr(k)}: ${detailText(v)}`)
       .join(' · ');
   }
-  if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
-  return String(value);
+  const text = String(value);
+  return /^\d{4}-\d{2}-\d{2}T/.test(text) ? when(text) : text;
 }
 
 /** A status inside a timeline row is a code the panel already has Arabic for; anything else prints as it is. */
@@ -89,10 +97,10 @@ function detailText(value: unknown): string {
  * names are the owner's own, read from his settings, so a level he renamed reads the way he named it and an unknown
  * code still shows as itself rather than disappearing.
  */
-function statusWord(key: string, value: unknown, planNames: Record<string, string>): string {
+function statusWord(key: string, value: unknown, planWord: (code: string) => string): string {
   const code = typeof value === 'string' ? value : '';
   if ((key === 'previousStatus' || key === 'status') && code) return ORG_STATUS[code] ?? code;
-  if ((key === 'from' || key === 'to' || key === 'plan') && code) return planNames[code] ?? code;
+  if ((key === 'from' || key === 'to' || key === 'plan') && code) return planWord(code);
   return detailText(value);
 }
 
@@ -102,6 +110,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
   const [file, setFile] = useState<FacilityFileData | null>(null);
   const [err, setErr] = useState('');
   const [planNames, setPlanNames] = useState<Record<string, string>>({});
+  const [stages, setStages] = useState<{ key: string; nameAr: string; plan: string | null }[]>([]);
   const load = useCallback(async () => {
     const r = await api(`/manage/organizations/${orgId}/file`);
     if (!r.ok) {
@@ -114,13 +123,20 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
   useEffect(() => {
     void load();
   }, [load]);
-  // «بداية ميعاد» and its siblings are names he chose in «خطط العيادة والتجربة», not words in the code.
+  // A plan code has two names: the internal level («المستوى الأول») and the package the clinic sees («مشترك ميعاد»).
+  // The clinic's own screen shows the package, so this screen says the same word for the same thing; the level is only
+  // the fallback for a code no stage carries.
   useEffect(() => {
     void (async () => {
-      const r = await api('/manage/plan-settings');
-      if (!r.ok) return;
-      const levels = (r.data as { levels?: { plan: string; nameAr?: string }[] }).levels ?? [];
-      setPlanNames(Object.fromEntries(levels.filter((l) => l.nameAr).map((l) => [l.plan, l.nameAr as string])));
+      const [levels, stageRows] = await Promise.all([api('/manage/plan-settings'), api('/manage/plan-stages')]);
+      if (levels.ok) {
+        const rows = (levels.data as { levels?: { plan: string; nameAr?: string }[] }).levels ?? [];
+        setPlanNames(Object.fromEntries(rows.filter((l) => l.nameAr).map((l) => [l.plan, l.nameAr as string])));
+      }
+      if (stageRows.ok) {
+        const rows = (stageRows.data as { stages?: { key: string; nameAr: string; plan: string | null }[] }).stages ?? [];
+        setStages(rows);
+      }
     })();
   }, []);
 
@@ -141,6 +157,9 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
     );
 
   const o = file.organization;
+  /** The package a level code stands for, in the words the clinic reads on its own screen. */
+  const planWord = (code: string) => stages.find((s) => s.plan === code)?.nameAr ?? planNames[code] ?? code;
+  const currentStage = stages.find((s) => s.key === o.planStageKey)?.nameAr ?? planWord(o.plan);
   const sourceLine =
     file.source.kind === 'CLAIM'
       ? `استلمت صفحتها بطلب استلام${file.source.claim?.place ? ` («${file.source.claim.place}»)` : ''}`
@@ -185,6 +204,10 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
               {ORG_STATUS[file.status.current] ?? file.status.current}
               <span className="hint"> · من {when(file.status.since)}</span>
             </dd>
+          </div>
+          <div>
+            <dt>الباقة الحالية</dt>
+            <dd>{currentStage}</dd>
           </div>
           <div>
             <dt>عدد الحجوزات</dt>
@@ -269,7 +292,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
                 {Object.keys(row.details).length > 0 ? (
                   <div className="hint">
                     {Object.entries(row.details)
-                      .map(([k, v]) => `${auditFieldAr(k)}: ${statusWord(k, v, planNames)}`)
+                      .map(([k, v]) => `${auditFieldAr(k)}: ${statusWord(k, v, planWord)}`)
                       .join(' · ')}
                   </div>
                 ) : null}
