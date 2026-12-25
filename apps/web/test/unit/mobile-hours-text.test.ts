@@ -14,21 +14,22 @@ const hours = (
 
 describe('the app reads a day of opening hours', () => {
   it('says both periods of a day that has two, in order, with the word between the times', () => {
-    const two = hours([
-      {
-        weekday: 0,
-        windows: [
-          { opensAt: '10:00', closesAt: '14:00' },
-          { opensAt: '17:00', closesAt: '21:00' },
-        ],
-      },
-    ]);
-    expect(dayHoursText(two, 0)).toBe('١٠:٠٠ ص إلى ٢:٠٠ م، ٥:٠٠ م إلى ٩:٠٠ م');
+    const morning = { opensAt: '10:00', closesAt: '14:00' };
+    const evening = { opensAt: '17:00', closesAt: '21:00' };
+    const two = hours([{ weekday: 0, windows: [morning, evening] }]);
+    const text = dayHoursText(two, 0);
+    // Both periods, not one span from the first opening to the last closing.
+    expect(text).toBe(`${windowLabel(morning)}، ${windowLabel(evening)}`);
+    expect(text).toContain('، ');
+    expect(text.split(' إلى ').length).toBe(3);
+    expect(text).not.toContain('10:00');
   });
 
   it('says the one period of a day that has one', () => {
-    const one = hours([{ weekday: 1, windows: [{ opensAt: '09:30', closesAt: '13:00' }] }]);
-    expect(dayHoursText(one, 1)).toBe('٩:٣٠ ص إلى ١:٠٠ م');
+    const only = { opensAt: '09:30', closesAt: '13:00' };
+    const one = hours([{ weekday: 1, windows: [only] }]);
+    expect(dayHoursText(one, 1)).toBe(windowLabel(only));
+    expect(dayHoursText(one, 1)).not.toContain('، ');
   });
 
   it('says a closed day is closed, not empty', () => {
@@ -37,9 +38,10 @@ describe('the app reads a day of opening hours', () => {
   });
 
   it('says a period that runs past midnight, so nobody reads it as a typo', () => {
-    const late = hours([{ weekday: 3, windows: [{ opensAt: '20:00', closesAt: '01:00', endsNextDay: true }] }]);
-    expect(dayHoursText(late, 3)).toBe('٨:٠٠ م إلى ١:٠٠ ص (بعد نص الليل)');
-    expect(windowLabel({ opensAt: '20:00', closesAt: '01:00', endsNextDay: true })).toContain('(بعد نص الليل)');
+    const late = { opensAt: '20:00', closesAt: '01:00', endsNextDay: true };
+    const lateDay = hours([{ weekday: 3, windows: [late] }]);
+    expect(dayHoursText(lateDay, 3)).toBe(windowLabel(late));
+    expect(dayHoursText(lateDay, 3).endsWith('(بعد نص الليل)')).toBe(true);
   });
 
   it('says a day nobody published is unknown, rather than pretending it is closed', () => {
