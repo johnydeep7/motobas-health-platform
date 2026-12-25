@@ -77,20 +77,22 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-test('a site that never saved a stage shows the four shipped stages with his prices and no percentage', async () => {
+test('a site that never saved a stage shows the two stages that are on, with his prices and no percentage', async () => {
   const res = await call(live, J, 'GET', '/public/plan-stages');
   assert.equal(res.status, 200);
   assert.match(res.headers.get('cache-control') ?? '', /max-age=\d+/);
   const body = await res.json();
+  // Two stages are on by default: «بداية ميعاد» and «مشترك ميعاد». The other two ship hidden, because a stage whose
+  // price he has not set has no business asking a clinic to pick it. The panel still reads all four.
   assert.deepEqual(
     body.stages.map((stage) => stage.nameAr),
-    ['بداية ميعاد', 'مشترك ميعاد', 'دعم ميعاد', 'ميعادك ميعاد'],
+    ['بداية ميعاد', 'مشترك ميعاد'],
   );
   const prices = Object.fromEntries(body.stages.map((stage) => [stage.key, stage.priceText]));
   assert.equal(prices.START, 'مجاني لمدة 4 أسابيع');
   assert.equal(prices.SUBSCRIBER, '200 جنيه في الشهر');
-  assert.equal(prices.SUPPORT, '400 جنيه في الشهر');
-  assert.equal(prices.YOURS, 'غير محدد');
+  assert.ok(!('SUPPORT' in prices), 'a hidden stage is not published');
+  assert.ok(!('YOURS' in prices), 'and neither is the one with no price');
   assert.ok(!JSON.stringify(body).includes('%'), 'no percentage is published');
   for (const stage of body.stages) assert.ok(stage.items.length > 0 && stage.items.length <= 4, stage.key);
 });
