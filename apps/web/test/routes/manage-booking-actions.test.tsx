@@ -209,3 +209,23 @@ describe('manage booking: moving and cancelling', () => {
     expect(await screen.findByText('لم نتمكن من العثور على الحجز. راجع رقم الحجز ورمز الإدارة.')).toBeInTheDocument();
   });
 });
+
+describe('manage booking: the page keeps itself current', () => {
+  // Real time on purpose: the page's beat is a real ten-second interval, and faking the clock deadlocks the fetch mock.
+  it('re-reads the booking every ten seconds, so a code the clinic confirmed shows without a reload', async () => {
+    openBooking();
+    let codeStatus = 'PENDING';
+    const api = mockFetch((url) => {
+      if (url.includes('/bookings/manage/lookup')) return { body: { ...confirmed, code: { required: true, status: codeStatus } } };
+      if (url.includes('/bookings/manage/visits')) return { body: { visits: [] } };
+      return undefined;
+    });
+    render(<ManageBookingPage />);
+    await screen.findByRole('heading', { name: 'تفاصيل الحجز' });
+    const lookups = () => api.calls.filter((c) => c.url.includes('/bookings/manage/lookup')).length;
+    const before = lookups();
+    codeStatus = 'VERIFIED';
+    await waitFor(() => expect(lookups()).toBeGreaterThan(before), { timeout: 12_000 });
+    expect(await screen.findByText(/اتأكد عند العيادة/)).toBeInTheDocument();
+  }, 20_000);
+});

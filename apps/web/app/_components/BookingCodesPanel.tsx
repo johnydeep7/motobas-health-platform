@@ -64,13 +64,16 @@ const whenAr = (iso: string | null, withDate = false): string => {
   }
 };
 
-/** How long is left on a waiting code, in words the owner can act on. */
+/** How long is left on a waiting code, in words the owner can act on — and in Arabic that counts properly. */
 const leftAr = (row: Awaiting): string => {
   if (row.expired) return 'انتهى';
   if (row.lockedOut) return 'اتقفل بعد المحاولات';
   const minutes = Math.round((new Date(row.expiresAt).getTime() - Date.now()) / 60_000);
   if (minutes <= 0) return 'انتهى';
-  return minutes <= 1 ? 'أقل من دقيقة' : `${minutes} دقيقة`;
+  if (minutes === 1) return 'دقيقة';
+  if (minutes === 2) return 'دقيقتين';
+  const digits = new Intl.NumberFormat('ar-EG').format(minutes);
+  return minutes <= 10 ? `${digits} دقايق` : `${digits} دقيقة`;
 };
 
 export default function BookingCodesPanel({ call }: { call: Call }) {
