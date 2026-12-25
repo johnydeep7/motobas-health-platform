@@ -759,6 +759,139 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     defaultAr:
       'التواصل معانا من صفحة «تواصل ودعم» على الموقع. وطلبات بياناتك (نسخة، تصحيح، مسح) بتمشي من صفحة «حذف بياناتك» أو من نفس النموذج. بنجاوب على أي سؤال عن بياناتك، وأي شكوى، خلال ٣٠ يوم.',
   },
+  // ——— حذف الحساب
+  { key: 'delete.meta.title', group: 'delete-account', label: 'عنوان الصفحة في جوجل', defaultAr: 'حذف بياناتك' },
+  {
+    key: 'delete.meta.description',
+    group: 'delete-account',
+    label: 'وصف الصفحة في جوجل',
+    defaultAr:
+      'إزاي تمسح بياناتك من ميعاد: من التطبيق، أو من هنا برقم الحجز ورمز الإدارة، أو بطلب على الإيميل، وإيه اللي بيتمسح وإيه اللي بيفضل.',
+  },
+  { key: 'delete.eyebrow', group: 'delete-account', label: 'السطر الصغير فوق العنوان', defaultAr: 'الخصوصية وبياناتك' },
+  { key: 'delete.title', group: 'delete-account', label: 'عنوان الصفحة', defaultAr: 'حذف بياناتك' },
+  { key: 'delete.updated', group: 'delete-account', label: 'سطر آخر تحديث', defaultAr: 'آخر تحديث: 10 ديسمبر 2026' },
+  {
+    key: 'delete.intro',
+    group: 'delete-account',
+    label: 'المقدمة تحت العنوان',
+    defaultAr:
+      'الصفحة دي هي طريق حذف البيانات لتطبيق وموقع «ميعاد». تقدر تمسح بياناتك بنفسك في دقيقة من التطبيق أو من هنا، ولو مش معاك بيانات الحجز تبعت لنا طلب على الإيميل وبننفذه.',
+  },
+  { key: 'delete.s1.title', group: 'delete-account', label: '١) من جوه التطبيق — العنوان', defaultAr: '١) الأسرع: من جوه التطبيق' },
+  { key: 'delete.s1.li1.label', group: 'delete-account', label: '١) أول سطر — الكلمة الغامقة', defaultAr: 'لو إنت مريض:' },
+  {
+    key: 'delete.s1.li1.text',
+    group: 'delete-account',
+    label: '١) أول سطر — النص',
+    defaultAr:
+      'افتح التطبيق ← «حجوزاتي» ← «الخصوصية وبياناتي» ← «امسح بياناتي». بيمسح اسمك ورقم موبايلك من كل حجز محفوظ على الموبايل ده، ويوقف أي رسالة تذكير لسه مابعتتش.',
+  },
+  { key: 'delete.s1.li2.label', group: 'delete-account', label: '١) تاني سطر — الكلمة الغامقة', defaultAr: 'لو إنت عيادة أو موظف:' },
+  {
+    key: 'delete.s1.li2.text',
+    group: 'delete-account',
+    label: '١) تاني سطر — النص',
+    defaultAr: 'افتح التطبيق ← «الحساب» ← «حذف حسابي». بيتشال حسابك ودخولك وكل الجلسات المفتوحة، وبيانات العيادة وحجوزاتها بتفضل زي ما هي.',
+  },
+  { key: 'delete.s2.title', group: 'delete-account', label: '٢) امسح من هنا — العنوان', defaultAr: '٢) من غير التطبيق: امسح بنفسك من هنا' },
+  {
+    key: 'delete.s2.p1',
+    group: 'delete-account',
+    label: '٢) النص',
+    defaultAr:
+      'المريض مش بيعمل حساب عندنا، فإثبات إن البيانات بتاعتك هو رقم الحجز ورمز الإدارة اللي وصلك مع الحجز. لو معاك الاتنين، امسح بياناتك من هنا على طول، من غير ما تكلّم حد.',
+  },
+  { key: 'delete.s3.title', group: 'delete-account', label: '٣) مش معاك الرقم — العنوان', defaultAr: '٣) لو مش معاك رقم الحجز أو الرمز' },
+  {
+    key: 'delete.s3.p1',
+    group: 'delete-account',
+    label: '٣) النص',
+    defaultAr:
+      'ابعت لنا طلب على {email}، واكتب فيه اسمك ورقم الموبايل اللي حجزت بيه، ورقم الحجز لو معاك. بنتحقق من الطلب وبنمسح البيانات خلال ٣٠ يوم على الأكثر، وبنرد عليك على نفس الإيميل.',
+  },
+  { key: 'delete.s3.cta', group: 'delete-account', label: '٣) نص الزرار', defaultAr: 'افتح رسالة طلب الحذف جاهزة' },
+  {
+    key: 'delete.s3.note',
+    group: 'delete-account',
+    label: '٣) الملاحظة تحت الزرار',
+    defaultAr: 'الرابط بيفتح برنامج الإيميل عندك برسالة مكتوبة، ومحتاج تبعت الرسالة بنفسك بعد ما تكمّل بياناتك.',
+  },
+  { key: 'delete.s4.title', group: 'delete-account', label: 'إيه اللي بيتمسح — العنوان', defaultAr: 'إيه اللي بيتمسح' },
+  {
+    key: 'delete.s4.li1',
+    group: 'delete-account',
+    label: 'إيه اللي بيتمسح — سطر ١',
+    defaultAr: 'اسمك من الحجز (بيتحول لـ«محذوف») ورقم موبايلك (بيتشال ويستبدل برقم مش صالح، ومحدش يقدر يتصل بيه أو يبعتله).',
+  },
+  {
+    key: 'delete.s4.li2',
+    group: 'delete-account',
+    label: 'إيه اللي بيتمسح — سطر ٢',
+    defaultAr: 'ملف المريض اللي فيه اسمك ورقمك، لو مفيش حجز تاني بيشاور عليه.',
+  },
+  {
+    key: 'delete.s4.li3',
+    group: 'delete-account',
+    label: 'إيه اللي بيتمسح — سطر ٣',
+    defaultAr: 'اسمك من إشعارات العيادة، وعنوان الرسائل في سجل الرسائل، وأي رسالة تذكير لسه مابعتتش بتتلغي.',
+  },
+  {
+    key: 'delete.s4.li4',
+    group: 'delete-account',
+    label: 'إيه اللي بيتمسح — سطر ٤',
+    defaultAr: 'بيانات التحقق من الرقم (كود التحقق) والموافقة المرتبطة بالرقم.',
+  },
+  { key: 'delete.s5.title', group: 'delete-account', label: 'إيه اللي بيفضل — العنوان', defaultAr: 'إيه اللي بيفضل، وليه' },
+  {
+    key: 'delete.s5.li1',
+    group: 'delete-account',
+    label: 'إيه اللي بيفضل — سطر ١',
+    defaultAr: 'الحجز نفسه بيفضل عند العيادة برقمه وميعاده وحالته، من غير اسمك ورقمك، عشان سجلات العيادة والمواعيد.',
+  },
+  {
+    key: 'delete.s5.li2',
+    group: 'delete-account',
+    label: 'إيه اللي بيفضل — سطر ٢',
+    defaultAr: 'سجل تدقيق بيقول إن البيانات اتمسحت، من غير أي بيانات شخصية فيه.',
+  },
+  {
+    key: 'delete.s5.li3',
+    group: 'delete-account',
+    label: 'إيه اللي بيفضل — سطر ٣',
+    defaultAr: 'مدة الاحتفاظ بحجوزات العيادة زي ما هي مكتوبة في {privacy}، وأقصاها ٢٤ شهر من تاريخ الميعاد.',
+  },
+  {
+    key: 'delete.s5.li4',
+    group: 'delete-account',
+    label: 'إيه اللي بيفضل — سطر ٤',
+    defaultAr: 'الحجز الجاي مش بيتلغي بمسح البيانات. لو مش هتروح، الغيه الأول من «حجوزاتي» أو من صفحة {booking}.',
+  },
+  { key: 'delete.s6.title', group: 'delete-account', label: 'حساب عيادة — العنوان', defaultAr: 'حساب عيادة أو موظف' },
+  {
+    key: 'delete.s6.p1',
+    group: 'delete-account',
+    label: 'حساب عيادة — النص ١',
+    defaultAr:
+      'الحذف من التطبيق بيشيل حسابك ودخولك وكل الجلسات المفتوحة على كل الأجهزة. ولو مش قادر تدخل، ابعت طلب من الإيميل اللي فوق وهنمسح الحساب بعد التحقق من إنه حسابك.',
+  },
+  {
+    key: 'delete.s6.p2',
+    group: 'delete-account',
+    label: 'حساب عيادة — النص ٢',
+    defaultAr:
+      'استثناء واحد: لو إنت المالك الوحيد لعيادة فيها حجوزات جاية، الحذف بيتمنع لأن العيادة هتفضل من غير مالك. في الحالة دي بنقولك بالعربي إنك تنقل ملكية العيادة لحد تاني أو تكلمنا، ومفيش أي حاجة بتتمسح قبل كده.',
+  },
+  { key: 'delete.s7.title', group: 'delete-account', label: 'التواصل — العنوان', defaultAr: 'التواصل معانا' },
+  {
+    key: 'delete.s7.p1',
+    group: 'delete-account',
+    label: 'التواصل — النص',
+    defaultAr: 'لأي سؤال عن البيانات أو عن الصفحة دي، ابعت على {email}. بنرد على كل رسالة.',
+  },
+  { key: 'delete.s7.privacy', group: 'delete-account', label: 'التواصل — نص رابط الخصوصية', defaultAr: 'اقرأ سياسة الخصوصية' },
+  { key: 'delete.s7.terms', group: 'delete-account', label: 'التواصل — نص رابط الشروط', defaultAr: 'اقرأ شروط الاستخدام' },
+  { key: 'delete.link.booking', group: 'delete-account', label: 'نص رابط إدارة الحجز', defaultAr: 'إدارة الحجز' },
 ];
 
 /** Every default as one lookup: what a page renders when the database holds nothing for that key. */
