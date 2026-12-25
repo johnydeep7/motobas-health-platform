@@ -18,10 +18,11 @@ describe('the privacy policy', () => {
     render(await PrivacyPage());
 
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
-    expect(screen.getByText(/رقم 151 لسنة 2020/)).toBeInTheDocument();
-    expect(screen.getByText(/24 شهر/)).toBeInTheDocument();
-    expect(screen.getByText(/بيانات البطاقة فلا تصل إلى خوادمنا/)).toBeInTheDocument();
-    expect(screen.getByText(/تطلب مسح بياناتك/)).toBeInTheDocument();
+    // The law is named in the intro and again in the retention block: the page says it twice on purpose.
+    expect(screen.getAllByText(/رقم ١٥١ لسنة ٢٠٢٠/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/٢٤ شهر/)).toBeInTheDocument();
+    expect(screen.getByText(/مزوّد الدفع لو العيادة فعّلته/)).toBeInTheDocument();
+    expect(screen.getAllByText(/حذف بياناتك/).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /johanydeep779@gmail\.com/ })[0]).toHaveAttribute('href', 'mailto:johanydeep779@gmail.com');
   });
 
@@ -30,8 +31,8 @@ describe('the privacy policy', () => {
 
     expect(screen.queryByText(/ولا نخزّنه في قاعدة بياناتنا/)).toBeNull();
     expect(screen.getByText(/عدّاد الطلبات/)).toBeInTheDocument();
-    expect(screen.getByText(/هل دي عيادتك/)).toBeInTheDocument();
-    expect(screen.getByText(/وصف نماذج التواصل والشراكة/)).toBeInTheDocument();
+    expect(screen.getByText(/نماذج التواصل والشراكة وطلبات استلام/)).toBeInTheDocument();
+    expect(screen.getByText(/رسائل التواصل والشراكة وطلبات الاستلام/)).toBeInTheDocument();
   });
 
   it('no longer calls itself a draft and links to the terms', async () => {
@@ -39,7 +40,7 @@ describe('the privacy policy', () => {
 
     expect(screen.queryByText(/نص مبدئي/)).toBeNull();
     expect(screen.getByRole('link', { name: 'اقرأ كمان شروط الاستخدام' })).toHaveAttribute('href', '/terms');
-    expect(screen.getByText(/آخر تحديث: 14 ديسمبر 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/آخر تحديث: ٢٥ ديسمبر ٢٠٢٦/)).toBeInTheDocument();
   });
 
   it('tells search engines to index it at its own address', () => {
@@ -54,9 +55,9 @@ describe('the terms of use', () => {
     render(await TermsPage());
 
     expect(screen.getByRole('heading', { name: 'شروط الاستخدام' })).toBeInTheDocument();
-    expect(screen.getByText(/وليست بديلًا عن الكشف عند طبيب/)).toBeInTheDocument();
-    expect(screen.getByText(/اتصل بالإسعاف على 123/)).toBeInTheDocument();
-    expect(screen.getByText(/يبقى الحجز «طلبًا» حتى تؤكده العيادة/)).toBeInTheDocument();
+    expect(screen.getByText(/بديل عن الكشف عند طبيب/)).toBeInTheDocument();
+    expect(screen.getByText(/الإسعاف على ١٢٣/)).toBeInTheDocument();
+    expect(screen.getByText(/يفضل «طلب» لحد ما العيادة تأكده/)).toBeInTheDocument();
     expect(screen.getByText(/الحجز مجاني للمريض/)).toBeInTheDocument();
     expect(screen.getByText(/قانون جمهورية مصر العربية/)).toBeInTheDocument();
   });

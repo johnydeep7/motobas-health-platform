@@ -103,8 +103,11 @@ test('the notice is served to anyone, before there is any booking', async () => 
   assert.equal(n.privacyPath, '/privacy');
   assert.ok(n.points.length >= 4, 'the notice says what is collected, why, who sees it and how to erase it');
   assert.match(n.text, /اسمك ورقم موبايلك/);
-  assert.match(n.text, /مفيش حساب للمريض/);
+  // Version 2.0 says the booking needs no account, keeps the data 24 months, and points at the erase page by name.
+  assert.match(n.text, /من غير حساب/);
+  assert.match(n.text, /٢٤ شهر/);
   assert.match(n.text, /تمسح اسمك ورقمك/);
+  assert.match(n.text, /حذف بياناتك/);
   assert.match(n.agreeLabel, /موافق/);
   // One canonical string: every point appears in it, in order, so the stored snapshot is what the page showed.
   for (const point of n.points) assert.ok(n.text.includes(point), point);

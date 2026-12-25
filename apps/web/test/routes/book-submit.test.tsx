@@ -14,7 +14,8 @@ const serviceDetail = {
 };
 const slot = { id: 'sl1', startsAt: '2026-12-09T09:00:00Z', endsAt: '2026-12-09T09:30:00Z', remainingCapacity: 2 };
 const consentNotice = {
-  version: '2026-12-11',
+  // The version the server hands the page: the page sends back exactly this, so it moves with BOOKING_CONSENT_VERSION.
+  version: '2026-12-25',
   title: 'قبل ما تأكد الحجز',
   intro: 'الحجز عندنا من غير حساب.',
   points: ['بنبعت الاسم والرقم للعيادة اللي حجزت عندها.'],
@@ -443,7 +444,7 @@ describe('book page, the booking notice', () => {
     await screen.findByRole('heading', { name: 'تم تأكيد الحجز' });
 
     const sent = api.calls.find((c) => c.url.endsWith('/bookings') && c.init?.method === 'POST');
-    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ consentAccepted: true, consentVersion: '2026-12-11' });
+    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ consentAccepted: true, consentVersion: '2026-12-25' });
   });
 
   it('shows the current notice again when the server says the text changed', async () => {
