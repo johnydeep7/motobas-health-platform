@@ -176,10 +176,14 @@ test('the TTL can be set from the environment, and a nonsense value falls back t
   assert.equal(DEFAULT_PUBLIC_CACHE_TTL_MS, 30_000);
 });
 
-test('the published header tells a shared cache the same staleness the process allows', () => {
-  assert.match(PUBLIC_READ_CACHE_CONTROL, /public/);
-  assert.match(PUBLIC_READ_CACHE_CONTROL, /s-maxage=30/);
-  assert.match(PUBLIC_READ_CACHE_CONTROL, /max-age=15/);
+test('the directory reads are published with no shared cache in front of them', () => {
+  // The header used to promise a CDN a half-minute of staleness (s-maxage=30, max-age=15). It is deliberately `no-store`
+  // now: this process drops its own copy the moment a write lands (invalidatePublicCache), but a copy sitting at the edge
+  // cannot be dropped from here, and the owner would see his own save not take effect. The assertion is inverted on
+  // purpose — it fails if anyone puts a shared cache back in front of a read the panel can change.
+  assert.equal(PUBLIC_READ_CACHE_CONTROL, 'no-store');
+  assert.doesNotMatch(PUBLIC_READ_CACHE_CONTROL, /s-maxage/);
+  assert.doesNotMatch(PUBLIC_READ_CACHE_CONTROL, /public/);
 });
 
 test('an expired entry is dropped on the next store, not kept until the map fills', async () => {
