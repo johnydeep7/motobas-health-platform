@@ -51,8 +51,7 @@ export default function LegalPublishPanel({ call }: { call: Call }) {
 
   const isOn = (doc: Doc) => pages.find((row) => row.doc === doc)?.published ?? true;
 
-  const toggle = (doc: Doc) =>
-    setPages((rows) => rows.map((row) => (row.doc === doc ? { ...row, published: !row.published } : row)));
+  const toggle = (doc: Doc) => setPages((rows) => rows.map((row) => (row.doc === doc ? { ...row, published: !row.published } : row)));
 
   async function save() {
     setMsg('');
@@ -72,9 +71,7 @@ export default function LegalPublishPanel({ call }: { call: Call }) {
     const data = r.data as { changed?: number; pages?: PageRow[] };
     if (Array.isArray(data.pages)) setPages(data.pages);
     setReason('');
-    setMsg(
-      data.changed ? 'اتحفظ. الصفحة اللي وقفتها بقت تقول إنها متوقفة، ومش في خريطة الموقع.' : 'مفيش حاجة اتغيرت، فمفيش حاجة اتسجلت.',
-    );
+    setMsg(data.changed ? 'اتحفظ. الصفحة اللي وقفتها بقت تقول إنها متوقفة، ومش في خريطة الموقع.' : 'مفيش حاجة اتغيرت، فمفيش حاجة اتسجلت.');
   }
 
   const hidden = ORDER.filter((doc) => !isOn(doc));
@@ -109,10 +106,8 @@ export default function LegalPublishPanel({ call }: { call: Call }) {
               onChange={(e) => setReason(e.target.value)}
             />
             <p className="hint">
-              {hidden.length
-                ? `متوقف دلوقتي: ${hidden.map((doc) => NAMES[doc]).join('، ')}.`
-                : 'التلات صفحات مفتوحة.'}{' '}
-              نصوص الصفحات نفسها في تاب «النصوص».
+              {hidden.length ? `متوقف دلوقتي: ${hidden.map((doc) => NAMES[doc]).join('، ')}.` : 'التلات صفحات مفتوحة.'} نصوص الصفحات نفسها
+              في تاب «النصوص».
             </p>
             <button type="button" disabled={saving} onClick={() => void save()}>
               {saving ? 'بيتحفظ…' : 'احفظ'}
