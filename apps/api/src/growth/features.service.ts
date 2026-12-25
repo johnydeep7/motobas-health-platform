@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { clinicFeatureOpen } from '../common/clinic-feature';
 import { invalidatePublicCache } from '../common/public-cache';
 
 /**
@@ -141,6 +142,15 @@ export class FeaturesService {
   async isOn(key: FeatureKey): Promise<boolean> {
     const row = await this.prisma.featureSwitch.findUnique({ where: { key }, select: { isEnabled: true } });
     return row?.isEnabled === true;
+  }
+
+  /**
+   * Whether a feature is open for one clinic: the platform switch and the clinic's package, both. A feature that is not
+   * sold per clinic, and a clinic whose stage cannot be read, answer `true` — the switch alone decides, as before.
+   */
+  async featureOpenForClinic(organizationId: string | null | undefined, key: FeatureKey): Promise<boolean> {
+    if (!(await this.isOn(key))) return false;
+    return clinicFeatureOpen(this.prisma, organizationId, key);
   }
 
   /**

@@ -288,14 +288,19 @@ export class DoctorDashboardService {
    * collected for nothing, so a note nobody could read is refused instead of stored.
    */
   async saveVisitNote(userId: string, bookingId: string, text: string, diagnosisTagId?: string | null) {
-    const readable = (await this.features.isOn('VISIT_LOG')) || (await this.features.isOn('PATIENT_ACCOUNT'));
-    if (!readable) throw new NotFoundException({ code: 'BOOKING_VISIT_LOG_OFF', message: 'Visit log is not enabled' });
     const doctor = await this.profile(userId);
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       select: { id: true, doctorId: true, branchId: true, status: true, patientPhoneSnapshot: true },
     });
     if (!booking) throw new NotFoundException({ code: 'DOCTOR_BOOKING_NOT_FOUND', message: 'Booking not found' });
+    // Both readers are sold per package, so the clinic behind this booking is what decides — the note is only stored
+    // while somebody on this clinic's stage could read it back.
+    const clinic = await this.prisma.branch.findUnique({ where: { id: booking.branchId }, select: { organizationId: true } });
+    const readable =
+      (await this.features.featureOpenForClinic(clinic?.organizationId, 'VISIT_LOG')) ||
+      (await this.features.featureOpenForClinic(clinic?.organizationId, 'PATIENT_ACCOUNT'));
+    if (!readable) throw new NotFoundException({ code: 'BOOKING_VISIT_LOG_OFF', message: 'Visit log is not enabled' });
     if (booking.doctorId !== doctor.id)
       throw new ForbiddenException({ code: 'DOCTOR_VISIT_NOT_YOURS', message: 'This visit is not yours' });
     if (booking.status !== 'COMPLETED')
@@ -306,7 +311,9 @@ export class DoctorDashboardService {
     // visit that already carries one keeps it.
     // The tag is a diagnosis on a real patient, so it waits for the owner's switch and the legal decision. With it off
     // the note is still saved - the doctor's words are his own record - and only the label is left out.
-    const tagOpen = (await this.features.isOn('VISIT_DIAGNOSIS_TAG')) || isTestPatient(booking.patientPhoneSnapshot);
+    const tagOpen =
+      (await this.features.featureOpenForClinic(clinic?.organizationId, 'VISIT_DIAGNOSIS_TAG')) ||
+      isTestPatient(booking.patientPhoneSnapshot);
     const tagId = diagnosisTagId && tagOpen ? diagnosisTagId : null;
     if (tagId) {
       const tag = await this.prisma.diagnosisTag.findFirst({ where: { id: tagId, isActive: true }, select: { id: true } });

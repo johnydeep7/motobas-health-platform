@@ -61,7 +61,9 @@ before(async () => {
   const dist = await prisma.district.create({ data: { governorateId: gov.id, nameAr: `D-${tag}` } });
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: `V-${tag}` } });
   const ms = await prisma.medicalService.create({ data: { nameAr: `كشف ${tag}`, category: 'CONSULTATION' } });
-  const org = await prisma.organization.create({ data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const org = await prisma.organization.create({
+    data: { name: `عيادة ${tag}`, type: 'CLINIC', verificationStatus: 'VERIFIED', plan: 'TIER_2', planStageKey: 'SUPPORT' },
+  });
   const branch = await prisma.branch.create({
     data: { organizationId: org.id, villageId: village.id, name: 'الفرع', addressLine: 'شارع ١', phone: '+201000000777' },
   });

@@ -45,7 +45,9 @@ const setSwitch = (on) =>
 
 /** A clinic with one bookable service and one doctor, so a visit can really be booked there. */
 async function clinic(name, villageId) {
-  const org = await prisma.organization.create({ data: { name, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+  const org = await prisma.organization.create({
+    data: { name, type: 'CLINIC', verificationStatus: 'VERIFIED', plan: 'TIER_2', planStageKey: 'SUPPORT' },
+  });
   const branch = await prisma.branch.create({ data: { organizationId: org.id, villageId, name: `فرع ${name}`, addressLine: 'شارع' } });
   const hash = await argon2.hash(PW);
   const owner = await prisma.user.create({
