@@ -114,7 +114,8 @@ export class PublicDoctorProfilesService {
   }
 
   async atOrganization(organizationId: string) {
-    const videosOn = await this.features.isOn('DOCTOR_VIDEOS');
+    // «فيديو قصير على صفحة الطبيب» is sold in «ميعادك ميعاد», and here the clinic is known, so the package decides.
+    const videosOn = await this.features.featureOpenForClinic(organizationId, 'DOCTOR_VIDEOS');
     const rows = await this.prisma.doctorProfile.findMany({
       where: { ...publicDoctorWhere, ...affiliations({ ...publicBranch, organizationId }) },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],

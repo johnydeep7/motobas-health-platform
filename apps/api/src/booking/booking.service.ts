@@ -805,9 +805,12 @@ export class BookingService {
    * history waits for the legal review.
    */
   async visitLog(reference: string, token: string) {
-    if (!(await this.features.isOn('VISIT_LOG')))
-      throw new NotFoundException({ code: 'BOOKING_VISIT_LOG_OFF', message: 'Visit log is not enabled' });
+    // «سجل الزيارات» is sold in «مشترك ميعاد», so the answer depends on the clinic the booking belongs to. The booking
+    // is read first, because it is the only thing here that knows which clinic that is.
     const proven = await this.findPublicManaged(reference, token);
+    const clinic = await this.prisma.branch.findUnique({ where: { id: proven.branchId }, select: { organizationId: true } });
+    if (!(await this.features.featureOpenForClinic(clinic?.organizationId, 'VISIT_LOG')))
+      throw new NotFoundException({ code: 'BOOKING_VISIT_LOG_OFF', message: 'Visit log is not enabled' });
     // Erasing a patient wipes their details off the booking and deletes the note; nothing is left to read back.
     if (proven.patientNameSnapshot === ERASED_NAME) return { count: 0, visits: [] };
     const row = await this.prisma.booking.findUnique({
@@ -1267,7 +1270,7 @@ export class BookingService {
     // at all when the switch is closed.
     const codeStatus = (await this.features.isOn('BOOKING_WHATSAPP_CODE')) ? await this.codes.statusFor(rows.map((r) => r.id)) : null;
     const accountByPhone = new Map<string, boolean>();
-    if (rows.length && (await this.features.isOn('PATIENT_ACCOUNT'))) {
+    if (rows.length && (await this.features.featureOpenForClinic(scope.organizationId, 'PATIENT_ACCOUNT'))) {
       const accounts = await this.prisma.patientAccount.findMany({
         where: { phone: { in: [...new Set(rows.map((r) => r.patientPhoneSnapshot))] } },
         select: { phone: true, verifiedAt: true },
@@ -1824,8 +1827,10 @@ export class BookingService {
    * new health data on real patients, and they wait for the consent and legal decision. With it off, a booking simply
    * carries neither, and the reports say «غير محدد» rather than guessing.
    */
-  private async birthFactsOpen(): Promise<boolean> {
-    return this.features.isOn('VISIT_BIRTH_FACTS');
+  private async birthFactsOpen(organizationId?: string | null): Promise<boolean> {
+    // Sold in «دعم ميعاد». The public create path asks before the service row is read, so it passes nothing and the
+    // answer leans open — an unreadable clinic never takes the fields away from one that may have paid for them.
+    return this.features.featureOpenForClinic(organizationId, 'VISIT_BIRTH_FACTS');
   }
 
   /** The birth date a screen sent, as a DATE the database keeps, or a short Arabic refusal the screen can show. */
@@ -1861,7 +1866,7 @@ export class BookingService {
     if (!booking) throw new NotFoundException({ code: 'BOOKING_NOT_FOUND', message: 'Booking not found' });
     // Closed by default, and closed means closed on the server, not only hidden on the screen. The one exception is a
     // visit the owner listed as a test visit, so the build can still be tried end to end before he opens anything.
-    if (!(await this.birthFactsOpen())) {
+    if (!(await this.birthFactsOpen(organizationId))) {
       const testVisit = await this.prisma.booking.findUnique({ where: { id: booking.id }, select: { patientPhoneSnapshot: true } });
       if (!isTestPatient(testVisit?.patientPhoneSnapshot))
         throw new ForbiddenException(
@@ -1908,9 +1913,10 @@ export class BookingService {
    * Read by every member of the facility because the doctor's screen needs it and a hidden tag must not appear on a new
    * visit; a tag that was hidden keeps counting on the visits that already carry it.
    */
-  async diagnosisTags() {
-    // The list is only offered while the tag switch is open: a picker that the server would refuse is worse than none.
-    if (!(await this.features.isOn('VISIT_DIAGNOSIS_TAG'))) return { tags: [] };
+  async diagnosisTags(organizationId?: string | null) {
+    // The list is only offered while the tag switch is open for this clinic: a picker that the server would refuse is
+    // worse than none.
+    if (!(await this.features.featureOpenForClinic(organizationId, 'VISIT_DIAGNOSIS_TAG'))) return { tags: [] };
     const tags = await this.prisma.diagnosisTag.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: 'asc' }, { nameAr: 'asc' }],

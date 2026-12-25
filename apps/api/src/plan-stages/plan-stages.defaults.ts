@@ -115,25 +115,17 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
  * the safe end: a new piece is never promised on the cheapest package before he has decided where it goes. The panel
  * shows it as «جديد» until he moves it.
  */
-export const FEATURE_STAGE_DEFAULT: Record<FeatureKey, StageKey> = {
-  // On «بداية ميعاد» for the same reason as its line above: it protects the booking, it is not sold.
-  BOOKING_WHATSAPP_CODE: 'START',
-  FACILITY_CARD: 'START',
-  SPECIALTY_BROWSE: 'START',
-  DIRECTORY_FILTER_DAY: 'START',
-  DIRECTORY_BOOK_SHEET: 'START',
-  FACILITY_CARD_PHOTO: 'SUBSCRIBER',
+export const FEATURE_STAGE_DEFAULT: Partial<Record<FeatureKey, StageKey>> = {
+  // Only what is sold as part of a package lives here. Everything else — the directory's map, the specialty browse, the
+  // day filter, the booking from a place card, the facility card, the photo on it, the ad slots — is a platform switch:
+  // it changes the site for everyone, it is not something a clinic buys, and promising it inside a package made the
+  // cards say a clinic was paying for what every other clinic already had.
   HOURLY_REPORTS: 'SUBSCRIBER',
   VISIT_LOG: 'SUBSCRIBER',
   FACILITY_REVIEW: 'SUBSCRIBER',
-  DIRECTORY_MAP: 'SUPPORT',
   PATIENT_ACCOUNT: 'SUPPORT',
   VISIT_BIRTH_FACTS: 'SUPPORT',
   VISIT_DIAGNOSIS_TAG: 'SUPPORT',
-  ADS_SEARCH_TOP: 'YOURS',
-  ADS_HOME_BANNER: 'YOURS',
-  ADS_HOME_CHIPS_BANNER: 'YOURS',
-  FEATURED_PLACEMENT: 'YOURS',
   DOCTOR_VIDEOS: 'YOURS',
 };
 
@@ -221,13 +213,16 @@ export function buildStages(rows: readonly PlanStageRow[] = []): PlanStage[] {
  */
 export function buildFeatures(rows: readonly PlanFeatureRow[] = []): PlanFeature[] {
   const byKey = new Map(rows.map((row) => [row.key, row]));
-  const fromCode = FEATURE_KEYS.map((key, index) => {
+  // Only the features sold as part of a package are listed here. A platform switch keeps its switch and stays out of the
+  // cards: a clinic is not paying for the directory's map or the photo on its own card.
+  const sold = FEATURE_KEYS.filter((key) => Object.hasOwn(FEATURE_STAGE_DEFAULT, key));
+  const fromCode = sold.map((key, index) => {
     const row = byKey.get(key);
     return {
       key,
       nameAr: text(row?.nameAr) || FEATURE_COPY[key].labelAr,
       lineAr: text(row?.lineAr) || FEATURE_LINE_AR[key],
-      stageKey: row?.stageKey === null ? null : isStageKey(row?.stageKey) ? row.stageKey : FEATURE_STAGE_DEFAULT[key],
+      stageKey: row?.stageKey === null ? null : isStageKey(row?.stageKey) ? row.stageKey : (FEATURE_STAGE_DEFAULT[key] ?? null),
       position: typeof row?.position === 'number' ? row.position : index,
       knownToCode: true,
     };

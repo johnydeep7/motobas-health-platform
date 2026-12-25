@@ -76,6 +76,9 @@ before(async () => {
   };
   const A = await mkOrg('A');
   const B = await mkOrg('B');
+  // «مشترك ميعاد»: the hourly report is sold in that stage, so the facility that reads it sits there. B stays on
+  // «بداية ميعاد», which is what the package test below reads.
+  await prisma.organization.update({ where: { id: A.org.id }, data: { plan: 'TIER_1', planStageKey: 'SUBSCRIBER' } });
   const second = await prisma.branch.create({
     data: { organizationId: A.org.id, villageId: village.id, name: 'Br A2', addressLine: 'شارع ٢' },
   });
@@ -208,3 +211,14 @@ test('off again, both levels go quiet', async () => {
 
 // The switches this file opened are put back, so the next file in the shard starts where a fresh install does.
 after(restoreSwitches(prisma, ['HOURLY_REPORTS']));
+
+test('the hourly report is sold in «مشترك ميعاد»: a clinic on «بداية ميعاد» does not get it, even with the switch on', async () => {
+  await setSwitch(true);
+  const free = await get(`/bookings/organizations/${ctx.B.org.id}/reports/hourly`, ctx.tok.ownerB);
+  assert.equal(free.status, 200, 'the request is answered, not refused: the screen hides a report it may not show');
+  assert.equal((await free.json()).enabled, false, 'a free clinic reads nothing');
+
+  const paid = await get(clinicUrl(), ctx.tok.ownerA);
+  assert.equal(paid.status, 200);
+  assert.equal((await paid.json()).enabled, true, 'the clinic on «مشترك ميعاد» keeps its report');
+});

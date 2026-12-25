@@ -46,7 +46,9 @@ export class ReportsService {
    * most a month, and the read stops at a row cap so one report can never pull the whole platform into memory.
    */
   async hourly(scope: ReportScope, actor: ReportActor, rangeIn: { from?: string; to?: string }) {
-    if (!(await this.features.isOn('HOURLY_REPORTS'))) return { enabled: false as const };
+    // «الباقة»: the hourly report is sold in «مشترك ميعاد», so a clinic on «بداية ميعاد» does not get it — the switch
+    // alone used to decide, which is how a free clinic saw a paid report.
+    if (!(await this.features.featureOpenForClinic(scope.organizationId, 'HOURLY_REPORTS'))) return { enabled: false as const };
     const window = clampWindow(rangeIn);
     const rows = await this.prisma.booking.findMany({
       where: {

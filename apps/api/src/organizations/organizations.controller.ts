@@ -112,7 +112,7 @@ export class OrganizationsController {
   ) {
     // While the owner has the review switch on, an edit is a request to him, not a publication. Saving straight to
     // the live rows here would be a way around his approval, so this refuses instead of quietly publishing.
-    if (await this.submissions.reviewOn()) {
+    if (await this.submissions.reviewOn(organizationId)) {
       throw new BadRequestException('التعديلات بتمر على مراجعة الإدارة دلوقتي. ابعت التعديل كطلب من «بيانات المكان» وهيظهر بعد الموافقة.');
     }
     return this.organizations.updateBranchProfile(req.authUser!.id, organizationId, branchId, body);

@@ -44,9 +44,12 @@ export class SubmissionsService {
     private readonly features: FeaturesService,
   ) {}
 
-  /** Whether edits go through review right now. The staff controller asks this before it lets a live save through. */
-  async reviewOn(): Promise<boolean> {
-    return this.features.isOn('FACILITY_REVIEW');
+  /**
+   * Whether edits go through review for this clinic right now. It is sold in «مشترك ميعاد», so a clinic on
+   * «بداية ميعاد» saves directly — and the platform switch still turns it off for everyone.
+   */
+  async reviewOn(organizationId: string | null | undefined): Promise<boolean> {
+    return this.features.featureOpenForClinic(organizationId, 'FACILITY_REVIEW');
   }
 
   /** The live values a reviewer compares against, in the same shape a submission uses. */
@@ -99,7 +102,7 @@ export class SubmissionsService {
 
   /** The facility sends what it filled in. One open request per branch: a second submission replaces the first. */
   async submit(userId: string, organizationId: string, branchId: string, dto: FacilitySubmissionDto) {
-    if (!(await this.reviewOn())) {
+    if (!(await this.reviewOn(organizationId))) {
       throw new BadRequestException({ code: 'SUBMISSION_REVIEW_OFF', message: 'Facility review is off; save the profile directly' });
     }
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
@@ -153,7 +156,7 @@ export class SubmissionsService {
   /** What the facility sees in its own panel: its open request (if any) and the last decision on it. */
   async forBranch(organizationId: string, branchId: string) {
     const [review, pending, lastDecision] = await Promise.all([
-      this.reviewOn(),
+      this.reviewOn(organizationId),
       this.prisma.facilitySubmission.findFirst({ where: { organizationId, branchId, status: 'PENDING' }, orderBy: { createdAt: 'desc' } }),
       this.prisma.facilitySubmission.findFirst({
         where: { organizationId, branchId, status: { in: ['APPROVED', 'REJECTED'] } },

@@ -478,7 +478,7 @@ export class BookingController {
   @Get('organizations/:organizationId/diagnosis-tags')
   diagnosisTags(@Req() req: AuthenticatedRequest, @Param('organizationId', new ParseUUIDPipe()) organizationId: string) {
     this.requireClinicRole(req, organizationId, ['OWNER', 'MANAGER', 'DOCTOR', 'RECEPTION']);
-    return this.bookings.diagnosisTags();
+    return this.bookings.diagnosisTags(organizationId);
   }
 
   /**

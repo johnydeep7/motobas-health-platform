@@ -80,7 +80,7 @@ before(async () => {
   const village = await prisma.village.create({ data: { districtId: dist.id, nameAr: 'مطوبس' } });
   const hash = await argon2.hash(PW);
   const mkOrg = async (name) => {
-    const org = await prisma.organization.create({ data: { name, type: 'CLINIC', verificationStatus: 'VERIFIED' } });
+    const org = await prisma.organization.create({ data: { name, type: 'CLINIC', verificationStatus: 'VERIFIED', plan: 'TIER_2', planStageKey: 'SUPPORT' } });
     const branch = await prisma.branch.create({
       data: { organizationId: org.id, villageId: village.id, name: 'الفرع الرئيسي', addressLine: 'شارع' },
     });
