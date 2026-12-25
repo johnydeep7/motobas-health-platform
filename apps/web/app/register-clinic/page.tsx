@@ -63,13 +63,16 @@ export default function RegisterClinicPage() {
   // The packages a place can be on, in the words and the order he set in the panel, with the features that are really
   // in each one. The list is what the server publishes, so hiding a stage in the panel hides its card here.
   const [stages, setStages] = useState<PlanStage[]>([]);
+  // «إظهار الأسعار على الموقع»: off means no price is printed on any card here, only when it is decided.
+  const [showPrices, setShowPrices] = useState(false);
   useEffect(() => {
     void (async () => {
       try {
         const r = await fetch(`${apiBase}/public/plan-stages`);
         if (!r.ok) return;
-        const data = (await r.json()) as { stages?: PlanStage[] };
+        const data = (await r.json()) as { stages?: PlanStage[]; showPrices?: boolean };
         if (Array.isArray(data.stages) && data.stages.length) setStages(data.stages);
+        setShowPrices(data.showPrices === true);
       } catch {
         /* offline: the page then says nothing about the packages */
       }
@@ -262,7 +265,7 @@ export default function RegisterClinicPage() {
             <p className="page-head-sub">اختر الباقة اللي تناسبك، وتقدر تنقل بينها في أي وقت.</p>
             <div className="plan-cards">
               {stages.map((stage) => (
-                <PlanCard key={stage.key} stage={stage} />
+                <PlanCard key={stage.key} stage={stage} showPrice={showPrices} />
               ))}
             </div>
           </section>

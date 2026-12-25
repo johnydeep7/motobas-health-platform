@@ -41,6 +41,22 @@ describe('«كارت المرحلة»', () => {
     expect(screen.getByText('غير محدد')).toBeInTheDocument();
   });
 
+  // «إظهار الأسعار على الموقع» is off today, so the signup page must not print a price the owner has not published.
+  // One switch decides it for the whole card, and the card says when the price is decided instead.
+  it('prints no price at all while prices are switched off, and says when it is decided', () => {
+    render(<PlanCard stage={STAGE} showPrice={false} />);
+    expect(screen.queryByText('200 جنيه في الشهر')).toBeNull();
+    expect(screen.getByText('السعر بيتحدد بعد التجربة')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'مشترك ميعاد' })).toBeInTheDocument();
+    for (const item of STAGE.items) expect(screen.getByText(item.nameAr)).toBeInTheDocument();
+  });
+
+  it('prints the price the moment the switch is on', () => {
+    render(<PlanCard stage={STAGE} showPrice />);
+    expect(screen.getByText('200 جنيه في الشهر')).toBeInTheDocument();
+    expect(screen.queryByText('السعر بيتحدد بعد التجربة')).toBeNull();
+  });
+
   it('draws a stage with no features without an empty list', () => {
     const { container } = render(<PlanCard stage={{ ...STAGE, items: [] }} />);
     expect(container.querySelector('.plan-card-items')).toBeNull();

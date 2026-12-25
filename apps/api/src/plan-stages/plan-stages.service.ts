@@ -69,8 +69,12 @@ export class PlanStagesService {
    */
   async readPublic() {
     const { stages, features, trialDays } = await this.read();
+    // One switch decides whether a price may be shown at all: «إظهار الأسعار على الموقع» in the plans tab. A card that
+    // printed 200 and 400 while he had that switch off would publish a price he never agreed to publish.
+    const showPrices = (await this.plans.read()).showPricesOnSite;
     return {
       trialDays,
+      showPrices,
       stages: stages
         .filter((stage) => stage.isVisible)
         .map((stage) => {

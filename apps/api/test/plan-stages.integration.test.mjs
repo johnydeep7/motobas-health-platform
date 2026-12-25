@@ -93,8 +93,28 @@ test('a site that never saved a stage shows the two stages that are on, with his
   assert.equal(prices.SUBSCRIBER, '200 جنيه في الشهر');
   assert.ok(!('SUPPORT' in prices), 'a hidden stage is not published');
   assert.ok(!('YOURS' in prices), 'and neither is the one with no price');
+  // «إظهار الأسعار على الموقع» is off in this fixture, and the public answer says so: the card prints no price.
+  assert.equal(body.showPrices, false, 'prices are off until he turns them on');
   assert.ok(!JSON.stringify(body).includes('%'), 'no percentage is published');
   for (const stage of body.stages) assert.ok(stage.items.length > 0 && stage.items.length <= 4, stage.key);
+});
+
+test('the price switch is the only thing that decides whether a price is published', async () => {
+  // One switch, two places: «إظهار الأسعار على الموقع» in the plans tab decides what the signup cards may print. Off is
+  // the shipped default, and turning it on is what lets a price reach a visitor.
+  const off = await publicRead();
+  assert.equal(off.showPrices, false);
+  const on = await adminCall('PATCH', '/platform-admin/manage/plan-settings', { showPricesOnSite: true });
+  assert.equal(on.status, 200);
+  const shown = await publicRead();
+  assert.equal(shown.showPrices, true);
+  assert.ok(
+    shown.stages.some((stage) => stage.priceText && stage.priceText !== 'غير محدد'),
+    'the card has a price to print while the switch is on',
+  );
+  // Back off, so the rest of the suite reads the state the site really ships with.
+  await adminCall('PATCH', '/platform-admin/manage/plan-settings', { showPricesOnSite: false });
+  assert.equal((await publicRead()).showPrices, false);
 });
 
 test('only an administrator can read the panel copy or save a change', async () => {

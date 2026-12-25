@@ -19,10 +19,17 @@ export type PlanCardStage = {
 
 export default function PlanCard({
   stage,
+  showPrice = true,
   ctaHref = '#signup',
   ctaLabel = 'ابدأ التسجيل',
 }: {
   stage: PlanCardStage;
+  /**
+   * Whether a price may be printed at all, from the same switch that governs prices on the site. Off is the default,
+   * because the owner has kept prices off the site while they are not final: the card then says when the price is
+   * decided instead of printing a number nobody agreed to.
+   */
+  showPrice?: boolean;
   ctaHref?: string;
   ctaLabel?: string;
 }) {
@@ -30,8 +37,8 @@ export default function PlanCard({
     <article className="plan-card" data-plan-card={stage.key} aria-label={`باقة ${stage.nameAr}`}>
       <p className="plan-card-eyebrow">باقة العيادة</p>
       <h3 className="plan-card-name">{stage.nameAr}</h3>
-      <p className="plan-card-price" data-plan-price>
-        {stage.priceText}
+      <p className="plan-card-price" data-plan-price={showPrice ? 'shown' : 'hidden'}>
+        {showPrice ? stage.priceText : 'السعر بيتحدد بعد التجربة'}
       </p>
       {stage.items.length > 0 && (
         <ul className="plan-card-items">
