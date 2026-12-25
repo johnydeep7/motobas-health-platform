@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import BookPage, { bookableDays, dayLabel, dayOffset, preferredStartFor } from '../../app/book/page';
+import BookPage, { bookableDays, dayLabel, dayOffset, preferredStartFor } from '../../app/_components/BookFlow';
 import { nav, resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
 

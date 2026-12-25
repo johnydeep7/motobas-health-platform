@@ -11,7 +11,7 @@
  * Only text that is the same for every visitor belongs here. Anything a clinic or a patient sees about their own record
  * is theirs, and anything that decides behaviour is a rule, not a sentence.
  */
-export const SITE_TEXT_GROUPS = ['about', 'trust', 'privacy', 'terms', 'delete-account', 'partner', 'contact', 'home'] as const;
+export const SITE_TEXT_GROUPS = ['about', 'trust', 'privacy', 'terms', 'delete-account', 'partner', 'contact', 'book', 'home'] as const;
 
 export type SiteTextGroup = (typeof SITE_TEXT_GROUPS)[number];
 
@@ -24,6 +24,7 @@ export const SITE_TEXT_GROUP_AR: Record<SiteTextGroup, string> = {
   'delete-account': 'حذف الحساب',
   partner: 'كن شريك',
   contact: 'التواصل',
+  book: 'مسار الحجز',
   home: 'إطارات الرئيسية',
 };
 
@@ -1211,6 +1212,82 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
     group: 'home',
     label: 'الأرقام — سطر الحجوزات',
     defaultAr: '{count} حجزًا مؤكدًا هذا الشهر. الرقم يُعرض بعد أن يتجاوز {min} حجوزات، ولا يُعرض أصغر من ذلك.',
+  },
+  // ——— مسار الحجز
+  { key: 'book.empty.title', group: 'book', label: 'مفيش خدمة — العنوان', defaultAr: 'اختر الخدمة أولًا' },
+  {
+    key: 'book.empty.body',
+    group: 'book',
+    label: 'مفيش خدمة — النص',
+    defaultAr: 'الحجز يبدأ من خدمة: ابحث عن التخصص أو اسم المكان، ثم اختر الخدمة والميعاد.',
+  },
+  { key: 'book.empty.cta', group: 'book', label: 'مفيش خدمة — الزرار', defaultAr: 'ابحث عن خدمة' },
+  { key: 'book.receipt.confirmed', group: 'book', label: 'إيصال الحجز — العنوان لما يتأكد', defaultAr: 'تم تأكيد الحجز' },
+  { key: 'book.receipt.requested', group: 'book', label: 'إيصال الحجز — العنوان لما يكون طلب', defaultAr: 'استلمنا طلب الحجز' },
+  { key: 'book.receipt.visit', group: 'book', label: 'إيصال الحجز — سطر الميعاد', defaultAr: 'ميعاد الزيارة:' },
+  { key: 'book.receipt.requestedDay', group: 'book', label: 'إيصال الحجز — سطر اليوم المطلوب', defaultAr: 'اليوم المطلوب (غير مؤكد بعد):' },
+  {
+    key: 'book.receipt.finalNote',
+    group: 'book',
+    label: 'إيصال الحجز — ملاحظة تأكيد العيادة',
+    defaultAr: 'الميعاد النهائي بتأكده العيادة على رقمك.',
+  },
+  { key: 'book.receipt.mine', group: 'book', label: 'إيصال الحجز — زرار حجوزاتي', defaultAr: 'حجوزاتي · افتح الحجز دون رمز' },
+  {
+    key: 'book.receipt.saved',
+    group: 'book',
+    label: 'إيصال الحجز — سطر الحفظ على الجهاز',
+    defaultAr: 'الحجز محفوظ على هذا الجهاز، ويمكنك فتحه من «إدارة الحجز» دون كتابة الرمز مرة أخرى.',
+  },
+  { key: 'book.receipt.copy', group: 'book', label: 'إيصال الحجز — زرار النسخ', defaultAr: 'انسخ بيانات الحجز' },
+  {
+    key: 'book.receipt.sharePrivate',
+    group: 'book',
+    label: 'إيصال الحجز — زرار المشاركة الخاصة',
+    defaultAr: 'مشاركة بيانات الإدارة الخاصة',
+  },
+  {
+    key: 'book.receipt.shareWarn',
+    group: 'book',
+    label: 'إيصال الحجز — تحذير المشاركة',
+    defaultAr: 'المشاركة الخاصة تتضمن رمز الإدارة، وتتيح لمن يستلمها تغيير الحجز أو إلغاءه. شاركها مع شخص موثوق فقط.',
+  },
+  {
+    key: 'book.receipt.manage',
+    group: 'book',
+    label: 'إيصال الحجز — زرار إدارة الحجز',
+    defaultAr: 'افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)',
+  },
+  { key: 'book.receipt.whatsapp', group: 'book', label: 'إيصال الحجز — زرار واتساب', defaultAr: 'أرسل رقم الحجز على واتساب' },
+  { key: 'book.receipt.pay', group: 'book', label: 'إيصال الحجز — زرار الدفع', defaultAr: 'ادفع {amount} جنيه الآن' },
+  {
+    key: 'book.receipt.payWindow',
+    group: 'book',
+    label: 'إيصال الحجز — مدة الدفع',
+    defaultAr: 'يُلغى الحجز إذا لم يتم الدفع خلال {minutes} دقيقة. وإذا دفعت ثم أردت الإلغاء، ستتواصل معك العيادة لرد المبلغ.',
+  },
+  { key: 'book.receipt.cash', group: 'book', label: 'إيصال الحجز — الدفع في العيادة', defaultAr: 'الدفع نقدًا في العيادة.' },
+  {
+    key: 'book.receipt.waOnlyRef',
+    group: 'book',
+    label: 'إيصال الحجز — ملاحظة رسالة واتساب',
+    defaultAr: 'رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.',
+  },
+  {
+    key: 'book.receipt.keepNow',
+    group: 'book',
+    label: 'إيصال الحجز — ملاحظة حفظ الرمز',
+    defaultAr:
+      'احفظ الرقم والرمز الآن. يظهر الرمز مرة واحدة، وبه يمكنك إلغاء الحجز أو متابعته من صفحة إدارة الحجز. وإذا فُقد، تواصل مع العيادة.',
+  },
+  { key: 'book.share.title', group: 'book', label: 'نص المشاركة — عنوان البيانات', defaultAr: 'بيانات حجز خاصة' },
+  { key: 'book.share.opened', group: 'book', label: 'رسالة بعد فتح المشاركة', defaultAr: 'تم فتح خيارات المشاركة.' },
+  { key: 'book.share.copied', group: 'book', label: 'رسالة بعد النسخ', defaultAr: 'تم نسخ بيانات الحجز والرابط. احفظها في مكان خاص.' },
+  {
+    key: 'book.share.failed',
+    group: 'book',
+    label: 'رسالة فشل النسخ',
+    defaultAr: 'لم نتمكن من النسخ أو المشاركة. احفظ الرقم والرمز في مكان خاص.',
   },
 ];
 
