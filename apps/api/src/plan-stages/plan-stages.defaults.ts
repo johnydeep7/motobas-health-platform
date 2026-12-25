@@ -88,6 +88,9 @@ export const STAGE_DEFAULTS: readonly StageDefault[] = [
  * tab — because a card carries four short lines, not four paragraphs.
  */
 export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
+  // A protection for the booking itself, not a paid feature: it belongs to the first stage, so every clinic is covered
+  // from its first day and no stage asks a clinic to pay to have its own bookings confirmed safely.
+  BOOKING_WHATSAPP_CODE: 'كود واتساب لتأكيد الحجز',
   FACILITY_CARD: 'بطاقة كاملة للمنشأة في البحث والدليل',
   FACILITY_CARD_PHOTO: 'صورة أو لوجو المنشأة على بطاقتها',
   ADS_SEARCH_TOP: 'مساحة إعلان فوق نتائج البحث',
@@ -113,6 +116,8 @@ export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
  * shows it as «جديد» until he moves it.
  */
 export const FEATURE_STAGE_DEFAULT: Record<FeatureKey, StageKey> = {
+  // On «بداية ميعاد» for the same reason as its line above: it protects the booking, it is not sold.
+  BOOKING_WHATSAPP_CODE: 'START',
   FACILITY_CARD: 'START',
   SPECIALTY_BROWSE: 'START',
   DIRECTORY_FILTER_DAY: 'START',
