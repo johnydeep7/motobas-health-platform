@@ -76,12 +76,20 @@ const replyWith = (body: string) => ({
 describe('the service worker', () => {
   it('asks the network for a build asset instead of serving the copy it cached before the deploy', async () => {
     const url = 'https://motobas.test/_next/static/chunks/old-build.js';
-    const { listeners, store } = loadWorkerWith(async () => replyWith('today'));
+    let asked: RequestInit | undefined;
+    // The worker calls fetch with the request and the options; this records the second one.
+    const stub = (async (_request: unknown, init?: RequestInit) => {
+      asked = init;
+      return replyWith('today');
+    }) as unknown as (...args: unknown[]) => unknown;
+    const { listeners, store } = loadWorkerWith(stub);
     store.set(url, { body: 'yesterday' });
     const { event, answered } = fetchEvent(url);
     listeners.fetch(event);
     const reply = (await answered()) as { body: string };
     expect(reply.body).toBe('today');
+    // The browser may still hold a copy stored under the old year-long rule: the request has to revalidate it.
+    expect(asked?.cache).toBe('no-cache');
   });
 
   it('still answers a build asset from the cache when the phone is offline', async () => {
