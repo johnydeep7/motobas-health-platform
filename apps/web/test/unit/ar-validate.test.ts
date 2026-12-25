@@ -22,7 +22,7 @@ describe('arValidity', () => {
 
 describe('arMsg', () => {
   it('has a message for every field on the public forms', () => {
-    expect(Object.keys(arMsg).sort()).toEqual(['code', 'email', 'name', 'password', 'phone', 'reference', 'required', 'token']);
+    expect(Object.keys(arMsg).sort()).toEqual(['code', 'consent', 'email', 'name', 'password', 'phone', 'reference', 'required', 'token']);
   });
 
   it('writes every message in Arabic and never leaves one empty', () => {

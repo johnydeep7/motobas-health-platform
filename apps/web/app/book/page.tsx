@@ -836,7 +836,14 @@ function BookForm() {
               </a>
             </p>
             <label className="consent-agree" htmlFor="consent-agree">
-              <input id="consent-agree" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+              <input
+                id="consent-agree"
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                {...arValidity(arMsg.consent)}
+                required
+              />
               <span>{consent.agreeLabel}</span>
             </label>
           </>
