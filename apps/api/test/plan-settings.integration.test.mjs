@@ -97,8 +97,8 @@ test('a site that never saved a plan setting shows the shipped three levels, 28 
     ['FREE', 'TIER_1', 'TIER_2'],
   );
   assert.ok(
-    body.levels.every((level) => level.monthlyPriceEgp === null),
-    'no price is invented',
+    body.levels.every((level) => !('monthlyPriceEgp' in level)),
+    'a level carries no price: the price of a package lives on its stage',
   );
   assert.ok(
     body.levels.every((level) => level.nameAr && level.featuresAr),
@@ -114,84 +114,51 @@ test('only an administrator can read the panel copy or save a change', async () 
   assert.equal((await publicRead()).trialDays, 28, 'a refused write changed nothing');
 });
 
-test('he moves the trial and turns the prices on, and the site follows', async () => {
-  const res = await adminCall('PATCH', '/platform-admin/manage/plan-settings', { trialDays: 21, showPricesOnSite: true });
+test('he moves the trial, the site follows, and the levels tab writes no price', async () => {
+  const res = await adminCall('PATCH', '/platform-admin/manage/plan-settings', { trialDays: 21 });
   assert.equal(res.status, 200);
   const saved = await res.json();
   assert.equal(saved.trialDays, 21);
-  assert.equal(saved.showPricesOnSite, true);
-  assert.equal(saved.changed, 2);
+  assert.equal(saved.changed, 1);
 
   const pub = await publicRead();
   assert.equal(pub.trialDays, 21);
-  assert.equal(pub.pricesVisible, true);
 
   const rows = await auditRows('PlanSettings');
   const trial = rows.find((row) => row.metadata.field === 'trialDays');
-  const prices = rows.find((row) => row.metadata.field === 'showPricesOnSite');
-  assert.ok(trial && prices, 'each field that moved has its own row');
+  assert.ok(trial, 'the field that moved has its own row');
   assert.deepEqual([trial.metadata.from, trial.metadata.to], [28, 21]);
-  assert.deepEqual([prices.metadata.from, prices.metadata.to], [false, true]);
   assert.equal(trial.actorType, 'ADMIN');
+
+  // The monthly price of a package and the one switch that publishes prices are written in «المراحل والميزات». This
+  // endpoint refuses both by name instead of ignoring them, so a stale screen cannot create a second source of price.
+  assert.equal((await adminCall('PATCH', '/platform-admin/manage/plan-settings', { showPricesOnSite: true })).status, 400);
+  assert.equal(
+    (await adminCall('PATCH', '/platform-admin/manage/plan-settings', { levels: [{ plan: 'TIER_1', monthlyPriceEgp: 450 }] })).status,
+    400,
+  );
+  assert.equal((await publicRead()).pricesVisible, false, 'the refused switch changed nothing');
 });
 
-test('a renamed level and its lines reach the site, and a price needs a written reason', async () => {
+test('a renamed level and its lines reach the site, and every field that moved is in the log', async () => {
   const named = await adminCall('PATCH', '/platform-admin/manage/plan-settings', {
     levels: [{ plan: 'TIER_1', nameAr: 'الباقة الأولى', featuresAr: 'تقارير الشهر كله.' }],
     reason: 'اسم أوضح',
   });
   assert.equal(named.status, 200);
-  let pub = await publicRead();
+  const pub = await publicRead();
   const tier1 = pub.levels.find((level) => level.plan === 'TIER_1');
   assert.equal(tier1.nameAr, 'الباقة الأولى');
   assert.equal(tier1.featuresAr, 'تقارير الشهر كله.');
-  assert.equal(tier1.monthlyPriceEgp, null);
+  assert.ok(!('monthlyPriceEgp' in tier1), 'no price is carried with a level, whatever the switch says');
 
-  const noReason = await adminCall('PATCH', '/platform-admin/manage/plan-settings', {
-    levels: [{ plan: 'TIER_1', monthlyPriceEgp: 450 }],
-  });
-  assert.equal(noReason.status, 400, 'a price without a reason is refused');
-  pub = await publicRead();
-  assert.equal(pub.levels.find((level) => level.plan === 'TIER_1').monthlyPriceEgp, null, 'the refused price was not saved');
-
-  const priced = await adminCall('PATCH', '/platform-admin/manage/plan-settings', {
-    levels: [{ plan: 'TIER_1', monthlyPriceEgp: 450 }],
-    reason: 'اتفقنا على ٤٥٠ في الشهر',
-  });
-  assert.equal(priced.status, 200);
-  pub = await publicRead();
-  assert.equal(pub.levels.find((level) => level.plan === 'TIER_1').monthlyPriceEgp, 450);
-
-  // The price is a number the panel adds up, not only words on a card: the expected monthly revenue multiplies it by
-  // the clinics on that level, and a level with clinics and no price is named instead of counted as zero.
-  const admin = await (await adminCall('GET', '/platform-admin/manage/plan-settings')).json();
-  assert.equal(admin.revenue.perPlan.length, 3);
-  assert.ok(admin.revenue.perPlan.find((row) => row.plan === 'FREE').clinics >= 1, 'the free level holds this clinic');
-  assert.equal(
-    admin.revenue.expectedMonthlyEgp,
-    admin.revenue.perPlan.reduce((sum, row) => sum + (row.monthlyPriceEgp ?? 0) * row.clinics, 0),
-    'the total is the prices times the clinics on each level',
-  );
-  assert.ok(admin.revenue.missingPrice.includes('FREE'), 'the level that still has no price is named');
-
-  const priceRow = (await auditRows('ClinicPlanSettings')).find((row) => row.metadata.field === 'monthlyPriceEgp');
-  assert.ok(priceRow, 'the price change is in the log');
-  assert.deepEqual([priceRow.metadata.from, priceRow.metadata.to], [null, 450]);
-  assert.equal(priceRow.entityId, 'TIER_1');
-  assert.equal(priceRow.reason, 'اتفقنا على ٤٥٠ في الشهر');
-});
-
-test('turning the prices off hides the numbers on the site without losing them', async () => {
-  const res = await adminCall('PATCH', '/platform-admin/manage/plan-settings', { showPricesOnSite: false });
-  assert.equal(res.status, 200);
-  const pub = await publicRead();
-  assert.equal(pub.pricesVisible, false);
-  assert.ok(
-    pub.levels.every((level) => level.monthlyPriceEgp === null),
-    'the site is told nothing while the switch is off',
-  );
-  const admin = await (await adminCall('GET', '/platform-admin/manage/plan-settings')).json();
-  assert.equal(admin.levels.find((level) => level.plan === 'TIER_1').monthlyPriceEgp, 450, 'the number is still his');
+  const rows = await auditRows('ClinicPlanSettings');
+  const nameRow = rows.find((row) => row.metadata.field === 'nameAr');
+  const featuresRow = rows.find((row) => row.metadata.field === 'featuresAr');
+  assert.ok(nameRow && featuresRow, 'each field that moved has its own row');
+  assert.equal(nameRow.entityId, 'TIER_1');
+  assert.deepEqual([nameRow.metadata.from, nameRow.metadata.to], ['المستوى الأول', 'الباقة الأولى']);
+  assert.equal(nameRow.reason, 'اسم أوضح');
 });
 
 test('what a clinic on the free level reads when it opens its reports is the level he wrote', async () => {
@@ -215,15 +182,6 @@ test('a value that makes no sense is refused, and the saved settings are untouch
   assert.equal((await adminCall('PATCH', '/platform-admin/manage/plan-settings', { trialDays: 400 })).status, 400);
   assert.equal((await adminCall('PATCH', '/platform-admin/manage/plan-settings', { trialDays: 2.5 })).status, 400);
   assert.equal((await adminCall('PATCH', '/platform-admin/manage/plan-settings', { levels: [{ plan: 'GOLD' }] })).status, 400);
-  assert.equal(
-    (
-      await adminCall('PATCH', '/platform-admin/manage/plan-settings', {
-        levels: [{ plan: 'FREE', monthlyPriceEgp: -1 }],
-        reason: 'خطأ',
-      })
-    ).status,
-    400,
-  );
   assert.equal(
     (
       await adminCall('PATCH', '/platform-admin/manage/plan-settings', {

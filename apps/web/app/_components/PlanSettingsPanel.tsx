@@ -4,38 +4,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverErrorText } from '../_lib/server-error';
 
 /**
- * «خطط العيادة»: the trial length, the three levels and what each one costs a month.
+ * «خطط العيادة»: the trial length and the three levels, with the words each level shows.
  *
  * Everything here used to be a sentence in the code: the names on the clinic's card, the lines that describe a level,
- * the length of a trial, and whether a price could show on the site. Now the panel is the only way in — no deploy, no
- * second screen — and every save is written to the change log field by field, with the value before and after and the
- * reason he typed.
+ * and the length of a trial. Now the panel is the only way in — no deploy, no second screen — and every save is written
+ * to the change log field by field, with the value before and after and the reason he typed.
  *
- * A price left empty is «غير محدد» and stays that way: the panel never fills in a number he did not write, because a
- * price on this screen is what a clinic will be asked to pay.
+ * A level carries no price. The price of a package, and the switch that decides whether a price may appear on the site,
+ * are in «المراحل والميزات» — one number, one home.
  */
 type Level = {
   plan: string;
   nameAr: string;
   featuresAr: string;
-  monthlyPriceEgp: number | null;
   nameIsDefault?: boolean;
   featuresIsDefault?: boolean;
-  priceIsSet?: boolean;
-};
-type Revenue = {
-  perPlan: { plan: string; nameAr: string; clinics: number; monthlyPriceEgp: number | null }[];
-  expectedMonthlyEgp: number;
-  missingPrice: string[];
 };
 type Settings = {
-  revenue?: Revenue;
   trialDays: number;
   trialDaysDefault?: number;
   trialDaysIsDefault?: boolean;
-  showPricesOnSite: boolean;
   levels: Level[];
-  limits?: { trialDaysMin?: number; trialDaysMax?: number; priceMaxEgp?: number; nameMax?: number; featuresMax?: number };
+  limits?: { trialDaysMin?: number; trialDaysMax?: number; nameMax?: number; featuresMax?: number };
 };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
@@ -47,16 +37,13 @@ const ROW_AR: Record<string, string> = {
 };
 const ORDER = ['FREE', 'TIER_1', 'TIER_2'];
 
-type Draft = { plan: string; nameAr: string; featuresAr: string; price: string };
+type Draft = { plan: string; nameAr: string; featuresAr: string };
 
 const errOf = (data: unknown): string => serverErrorText(data, 'الحفظ فشل. جرّب تاني.');
-
-const priceAr = (price: number | null): string => (typeof price === 'number' ? `${price} جنيه في الشهر` : 'غير محدد');
 
 export default function PlanSettingsPanel({ call }: { call: Call }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [trialDays, setTrialDays] = useState('');
-  const [showPrices, setShowPrices] = useState(false);
   const [rows, setRows] = useState<Draft[]>([]);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(true);
@@ -67,7 +54,6 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
   const apply = useCallback((data: Settings) => {
     setSettings(data);
     setTrialDays(data.trialDaysIsDefault ? '' : String(data.trialDays ?? ''));
-    setShowPrices(Boolean(data.showPricesOnSite));
     setRows(
       ORDER.map((plan) => {
         const level = data.levels?.find((row) => row.plan === plan);
@@ -75,7 +61,6 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
           plan,
           nameAr: level?.nameAr ?? '',
           featuresAr: level?.featuresAr ?? '',
-          price: typeof level?.monthlyPriceEgp === 'number' ? String(level.monthlyPriceEgp) : '',
         };
       }),
     );
@@ -108,36 +93,16 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
   const setRow = (plan: string, patch: Partial<Draft>) =>
     setRows((current) => current.map((row) => (row.plan === plan ? { ...row, ...patch } : row)));
 
-  /** A price that moved since the screen was loaded is what the API insists on a reason for. */
-  const priceMoved = () =>
-    rows.some((row) => {
-      const saved = settings?.levels?.find((level) => level.plan === row.plan);
-      const savedPrice = typeof saved?.monthlyPriceEgp === 'number' ? String(saved.monthlyPriceEgp) : '';
-      return row.price.trim() !== savedPrice;
-    });
-
   async function save() {
     setMsg('');
     setErr('');
-    const numbers = rows.map((row) => ({ ...row, price: row.price.trim() }));
-    const bad = numbers.find((row) => row.price !== '' && !/^\d+$/.test(row.price));
-    if (bad) {
-      setErr(`سعر ${ROW_AR[bad.plan]} لازم يكون رقم صحيح بالجنيه، أو تسيبه فاضي يعني «غير محدد».`);
-      return;
-    }
-    if (priceMoved() && !reason.trim()) {
-      setErr('غيّرت سعر مستوى. اكتب السبب الأول، بيتسجل في سجل المراجعة مع القيمة القديمة والجديدة.');
-      return;
-    }
     setSaving(true);
     const body = {
       trialDays: trialDays.trim() === '' ? null : Number(trialDays),
-      showPricesOnSite: showPrices,
-      levels: numbers.map((row) => ({
+      levels: rows.map((row) => ({
         plan: row.plan,
         nameAr: row.nameAr,
         featuresAr: row.featuresAr,
-        monthlyPriceEgp: row.price === '' ? null : Number(row.price),
       })),
       reason: reason.trim() || undefined,
     };
@@ -153,7 +118,6 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
     setMsg(changed ? `اتحفظ. ${changed} تغيير اتسجل في سجل المراجعة.` : 'مفيش تغيير عن اللي كان محفوظ.');
   }
 
-  const revenue = settings?.revenue;
   const min = settings?.limits?.trialDaysMin ?? 1;
   const max = settings?.limits?.trialDaysMax ?? 365;
 
@@ -161,7 +125,7 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
     <div>
       <div className="section-heading">
         <h2>خطط العيادة والتجربة</h2>
-        <span>مدة التجربة، أسماء المستويات ومزاياها، وسعر كل مستوى شهريًا — كلها من هنا، من غير كود</span>
+        <span>مدة التجربة، وأسماء المستويات ومزاياها — كلها من هنا، من غير كود. السعر ومفتاح إظهار الأسعار في «المراحل والميزات»</span>
       </div>
       {err && <p className="error">{err}</p>}
       {msg && <p className="ok">{msg}</p>}
@@ -186,22 +150,12 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
             بيقفل حاجة لوحده.
           </p>
 
-          <label style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44 }}>
-            <input
-              type="checkbox"
-              checked={showPrices}
-              onChange={(e) => setShowPrices(e.target.checked)}
-              aria-label="إظهار الأسعار على الموقع"
-            />
-            <span>إظهار الأسعار على الموقع</span>
-          </label>
           <p className="hint">
-            مقفول افتراضيًا لأن الأسعار لسه مش نهائية: وهو مقفول، مفيش سعر بيوصل الموقع. أول ما تشغله، السعر المحفوظ لكل مستوى يظهر على
-            الموقع.
+            السعر الشهري لم بقى هنا: بيكتب في «المراحل والميزات» مع مفتاح «إظهار الأسعار على الموقع»، عشان الرقم اللي العيادة بتشوفه يكون في
+            مكان واحد بس. المستويات هنا للتقسيم الداخلي والتقارير والكارت.
           </p>
 
           {rows.map((row) => {
-            const saved = settings?.levels?.find((level) => level.plan === row.plan);
             return (
               <fieldset key={row.plan} className="clinic-plan" data-plan-level={row.plan} style={{ marginBottom: 14 }}>
                 <legend>
@@ -228,33 +182,9 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
                     style={{ minWidth: 320, padding: 6 }}
                   />
                 </label>
-                <label>
-                  السعر الشهري (جنيه)
-                  <input
-                    aria-label={`سعر المستوى — ${ROW_AR[row.plan]}`}
-                    inputMode="numeric"
-                    value={row.price}
-                    placeholder="غير محدد"
-                    onChange={(e) => setRow(row.plan, { price: e.target.value })}
-                    style={{ minWidth: 140, padding: 6 }}
-                  />
-                </label>
-                <span className="hint">
-                  المحفوظ دلوقتي: {priceAr(typeof saved?.monthlyPriceEgp === 'number' ? saved.monthlyPriceEgp : null)}
-                  {showPrices ? ' — بيظهر على الموقع.' : ' — مش بيظهر على الموقع.'}
-                </span>
               </fieldset>
             );
           })}
-
-          {revenue && (
-            <p className="hint" data-plan-revenue>
-              الإيراد المتوقع شهريًا من الخطط: {revenue.expectedMonthlyEgp} جنيه، على عدد العيادات اللي على كل مستوى دلوقتي وأسعار المستويات
-              اللي ليها سعر. {revenue.perPlan.map((row) => `${row.nameAr}: ${row.clinics}`).join(' — ')}
-              {revenue.missingPrice.length > 0 &&
-                ` — ناقص: ${revenue.missingPrice.map((plan) => ROW_AR[plan] ?? plan).join(' و')} عليه عيادات وسعره غير محدد.`}
-            </p>
-          )}
 
           <label htmlFor="plan-reason">سبب التغيير</label>
           <input
@@ -262,7 +192,7 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
             value={reason}
             maxLength={300}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="مطلوب لو غيّرت سعر مستوى"
+            placeholder="اختياري، وبيتسجل في سجل المراجعة"
             aria-label="سبب التغيير"
           />
           <p className="hint">كل بند بيتغيّر بيتسجل لوحده في سجل المراجعة: مين غيّره، القيمة قبل وبعد، والسبب.</p>

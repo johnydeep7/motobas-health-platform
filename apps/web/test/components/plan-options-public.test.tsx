@@ -3,17 +3,17 @@ import { render, screen } from '@testing-library/react';
 import RegisterClinicPage from '../../app/register-clinic/page';
 import { mockFetch } from '../helpers/fetch';
 
-// «خطط العيادة» on the signup page: the levels and their Arabic lines are always readable, and a monthly price appears
-// only while the owner has allowed prices on the site. Nothing here promises a number he has not approved.
+// «خطط العيادة» on the signup page: the levels and their Arabic lines are always readable. A level carries no price —
+// the price of a package lives on its stage — so nothing on this fallback list can print a number.
 
 vi.mock('../../app/_lib/api-base', () => ({ apiBase: 'http://api.test/api/v1' }));
 vi.mock('../../app/_components/SiteHeader', () => ({ default: () => null }));
 
-type Level = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
+type Level = { plan: string; nameAr: string; featuresAr: string };
 const LEVELS: Level[] = [
-  { plan: 'FREE', nameAr: 'مجاني', featuresAr: 'مدرج في الدليل وبيستقبل حجز.', monthlyPriceEgp: null },
-  { plan: 'TIER_1', nameAr: 'المستوى الأول', featuresAr: 'تقارير العيادة وبياناتها.', monthlyPriceEgp: null },
-  { plan: 'TIER_2', nameAr: 'المستوى الثاني', featuresAr: 'كل اللي في الأول، وأكتر.', monthlyPriceEgp: null },
+  { plan: 'FREE', nameAr: 'مجاني', featuresAr: 'مدرج في الدليل وبيستقبل حجز.' },
+  { plan: 'TIER_1', nameAr: 'المستوى الأول', featuresAr: 'تقارير العيادة وبياناتها.' },
+  { plan: 'TIER_2', nameAr: 'المستوى الثاني', featuresAr: 'كل اللي في الأول، وأكتر.' },
 ];
 
 function page(plans: { pricesVisible: boolean; levels: Level[] } | null) {
@@ -46,14 +46,15 @@ describe('the plans a clinic reads before it signs up', () => {
     expect(screen.queryByText(/جنيه في الشهر/)).toBeNull();
   });
 
-  it('shows the monthly price once the owner has allowed prices on the site', async () => {
-    page({
-      pricesVisible: true,
-      levels: LEVELS.map((level) => (level.plan === 'TIER_1' ? { ...level, monthlyPriceEgp: 450 } : level)),
-    });
+  it('prints no price on a level even when the switch is on, because a level carries none', async () => {
+    // A row that still holds an old number from before the two systems were unified must not reach the page: the read
+    // does not carry it, and this list never looks for it.
+    const withLegacyPrice = LEVELS.map((level) => ({ ...level, monthlyPriceEgp: 450 }));
+    page({ pricesVisible: true, levels: withLegacyPrice });
     render(<RegisterClinicPage />);
-    expect(await screen.findByText(/450 جنيه في الشهر/)).toBeInTheDocument();
-    expect(screen.queryByText(/الأسعار لسه مش نهائية/)).toBeNull();
+    expect(await screen.findByText('خطط العيادة')).toBeInTheDocument();
+    expect(screen.queryByText(/جنيه في الشهر/)).toBeNull();
+    expect(screen.queryByText(/450/)).toBeNull();
   });
 
   it('leaves the page exactly as it was when the read fails', async () => {

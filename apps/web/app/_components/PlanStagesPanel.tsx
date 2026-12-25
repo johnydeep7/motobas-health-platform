@@ -37,6 +37,15 @@ type Feature = {
 type Clinic = { id: string; name: string; plan: string; stageKey: string | null };
 type Data = {
   trialDays: number;
+  /** The one switch that decides whether a price may appear on the site. */
+  showPricesOnSite?: boolean;
+  /** «الإيراد المتوقع»: the clinics on each stage times that stage's price. */
+  revenue?: {
+    perStage: { key: string; nameAr: string; clinics: number; monthlyPriceEgp: number | null; isVisible: boolean }[];
+    expectedMonthlyEgp: number;
+    missingPrice: string[];
+    unassignedClinics: number;
+  };
   stages: Stage[];
   features: Feature[];
   clinics?: Clinic[];
@@ -58,6 +67,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
   const [data, setData] = useState<Data | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [trial, setTrial] = useState('');
+  const [showPrices, setShowPrices] = useState(false);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,6 +81,7 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     const next = r.data as Data;
     setData(next);
     setTrial(String(next.trialDays));
+    setShowPrices(Boolean(next.showPricesOnSite));
     setDrafts(
       Object.fromEntries(
         next.stages.map((stage) => [
@@ -170,6 +181,14 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
     await save({ trialDays: days, ...(reason.trim() ? { reason: reason.trim() } : {}) }, 'اتحفظت مدة التجربة.');
   }
 
+  /** The one price switch. It lives here because this tab owns the prices: off, no price reaches the site at all. */
+  async function savePricesSwitch(next: boolean) {
+    await save(
+      { showPricesOnSite: next, ...(reason.trim() ? { reason: reason.trim() } : {}) },
+      next ? 'الأسعار بقت تظهر على الموقع.' : 'الأسعار اتخفت من الموقع.',
+    );
+  }
+
   if (!data) return <p className="manage-message">{msg || 'جاري تحميل المراحل...'}</p>;
 
   const unplaced = data.features.filter((feature) => feature.stageKey === null);
@@ -203,6 +222,36 @@ export default function PlanStagesPanel({ call }: { call: Call }) {
           <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
         </label>
       </div>
+
+      <div className="form-group" data-plan-price-switch>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={showPrices}
+            onChange={(e) => void savePricesSwitch(e.target.checked)}
+            disabled={busy}
+            aria-label="إظهار الأسعار على الموقع"
+          />
+          إظهار الأسعار على الموقع
+        </label>
+        <p className="note">
+          مقفول افتراضيًا لأن الأسعار لسه مش نهائية: وهو مقفول، مفيش سعر بيوصل صفحة تسجيل العيادة ولا الـ API — مش مخفي بس، بيتبعت فاضي. أول
+          ما تشغله، سعر كل مرحلة يظهر.
+        </p>
+      </div>
+
+      {data.revenue && (
+        <p className="note" data-plan-revenue>
+          الإيراد المتوقع شهريًا من المراحل: {data.revenue.expectedMonthlyEgp} جنيه، على عدد العيادات اللي على كل مرحلة دلوقتي وأسعار المراحل
+          اللي ليها سعر. {data.revenue.perStage.map((row) => `${row.nameAr}: ${row.clinics}`).join(' — ')}
+          {data.revenue.missingPrice.length > 0 &&
+            ` — ناقص: ${data.revenue.missingPrice
+              .map((key) => data.stages.find((stage) => stage.key === key)?.nameAr ?? key)
+              .join(' و')} عليها عيادات وسعرها غير محدد.`}
+          {data.revenue.unassignedClinics > 0 &&
+            ` — عيادات على مستوى مش مربوط بمرحلة (مش داخلة في الحساب): ${data.revenue.unassignedClinics}.`}
+        </p>
+      )}
 
       {data.stages.map((stage) => {
         const draft = drafts[stage.key];

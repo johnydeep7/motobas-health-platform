@@ -9,7 +9,6 @@ import {
   buildPlanLevels,
   isClinicPlanKey,
   planLevelOf,
-  planPriceText,
   reportsUpgradeMessage,
 } from '../dist/plan-settings/plan-settings.defaults.js';
 
@@ -17,7 +16,7 @@ test('the trial ships at four weeks, the number the pilot pack was written with'
   assert.equal(TRIAL_DAYS_DEFAULT, 28);
 });
 
-test('a database that never saved a level shows the three names the panel already used, and no price at all', () => {
+test('a database that never saved a level shows the three names the panel already used', () => {
   const levels = buildPlanLevels();
   assert.deepEqual(
     levels.map((level) => level.plan),
@@ -33,17 +32,17 @@ test('a database that never saved a level shows the three names the panel alread
     [PLAN_FEATURES_AR.FREE, PLAN_FEATURES_AR.TIER_1, PLAN_FEATURES_AR.TIER_2],
   );
   assert.ok(
-    levels.every((level) => level.monthlyPriceEgp === null),
-    'an unset price stays unset: nothing here invents a number',
+    levels.every((level) => !('monthlyPriceEgp' in level)),
+    'a level carries no price: the price of a package lives on its stage',
   );
 });
 
-test('a row that saved only a price keeps the shipped name and lines', () => {
+test('a row that still holds an old price keeps the shipped name and lines, and the price is not read', () => {
   const levels = buildPlanLevels([{ plan: 'TIER_1', monthlyPriceEgp: 450 }]);
   const tier1 = planLevelOf(levels, 'TIER_1');
-  assert.equal(tier1.monthlyPriceEgp, 450);
   assert.equal(tier1.nameAr, PLAN_NAME_AR.TIER_1);
   assert.equal(tier1.featuresAr, PLAN_FEATURES_AR.TIER_1);
+  assert.ok(!('monthlyPriceEgp' in tier1), 'the legacy column is not carried to any screen');
 });
 
 test('blank text falls back to the default instead of blanking the card', () => {
@@ -64,12 +63,6 @@ test('a renamed level is what every screen reads, and the order never depends on
   );
   assert.equal(planLevelOf(levels, 'TIER_1').nameAr, 'الباقة الأولى');
   assert.equal(planLevelOf(levels, 'TIER_2').nameAr, 'الباقة الكبيرة');
-});
-
-test('a price reads with its currency, and an unset one says «غير محدد» rather than a zero', () => {
-  assert.equal(planPriceText(450), '450 جنيه في الشهر');
-  assert.equal(planPriceText(0), '0 جنيه في الشهر');
-  assert.equal(planPriceText(null), 'غير محدد');
 });
 
 test('the refusal a free clinic reads names the level that opens the reports, in his own words', () => {

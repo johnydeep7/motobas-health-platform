@@ -1,23 +1,9 @@
 import { Transform, Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  Length,
-  Max,
-  Min,
-  ValidateIf,
-  ValidateNested,
-} from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
 import {
   CLINIC_PLANS,
   PLAN_FEATURES_MAX,
   PLAN_NAME_MAX,
-  PLAN_PRICE_MAX_EGP,
   PLAN_REASON_MAX,
   TRIAL_DAYS_MAX,
   TRIAL_DAYS_MIN,
@@ -27,8 +13,11 @@ import {
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 /**
- * One level, as one save sends it. A field left out is left as it was; an empty string puts the shipped text back, and
- * a null price says «غير محدد» again. The plan key is what the row is, so it is required and it is one of the three.
+ * One level, as one save sends it. A field left out is left as it was, and an empty string puts the shipped text back.
+ * The plan key is what the row is, so it is required and it is one of the three.
+ *
+ * There is no price here: a level is the internal split and the words on the clinic's card, and the monthly price of a
+ * package is written in «المراحل والميزات» so that one number has one home.
  */
 export class PlanLevelUpdateDto {
   @IsIn(CLINIC_PLANS as unknown as string[], { message: 'فيه مستوى مش معروف.' })
@@ -45,14 +34,6 @@ export class PlanLevelUpdateDto {
   @IsString({ message: 'مزايا المستوى لازم تكون نص.' })
   @Length(0, PLAN_FEATURES_MAX, { message: `مزايا المستوى أطول من ${PLAN_FEATURES_MAX} حرف.` })
   featuresAr?: string | null;
-
-  /** Null clears the price back to «غير محدد»; a number is whole Egyptian pounds a month. */
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsInt({ message: 'السعر لازم يكون رقم صحيح بالجنيه.' })
-  @Min(0, { message: 'السعر ما ينفعش يكون أقل من صفر.' })
-  @Max(PLAN_PRICE_MAX_EGP, { message: 'السعر أكبر من أي سعر معقول. راجع الرقم.' })
-  monthlyPriceEgp?: number | null;
 }
 
 /**
@@ -68,11 +49,6 @@ export class UpdatePlanSettingsDto {
   @Max(TRIAL_DAYS_MAX, { message: `أطول مدة تجربة ${TRIAL_DAYS_MAX} يوم.` })
   trialDays?: number | null;
 
-  /** Whether the monthly prices may appear on the site. Off until he turns it on. */
-  @IsOptional()
-  @IsBoolean({ message: 'مفتاح إظهار الأسعار لازم يكون صح أو خطأ.' })
-  showPricesOnSite?: boolean;
-
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(CLINIC_PLANS.length, { message: 'المستويات تلاتة بس.' })
@@ -80,7 +56,7 @@ export class UpdatePlanSettingsDto {
   @Type(() => PlanLevelUpdateDto)
   levels?: PlanLevelUpdateDto[];
 
-  /** Why he changed it. The service insists on one whenever a price moves. */
+  /** Why he changed it. Recorded in the change log with the value before and after. */
   @IsOptional()
   @Transform(trimmed)
   @IsString()
