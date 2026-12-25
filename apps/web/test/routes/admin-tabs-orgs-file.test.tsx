@@ -169,7 +169,7 @@ describe('the facilities list', () => {
     await screen.findByText('عيادة النور');
     const line = screen.getAllByText(/اتضافت/)[0];
     expect(line.textContent).toContain('سجلت بنفسها');
-    expect(line.textContent).toContain('الحجوزات: 2');
+    expect(line.textContent).toContain('الحجوزات: ٢');
   });
 
   it('cuts the list to the ones waiting for approval', async () => {
@@ -203,7 +203,7 @@ describe('«ملف المنشأة»', () => {
     // The reason is on the page twice on purpose: once against the status it moved the facility to, and once on the
     // audit row behind that move. A single-element query here fails on the second one, which is the component behaving.
     expect(screen.getAllByText(/اتأكدت من التليفون/)).toHaveLength(2);
-    expect(screen.getByText('التايم لاين (2)')).toBeTruthy();
+    expect(screen.getByText('التايم لاين (٢)')).toBeTruthy();
     expect(screen.getByText('عدد الحجوزات')).toBeTruthy();
   });
 
@@ -216,7 +216,7 @@ describe('«ملف المنشأة»', () => {
     const text = document.body.textContent ?? '';
     expect(text).not.toContain('مريض');
     expect(text).not.toMatch(/01\d{9}/);
-    expect(text).toContain('7');
+    expect(text).toContain('٧');
   });
 
   it('goes back to the list', async () => {

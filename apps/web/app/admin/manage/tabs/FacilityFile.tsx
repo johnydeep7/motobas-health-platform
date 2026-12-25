@@ -67,7 +67,11 @@ export type FacilityFileData = {
 };
 
 /** What a detail value means when it is printed beside a timeline row. */
+/** Every number on this screen in the digits the rest of the panel uses. */
+const arNum = (value: number) => value.toLocaleString('ar-EG');
+
 function detailText(value: unknown): string {
+  if (value === null || value === undefined || value === '') return 'مش محدد';
   if (Array.isArray(value)) return value.map((v) => String(v)).join('، ');
   if (value && typeof value === 'object') {
     const row = value as Record<string, unknown>;
@@ -80,9 +84,15 @@ function detailText(value: unknown): string {
 }
 
 /** A status inside a timeline row is a code the panel already has Arabic for; anything else prints as it is. */
-function statusWord(key: string, value: unknown): string {
+/**
+ * A value inside a timeline row, in words. Statuses and plans are codes the panel already has names for — the plan
+ * names are the owner's own, read from his settings, so a level he renamed reads the way he named it and an unknown
+ * code still shows as itself rather than disappearing.
+ */
+function statusWord(key: string, value: unknown, planNames: Record<string, string>): string {
   const code = typeof value === 'string' ? value : '';
   if ((key === 'previousStatus' || key === 'status') && code) return ORG_STATUS[code] ?? code;
+  if ((key === 'from' || key === 'to' || key === 'plan') && code) return planNames[code] ?? code;
   return detailText(value);
 }
 
@@ -91,6 +101,7 @@ const CLAIM_STATUS_AR: Record<string, string> = { PENDING: 'تحت المراج�
 export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => void }) {
   const [file, setFile] = useState<FacilityFileData | null>(null);
   const [err, setErr] = useState('');
+  const [planNames, setPlanNames] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
     const r = await api(`/manage/organizations/${orgId}/file`);
     if (!r.ok) {
@@ -103,6 +114,15 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
   useEffect(() => {
     void load();
   }, [load]);
+  // «بداية ميعاد» and its siblings are names he chose in «خطط العيادة والتجربة», not words in the code.
+  useEffect(() => {
+    void (async () => {
+      const r = await api('/manage/plan-settings');
+      if (!r.ok) return;
+      const levels = (r.data as { levels?: { plan: string; nameAr?: string }[] }).levels ?? [];
+      setPlanNames(Object.fromEntries(levels.filter((l) => l.nameAr).map((l) => [l.plan, l.nameAr as string])));
+    })();
+  }, []);
 
   if (err)
     return (
@@ -168,7 +188,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
           </div>
           <div>
             <dt>عدد الحجوزات</dt>
-            <dd>{file.counts.bookings}</dd>
+            <dd>{arNum(file.counts.bookings)}</dd>
           </div>
           <div>
             <dt>آخر حجز</dt>
@@ -197,8 +217,8 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
           <div>
             <dt>الفروع والخدمات</dt>
             <dd>
-              {file.counts.branches} فرع ({file.counts.activeBranches} مفعّل) · {file.counts.services} خدمة ({file.counts.activeServices}{' '}
-              مفعّلة) · {file.counts.members} عضو
+              {arNum(file.counts.branches)} فرع ({arNum(file.counts.activeBranches)} مفعّل) · {arNum(file.counts.services)} خدمة ({arNum(file.counts.activeServices)}{' '}
+              مفعّلة) · {arNum(file.counts.members)} عضو
             </dd>
           </div>
           <div>
@@ -231,7 +251,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
       </div>
 
       <div className="manage-panel">
-        <h3>التايم لاين ({file.timeline.length})</h3>
+        <h3>التايم لاين ({arNum(file.timeline.length)})</h3>
         {file.timeline.length === 0 ? (
           <p className="hint">مفيش سطور في سجل المراجعة للمنشأة دي لحد الآن.</p>
         ) : (
@@ -249,7 +269,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
                 {Object.keys(row.details).length > 0 ? (
                   <div className="hint">
                     {Object.entries(row.details)
-                      .map(([k, v]) => `${auditFieldAr(k)}: ${statusWord(k, v)}`)
+                      .map(([k, v]) => `${auditFieldAr(k)}: ${statusWord(k, v, planNames)}`)
                       .join(' · ')}
                   </div>
                 ) : null}
