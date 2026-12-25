@@ -4,4 +4,11 @@
 .env
 .env.*
 !.env.example
-apps/mobile
+# The app's source stays out of the image except the one folder the site build reads. The web unit test
+# apps/web/test/unit/mobile-hours-text.test.ts imports apps/mobile/src/place, and `next build` type-checks the
+# web project's tests too; without the folder the image build fails with
+# "test/unit/mobile-hours-text.test.ts(2,43): error TS2307: Cannot find module '../../../../apps/mobile/src/place'".
+# `*` matches the app's direct children only (the package.json, assets, App.tsx), and src is put back by name, so
+# npm ci still sees no mobile workspace to install. 288 KB of TypeScript is all the image gains.
+apps/mobile/*
+!apps/mobile/src
