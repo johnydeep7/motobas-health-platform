@@ -130,7 +130,10 @@ test('the panel copy carries every switch the code has, with its state and its s
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.stages.length, 4);
-  assert.equal(body.features.length, 17, 'the 17 switches the panel already has');
+  // Counted against the switches the code actually carries, not a number written here: a switch added by another branch
+  // is meant to appear in this panel, and a fixed number turns that into a red build instead of a passing check.
+  const switchKeys = Object.keys((await (await call(live, J, 'GET', '/public/features')).json()).switches).length;
+  assert.equal(body.features.length, switchKeys, 'the panel lists every switch the code carries');
   assert.ok(
     body.features.every((feature) => typeof feature.isEnabled === 'boolean'),
     'every feature says whether it is open',
