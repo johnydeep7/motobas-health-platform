@@ -515,3 +515,22 @@ describe('book page, the silent booking challenge', () => {
     expect(headers.get('x-motobas-solution')).toBeNull();
   });
 });
+
+describe('book page, the consent line', () => {
+  it('says what is missing next to the tick, in the consent card, and drops it once ticked', async () => {
+    resetNav();
+    nav.searchParams = new URLSearchParams('service=s1&mode=DIRECT');
+    bookingApi(() => undefined);
+    render(<BookPage />);
+    const box = await screen.findByRole('checkbox', { name: /موافق على حجز الميعاد/ });
+    const card = box.closest('.consent-box') as HTMLElement;
+    expect(card).toBeTruthy();
+    // The line belongs with the tick, not above the card: it is inside the consent section and right after the label.
+    const line = within(card).getByText('وافق على الملخص لإكمال الحجز.');
+    expect(line.className).toContain('hint');
+    expect(line.className).toContain('consent-agree-hint');
+
+    fireEvent.click(box);
+    expect(screen.queryByText('وافق على الملخص لإكمال الحجز.')).toBeNull();
+  });
+});

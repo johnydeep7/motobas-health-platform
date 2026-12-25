@@ -170,6 +170,9 @@ html{font-size:var(--fs-body)}
 .consent-box li{margin:4px 0}
 .consent-box .consent-agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:700;font-size:var(--fs-small);cursor:pointer}
 .consent-box .consent-agree input[type="checkbox"]{width:20px;height:20px;min-height:0;margin-top:2px;flex:0 0 auto;accent-color:var(--brand)}
+/* What is still missing, said where the tick is: a muted line under the agree label, lined up with its text
+   (20px box + 10px gap), so it reads as a helper and not as a warning across the card. */
+.consent-box .consent-agree-hint{margin:2px 0 0;margin-inline-start:30px}
 
 /* Facility result card and the ad spaces (0.47). Both are drawn only while the owner's switches are on; the plain
    result card stays the markup every other page and test already knows. Colours and radii come from the tokens. */
