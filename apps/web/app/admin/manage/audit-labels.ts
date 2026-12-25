@@ -296,8 +296,14 @@ const NOUN_AR: Record<string, string> = {
  * What happened, in Arabic. The code is kept beside it in the detail view, so a row that reads oddly can still be
  * traced back to the line that wrote it.
  */
+/** Actions whose meaning lives in the whole name: no verb-and-noun split reads well for these. */
+const ACTION_EXTRA_AR: Record<string, string> = {
+  DIRECTORY_LISTING_CREATED_ON_SIGNUP: 'مكان اتضاف للدليل مع تسجيل المنشأة',
+  CLINIC_SELF_SIGNUP: 'المنشأة سجلت بنفسها',
+};
+
 export function auditActionAr(action: string): string {
-  const exact = ACTION_AR[action];
+  const exact = ACTION_EXTRA_AR[action] ?? ACTION_AR[action];
   if (exact) return exact;
   const parts = action.split('_').filter(Boolean);
   const verb = VERB_AR[parts[parts.length - 1] ?? ''];

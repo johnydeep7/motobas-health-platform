@@ -614,14 +614,19 @@ export class AdminManageService {
       .filter((row) => row.entityType === 'Organization' && row.action.startsWith('ORGANIZATION_STATUS_'))
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
     const createdRow = audit.find((row) => row.action === 'ORGANIZATION_CREATED' && row.entityType === 'Organization');
-    const createdMeta = createdRow?.metadata as Record<string, unknown> | null;
+    const signupRow = audit.find((row) => row.action === 'CLINIC_SELF_SIGNUP');
+    // A facility that signed itself up has no ORGANIZATION_CREATED row; the sign-up row is its first moment, and the
+    // status it started on is the one that path writes (PENDING, «قيد المراجعة»). Without this the history opened on
+    // «غير موثقة» attributed to nobody, and the next row said it came from «قيد المراجعة» — two rows that disagreed.
+    const originRow = createdRow ?? signupRow ?? null;
+    const originMeta = originRow?.metadata as Record<string, unknown> | null;
     const statusHistory = [
       {
-        status: typeof createdMeta?.status === 'string' ? createdMeta.status : 'UNVERIFIED',
-        at: (createdRow?.createdAt ?? org.createdAt).toISOString(),
+        status: typeof originMeta?.status === 'string' ? originMeta.status : signupRow ? 'PENDING' : 'UNVERIFIED',
+        at: (originRow?.createdAt ?? org.createdAt).toISOString(),
         previous: null as string | null,
-        by: createdRow ? by(createdRow) : { kind: 'UNKNOWN' as const, name: 'مش معروف' },
-        reason: createdRow?.reason ?? null,
+        by: originRow ? by(originRow) : { kind: 'UNKNOWN' as const, name: 'مش معروف' },
+        reason: originRow?.reason ?? null,
       },
       ...statusRows.map((row) => {
         const meta = row.metadata as Record<string, unknown> | null;
@@ -635,7 +640,6 @@ export class AdminManageService {
       }),
     ];
 
-    const signupRow = audit.find((row) => row.action === 'CLINIC_SELF_SIGNUP');
     const claim = org.directoryClaims[0] ?? null;
     const source = claim ? 'CLAIM' : signupRow ? 'SELF' : createdRow ? 'ADMIN' : 'UNKNOWN';
     const sourceAt = claim?.createdAt ?? signupRow?.createdAt ?? createdRow?.createdAt ?? org.createdAt;

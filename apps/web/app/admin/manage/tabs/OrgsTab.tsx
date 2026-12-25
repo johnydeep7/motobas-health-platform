@@ -220,7 +220,7 @@ export function OrgsTab({ setMsg }: { setMsg: (m: string) => void }) {
         </button>
       </div>
       <h2>المنشآت ({orgs.length})</h2>
-      <div className="manage-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+      <div className="manage-panel result-meta" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <input
           aria-label="بحث في المنشآت"
           placeholder="بحث بالاسم أو التخصص أو القرية"

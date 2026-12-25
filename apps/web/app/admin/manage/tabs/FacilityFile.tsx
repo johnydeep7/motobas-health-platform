@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../shared';
 import { ORG_SOURCE, ORG_STATUS, ORG_TYPES } from '../labels';
-import { auditActionAr, auditEntityAr } from '../audit-labels';
+import { auditActionAr, auditEntityAr, auditFieldAr } from '../audit-labels';
 
 const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
 const dayFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric' });
@@ -77,6 +77,13 @@ function detailText(value: unknown): string {
   }
   if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
   return String(value);
+}
+
+/** A status inside a timeline row is a code the panel already has Arabic for; anything else prints as it is. */
+function statusWord(key: string, value: unknown): string {
+  const code = typeof value === 'string' ? value : '';
+  if ((key === 'previousStatus' || key === 'status') && code) return ORG_STATUS[code] ?? code;
+  return detailText(value);
 }
 
 const CLAIM_STATUS_AR: Record<string, string> = { PENDING: 'تحت المراجعة', APPROVED: 'مقبولة', REJECTED: 'مرفوضة' };
@@ -242,7 +249,7 @@ export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => v
                 {Object.keys(row.details).length > 0 ? (
                   <div className="hint">
                     {Object.entries(row.details)
-                      .map(([k, v]) => `${k}: ${detailText(v)}`)
+                      .map(([k, v]) => `${auditFieldAr(k)}: ${statusWord(k, v)}`)
                       .join(' · ')}
                   </div>
                 ) : null}
