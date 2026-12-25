@@ -17,6 +17,8 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL, options: '-c timezone=UTC' })),
 });
 const tag = `ff${randomUUID().slice(0, 8)}`;
+/** When this file started, so the cleanup below can only ever remove what this file put in the queue. */
+const startedAt = new Date();
 const J = { 'content-type': 'application/json' };
 const ADMIN_PW = 'Admin-Correct-Horse-16';
 const ctx = {};
@@ -50,6 +52,10 @@ before(async () => {
 });
 
 after(async () => {
+  // The booking and the status changes here queue staff notifications. Left in the queue they are picked up by whichever
+  // test drains the outbox next, and that test then never sees its own push — which is exactly how the hardening suite's
+  // «new booking pushes to staff devices» started failing once this file joined its shard. Only this file's rows go.
+  await prisma.notificationOutbox.deleteMany({ where: { processedAt: null, createdAt: { gte: startedAt } } });
   await prisma.$disconnect();
 });
 
