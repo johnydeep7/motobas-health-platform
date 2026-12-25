@@ -139,7 +139,7 @@ export default function DoctorMePage() {
   const [bio, setBio] = useState('');
   const [photo, setPhoto] = useState('');
   const [minutes, setMinutes] = useState('20');
-  const [hours, setHours] = useState({ weekday: '0', start: '09:00', end: '17:00' });
+  const [hours, setHours] = useState({ weekday: '', start: '', end: '' });
   const [lineMsg, setLineMsg] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -251,6 +251,7 @@ export default function DoctorMePage() {
   }
 
   async function addHours(serviceId: string) {
+    if (!hours.weekday || !hours.start || !hours.end) return;
     setBusy(true);
     setLineMsg('');
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
@@ -268,7 +269,10 @@ export default function DoctorMePage() {
           ? 'فيه تعارض مع مواعيد تانية لنفس الخدمة.'
           : 'مش اتسجلت. اتأكد إن البداية قبل النهاية.',
     );
-    if (r.ok) await load();
+    if (r.ok) {
+      setHours({ weekday: '', start: '', end: '' });
+      await load();
+    }
   }
 
   async function removeHours(serviceId: string, ruleId: string) {
@@ -361,7 +365,11 @@ export default function DoctorMePage() {
 
   return (
     <main className="shell search-page">
-      <SiteHeader extra={[{ href: '/staff', label: 'الحجوزات' }]} nav="none" cta={false} />
+      <SiteHeader
+        extra={[{ href: '/staff', label: 'الحجوزات' }, ...(signedIn && me ? [{ href: '#doctor-hours', label: 'مواعيد العمل' }] : [])]}
+        nav="none"
+        cta={false}
+      />
       {signedIn && (
         <p
           className="admin-session-row"
@@ -742,7 +750,7 @@ export default function DoctorMePage() {
                 <DoctorVideosPanel path="/me/doctor/videos" call={api} />
               </section>
 
-              <section className="card panel-card">
+              <section id="doctor-hours" className="card panel-card doctor-hours">
                 <h2>خدماتك ومواعيد العمل</h2>
                 {me.services.length === 0 && <p>لسه مفيش خدمات مربوطة بيك. إدارة المكان بتربط الخدمات بالفروع.</p>}
                 {me.services.map((s) => (
@@ -774,6 +782,7 @@ export default function DoctorMePage() {
                         value={hours.weekday}
                         onChange={(e) => setHours({ ...hours, weekday: e.target.value })}
                       >
+                        <option value="">اختار اليوم</option>
                         {WD.map((w, i) => (
                           <option key={w} value={i}>
                             {w}
@@ -794,7 +803,12 @@ export default function DoctorMePage() {
                         value={hours.end}
                         onChange={(e) => setHours({ ...hours, end: e.target.value })}
                       />
-                      <button type="button" className="btn btn-brand btn-sm" disabled={busy} onClick={() => void addHours(s.id)}>
+                      <button
+                        type="button"
+                        className="btn btn-brand btn-sm"
+                        disabled={busy || !hours.weekday || !hours.start || !hours.end}
+                        onClick={() => void addHours(s.id)}
+                      >
                         أضف ساعات عمل
                       </button>
                       <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void generate(s.id)}>

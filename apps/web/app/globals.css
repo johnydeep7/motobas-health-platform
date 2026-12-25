@@ -929,6 +929,7 @@ html{font-size:var(--fs-body)}
 .dir-popup-close{color:var(--c-muted)}
 .dir-map-empty{border:1px dashed var(--c-line);border-radius:var(--r-card);padding:var(--sp-3)}
 /* The doctor's own page: his picture beside his name, and the income line standing on its own. */
+.doctor-hours{scroll-margin-top:9rem}
 .doctor-head{display:flex;gap:var(--sp-3);align-items:center}
 .doctor-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:1px solid var(--c-line);flex:none}
 .income-line{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--c-line)}

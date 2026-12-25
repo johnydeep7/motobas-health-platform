@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DoctorMePage from '../../app/staff/me/page';
 import { resetNav } from '../helpers/nav';
 import { mockFetch } from '../helpers/fetch';
@@ -116,6 +116,62 @@ describe('doctor screen, a doctor with nothing on today', () => {
     expect(screen.getByText('لسه مفيش مرضى اتكشفوا عندك.')).toBeInTheDocument();
     // The visit notes section is for visits that happened; with none, it is not offered at all.
     expect(screen.queryByRole('heading', { name: 'ملاحظات الزيارات' })).toBeNull();
+  });
+
+  it('starts the hours form empty, links to saved hours and clears after adding a period', async () => {
+    resetNav();
+    const service = {
+      id: 'service-1',
+      isActive: true,
+      bookingMode: 'DIRECT',
+      durationMinutes: 20,
+      capacity: 1,
+      medicalService: { nameAr: 'كشف عام' },
+      branch: { name: 'الفرع الرئيسي', organization: { name: 'عيادة النور' } },
+      schedules: [
+        {
+          id: 'rule-1',
+          weekday: 0,
+          startTime: '10:00',
+          endTime: '14:00',
+          effectiveFrom: '2026-12-01T00:00:00.000Z',
+          effectiveTo: null,
+        },
+      ],
+    };
+    const api = doctorApi((url) =>
+      url.endsWith('/auth/me')
+        ? { body: { csrfToken: 'csrf', user: { memberships: [] } } }
+        : url.endsWith('/me/doctor')
+          ? { body: { ...me, services: [service] } }
+          : undefined,
+    );
+    render(<DoctorMePage />);
+
+    const heading = await screen.findByRole('heading', { name: 'خدماتك ومواعيد العمل' });
+    const section = heading.closest('section');
+    expect(section).toHaveAttribute('id', 'doctor-hours');
+    expect(section).toHaveTextContent('الأحد 10:00-14:00');
+    expect(screen.getByRole('link', { name: 'مواعيد العمل' })).toHaveAttribute('href', '#doctor-hours');
+
+    const weekday = screen.getByRole('combobox', { name: 'اليوم' });
+    const start = screen.getByLabelText('من');
+    const end = screen.getByLabelText('إلى');
+    const add = screen.getByRole('button', { name: 'أضف ساعات عمل' });
+    expect(weekday).toHaveValue('');
+    expect(start).toHaveValue('');
+    expect(end).toHaveValue('');
+    expect(add).toBeDisabled();
+
+    fireEvent.change(weekday, { target: { value: '0' } });
+    fireEvent.change(start, { target: { value: '11:00' } });
+    fireEvent.change(end, { target: { value: '13:00' } });
+    fireEvent.click(add);
+    await waitFor(() => expect(weekday).toHaveValue(''));
+    expect(api.calls.some((call) => call.url.includes('/me/doctor/services/service-1/hours') && call.init?.method === 'POST')).toBe(true);
+    expect(start).toHaveValue('');
+    expect(end).toHaveValue('');
+    expect(add).toBeDisabled();
   });
 
   it('leaves the doctor a way out of a shared clinic computer', async () => {
