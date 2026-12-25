@@ -352,8 +352,6 @@ const FIELD_AR: Record<string, string> = {
   clientApp: 'التطبيق',
   date: 'اليوم',
   days: 'عدد الأيام',
-  from: 'من',
-  to: 'لحد',
   by: 'بواسطة',
   provider: 'مزوّد الدفع',
   destination: 'جهة التحويل',
