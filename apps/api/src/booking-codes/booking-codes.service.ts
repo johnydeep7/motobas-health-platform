@@ -42,6 +42,26 @@ export type IssuedCode = {
   whatsapp: { phone: string; url: string } | null;
 };
 
+/**
+ * One code still waiting for the desk, as the owner's panel lists it. The digits are never here: only the hash is stored,
+ * so the panel can say who is waiting and for how long, not what to type.
+ */
+export type AwaitingCodeView = {
+  bookingId: string;
+  reference: string;
+  patientName: string;
+  patientPhone: string;
+  clinic: string;
+  branch: string;
+  service: string;
+  when: string | null;
+  expiresAt: string;
+  expired: boolean;
+  lockedOut: boolean;
+  attemptsLeft: number;
+  bookingStatus: string;
+};
+
 /** One booking's code as the desk reads it on the day screen. */
 export type CodeStatusView = {
   required: true;
@@ -310,9 +330,65 @@ export class BookingCodesService {
     return out;
   }
 
+  /**
+   * The codes still waiting for an answer, so the owner sees them in the panel without opening the day screen: who is
+   * waiting, on which booking, and how long is left. A booking that is no longer live is left out, and so is a code older
+   * than a day — those are history, and the day screen owns the day's work.
+   */
+  async awaiting(limit = 50): Promise<AwaitingCodeView[]> {
+    const rows = await this.prisma.bookingCode.findMany({
+      where: {
+        status: { in: [BookingCodeStatus.PENDING, BookingCodeStatus.EXPIRED] },
+        createdAt: { gt: new Date(Date.now() - 24 * 3600_000) },
+        booking: { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] } },
+      },
+      orderBy: { expiresAt: 'asc' },
+      take: limit,
+      select: {
+        expiresAt: true,
+        status: true,
+        attempts: true,
+        maxAttempts: true,
+        booking: {
+          select: {
+            id: true,
+            publicReference: true,
+            patientNameSnapshot: true,
+            patientPhoneSnapshot: true,
+            status: true,
+            preferredStartAt: true,
+            confirmedStartAt: true,
+            branchService: {
+              select: {
+                medicalService: { select: { nameAr: true } },
+                branch: { select: { name: true, organization: { select: { name: true } } } },
+              },
+            },
+          },
+        },
+      },
+    });
+    const now = Date.now();
+    return rows.map((row) => ({
+      bookingId: row.booking.id,
+      reference: row.booking.publicReference,
+      patientName: row.booking.patientNameSnapshot,
+      patientPhone: row.booking.patientPhoneSnapshot,
+      clinic: row.booking.branchService.branch.organization.name,
+      branch: row.booking.branchService.branch.name,
+      service: row.booking.branchService.medicalService.nameAr,
+      when: (row.booking.confirmedStartAt ?? row.booking.preferredStartAt)?.toISOString() ?? null,
+      expiresAt: row.expiresAt.toISOString(),
+      expired: row.status === BookingCodeStatus.EXPIRED || row.expiresAt.getTime() <= now,
+      lockedOut: row.attempts >= row.maxAttempts,
+      attemptsLeft: Math.max(0, row.maxAttempts - row.attempts),
+      bookingStatus: row.booking.status,
+    }));
+  }
+
   /** The panel's copy: the values, the shipped defaults, the limits, the placeholders and the last day's counts. */
   async readForAdmin() {
-    const [settings, saved, lastDay, pending] = await Promise.all([
+    const [settings, saved, lastDay, pending, awaiting] = await Promise.all([
       this.settings(),
       this.prisma.bookingCodeSettings.findUnique({ where: { id: BOOKING_CODE_SETTINGS_ID } }),
       this.prisma.bookingCode.findMany({
@@ -320,6 +396,7 @@ export class BookingCodesService {
         select: { status: true },
       }),
       this.prisma.bookingCode.count({ where: { status: 'PENDING', expiresAt: { gt: new Date() } } }),
+      this.awaiting(),
     ]);
     const counts = { PENDING: 0, VERIFIED: 0, REJECTED: 0, EXPIRED: 0 } as Record<string, number>;
     for (const row of lastDay) counts[row.status] = (counts[row.status] ?? 0) + 1;
@@ -340,6 +417,7 @@ export class BookingCodesService {
         reasonMax: BOOKING_CODE_REASON_MAX,
       },
       stats: { last24h: counts, pendingNow: pending },
+      awaiting,
     };
   }
 
