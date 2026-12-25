@@ -149,20 +149,26 @@ export default function HomeScreen({
         </T>
         <T style={s.welcome}>{WELCOME}</T>
       </View>
-      <TextInput
-        testID="home-search-input"
-        accessibilityLabel="ابحث عن تخصص أو دكتور"
-        value={q}
-        onChangeText={setQ}
-        placeholder="ابحث عن تخصص أو دكتور"
-        placeholderTextColor={colors.muted}
-        returnKeyType="search"
-        onSubmitEditing={() => {
-          const text = q.trim();
-          if (text) onSearch(text);
-        }}
-        style={s.search}
-      />
+      {/* The field carries its own mark, so an empty bar reads as «search here» instead of as a blank box. */}
+      <View style={s.searchBox}>
+        <T size={18} style={s.searchGlyph} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          ⌕
+        </T>
+        <TextInput
+          testID="home-search-input"
+          accessibilityLabel="ابحث عن تخصص أو دكتور"
+          value={q}
+          onChangeText={setQ}
+          placeholder="ابحث عن تخصص أو دكتور"
+          placeholderTextColor={colors.muted}
+          returnKeyType="search"
+          onSubmitEditing={() => {
+            const text = q.trim();
+            if (text) onSearch(text);
+          }}
+          style={s.search}
+        />
+      </View>
 
       {phase === 'waking' ? <Waking /> : null}
       {phase === 'error' ? (
@@ -301,13 +307,21 @@ const s = StyleSheet.create({
   // His sentence, in the room the greeting and the question took: one line, warm, at the weight of a greeting rather
   // than of a heading.
   welcome: { fontFamily: font.semi, fontSize: type.h3, lineHeight: 26, color: colors.brandDark, marginTop: 6 },
-  search: {
+  searchBox: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
     height: 48,
     borderRadius: shape.rBtn,
     borderWidth: 1.5,
     borderColor: colors.lineStrong,
     backgroundColor: colors.surface,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
+    gap: space.xs,
+  },
+  searchGlyph: { color: colors.muted },
+  search: {
+    flex: 1,
+    height: '100%',
     fontFamily: font.reg,
     fontSize: type.body,
     color: colors.ink,

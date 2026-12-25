@@ -90,82 +90,86 @@ function Root() {
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <View style={styles.brandRow}>
-          {/* The mark: a calendar with a plus in it, the same idea as the web wordmark, drawn with views so the app
+      {/* One column, phone-width, centred: on a desktop browser the app used to stretch across the whole window and
+        every card grew with it. On a phone the cap never binds. */}
+      <View style={styles.column}>
+        <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+          <View style={styles.brandRow}>
+            {/* The mark: a calendar with a plus in it, the same idea as the web wordmark, drawn with views so the app
             needs no image and no extra package. */}
-          <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={styles.markGrid}>
-              <View style={styles.markPlusH} />
-              <View style={styles.markPlusV} />
+            <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <View style={styles.markGrid}>
+                <View style={styles.markPlusH} />
+                <View style={styles.markPlusV} />
+              </View>
             </View>
-          </View>
-          <View style={styles.brandWords}>
-            {/* The wordmark alone. The slogan is the headline of the first screen, and printing it here as well would put
+            <View style={styles.brandWords}>
+              {/* The wordmark alone. The slogan is the headline of the first screen, and printing it here as well would put
               the same line twice on one screen. */}
-            <Text testID="brand-name" style={styles.brand}>
-              {BRAND_NAME}
-            </Text>
+              <Text testID="brand-name" style={styles.brand}>
+                {BRAND_NAME}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
-      {/* What the owner published for the app, if anything: one small read after the first screen has drawn. */}
-      <Announcements />
-      <View style={{ flex: 1 }}>
-        {booking ? (
-          <BookScreen
-            service={booking}
-            presetSlot={presetSlot}
-            onBack={() => setBooking(null)}
-            onDone={() => {
-              setBooking(null);
-              setTab('mine');
-            }}
-          />
-        ) : clinicId ? (
-          <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
-        ) : placeId ? (
-          <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} onOpenClinic={(b) => setClinicId(b)} />
-        ) : directory ? (
-          <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
-        ) : tab === 'home' ? (
-          <HomeScreen onSearch={openSearch} onOpenDirectory={() => setDirectory(true)} onBook={(s) => openBooking(s)} />
-        ) : tab === 'search' ? (
-          <SearchScreen
-            key={query || 'search'}
-            initialQuery={query}
-            onBook={(s) => openBooking(s)}
-            onClinic={setClinicId}
-            onDirectory={() => setDirectory(true)}
-            onPlace={setPlaceId}
-          />
-        ) : tab === 'mine' ? (
-          <MyBookingsScreen key="mine" />
-        ) : tab === 'staff' ? (
-          <StaffScreen />
-        ) : (
-          <AdminScreen />
-        )}
-      </View>
-      <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>
-        {TABS.map(([k, label]) => (
-          <Pressable
-            key={k}
-            testID={`tab-${k}`}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: tab === k }}
-            style={styles.tab}
-            onPress={() => {
-              setTab(k);
-              closeOverlays();
-            }}
-          >
-            <View style={[styles.tabPill, tab === k && styles.tabPillOn]}>
-              <Text style={[styles.tabText, tab === k && { color: colors.brand, fontFamily: font.bold }]}>{label}</Text>
-            </View>
-          </Pressable>
-        ))}
+        {/* What the owner published for the app, if anything: one small read after the first screen has drawn. */}
+        <Announcements />
+        <View style={{ flex: 1 }}>
+          {booking ? (
+            <BookScreen
+              service={booking}
+              presetSlot={presetSlot}
+              onBack={() => setBooking(null)}
+              onDone={() => {
+                setBooking(null);
+                setTab('mine');
+              }}
+            />
+          ) : clinicId ? (
+            <ClinicScreen branchId={clinicId} onBack={() => setClinicId(null)} onBook={(s) => openBooking(s)} />
+          ) : placeId ? (
+            <PlaceScreen listingId={placeId} onBack={() => setPlaceId(null)} onBook={openBooking} onOpenClinic={(b) => setClinicId(b)} />
+          ) : directory ? (
+            <DirectoryScreen onBack={() => setDirectory(false)} onOpen={setPlaceId} />
+          ) : tab === 'home' ? (
+            <HomeScreen onSearch={openSearch} onOpenDirectory={() => setDirectory(true)} onBook={(s) => openBooking(s)} />
+          ) : tab === 'search' ? (
+            <SearchScreen
+              key={query || 'search'}
+              initialQuery={query}
+              onBook={(s) => openBooking(s)}
+              onClinic={setClinicId}
+              onDirectory={() => setDirectory(true)}
+              onPlace={setPlaceId}
+            />
+          ) : tab === 'mine' ? (
+            <MyBookingsScreen key="mine" />
+          ) : tab === 'staff' ? (
+            <StaffScreen />
+          ) : (
+            <AdminScreen />
+          )}
+        </View>
+        <View style={[styles.tabs, { paddingBottom: insets.bottom }]}>
+          {TABS.map(([k, label]) => (
+            <Pressable
+              key={k}
+              testID={`tab-${k}`}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: tab === k }}
+              style={styles.tab}
+              onPress={() => {
+                setTab(k);
+                closeOverlays();
+              }}
+            >
+              <View style={[styles.tabPill, tab === k && styles.tabPillOn]}>
+                <Text style={[styles.tabText, tab === k && { color: colors.brand, fontFamily: font.bold }]}>{label}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
       </View>
     </View>
   );
@@ -189,6 +193,7 @@ function ConfigError() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.wash },
+  column: { flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: colors.wash },
   header: {
     paddingVertical: 12,
     paddingHorizontal: 16,
