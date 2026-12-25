@@ -255,8 +255,9 @@ describe('static pages', () => {
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
   });
 
-  it('renders the trust page', () => {
-    render(<TrustPage />);
+  it('renders the trust page', async () => {
+    // The page reads its sentences from «النصوص», so it answers as a server component: awaiting it is what renders it.
+    render(await TrustPage());
     expect(screen.getByRole('heading', { name: 'كيف نوثّق مقدمي الخدمة' })).toBeInTheDocument();
   });
 

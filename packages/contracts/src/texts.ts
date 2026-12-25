@@ -144,6 +144,121 @@ export const SITE_TEXTS: readonly SiteTextEntry[] = [
   },
   { key: 'about.cta.search', group: 'about', label: 'زرار البحث', defaultAr: 'ابحث عن مكان' },
   { key: 'about.cta.partner', group: 'about', label: 'زرار الشراكة', defaultAr: 'كن شريك نجاح' },
+
+  // ——— التوثيق والتقييمات
+  { key: 'trust.meta.title', group: 'trust', label: 'عنوان الصفحة في جوجل', defaultAr: 'التوثيق والتقييمات | ميعاد' },
+  { key: 'trust.kicker', group: 'trust', label: 'السطر الصغير فوق العنوان', defaultAr: 'ثقة وشفافية' },
+  { key: 'trust.title', group: 'trust', label: 'عنوان الصفحة', defaultAr: 'كيف نوثّق مقدمي الخدمة' },
+  {
+    key: 'trust.sub',
+    group: 'trust',
+    label: 'السطر تحت العنوان',
+    defaultAr:
+      'يعرض ميعاد العيادات والأطباء الذين راجعتهم إدارة ميعاد واعتمدتهم فقط. وعلامة «موثّق» تعني أن الجهة والطبيب قد روجعا من الإدارة، ولا تعني ضمانًا لنتيجة العلاج.',
+  },
+  { key: 'trust.prices.title', group: 'trust', label: 'الأسعار — العنوان', defaultAr: 'الأسعار' },
+  {
+    key: 'trust.prices.body',
+    group: 'trust',
+    label: 'الأسعار — النص',
+    defaultAr: 'لا نعرض سعرًا إلا بعد أن تؤكده العيادة معنا. وإذا لم يظهر سعر، فاسأل العيادة قبل الزيارة.',
+  },
+  { key: 'trust.payment.title', group: 'trust', label: 'الدفع — العنوان', defaultAr: 'الدفع' },
+  {
+    key: 'trust.payment.body',
+    group: 'trust',
+    label: 'الدفع — النص',
+    defaultAr:
+      'الحجز مجاني. ويكون الدفع نقدًا في العيادة، أو إلكترونيًا إذا فعّلته العيادة. ويتم الدفع الإلكتروني على صفحة شركة الدفع، ولا نرى بيانات بطاقتك. وإذا أُلغي الحجز بعد الدفع، ترد العيادة المبلغ.',
+  },
+  { key: 'trust.reviews.title', group: 'trust', label: 'التقييمات — العنوان', defaultAr: 'التقييمات' },
+  {
+    key: 'trust.reviews.body',
+    group: 'trust',
+    label: 'التقييمات — النص',
+    defaultAr:
+      'لا توجد تقييمات على الموقع حتى الآن. وعند إضافتها ستكون بهذه القواعد: تقييم واحد لكل زيارة فعلية، ولا تدفع العيادة مقابل ظهور تقييمات أفضل أو حذف تقييم سيئ، ويُحذف التقييم المزيف أو المسيء.',
+  },
+  { key: 'trust.report.title', group: 'trust', label: 'بلّغ عن مشكلة — العنوان', defaultAr: 'بلّغ عن مشكلة' },
+  {
+    key: 'trust.report.body',
+    group: 'trust',
+    label: 'بلّغ عن مشكلة — النص (بريد الدعم بيتحط مكان {email})',
+    defaultAr: 'إذا وجدت معلومة غير صحيحة أو تعاملًا غير لائق، فاتصل بالعيادة، أو راسل إدارة ميعاد على {email} وسنراجع الشكوى.',
+  },
+
+  // ——— كن شريك
+  { key: 'partner.meta.title', group: 'partner', label: 'عنوان الصفحة في جوجل', defaultAr: 'كن شريك نجاح' },
+  {
+    key: 'partner.meta.description',
+    group: 'partner',
+    label: 'وصف الصفحة في جوجل',
+    defaultAr: 'عيادة، معمل، صيدلية، مركز أشعة أو شريك تسويقي: أرسل طلب شراكة مع ميعاد، وسنتصل بك على رقمك.',
+  },
+  { key: 'partner.kicker', group: 'partner', label: 'السطر الصغير فوق العنوان', defaultAr: 'شراكة' },
+  { key: 'partner.title', group: 'partner', label: 'عنوان الصفحة', defaultAr: 'كن شريك نجاح' },
+  {
+    key: 'partner.sub',
+    group: 'partner',
+    label: 'السطر تحت العنوان',
+    defaultAr: 'تصل المنصة المريض بأقرب مكان طبي في مطوبس وقراها. وإذا كان لديك مكان أو خدمة تقدمها لأهل المركز، فأرسل لنا وسنتصل بك.',
+  },
+  { key: 'partner.offer.title', group: 'partner', label: 'عنوان قسم المزايا', defaultAr: 'ما يحصل عليه الشريك' },
+  { key: 'partner.offer.1.title', group: 'partner', label: 'ميزة ١ — العنوان', defaultAr: 'صفحة للمكان' },
+  {
+    key: 'partner.offer.1.body',
+    group: 'partner',
+    label: 'ميزة ١ — النص',
+    defaultAr: 'خدماتك وأسعارك ومواعيدك وصور المكان، ويصل إليها الناس من البحث في جوجل ومن ميعاد.',
+  },
+  { key: 'partner.offer.2.title', group: 'partner', label: 'ميزة ٢ — العنوان', defaultAr: 'مواعيد وحجز' },
+  {
+    key: 'partner.offer.2.body',
+    group: 'partner',
+    label: 'ميزة ٢ — النص',
+    defaultAr: 'استقبل حجوزات من الموقع والتطبيق، وأكدها أو غيّرها من شاشة موظفين واحدة.',
+  },
+  { key: 'partner.offer.3.title', group: 'partner', label: 'ميزة ٣ — العنوان', defaultAr: 'تقارير' },
+  {
+    key: 'partner.offer.3.body',
+    group: 'partner',
+    label: 'ميزة ٣ — النص',
+    defaultAr: 'حجوزاتك وزيارات صفحتك وأوقات الذروة، بأرقام يمكنك بناء قرار عليها.',
+  },
+  { key: 'partner.form.submit', group: 'partner', label: 'زرار إرسال الطلب', defaultAr: 'أرسل طلب الشراكة' },
+  { key: 'partner.form.successTitle', group: 'partner', label: 'عنوان رسالة النجاح', defaultAr: 'وصلنا طلب الشراكة' },
+  {
+    key: 'partner.form.success1',
+    group: 'partner',
+    label: 'رسالة النجاح — السطر ١',
+    defaultAr: 'سنراجع الطلب ونتصل بك على رقم الموبايل الذي كتبته.',
+  },
+  {
+    key: 'partner.form.success2',
+    group: 'partner',
+    label: 'رسالة النجاح — السطر ٢',
+    defaultAr: 'إذا كان المكان عيادة أو معملًا، يمكنك تسجيله بنفسك من صفحة تسجيل العيادات وانتظار التفعيل بعد المراجعة.',
+  },
+  {
+    key: 'partner.form.success3',
+    group: 'partner',
+    label: 'رسالة النجاح — السطر ٣',
+    defaultAr: 'لا يلزم أن يكون المكان طبيًا: الشريك التسويقي وأي نوع آخر نقرأه بالطريقة نفسها.',
+  },
+  { key: 'partner.types.title', group: 'partner', label: 'عنوان قسم الأنواع', defaultAr: 'الأنواع التي نعمل معها' },
+  { key: 'partner.types.aria', group: 'partner', label: 'وصف قائمة الأنواع لقارئ الشاشة', defaultAr: 'أنواع الشركاء' },
+  {
+    key: 'partner.types.hint',
+    group: 'partner',
+    label: 'ملاحظة تحت الأنواع',
+    defaultAr: 'وإذا لم يكن نوعك في القائمة، فاختر «غير ذلك» واكتب نوعك في الملاحظات. لا نرفض أحدًا لأن نوعه غير موجود في الاختيارات.',
+  },
+  {
+    key: 'partner.types.cta',
+    group: 'partner',
+    label: 'زرار تسجيل المكان',
+    defaultAr: 'عيادة أو معمل أو صيدلية؟ سجّله بنفسك',
+  },
 ];
 
 /** Every default as one lookup: what a page renders when the database holds nothing for that key. */

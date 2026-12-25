@@ -6,14 +6,19 @@
 # keyword and a value together, so a value that used to sit on the next line was invisible to it and one that
 # now shares a line is not. The finding is a property of the line layout, not of the string.
 #
-# The allowance is deliberately narrow: only the test trees, and the scan is left with every other rule. A real
-# key of any kind, anywhere else in the repository, still fails it.
+# The second entry is the site-texts list: every row there is written `{ key: 'partner.offer.1.body', ... }`,
+# and the generic-api-key rule reads the word "key" next to a dotted identifier as a key/value pair. The values
+# are Arabic page copy the owner edits from the panel; nothing in that file can be a credential.
+#
+# The allowance is deliberately narrow: the test trees and that one data file, and the scan is left with every
+# other rule. A real key of any kind, anywhere else in the repository, still fails it.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Made-up passwords in test fixtures, not credentials to anything"
+description = "Made-up passwords in test fixtures and the site-texts key list, not credentials to anything"
 paths = [
   '''apps/api/test/.*''',
   '''apps/web/test/.*''',
+  '''packages/contracts/src/texts\.ts''',
 ]

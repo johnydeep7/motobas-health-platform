@@ -1,40 +1,12 @@
-import { SUPPORT_EMAIL } from '../_lib/support';
-import SiteHeader from '../_components/SiteHeader';
-import PageHead from '../_components/PageHead';
+import type { Metadata } from 'next';
+import TrustView from '../_components/TrustView';
+import { getSiteTexts, textReader } from '../_lib/texts';
 
-export const metadata = { title: 'التوثيق والتقييمات | ميعاد' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textReader(await getSiteTexts());
+  return { title: t('trust.meta.title') };
+}
 
-export default function TrustPage() {
-  return (
-    <main className="shell manage-page">
-      <SiteHeader />
-      <PageHead
-        kicker="ثقة وشفافية"
-        title="كيف نوثّق مقدمي الخدمة"
-        sub="يعرض ميعاد العيادات والأطباء الذين راجعتهم إدارة ميعاد واعتمدتهم فقط. وعلامة «موثّق» تعني أن الجهة والطبيب قد روجعا من الإدارة، ولا تعني ضمانًا لنتيجة العلاج."
-      />
-      <article className="policy">
-        <h2>الأسعار</h2>
-        <p>لا نعرض سعرًا إلا بعد أن تؤكده العيادة معنا. وإذا لم يظهر سعر، فاسأل العيادة قبل الزيارة.</p>
-        <h2>الدفع</h2>
-        <p>
-          الحجز مجاني. ويكون الدفع نقدًا في العيادة، أو إلكترونيًا إذا فعّلته العيادة. ويتم الدفع الإلكتروني على صفحة شركة الدفع، ولا نرى
-          بيانات بطاقتك. وإذا أُلغي الحجز بعد الدفع، ترد العيادة المبلغ.
-        </p>
-        <h2>التقييمات</h2>
-        <p>
-          لا توجد تقييمات على الموقع حتى الآن. وعند إضافتها ستكون بهذه القواعد: تقييم واحد لكل زيارة فعلية، ولا تدفع العيادة مقابل ظهور
-          تقييمات أفضل أو حذف تقييم سيئ، ويُحذف التقييم المزيف أو المسيء.
-        </p>
-        <h2>بلّغ عن مشكلة</h2>
-        <p>
-          إذا وجدت معلومة غير صحيحة أو تعاملًا غير لائق، فاتصل بالعيادة، أو راسل إدارة ميعاد على{' '}
-          <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">
-            {SUPPORT_EMAIL}
-          </a>{' '}
-          وسنراجع الشكوى.
-        </p>
-      </article>
-    </main>
-  );
+export default async function TrustPage() {
+  return <TrustView texts={await getSiteTexts()} />;
 }
