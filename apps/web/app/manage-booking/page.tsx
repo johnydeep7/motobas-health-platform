@@ -46,6 +46,11 @@ type ManagedBooking = {
    * says why before the patient presses anything; the server refuses the same way if the page is out of date.
    */
   cancellation?: { cutoffHours: number; closesAt: string | null; canCancel: boolean; reasonAr: string | null } | null;
+  /**
+   * «كود واتساب»: whether this booking still waits for its code. Absent while the owner's switch is closed, which is why
+   * the block below simply does not appear on a site that never opened the feature.
+   */
+  code?: { required: boolean; status?: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED'; expiresAt?: string; attemptsLeft?: number } | null;
 };
 type Slot = { id: string; startsAt: string };
 /** One visit in the patient's own log: this booking as it was, and the doctor's short note once he wrote one. */
@@ -102,6 +107,7 @@ const historyLabels: Record<string, string> = {
 const money = (amount: number, currency?: string) => formatPrice(amount, currency);
 
 import BookingTimeline from '../_components/BookingTimeline';
+import BookingCodeCard from '../_components/BookingCodeCard';
 
 export default function ManageBookingPage() {
   const [reference, setReference] = useState('');
@@ -394,6 +400,13 @@ export default function ManageBookingPage() {
                 history: booking.history,
               }}
             />
+            {booking.code?.required && (
+              <BookingCodeCard
+                issued={null}
+                status={booking.code}
+                onRequestNew={() => api('/bookings/manage/code', 'POST', { publicReference: reference, manageToken: token })}
+              />
+            )}
             <p>
               <strong>السعر:</strong>{' '}
               {booking.service?.price != null

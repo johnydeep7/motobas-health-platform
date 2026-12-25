@@ -35,6 +35,11 @@ type DayBooking = {
   /** «تاريخ الميلاد» و«النوع» as the desk wrote them: YYYY-MM-DD, or null when nobody wrote them yet. */
   birthDate?: string | null;
   gender?: string | null;
+  /**
+   * «كود واتساب»: whether this booking still waits for the code the patient sends to the clinic's WhatsApp. Absent while
+   * the owner's switch is closed, which is why no code column appears on a clinic that never opened the feature.
+   */
+  code?: { required: boolean; status?: 'PENDING' | 'VERIFIED' | 'REJECTED' | 'EXPIRED'; expiresAt?: string; attemptsLeft?: number } | null;
 };
 type DayReport = {
   date?: string;
@@ -99,6 +104,8 @@ export default function TodayPanel({
   // The six digits reception shows for the booking in front of it, and the QR the patient can scan instead of typing.
   // It is the only way a number is opened for the first time, and it shows the patient's name, the digits and nothing else.
   const [patientCode, setPatientCode] = useState<{ name: string; code: string; expiresAt: string; qr: string } | null>(null);
+  // «كود واتساب»: what the desk typed on each row, before it is checked. Nothing is sent until the row's own button.
+  const [codeDigits, setCodeDigits] = useState<Record<string, string>>({});
 
   const selected = days.find((d) => d.offset === offset) ?? days[1];
 
@@ -270,6 +277,52 @@ export default function TodayPanel({
     onChanged?.();
   };
 
+  /**
+   * «كود واتساب»: the desk types the six digits the patient sent to the clinic's WhatsApp. Typing them is the proof that
+   * the message really arrived from the patient's own number, so the code is never shown to the desk.
+   */
+  const verifyCode = async (b: DayBooking) => {
+    const digits = (codeDigits[b.id] ?? '').replace(/\D/g, '');
+    if (digits.length !== 6) {
+      setMsg('اكتب الكود ٦ أرقام زي ما وصل على واتساب العيادة.');
+      return;
+    }
+    setBusyId(b.id);
+    setMsg('');
+    const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/verify-code`, 'POST', { code: digits });
+    setBusyId('');
+    if (!r.ok) {
+      const body = r.data as { message?: unknown } | null;
+      const message = Array.isArray(body?.message) ? body?.message[0] : body?.message;
+      setMsg(typeof message === 'string' && message ? message : 'الكود مش صح. اتأكد من الرسالة وجرب تاني.');
+      return;
+    }
+    setMsg(`اتأكد كود ${b.patientNameSnapshot}. الحجز بقى موثّق برقم المريض.`);
+    setCodeDigits((current) => ({ ...current, [b.id]: '' }));
+    await load(selected.key);
+    onChanged?.();
+  };
+
+  /** «مفيش رسالة»: the booking is cancelled the way any other cancellation is, and the slot goes back to the day. */
+  const rejectCode = async (b: DayBooking) => {
+    const reason = window.prompt(
+      `رفض كود ${b.patientNameSnapshot} وإلغاء الحجز؟ اكتب السبب لو حابب (اختياري)، بيتسجل في سجل المراجعة.`,
+      '',
+    );
+    if (reason === null) return;
+    setBusyId(b.id);
+    setMsg('');
+    const r = await call(`/bookings/organizations/${organizationId}/branches/${branchId}/${b.id}/reject-code`, 'POST', { reason });
+    setBusyId('');
+    if (!r.ok) {
+      setMsg('مقدرناش نرفض الحجز دلوقتي. جرّب تاني أو الغيه من «الحجوزات».');
+      return;
+    }
+    setMsg(`اتلغى حجز ${b.patientNameSnapshot} واتسجل إن الكود ما وصلش.`);
+    await load(selected.key);
+    onChanged?.();
+  };
+
   /** The two facts, on every row of the day, because the patient is standing there right now and not later. */
   const patientFacts = (b: DayBooking) => {
     if (!factsOpen) return null;
@@ -307,6 +360,16 @@ export default function TodayPanel({
       : undefined;
   // The next patient is the card on top, so the list below carries everybody else: no booking appears twice.
   const rows = next ? day.filter((b) => b.id !== next.id) : day;
+  /**
+   * «أكواد التحقق»: the bookings on this day whose code has not been confirmed yet. It sits above the list because it is
+   * the desk's work at the moment the patient walks in, not a report to read later.
+   */
+  const awaitingCode = day.filter(
+    (b) =>
+      b.code?.required &&
+      (b.code.status === 'PENDING' || b.code.status === 'EXPIRED') &&
+      ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(b.status),
+  );
   // The day's own actions, drawn once and used by the next-patient card and by every row.
   const actions = (b: DayBooking, primary: boolean) => (
     <div className="result-meta">
@@ -376,6 +439,41 @@ export default function TodayPanel({
         <p className="manage-message" role="status">
           {msg}
         </p>
+      )}
+      {awaitingCode.length > 0 && (
+        <div className="manage-message today-codes" aria-label="أكواد التحقق">
+          <strong>أكواد واتساب مستنية ({arabicDigits(awaitingCode.length)})</strong>
+          <p>الحجوزات دي مستنية كود من المريض على واتساب العيادة. اكتب الكود اللي وصل، أو ارفض لو مفيش رسالة.</p>
+          {awaitingCode.map((b) => (
+            <div className="today-code-row" key={b.id} data-code-booking={b.id}>
+              <span>
+                {b.patientNameSnapshot} · {b.publicReference}
+                {b.confirmedStartAt || b.preferredStartAt
+                  ? ` · ${timeOnly.format(new Date((b.confirmedStartAt ?? b.preferredStartAt) as string))}`
+                  : ''}
+                {b.code?.status === 'EXPIRED' ? ' · الكود انتهى' : ''}
+              </span>
+              <input
+                aria-label={`كود ${b.patientNameSnapshot}`}
+                inputMode="numeric"
+                dir="ltr"
+                maxLength={6}
+                placeholder="الكود"
+                value={codeDigits[b.id] ?? ''}
+                disabled={busyId === b.id}
+                onChange={(e) => setCodeDigits((current) => ({ ...current, [b.id]: e.target.value }))}
+              />
+              <button type="button" disabled={busyId === b.id} onClick={() => void verifyCode(b)}>
+                تأكيد
+              </button>
+              {canConfirm && (
+                <button type="button" disabled={busyId === b.id} onClick={() => void rejectCode(b)}>
+                  رفض
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
       )}
       {patientCode && (
         <div className="manage-message today-picker" aria-label="كود المريض">

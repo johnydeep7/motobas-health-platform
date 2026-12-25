@@ -44,6 +44,8 @@ const ENTITY_AR: Record<string, string> = {
   // The tables the panel's own screens and the doctor and patient screens write to. They were reaching the log
   // untranslated, so the owner read «تعديل ReportSettings» in the middle of an Arabic sentence.
   ReportSettings: 'تقارير المؤسسة',
+  BookingCodeSettings: 'إعدادات كود الحجز',
+  BookingCode: 'كود حجز',
   PlanSettings: 'خطط العيادة',
   ClinicPlanSettings: 'مستوى خطة',
   SiteAppearanceSettings: 'شكل الموقع',
@@ -81,6 +83,9 @@ const ACTION_AR: Record<string, string> = {
   ORGANIZATION_STATUS_UNVERIFIED: 'إرجاع منشأة لقيد المراجعة',
   ORGANIZATION_BOOKING_ACCEPTANCE_UPDATED: 'تغيير طريقة استقبال الحجوزات',
   ORGANIZATION_CANCEL_CUTOFF_UPDATED: 'تغيير موعد إغلاق الإلغاء قبل الزيارة',
+  BOOKING_CODE_SETTINGS_UPDATED: 'تعديل إعدادات كود الحجز',
+  BOOKING_CODE_VERIFIED: 'تأكيد كود حجز',
+  BOOKING_CODE_ISSUED: 'إصدار كود حجز',
   PLAN_SETTINGS_UPDATED: 'تعديل إعدادات الخطط',
   CLINIC_PLAN_SETTINGS_UPDATED: 'تعديل مستوى خطة',
   CLINIC_SELF_SIGNUP: 'عيادة سجّلت بنفسها',

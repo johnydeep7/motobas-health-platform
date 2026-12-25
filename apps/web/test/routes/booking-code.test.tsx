@@ -1,0 +1,47 @@
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import BookingCodeCard from '../../app/_components/BookingCodeCard';
+
+/**
+ * «كود واتساب للحجز» on the patient's side: the six digits, the one button that opens the clinic's own WhatsApp, and the
+ * replacement code the tracking page can ask for when the first one was lost.
+ */
+const inTen = () => new Date(Date.now() + 10 * 60_000).toISOString();
+
+describe('the WhatsApp code on the booking receipt', () => {
+  it('shows the six digits and one button that opens the clinic’s WhatsApp with the message already written', () => {
+    render(
+      <BookingCodeCard
+        issued={{ code: '482913', expiresAt: inTen(), whatsapp: { phone: '+201000000001', url: 'https://wa.me/201000000001?text=%D9%83' } }}
+      />,
+    );
+    expect(screen.getByText('482913')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'ابعت الكود واتساب' });
+    expect(link.getAttribute('href')).toBe('https://wa.me/201000000001?text=%D9%83');
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
+  it('says so plainly when the clinic has no WhatsApp number yet, and still shows the digits', () => {
+    render(<BookingCodeCard issued={{ code: '482913', expiresAt: inTen(), whatsapp: null }} />);
+    expect(screen.getByText('482913')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'ابعت الكود واتساب' })).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('رقم واتساب');
+  });
+
+  it('asks the server for a replacement code and shows what came back', async () => {
+    const onRequestNew = vi.fn(async () => ({
+      ok: true,
+      data: { code: '777111', expiresAt: inTen(), whatsapp: { phone: '+201000000001', url: 'https://wa.me/201000000001?text=x' } },
+    }));
+    render(<BookingCodeCard issued={null} status={{ required: true, status: 'EXPIRED' }} onRequestNew={onRequestNew} />);
+    fireEvent.click(screen.getByRole('button', { name: 'اطلب كود واتساب' }));
+    await waitFor(() => expect(screen.getByText('777111')).toBeInTheDocument());
+    expect(onRequestNew).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the clinic’s confirmation instead of offering a button', () => {
+    render(<BookingCodeCard issued={null} status={{ required: true, status: 'VERIFIED' }} />);
+    expect(screen.getByText(/اتأكد عند العيادة/)).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

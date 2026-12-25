@@ -20,6 +20,7 @@ import SiteAppearancePanel from '../../_components/SiteAppearancePanel';
 import SiteVisibilityPanel from '../../_components/SiteVisibilityPanel';
 import ReportSwitchesPanel from '../../_components/ReportSwitchesPanel';
 import PlanSettingsPanel from '../../_components/PlanSettingsPanel';
+import BookingCodesPanel from '../../_components/BookingCodesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
 import type { LoginResult } from '../../_components/LoginForm';
 import { apiClient, getCsrfToken, setCsrfToken } from '../../_lib/api-client';
@@ -61,6 +62,7 @@ const TAB_KEYS = [
   'claims',
   'places',
   'bookings',
+  'bookingcodes',
   'reviews',
   'users',
   'payments',
@@ -100,6 +102,7 @@ const SECTION_READS: Record<string, string[]> = {
   claims: ['/manage/directory-claims?status=PENDING'],
   places: ['/manage/places'],
   bookings: ['/manage/bookings?', '/manage/organizations'],
+  bookingcodes: ['/manage/booking-codes'],
   users: ['/manage/users'],
   patients: ['/manage/patient-accounts'],
   payments: ['/manage/payments?days=30'],
@@ -128,6 +131,7 @@ export default function ManagePage() {
     | 'claims'
     | 'places'
     | 'bookings'
+    | 'bookingcodes'
     | 'reviews'
     | 'users'
     | 'patients'
@@ -387,6 +391,7 @@ export default function ManagePage() {
       title: 'الحجوزات والناس والمدفوعات',
       tabs: [
         ['bookings', 'الحجوزات'],
+        ['bookingcodes', 'كود واتساب للحجز'],
         ['reviews', 'تقييمات المرضى'],
         ['inbox', 'الرسائل والطلبات'],
         ['users', 'المستخدمين'],
@@ -488,6 +493,7 @@ export default function ManagePage() {
           {tab === 'claims' && <ClaimsTab setMsg={setMsg} />}
           {tab === 'places' && <PlacesTab setMsg={setMsg} />}
           {tab === 'bookings' && <BookingsTab setMsg={setMsg} />}
+          {tab === 'bookingcodes' && <BookingCodesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'users' && <UsersTab setMsg={setMsg} />}
           {tab === 'patients' && <PatientsTab setMsg={setMsg} />}
           {tab === 'payments' && <PaymentsTab setMsg={setMsg} />}

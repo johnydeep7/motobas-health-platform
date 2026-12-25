@@ -32,6 +32,7 @@ import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
 import SiteHeader from '../_components/SiteHeader';
 import { PlaceName } from '../_lib/place-name';
 import BookingPass from '../_components/BookingPass';
+import BookingCodeCard from '../_components/BookingCodeCard';
 import WaitlistForm from '../_components/WaitlistForm';
 
 type Slot = { id: string; startsAt: string; endsAt: string; remainingCapacity: number };
@@ -53,6 +54,8 @@ type Result = {
   manageToken: string;
   status: string;
   payment?: { checkoutUrl: string; amountCents: number; expiresAt: string };
+  /** «كود واتساب»: present only while the owner's switch is open. */
+  verification?: { code: string; expiresAt: string; message?: string; whatsapp: { phone: string; url: string } | null };
 };
 /** The booking notice, served by the API so the words on the page and the words stored on the booking are one string. */
 type ConsentNotice = {
@@ -472,6 +475,9 @@ function BookForm() {
         <p>
           رقم الحجز: <strong>{result.publicReference}</strong>
         </p>
+        {/* «كود واتساب»: the six digits and the one button that sends them to the clinic, while the owner's switch is
+            open. Nothing is drawn on a site that never opened it. */}
+        {result.verification && <BookingCodeCard issued={result.verification} />}
         <p>
           رمز الإدارة:{' '}
           <strong className="token-value" dir="ltr">

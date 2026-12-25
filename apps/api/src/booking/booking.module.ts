@@ -11,9 +11,10 @@ import { ReportsModule } from '../reports/reports.module';
 import { ReportSettingsModule } from '../report-settings/report-settings.module';
 import { AdminAlertsModule } from '../admin-alerts/admin-alerts.module';
 import { GrowthModule } from '../growth/growth.module';
+import { BookingCodesModule } from '../booking-codes/booking-codes.module';
 
 @Module({
-  imports: [MessagingModule, PaymentsModule, ReportsModule, AdminAlertsModule, ReportSettingsModule, GrowthModule],
+  imports: [MessagingModule, PaymentsModule, ReportsModule, AdminAlertsModule, ReportSettingsModule, GrowthModule, BookingCodesModule],
   controllers: [BookingController],
   providers: [BookingService, BookingExpiryJob, SessionAuthGuard, OrganizationMembershipGuard, PlatformAdminGuard],
   exports: [BookingService],

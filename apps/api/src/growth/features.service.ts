@@ -26,6 +26,7 @@ export const FEATURE_KEYS = [
   'VISIT_BIRTH_FACTS',
   'VISIT_DIAGNOSIS_TAG',
   'DOCTOR_VIDEOS',
+  'BOOKING_WHATSAPP_CODE',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -80,6 +81,11 @@ export const FEATURE_COPY: Record<FeatureKey, { labelAr: string; descriptionAr: 
     labelAr: 'فيديوهات الأطباء',
     descriptionAr:
       'فيديو قصير على صفحة الطبيب: الدكتور أو أنت بتحطوا لينك يوتيوب، والصفحة بتعرض صورة معاينة وزر تشغيل، ومش بتحمّل حاجة من يوتيوب غير لما المريض يدوس تشغيل. وفي نتائج البحث بيظهر على كارت الطبيب إن عنده فيديو. مقفول افتراضيًا: وهو مقفول، الصفحة والبحث زي ما هما بالظبط والفيديوهات المحفوظة تفضل مخفية.',
+  },
+  BOOKING_WHATSAPP_CODE: {
+    labelAr: 'كود واتساب قبل تأكيد الحجز',
+    descriptionAr:
+      'المريض لما يحجز يتولد له كود ٦ أرقام وزر واحد يفتح واتساب على رقم العيادة برسالة جاهزة فيها الكود ورقم الحجز، والعيادة تلاقي الحجز في «أكواد التحقق» في شاشة اليوم وتأكد الكود أو ترفضه. من غير WhatsApp Business API ومن غير أي رسائل مدفوعة: الرسالة بتخرج من موبايل المريض نفسه. مقفول افتراضيًا، وهو مقفول الحجز بيمشي زي ما هو بالظبط من غير كود ولا خطوة زيادة.',
   },
   VISIT_DIAGNOSIS_TAG: {
     labelAr: 'وسم التشخيص على الزيارة',
