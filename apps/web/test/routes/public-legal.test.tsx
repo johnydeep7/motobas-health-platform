@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import PrivacyPage, { metadata as privacyMetadata } from '../../app/privacy/page';
+import PrivacyPage, { generateMetadata as privacyMetadata } from '../../app/privacy/page';
 import TermsPage, { metadata as termsMetadata } from '../../app/terms/page';
 import sitemap from '../../app/sitemap';
 import { mockFetch } from '../helpers/fetch';
@@ -43,10 +43,15 @@ describe('the privacy policy', () => {
     expect(screen.getByText(/آخر تحديث: ٢٥ ديسمبر ٢٠٢٦/)).toBeInTheDocument();
   });
 
-  it('tells search engines to index it at its own address', () => {
+  it('tells search engines to index it at its own address', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', SITE);
-    expect(privacyMetadata.robots).toEqual({ index: true, follow: true });
-    expect(privacyMetadata.alternates?.canonical).toBe(`${SITE}/privacy`);
+    mockFetch((url) => {
+      if (new URL(url, 'http://x').pathname.endsWith('/public/texts')) return { body: { texts: {} } };
+      return { body: {} };
+    });
+    const metadata = await privacyMetadata();
+    expect(metadata.robots).toEqual({ index: true, follow: true });
+    expect(metadata.alternates?.canonical).toBe(`${SITE}/privacy`);
   });
 });
 
