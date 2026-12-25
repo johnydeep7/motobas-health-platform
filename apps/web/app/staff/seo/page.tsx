@@ -16,6 +16,7 @@ import SiteHeader from '../../_components/SiteHeader';
  * ranking: it says what to fill in and what to keep the same everywhere, and that is all anyone can honestly promise.
  */
 
+type BranchRow = { id: string; name: string; addressLine?: string | null; phone?: string | null };
 type Membership = { organizationId: string; branchId: string | null; role: string; organization: { name: string } };
 type Profile = {
   organization: { id: string; name: string; description: string | null };
@@ -39,13 +40,22 @@ export default function ClinicSeoPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [scope, setScope] = useState<Membership | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [branches, setBranches] = useState<BranchRow[]>([]);
   const [note, setNote] = useState('');
   const [copied, setCopied] = useState('');
 
-  const loadProfile = useCallback(async (organizationId: string, branchId: string) => {
-    const r = await api(`/organizations/${organizationId}/branches/${branchId}/profile`);
-    if (r.ok) setProfile(r.data as Profile);
+  /**
+   * One branch's profile. A clinic-wide owner is not a member of the branch itself, so the branch's own read can be
+   * refused; the clinic read already carries the branch's name, address and phone, and those are what the words are
+   * built from, so the place is described from them instead of leaving the screen empty.
+   */
+  const readProfile = useCallback(async (organizationId: string, organizationName: string, branch: BranchRow): Promise<Profile> => {
+    const r = await api(`/organizations/${organizationId}/branches/${branch.id}/profile`);
+    if (r.ok) return r.data as Profile;
+    return {
+      organization: { id: organizationId, name: organizationName, description: null },
+      branch: { id: branch.id, name: branch.name, addressLine: branch.addressLine ?? '', phone: branch.phone ?? null },
+    };
   }, []);
 
   /**
@@ -60,7 +70,8 @@ export default function ClinicSeoPage() {
       if (mine?.branchId) {
         setBranches([]);
         setScope(mine);
-        await loadProfile(mine.organizationId, mine.branchId);
+        const r = await api(`/organizations/${mine.organizationId}/branches/${mine.branchId}/profile`);
+        if (r.ok) setProfile(r.data as Profile);
         return;
       }
       const clinic = memberships.find((m) => ['OWNER', 'MANAGER'].includes(m.role)) ?? null;
@@ -69,17 +80,19 @@ export default function ClinicSeoPage() {
         return;
       }
       const r = await api(`/organizations/${clinic.organizationId}`);
-      const list = r.ok ? ((r.data as { branches?: { id: string; name: string }[] }).branches ?? []) : [];
+      const org = r.ok ? (r.data as { name?: string; branches?: BranchRow[] }) : null;
+      const list = org?.branches ?? [];
       if (!list.length) {
         setScope(null);
         return;
       }
+      const name = org?.name ?? clinic.organization.name;
       setBranches(list);
       const first = list[0];
       setScope({ ...clinic, branchId: first.id });
-      await loadProfile(clinic.organizationId, first.id);
+      setProfile(await readProfile(clinic.organizationId, name, first));
     },
-    [loadProfile],
+    [readProfile],
   );
 
   useEffect(() => {
@@ -136,11 +149,12 @@ export default function ClinicSeoPage() {
   /** Another branch of the same clinic: the words and the link are that branch's, so both are read again. */
   const chooseBranch = useCallback(
     async (branchId: string) => {
-      if (!scope || !branchId) return;
+      const branch = branches.find((b) => b.id === branchId);
+      if (!scope || !branch) return;
       setScope({ ...scope, branchId });
-      await loadProfile(scope.organizationId, branchId);
+      setProfile(await readProfile(scope.organizationId, scope.organization.name, branch));
     },
-    [scope, loadProfile],
+    [scope, branches, readProfile],
   );
 
   const url = scope?.branchId ? `${typeof window === 'undefined' ? '' : window.location.origin}${clinicPath(scope.branchId)}` : '';

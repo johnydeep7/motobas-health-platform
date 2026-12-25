@@ -44,7 +44,9 @@ describe('the Google screen, an owner with a branch', () => {
     resetNav();
     const { calls } = mockFetch((url) => {
       if (url.includes('/auth/me')) return { body: { csrfToken: 'csrf', memberships: [membership('OWNER')] } };
-      if (url.includes('/organizations/org1/branches/br1/profile')) return { body: profile };
+      // A clinic-wide owner is not a member of the branch, so the branch's own read is refused; the clinic read is
+      // what describes the place.
+      if (url.includes('/organizations/org1/branches/br1/profile')) return { status: 403, body: {} };
       return undefined;
     });
     render(<ClinicSeoPage />);
@@ -101,12 +103,14 @@ describe('the Google screen, an owner whose membership covers the whole clinic',
         return {
           body: {
             branches: [
-              { id: 'br1', name: 'فرع مطوبس' },
+              { id: 'br1', name: 'فرع مطوبس', addressLine: 'شارع الجيش، مطوبس', phone: '01000000000' },
               { id: 'br2', name: 'فرع سيدي سالم' },
             ],
           },
         };
-      if (url.includes('/organizations/org1/branches/br1/profile')) return { body: profile };
+      // A clinic-wide owner is not a member of the branch, so the branch's own read is refused; the clinic read is
+      // what describes the place.
+      if (url.includes('/organizations/org1/branches/br1/profile')) return { status: 403, body: {} };
       if (url.includes('/organizations/org1/branches/br2/profile'))
         return {
           body: {
@@ -122,6 +126,8 @@ describe('the Google screen, an owner whose membership covers the whole clinic',
     expect(await screen.findByRole('heading', { name: 'صفحتك على ميعاد' })).toBeInTheDocument();
     expect(screen.queryByText(/مش مربوط بفرع/)).toBeNull();
     expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('فرع مطوبس');
+    // The clinic read supplies the address and the phone when the branch's own read is refused.
+    expect((screen.getByLabelText('نص جاهز') as HTMLTextAreaElement).value).toContain('عيادة النور');
     // Two branches, so he chooses, and the first one is already chosen.
     expect((screen.getByLabelText('الفرع') as HTMLSelectElement).value).toBe('br1');
     expect(screen.getByRole('option', { name: 'فرع سيدي سالم' })).toBeInTheDocument();
