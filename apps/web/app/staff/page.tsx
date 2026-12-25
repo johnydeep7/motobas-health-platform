@@ -699,6 +699,7 @@ export default function StaffPage() {
               </button>
             )}
             {canManage && <a href="/staff/team">فريق العمل</a>}
+            {canManage && <a href="/staff/seo">ظهورك على جوجل</a>}
             {memberships?.some((m) => m.role === 'DOCTOR') && <a href="/staff/me">صفحتي</a>}
             <button type="button" onClick={() => setView(view === 'password' ? 'list' : 'password')}>
               {view === 'password' ? 'رجوع' : 'كلمة المرور'}
