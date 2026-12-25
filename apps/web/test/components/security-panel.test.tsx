@@ -157,7 +157,7 @@ describe('«حالة الأمان» - turning the second factor on', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'ابدأ التفعيل' }));
 
-    expect(await screen.findByRole('img', { name: 'كود QR لتفعيل التحقق بخطوتين' })).toHaveAttribute(
+    expect(await screen.findByRole('img', { name: 'كود (QR) لتفعيل التحقق بخطوتين' })).toHaveAttribute(
       'src',
       expect.stringContaining('data:image/svg+xml'),
     );

@@ -98,7 +98,7 @@ describe('«تقارير العيادة»', () => {
 
     expect(await screen.findByText(/زيارة ·/)).toBeInTheDocument();
     expect(screen.getByText('مفيش زيارات في المدة دي.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'تنزيل CSV' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'تنزيل ملف (CSV)' })).toBeDisabled();
   });
 
   it('says the read failed instead of showing an empty page', async () => {

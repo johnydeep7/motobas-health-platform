@@ -336,7 +336,7 @@ describe('«شاشة اليوم» - the day the desk is working', () => {
     const box = await screen.findByLabelText('كود المريض');
     expect(box.textContent).toContain('كود ملف منى');
     expect(box.textContent).toContain('123456');
-    expect(within(box).getByAltText('QR كود المريض')).toHaveAttribute('src', 'data:image/png;base64,AAAA');
+    expect(within(box).getByAltText('كود (QR) للمريض')).toHaveAttribute('src', 'data:image/png;base64,AAAA');
     expect(container.textContent).toContain('الكود جاهز. المريض يكتبه في «ملفك عند ميعاد» أو يمسح الـ QR.');
     const sent = asks.find((a) => a.path.endsWith('/patient-code'))!;
     expect(sent.body).toEqual({ bookingId: 'bk1' });

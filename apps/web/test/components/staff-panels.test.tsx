@@ -112,7 +112,7 @@ describe('reports panel', () => {
     expect(screen.getByText(/مؤكد: ٢ · قيد المراجعة: ١/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /حجوزات يوم 2026-12-07 بالساعة/ })).toBeInTheDocument();
     expect(screen.getByText('محمد علي')).toBeInTheDocument();
-    expect(screen.getByText('تنزيل كملف Excel (CSV)')).toBeInTheDocument();
+    expect(screen.getByText('تنزيل كملف Excel')).toBeInTheDocument();
     expect(screen.getByText('أكتر يوم زحمة الأحد.')).toBeInTheDocument();
     expect(screen.getByText('+١٢٪')).toBeInTheDocument();
     expect(screen.getByText(/متوسط آخر ٤ أسابيع/)).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe('reports panel', () => {
     const load = async (path: string) => (path.startsWith('/reports/day') ? { ok: true, data: day } : { ok: true, data: stats });
     render(<ReportsPanel load={load} base="/reports" />);
 
-    fireEvent.click(await screen.findByText('تنزيل كملف Excel (CSV)'));
+    fireEvent.click(await screen.findByText('تنزيل كملف Excel'));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalledTimes(1);
     click.mockRestore();
@@ -468,7 +468,7 @@ describe('payments panel', () => {
     render(<PaymentsPanel call={call} organizationId="o1" />);
     await screen.findByText(/حساب Paymob متربط/);
 
-    fireEvent.change(screen.getByLabelText('المفتاح العام (Public key)'), { target: { value: 'pk_live_new' } });
+    fireEvent.change(screen.getByLabelText('المفتاح العام'), { target: { value: 'pk_live_new' } });
     fireEvent.change(screen.getByLabelText('المفتاح السري (Secret key)'), { target: { value: 'sk_live_new' } });
     fireEvent.change(screen.getByLabelText('HMAC secret'), { target: { value: 'hmac_new' } });
     fireEvent.change(screen.getByLabelText('أرقام Integration IDs (بفاصلة)'), { target: { value: '11, live-2' } });
@@ -476,7 +476,7 @@ describe('payments panel', () => {
 
     expect(await screen.findByText('تم حفظ حساب الدفع. المفاتيح اتخزنت مشفرة ومش هتظهر تاني.')).toBeInTheDocument();
     expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ integrationIds: [11, 'live-2'] });
-    expect((screen.getByLabelText('المفتاح العام (Public key)') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('المفتاح العام') as HTMLInputElement).value).toBe('');
   });
 
   it('offers the switch back to the clinic account while the platform holds the money', async () => {
