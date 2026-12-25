@@ -71,7 +71,9 @@ describe('«ظهورك على جوجل» - the pages', () => {
     // The section's own button comes first, the village's after it.
     fireEvent.click(screen.getAllByRole('button', { name: 'تعديل الكلام' })[1]);
 
-    expect(await screen.findByText(/specialty\/%D8%A3%D8%B3%D9%86%D8%A7%D9%86/)).toBeInTheDocument();
+    // The address is on the page twice on purpose: over the editor, and again in the Google preview.
+    const paths = await screen.findAllByText(/specialty\/%D8%A3%D8%B3%D9%86%D8%A7%D9%86/);
+    expect(paths.length).toBeGreaterThan(0);
   });
 });
 
@@ -105,7 +107,7 @@ describe('«ظهورك على جوجل» - writing the words', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'تعديل الكلام' }))[0]);
     fireEvent.change(screen.getByLabelText('عنوان الصفحة'), { target: { value: 'ع'.repeat(70) } });
 
-    expect(screen.getByText('ع'.repeat(70))).toBeInTheDocument();
+    expect(screen.getAllByText('ع'.repeat(70)).length).toBeGreaterThan(0);
     expect(screen.getByText(/العنوان أطول من ٦٠ حرف/)).toBeInTheDocument();
   });
 

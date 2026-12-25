@@ -48,6 +48,7 @@ const ENTITY_AR: Record<string, string> = {
   BookingCode: 'كود حجز',
   PlanSettings: 'خطط العيادة',
   ClinicPlanSettings: 'مستوى خطة',
+  SeoPageSettings: 'كلمات صفحة في ظهورها على جوجل',
   PlanStage: 'مرحلة في الباقات',
   PlanFeature: 'ميزة في الباقات',
   SiteAppearanceSettings: 'شكل الموقع',
