@@ -17,6 +17,7 @@ import { SchedulingModule } from './scheduling/scheduling.module';
 import { StaffInboxModule } from './inbox/staff-inbox.module';
 import { InboundModule } from './inbound/inbound.module';
 import { SiteContactModule } from './site-contact/site-contact.module';
+import { SeoPagesModule } from './seo-pages/seo-pages.module';
 import { SiteNavModule } from './site-nav/site-nav.module';
 import { SiteAppearanceModule } from './site-appearance/site-appearance.module';
 import { ReportSettingsModule } from './report-settings/report-settings.module';
@@ -48,6 +49,7 @@ import { SubmissionsModule } from './submissions/submissions.module';
     StaffInboxModule,
     InboundModule,
     SiteContactModule,
+    SeoPagesModule,
     SiteNavModule,
     SiteAppearanceModule,
     ReportSettingsModule,
