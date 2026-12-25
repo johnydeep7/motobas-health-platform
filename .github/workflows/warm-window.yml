@@ -3,7 +3,7 @@
 # Why this shape: Render's free plan gives the workspace 750 instance hours a month, a running free web
 # service spends one hour per hour, and when the allowance runs out Render suspends every free web service
 # until the first of the next month. One service awake around the clock needs ~744 hours in a 31-day month,
-# which leaves no margin at all. Awake 09:00-23:00 Cairo is 14 hours a day, ~434 hours in a 31-day month,
+# which leaves no margin at all. Awake 10:00-20:00 Cairo is 10 hours a day, ~310 hours in a 31-day month,
 # which leaves ~316 hours for visitors who wake the service outside the window. Mid-December 2026 the
 # workspace was at 448 of 750 with 17 days left, so the same window reaches 1 January with ~63 hours spare.
 #
@@ -15,7 +15,7 @@
 #
 # Why the cron looks like this: GitHub's scheduler is best-effort and, on a busy repository, a scheduled
 # run can start hours after its slot. The old version assumed a fire at the boundary hour would arrive on
-# time, so the 09:00 resume could be missed for a whole day and leave the site asleep. Now:
+# time, so the 10:00 resume could be missed for a whole day and leave the site asleep. Now:
 #   * the cron only has to deliver *a* run; it fires four times an hour at minutes that are not :00,
 #     which GitHub delays the most;
 #   * the run asks the real Cairo clock (TZ=Africa/Cairo) what the state should be, so a late run still
@@ -66,21 +66,21 @@ jobs:
           desired_state() {
             local hour
             hour=$(TZ=Africa/Cairo date +%-H)
-            if [ "$hour" -ge 9 ] && [ "$hour" -lt 23 ]; then
+            if [ "$hour" -ge 10 ] && [ "$hour" -lt 20 ]; then
               echo 1
             else
               echo 0
             fi
           }
 
-          # Seconds until the next 09:00 or 23:00 on the Cairo clock (0 when one is due now).
+          # Seconds until the next 10:00 or 20:00 on the Cairo clock (0 when one is due now).
           seconds_to_boundary() {
             local now candidate best=""
             now=$(date -u +%s)
             for offset in 0 1; do
               local day
               day=$(TZ=Africa/Cairo date -d "+${offset} day" +%Y-%m-%d)
-              for hm in 09:00 23:00; do
+              for hm in 10:00 20:00; do
                 candidate=$(date -d "TZ=\"Africa/Cairo\" ${day} ${hm}" +%s)
                 if [ "$candidate" -gt "$now" ] && { [ -z "$best" ] || [ "$candidate" -lt "$best" ]; }; then
                   best="$candidate"
