@@ -5,3 +5,4 @@ export * from './cairo';
 export * from './arabic';
 export * from './labels';
 export * from './facility';
+export * from './texts';

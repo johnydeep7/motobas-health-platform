@@ -1628,6 +1628,16 @@ model SiteContactSettings {
 /// request lives, when a reminder may go out, how long a session lasts. One row with a fixed id, written by the owner in
 /// the panel; a null column reads as the value the code shipped with, so a fresh database, a rollback and a row nobody
 /// saved all behave the same way, and this changes nothing on the live site on the day it ships.
+/// One sentence the owner changed, stored against its permanent key. A key with no row reads the default in the code.
+model SiteText {
+  key       String   @id @db.VarChar(120)
+  textAr    String?  @map("text_ar")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("site_texts")
+}
+
 model PlatformRule {
   id                         String   @id @default("rules") @db.VarChar(20)
   maxActiveBookingsPerPhone  Int?     @map("max_active_bookings_per_phone")

@@ -21,6 +21,7 @@ import SiteVisibilityPanel from '../../_components/SiteVisibilityPanel';
 import ReportSwitchesPanel from '../../_components/ReportSwitchesPanel';
 import PlanSettingsPanel from '../../_components/PlanSettingsPanel';
 import PlatformRulesPanel from '../../_components/PlatformRulesPanel';
+import SiteTextsPanel from '../../_components/SiteTextsPanel';
 import BookingCodesPanel from '../../_components/BookingCodesPanel';
 import PlanStagesPanel from '../../_components/PlanStagesPanel';
 import HomepageSettingsPanel from '../../_components/HomepageSettingsPanel';
@@ -58,6 +59,7 @@ const TAB_KEYS = [
   'reports',
   'plans',
   'rules',
+  'texts',
   'stages',
   'orgs',
   'pages',
@@ -132,6 +134,7 @@ export default function ManagePage() {
     | 'reports'
     | 'plans'
     | 'rules'
+    | 'texts'
     | 'stages'
     | 'orgs'
     | 'pages'
@@ -372,6 +375,7 @@ export default function ManagePage() {
         ['reports', 'تقارير المؤسسة'],
         ['plans', 'خطط العيادة والتجربة'],
         ['rules', 'قواعد المنصة'],
+        ['texts', 'النصوص'],
         ['stages', 'المراحل والميزات'],
       ],
     },
@@ -526,6 +530,7 @@ export default function ManagePage() {
           {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'rules' && <PlatformRulesPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'texts' && <SiteTextsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}
           {/* The same panel the home tab draws: the words, the chips and the order of the sections. It lives here too so
           «تحكم الموقع» is the one place he has to remember, and both screens write the same settings row. */}
