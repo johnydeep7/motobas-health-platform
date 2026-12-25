@@ -133,7 +133,7 @@ export default function BookingAlerts({ api }: { api: Loader }) {
       </p>
       {!status.enabled && <p className="note">إرسال التنبيهات مش متظبط على السيرفر دلوقتي.</p>}
       {status.enabled && !pushSupported() && (
-        <p className="note">المتصفح ده مش بيدعم الإشعارات. افتح اللوحة من Chrome أو Safari على الموبايل أو الكمبيوتر.</p>
+        <p className="note">المتصفح ده مش بيدعم الإشعارات. افتح اللوحة من كروم أو سفاري على الموبايل أو الكمبيوتر.</p>
       )}
       {status.enabled && pushSupported() && (
         <div className="manage-panel" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

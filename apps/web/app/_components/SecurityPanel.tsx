@@ -249,9 +249,9 @@ export default function SecurityPanel({ call }: { call: Call }) {
 
       {enrol && (
         <>
-          <p>١. افتح تطبيق المصادقة على موبايلك واختار «إضافة حساب» ثم «امسح كود QR».</p>
+          <p>١. افتح تطبيق المصادقة على موبايلك واختار «إضافة حساب» ثم «امسح كود (QR)».</p>
           {enrol.qr ? (
-            <img src={enrol.qr} alt="كود QR لتفعيل التحقق بخطوتين" width={200} height={200} className="qr" />
+            <img src={enrol.qr} alt="كود (QR) لتفعيل التحقق بخطوتين" width={200} height={200} className="qr" />
           ) : (
             <p>مقدرناش رسم الكود هنا. استخدم الكود المكتوب تحت بدل منه.</p>
           )}

@@ -314,7 +314,7 @@ export function auditActionAr(action: string): string {
   const noun = NOUN_AR[parts.slice(0, -1).join('_')] ?? NOUN_AR[parts[0] ?? ''];
   if (verb && noun) return `${verb} ${noun}`;
   if (verb) return verb;
-  return action;
+  return 'تغيير';
 }
 
 /** The metadata keys that show up often enough to deserve Arabic. Anything else is shown as the code it is. */

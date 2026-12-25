@@ -20,7 +20,9 @@ export function hoursForDay(hours: HourBlock[], weekday: number): HourBlock[] {
 export function osmEmbedUrl(lat: number, lng: number): string {
   const d = 0.006;
   const bbox = [lng - d, lat - d / 1.5, lng + d, lat + d / 1.5].map((n) => n.toFixed(5)).join('%2C');
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`;
+  // «locale=ar» is how the embed asks OpenStreetMap for its own words in Arabic. The map data and its
+  // attribution are untouched, and an embed that ignores the parameter simply stays in English.
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}&locale=ar`;
 }
 
 /** Opens the exact point in whichever map app the visitor has. */

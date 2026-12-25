@@ -6,6 +6,8 @@
  * move them: the two would not have stayed identical.
  */
 
+import { currencyAr } from './labels';
+
 export type FacilityShape = 'SERVICES' | 'TESTS' | 'PRODUCTS' | 'DEPARTMENTS';
 
 export const FACILITY_TYPE_AR: Record<string, string> = {
@@ -100,7 +102,7 @@ export function formatPrice(price: number | string | null | undefined, currency:
   if (!Number.isFinite(value)) return 'السعر مش مسجّل، اسأل المكان.';
   const rounded = Math.round(value * 100) / 100;
   const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
-  return `${arabicDigits(text)} ${currency === 'EGP' || !currency ? 'جنيه' : currency}`;
+  return `${arabicDigits(text)} ${currencyAr(currency)}`;
 }
 
 /**

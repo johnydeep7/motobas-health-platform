@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { PlaceName } from '../_lib/place-name';
+import { currencyAr } from '../_lib/labels';
 
 /**
  * The small sheet a patient reads before a booking starts: the place, the service, the day and the time, and the price
@@ -35,7 +36,7 @@ export function bookingHref(slot: BookingSheetSlot, mode: 'DIRECT' | 'REQUEST', 
 export function priceLabel(price: number | null | undefined, currency?: string | null): string | null {
   if (price === null || price === undefined || !Number.isFinite(price)) return null;
   const amount = price.toLocaleString('ar-EG', { maximumFractionDigits: 2 });
-  const unit = currency === 'EGP' || !currency ? 'جنيه' : currency;
+  const unit = currencyAr(currency);
   return `${amount} ${unit}`;
 }
 

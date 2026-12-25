@@ -277,7 +277,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
         <section className="result-card">
           <h2>البيانات</h2>
           <p>
-            <strong>النوع:</strong> {KIND_AR[l.kind] ?? l.kind}
+            <strong>النوع:</strong> {KIND_AR[l.kind] ?? 'مكان'}
           </p>
           <p>
             <strong>التخصص:</strong> {l.specialtyAr}
@@ -350,7 +350,7 @@ export default function PlaceView({ listing: l, booking, pageUrl }: { listing: S
               </p>
             )}
             <p className="note">
-              الخريطة من OpenStreetMap.{' '}
+              الخريطة من خرائط الشارع المفتوح.{' '}
               <a href={mapLink(lat as number, lng as number)} target="_blank" rel="noopener noreferrer">
                 افتح الموقع في تطبيق الخرائط
               </a>

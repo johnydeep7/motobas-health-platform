@@ -166,11 +166,11 @@ export function BookingsTab({ setMsg }: { setMsg: (m: string) => void }) {
                     <td>
                       {at ? fmt.format(new Date(at)) : 'من غير ميعاد محدد'}
                       <div className="cell-sub">
-                        {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? b.source}
+                        {b.mode === 'DIRECT' ? 'ميعاد محدد' : 'طلب ميعاد'} · {BOOKING_SOURCE[b.source] ?? 'غير معروف'}
                       </div>
                     </td>
                     <td>
-                      <span className={`status-pill is-${b.status.toLowerCase()}`}>{BOOKING_STATUS[b.status] ?? b.status}</span>
+                      <span className={`status-pill is-${b.status.toLowerCase()}`}>{BOOKING_STATUS[b.status] ?? 'حالة غير معروفة'}</span>
                       {b.payment ? (
                         <div className="cell-sub">
                           {b.payment.status === 'PAID' ? 'مدفوع' : b.payment.status === 'PENDING' ? 'دفع معلق' : b.payment.status}

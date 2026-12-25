@@ -25,8 +25,38 @@ export const BOOKING_MODE_AR: Record<string, string> = {
   CONTACT_ONLY: 'تواصل مع العيادة',
 };
 
+/** A payment's state in the words the report and the export use. */
+export const PAYMENT_STATUS_AR: Record<string, string> = {
+  PAID: 'مدفوع',
+  PENDING: 'مستني',
+  UNPAID: 'مش مدفوع',
+  FAILED: 'فشل',
+  REFUNDED: 'اترجّع',
+  CANCELLED: 'ملغي',
+};
+
 /** An organization's verification state, which shares a status chart with the bookings but not its words. */
 export const VERIFICATION_AR: Record<string, string> = { VERIFIED: 'موثقة', UNVERIFIED: 'غير موثقة' };
+
+/** A price's currency in a patient's words. A code nobody here knows is said as a plain currency, never as "USD". */
+export const CURRENCY_AR: Record<string, string> = {
+  EGP: 'جنيه',
+  USD: 'دولار',
+  EUR: 'يورو',
+  SAR: 'ريال سعودي',
+  AED: 'درهم',
+  KWD: 'دينار كويتي',
+  QAR: 'ريال قطري',
+  JOD: 'دينار أردني',
+  GBP: 'جنيه إسترليني',
+};
+
+/** The currency to print beside a price: its Arabic name, or «عملة أخرى» when the code is not one we name. */
+export const currencyAr = (code: string | null | undefined): string => {
+  const key = (code ?? '').trim().toUpperCase();
+  if (!key) return CURRENCY_AR.EGP;
+  return CURRENCY_AR[key] ?? 'عملة أخرى';
+};
 
 /** How each kind of place is named to a patient. */
 export const PLACE_KIND_AR: Record<string, string> = {

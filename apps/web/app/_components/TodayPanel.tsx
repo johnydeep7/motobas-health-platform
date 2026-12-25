@@ -485,7 +485,7 @@ export default function TodayPanel({
           {patientCode.qr && (
             // The QR carries the number and the code, nothing else; the patient scans it on «ملفك عند ميعاد».
             <p>
-              <img src={patientCode.qr} alt="QR كود المريض" width={220} height={220} />
+              <img src={patientCode.qr} alt="كود (QR) للمريض" width={220} height={220} />
             </p>
           )}
           <p>الكود صالح ١٥ دقيقة وبس، وبيتفتح بيه ملفه أول مرة. بعد كده بيدخل بجوجل أو بالإيميل أو من الأجهزة الموثوقة.</p>
@@ -560,7 +560,7 @@ export default function TodayPanel({
                   <article className="result-card" key={b.id} data-booking={b.id}>
                     <div className="today-head">
                       <h2>{b.patientNameSnapshot}</h2>
-                      <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? b.status}</span>
+                      <span className="result-type">{BOOKING_STATUS_AR[b.status] ?? 'حالة غير معروفة'}</span>
                     </div>
                     <p>
                       {start ? `${timeOnly.format(new Date(start))}${b.confirmedStartAt ? '' : ' (مقترح)'}` : 'من غير وقت'} · {b.service}

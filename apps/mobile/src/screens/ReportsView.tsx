@@ -159,7 +159,7 @@ export default function ReportsView({
           {day.bookings.map((b) => (
             <Card key={b.id}>
               <T bold>
-                {b.patientNameSnapshot} · {statusAr[b.status] ?? b.status}
+                {b.patientNameSnapshot} · {statusAr[b.status] ?? 'حالة غير معروفة'}
               </T>
               <T muted>
                 {b.confirmedStartAt

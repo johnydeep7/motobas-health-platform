@@ -93,7 +93,7 @@ export function ClaimsTab({ setMsg }: { setMsg: (m: string) => void }) {
                 <h2>
                   {c.listing.nameAr}{' '}
                   <span className="result-type">
-                    {KINDS[c.listing.kind] ?? c.listing.kind} · {c.listing.villageNameAr} · {CLAIM_STATUS[c.status] ?? c.status}
+                    {KINDS[c.listing.kind] ?? 'مكان'} · {c.listing.villageNameAr} · {CLAIM_STATUS[c.status] ?? 'حالة غير معروفة'}
                   </span>
                 </h2>
                 <p>
