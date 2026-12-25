@@ -719,7 +719,9 @@ export default function DoctorMePage() {
 
               <section className="card panel-card">
                 <h2>فيديوهات صفحتك</h2>
-                <p className="note">فيديو قصير بيظهر على صفحتك العامة. لينك يوتيوب بس، والصفحة مش بتحمّل حاجة منه غير لما المريض يدوس تشغيل.</p>
+                <p className="note">
+                  فيديو قصير بيظهر على صفحتك العامة. لينك يوتيوب بس، والصفحة مش بتحمّل حاجة منه غير لما المريض يدوس تشغيل.
+                </p>
                 <DoctorVideosPanel path="/me/doctor/videos" call={api} />
               </section>
 

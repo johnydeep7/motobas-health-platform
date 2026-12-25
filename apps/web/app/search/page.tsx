@@ -49,9 +49,13 @@ type DirectoryItem = {
     village: { nameAr: string; district: { nameAr: string } };
     organization: { name: string; type: string };
   };
-  doctor:
-    | { id: string; fullName: string; publicProfileEnabled?: boolean; hasVideo?: boolean; specialties: { specialty: { nameAr: string } }[] }
-    | null;
+  doctor: {
+    id: string;
+    fullName: string;
+    publicProfileEnabled?: boolean;
+    hasVideo?: boolean;
+    specialties: { specialty: { nameAr: string } }[];
+  } | null;
 };
 
 /** A place the directory holds, whether or not anyone can book it online yet. */

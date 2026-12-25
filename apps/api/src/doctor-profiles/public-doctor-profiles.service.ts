@@ -38,19 +38,19 @@ export class PublicDoctorProfilesService {
     const [videosOn, rows] = await Promise.all([
       this.features.isOn('DOCTOR_VIDEOS'),
       this.prisma.doctorProfile.findMany({
-      take: 16,
-      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
-      where: {
-        ...publicDoctorWhere,
-        ...(villageId ? affiliations({ ...publicBranch, villageId }) : {}),
-        AND: words.map((word) => ({
-          OR: [
-            { fullName: { contains: word, mode: 'insensitive' } },
-            { specialties: { some: { specialty: { isActive: true, nameAr: { contains: word, mode: 'insensitive' } } } } },
-          ],
-        })),
-      },
-      select: publicDoctorSummary,
+        take: 16,
+        orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+        where: {
+          ...publicDoctorWhere,
+          ...(villageId ? affiliations({ ...publicBranch, villageId }) : {}),
+          AND: words.map((word) => ({
+            OR: [
+              { fullName: { contains: word, mode: 'insensitive' } },
+              { specialties: { some: { specialty: { isActive: true, nameAr: { contains: word, mode: 'insensitive' } } } } },
+            ],
+          })),
+        },
+        select: publicDoctorSummary,
       }),
     ]);
     return { items: rows.map((row) => doctorSummary(row, videosOn)) };

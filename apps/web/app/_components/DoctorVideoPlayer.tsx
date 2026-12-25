@@ -8,15 +8,7 @@ import styles from './doctor-video-player.module.css';
  * script, no cookie, and nothing downloaded from YouTube's player. The preview picture comes from YouTube's thumbnail
  * host at a fixed size, so the page stays as light as a photo.
  */
-export default function DoctorVideoPlayer({
-  videoId,
-  title,
-  posterUrl,
-}: {
-  videoId: string;
-  title: string;
-  posterUrl: string;
-}) {
+export default function DoctorVideoPlayer({ videoId, title, posterUrl }: { videoId: string; title: string; posterUrl: string }) {
   const [playing, setPlaying] = useState(false);
   if (playing)
     return (

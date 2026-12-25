@@ -16,7 +16,16 @@ import { InboundModule } from '../inbound/inbound.module';
 import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 
 @Module({
-  imports: [BookingModule, PaymentsModule, AnalyticsModule, FacilityModule, ReportsModule, DirectoryModule, InboundModule, DoctorVideosModule],
+  imports: [
+    BookingModule,
+    PaymentsModule,
+    AnalyticsModule,
+    FacilityModule,
+    ReportsModule,
+    DirectoryModule,
+    InboundModule,
+    DoctorVideosModule,
+  ],
   controllers: [PlatformAdminController, AdminManageController],
   providers: [PlatformAdminAuthService, PlatformAdminReportingService, AdminManageService, PlatformAdminGuard],
 })
