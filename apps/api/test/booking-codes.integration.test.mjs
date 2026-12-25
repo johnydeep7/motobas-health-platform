@@ -245,3 +245,95 @@ test('with the switch closed again the desk cannot confirm a code, and a booking
   const refused = await staff('POST', codePath(booking.id, 'verify-code'), { code: '123456' });
   assert.equal(refused.status, 409);
 });
+
+test('the panel reads and writes every word and number of the feature, and the audit log keeps each field', async () => {
+  await setSwitch(true);
+  const admin = await prisma.platformAdmin.create({
+    data: { email: `bc-${tag()}@s.test`, displayName: 'المالك', passwordHash: await argon2.hash(PW), status: 'ACTIVE' },
+  });
+  const loginResponse = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: admin.email, password: PW }),
+  });
+  assert.ok(loginResponse.ok, 'admin login ' + loginResponse.status);
+  const headers = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await loginResponse.json()).accessToken };
+  const adminCall = (method, path, body) => fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+
+  const read = await (await adminCall('GET', '/platform-admin/manage/booking-codes')).json();
+  assert.equal(read.isOpen, true);
+  assert.equal(read.ttlMinutes, 10);
+  assert.equal(read.maxAttempts, 5);
+  assert.equal(read.messageIsDefault, true);
+  assert.ok(read.placeholders.some((p) => p.key === '{code}'));
+  assert.ok(read.stats && typeof read.stats.pendingNow === 'number');
+
+  // A message without the code is refused: the desk could not match it to a booking.
+  const refused = await adminCall('PATCH', '/platform-admin/manage/booking-codes', { messageTemplate: 'حجز {reference}' });
+  assert.equal(refused.status, 400);
+
+  const saved = await adminCall('PATCH', '/platform-admin/manage/booking-codes', {
+    messageTemplate: 'كود {code} لحجز {reference} في {clinic}',
+    ttlMinutes: 15,
+    maxAttempts: 3,
+    receivingPhone: '01099999999',
+    reason: 'تجربة',
+  });
+  const savedText = await saved.text();
+  assert.equal(saved.status, 200, savedText);
+  const after = JSON.parse(savedText);
+  assert.equal(after.changed, 4);
+  assert.equal(after.ttlMinutes, 15);
+  assert.equal(after.maxAttempts, 3);
+  assert.equal(after.receivingPhone, '+201099999999');
+  assert.equal(after.messageIsDefault, false);
+
+  const audit = await prisma.auditLog.findMany({
+    where: { action: 'BOOKING_CODE_SETTINGS_UPDATED' },
+    orderBy: { createdAt: 'desc' },
+    take: 4,
+  });
+  assert.equal(audit.length, 4);
+  assert.ok(audit.every((row) => row.reason === 'تجربة'));
+
+  const preview = await (
+    await adminCall('POST', '/platform-admin/manage/booking-codes/preview', { messageTemplate: 'كود {code} لـ {name}' })
+  ).json();
+  assert.match(preview.message, /^كود \d{6} لـ /);
+
+  // The new number and lifetime reach the next booking: the message goes to the panel's number, and the code lives 15 minutes.
+  const booking = await (await book()).json();
+  assert.ok(booking.verification.whatsapp.url.startsWith('https://wa.me/201099999999?text='));
+  const minutes = Math.round((new Date(booking.verification.expiresAt).getTime() - Date.now()) / 60_000);
+  assert.ok(minutes >= 14 && minutes <= 15, String(minutes));
+
+  // Back to the shipped words, so the rest of the suite and the live site are not left on a test message.
+  const reset = await adminCall('PATCH', '/platform-admin/manage/booking-codes', {
+    messageTemplate: '',
+    ttlMinutes: null,
+    maxAttempts: null,
+    receivingPhone: '',
+  });
+  assert.equal(reset.status, 200);
+  const back = await reset.json();
+  assert.equal(back.ttlMinutes, 10);
+  assert.equal(back.maxAttempts, 5);
+  assert.equal(back.receivingPhone, null);
+});
+
+test('a booking with no code, a confirmed code and a refused one all answer the desk sensibly', async () => {
+  await setSwitch(false);
+  const without = await (await book()).json();
+  await setSwitch(true);
+  const refusedNoCode = await staff('POST', codePath(without.id, 'verify-code'), { code: '123456' });
+  assert.equal(refusedNoCode.status, 409);
+
+  const booking = await (await book()).json();
+  const verified = await staff('POST', codePath(booking.id, 'verify-code'), { code: booking.verification.code });
+  assert.equal(verified.status, 201);
+  // A code that is already confirmed cannot be replaced, and a booking that is already cancelled cannot be refused again.
+  const replace = await post('/bookings/manage/code', { publicReference: booking.publicReference, manageToken: booking.manageToken });
+  assert.equal(replace.status, 409);
+  const rejected = await staff('POST', codePath(booking.id, 'reject-code'), {});
+  assert.equal(rejected.status, 409);
+});

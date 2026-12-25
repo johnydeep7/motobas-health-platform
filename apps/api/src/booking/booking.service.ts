@@ -2177,6 +2177,10 @@ export class BookingService {
     if (!(await this.codes.isOpen())) throw new ConflictException('خدمة كود الواتساب مقفولة دلوقتي.');
     const current = await this.prisma.$transaction((tx) => this.getScopedBooking(tx, organizationId, branchId, bookingId));
     if (!['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(current.status)) throw new ConflictException('الحجز ده مش شغال أصلاً.');
+    // A code the desk already confirmed cannot then be refused: the message did arrive, and cancelling the booking is a
+    // different action with its own button and its own reason.
+    const code = await this.prisma.bookingCode.findUnique({ where: { bookingId }, select: { status: true } });
+    if (code?.status === 'VERIFIED') throw new ConflictException('الكود ده اتأكد خلاص. لو عايز تلغي الحجز، الغيه من «الحجوزات».');
     const note = reason?.trim() ? `الكود ما وصلش: ${reason.trim()}` : 'الكود ما وصلش من المريض على واتساب';
     await this.cancelForStaff(organizationId, branchId, bookingId, actorUserId, note);
     await this.codes.markRejected(bookingId, reason?.trim() ?? null, actorUserId);
