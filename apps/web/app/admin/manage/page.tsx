@@ -46,12 +46,14 @@ import { AnalyticsTab } from './tabs/AnalyticsTab';
 import { AuditTab } from './tabs/AuditTab';
 import { ReviewsTab } from './tabs/ReviewsTab';
 import { AccountTab } from './tabs/AccountTab';
+import { SeoTab } from './tabs/SeoTab';
 
 /** Every section of the panel, as its own address: /admin/manage#places opens the places section. */
 const TAB_KEYS = [
   'site',
   'sitehome',
   'visibility',
+  'seo',
   'reports',
   'plans',
   'stages',
@@ -123,6 +125,7 @@ export default function ManagePage() {
     | 'site'
     | 'sitehome'
     | 'visibility'
+    | 'seo'
     | 'reports'
     | 'plans'
     | 'stages'
@@ -361,6 +364,7 @@ export default function ManagePage() {
         ['site', 'الشكل والهوية'],
         ['sitehome', 'النصوص والأقسام'],
         ['visibility', 'الظهور'],
+        ['seo', 'ظهورك على جوجل'],
         ['reports', 'تقارير المؤسسة'],
         ['plans', 'خطط العيادة والتجربة'],
         ['stages', 'المراحل والميزات'],
@@ -513,6 +517,7 @@ export default function ManagePage() {
           {tab === 'inbox' && <AdminInboxPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'site' && <SiteAppearancePanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'visibility' && <SiteVisibilityPanel call={(path, method, body) => api(path, method, body)} />}
+          {tab === 'seo' && <SeoTab setMsg={setMsg} />}
           {tab === 'reports' && <ReportSwitchesPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'plans' && <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />}
           {tab === 'stages' && <PlanStagesPanel call={(path, method, body) => api(path, method, body)} />}

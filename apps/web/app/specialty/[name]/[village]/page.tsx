@@ -13,6 +13,7 @@ import {
   collectionJsonLd,
   collectionMetadata,
   getSeoPageOverrides,
+  nextSlotLabel,
   placeWord,
   specialtyCopy,
   specialtyCrumbs,
@@ -43,22 +44,6 @@ type Listing = {
 
 const isEnabled = () => process.env.PUBLIC_DIRECTORY_ENABLED === 'true';
 
-/** The earliest appointment anyone can book here, as «النهاردة ٦:٣٠ م». Null when nobody has a free slot. */
-function nextSlotLabel(places: Listing[]): string | null {
-  const times = places
-    .map((place) => (place.nextSlotAt ? new Date(place.nextSlotAt) : null))
-    .filter((date): date is Date => !!date && !Number.isNaN(date.getTime()))
-    .sort((a, b) => a.getTime() - b.getTime());
-  if (!times.length) return null;
-  const first = times[0];
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', dateStyle: 'short' }).format(new Date());
-  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', dateStyle: 'short' }).format(first);
-  const clock = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(first);
-  if (day === today) return `النهاردة ${clock}`;
-  const date = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(first);
-  return `${date} ${clock}`;
-}
-
 /**
  * The village a page is about, matched by the same slug the address carries.
  *
@@ -83,7 +68,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     group: { key: group.key, nameAr: group.nameAr, kind: group.kind, count: places.length },
     count: places.length,
     villages: [],
-    nextSlotLabel: nextSlotLabel(places),
+    nextSlotLabel: nextSlotLabel(places.map((place) => place.nextSlotAt ?? null)),
   };
   const overrides = await getSeoPageOverrides();
   const copy = specialtyVillageCopy(facts, villageNameAr, overrides[specialtyVillageKey(group.key, villageNameAr)]);
@@ -113,7 +98,7 @@ export default async function SpecialtyVillagePage({ params }: { params: Params 
     group: { key: group.key, nameAr: group.nameAr, kind: group.kind, count: items.length },
     count: items.length,
     villages: [],
-    nextSlotLabel: nextSlotLabel(items),
+    nextSlotLabel: nextSlotLabel(items.map((place) => place.nextSlotAt ?? null)),
   };
   const copy = specialtyVillageCopy(facts, villageNameAr, overrides[specialtyVillageKey(group.key, villageNameAr)]);
   const crumbs = specialtyCrumbs(group, villageNameAr);

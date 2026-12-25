@@ -107,6 +107,27 @@ export async function getSeoPageOverrides(): Promise<Record<string, SeoPageOverr
   });
 }
 
+// ---------------------------------------------------------------- the nearest appointment
+
+/**
+ * The earliest appointment anyone can book, written the way the page says it: «النهاردة ٦:٣٠ م» today, and the day and
+ * the month when it is later. Null when nobody has a free slot, which is what keeps the page from promising a time that
+ * does not exist. Shared with the panel, so the preview he reads there names the same time the page names.
+ */
+export function nextSlotLabel(times: Array<string | null | undefined>): string | null {
+  const dates = times
+    .map((time) => (time ? new Date(time) : null))
+    .filter((date): date is Date => !!date && !Number.isNaN(date.getTime()))
+    .sort((a, b) => a.getTime() - b.getTime());
+  if (!dates.length) return null;
+  const first = dates[0];
+  const dayOf = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', dateStyle: 'short' }).format(date);
+  const clock = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(first);
+  if (dayOf(first) === dayOf(new Date())) return `النهاردة ${clock}`;
+  const day = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long' }).format(first);
+  return `${day} ${clock}`;
+}
+
 // ---------------------------------------------------------------- the words themselves
 
 /** «مكان» for one and two and eleven and above, «أماكن» from three to ten: a count that reads as Arabic. */

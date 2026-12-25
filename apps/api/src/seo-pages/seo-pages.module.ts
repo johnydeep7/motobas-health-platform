@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DirectoryModule } from '../directory/directory.module';
 import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { SeoPagesAdminController, SeoPagesPublicController } from './seo-pages.controller';
 import { SeoPagesService } from './seo-pages.service';
@@ -9,6 +10,7 @@ import { SeoPagesService } from './seo-pages.service';
  * needs nothing but the global PrismaService.
  */
 @Module({
+  imports: [DirectoryModule],
   controllers: [SeoPagesPublicController, SeoPagesAdminController],
   providers: [SeoPagesService, PlatformAdminGuard],
   exports: [SeoPagesService],
