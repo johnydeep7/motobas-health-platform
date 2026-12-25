@@ -1868,7 +1868,10 @@ model PlatformAdminPushSubscription {
 model FeatureSwitch {
   key           String   @id @db.VarChar(40)
   labelAr       String   @map("label_ar") @db.VarChar(120)
-  descriptionAr String   @map("description_ar") @db.VarChar(400)
+  /// The free Arabic copy the panel shows beside the switch, as long as it needs to be: TEXT, because a length limit
+  /// here is a limit on what the owner may be told about a switch, and one of these paragraphs already ran past 400
+  /// characters on a fresh database.
+  descriptionAr String   @map("description_ar")
   isEnabled     Boolean  @default(false) @map("is_enabled")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
