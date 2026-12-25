@@ -185,6 +185,12 @@ test('a code past its time cannot be confirmed, and the patient can replace it f
   await setSwitch(true);
   const booking = await (await book()).json();
   await prisma.bookingCode.update({ where: { bookingId: booking.id }, data: { expiresAt: new Date(Date.now() - 60_000) } });
+  // The patient comes back later, not one second after booking: the replacement is held back for a minute after the
+  // last issue, which is the rule that keeps a clinic's WhatsApp from being filled with codes.
+  await prisma.bookingEvent.updateMany({
+    where: { bookingId: booking.id, eventType: 'BOOKING_CODE_ISSUED' },
+    data: { createdAt: new Date(Date.now() - 2 * 60_000) },
+  });
 
   const late = await staff('POST', codePath(booking.id, 'verify-code'), { code: booking.verification.code });
   assert.equal(late.status, 409);
