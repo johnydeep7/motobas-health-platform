@@ -49,7 +49,13 @@ type DirectoryItem = {
     village: { nameAr: string; district: { nameAr: string } };
     organization: { name: string; type: string };
   };
-  doctor: { id: string; fullName: string; publicProfileEnabled?: boolean; specialties: { specialty: { nameAr: string } }[] } | null;
+  doctor: {
+    id: string;
+    fullName: string;
+    publicProfileEnabled?: boolean;
+    hasVideo?: boolean;
+    specialties: { specialty: { nameAr: string } }[];
+  } | null;
 };
 
 /** A place the directory holds, whether or not anyone can book it online yet. */
@@ -312,6 +318,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Searc
                           `د. ${doctorName(item.doctor.fullName)}`
                         )}
                         {item.doctor.specialties.length > 0 && ` · ${item.doctor.specialties.map((x) => x.specialty.nameAr).join('، ')}`}
+                        {features.DOCTOR_VIDEOS && item.doctor.hasVideo && <span className="result-type">فيه فيديو</span>}
                       </p>
                     )}
                     {item.medicalService.description && <p>{item.medicalService.description}</p>}

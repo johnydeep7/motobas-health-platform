@@ -5,6 +5,7 @@ import { DeleteBtn, ReasonBtn, EditBtn, errOf } from '../shared';
 import { api } from '../shared';
 import type { Json, Org, Doctor, Specialty } from '../types';
 import { DoctorProfileEditor } from './DoctorProfileEditor';
+import DoctorVideosPanel from '../../../_components/DoctorVideosPanel';
 import { doctorName } from '../../../_lib/names';
 
 export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
@@ -295,6 +296,7 @@ export function DoctorsTab({ setMsg }: { setMsg: (m: string) => void }) {
               />
             </div>
             <DoctorProfileEditor doctor={d} specialties={specialties} onSaved={() => void load()} />
+            <DoctorVideosPanel path={`/manage/doctors/${d.id}/videos`} call={api} onChanged={() => void load()} />
           </article>
         ))}
       </div>

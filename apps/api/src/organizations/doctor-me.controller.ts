@@ -20,6 +20,8 @@ import { AuthenticatedRequest, SessionAuthGuard } from '../auth/guards/session-a
 import { PrismaService } from '../prisma/prisma.service';
 import { SchedulingService } from '../scheduling/scheduling.service';
 import { CreateScheduleRuleDto } from '../scheduling/dto/create-schedule-rule.dto';
+import { DoctorVideosService } from '../doctor-profiles/doctor-videos.service';
+import { AddDoctorVideoDto, ReorderDoctorVideosDto, UpdateDoctorVideoDto } from '../doctor-profiles/doctor-videos.dto';
 import { GenerateSlotsDto } from '../scheduling/dto/generate-slots.dto';
 
 class UpdateDoctorMeDto {
@@ -38,6 +40,7 @@ export class DoctorMeController {
     private readonly prisma: PrismaService,
     private readonly scheduling: SchedulingService,
     private readonly dashboard: DoctorDashboardService,
+    private readonly videos: DoctorVideosService,
   ) {}
 
   /**
@@ -75,6 +78,40 @@ export class DoctorMeController {
   @Delete('bookings/:bookingId/note')
   clearNote(@Req() req: AuthenticatedRequest, @Param('bookingId', new ParseUUIDPipe()) bookingId: string) {
     return this.dashboard.clearVisitNote(req.authUser!.id, bookingId);
+  }
+
+  /**
+   * «فيديوهات صفحتك»: his own short videos, including the ones he hid. The answer carries the owner's switch too, so
+   * the screen can say plainly that nothing is public yet instead of leaving him wondering why his page is empty.
+   */
+  @Get('videos')
+  listVideos(@Req() req: AuthenticatedRequest) {
+    return this.videos.list({ kind: 'DOCTOR', userId: req.authUser!.id });
+  }
+
+  @Post('videos')
+  addVideo(@Req() req: AuthenticatedRequest, @Body() body: AddDoctorVideoDto) {
+    return this.videos.add({ kind: 'DOCTOR', userId: req.authUser!.id }, body);
+  }
+
+  /** The whole order at once, so two moves in a row cannot leave two videos on the same position. */
+  @Put('videos/order')
+  reorderVideos(@Req() req: AuthenticatedRequest, @Body() body: ReorderDoctorVideosDto) {
+    return this.videos.reorder({ kind: 'DOCTOR', userId: req.authUser!.id }, body.ids);
+  }
+
+  @Patch('videos/:videoId')
+  updateVideo(
+    @Req() req: AuthenticatedRequest,
+    @Param('videoId', new ParseUUIDPipe()) videoId: string,
+    @Body() body: UpdateDoctorVideoDto,
+  ) {
+    return this.videos.update({ kind: 'DOCTOR', userId: req.authUser!.id }, videoId, body);
+  }
+
+  @Delete('videos/:videoId')
+  removeVideo(@Req() req: AuthenticatedRequest, @Param('videoId', new ParseUUIDPipe()) videoId: string) {
+    return this.videos.remove({ kind: 'DOCTOR', userId: req.authUser!.id }, videoId);
   }
 
   /** The doctor answers a review about himself. */

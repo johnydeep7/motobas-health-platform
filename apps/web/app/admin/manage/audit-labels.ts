@@ -14,6 +14,7 @@ const ENTITY_AR: Record<string, string> = {
   BRANCH_SERVICE: 'خدمة في فرع',
   BranchService: 'خدمة في فرع',
   DoctorProfile: 'طبيب',
+  DoctorVideo: 'فيديو طبيب',
   DOCTOR_PROFILE: 'طبيب',
   Specialty: 'تخصص',
   SPECIALTY: 'تخصص',

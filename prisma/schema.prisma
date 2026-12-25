@@ -678,6 +678,7 @@ model DoctorProfile {
   publicCredentials         Json                     @default("[]") @map("public_credentials")
   publicSections            Json                     @default("[]") @map("public_sections")
   publicPhoto               DoctorProfilePhoto?
+  videos                    DoctorVideo[]
   user                      User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
   specialties               DoctorSpecialty[]
   organizationLinks         DoctorOrganizationLink[]
@@ -699,6 +700,31 @@ model DoctorProfilePhoto {
   doctor    DoctorProfile @relation(fields: [doctorId], references: [id], onDelete: Cascade)
 
   @@map("doctor_profile_photos")
+}
+
+/// A short video on a doctor's public page. Only a link is stored: the platform runs on free hosting with no file
+/// storage and a small database, so the bytes stay on YouTube and the page loads nothing from there until a patient
+/// presses play. One row per video, ordered by `position` inside its doctor.
+model DoctorVideo {
+  id        String         @id @default(uuid()) @db.Uuid
+  doctorId  String         @map("doctor_id") @db.Uuid
+  /// YOUTUBE today. The column exists so a second source can be added without a rewrite; the API accepts one value.
+  provider  String         @default("YOUTUBE") @db.VarChar(20)
+  /// The eleven-character YouTube id the link was read into, so the page builds its player from this and not from
+  /// whatever the doctor pasted.
+  videoId   String         @map("video_id") @db.VarChar(20)
+  /// The doctor's own line about the video, e.g. «كلمة عن العيادة». Empty means the page shows no caption.
+  titleAr   String?        @map("title_ar") @db.VarChar(120)
+  position  Int            @default(0)
+  /// The doctor hid it from his page without deleting it. The admin panel can hide it too.
+  isVisible Boolean        @default(true) @map("is_visible")
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  doctor    DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, videoId])
+  @@index([doctorId, position])
+  @@map("doctor_videos")
 }
 
 /// A section of the town's medical ground: a speciality a doctor practises, or a kind of place a patient goes to.

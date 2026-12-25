@@ -11,3 +11,9 @@
 @media(min-width:600px){.hero:has(.portrait){grid-template-columns:10rem minmax(0,1fr)}.credentials,.places{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .credentials li:only-child,.places li:only-child{grid-column:1/-1}
+
+/* «فيديوهات الأطباء»: one column on a phone, two from a tablet up, so a video never squeezes the text beside it. */
+.videos{display:grid;gap:var(--sp-4);grid-template-columns:minmax(0,1fr);margin-block-start:var(--sp-3)}
+.video{margin:0;display:grid;gap:var(--sp-2)}
+.video figcaption{font-size:var(--fs-small)}
+@media(min-width:600px){.videos{grid-template-columns:repeat(2,minmax(0,1fr))}}

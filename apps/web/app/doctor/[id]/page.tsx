@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SiteHeader from '../../_components/SiteHeader';
 import SiteFooter from '../../_components/SiteFooter';
+import DoctorVideoPlayer from '../../_components/DoctorVideoPlayer';
 import { getDoctorProfile } from '../../_lib/doctor-profile';
 import { doctorProfileHref } from '../../_lib/doctor-profile-model';
 import { arabicDigits } from '../../_lib/facility';
@@ -50,6 +51,24 @@ export default async function DoctorPage({ params }: { params: Params }) {
             <section className="result-card" aria-labelledby="doctor-bio">
               <h2 id="doctor-bio">نبذة عن الطبيب</h2>
               <p className={styles.prose}>{profile.publicBio}</p>
+            </section>
+          )}
+          {profile.videos && profile.videos.length > 0 && (
+            <section className="result-card" aria-labelledby="doctor-videos">
+              <h2 id="doctor-videos">فيديوهات الطبيب</h2>
+              <p className="note">فيديو قصير من الطبيب. التشغيل من هنا، ومش بيتحمّل أي حاجة من يوتيوب قبل ما تدوس تشغيل.</p>
+              <div className={styles.videos}>
+                {profile.videos.map((video) => (
+                  <figure className={styles.video} key={video.id}>
+                    <DoctorVideoPlayer
+                      videoId={video.videoId}
+                      title={video.titleAr || `فيديو د. ${doctorName(profile.fullName)}`}
+                      posterUrl={video.posterUrl}
+                    />
+                    {video.titleAr && <figcaption className="note">{video.titleAr}</figcaption>}
+                  </figure>
+                ))}
+              </div>
             </section>
           )}
           {profile.credentials.length > 0 && (

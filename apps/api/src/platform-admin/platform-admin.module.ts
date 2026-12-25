@@ -13,9 +13,19 @@ import { FacilityModule } from '../facility/facility.module';
 import { ReportsModule } from '../reports/reports.module';
 import { DirectoryModule } from '../directory/directory.module';
 import { InboundModule } from '../inbound/inbound.module';
+import { DoctorVideosModule } from '../doctor-profiles/doctor-videos.module';
 
 @Module({
-  imports: [BookingModule, PaymentsModule, AnalyticsModule, FacilityModule, ReportsModule, DirectoryModule, InboundModule],
+  imports: [
+    BookingModule,
+    PaymentsModule,
+    AnalyticsModule,
+    FacilityModule,
+    ReportsModule,
+    DirectoryModule,
+    InboundModule,
+    DoctorVideosModule,
+  ],
   controllers: [PlatformAdminController, AdminManageController],
   providers: [PlatformAdminAuthService, PlatformAdminReportingService, AdminManageService, PlatformAdminGuard],
 })

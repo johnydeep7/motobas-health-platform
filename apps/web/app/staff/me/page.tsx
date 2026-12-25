@@ -10,6 +10,7 @@ import { RATING_SCALE, stars } from '../../_lib/ratings';
 import { doctorName } from '../../_lib/names';
 import { formatPrice } from '../../_lib/facility';
 import SiteHeader from '../../_components/SiteHeader';
+import DoctorVideosPanel from '../../_components/DoctorVideosPanel';
 
 type Slot = { id: string; startsAt: string; endsAt: string; capacity: number; bookedCount: number };
 type Schedule = { id: string; weekday: number; startTime: string; endTime: string; effectiveFrom: string; effectiveTo: string | null };
@@ -714,6 +715,14 @@ export default function DoctorMePage() {
                 <button type="button" className="btn btn-brand btn-sm" onClick={() => void saveMinutes()} disabled={busy}>
                   حفظ المدة
                 </button>
+              </section>
+
+              <section className="card panel-card">
+                <h2>فيديوهات صفحتك</h2>
+                <p className="note">
+                  فيديو قصير بيظهر على صفحتك العامة. لينك يوتيوب بس، والصفحة مش بتحمّل حاجة منه غير لما المريض يدوس تشغيل.
+                </p>
+                <DoctorVideosPanel path="/me/doctor/videos" call={api} />
               </section>
 
               <section className="card panel-card">

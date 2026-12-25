@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, VerificationStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { doctorSummary, publicDoctorSummary, publicDoctorWhere, visibleRows } from './doctor-profile-public';
+import { publicVideo } from './doctor-videos';
+import { FeaturesService } from '../growth/features.service';
 
 const publicBranch = {
   isActive: true,
@@ -21,7 +23,10 @@ const affiliations = (branch: Prisma.BranchWhereInput): Prisma.DoctorProfileWher
 
 @Injectable()
 export class PublicDoctorProfilesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly features: FeaturesService,
+  ) {}
 
   async search(query: string | undefined, villageId: string | undefined) {
     const q = (typeof query === 'string' ? query : '')
@@ -30,25 +35,29 @@ export class PublicDoctorProfilesService {
       .replace(/^(?:د\.?|دكتور|دكتورة)\s+/, '');
     if (q.length < 2) return { items: [] };
     const words = q.split(/\s+/).slice(0, 8);
-    const rows = await this.prisma.doctorProfile.findMany({
-      take: 16,
-      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
-      where: {
-        ...publicDoctorWhere,
-        ...(villageId ? affiliations({ ...publicBranch, villageId }) : {}),
-        AND: words.map((word) => ({
-          OR: [
-            { fullName: { contains: word, mode: 'insensitive' } },
-            { specialties: { some: { specialty: { isActive: true, nameAr: { contains: word, mode: 'insensitive' } } } } },
-          ],
-        })),
-      },
-      select: publicDoctorSummary,
-    });
-    return { items: rows.map(doctorSummary) };
+    const [videosOn, rows] = await Promise.all([
+      this.features.isOn('DOCTOR_VIDEOS'),
+      this.prisma.doctorProfile.findMany({
+        take: 16,
+        orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
+        where: {
+          ...publicDoctorWhere,
+          ...(villageId ? affiliations({ ...publicBranch, villageId }) : {}),
+          AND: words.map((word) => ({
+            OR: [
+              { fullName: { contains: word, mode: 'insensitive' } },
+              { specialties: { some: { specialty: { isActive: true, nameAr: { contains: word, mode: 'insensitive' } } } } },
+            ],
+          })),
+        },
+        select: publicDoctorSummary,
+      }),
+    ]);
+    return { items: rows.map((row) => doctorSummary(row, videosOn)) };
   }
 
   async detail(id: string) {
+    const videosOn = await this.features.isOn('DOCTOR_VIDEOS');
     const row = await this.prisma.doctorProfile.findFirst({
       where: { id, ...publicDoctorWhere },
       select: {
@@ -58,6 +67,11 @@ export class PublicDoctorProfilesService {
         publicCredentials: true,
         publicSections: true,
         publicPhoto: { select: { updatedAt: true } },
+        videos: {
+          where: { isVisible: true },
+          orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
+          select: { id: true, videoId: true, titleAr: true, position: true, isVisible: true },
+        },
         organizationLinks: { where: { isActive: true, branch: publicBranch }, select: { branch: { select: branchSummary } }, take: 20 },
         services: {
           where: { ...publicService, branch: publicBranch },
@@ -77,12 +91,15 @@ export class PublicDoctorProfilesService {
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
     return {
-      ...doctorSummary(row),
+      ...doctorSummary(row, videosOn),
       publicBio: row.publicBio,
       yearsExperience: row.yearsExperience,
       credentials: visibleRows<{ kind: 'CERTIFICATE' | 'LICENSE'; title: string; issuer: string; year: number }>(row.publicCredentials),
       sections: visibleRows<{ heading: string; body: string }>(row.publicSections),
       photoPath: row.publicPhoto ? `/api/v1/directory/doctors/${id}/portrait?v=${row.publicPhoto.updatedAt.getTime()}` : null,
+      // The switch decides: while it is off the page is exactly what it was before the feature, and the rows stay
+      // saved for the day he opens it.
+      videos: videosOn ? row.videos.map(publicVideo) : [],
       branches,
     };
   }
@@ -97,12 +114,13 @@ export class PublicDoctorProfilesService {
   }
 
   async atOrganization(organizationId: string) {
+    const videosOn = await this.features.isOn('DOCTOR_VIDEOS');
     const rows = await this.prisma.doctorProfile.findMany({
       where: { ...publicDoctorWhere, ...affiliations({ ...publicBranch, organizationId }) },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
       take: 40,
       select: publicDoctorSummary,
     });
-    return rows.map(doctorSummary);
+    return rows.map((row) => doctorSummary(row, videosOn));
   }
 }

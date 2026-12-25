@@ -11,6 +11,7 @@ export default function DoctorProfileLinks({ doctors, label = 'الأطباء' }
           <a key={doctor.id} className="btn btn-ghost" href={doctorProfileHref(doctor.id)}>
             د. {doctorName(doctor.fullName)}
             {doctor.specialties.length > 0 ? ` · ${doctor.specialties.join('، ')}` : ''}
+            {doctor.hasVideo ? <span className="result-type">فيه فيديو</span> : null}
           </a>
         ))}
       </div>
