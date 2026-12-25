@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/commo
 import { AuditActorType } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeaturesService } from '../growth/features.service';
+import { PlanSettingsService } from '../plan-settings/plan-settings.service';
 import { localDateTimeToUtc } from '../scheduling/scheduling.time';
 import { HOURLY_ROW_LIMIT, buildHourlyReport, clampWindow } from './hourly-report';
 import { buildPatientReport, type PatientReportRow } from './patient-reports';
@@ -37,6 +38,7 @@ export class ReportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly features: FeaturesService,
+    private readonly plans: PlanSettingsService,
   ) {}
 
   /**
@@ -79,11 +81,12 @@ export class ReportsService {
     // «خطة العيادة»: the reports and the data are the first level. A clinic on the free plan is listed and takes
     // bookings; its numbers open when the owner moves it up. This is the plan and nothing else - the switches that
     // decide what may be collected on a patient are a different list and are not touched here.
+    // The refusal names the level that opens the reports, in the words he wrote for it in the panel, so renaming a
+    // level or rewriting what it includes changes this sentence too instead of leaving it behind in the code.
     if (scope.organizationId) {
       const org = await this.prisma.organization.findUnique({ where: { id: scope.organizationId }, select: { plan: true } });
       if (!org) throw new NotFoundException('Organization not found');
-      if (org.plan === 'FREE')
-        throw new ForbiddenException('التقارير والبيانات متاحة من المستوى الأول. اطلب من إدارة ميعاد ترقية خطة العيادة.');
+      if (org.plan === 'FREE') throw new ForbiddenException(await this.plans.reportsUpgradeMessage());
     }
     const window = this.patientWindow(query);
     const range = this.range(window.from, window.to);

@@ -524,7 +524,7 @@ describe('«خطة العيادة» - the plan on the clinic card', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ path: '/manage/organizations/o1/plan', method: 'PATCH' });
     expect(writes[0].body).toEqual({ plan: 'TIER_1', reason: 'اتفقنا' });
-    expect(setMsg.mock.calls[0][0]).toContain('التقارير والبيانات مفتوحة');
+    expect(setMsg.mock.calls[0][0]).toContain('تقارير العيادة وبياناتها');
     expect(reload).toHaveBeenCalled();
   });
 
