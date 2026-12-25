@@ -12,7 +12,7 @@ type Reply = { ok: boolean; status: number; data: unknown };
 const page = (doc: 'privacy' | 'terms' | 'deletion', published = true, isDefault = true) => ({ doc, published, isDefault });
 
 const panelCall = (over: { save?: Reply } = {}) =>
-  vi.fn(async (path: string, method?: string): Promise<Reply> => {
+  vi.fn(async (path: string, method?: string, _body?: unknown): Promise<Reply> => {
     if (path === '/manage/legal-settings' && (!method || method === 'GET'))
       return { ok: true, status: 200, data: { pages: [page('privacy'), page('terms'), page('deletion')], updatedAt: null } };
     return over.save ?? { ok: true, status: 200, data: { changed: 1, pages: [page('privacy'), page('terms'), page('deletion')] } };
@@ -36,8 +36,9 @@ describe('LegalPublishPanel', () => {
   });
 
   it('says what is off now, and a save that moved nothing says so instead of claiming a change', async () => {
-    const call = vi.fn(async (path: string, method?: string): Promise<Reply> => {
+    const call = vi.fn(async (path: string, method?: string, body?: unknown): Promise<Reply> => {
       if (!method) return { ok: true, status: 200, data: { pages: [page('privacy'), page('terms', false), page('deletion')] } };
+      expect(body).toMatchObject({ terms: false });
       return { ok: true, status: 200, data: { changed: 0, pages: [page('privacy'), page('terms', false), page('deletion')] } };
     });
     render(<LegalPublishPanel call={call} />);
