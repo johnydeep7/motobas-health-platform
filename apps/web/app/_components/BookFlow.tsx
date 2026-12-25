@@ -32,7 +32,7 @@ import { serverErrorText } from '../_lib/server-error';
 import { cairoDayKey, cairoHour, relativeDayLabel } from '../_lib/cairo';
 import SiteHeader from './SiteHeader';
 import { PlaceName } from '../_lib/place-name';
-import { type SiteTexts } from '../_lib/texts';
+import { textReader, type SiteTexts } from '../_lib/texts';
 import BookingPass from './BookingPass';
 import BookingCodeCard from './BookingCodeCard';
 import WaitlistForm from './WaitlistForm';
@@ -118,6 +118,8 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
 const get = (path: string) => api(path);
 
 function BookForm({ texts }: { texts: SiteTexts }) {
+  const t = textReader(texts);
+  const fill = (sentence: string, vars: Record<string, string>) => sentence.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '');
   const params = useSearchParams();
   const serviceId = params.get('service') ?? '';
   const queryMode: 'DIRECT' | 'REQUEST' = params.get('mode') === 'REQUEST' ? 'REQUEST' : 'DIRECT';
@@ -441,24 +443,24 @@ function BookForm({ texts }: { texts: SiteTexts }) {
     const text = `هذه بيانات إدارة حجزك. لا تشاركها إلا مع من تثق به.\nرقم الحجز: ${result.publicReference}\nرمز الإدارة: ${result.manageToken}\n${link}`;
     try {
       if (share && navigator.share) {
-        await navigator.share({ title: 'بيانات حجز خاصة', text });
-        setSaveMsg('تم فتح خيارات المشاركة.');
+        await navigator.share({ title: t('book.share.title'), text });
+        setSaveMsg(t('book.share.opened'));
       } else {
         await navigator.clipboard.writeText(text);
-        setSaveMsg('تم نسخ بيانات الحجز والرابط. احفظها في مكان خاص.');
+        setSaveMsg(t('book.share.copied'));
       }
     } catch (e) {
-      if (!(e instanceof Error && e.name === 'AbortError')) setSaveMsg('لم نتمكن من النسخ أو المشاركة. احفظ الرقم والرمز في مكان خاص.');
+      if (!(e instanceof Error && e.name === 'AbortError')) setSaveMsg(t('book.share.failed'));
     }
   }
   if (!serviceId)
     return (
       <div className="empty-state" role="status">
-        <h2>اختر الخدمة أولًا</h2>
-        <p>الحجز يبدأ من خدمة: ابحث عن التخصص أو اسم المكان، ثم اختر الخدمة والميعاد.</p>
+        <h2>{t('book.empty.title')}</h2>
+        <p>{t('book.empty.body')}</p>
         <p>
           <a className="btn btn-brand" href="/search">
-            ابحث عن خدمة
+            {t('book.empty.cta')}
           </a>
         </p>
       </div>
@@ -466,17 +468,17 @@ function BookForm({ texts }: { texts: SiteTexts }) {
   if (result)
     return (
       <div className="booking-summary">
-        <h2>{result.status === 'CONFIRMED' ? 'تم تأكيد الحجز' : 'استلمنا طلب الحجز'}</h2>
+        <h2>{result.status === 'CONFIRMED' ? t('book.receipt.confirmed') : t('book.receipt.requested')}</h2>
         {context}
         <p>
-          <strong>{mode === 'DIRECT' ? 'ميعاد الزيارة:' : 'اليوم المطلوب (غير مؤكد بعد):'}</strong>{' '}
+          <strong>{mode === 'DIRECT' ? t('book.receipt.visit') : t('book.receipt.requestedDay')}</strong>{' '}
           {mode === 'DIRECT'
             ? visitDate(receiptWhen)
             : receiptWhen
               ? `${new Date(`${receiptWhen}T12:00:00+02:00`).toLocaleDateString('ar-EG', { dateStyle: 'full', timeZone: 'Africa/Cairo' })}${receiptAt ? ` · ${timeFmt.format(new Date(receiptAt))}` : ''}`
               : 'غير محدد'}
         </p>
-        {mode === 'REQUEST' && receiptAt && <p className="security-note">الميعاد النهائي بتأكده العيادة على رقمك.</p>}
+        {mode === 'REQUEST' && receiptAt && <p className="security-note">{t('book.receipt.finalNote')}</p>}
         <p>
           رقم الحجز: <strong>{result.publicReference}</strong>
         </p>
@@ -498,7 +500,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
         />
         <div className="receipt-actions">
           <a className="btn btn-brand" href="/manage-booking">
-            حجوزاتي · افتح الحجز دون رمز
+            {t('book.receipt.mine')}
           </a>
           {mode === 'DIRECT' && receiptWhen && (
             <AddToCalendar
@@ -511,18 +513,16 @@ function BookForm({ texts }: { texts: SiteTexts }) {
           )}
         </div>
         <PatientReminders reference={result.publicReference} token={result.manageToken} start={mode === 'DIRECT' ? receiptWhen : null} />
-        <p className="security-note">الحجز محفوظ على هذا الجهاز، ويمكنك فتحه من «إدارة الحجز» دون كتابة الرمز مرة أخرى.</p>
+        <p className="security-note">{t('book.receipt.saved')}</p>
         <div className="receipt-actions">
           <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(false)}>
-            انسخ بيانات الحجز
+            {t('book.receipt.copy')}
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => void keepBooking(true)}>
-            مشاركة بيانات الإدارة الخاصة
+            {t('book.receipt.sharePrivate')}
           </button>
         </div>
-        <p className="security-note">
-          المشاركة الخاصة تتضمن رمز الإدارة، وتتيح لمن يستلمها تغيير الحجز أو إلغاءه. شاركها مع شخص موثوق فقط.
-        </p>
+        <p className="security-note">{t('book.receipt.shareWarn')}</p>
         {saveMsg && (
           <p role="status" className="manage-message">
             {saveMsg}
@@ -533,7 +533,7 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             className="btn btn-ghost"
             href={`/manage-booking#r=${encodeURIComponent(result.publicReference)}&t=${encodeURIComponent(result.manageToken)}`}
           >
-            افتح صفحة إدارة الحجز (لتغيير الميعاد أو الإلغاء)
+            {t('book.receipt.manage')}
           </a>
         </p>
         <p className="receipt-line">
@@ -543,27 +543,25 @@ function BookForm({ texts }: { texts: SiteTexts }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            أرسل رقم الحجز على واتساب
+            {t('book.receipt.whatsapp')}
           </a>
         </p>
         {result.payment && (
           <p className="receipt-line">
             <a className="btn btn-accent" href={result.payment.checkoutUrl} rel="noopener noreferrer">
-              ادفع {(result.payment.amountCents / 100).toFixed(2)} جنيه الآن
+              {fill(t('book.receipt.pay'), { amount: (result.payment.amountCents / 100).toFixed(2) })}
             </a>
             <br />
             <span className="security-note">
-              يُلغى الحجز إذا لم يتم الدفع خلال{' '}
-              {Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))} دقيقة. وإذا دفعت ثم أردت
-              الإلغاء، ستتواصل معك العيادة لرد المبلغ.
+              {fill(t('book.receipt.payWindow'), {
+                minutes: String(Math.max(1, Math.round((new Date(result.payment.expiresAt).getTime() - Date.now()) / 60000))),
+              })}
             </span>
           </p>
         )}
-        {!result.payment && <p className="security-note">الدفع نقدًا في العيادة.</p>}
-        <p className="security-note">رسالة واتساب تحمل رقم الحجز فقط. رمز الإدارة سري ولا يُرسل فيها.</p>
-        <p className="security-note">
-          احفظ الرقم والرمز الآن. يظهر الرمز مرة واحدة، وبه يمكنك إلغاء الحجز أو متابعته من صفحة إدارة الحجز. وإذا فُقد، تواصل مع العيادة.
-        </p>
+        {!result.payment && <p className="security-note">{t('book.receipt.cash')}</p>}
+        <p className="security-note">{t('book.receipt.waOnlyRef')}</p>
+        <p className="security-note">{t('book.receipt.keepNow')}</p>
       </div>
     );
   const needsCode = otpOn && !vtoken;
