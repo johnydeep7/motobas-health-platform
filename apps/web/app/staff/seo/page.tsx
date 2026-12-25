@@ -24,14 +24,6 @@ type Profile = {
 
 const api = apiClient('');
 
-/** «١٠:٠٠ ص» from «10:00», so the text reads like the rest of the site. */
-function clock(value: string): string {
-  const [hours, minutes] = value.split(':').map((part) => Number(part));
-  const suffix = hours < 12 ? 'ص' : 'م';
-  const hour = hours % 12 === 0 ? 12 : hours % 12;
-  return `${hour}:${String(minutes).padStart(2, '0')} ${suffix}`;
-}
-
 /** The paragraph the owner pastes into Google, Facebook and anywhere else that asks who the place is. */
 function readyText(profile: Profile, url: string): string {
   const name = profile.organization.name;
