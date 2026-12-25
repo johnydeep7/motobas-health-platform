@@ -70,17 +70,23 @@ export type FacilityFileData = {
 /** Every number on this screen in the digits the rest of the panel uses. */
 const arNum = (value: number) => value.toLocaleString('ar-EG');
 
+/**
+ * One value as he reads it: a nested change is named by the same map as the row around it, numbers are in Arabic
+ * digits, a date is a date rather than the ISO string the log stores, and an empty value says so.
+ */
 function detailText(value: unknown): string {
   if (value === null || value === undefined || value === '') return 'مش محدد';
-  if (Array.isArray(value)) return value.map((v) => String(v)).join('، ');
+  if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
+  if (typeof value === 'number') return arNum(value);
+  if (Array.isArray(value)) return value.map(detailText).join('، ');
   if (value && typeof value === 'object') {
     const row = value as Record<string, unknown>;
     return Object.entries(row)
-      .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join('، ') : String(v)}`)
+      .map(([k, v]) => `${auditFieldAr(k)}: ${detailText(v)}`)
       .join(' · ');
   }
-  if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
-  return String(value);
+  const text = String(value);
+  return /^\d{4}-\d{2}-\d{2}T/.test(text) ? when(text) : text;
 }
 
 /** A status inside a timeline row is a code the panel already has Arabic for; anything else prints as it is. */
