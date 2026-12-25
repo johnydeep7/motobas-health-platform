@@ -807,7 +807,7 @@ function BookForm() {
           )}
         </>
       )}
-      {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !agreed || !detail) && (
+      {!busy && (needsCode || (mode === 'DIRECT' && !slotId) || !consent || !detail) && (
         <p className="hint">
           {!detail
             ? 'الخدمة مش محمّلة. حدّث الصفحة.'
@@ -815,9 +815,7 @@ function BookForm() {
               ? 'اكتب اسمك ورقمك وتحقق منه لإكمال الحجز.'
               : mode === 'DIRECT' && !slotId
                 ? 'اختر ميعادًا.'
-                : !consent
-                  ? 'نص الموافقة مش محمّل. حدّث الصفحة.'
-                  : 'وافق على الملخص لإكمال الحجز.'}
+                : 'نص الموافقة مش محمّل. حدّث الصفحة.'}
         </p>
       )}
       <section className="consent-box" aria-labelledby="consent-h">
@@ -846,6 +844,9 @@ function BookForm() {
               />
               <span>{consent.agreeLabel}</span>
             </label>
+            {/* The one thing left before the button opens, said where the box is: a quiet line under the tick,
+                not a warning above the whole card. It goes away the moment the box is ticked. */}
+            {!agreed ? <p className="hint consent-agree-hint">{arMsg.consent}</p> : null}
           </>
         ) : (
           <p className="hint">{consentLoading ? 'جارٍ تحميل نص الموافقة...' : 'لم نتمكن من تحميل نص الموافقة. حدّث الصفحة لإكمال الحجز.'}</p>
