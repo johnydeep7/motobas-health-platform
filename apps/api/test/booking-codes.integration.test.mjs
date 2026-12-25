@@ -337,3 +337,54 @@ test('a booking with no code, a confirmed code and a refused one all answer the 
   const rejected = await staff('POST', codePath(booking.id, 'reject-code'), {});
   assert.equal(rejected.status, 409);
 });
+
+test('the panel lists the codes still waiting, marks the ones that ran out, and drops a code once the desk answers', async () => {
+  await setSwitch(true);
+  const admin = await prisma.platformAdmin.create({
+    data: { email: `bcw-${tag()}@s.test`, displayName: 'المالك', passwordHash: await argon2.hash(PW), status: 'ACTIVE' },
+  });
+  const loginResponse = await fetch(API + '/platform-admin/login', {
+    method: 'POST',
+    headers: { ...J, 'x-client-type': 'mobile' },
+    body: JSON.stringify({ email: admin.email, password: PW }),
+  });
+  assert.ok(loginResponse.ok, 'admin login ' + loginResponse.status);
+  const headers = { ...J, 'x-client-type': 'mobile', authorization: 'Bearer ' + (await loginResponse.json()).accessToken };
+  const readPanel = async () => (await fetch(API + '/platform-admin/manage/booking-codes', { headers })).json();
+  const rowFor = (panel, reference) => (panel.awaiting ?? []).find((row) => row.reference === reference);
+
+  const before = await readPanel();
+  assert.ok(Array.isArray(before.awaiting), 'the panel carries a list, empty or not');
+
+  // A fresh booking is waiting: the panel says who, on which booking, and how long is left — never the digits.
+  const booking = await (await book()).json();
+  const waiting = await readPanel();
+  const row = rowFor(waiting, booking.publicReference);
+  assert.ok(row, 'the waiting booking is listed');
+  assert.equal(row.expired, false);
+  assert.equal(row.attemptsLeft, 5);
+  assert.equal(row.bookingStatus, 'CONFIRMED');
+  assert.ok(new Date(row.expiresAt).getTime() > Date.now());
+  assert.ok(!JSON.stringify(row).includes(booking.verification.code), 'the digits are never in the panel answer');
+
+  // A code whose time has run out stays visible, marked expired, so the owner can see it instead of wondering.
+  const stale = await (await book()).json();
+  await prisma.bookingCode.update({
+    where: { bookingId: stale.id },
+    data: { expiresAt: new Date(Date.now() - 60_000) },
+  });
+  const withStale = rowFor(await readPanel(), stale.publicReference);
+  assert.ok(withStale, 'an expired code is still listed for the owner');
+  assert.equal(withStale.expired, true);
+
+  // The desk answers, and the booking leaves the list: the panel only carries work that is still open.
+  const verified = await staff('POST', codePath(booking.id, 'verify-code'), { code: booking.verification.code });
+  assert.equal(verified.status, 201);
+  assert.equal(rowFor(await readPanel(), booking.publicReference), undefined);
+
+  // A booking the clinic cancelled is not waiting for anything, so it is not in the list either.
+  const cancelled = await (await book()).json();
+  await prisma.booking.update({ where: { id: cancelled.id }, data: { status: 'CANCELLED' } });
+  assert.equal(rowFor(await readPanel(), cancelled.publicReference), undefined);
+  await setSwitch(false);
+});

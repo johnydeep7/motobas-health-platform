@@ -59,4 +59,60 @@ describe('the WhatsApp code section of the admin panel', () => {
     expect(confirm).toHaveBeenCalled();
     confirm.mockRestore();
   });
+
+  it('lists the codes still waiting, so the owner sees them without the day screen', async () => {
+    const call = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      data: {
+        ...settings,
+        isOpen: true,
+        awaiting: [
+          {
+            bookingId: 'b-1',
+            reference: 'MTB-81C21A3998',
+            patientName: 'مريض منتظر',
+            patientPhone: '+201555000124',
+            clinic: 'عيادة د. منى',
+            branch: 'الفرع الرئيسي',
+            service: 'كشف عام',
+            when: new Date(Date.now() + 3600_000).toISOString(),
+            expiresAt: new Date(Date.now() + 8 * 60_000).toISOString(),
+            expired: false,
+            lockedOut: false,
+            attemptsLeft: 5,
+            bookingStatus: 'CONFIRMED',
+          },
+          {
+            bookingId: 'b-2',
+            reference: 'MTB-EXPIRED01',
+            patientName: 'مريض انتهى',
+            patientPhone: '+201555000125',
+            clinic: 'عيادة د. منى',
+            branch: 'الفرع الرئيسي',
+            service: 'كشف عام',
+            when: new Date(Date.now() + 7200_000).toISOString(),
+            expiresAt: new Date(Date.now() - 60_000).toISOString(),
+            expired: true,
+            lockedOut: false,
+            attemptsLeft: 5,
+            bookingStatus: 'CONFIRMED',
+          },
+        ],
+      },
+    }));
+    render(<BookingCodesPanel call={call} />);
+    await waitFor(() => expect(screen.getByText('أكواد مستنية من العملاء (2)')).toBeInTheDocument());
+    expect(screen.getByText('MTB-81C21A3998')).toBeInTheDocument();
+    expect(screen.getByText('MTB-EXPIRED01')).toBeInTheDocument();
+    expect(screen.getByText('انتهى')).toBeInTheDocument();
+    // The digits were never stored, so the panel cannot print them — and says so instead of pretending.
+    expect(screen.getByText(/الأرقام مش متخزنة عندنا/)).toBeInTheDocument();
+  });
+
+  it('says there is nothing waiting when the list is empty', async () => {
+    const call = vi.fn(async () => ({ ok: true, status: 200, data: { ...settings, awaiting: [] } }));
+    render(<BookingCodesPanel call={call} />);
+    await waitFor(() => expect(screen.getByText('مفيش أكواد مستنية دلوقتي.')).toBeInTheDocument());
+  });
 });

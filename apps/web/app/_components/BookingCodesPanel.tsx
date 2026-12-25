@@ -4,12 +4,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * «كود واتساب للحجز»: the switch, the words the patient sends, how long the code lives, how many tries the desk gets,
- * and which number receives it.
+ * which number receives it, and the codes still waiting for an answer — so the owner sees them here, without opening the
+ * day screen.
  *
  * Nothing here sends a message and nothing here costs money. The patient's own WhatsApp sends the message, which is why
  * this is the one confirmation channel the platform can afford on a free plan — and why the panel, not the code, holds
  * every word of it.
  */
+type Awaiting = {
+  bookingId: string;
+  reference: string;
+  patientName: string;
+  patientPhone: string;
+  clinic: string;
+  branch: string;
+  service: string;
+  when: string | null;
+  expiresAt: string;
+  expired: boolean;
+  lockedOut: boolean;
+  attemptsLeft: number;
+  bookingStatus: string;
+};
 type Settings = {
   isOpen: boolean;
   messageTemplate: string;
@@ -23,6 +39,7 @@ type Settings = {
   placeholders?: { key: string; labelAr: string }[];
   limits?: { ttlMinutesMin?: number; ttlMinutesMax?: number; attemptsMin?: number; attemptsMax?: number; messageMax?: number };
   stats?: { last24h?: Record<string, number>; pendingNow?: number };
+  awaiting?: Awaiting[];
 };
 type Call = (path: string, method?: string, body?: unknown) => Promise<{ ok: boolean; status: number; data: unknown }>;
 
@@ -31,6 +48,29 @@ const errOf = (data: unknown): string => {
   const message = body?.message;
   if (Array.isArray(message)) return String(message[0] ?? 'الحفظ فشل.');
   return typeof message === 'string' && message ? message : 'الحفظ فشل. جرّب تاني.';
+};
+
+/** The panel's clock, in the clinic's own timezone, so a waiting code reads as «١٠:٥٦ ص» and not as an ISO string. */
+const whenAr = (iso: string | null, withDate = false): string => {
+  if (!iso) return 'غير محدد';
+  try {
+    return new Intl.DateTimeFormat('ar-EG', {
+      timeZone: 'Africa/Cairo',
+      ...(withDate ? { dateStyle: 'short' as const } : {}),
+      timeStyle: 'short',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+};
+
+/** How long is left on a waiting code, in words the owner can act on. */
+const leftAr = (row: Awaiting): string => {
+  if (row.expired) return 'انتهى';
+  if (row.lockedOut) return 'اتقفل بعد المحاولات';
+  const minutes = Math.round((new Date(row.expiresAt).getTime() - Date.now()) / 60_000);
+  if (minutes <= 0) return 'انتهى';
+  return minutes <= 1 ? 'أقل من دقيقة' : `${minutes} دقيقة`;
 };
 
 export default function BookingCodesPanel({ call }: { call: Call }) {
@@ -167,6 +207,55 @@ export default function BookingCodesPanel({ call }: { call: Call }) {
           انتهى {stats.last24h?.EXPIRED ?? 0}. مستني دلوقتي: {stats.pendingNow ?? 0}.
         </p>
       )}
+
+      <section aria-labelledby="awaiting-codes-title">
+        <h3 id="awaiting-codes-title">أكواد مستنية من العملاء ({settings?.awaiting?.length ?? 0})</h3>
+        <p className="note">
+          كل حجز مستني كود من غير ما تفتح شاشة اليوم. التأكيد نفسه بيتم من «أكواد واتساب مستنية» في شاشة اليوم — الكتابة هنا للعلم والمتابعة
+          بس، والأرقام مش متخزنة عندنا عشان تتعرض.
+        </p>
+        {settings?.awaiting?.length ? (
+          <table className="review-table">
+            <thead>
+              <tr>
+                <th>الحجز</th>
+                <th>المريض</th>
+                <th>التليفون</th>
+                <th>العيادة</th>
+                <th>الميعاد</th>
+                <th>الكود بيخلص</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {settings.awaiting.map((row) => (
+                <tr key={row.bookingId}>
+                  <td>
+                    <bdi>{row.reference}</bdi>
+                  </td>
+                  <td>{row.patientName}</td>
+                  <td dir="ltr">{row.patientPhone}</td>
+                  <td>
+                    {row.clinic}
+                    <br />
+                    <span className="note">{row.service}</span>
+                  </td>
+                  <td>{whenAr(row.when, true)}</td>
+                  <td>{whenAr(row.expiresAt)}</td>
+                  <td>{leftAr(row)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="manage-message" role="status">
+            مفيش أكواد مستنية دلوقتي.
+          </p>
+        )}
+        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void load()}>
+          حدّث القائمة
+        </button>
+      </section>
 
       <label className="field">
         <span>نص الرسالة اللي المريض بيبعتها</span>
