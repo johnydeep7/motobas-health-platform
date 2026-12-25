@@ -1,0 +1,67 @@
+# The app's web preview, built here instead of on Render.
+#
+# Render's Static Sites build this export on their own builders and those ran out of build minutes for the month, which
+# took the preview down with them. The repository is public, so GitHub's runners build it for nothing, and Pages serves
+# the result at https://johnydeep7.github.io/motobas-health-platform/ .
+#
+# The export is a single page: every screen is drawn in the browser, so the app is entered at the root and never at a
+# deep link. The copy of index.html as 404.html is only there so a stray path lands on the app rather than on Pages'
+# own error page.
+name: Mobile preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: mobile-preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - name: Install
+        working-directory: apps/mobile
+        run: npm ci --no-audit --no-fund
+      - name: Export the web build
+        working-directory: apps/mobile
+        env:
+          # The API the app talks to. Public by design: it is the same address the site uses, and the build fails
+          # loudly if it is missing (scripts/check-api-url.mjs).
+          EXPO_PUBLIC_API_BASE_URL: https://motobas-web.onrender.com/api/v1
+          # Pages serves the repository under its own path.
+          EXPO_BASE_URL: /motobas-health-platform
+        run: npx expo export --platform web --output-dir dist
+      - name: Let a stray path land on the app
+        working-directory: apps/mobile
+        run: cp dist/index.html dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/mobile/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

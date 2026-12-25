@@ -47,6 +47,9 @@
       "eas": {
         "projectId": "e9b19e00-12af-46b1-83a4-60f890d15e2a"
       }
+    },
+    "experiments": {
+      "baseUrl": "/motobas-health-platform"
     }
   }
 }
