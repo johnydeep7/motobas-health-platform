@@ -35,6 +35,8 @@ export type Org = {
   id: string;
   name: string;
   type: string;
+  /** When the facility was added: the list's default order and the «تاريخ الإضافة» on its file. */
+  createdAt?: string;
   specialtyAr?: string | null;
   verificationStatus: string;
   /** «خطة العيادة»: FREE keeps the clinic listed, TIER_1 opens its reports and data. */

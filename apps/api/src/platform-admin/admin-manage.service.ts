@@ -396,6 +396,322 @@ export class AdminManageService {
     });
   }
 
+  // ---------- «ملف المنشأة» ----------
+  /**
+   * What each facility in «المنشآت» needs beyond the row itself: where it came from, and how much it has been used.
+   *
+   * It is a separate read on purpose. The panel opens on that list, and every question the opening asks is a round
+   * trip the owner waits behind on the free instance; three more of them would slow the whole panel down for two
+   * columns. The section asks this beside the list, and if it never answers the list still renders, without them.
+   */
+  async organizationSummary() {
+    const orgs = await this.prisma.organization.findMany({ take: 300, select: { id: true, branches: { select: { id: true } } } });
+    const ids = orgs.map((o) => o.id);
+    const orgOfBranch = new Map<string, string>();
+    for (const org of orgs) for (const branch of org.branches) orgOfBranch.set(branch.id, org.id);
+    const [usage, signups, claims, created] = await Promise.all([
+      this.prisma.booking.groupBy({
+        by: ['branchId'],
+        where: { branchId: { in: [...orgOfBranch.keys()] } },
+        _count: { _all: true },
+        _max: { createdAt: true },
+      }),
+      this.prisma.auditLog.findMany({
+        where: { action: 'CLINIC_SELF_SIGNUP', entityType: 'Organization', entityId: { in: ids } },
+        select: { entityId: true, createdAt: true },
+      }),
+      this.prisma.directoryClaim.findMany({
+        where: { organizationId: { in: ids } },
+        select: { organizationId: true, status: true, createdAt: true },
+      }),
+      this.prisma.auditLog.findMany({
+        where: { action: 'ORGANIZATION_CREATED', entityType: 'Organization', entityId: { in: ids } },
+        select: { entityId: true, createdAt: true },
+      }),
+    ]);
+    const bookings = new Map<string, number>();
+    const lastBooking = new Map<string, Date>();
+    for (const row of usage) {
+      const orgId = orgOfBranch.get(row.branchId);
+      if (!orgId) continue;
+      bookings.set(orgId, (bookings.get(orgId) ?? 0) + row._count._all);
+      const at = row._max.createdAt;
+      const seen = lastBooking.get(orgId);
+      if (at && (!seen || at > seen)) lastBooking.set(orgId, at);
+    }
+    const selfSignup = new Map(signups.map((r) => [r.entityId, r.createdAt]));
+    const adminCreated = new Map(created.map((r) => [r.entityId, r.createdAt]));
+    const claimOf = new Map(claims.filter((c) => c.organizationId).map((c) => [c.organizationId as string, c]));
+    return orgs.map((org) => {
+      const claim = claimOf.get(org.id);
+      const signupAt = selfSignup.get(org.id);
+      const createdByAdmin = adminCreated.get(org.id);
+      // A claim outranks the sign-up that carried it: both rows exist for the same facility, and the claim is what
+      // the owner is looking for when he asks where this place came from.
+      const source = claim ? 'CLAIM' : signupAt ? 'SELF' : createdByAdmin ? 'ADMIN' : 'UNKNOWN';
+      const sourceAt = claim?.createdAt ?? signupAt ?? createdByAdmin ?? null;
+      return {
+        id: org.id,
+        source,
+        sourceAt: sourceAt ? sourceAt.toISOString() : null,
+        claimStatus: claim?.status ?? null,
+        bookings: bookings.get(org.id) ?? 0,
+        lastBookingAt: lastBooking.get(org.id)?.toISOString() ?? null,
+      };
+    });
+  }
+
+  /**
+   * One facility's whole story on one screen: where it came from, every status it has been through and who moved it,
+   * how many bookings it has taken and when it was last touched, and the audit rows behind all of it in one order.
+   *
+   * Bookings are counted and never listed. The patient's name, phone and note stay in «الحجوزات», the one screen built
+   * to show them; nothing here reads a booking row past its date and the branch it belongs to.
+   */
+  async organizationFile(id: string) {
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        plan: true,
+        specialtyAr: true,
+        description: true,
+        verificationStatus: true,
+        verifiedAt: true,
+        lastReviewedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        bookingAcceptance: true,
+        cancelCutoffHours: true,
+        isFeatured: true,
+        branches: {
+          orderBy: { name: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            isActive: true,
+            village: { select: { nameAr: true } },
+            services: { select: { id: true, isActive: true } },
+          },
+        },
+        memberships: { select: { id: true, role: true, status: true, user: { select: { displayName: true, email: true } } } },
+        directoryListings: { select: { id: true, nameAr: true, isPublished: true, verificationStatus: true } },
+        directoryClaims: {
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, status: true, createdAt: true, decidedAt: true, contactName: true, listing: { select: { nameAr: true } } },
+        },
+      },
+    });
+    if (!org) throw new NotFoundException('Organization not found');
+
+    const branchIds = org.branches.map((b) => b.id);
+    const serviceIds = org.branches.flatMap((b) => b.services.map((s) => s.id));
+    const membershipIds = org.memberships.map((m) => m.id);
+    const listingIds = org.directoryListings.map((l) => l.id);
+    const [bookings, lastBooking, audit] = await Promise.all([
+      this.prisma.booking.count({ where: { branchId: { in: branchIds } } }),
+      this.prisma.booking.findFirst({
+        where: { branchId: { in: branchIds } },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true },
+      }),
+      this.prisma.auditLog.findMany({
+        where: {
+          OR: [
+            { entityType: 'Organization', entityId: id },
+            { entityType: 'Branch', entityId: { in: branchIds } },
+            { entityType: 'BranchService', entityId: { in: serviceIds } },
+            { entityType: 'OrganizationMembership', entityId: { in: membershipIds } },
+            { entityType: 'DirectoryListing', entityId: { in: listingIds } },
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        select: {
+          id: true,
+          action: true,
+          entityType: true,
+          entityId: true,
+          reason: true,
+          metadata: true,
+          actorType: true,
+          createdAt: true,
+          actor: { select: { displayName: true, email: true } },
+        },
+      }),
+    ]);
+
+    // Who did it. The panel's own actions carry the platform admin's id in the metadata rather than a user row, so the
+    // names behind those ids are read once for the whole file instead of per row.
+    const adminIds = new Set<string>();
+    for (const row of audit) {
+      const meta = row.metadata as Record<string, unknown> | null;
+      for (const key of ['platformAdminId', 'adminId']) {
+        const value = meta?.[key];
+        if (typeof value === 'string') adminIds.add(value);
+      }
+    }
+    const admins = adminIds.size
+      ? await this.prisma.platformAdmin.findMany({
+          where: { id: { in: [...adminIds] } },
+          select: { id: true, displayName: true, email: true },
+        })
+      : [];
+    const adminName = new Map(admins.map((a) => [a.id, a.displayName || a.email]));
+    const by = (row: (typeof audit)[number]) => {
+      const meta = row.metadata as Record<string, unknown> | null;
+      const adminId = (meta?.platformAdminId ?? meta?.adminId) as string | undefined;
+      const name = adminId ? adminName.get(adminId) : undefined;
+      if (row.actorType === 'ADMIN') return { kind: 'ADMIN' as const, name: name ?? 'إدارة المنصة' };
+      if (row.actorType === 'SYSTEM') return { kind: 'SYSTEM' as const, name: 'النظام' };
+      return { kind: 'USER' as const, name: row.actor?.displayName || row.actor?.email || 'حساب مش معروف' };
+    };
+
+    /** The metadata keys worth showing beside a row. Anything else stays in the log's own detail view. */
+    const SHOWN: Record<string, true> = {
+      name: true,
+      type: true,
+      status: true,
+      previousStatus: true,
+      changes: true,
+      fields: true,
+      role: true,
+      listingName: true,
+      listingsHidden: true,
+      bookingsOpen: true,
+      acceptance: true,
+      cancelCutoffHours: true,
+      plan: true,
+      from: true,
+      to: true,
+      withBranch: true,
+      withOwner: true,
+      branchName: true,
+      email: true,
+    };
+    const timeline = audit.map((row) => {
+      const meta = row.metadata as Record<string, unknown> | null;
+      const details: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(meta ?? {})) if (SHOWN[key] && value !== null && value !== undefined) details[key] = value;
+      return {
+        id: row.id,
+        at: row.createdAt.toISOString(),
+        action: row.action,
+        entityType: row.entityType,
+        entityId: row.entityId,
+        reason: row.reason,
+        actorType: row.actorType,
+        by: by(row),
+        details,
+      };
+    });
+
+    // Every status the facility has been through, oldest first, read off the same log: the panel writes one row per
+    // decision, and the row carries what it was before, so the history needs no second table.
+    const statusRows = audit
+      .filter((row) => row.entityType === 'Organization' && row.action.startsWith('ORGANIZATION_STATUS_'))
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    const createdRow = audit.find((row) => row.action === 'ORGANIZATION_CREATED' && row.entityType === 'Organization');
+    const createdMeta = createdRow?.metadata as Record<string, unknown> | null;
+    const statusHistory = [
+      {
+        status: typeof createdMeta?.status === 'string' ? createdMeta.status : 'UNVERIFIED',
+        at: (createdRow?.createdAt ?? org.createdAt).toISOString(),
+        previous: null as string | null,
+        by: createdRow ? by(createdRow) : { kind: 'UNKNOWN' as const, name: 'مش معروف' },
+        reason: createdRow?.reason ?? null,
+      },
+      ...statusRows.map((row) => {
+        const meta = row.metadata as Record<string, unknown> | null;
+        return {
+          status: row.action.replace('ORGANIZATION_STATUS_', ''),
+          at: row.createdAt.toISOString(),
+          previous: typeof meta?.previousStatus === 'string' ? meta.previousStatus : null,
+          by: by(row),
+          reason: row.reason ?? null,
+        };
+      }),
+    ];
+
+    const signupRow = audit.find((row) => row.action === 'CLINIC_SELF_SIGNUP');
+    const claim = org.directoryClaims[0] ?? null;
+    const source = claim ? 'CLAIM' : signupRow ? 'SELF' : createdRow ? 'ADMIN' : 'UNKNOWN';
+    const sourceAt = claim?.createdAt ?? signupRow?.createdAt ?? createdRow?.createdAt ?? org.createdAt;
+
+    // The last thing that happened to this facility, whichever kind of change it was. A status change is in the same
+    // list, so the newest row is the honest answer to «آخر تعديل».
+    const lastEditRow = audit[0] ?? null;
+    const lastActivity =
+      [lastEditRow?.createdAt, lastBooking?.createdAt].filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+
+    return {
+      organization: {
+        id: org.id,
+        name: org.name,
+        type: org.type,
+        plan: org.plan,
+        specialtyAr: org.specialtyAr,
+        description: org.description,
+        verificationStatus: org.verificationStatus,
+        verifiedAt: org.verifiedAt?.toISOString() ?? null,
+        lastReviewedAt: org.lastReviewedAt?.toISOString() ?? null,
+        createdAt: org.createdAt.toISOString(),
+        updatedAt: org.updatedAt.toISOString(),
+        bookingAcceptance: org.bookingAcceptance,
+        cancelCutoffHours: org.cancelCutoffHours,
+        isFeatured: org.isFeatured,
+      },
+      source: {
+        kind: source,
+        at: sourceAt.toISOString(),
+        claim: claim
+          ? {
+              id: claim.id,
+              status: claim.status,
+              at: claim.createdAt.toISOString(),
+              decidedAt: claim.decidedAt?.toISOString() ?? null,
+              place: claim.listing?.nameAr ?? null,
+              contactName: claim.contactName,
+            }
+          : null,
+      },
+      status: {
+        current: org.verificationStatus,
+        since: statusHistory[statusHistory.length - 1]?.at ?? org.createdAt.toISOString(),
+        history: statusHistory,
+      },
+      counts: {
+        bookings,
+        lastBookingAt: lastBooking?.createdAt.toISOString() ?? null,
+        lastActivityAt: lastActivity ? lastActivity.toISOString() : null,
+        branches: org.branches.length,
+        activeBranches: org.branches.filter((b) => b.isActive).length,
+        services: serviceIds.length,
+        activeServices: org.branches.flatMap((b) => b.services).filter((s) => s.isActive).length,
+        members: org.memberships.filter((m) => m.status === 'ACTIVE').length,
+      },
+      lastEdit: lastEditRow
+        ? { at: lastEditRow.createdAt.toISOString(), action: lastEditRow.action, entityType: lastEditRow.entityType, by: by(lastEditRow) }
+        : null,
+      branches: org.branches.map((b) => ({
+        id: b.id,
+        name: b.name,
+        village: b.village.nameAr,
+        isActive: b.isActive,
+        services: b.services.length,
+      })),
+      listings: org.directoryListings.map((l) => ({
+        id: l.id,
+        nameAr: l.nameAr,
+        isPublished: l.isPublished,
+        verificationStatus: l.verificationStatus,
+      })),
+      timeline,
+    };
+  }
+
   // ---------- Branches ----------
   async createBranch(adminId: string, organizationId: string, dto: BranchSeedDto) {
     const org = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });

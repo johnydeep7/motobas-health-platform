@@ -181,6 +181,14 @@ export class AdminManageController {
   @Get('organizations') listOrganizations() {
     return this.manage.listOrganizations();
   }
+  /** Where each facility came from and how much it has been used: the list's extra columns and its filters. */
+  @Get('organizations/summary') organizationSummary() {
+    return this.manage.organizationSummary();
+  }
+  /** «ملف المنشأة»: one facility's source, status history, usage and audit timeline on one screen. */
+  @Get('organizations/:id/file') organizationFile(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.manage.organizationFile(id);
+  }
   @Post('organizations') createOrganization(@Req() req: PlatformAdminRequest, @Body() body: OrganizationCreateDto) {
     return this.manage.createOrganization(req.platformAdmin!.id, body);
   }

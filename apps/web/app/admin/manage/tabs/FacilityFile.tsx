@@ -1,0 +1,259 @@
+'use client';
+
+// «ملف المنشأة»: one facility's whole story on one screen.
+//
+// The list answers «who is this»; this answers «where did it come from, what happened to it, who did it and how much
+// has it been used». It is read from one endpoint so the numbers and the history come from the same moment, and it
+// holds no patient data at all: bookings are counted here and listed in «الحجوزات», nowhere else.
+
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../shared';
+import { ORG_SOURCE, ORG_STATUS, ORG_TYPES } from '../labels';
+import { auditActionAr, auditEntityAr } from '../audit-labels';
+
+const fmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' });
+const dayFmt = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long', year: 'numeric' });
+const when = (iso: string | null) => (iso ? fmt.format(new Date(iso)) : '—');
+const day = (iso: string | null) => (iso ? dayFmt.format(new Date(iso)) : '—');
+
+type By = { kind: string; name: string };
+type StatusRow = { status: string; at: string; previous: string | null; by: By; reason: string | null };
+type TimelineRow = {
+  id: string;
+  at: string;
+  action: string;
+  entityType: string;
+  reason: string | null;
+  by: By;
+  details: Record<string, unknown>;
+};
+
+export type FacilityFileData = {
+  organization: {
+    id: string;
+    name: string;
+    type: string;
+    plan: string;
+    specialtyAr: string | null;
+    verificationStatus: string;
+    verifiedAt: string | null;
+    lastReviewedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    bookingAcceptance: string | null;
+    cancelCutoffHours: number | null;
+    isFeatured: boolean;
+  };
+  source: {
+    kind: string;
+    at: string;
+    claim: { id: string; status: string; at: string; decidedAt: string | null; place: string | null; contactName: string } | null;
+  };
+  status: { current: string; since: string; history: StatusRow[] };
+  counts: {
+    bookings: number;
+    lastBookingAt: string | null;
+    lastActivityAt: string | null;
+    branches: number;
+    activeBranches: number;
+    services: number;
+    activeServices: number;
+    members: number;
+  };
+  lastEdit: { at: string; action: string; entityType: string; by: By } | null;
+  branches: { id: string; name: string; village: string; isActive: boolean; services: number }[];
+  listings: { id: string; nameAr: string; isPublished: boolean; verificationStatus: string }[];
+  timeline: TimelineRow[];
+};
+
+/** What a detail value means when it is printed beside a timeline row. */
+function detailText(value: unknown): string {
+  if (Array.isArray(value)) return value.map((v) => String(v)).join('، ');
+  if (value && typeof value === 'object') {
+    const row = value as Record<string, unknown>;
+    return Object.entries(row)
+      .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join('، ') : String(v)}`)
+      .join(' · ');
+  }
+  if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
+  return String(value);
+}
+
+const CLAIM_STATUS_AR: Record<string, string> = { PENDING: 'تحت المراجعة', APPROVED: 'مقبولة', REJECTED: 'مرفوضة' };
+
+export function FacilityFile({ orgId, onBack }: { orgId: string; onBack: () => void }) {
+  const [file, setFile] = useState<FacilityFileData | null>(null);
+  const [err, setErr] = useState('');
+  const load = useCallback(async () => {
+    const r = await api(`/manage/organizations/${orgId}/file`);
+    if (!r.ok) {
+      setErr('مش قادر أجيب ملف المنشأة دلوقتي. جرّب تاني.');
+      return;
+    }
+    setErr('');
+    setFile(r.data as FacilityFileData);
+  }, [orgId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (err)
+    return (
+      <div className="manage-panel">
+        <button type="button" onClick={onBack}>
+          رجوع للمنشآت
+        </button>
+        <p className="hint">{err}</p>
+      </div>
+    );
+  if (!file)
+    return (
+      <div className="manage-panel">
+        <p className="hint">بجيب ملف المنشأة…</p>
+      </div>
+    );
+
+  const o = file.organization;
+  const sourceLine =
+    file.source.kind === 'CLAIM'
+      ? `استلمت صفحتها بطلب استلام${file.source.claim?.place ? ` («${file.source.claim.place}»)` : ''}`
+      : (ORG_SOURCE[file.source.kind] ?? file.source.kind);
+
+  return (
+    <div className="facility-file">
+      <div className="result-meta" style={{ marginBottom: 8 }}>
+        <button type="button" onClick={onBack}>
+          رجوع للمنشآت
+        </button>
+        <button type="button" onClick={() => void load()}>
+          تحديث الملف
+        </button>
+      </div>
+
+      <h2>
+        {o.name}{' '}
+        <span className="result-type">
+          {ORG_TYPES[o.type] ?? o.type}
+          {o.specialtyAr ? ` · ${o.specialtyAr}` : ''} · {ORG_STATUS[o.verificationStatus] ?? o.verificationStatus}
+        </span>
+      </h2>
+
+      <div className="manage-panel">
+        <h3>البيانات الأساسية</h3>
+        <dl className="facility-facts">
+          <div>
+            <dt>تاريخ الإضافة</dt>
+            <dd>{day(o.createdAt)}</dd>
+          </div>
+          <div>
+            <dt>المصدر</dt>
+            <dd>
+              {sourceLine}
+              <span className="hint"> · {when(file.source.at)}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>الحالة الحالية</dt>
+            <dd>
+              {ORG_STATUS[file.status.current] ?? file.status.current}
+              <span className="hint"> · من {when(file.status.since)}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>عدد الحجوزات</dt>
+            <dd>{file.counts.bookings}</dd>
+          </div>
+          <div>
+            <dt>آخر حجز</dt>
+            <dd>{when(file.counts.lastBookingAt)}</dd>
+          </div>
+          <div>
+            <dt>آخر نشاط</dt>
+            <dd>{when(file.counts.lastActivityAt)}</dd>
+          </div>
+          <div>
+            <dt>آخر تعديل</dt>
+            <dd>
+              {file.lastEdit ? (
+                <>
+                  {auditActionAr(file.lastEdit.action)}
+                  <span className="hint">
+                    {' '}
+                    · {file.lastEdit.by.name} · {when(file.lastEdit.at)}
+                  </span>
+                </>
+              ) : (
+                'مفيش تعديلات مسجلة'
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>الفروع والخدمات</dt>
+            <dd>
+              {file.counts.branches} فرع ({file.counts.activeBranches} مفعّل) · {file.counts.services} خدمة ({file.counts.activeServices}{' '}
+              مفعّلة) · {file.counts.members} عضو
+            </dd>
+          </div>
+          <div>
+            <dt>الظهور في الدليل</dt>
+            <dd>
+              {file.listings.length === 0
+                ? 'مش مربوطة بمكان في الدليل'
+                : file.listings.map((l) => `${l.nameAr} (${l.isPublished ? 'ظاهر' : 'مخفي'})`).join(' · ')}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="manage-panel">
+        <h3>تاريخ الحالة</h3>
+        {file.status.history.length === 0 ? (
+          <p className="hint">مفيش تغييرات حالة مسجلة.</p>
+        ) : (
+          <ul className="facility-history">
+            {file.status.history.map((row, i) => (
+              <li key={`${row.at}-${i}`}>
+                <strong>{ORG_STATUS[row.status] ?? row.status}</strong>
+                {row.previous ? <span className="hint"> (قبلها: {ORG_STATUS[row.previous] ?? row.previous})</span> : null} · {when(row.at)}{' '}
+                · {row.by.name}
+                {row.reason ? <span className="hint"> · السبب: {row.reason}</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="manage-panel">
+        <h3>التايم لاين ({file.timeline.length})</h3>
+        {file.timeline.length === 0 ? (
+          <p className="hint">مفيش سطور في سجل المراجعة للمنشأة دي لحد الآن.</p>
+        ) : (
+          <ol className="facility-timeline">
+            {file.timeline.map((row) => (
+              <li key={row.id}>
+                <div>
+                  <strong>{auditActionAr(row.action)}</strong>
+                  <span className="hint">
+                    {' '}
+                    · {auditEntityAr(row.entityType)} · {when(row.at)} · {row.by.name}
+                  </span>
+                </div>
+                {row.reason ? <div className="hint">السبب: {row.reason}</div> : null}
+                {Object.keys(row.details).length > 0 ? (
+                  <div className="hint">
+                    {Object.entries(row.details)
+                      .map(([k, v]) => `${k}: ${detailText(v)}`)
+                      .join(' · ')}
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The claim's own state, printed on the list row when a facility came from a claim. */
+export const claimStatusAr = (status: string | null) => (status ? (CLAIM_STATUS_AR[status] ?? status) : '');

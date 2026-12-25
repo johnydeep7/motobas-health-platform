@@ -19,6 +19,22 @@ export const ORG_STATUS: Record<string, string> = {
   REJECTED: 'مرفوضة',
   SUSPENDED: 'موقوفة',
 };
+/** Where a facility in «المنشآت» came from: the panel added it, it signed itself up, or it claimed its place. */
+export const ORG_SOURCE: Record<string, string> = {
+  ADMIN: 'ضافها الأدمن',
+  SELF: 'سجلت بنفسها',
+  CLAIM: 'استلمت صفحتها بطلب استلام',
+  UNKNOWN: 'مصدرها مش متسجل',
+};
+
+/** The ways the owner asked to cut the facilities list. */
+export const ORG_FILTERS: [string, string][] = [
+  ['NEWEST', 'الأحدث إضافة'],
+  ['MOST_BOOKED', 'الأكثر حجزًا'],
+  ['INACTIVE', 'غير النشطة'],
+  ['PENDING', 'المستنية موافقة'],
+];
+
 export const CATEGORIES: Record<string, string> = { CONSULTATION: 'كشف', LAB_TEST: 'تحليل', RADIOLOGY_EXAM: 'أشعة', OTHER: 'خدمة' };
 export const ROLES: Record<string, string> = { OWNER: 'مالك', MANAGER: 'مدير', DOCTOR: 'طبيب', RECEPTION: 'استقبال', STAFF: 'موظف' };
 export const CHANNEL_AR: Record<string, string> = {
