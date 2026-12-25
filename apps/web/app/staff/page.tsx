@@ -190,6 +190,9 @@ export default function StaffPage() {
     };
   }, []);
   const [memberships, setMemberships] = useState<Membership[] | null>(null);
+  // «أنت على باقة …»: the package this place is on, one line and nothing else. It is read once when the account opens,
+  // from the stages the panel owns, so renaming a stage or moving a clinic onto another one needs no deploy.
+  const [packageNames, setPackageNames] = useState<Record<string, string>>({});
   // Signed in, but attached to no branch: the account exists and there is nothing for it to show. That is its own
   // state, never an empty bookings list and never a failed request.
   const [unlinked, setUnlinked] = useState(false);
@@ -471,6 +474,25 @@ export default function StaffPage() {
   // The heading lives in its own function: a missing case here used to put the password screen's title over the
   // report switches, the door code and the patient reviews, and the switch there now fails the build instead.
   const pageTitle = staffPageTitle(view, { place: placeWord, services: servicesTabWord });
+  // One read, once the account is open: the name of the package behind each place this person belongs to.
+  useEffect(() => {
+    if (!memberships || !memberships.length) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const r = await api('/plan-stages/mine');
+        if (!alive || !r.ok) return;
+        const list = (r.data as { stages?: Array<{ organizationId: string; stageNameAr: string }> }).stages ?? [];
+        setPackageNames(Object.fromEntries(list.map((row) => [row.organizationId, row.stageNameAr])));
+      } catch {
+        /* offline: the line simply does not show */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [memberships]);
+
   const api3 = useCallback((path: string, method?: string, body?: unknown) => api(path, method, body), []);
   const clinicWide = scope.endsWith('|ALL');
   const canBook = !!memberships?.some(
@@ -561,6 +583,11 @@ export default function StaffPage() {
       ) : (
         <section className="results-head page-head">
           <h1>{pageTitle}</h1>
+          {packageNames[scope.split('|')[0]] && (
+            <p className="note" data-package-line>
+              أنت على باقة {packageNames[scope.split('|')[0]]}.
+            </p>
+          )}
           <div className="scope-row">
             <select
               value={scope}

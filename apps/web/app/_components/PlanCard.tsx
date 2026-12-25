@@ -1,0 +1,46 @@
+'use client';
+
+/**
+ * «كارت المرحلة»: the card a clinic reads on the signup page — the stage's name, up to four of the features that are
+ * really in it, its price, and one button. It is the same shape as the booking card and the place card on this site:
+ * a bordered rounded card, a small eyebrow line, the name in bold, quiet lines under it, and one button that is the only
+ * thing to press.
+ *
+ * There is no percentage on it, and nothing it says is written here: every line comes from the feature list the panel
+ * owns, so a stage can never promise a feature the platform does not have.
+ */
+export type PlanCardStage = {
+  key: string;
+  nameAr: string;
+  priceText: string;
+  isTrial?: boolean;
+  items: Array<{ key: string; nameAr: string }>;
+};
+
+export default function PlanCard({ stage, ctaHref = '#signup', ctaLabel = 'ابدأ التسجيل' }: {
+  stage: PlanCardStage;
+  ctaHref?: string;
+  ctaLabel?: string;
+}) {
+  return (
+    <article className="plan-card" data-plan-card={stage.key} aria-label={`باقة ${stage.nameAr}`}>
+      <p className="plan-card-eyebrow">باقة العيادة</p>
+      <h3 className="plan-card-name">{stage.nameAr}</h3>
+      <p className="plan-card-price" data-plan-price>
+        {stage.priceText}
+      </p>
+      {stage.items.length > 0 && (
+        <ul className="plan-card-items">
+          {stage.items.map((item) => (
+            <li key={item.key} data-plan-item={item.key}>
+              {item.nameAr}
+            </li>
+          ))}
+        </ul>
+      )}
+      <a className="btn btn-brand plan-card-cta" href={ctaHref}>
+        {ctaLabel}
+      </a>
+    </article>
+  );
+}

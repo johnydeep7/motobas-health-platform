@@ -383,3 +383,26 @@ footer .footer-line,footer .footer-note{color:var(--c-on-grad-faint)}
 .facility-history,.facility-timeline{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:8px}
 .facility-history li,.facility-timeline li{line-height:1.7}
 .facility-timeline li{border-bottom:1px solid #eef3f5;padding-bottom:6px}
+/* «كارت المرحلة»: the stage card on the signup page. The same shape as the booking card and the place card: one bordered
+   rounded surface, a small eyebrow line, the name, quiet lines, the price, and one button. It is drawn on the same
+   tokens as the rest of the site, so a change in the appearance panel reaches it too. */
+.plan-cards { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: var(--sp-3) 0; }
+.plan-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-surface); text-align: center; box-shadow: var(--shadow, 0 1px 2px #0001); }
+.plan-card-eyebrow { margin: 0; color: var(--c-muted, #52616b); font-size: var(--fs-small, 0.85rem); }
+.plan-card-name { margin: 2px 0 0; font-size: var(--fs-h3, 1.15rem); font-weight: 800; color: var(--c-brand-900, #0b3b38); }
+.plan-card-price { margin: 0; font-weight: 700; color: var(--c-brand-700, #0f766e); }
+.plan-card-items { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; text-align: right; }
+.plan-card-items li { position: relative; padding-inline-start: 18px; font-size: var(--fs-small, 0.85rem); line-height: 1.6; color: var(--c-muted, #52616b); }
+.plan-card-items li::before { content: "✓"; position: absolute; inset-inline-start: 0; color: var(--c-brand-700, #0f766e); font-weight: 700; }
+.plan-card-cta { margin-top: auto; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; }
+.plan-card-cta { margin-top: 12px; }
+
+/* «المراحل والميزات»: one row per feature inside a stage — its words on one side, its switch and its stage on the
+   other. The row wraps on a phone instead of squeezing the select off the screen. */
+.plan-feature-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.plan-feature-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--c-line); }
+.plan-feature-list li > div { flex: 1 1 220px; }
+.plan-feature-list p { margin: 2px 0 0; }
+.plan-feature-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge-ok { color: #0b6b3a; }
+.badge-off { color: #8a4b00; }

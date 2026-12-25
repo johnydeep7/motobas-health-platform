@@ -4,10 +4,20 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { apiBase } from '../_lib/api-base';
 import SiteHeader from '../_components/SiteHeader';
+import PlanCard from '../_components/PlanCard';
 
 type Village = { id: string; nameAr: string; districtNameAr?: string };
-/** One level as the panel publishes it: its name, its lines, and a price only while prices are allowed on the site. */
-type PlanLevel = { plan: string; nameAr: string; featuresAr: string; monthlyPriceEgp: number | null };
+/**
+ * One stage as the panel publishes it: its name, its price in words, and the features that are really in it. Only the
+ * stages he left visible arrive here, so a stage whose content is not ready never shows on this page.
+ */
+type PlanStage = {
+  key: string;
+  nameAr: string;
+  priceText: string;
+  isTrial?: boolean;
+  items: Array<{ key: string; nameAr: string }>;
+};
 type Specialty = { key: string; nameAr: string; kind: string };
 /** The types that need a section chosen: a pharmacy, a lab or a radiology centre is its own section already. */
 const NEEDS_SPECIALTY = new Set(['CLINIC', 'INDIVIDUAL_PRACTICE', 'MEDICAL_COMPLEX']);
@@ -50,18 +60,18 @@ export default function RegisterClinicPage() {
   const [msg, setMsg] = useState('');
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The levels a place can be on, in the words the owner wrote in the panel. The prices arrive only when he has turned
-  // «إظهار الأسعار على الموقع» on, so this block never promises a number he has not approved.
-  const [plans, setPlans] = useState<PlanLevel[]>([]);
+  // The packages a place can be on, in the words and the order he set in the panel, with the features that are really
+  // in each one. The list is what the server publishes, so hiding a stage in the panel hides its card here.
+  const [stages, setStages] = useState<PlanStage[]>([]);
   useEffect(() => {
     void (async () => {
       try {
-        const r = await fetch(`${apiBase}/public/plan-settings`);
+        const r = await fetch(`${apiBase}/public/plan-stages`);
         if (!r.ok) return;
-        const data = (await r.json()) as { levels?: PlanLevel[] };
-        if (Array.isArray(data.levels) && data.levels.length) setPlans(data.levels);
+        const data = (await r.json()) as { stages?: PlanStage[] };
+        if (Array.isArray(data.stages) && data.stages.length) setStages(data.stages);
       } catch {
-        /* offline: the page then says nothing about the levels */
+        /* offline: the page then says nothing about the packages */
       }
     })();
   }, []);
@@ -155,7 +165,7 @@ export default function RegisterClinicPage() {
             </p>
           </div>
         ) : (
-          <form className="manage-form form-stack" onSubmit={submit}>
+          <form className="manage-form form-stack" id="signup" onSubmit={submit}>
             {/* Two groups, because there are two things to do: an account to sign in with, and a place to publish. */}
             <fieldset className="form-group">
               <legend>بياناتك</legend>
@@ -244,21 +254,18 @@ export default function RegisterClinicPage() {
             {msg && <p className="manage-message">{msg}</p>}
           </form>
         )}
-        {plans.length > 0 && (
-          <fieldset className="form-group" data-plan-options>
-            <legend>خطط العيادة</legend>
-            <ul>
-              {plans.map((level) => (
-                <li key={level.plan}>
-                  <strong>{level.nameAr}</strong> — {level.featuresAr}
-                  {typeof level.monthlyPriceEgp === 'number' && <> — {level.monthlyPriceEgp} جنيه في الشهر</>}
-                </li>
+        {stages.length > 0 && (
+          <section className="form-group" data-plan-options aria-label="باقات العيادة">
+            <h2 className="page-title" style={{ fontSize: 'var(--fs-h3)' }}>
+              باقات العيادة
+            </h2>
+            <p className="page-head-sub">اختر الباقة اللي تناسبك، وتقدر تنقل بينها في أي وقت.</p>
+            <div className="plan-cards">
+              {stages.map((stage) => (
+                <PlanCard key={stage.key} stage={stage} />
               ))}
-            </ul>
-            {!plans.some((level) => typeof level.monthlyPriceEgp === 'number') && (
-              <p className="note">الأسعار لسه مش نهائية، ومش معروضة هنا لحد ما تتعتمد.</p>
-            )}
-          </fieldset>
+            </div>
+          </section>
         )}
       </section>
     </main>

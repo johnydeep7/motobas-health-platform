@@ -1,0 +1,380 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { AuditActorType, Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { invalidatePublicCache } from '../common/public-cache';
+import { FEATURE_COPY, FeaturesService } from '../growth/features.service';
+import { PlanSettingsService } from '../plan-settings/plan-settings.service';
+import {
+  CARD_ITEMS_MAX,
+  FEATURE_LINE_AR,
+  FEATURE_NAME_MAX,
+  FEATURE_LINE_MAX,
+  FEATURE_STAGE_DEFAULT,
+  STAGE_DEFAULTS,
+  STAGE_NAME_MAX,
+  STAGE_PRICE_MAX_EGP,
+  STAGE_REASON_MAX,
+  buildFeatures,
+  buildStages,
+  featuresOfStage,
+  isFeatureKey,
+  isStageKey,
+  stageForPlan,
+  stagePriceText,
+  type PlanFeature,
+  type PlanStage,
+  type StageKey,
+} from './plan-stages.defaults';
+import type { UpdatePlanStagesDto } from './plan-stages.dto';
+
+/** One field that moved in a save: what it is called, what it was, and what it became. */
+type FieldChange = { entityType: string; entityId: string; field: string; from: unknown; to: unknown };
+
+const text = (value: string | null | undefined): string | null => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+};
+
+/**
+ * «المراحل والميزات»: the four packages, the one list of features, and which package opens which feature.
+ *
+ * Two tables, one idea. `plan_stages` holds the four packages as data — his name, his order, his price, whether the
+ * signup page shows it, and which clinic level a place on it carries; `plan_features` holds one row per feature with the
+ * stage it opens at. A missing row reads as the shipped default in the code, so a fresh database, a rollback and a row
+ * nobody saved all behave the same way, and a feature the code gains appears in the list on its own.
+ *
+ * Nothing here prints a percentage. A stage is its features, listed and counted; how many of a whole they are is not a
+ * number the product shows anyone.
+ */
+@Injectable()
+export class PlanStagesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly plans: PlanSettingsService,
+    private readonly features: FeaturesService,
+  ) {}
+
+  /** The rows as the database holds them, and the trial length the plans row carries. */
+  private async read() {
+    const [stages, features, plans] = await Promise.all([
+      this.prisma.planStage.findMany(),
+      this.prisma.planFeature.findMany(),
+      this.plans.read(),
+    ]);
+    return { stages: buildStages(stages), features: buildFeatures(features), trialDays: plans.trialDays };
+  }
+
+  /**
+   * What a visitor's page may draw: only the stages he left visible, in his order, each with its own name, its price
+   * and the features that are actually in it — four of them on a card, no more.
+   */
+  async readPublic() {
+    const { stages, features, trialDays } = await this.read();
+    return {
+      trialDays,
+      stages: stages
+        .filter((stage) => stage.isVisible)
+        .map((stage) => {
+          const own = featuresOfStage(features, stage.key);
+          return {
+            key: stage.key,
+            nameAr: stage.nameAr,
+            position: stage.position,
+            priceText: stagePriceText(stage, trialDays),
+            monthlyPriceEgp: stage.monthlyPriceEgp,
+            isTrial: stage.isTrial,
+            items: own.slice(0, CARD_ITEMS_MAX).map((feature) => ({ key: feature.key, nameAr: feature.nameAr })),
+            itemCount: own.length,
+          };
+        }),
+    };
+  }
+
+  /**
+   * The panel's copy: every stage (visible or not), every feature with its switch, how many features each stage holds,
+   * the trial length, and the limits a save is checked against.
+   *
+   * The rows are written the first time this is asked for, so what he sees is what the database holds from then on
+   * instead of a default he can never edit.
+   */
+  async readForAdmin() {
+    await this.ensure();
+    const { stages, features, trialDays } = await this.read();
+    const switches = await this.features.map();
+    return {
+      trialDays,
+      stages: stages.map((stage) => {
+        const own = featuresOfStage(features, stage.key);
+        return {
+          ...stage,
+          priceText: stagePriceText(stage, trialDays),
+          featureCount: own.length,
+          enabledCount: own.filter((feature) => switches[feature.key as keyof typeof switches] === true).length,
+        };
+      }),
+      features: features.map((feature) => ({
+        ...feature,
+        isEnabled: isFeatureKey(feature.key) ? switches[feature.key] === true : false,
+      })),
+      // The switch each feature is, in the panel's own words: the label and the long explanation he reads before
+      // turning it on. A key the code no longer carries has no switch and says so instead.
+      switches: features
+        .filter((feature) => isFeatureKey(feature.key))
+        .map((feature) => ({
+          key: feature.key,
+          labelAr: FEATURE_COPY[feature.key as keyof typeof FEATURE_COPY].labelAr,
+          descriptionAr: FEATURE_COPY[feature.key as keyof typeof FEATURE_COPY].descriptionAr,
+        })),
+      limits: {
+        stageNameMax: STAGE_NAME_MAX,
+        stagePriceMaxEgp: STAGE_PRICE_MAX_EGP,
+        featureNameMax: FEATURE_NAME_MAX,
+        featureLineMax: FEATURE_LINE_MAX,
+        reasonMax: STAGE_REASON_MAX,
+        cardItemsMax: CARD_ITEMS_MAX,
+      },
+    };
+  }
+
+  /**
+   * The one line a clinic or a doctor reads on their own account: «أنت على باقة …». The stage comes from the level the
+   * place carries, so an account that existed before stages did still reads a real name instead of nothing.
+   */
+  async forUser(userId: string) {
+    const [stages, memberships] = await Promise.all([
+      this.prisma.planStage.findMany(),
+      this.prisma.membership.findMany({
+        where: { userId, status: 'ACTIVE' },
+        select: { organizationId: true, organization: { select: { name: true, plan: true } } },
+      }),
+    ]);
+    const list = buildStages(stages);
+    const seen = new Set<string>();
+    const out: Array<{ organizationId: string; organizationName: string; stageNameAr: string }> = [];
+    for (const membership of memberships) {
+      if (seen.has(membership.organizationId)) continue;
+      seen.add(membership.organizationId);
+      const stage = stageForPlan(list, membership.organization.plan);
+      if (!stage) continue;
+      out.push({
+        organizationId: membership.organizationId,
+        organizationName: membership.organization.name,
+        stageNameAr: stage.nameAr,
+      });
+    }
+    return { stages: out };
+  }
+
+  /**
+   * Write the shipped rows once. Idempotent and cheap: only the rows that are missing are created, so opening the panel
+   * never rewrites a value he set. A stage row keeps its own words; a feature row keeps its own placement.
+   */
+  private async ensure() {
+    const [stageRows, featureRows] = await Promise.all([
+      this.prisma.planStage.findMany({ select: { key: true } }),
+      this.prisma.planFeature.findMany({ select: { key: true } }),
+    ]);
+    const haveStage = new Set(stageRows.map((row) => row.key));
+    const haveFeature = new Set(featureRows.map((row) => row.key));
+    const missingStages = STAGE_DEFAULTS.filter((stage) => !haveStage.has(stage.key));
+    const missingFeatures = Object.entries(FEATURE_STAGE_DEFAULT).filter(([key]) => !haveFeature.has(key));
+    if (!missingStages.length && !missingFeatures.length) return;
+    await this.prisma.$transaction([
+      ...missingStages.map((stage) =>
+        this.prisma.planStage.create({
+          data: {
+            key: stage.key,
+            nameAr: stage.nameAr,
+            position: stage.position,
+            monthlyPriceEgp: stage.monthlyPriceEgp,
+            plan: stage.plan,
+            isTrial: stage.isTrial,
+            isVisible: stage.isVisible,
+          },
+        }),
+      ),
+      ...missingFeatures.map(([key, stageKey], index) =>
+        this.prisma.planFeature.create({
+          data: {
+            key,
+            nameAr: FEATURE_COPY[key as keyof typeof FEATURE_COPY].labelAr,
+            lineAr: FEATURE_LINE_AR[key as keyof typeof FEATURE_LINE_AR],
+            stageKey,
+            position: index,
+          },
+        }),
+      ),
+    ]);
+  }
+
+  /**
+   * One save from «المراحل والميزات». Only what the panel sent is touched, every changed field becomes one audit row
+   * with its before and after, and a price change without a written reason is refused: a monthly price is the one value
+   * here that reaches a clinic as money.
+   */
+  async update(adminId: string, dto: UpdatePlanStagesDto) {
+    const before = await this.readForAdmin();
+    const reason = text(dto.reason);
+    const changes: FieldChange[] = [];
+    const stageWrites: Array<{ key: StageKey; data: Prisma.PlanStageUpdateInput }> = [];
+    const featureWrites: Array<{ key: string; data: Prisma.PlanFeatureUpdateInput }> = [];
+
+    if (dto.trialDays !== undefined) {
+      const current = before.trialDays;
+      const next = dto.trialDays;
+      if (next !== null && next !== current) {
+        changes.push({ entityType: 'PlanSettings', entityId: 'plans', field: 'trialDays', from: current, to: next });
+      }
+    }
+
+    for (const incoming of dto.stages ?? []) {
+      if (!isStageKey(incoming.key)) throw new BadRequestException('فيه مرحلة مش معروفة.');
+      const current = before.stages.find((stage) => stage.key === incoming.key);
+      if (!current) throw new BadRequestException('فيه مرحلة مش معروفة.');
+      const data: Prisma.PlanStageUpdateInput = {};
+      if (incoming.nameAr !== undefined) {
+        const nameAr = text(incoming.nameAr) || STAGE_DEFAULTS.find((stage) => stage.key === incoming.key)!.nameAr;
+        if (nameAr !== current.nameAr) {
+          changes.push({ entityType: 'PlanStage', entityId: incoming.key, field: 'nameAr', from: current.nameAr, to: nameAr });
+          data.nameAr = nameAr;
+        }
+      }
+      if (incoming.monthlyPriceEgp !== undefined && incoming.monthlyPriceEgp !== current.monthlyPriceEgp) {
+        changes.push({
+          entityType: 'PlanStage',
+          entityId: incoming.key,
+          field: 'monthlyPriceEgp',
+          from: current.monthlyPriceEgp,
+          to: incoming.monthlyPriceEgp,
+        });
+        data.monthlyPriceEgp = incoming.monthlyPriceEgp;
+      }
+      if (incoming.isVisible !== undefined && incoming.isVisible !== current.isVisible) {
+        changes.push({
+          entityType: 'PlanStage',
+          entityId: incoming.key,
+          field: 'isVisible',
+          from: current.isVisible,
+          to: incoming.isVisible,
+        });
+        data.isVisible = incoming.isVisible;
+      }
+      if (incoming.isTrial !== undefined && incoming.isTrial !== current.isTrial) {
+        changes.push({ entityType: 'PlanStage', entityId: incoming.key, field: 'isTrial', from: current.isTrial, to: incoming.isTrial });
+        data.isTrial = incoming.isTrial;
+      }
+      if (incoming.position !== undefined && incoming.position !== current.position) {
+        changes.push({
+          entityType: 'PlanStage',
+          entityId: incoming.key,
+          field: 'position',
+          from: current.position,
+          to: incoming.position,
+        });
+        data.position = incoming.position;
+      }
+      if (Object.keys(data).length) stageWrites.push({ key: incoming.key, data });
+    }
+
+    for (const incoming of dto.features ?? []) {
+      const current = before.features.find((feature) => feature.key === incoming.key);
+      if (!current) throw new BadRequestException('فيه ميزة مش موجودة في القائمة.');
+      const data: Prisma.PlanFeatureUpdateInput = {};
+      if (incoming.stageKey !== undefined) {
+        const stageKey = incoming.stageKey === null ? null : incoming.stageKey;
+        if (stageKey !== null && !isStageKey(stageKey)) throw new BadRequestException('فيه مرحلة مش معروفة.');
+        if (stageKey !== current.stageKey) {
+          changes.push({
+            entityType: 'PlanFeature',
+            entityId: incoming.key,
+            field: 'stageKey',
+            from: current.stageKey,
+            to: stageKey,
+          });
+          data.stageKey = stageKey;
+        }
+      }
+      if (incoming.nameAr !== undefined) {
+        const nameAr = text(incoming.nameAr) ?? current.nameAr;
+        if (nameAr !== current.nameAr) {
+          changes.push({ entityType: 'PlanFeature', entityId: incoming.key, field: 'nameAr', from: current.nameAr, to: nameAr });
+          data.nameAr = nameAr;
+        }
+      }
+      if (incoming.lineAr !== undefined) {
+        const lineAr = text(incoming.lineAr) ?? current.lineAr;
+        if (lineAr !== current.lineAr) {
+          changes.push({ entityType: 'PlanFeature', entityId: incoming.key, field: 'lineAr', from: current.lineAr, to: lineAr });
+          data.lineAr = lineAr;
+        }
+      }
+      if (incoming.position !== undefined && incoming.position !== current.position) {
+        changes.push({
+          entityType: 'PlanFeature',
+          entityId: incoming.key,
+          field: 'position',
+          from: current.position,
+          to: incoming.position,
+        });
+        data.position = incoming.position;
+      }
+      if (Object.keys(data).length) featureWrites.push({ key: incoming.key, data });
+    }
+
+    const priceMoved = changes.some((change) => change.field === 'monthlyPriceEgp');
+    if (priceMoved && !reason) throw new BadRequestException('تغيير سعر مرحلة لازم معاه سبب مكتوب، بيتسجل في سجل المراجعة.');
+
+    const switchWrites = (dto.switches ?? []).filter((row) => isFeatureKey(row.key));
+    for (const row of switchWrites) {
+      if (!isFeatureKey(row.key)) throw new BadRequestException('فيه مفتاح مش معروف.');
+    }
+
+    if (!changes.length && !switchWrites.length && dto.trialDays === undefined) {
+      return { ...(await this.readForAdmin()), changed: 0 };
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (dto.trialDays !== undefined) {
+        const trialDays = dto.trialDays;
+        await tx.planSettings.upsert({
+          where: { id: 'plans' },
+          create: { id: 'plans', trialDays, updatedBy: adminId },
+          update: { trialDays, updatedBy: adminId },
+        });
+      }
+      for (const write of stageWrites) {
+        await tx.planStage.update({ where: { key: write.key }, data: { ...write.data, updatedBy: adminId } });
+      }
+      for (const write of featureWrites) {
+        await tx.planFeature.update({ where: { key: write.key }, data: { ...write.data, updatedBy: adminId } });
+      }
+      for (const change of changes) {
+        await tx.auditLog.create({
+          data: {
+            actorType: AuditActorType.ADMIN,
+            action: change.entityType === 'PlanStage' ? 'PLAN_STAGE_UPDATED' : 'PLAN_FEATURE_UPDATED',
+            entityType: change.entityType,
+            entityId: change.entityId,
+            reason,
+            metadata: {
+              platformAdminId: adminId,
+              field: change.field,
+              from: change.from as Prisma.InputJsonValue,
+              to: change.to as Prisma.InputJsonValue,
+            },
+          },
+        });
+      }
+    });
+
+    // A feature switch is its own write: it carries its own audit row and its own reason, and the public pages that
+    // embed the switches have to be told their cached copy is stale.
+    for (const row of switchWrites) {
+      await this.features.set(adminId, row.key, row.isEnabled, reason);
+    }
+    if (changes.length || switchWrites.length) invalidatePublicCache();
+
+    return { ...(await this.readForAdmin()), changed: changes.length + switchWrites.length };
+  }
+}

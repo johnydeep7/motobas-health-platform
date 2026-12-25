@@ -1,0 +1,265 @@
+import { FEATURE_COPY, FEATURE_KEYS, type FeatureKey } from '../growth/features.service';
+
+/**
+ * «مراحل ميعاد»: the four packages a clinic climbs, and the one list of features each one opens.
+ *
+ * The stages are his: «بداية ميعاد» (free for the four-week trial), «مشترك ميعاد», «دعم ميعاد» and «ميعادك ميعاد». They
+ * are data, not words in a screen: the panel renames them, re-prices them, re-orders them, hides one from the signup page
+ * and moves any feature between them, and this file only says what a database that never saved anything reads. That is
+ * what keeps a fresh database, a rollback and a row nobody saved drawing the same four cards.
+ *
+ * There is no percentage anywhere. A stage shows the features that are actually in it, counted and listed, and nothing
+ * on the site, the card, the clinic's account or any message carries a share of a whole.
+ */
+export const STAGE_KEYS = ['START', 'SUBSCRIBER', 'SUPPORT', 'YOURS'] as const;
+export type StageKey = (typeof STAGE_KEYS)[number];
+
+export const STAGE_NAME_MAX = 80;
+export const STAGE_PRICE_MAX_EGP = 1_000_000;
+export const FEATURE_NAME_MAX = 120;
+export const FEATURE_LINE_MAX = 300;
+export const STAGE_REASON_MAX = 300;
+
+/** How many features a card lists before it stops: his «أهم ٣ أو ٤ بنود» on the card. */
+export const CARD_ITEMS_MAX = 4;
+
+/** A minute, the same as every other public settings read: short enough that his save shows on the next visit. */
+export const PLAN_STAGES_CACHE_SECONDS = 60;
+
+/**
+ * One stage as the code ships it. `plan` is the level an organisation on this stage carries, so a clinic that was given
+ * a level before stages existed still reads a stage name on its own account instead of a blank line.
+ */
+export type StageDefault = {
+  key: StageKey;
+  nameAr: string;
+  position: number;
+  monthlyPriceEgp: number | null;
+  plan: 'FREE' | 'TIER_1' | 'TIER_2' | null;
+  isTrial: boolean;
+  isVisible: boolean;
+};
+
+export const STAGE_DEFAULTS: readonly StageDefault[] = [
+  {
+    key: 'START',
+    nameAr: 'بداية ميعاد',
+    position: 1,
+    monthlyPriceEgp: 0,
+    plan: 'FREE',
+    isTrial: true,
+    isVisible: true,
+  },
+  {
+    key: 'SUBSCRIBER',
+    nameAr: 'مشترك ميعاد',
+    position: 2,
+    monthlyPriceEgp: 200,
+    plan: 'TIER_1',
+    isTrial: false,
+    isVisible: true,
+  },
+  {
+    key: 'SUPPORT',
+    nameAr: 'دعم ميعاد',
+    position: 3,
+    monthlyPriceEgp: 400,
+    plan: null,
+    isTrial: false,
+    isVisible: true,
+  },
+  {
+    key: 'YOURS',
+    nameAr: 'ميعادك ميعاد',
+    position: 4,
+    // No price: an unset price is «غير محدد» on the card and never a number nobody agreed to.
+    monthlyPriceEgp: null,
+    plan: 'TIER_2',
+    isTrial: false,
+    isVisible: true,
+  },
+];
+
+/**
+ * The one line each feature gets in the list and on a card. The long explanation stays where it belongs — the switches
+ * tab — because a card carries four short lines, not four paragraphs.
+ */
+export const FEATURE_LINE_AR: Record<FeatureKey, string> = {
+  FACILITY_CARD: 'بطاقة كاملة للمنشأة في البحث والدليل',
+  FACILITY_CARD_PHOTO: 'صورة أو لوجو المنشأة على بطاقتها',
+  ADS_SEARCH_TOP: 'مساحة إعلان فوق نتائج البحث',
+  ADS_HOME_BANNER: 'بانر إعلان داخل أقسام الرئيسية',
+  ADS_HOME_CHIPS_BANNER: 'بانر تحت الكلمات السريعة في الرئيسية',
+  FEATURED_PLACEMENT: 'تثبيت المنشأة في أول النتائج',
+  FACILITY_REVIEW: 'مراجعة تعديلات المنشأة قبل النشر',
+  SPECIALTY_BROWSE: 'تصفح الدليل بالتخصصات',
+  HOURLY_REPORTS: 'تقرير الحجوزات بالساعة',
+  DIRECTORY_FILTER_DAY: 'فلتر يوم محدد في الدليل',
+  DIRECTORY_BOOK_SHEET: 'الحجز من بطاقة المكان مباشرة',
+  DIRECTORY_MAP: 'الخريطة في الدليل',
+  VISIT_LOG: 'سجل الزيارات وملاحظة الدكتور',
+  PATIENT_ACCOUNT: 'حساب المريض وملف زياراته',
+  VISIT_BIRTH_FACTS: 'تاريخ الميلاد والنوع على الزيارة',
+  VISIT_DIAGNOSIS_TAG: 'وسم التشخيص على الزيارة',
+  DOCTOR_VIDEOS: 'فيديو قصير على صفحة الطبيب',
+};
+
+/**
+ * The stage each feature starts in. A feature the code gains later and nobody placed lands in the last stage, which is
+ * the safe end: a new piece is never promised on the cheapest package before he has decided where it goes. The panel
+ * shows it as «جديد» until he moves it.
+ */
+export const FEATURE_STAGE_DEFAULT: Record<FeatureKey, StageKey> = {
+  FACILITY_CARD: 'START',
+  SPECIALTY_BROWSE: 'START',
+  DIRECTORY_FILTER_DAY: 'START',
+  DIRECTORY_BOOK_SHEET: 'START',
+  FACILITY_CARD_PHOTO: 'SUBSCRIBER',
+  HOURLY_REPORTS: 'SUBSCRIBER',
+  VISIT_LOG: 'SUBSCRIBER',
+  FACILITY_REVIEW: 'SUBSCRIBER',
+  DIRECTORY_MAP: 'SUPPORT',
+  PATIENT_ACCOUNT: 'SUPPORT',
+  VISIT_BIRTH_FACTS: 'SUPPORT',
+  VISIT_DIAGNOSIS_TAG: 'SUPPORT',
+  ADS_SEARCH_TOP: 'YOURS',
+  ADS_HOME_BANNER: 'YOURS',
+  ADS_HOME_CHIPS_BANNER: 'YOURS',
+  FEATURED_PLACEMENT: 'YOURS',
+  DOCTOR_VIDEOS: 'YOURS',
+};
+
+/** The stage a feature the code just gained lands in: the last one, never the first. */
+export const FALLBACK_STAGE: StageKey = STAGE_KEYS[STAGE_KEYS.length - 1];
+
+export const isStageKey = (value: unknown): value is StageKey =>
+  typeof value === 'string' && (STAGE_KEYS as readonly string[]).includes(value);
+
+export const isFeatureKey = (value: unknown): value is FeatureKey =>
+  typeof value === 'string' && (FEATURE_KEYS as readonly string[]).includes(value);
+
+const text = (value: string | null | undefined): string => (typeof value === 'string' ? value.trim() : '');
+
+/** One stage as every screen reads it: its own words, its own price, and whether the signup page may show it. */
+export type PlanStage = {
+  key: StageKey;
+  nameAr: string;
+  position: number;
+  monthlyPriceEgp: number | null;
+  plan: 'FREE' | 'TIER_1' | 'TIER_2' | null;
+  isTrial: boolean;
+  isVisible: boolean;
+};
+
+export type PlanStageRow = {
+  key: string;
+  nameAr?: string | null;
+  position?: number | null;
+  monthlyPriceEgp?: number | null;
+  plan?: 'FREE' | 'TIER_1' | 'TIER_2' | null;
+  isTrial?: boolean | null;
+  isVisible?: boolean | null;
+};
+
+/** One feature in the list: the switch it is, its Arabic name, its one line, and the stage it opens at. */
+export type PlanFeature = {
+  key: string;
+  nameAr: string;
+  lineAr: string;
+  stageKey: StageKey | null;
+  position: number;
+  /** True for a key the code no longer carries: the row is kept so his placement is not lost, and the panel says so. */
+  knownToCode: boolean;
+};
+
+export type PlanFeatureRow = {
+  key: string;
+  nameAr?: string | null;
+  lineAr?: string | null;
+  stageKey?: string | null;
+  position?: number | null;
+};
+
+/**
+ * The four stages, always all four and always in climbing order, each field falling back to its shipped default on its
+ * own — a row that saved only a price keeps the name, and a row nobody saved is the stage the code ships.
+ */
+export function buildStages(rows: readonly PlanStageRow[] = []): PlanStage[] {
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  const shipped = STAGE_DEFAULTS.map((fallback) => {
+    const row = byKey.get(fallback.key);
+    return {
+      key: fallback.key,
+      nameAr: text(row?.nameAr) || fallback.nameAr,
+      position: typeof row?.position === 'number' ? row.position : fallback.position,
+      monthlyPriceEgp:
+        row && 'monthlyPriceEgp' in row && row.monthlyPriceEgp !== undefined
+          ? (typeof row.monthlyPriceEgp === 'number' ? row.monthlyPriceEgp : null)
+          : fallback.monthlyPriceEgp,
+      plan: row?.plan === undefined ? fallback.plan : row.plan,
+      isTrial: typeof row?.isTrial === 'boolean' ? row.isTrial : fallback.isTrial,
+      isVisible: typeof row?.isVisible === 'boolean' ? row.isVisible : fallback.isVisible,
+    };
+  });
+  return shipped.sort((a, b) => a.position - b.position || a.key.localeCompare(b.key));
+}
+
+/**
+ * The one list of features: every key the code carries, in the code's own order, with whatever the panel saved for it.
+ * A key with no row reads as the shipped line and the shipped stage, which is what makes a feature added in code appear
+ * in the panel and on the cards without a migration and without anyone remembering to add it.
+ */
+export function buildFeatures(rows: readonly PlanFeatureRow[] = []): PlanFeature[] {
+  const byKey = new Map(rows.map((row) => [row.key, row]));
+  const fromCode = FEATURE_KEYS.map((key, index) => {
+    const row = byKey.get(key);
+    return {
+      key,
+      nameAr: text(row?.nameAr) || FEATURE_COPY[key].labelAr,
+      lineAr: text(row?.lineAr) || FEATURE_LINE_AR[key],
+      stageKey: row?.stageKey === null ? null : isStageKey(row?.stageKey) ? row.stageKey : FEATURE_STAGE_DEFAULT[key],
+      position: typeof row?.position === 'number' ? row.position : index,
+      knownToCode: true,
+    };
+  });
+  // A row whose key left the code stays in the list, after the real ones, so a placement he made is never silently
+  // dropped: the panel shows it as «مش في الكود» and he can delete it.
+  const orphaned = rows
+    .filter((row) => !isFeatureKey(row.key))
+    .map((row) => ({
+      key: row.key,
+      nameAr: text(row.nameAr) || row.key,
+      lineAr: text(row.lineAr),
+      stageKey: isStageKey(row.stageKey) ? row.stageKey : null,
+      position: typeof row.position === 'number' ? row.position : 999,
+      knownToCode: false,
+    }));
+  return [...fromCode, ...orphaned];
+}
+
+/** The features of one stage, in the order the panel put them. */
+export function featuresOfStage(features: readonly PlanFeature[], stageKey: StageKey): PlanFeature[] {
+  return features.filter((feature) => feature.stageKey === stageKey).sort((a, b) => a.position - b.position);
+}
+
+/**
+ * A price as the card writes it: «مجاني لمدة ٤ أسابيع» on the trial stage, «٢٠٠ جنيه في الشهر» on a priced one, and
+ * «غير محدد» when nobody has set it. Nothing here rounds, guesses or fills a number in.
+ */
+export function stagePriceText(stage: PlanStage, trialDays: number): string {
+  if (stage.isTrial) return `مجاني لمدة ${trialLengthText(trialDays)}`;
+  if (typeof stage.monthlyPriceEgp !== 'number') return 'غير محدد';
+  if (stage.monthlyPriceEgp === 0) return 'مجاني';
+  return `${stage.monthlyPriceEgp} جنيه في الشهر`;
+}
+
+/** «٤ أسابيع» for a trial that is whole weeks, «٢٨ يوم» otherwise: the length he set, in the words a clinic reads. */
+export function trialLengthText(days: number): string {
+  if (days > 0 && days % 7 === 0) return `${days / 7} أسابيع`;
+  return `${days} يوم`;
+}
+
+/** The stage an organisation carries, from its level: the first stage whose level matches, in climbing order. */
+export function stageForPlan(stages: readonly PlanStage[], plan: 'FREE' | 'TIER_1' | 'TIER_2'): PlanStage | null {
+  return stages.find((stage) => stage.plan === plan) ?? null;
+}

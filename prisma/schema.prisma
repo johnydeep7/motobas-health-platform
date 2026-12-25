@@ -1651,6 +1651,46 @@ model ClinicPlanSettings {
   @@map("clinic_plan_settings")
 }
 
+/// «مراحل ميعاد»: the four packages a clinic climbs, in his words. A row here is what the panel edits and what the
+/// clinic signup page draws as a card. A missing row reads as the shipped default in the code, so a fresh database, a
+/// rollback and a row nobody saved all draw the same four stages.
+model PlanStage {
+  key             String      @id @db.VarChar(40)
+  nameAr          String      @map("name_ar") @db.VarChar(80)
+  /// The order the stages climb in: 1 is the first package a clinic takes.
+  position        Int
+  /// The monthly price in whole Egyptian pounds. Null is «غير محدد» and never a number nobody agreed to.
+  monthlyPriceEgp Int?        @map("monthly_price_egp")
+  /// The clinic level a place on this stage carries, so an account that existed before stages still reads a stage name.
+  plan            ClinicPlan?
+  /// The free trial stage: its card reads «مجاني لمدة …» from the trial length in `plan_settings`.
+  isTrial         Boolean     @default(false) @map("is_trial")
+  /// Whether the clinic signup page shows this stage. A stage whose content is not real yet stays off.
+  isVisible       Boolean     @default(false) @map("is_visible")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  updatedBy       String?     @map("updated_by") @db.Uuid
+
+  @@map("plan_stages")
+}
+
+/// The one list of features, and the stage each one opens at. `key` is the feature switch the code already reads, so a
+/// feature and its switch are never two names for the same thing; a key the code carries and this table does not reads
+/// as the stage the code ships it in, which is what makes a new feature appear in the list without a migration.
+model PlanFeature {
+  key       String   @id @db.VarChar(40)
+  nameAr    String   @map("name_ar") @db.VarChar(120)
+  /// One line: what the card and the list say about this feature.
+  lineAr    String   @map("line_ar") @db.VarChar(300)
+  /// The stage it opens at. Null leaves it in the list, unplaced, and out of every card.
+  stageKey  String?  @map("stage_key") @db.VarChar(40)
+  position  Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@index([stageKey])
+  @@map("plan_features")
+}
+
 /// Which reports a clinic's own screen shows, written by the owner in «تحكم الموقع». One row: the list holds the keys
 /// that are switched off, so a fresh database, a rollback and a row nobody saved all read as "everything shows" —
 /// exactly what every clinic sees today.
