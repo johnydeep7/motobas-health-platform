@@ -7,6 +7,7 @@ import { normalizePhone } from '../booking/phone';
 import {
   BOOKING_CODE_AR,
   BOOKING_CODE_LENGTH,
+  BOOKING_CODE_MAX_ATTEMPTS_DEFAULT,
   BOOKING_CODE_MAX_ATTEMPTS_MAX,
   BOOKING_CODE_MAX_ATTEMPTS_MIN,
   BOOKING_CODE_MAX_PER_WINDOW,
@@ -16,6 +17,7 @@ import {
   BOOKING_CODE_REASON_MAX,
   BOOKING_CODE_RESEND_GAP_MS,
   BOOKING_CODE_SETTINGS_ID,
+  BOOKING_CODE_TTL_MINUTES_DEFAULT,
   BOOKING_CODE_TTL_MINUTES_MAX,
   BOOKING_CODE_TTL_MINUTES_MIN,
   BOOKING_CODE_WINDOW_MS,
@@ -366,8 +368,10 @@ export class BookingCodesService {
       }
     }
     if (dto.ttlMinutes !== undefined) {
+      // Null means «back to the shipped value», not «leave it alone»: the field was sent, and the value it asks for is
+      // the default. Comparing against the default is what makes a save that clears a saved number a real change.
       const next = dto.ttlMinutes === null ? null : dto.ttlMinutes;
-      const effective = next ?? before.ttlMinutes;
+      const effective = next ?? BOOKING_CODE_TTL_MINUTES_DEFAULT;
       if (effective !== before.ttlMinutes) {
         data.ttlMinutes = next;
         create.ttlMinutes = next;
@@ -376,7 +380,7 @@ export class BookingCodesService {
     }
     if (dto.maxAttempts !== undefined) {
       const next = dto.maxAttempts === null ? null : dto.maxAttempts;
-      const effective = next ?? before.maxAttempts;
+      const effective = next ?? BOOKING_CODE_MAX_ATTEMPTS_DEFAULT;
       if (effective !== before.maxAttempts) {
         data.maxAttempts = next;
         create.maxAttempts = next;
