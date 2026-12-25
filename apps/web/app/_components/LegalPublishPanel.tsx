@@ -93,7 +93,10 @@ export default function LegalPublishPanel({ call }: { call: Call }) {
               <label key={doc} style={{ display: 'flex', gap: 10, alignItems: 'center', minHeight: 44 }}>
                 <input type="checkbox" checked={isOn(doc)} aria-label={`${NAMES[doc]} منشورة`} onChange={() => toggle(doc)} />
                 <span>
-                  {NAMES[doc]} <span className="hint">({PATHS[doc]})</span>
+                  {NAMES[doc]} {/* المسار إنجليزي، فبيتعزل لوحده: من غير كده الأقواس بتتقلب حواليه في سطر عربي */}
+                  <span className="hint" dir="ltr">
+                    ({PATHS[doc]})
+                  </span>
                 </span>
               </label>
             ))}
