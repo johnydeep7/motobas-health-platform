@@ -1897,3 +1897,21 @@ model FacilitySubmission {
   @@index([branchId, status])
   @@map("facility_submissions")
 }
+
+/// «ظهور على جوجل»: the words each collection page carries — a specialty page («أطباء الأسنان»), and a specialty inside
+/// one village («أطباء الأسنان في مطوبس») — written by the owner in the panel instead of in the code.
+///
+/// One row with a fixed id holding a map keyed by the page's own key, so a page he never touched and a page he cleared
+/// both read as the words the code builds from the directory's own data: the count, the nearest free appointment, the
+/// villages that hold places. A missing row, a missing key and an empty column therefore render the same page, which is
+/// what keeps a fresh database, a rollback and a live site from disagreeing about what a page says.
+model SeoPageSettings {
+  id        String   @id @default("seo") @db.VarChar(20)
+  /// { "<pageKey>": { titleAr, descriptionAr, keywordsAr, headingAr, introAr, isIndexable } }
+  pages     Json?
+  updatedAt DateTime @updatedAt @map("updated_at")
+  /// The administrator whose last save this was, kept for the audit trail beside the log row.
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  @@map("seo_page_settings")
+}

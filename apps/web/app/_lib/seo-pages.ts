@@ -1,0 +1,347 @@
+/**
+ * The words a collection page carries: a specialty page («دكاترة أسنان») and a specialty inside one village
+ * («دكاترة أسنان في مطوبس»).
+ *
+ * Two things make these pages worth having in Google's eyes rather than one more door to the same list. The words are
+ * written from the directory's own data — how many places, in how many villages, and the nearest appointment anyone can
+ * actually book — so no page says something the site cannot back. And every word is the owner's to change in the panel:
+ * a page he edited reads his title, his description and his intro, and a page he never touched reads the default here.
+ *
+ * A page with nothing in it is not hidden. It renders, says plainly that nothing is listed in it yet, and tells Google
+ * not to index it: an empty page in the index teaches a patient that the site is empty, and a 404 teaches Google that a
+ * section it saw last week has disappeared.
+ */
+import type { Metadata } from 'next';
+import { apiBase } from './api-base';
+import { memoRead } from './ttl-cache';
+import { absoluteUrl } from './site';
+import { GOVERNORATE_AR, SCHEMA_TYPE_BY_KIND, SHARE_IMAGE, SITE_NAME, clip, shareCard, type SeoPlace } from './seo';
+
+/** One page's words as the panel saved them. Every field is optional: what is missing is the default here. */
+export type SeoPageOverride = {
+  titleAr?: string;
+  descriptionAr?: string;
+  keywordsAr?: string;
+  headingAr?: string;
+  introAr?: string;
+  /** False is the only stored value that changes anything; a page nobody set is indexable. */
+  isIndexable?: boolean;
+};
+
+/** A specialty or a kind of place, as the directory's own index publishes it. */
+export type SpecialtyGroupInfo = { key: string; nameAr: string; count: number; kind: 'SPECIALITY' | 'PLACE_TYPE' };
+
+/** Where the page sits, which is also what its breadcrumbs say. */
+export type Crumb = { name: string; path: string };
+
+/** The words one collection page renders, after the owner's edits are laid over the defaults. */
+export type PageCopy = {
+  title: string;
+  description: string;
+  keywords: string;
+  heading: string;
+  intro: string;
+  /** False for a page with nothing to show, or a page the owner switched off. */
+  isIndexable: boolean;
+};
+
+// ---------------------------------------------------------------- keys and addresses
+
+/** The panel's key for a specialty page. Built here and read back by the API, so the two cannot drift. */
+export const specialtyKey = (groupKey: string) => `specialty:${groupKey}`;
+
+/** The panel's key for a specialty inside one village. */
+export const specialtyVillageKey = (groupKey: string, villageNameAr: string) => `specialty-village:${groupKey}:${villageNameAr}`;
+
+/**
+ * A specialty's address, in Arabic and readable: «أنف وأذن وحنجرة» becomes «أنف-وأذن-وحنجرة».
+ *
+ * Diacritics and the tatweel are dropped and runs of anything else that is not a letter or a digit become one dash, so
+ * a name the owner edits in the panel still lands on one stable address. Matching is done by building the same slug
+ * from each specialty's own name, never by trusting the address that arrived.
+ */
+export function specialtySlug(nameAr: string): string {
+  return nameAr
+    .normalize('NFC')
+    .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** The address of a specialty page. */
+export const specialtyPath = (group: { key: string; nameAr: string }) => `/specialty/${encodeURIComponent(specialtySlug(group.nameAr))}`;
+
+/** The address of a specialty inside one village. */
+export const specialtyVillagePath = (group: { key: string; nameAr: string }, villageNameAr: string) =>
+  `${specialtyPath(group)}/${encodeURIComponent(specialtySlug(villageNameAr))}`;
+
+// ---------------------------------------------------------------- what the panel saved
+
+/**
+ * Every page's words the owner wrote, read once per minute.
+ *
+ * A failure answers with no overrides at all rather than an error: the pages then read the defaults, which are built
+ * from the same data as always. A panel that is down must not take the site's pages with it.
+ */
+export async function getSeoPageOverrides(): Promise<Record<string, SeoPageOverride>> {
+  return memoRead('seo-pages', async () => {
+    try {
+      const response = await fetch(`${apiBase}/public/seo-pages`, { cache: 'no-store' });
+      if (!response.ok) return {};
+      const data = (await response.json()) as { pages?: Record<string, SeoPageOverride> };
+      const pages: Record<string, SeoPageOverride> = {};
+      for (const [key, value] of Object.entries(data.pages ?? {})) {
+        if (!value || typeof value !== 'object') continue;
+        const page: SeoPageOverride = {};
+        for (const field of ['titleAr', 'descriptionAr', 'keywordsAr', 'headingAr', 'introAr'] as const) {
+          const text = value[field];
+          if (typeof text === 'string' && text.trim()) page[field] = text.trim();
+        }
+        if (value.isIndexable === false) page.isIndexable = false;
+        if (Object.keys(page).length) pages[key] = page;
+      }
+      return pages;
+    } catch {
+      return {};
+    }
+  });
+}
+
+// ---------------------------------------------------------------- the words themselves
+
+/** «مكان» for one and two and eleven and above, «أماكن» from three to ten: a count that reads as Arabic. */
+export function placeWord(count: number): string {
+  return count === 1 || count === 2 || count >= 11 ? 'مكان' : 'أماكن';
+}
+
+/** The same rule for villages, which the count line also names. */
+function villageWord(count: number): string {
+  return count === 1 || count === 2 || count >= 11 ? 'قرية' : 'قرى';
+}
+
+/** What the page knows about the specialty, worked out from the places it is about to list. */
+export type SpecialtyFacts = {
+  group: SpecialtyGroupInfo;
+  count: number;
+  /** The villages that hold a place in it, busiest first: the links to the village pages. */
+  villages: Array<{ nameAr: string; count: number }>;
+  /** The earliest appointment anyone can book at one of these places, already written as «النهاردة ٦:٣٠ م». */
+  nextSlotLabel: string | null;
+};
+
+const isSpeciality = (group: SpecialtyGroupInfo) => group.kind !== 'PLACE_TYPE';
+
+/** «دكاترة أسنان» for a speciality, «صيدليات» for a kind of place: the page's own name, in the words people use. */
+function subjectOf(group: SpecialtyGroupInfo): string {
+  return isSpeciality(group) ? `دكاترة ${group.nameAr}` : group.nameAr;
+}
+
+/** The default heading: what the page is, and where. */
+function defaultHeading(group: SpecialtyGroupInfo): string {
+  return `${subjectOf(group)} في مطوبس وقُراها`;
+}
+
+/** The default intro: how many, where, and what a visitor can do with the page. */
+function defaultIntro(facts: SpecialtyFacts): string {
+  const { group, count, villages, nextSlotLabel } = facts;
+  const subject = isSpeciality(group) ? `تخصص ${group.nameAr}` : `نوع ${group.nameAr}`;
+  if (!count) {
+    return `لسه مفيش ${subject} مسجّل في دليل مطوبس. الصفحة موجودة عشان تفضل جزء من الدليل، وأول ما يتضاف مكان في ${group.nameAr} هيظهر هنا بنفس اللحظة.`;
+  }
+  const parts = [
+    `${count} ${placeWord(count)} في ${subject} داخل مطوبس وقُراها${villages.length ? `، موزّعين على ${villages.length} ${villageWord(villages.length)}` : ''}.`,
+    'كل مكان هنا بعنوانه وتليفونه ومواعيد عمله، ولو بيستقبل حجز أونلاين بتشوف أقرب ميعاد فاضي وتحجز من غير حساب.',
+  ];
+  if (nextSlotLabel) parts.push(`أقرب ميعاد متاح للحجز: ${nextSlotLabel}.`);
+  return parts.join(' ');
+}
+
+/** The default description Google reads under the title. Short, specific, and true for the day it is rendered. */
+function defaultDescription(facts: SpecialtyFacts, where?: string): string {
+  const { group, count, villages, nextSlotLabel } = facts;
+  const place = where ?? 'مطوبس وقُراها';
+  if (!count) {
+    return `مفيش ${group.nameAr} مسجّلين في ${place} لحد دلوقتي. شوف التخصصات اللي فيها أماكن على ميعاد، أو سجّل مكانك لو صاحب عيادة أو صيدلية أو معمل.`;
+  }
+  const parts = [`${count} ${placeWord(count)} ${group.nameAr} في ${place}`];
+  if (!where && villages.length) parts.push(`في ${villages.length} ${villageWord(villages.length)}`);
+  parts.push('عناوين وتليفونات ومواعيد عمل');
+  if (nextSlotLabel) parts.push(`وأقرب ميعاد متاح ${nextSlotLabel}`);
+  return clip(`${parts.join('، ')}.`, 200);
+}
+
+/** The default keywords: the phrases a patient in Mutubas actually types, with the villages that hold places. */
+function defaultKeywords(facts: SpecialtyFacts, where?: string): string {
+  const { group, villages } = facts;
+  const place = where ?? 'مطوبس';
+  const words = [
+    `${group.nameAr} ${place}`,
+    `دكاترة ${group.nameAr} في ${place}`,
+    `عيادات ${group.nameAr} ${place}`,
+    `${group.nameAr} ${GOVERNORATE_AR}`,
+    `حجز ${group.nameAr} ${place}`,
+  ];
+  if (!where) for (const village of villages.slice(0, 4)) words.push(`${group.nameAr} ${village.nameAr}`);
+  return [...new Set(words)].join('، ');
+}
+
+/** The defaults for a specialty page, before the owner's edits. */
+export function specialtyCopy(facts: SpecialtyFacts, override?: SeoPageOverride): PageCopy {
+  return merge(
+    {
+      title: defaultHeading(facts.group),
+      description: defaultDescription(facts),
+      keywords: defaultKeywords(facts),
+      heading: defaultHeading(facts.group),
+      intro: defaultIntro(facts),
+      isIndexable: facts.count > 0,
+    },
+    override,
+  );
+}
+
+/** The defaults for a specialty inside one village, before the owner's edits. */
+export function specialtyVillageCopy(facts: SpecialtyFacts, villageNameAr: string, override?: SeoPageOverride): PageCopy {
+  const heading = `${subjectOf(facts.group)} في ${villageNameAr}`;
+  return merge(
+    {
+      title: heading,
+      description: defaultDescription(facts, villageNameAr),
+      keywords: defaultKeywords(facts, villageNameAr),
+      heading,
+      intro: defaultIntro({ ...facts, villages: [] }),
+      isIndexable: facts.count > 0,
+    },
+    override,
+  );
+}
+
+/**
+ * The owner's words laid over the defaults.
+ *
+ * A field he cleared falls back to the default instead of rendering an empty title, and `isIndexable` can only ever
+ * take indexing away: a page with nothing in it stays out of the index even if he never opened it.
+ */
+function merge(base: PageCopy, override?: SeoPageOverride): PageCopy {
+  if (!override) return base;
+  const pick = (value: string | undefined, fallback: string) => (value && value.trim() ? value.trim() : fallback);
+  return {
+    title: pick(override.titleAr, base.title),
+    description: pick(override.descriptionAr, base.description),
+    keywords: pick(override.keywordsAr, base.keywords),
+    heading: pick(override.headingAr, base.heading),
+    intro: pick(override.introAr, base.intro),
+    isIndexable: base.isIndexable && override.isIndexable !== false,
+  };
+}
+
+// ---------------------------------------------------------------- metadata and structured data
+
+/** One collection page's head: its title, its description, its own canonical link, and its share card. */
+export function collectionMetadata(copy: PageCopy, path: string): Metadata {
+  const url = absoluteUrl(path);
+  return {
+    title: copy.title,
+    description: copy.description,
+    keywords: copy.keywords,
+    alternates: { canonical: url },
+    // A page with nothing on it is not hidden from the crawler: `follow` stays on so the links it does carry (the
+    // directory, the other specialties) are still walked, and only its own entry in the index is withheld.
+    robots: copy.isIndexable ? { index: true, follow: true } : { index: false, follow: true },
+    ...shareCard({ title: copy.title, description: copy.description, url }),
+  };
+}
+
+/** The visible breadcrumb trail, which is also what the structured data below says in Google's own words. */
+export function specialtyCrumbs(group: SpecialtyGroupInfo, villageNameAr?: string): Crumb[] {
+  const crumbs: Crumb[] = [
+    { name: 'الرئيسية', path: '/' },
+    { name: 'ميعادك', path: '/directory' },
+    { name: group.nameAr, path: specialtyPath(group) },
+  ];
+  if (villageNameAr) crumbs.push({ name: villageNameAr, path: specialtyVillagePath(group, villageNameAr) });
+  return crumbs;
+}
+
+/**
+ * The page as Google reads it: what the page is, where it sits, and the places on it as real entities — a pharmacy as a
+ * Pharmacy with its address, a doctor as a Physician. The list is capped because a page's structured data is a summary
+ * of the page, not a second copy of the directory.
+ */
+export function collectionJsonLd({
+  copy,
+  path,
+  crumbs,
+  places,
+  villageNameAr,
+}: {
+  copy: PageCopy;
+  path: string;
+  crumbs: Crumb[];
+  places: SeoPlace[];
+  villageNameAr?: string;
+}): Record<string, unknown> {
+  const url = absoluteUrl(path);
+  const shown = places.slice(0, 50);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#page`,
+        url,
+        name: copy.heading,
+        description: copy.description,
+        inLanguage: 'ar-EG',
+        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: absoluteUrl('/') },
+        ...(villageNameAr
+          ? {
+              contentLocation: {
+                '@type': 'Place',
+                name: villageNameAr,
+                address: { '@type': 'PostalAddress', addressLocality: villageNameAr, addressRegion: GOVERNORATE_AR, addressCountry: 'EG' },
+              },
+            }
+          : {}),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumbs`,
+        itemListElement: crumbs.map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: crumb.name,
+          item: absoluteUrl(crumb.path),
+        })),
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${url}#places`,
+        name: copy.heading,
+        numberOfItems: places.length,
+        itemListElement: shown.map((place, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: absoluteUrl(`/directory/place/${place.id}`),
+          name: place.nameAr,
+          item: {
+            '@type': SCHEMA_TYPE_BY_KIND[place.kind] ?? 'MedicalBusiness',
+            name: place.nameAr,
+            url: absoluteUrl(`/directory/place/${place.id}`),
+            address: {
+              '@type': 'PostalAddress',
+              ...(place.addressText ? { streetAddress: place.addressText } : {}),
+              addressLocality: place.villageNameAr,
+              addressRegion: GOVERNORATE_AR,
+              addressCountry: 'EG',
+            },
+            ...(place.phone ? { telephone: place.phone } : {}),
+          },
+        })),
+      },
+    ],
+  };
+}
+
+/** The share picture every collection page carries, exported so a page that writes its own head cannot lose it. */
+export const COLLECTION_SHARE_IMAGE = SHARE_IMAGE;
