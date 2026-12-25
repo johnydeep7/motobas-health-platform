@@ -132,7 +132,7 @@ export class DoctorMeController {
       where: { id: serviceId, doctor: { userId } },
       select: { id: true, branchId: true, branch: { select: { organizationId: true } } },
     });
-    if (!svc) throw new NotFoundException('This service is not attached to your account');
+    if (!svc) throw new NotFoundException({ code: 'DOCTOR_SERVICE_NOT_YOURS', message: 'This service is not attached to your account' });
     return { organizationId: svc.branch.organizationId, branchId: svc.branchId };
   }
 
@@ -186,7 +186,7 @@ export class DoctorMeController {
         },
       },
     });
-    if (!doctor) throw new NotFoundException('No doctor profile is linked to this account');
+    if (!doctor) throw new NotFoundException({ code: 'DOCTOR_PROFILE_MISSING', message: 'No doctor profile is linked to this account' });
     const now = new Date();
     const slots = await this.prisma.availabilitySlot.findMany({
       where: { doctorId: doctor.id, startsAt: { gt: now, lt: new Date(now.getTime() + 14 * 86_400_000) }, status: 'OPEN' },
@@ -200,12 +200,12 @@ export class DoctorMeController {
   @Patch()
   async update(@Req() req: AuthenticatedRequest, @Body() body: UpdateDoctorMeDto) {
     const doctor = await this.prisma.doctorProfile.findUnique({ where: { userId: req.authUser!.id }, select: { id: true } });
-    if (!doctor) throw new NotFoundException('No doctor profile is linked to this account');
+    if (!doctor) throw new NotFoundException({ code: 'DOCTOR_PROFILE_MISSING', message: 'No doctor profile is linked to this account' });
     const data: { professionalBio?: string | null; photoUrl?: string | null; defaultAppointmentMinutes?: number } = {};
     if (body.professionalBio !== undefined) data.professionalBio = body.professionalBio.trim() || null;
     if (body.photoUrl !== undefined) data.photoUrl = body.photoUrl.trim() || null;
     if (body.defaultAppointmentMinutes !== undefined) data.defaultAppointmentMinutes = body.defaultAppointmentMinutes;
-    if (!Object.keys(data).length) throw new BadRequestException('Nothing to update');
+    if (!Object.keys(data).length) throw new BadRequestException({ code: 'NOTHING_TO_UPDATE', message: 'Nothing to update' });
     // One audit row per field that changed, named after the field, so the log says what actually happened.
     const actions = [
       ...(data.professionalBio !== undefined ? ['DOCTOR_BIO_UPDATED'] : []),

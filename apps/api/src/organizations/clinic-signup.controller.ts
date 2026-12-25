@@ -66,14 +66,14 @@ export class ClinicSignupController {
   async signup(@Body() dto: ClinicSignupDto, @Req() req: Request) {
     const id = dto.identifier.trim();
     const isEmail = id.includes('@');
-    if (isEmail && !isEmailAddress(id)) throw new BadRequestException('Invalid email');
+    if (isEmail && !isEmailAddress(id)) throw new BadRequestException({ code: 'SIGNUP_INVALID_EMAIL', message: 'Invalid email' });
     const email = isEmail ? id.toLowerCase() : undefined;
     if (!isEmail) normalizePhone(id); // validates the format; stored as typed because login matches the exact text
     const phone = isEmail ? undefined : id.replace(/[\s()-]/g, '');
     if (/^\s|\s$/.test(dto.password) || !/[0-9]/.test(dto.password) || !/[^0-9]/.test(dto.password))
-      throw new BadRequestException('Password must mix letters and digits');
+      throw new BadRequestException({ code: 'SIGNUP_WEAK_PASSWORD', message: 'Password must mix letters and digits' });
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
-    if (!village) throw new BadRequestException('Unknown village');
+    if (!village) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_VILLAGE', message: 'Unknown village' });
     // The owner's section, written the way the directory writes it when the directory knows it. An unknown label is
     // kept as typed rather than refused: the claim flow sends the place's own label, and the admin sees it either way.
     let specialtyAr: string | null = null;
@@ -100,7 +100,7 @@ export class ClinicSignupController {
           select: { id: true, nameAr: true, organizationId: true },
         })
       : null;
-    if (dto.directoryListingId && !claimed) throw new BadRequestException('Unknown place');
+    if (dto.directoryListingId && !claimed) throw new BadRequestException({ code: 'SIGNUP_UNKNOWN_PLACE', message: 'Unknown place' });
     if (claimed?.organizationId)
       throw new ConflictException({ message: 'This place already has an owner', messageAr: 'المكان ده عنده صفحة بتُدار بالفعل من صاحبه.' });
     if (claimed) {

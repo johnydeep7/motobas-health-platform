@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { serverErrorText } from '../_lib/server-error';
 
 /**
  * «خطط العيادة»: the trial length, the three levels and what each one costs a month.
@@ -48,12 +49,7 @@ const ORDER = ['FREE', 'TIER_1', 'TIER_2'];
 
 type Draft = { plan: string; nameAr: string; featuresAr: string; price: string };
 
-const errOf = (data: unknown): string => {
-  const body = data as { message?: unknown } | null;
-  const message = body?.message;
-  if (Array.isArray(message)) return String(message[0] ?? 'الحفظ فشل.');
-  return typeof message === 'string' && message ? message : 'الحفظ فشل. جرّب تاني.';
-};
+const errOf = (data: unknown): string => serverErrorText(data, 'الحفظ فشل. جرّب تاني.');
 
 const priceAr = (price: number | null): string => (typeof price === 'number' ? `${price} جنيه في الشهر` : 'غير محدد');
 

@@ -72,7 +72,7 @@ export class DoctorDashboardService {
         },
       },
     });
-    if (!doctor) throw new NotFoundException('No doctor profile is linked to this account');
+    if (!doctor) throw new NotFoundException({ code: 'DOCTOR_PROFILE_MISSING', message: 'No doctor profile is linked to this account' });
     return doctor;
   }
 
@@ -289,15 +289,17 @@ export class DoctorDashboardService {
    */
   async saveVisitNote(userId: string, bookingId: string, text: string, diagnosisTagId?: string | null) {
     const readable = (await this.features.isOn('VISIT_LOG')) || (await this.features.isOn('PATIENT_ACCOUNT'));
-    if (!readable) throw new NotFoundException('Visit log is not enabled');
+    if (!readable) throw new NotFoundException({ code: 'BOOKING_VISIT_LOG_OFF', message: 'Visit log is not enabled' });
     const doctor = await this.profile(userId);
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       select: { id: true, doctorId: true, branchId: true, status: true, patientPhoneSnapshot: true },
     });
-    if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
-    if (booking.status !== 'COMPLETED') throw new ConflictException('A note is written after the visit is completed');
+    if (!booking) throw new NotFoundException({ code: 'DOCTOR_BOOKING_NOT_FOUND', message: 'Booking not found' });
+    if (booking.doctorId !== doctor.id)
+      throw new ForbiddenException({ code: 'DOCTOR_VISIT_NOT_YOURS', message: 'This visit is not yours' });
+    if (booking.status !== 'COMPLETED')
+      throw new ConflictException({ code: 'DOCTOR_NOTE_AFTER_VISIT', message: 'A note is written after the visit is completed' });
     const body = text.trim().slice(0, 1200);
     if (!body) return this.clearVisitNote(userId, bookingId);
     // The label comes from the owner's list and nowhere else: a tag he hid is not accepted on a new visit, while a
@@ -347,8 +349,9 @@ export class DoctorDashboardService {
   async clearVisitNote(userId: string, bookingId: string) {
     const doctor = await this.profile(userId);
     const booking = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, doctorId: true } });
-    if (!booking) throw new NotFoundException('Booking not found');
-    if (booking.doctorId !== doctor.id) throw new ForbiddenException('This visit is not yours');
+    if (!booking) throw new NotFoundException({ code: 'DOCTOR_BOOKING_NOT_FOUND', message: 'Booking not found' });
+    if (booking.doctorId !== doctor.id)
+      throw new ForbiddenException({ code: 'DOCTOR_VISIT_NOT_YOURS', message: 'This visit is not yours' });
     const removed = await this.prisma.visitNote.deleteMany({ where: { bookingId: booking.id, doctorId: doctor.id } });
     if (removed.count) {
       await this.prisma.auditLog.create({
@@ -368,8 +371,9 @@ export class DoctorDashboardService {
   async replyToReview(userId: string, reviewId: string, text: string) {
     const doctor = await this.profile(userId);
     const review = await this.prisma.visitReview.findUnique({ where: { id: reviewId }, select: { id: true, doctorId: true } });
-    if (!review) throw new NotFoundException('Review not found');
-    if (review.doctorId !== doctor.id) throw new ForbiddenException('This review is not about you');
+    if (!review) throw new NotFoundException({ code: 'DOCTOR_REVIEW_NOT_FOUND', message: 'Review not found' });
+    if (review.doctorId !== doctor.id)
+      throw new ForbiddenException({ code: 'DOCTOR_REVIEW_NOT_YOURS', message: 'This review is not about you' });
     const reply = text.trim().slice(0, 600);
     const updated = await this.prisma.visitReview.update({
       where: { id: review.id },

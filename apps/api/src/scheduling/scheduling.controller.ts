@@ -73,7 +73,7 @@ export class SchedulingController {
     @Query('date') date?: string,
   ) {
     const start = from ?? date;
-    if (!start) throw new BadRequestException('Provide date, or from and to (YYYY-MM-DD)');
+    if (!start) throw new BadRequestException({ code: 'SCHEDULE_RANGE_OR_DATE', message: 'Provide date, or from and to (YYYY-MM-DD)' });
     return this.scheduling.listSlots(orgId, branchId, serviceId, start, to ?? start);
   }
 }

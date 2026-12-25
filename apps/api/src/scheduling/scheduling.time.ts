@@ -2,10 +2,12 @@ import { BadRequestException } from '@nestjs/common';
 export const BUSINESS_TIME_ZONE = 'Africa/Cairo';
 
 export function parseLocalDate(value: string): Date {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new BadRequestException('Date must use YYYY-MM-DD format');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
+    throw new BadRequestException({ code: 'SCHEDULE_DATE_FORMAT', message: 'Date must use YYYY-MM-DD format' });
   const [y, m, d] = value.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
-  if (date.toISOString().slice(0, 10) !== value) throw new BadRequestException('Invalid calendar date');
+  if (date.toISOString().slice(0, 10) !== value)
+    throw new BadRequestException({ code: 'SCHEDULE_INVALID_DATE', message: 'Invalid calendar date' });
   return date;
 }
 
@@ -58,7 +60,7 @@ export function localDateTimeToUtc(date: string, time: string): Date {
     Number(parts.hour) !== hour ||
     Number(parts.minute) !== minute
   ) {
-    throw new BadRequestException('Local time does not exist in the configured timezone');
+    throw new BadRequestException({ code: 'SCHEDULE_TIME_NOT_IN_ZONE', message: 'Local time does not exist in the configured timezone' });
   }
   return result;
 }

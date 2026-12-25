@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { mediaBase } from '../_lib/media-base';
+import { serverErrorText } from '../_lib/server-error';
 import { UndoToast, useDeferredDelete } from './UndoToast';
 import { shrinkImage } from '../_lib/shrink-image';
 
@@ -78,8 +79,7 @@ export default function PhotoUploader({
         ...(thumb ? { thumb: { data: thumb.data, mimeType: thumb.mimeType, width: thumb.width, height: thumb.height } } : {}),
       });
       if (!r.ok) {
-        const body = r.data as { messageAr?: string; message?: string };
-        failures.push(`${file.name}: ${body.messageAr ?? body.message ?? 'الرفع فشل'}`);
+        failures.push(`${file.name}: ${serverErrorText(r.data, 'الرفع فشل')}`);
       }
     }
     await reload();

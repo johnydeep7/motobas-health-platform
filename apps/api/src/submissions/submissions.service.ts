@@ -69,7 +69,7 @@ export class SubmissionsService {
         },
       },
     });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     return {
       organization: {
         name: branch.organization.name,
@@ -100,12 +100,13 @@ export class SubmissionsService {
   /** The facility sends what it filled in. One open request per branch: a second submission replaces the first. */
   async submit(userId: string, organizationId: string, branchId: string, dto: FacilitySubmissionDto) {
     if (!(await this.reviewOn())) {
-      throw new BadRequestException('Facility review is off; save the profile directly');
+      throw new BadRequestException({ code: 'SUBMISSION_REVIEW_OFF', message: 'Facility review is off; save the profile directly' });
     }
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     const payload = this.normalize(dto);
-    if (!payload.organization && !payload.branch && !payload.services) throw new BadRequestException('Nothing to submit');
+    if (!payload.organization && !payload.branch && !payload.services)
+      throw new BadRequestException({ code: 'SUBMISSION_NOTHING', message: 'Nothing to submit' });
 
     const open = await this.prisma.facilitySubmission.findFirst({
       where: { branchId, status: 'PENDING' },

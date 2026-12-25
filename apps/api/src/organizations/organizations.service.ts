@@ -54,7 +54,7 @@ export class OrganizationsService {
       where: { id: serviceId, branchId, branch: { organizationId } },
       select: { id: true },
     });
-    if (!svc) throw new NotFoundException('Service not found in this branch');
+    if (!svc) throw new NotFoundException({ code: 'ORG_SERVICE_NOT_IN_BRANCH', message: 'Service not found in this branch' });
     await this.prisma.$transaction(async (tx) => {
       await tx.branchService.update({
         where: { id: serviceId },
@@ -111,7 +111,7 @@ export class OrganizationsService {
    */
   async listBranchDoctors(organizationId: string, branchId: string) {
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     const rows = await this.prisma.doctorProfile.findMany({
       where: { organizationLinks: { some: { branchId, isActive: true } } },
       orderBy: { fullName: 'asc' },
@@ -138,7 +138,7 @@ export class OrganizationsService {
   /** One branch of this clinic, or a 404: the staff screens for the page, the catalogue and the photos all start here. */
   async assertBranch(organizationId: string, branchId: string) {
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true, name: true } });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     return branch;
   }
 
@@ -159,7 +159,7 @@ export class OrganizationsService {
         organization: { select: { id: true, name: true, description: true, logoUrl: true } },
       },
     });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     return {
       organization: branch.organization,
       branch: {
@@ -185,13 +185,13 @@ export class OrganizationsService {
       where: { id: branchId, organizationId },
       select: { id: true, latitude: true, longitude: true },
     });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
 
     const hours = dto.hours === undefined ? undefined : this.normalizeHours(dto.hours);
     const nextLat = dto.latitude === undefined ? (branch.latitude === null ? null : Number(branch.latitude)) : dto.latitude;
     const nextLng = dto.longitude === undefined ? (branch.longitude === null ? null : Number(branch.longitude)) : dto.longitude;
     if ((nextLat === null) !== (nextLng === null)) {
-      throw new BadRequestException('Send latitude and longitude together, or clear both.');
+      throw new BadRequestException({ code: 'ORG_LOCATION_PAIR', message: 'Send latitude and longitude together, or clear both.' });
     }
 
     const orgData: Prisma.OrganizationUpdateInput = {};
@@ -200,7 +200,8 @@ export class OrganizationsService {
     const branchData: Prisma.BranchUpdateInput = {};
     if (dto.addressLine !== undefined) {
       const address = (dto.addressLine ?? '').trim();
-      if (address.length < 2) throw new BadRequestException('addressLine must be at least 2 characters');
+      if (address.length < 2)
+        throw new BadRequestException({ code: 'ORG_ADDRESS_TOO_SHORT', message: 'addressLine must be at least 2 characters' });
       branchData.addressLine = address;
     }
     // A phone number is optional; an empty string means "remove it", which the page then leaves out.
@@ -259,9 +260,16 @@ export class OrganizationsService {
   private normalizeHours(rows: BranchHourInput[]) {
     const seen = new Set<string>();
     return rows.map((r) => {
-      if (r.closesAt <= r.opensAt) throw new BadRequestException(`Opening hours ${r.opensAt}-${r.closesAt} must close after they open.`);
+      if (r.closesAt <= r.opensAt)
+        throw new BadRequestException({
+          code: 'ORG_HOURS_CLOSE_AFTER_OPEN',
+          message: `Opening hours ${r.opensAt}-${r.closesAt} must close after they open.`,
+          opensAt: r.opensAt,
+          closesAt: r.closesAt,
+        });
       const key = `${r.weekday}-${r.opensAt}`;
-      if (seen.has(key)) throw new BadRequestException('The same opening time was sent twice for one day.');
+      if (seen.has(key))
+        throw new BadRequestException({ code: 'ORG_HOURS_DUPLICATE', message: 'The same opening time was sent twice for one day.' });
       seen.add(key);
       return { weekday: r.weekday, opensAt: r.opensAt, closesAt: r.closesAt };
     });
@@ -305,7 +313,7 @@ export class OrganizationsService {
         },
       },
     });
-    if (!organization) throw new NotFoundException('Organization not found');
+    if (!organization) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
     return organization;
   }
 
@@ -321,7 +329,7 @@ export class OrganizationsService {
       where: { userId, organizationId, status: MembershipStatus.ACTIVE },
       select: { branchId: true, role: true },
     });
-    if (!membership) throw new ForbiddenException('Not a member of this organization');
+    if (!membership) throw new ForbiddenException({ code: 'ORG_NOT_MEMBER', message: 'Not a member of this organization' });
     const branches = await this.prisma.branch.findMany({
       where: { organizationId, ...(membership.branchId ? { id: membership.branchId } : {}) },
       orderBy: { name: 'asc' },
@@ -345,10 +353,10 @@ export class OrganizationsService {
 
   async createBranch(userId: string, organizationId: string, dto: CreateBranchDto) {
     const village = await this.prisma.village.findUnique({ where: { id: dto.villageId }, select: { id: true } });
-    if (!village) throw new BadRequestException('Unknown village');
+    if (!village) throw new BadRequestException({ code: 'ORG_UNKNOWN_VILLAGE', message: 'Unknown village' });
     return this.prisma.$transaction(async (tx) => {
       const organization = await tx.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
-      if (!organization) throw new NotFoundException('Organization not found');
+      if (!organization) throw new NotFoundException({ code: 'ORG_NOT_FOUND', message: 'Organization not found' });
       const branch = await tx.branch.create({
         data: {
           organizationId,
@@ -383,13 +391,14 @@ export class OrganizationsService {
       },
       select: { id: true },
     });
-    if (!actorMembership) throw new NotFoundException('Branch not found in this organization');
+    if (!actorMembership) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     const branch = await this.prisma.branch.findFirst({ where: { id: branchId, organizationId }, select: { id: true } });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     const specialtyIds = [...new Set(dto.specialtyIds ?? [])];
     if (specialtyIds.length) {
       const count = await this.prisma.specialty.count({ where: { id: { in: specialtyIds } } });
-      if (count !== specialtyIds.length) throw new BadRequestException('One or more specialties do not exist');
+      if (count !== specialtyIds.length)
+        throw new BadRequestException({ code: 'ORG_SPECIALTIES_MISSING', message: 'One or more specialties do not exist' });
     }
     return this.prisma.$transaction(async (tx) => {
       const doctor = await tx.doctorProfile.create({
@@ -423,24 +432,25 @@ export class OrganizationsService {
       where: { id: branchId, organizationId },
       select: { id: true, organization: { select: { bookingAcceptance: true } } },
     });
-    if (!branch) throw new NotFoundException('Branch not found in this organization');
+    if (!branch) throw new NotFoundException({ code: 'ORG_BRANCH_NOT_FOUND', message: 'Branch not found in this organization' });
     let medicalServiceId = dto.medicalServiceId;
     if (!medicalServiceId) {
       const name = dto.serviceName?.trim().replace(/\s+/g, ' ');
-      if (!name) throw new BadRequestException('Choose a service or type its name');
+      if (!name) throw new BadRequestException({ code: 'ORG_CHOOSE_SERVICE', message: 'Choose a service or type its name' });
       const found = await this.prisma.medicalService.findFirst({ where: { nameAr: name, isActive: true }, select: { id: true } });
       medicalServiceId =
         found?.id ??
         (await this.prisma.medicalService.create({ data: { nameAr: name, category: 'CONSULTATION' }, select: { id: true } })).id;
     }
     const service = await this.prisma.medicalService.findUnique({ where: { id: medicalServiceId }, select: { id: true, isActive: true } });
-    if (!service || !service.isActive) throw new BadRequestException('Medical service is unavailable');
+    if (!service || !service.isActive)
+      throw new BadRequestException({ code: 'ORG_SERVICE_UNAVAILABLE', message: 'Medical service is unavailable' });
     if (dto.doctorId) {
       const link = await this.prisma.doctorOrganizationLink.findFirst({
         where: { doctorId: dto.doctorId, branchId, isActive: true },
         select: { id: true },
       });
-      if (!link) throw new BadRequestException('Doctor is not linked to this branch');
+      if (!link) throw new BadRequestException({ code: 'ORG_DOCTOR_NOT_IN_BRANCH', message: 'Doctor is not linked to this branch' });
     }
     const created = await this.prisma.$transaction(async (tx) => {
       const offering = await tx.branchService.create({
@@ -526,7 +536,8 @@ export class OrganizationsService {
   async addMember(actorUserId: string, actorRole: MembershipRole, organizationId: string, dto: CreateMemberDto) {
     const email = dto.email.trim().toLowerCase();
     // The DTO already refuses OWNER, so ownership never moves through this screen.
-    if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can add a manager');
+    if (dto.role === 'MANAGER' && actorRole !== MembershipRole.OWNER)
+      throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_ADDS_MANAGER', message: 'Only the owner can add a manager' });
     // A receptionist works at one branch: the day view, the bookings list and the door queue are all per branch, so a
     // reception account with no branch signs in to «الحساب مش مربوط بأي مكان». A doctor or a manager can work across
     // the clinic's branches, so the branch stays optional for them.
@@ -535,11 +546,11 @@ export class OrganizationsService {
     }
     if (dto.branchId) {
       const branch = await this.prisma.branch.findFirst({ where: { id: dto.branchId, organizationId }, select: { id: true } });
-      if (!branch) throw new BadRequestException('Unknown branch');
+      if (!branch) throw new BadRequestException({ code: 'ORG_UNKNOWN_BRANCH', message: 'Unknown branch' });
     }
     const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true, displayName: true, status: true } });
     if (!existing && (!dto.displayName || !dto.temporaryPassword))
-      throw new BadRequestException('A new account needs a name and a temporary password');
+      throw new BadRequestException({ code: 'ORG_NEW_ACCOUNT_FIELDS', message: 'A new account needs a name and a temporary password' });
     const passwordHash = existing ? null : await argon2.hash(dto.temporaryPassword!);
     return this.prisma.$transaction(async (tx) => {
       const user =
@@ -557,7 +568,8 @@ export class OrganizationsService {
         where: { userId: user.id, organizationId },
         select: { id: true, status: true },
       });
-      if (current && current.status !== MembershipStatus.REVOKED) throw new ConflictException('Already a member of this clinic');
+      if (current && current.status !== MembershipStatus.REVOKED)
+        throw new ConflictException({ code: 'ORG_ALREADY_MEMBER', message: 'Already a member of this clinic' });
       const data = { role: dto.role as MembershipRole, branchId: dto.branchId ?? null, status: MembershipStatus.ACTIVE, revokedAt: null };
       const membership = current
         ? await tx.organizationMembership.update({ where: { id: current.id }, data })
@@ -620,7 +632,8 @@ export class OrganizationsService {
     const specialtyIds = [...new Set(args.specialtyIds ?? [])];
     if (specialtyIds.length) {
       const found = await tx.specialty.count({ where: { id: { in: specialtyIds } } });
-      if (found !== specialtyIds.length) throw new BadRequestException('One or more specialties do not exist');
+      if (found !== specialtyIds.length)
+        throw new BadRequestException({ code: 'ORG_SPECIALTIES_MISSING', message: 'One or more specialties do not exist' });
     }
     const existing = await tx.doctorProfile.findUnique({ where: { userId: args.userId }, select: { id: true } });
     let doctorId = existing?.id;
@@ -674,17 +687,19 @@ export class OrganizationsService {
       where: { id: membershipId, organizationId },
       select: { id: true, userId: true, role: true, status: true },
     });
-    if (!membership) throw new NotFoundException('Member not found in this clinic');
-    if (membership.userId === actorUserId) throw new BadRequestException('You cannot change your own access');
+    if (!membership) throw new NotFoundException({ code: 'ORG_MEMBER_NOT_FOUND', message: 'Member not found in this clinic' });
+    if (membership.userId === actorUserId)
+      throw new BadRequestException({ code: 'ORG_CANNOT_CHANGE_OWN_ACCESS', message: 'You cannot change your own access' });
     if (membership.role === MembershipRole.MANAGER && actorRole !== MembershipRole.OWNER)
-      throw new ForbiddenException('Only the owner can change a manager access');
+      throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_CHANGES_MANAGER', message: 'Only the owner can change a manager access' });
     if (membership.role === MembershipRole.OWNER) {
-      if (actorRole !== MembershipRole.OWNER) throw new ForbiddenException('Only the owner can change the owner access');
+      if (actorRole !== MembershipRole.OWNER)
+        throw new ForbiddenException({ code: 'ORG_ONLY_OWNER_CHANGES_OWNER', message: 'Only the owner can change the owner access' });
       if (status === 'REVOKED') {
         const owners = await this.prisma.organizationMembership.count({
           where: { organizationId, role: MembershipRole.OWNER, status: MembershipStatus.ACTIVE },
         });
-        if (owners <= 1) throw new BadRequestException('The clinic needs at least one active owner');
+        if (owners <= 1) throw new BadRequestException({ code: 'ORG_NEEDS_OWNER', message: 'The clinic needs at least one active owner' });
       }
     }
     return this.prisma.$transaction(async (tx) => {

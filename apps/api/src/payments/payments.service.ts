@@ -216,7 +216,7 @@ export class PaymentsService {
     if (!provider)
       throw new ServiceUnavailableException({ code: 'ONLINE_PAYMENT_UNAVAILABLE', message: 'Online payment is not available' });
     const price = b.branchService.price;
-    if (price === null) throw new BadRequestException('No price');
+    if (price === null) throw new BadRequestException({ code: 'PAYMENT_NO_PRICE', message: 'No price' });
     const amountCents = Math.round(Number(price) * 100);
     const expiresAt = new Date(Date.now() + paymentHoldMinutes() * 60_000);
     const pay = await this.prisma.payment.create({
