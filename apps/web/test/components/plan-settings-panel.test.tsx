@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import PlanSettingsPanel from '../../app/_components/PlanSettingsPanel';
@@ -153,6 +154,40 @@ describe('the plan settings panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));
 
     expect(await screen.findByText(/لازم معاه سبب مكتوب/)).toBeInTheDocument();
+  });
+
+  it('keeps the confirmation, and what he typed, when the panel around it re-renders', async () => {
+    // The panel around this one hands it a new `call` on every render. A screen that re-read on that would wipe the
+    // confirmation he just got and replace anything he had typed with the server's copy.
+    const api = vi.fn(async (_path: string, method?: string, _body?: unknown) =>
+      method === 'PATCH'
+        ? { ok: true, status: 200, data: { ...SETTINGS, trialDays: 21, trialDaysIsDefault: false, changed: 1 } }
+        : { ok: true, status: 200, data: SETTINGS },
+    );
+    function Shell() {
+      const [, setTick] = useState(0);
+      return (
+        <div>
+          <button type="button" onClick={() => setTick((n) => n + 1)}>
+            أعد الرسم
+          </button>
+          <PlanSettingsPanel call={(path, method, body) => api(path, method, body)} />
+        </div>
+      );
+    }
+    render(<Shell />);
+
+    const trial = (await screen.findByLabelText('مدة التجربة للعيادة (بالأيام)')) as HTMLInputElement;
+    fireEvent.change(trial, { target: { value: '21' } });
+    fireEvent.click(screen.getByRole('button', { name: 'احفظ' }));
+    await screen.findByText(/اتحفظ/);
+    const reads = api.mock.calls.filter((call) => call[1] === undefined).length;
+
+    fireEvent.click(screen.getByRole('button', { name: 'أعد الرسم' }));
+
+    expect(screen.getByText(/اتحفظ/)).toBeInTheDocument();
+    expect((screen.getByLabelText('مدة التجربة للعيادة (بالأيام)') as HTMLInputElement).value).toBe('21');
+    expect(api.mock.calls.filter((call) => call[1] === undefined).length).toBe(reads);
   });
 
   it('says it could not read the settings instead of drawing an empty form', async () => {

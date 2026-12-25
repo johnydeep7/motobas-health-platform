@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * «خطط العيادة»: the trial length, the three levels and what each one costs a month.
@@ -88,7 +88,6 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
   const load = useCallback(async () => {
     setBusy(true);
     setErr('');
-    setMsg('');
     const r = await call('/manage/plan-settings');
     setBusy(false);
     if (!r.ok) {
@@ -98,7 +97,15 @@ export default function PlanSettingsPanel({ call }: { call: Call }) {
     apply(r.data as Settings);
   }, [call, apply]);
 
+  /**
+   * The screen is read once, when it opens. `call` is a new function on every render of the panel around it, so an
+   * effect that followed it would read again after every save: the confirmation he just got would be wiped, and
+   * anything he had typed but not saved would be replaced by the server's copy.
+   */
+  const read = useRef(false);
   useEffect(() => {
+    if (read.current) return;
+    read.current = true;
     void load();
   }, [load]);
 
