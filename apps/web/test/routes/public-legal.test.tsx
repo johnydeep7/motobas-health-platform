@@ -18,7 +18,8 @@ describe('the privacy policy', () => {
     render(await PrivacyPage());
 
     expect(screen.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeInTheDocument();
-    expect(screen.getByText(/رقم ١٥١ لسنة ٢٠٢٠/)).toBeInTheDocument();
+    // The law is named in the intro and again in the retention block: the page says it twice on purpose.
+    expect(screen.getAllByText(/رقم ١٥١ لسنة ٢٠٢٠/).length).toBeGreaterThan(0);
     expect(screen.getByText(/٢٤ شهر/)).toBeInTheDocument();
     expect(screen.getByText(/مزوّد الدفع لو العيادة فعّلته/)).toBeInTheDocument();
     expect(screen.getByText(/حذف بياناتك/)).toBeInTheDocument();
@@ -30,8 +31,8 @@ describe('the privacy policy', () => {
 
     expect(screen.queryByText(/ولا نخزّنه في قاعدة بياناتنا/)).toBeNull();
     expect(screen.getByText(/عدّاد الطلبات/)).toBeInTheDocument();
-    expect(screen.getByText(/هل دي عيادتك/)).toBeInTheDocument();
-    expect(screen.getByText(/وصف نماذج التواصل والشراكة/)).toBeInTheDocument();
+    expect(screen.getByText(/نماذج التواصل والشراكة وطلبات استلام/)).toBeInTheDocument();
+    expect(screen.getByText(/رسائل التواصل والشراكة وطلبات الاستلام/)).toBeInTheDocument();
   });
 
   it('no longer calls itself a draft and links to the terms', async () => {
