@@ -62,21 +62,25 @@ export default function SchedulePanel({
   );
   useEffect(() => {
     void (async () => {
-      const read = async (at: string): Promise<Svc[]> => {
+      const read = async (at: string): Promise<{ ok: boolean; svcs: Svc[] }> => {
         const r = await call(`/organizations/${organizationId}/branches/${at}/services`);
-        return r.ok ? (r.data as Svc[]) : [];
+        return { ok: r.ok, svcs: r.ok ? (r.data as Svc[]) : [] };
       };
       const branchesReply = await call(`/organizations/${organizationId}/branches`);
       const listed = branchesReply.ok ? branchesReply.data : null;
       const branches = Array.isArray(listed) ? (listed as Branch[]) : [];
       // A place with one branch, or a call that could not list them, is read exactly as it always was.
       const list = branches.length ? branches : [{ id: branchId, name: '' }];
-      const readAt = await Promise.all(list.map(async (b) => ({ branch: b, svcs: await read(b.id) })));
-      const flat: SvcAt[] = readAt.flatMap(({ branch: b, svcs }) => svcs.map((svc) => ({ branchId: b.id, branchName: b.name, svc })));
+      const readAt = await Promise.all(list.map(async (b) => ({ branch: b, read: await read(b.id) })));
+      const flat: SvcAt[] = readAt.flatMap(({ branch: b, read: got }) =>
+        got.svcs.map((svc) => ({ branchId: b.id, branchName: b.name, svc })),
+      );
       setBranchNames(branches);
       setBranchesKnown(branches.length > 0);
       setAll(flat);
-      if (!branches.length && !flat.length) {
+      // The one case that is not «no services» is a call that never answered: then the screen says so instead of
+      // telling the owner his place has nothing on it.
+      if (!flat.length && readAt.every(({ read: got }) => !got.ok)) {
         setMsg('اختار فرع معين الأول.');
         return;
       }
