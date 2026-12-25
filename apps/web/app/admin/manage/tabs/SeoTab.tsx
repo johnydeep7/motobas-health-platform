@@ -69,6 +69,9 @@ export function SeoTab({ setMsg }: { setMsg: (m: string) => void }) {
   const [noindex, setNoindex] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** The site's own host, read from the browser: a preview that shows a made-up address is a preview that lies. */
+  const [host, setHost] = useState('');
+  useEffect(() => setHost(window.location.host), []);
 
   const load = useCallback(async () => {
     const [facts, pages] = await Promise.all([api('/manage/seo-pages/pages'), api('/manage/seo-pages')]);
@@ -293,7 +296,10 @@ export function SeoTab({ setMsg }: { setMsg: (m: string) => void }) {
           <h4 style={{ marginBottom: 4 }}>شكلها في جوجل</h4>
           <div style={{ border: '1px solid #ddd', borderRadius: 8, padding: 12, maxWidth: 620, background: '#fff' }}>
             <div style={{ color: '#1a0dab', fontSize: 18, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{preview.title}</div>
-            <div style={{ color: '#006621', fontSize: 12, direction: 'ltr', textAlign: 'start' }}>motobas.onrender.com{editing.path}</div>
+            <div style={{ color: '#006621', fontSize: 12, direction: 'ltr', textAlign: 'start' }}>
+              {host}
+              {editing.path}
+            </div>
             <div style={{ color: '#4d5156', fontSize: 13, lineHeight: 1.6 }}>
               {preview.description.length > 160 ? `${preview.description.slice(0, 157)}...` : preview.description}
             </div>
