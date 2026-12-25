@@ -107,7 +107,7 @@ describe('the WhatsApp code section of the admin panel', () => {
     expect(screen.getByText('MTB-EXPIRED01')).toBeInTheDocument();
     expect(screen.getByText('انتهى')).toBeInTheDocument();
     // Arabic counts its minutes properly: 8 reads «٨ دقايق», not «8 دقيقة».
-    expect(screen.getByText(/دقايق/)).toBeInTheDocument();
+    expect(screen.getByText('٨ دقايق')).toBeInTheDocument();
     // The digits were never stored, so the panel cannot print them — and says so instead of pretending.
     expect(screen.getByText(/الأرقام مش متخزنة عندنا/)).toBeInTheDocument();
   });
